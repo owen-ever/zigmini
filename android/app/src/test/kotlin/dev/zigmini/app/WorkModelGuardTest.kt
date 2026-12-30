@@ -79,6 +79,9 @@ internal fun guardStoppedWords(label: (WorkStatusItem, UiLanguage) -> String) {
     val silent = WorkStatusItem(WorkItemKind.Work, "w", "main", "Work", WorkItemState.Unresponsive, AT)
     val words = listOf(silent.copy(stopped = true), silent).map { item -> listOf(UiLanguage.EN, UiLanguage.KO).map { label(item, it) } }
     assertEquals(listOf(listOf("Stopped", "멈춤"), listOf("Not responding", "응답 없음")), words)
+    // Bug 931: a wait for the work that took over the rest has its own word.
+    val handed = silent.copy(state = WorkItemState.Waiting, waitingFor = "work")
+    assertEquals(listOf("Waiting on work", "다른 작업 대기"), listOf(UiLanguage.EN, UiLanguage.KO).map { label(handed, it) })
 }
 
 class WorkModelGuardTest {

@@ -26,16 +26,16 @@ export interface Modules {
 
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/store.ts", anchor: "export function instructionDone(" },
-	{ file: "src/store.ts", anchor: "completeWork(workId: string, requestKey: string, summary: string): void {" },
+	{ file: "src/store.ts", anchor: "completeWork(workId: string, sourceKey: string, summary: string): void {" },
 	{ file: "src/store.ts", anchor: "isScheduledWork(workId: string): boolean {" },
-	{ file: "src/store.ts", anchor: "const waits = isGatewayNotice(request.payload)", lines: 3 },
+	{ file: "src/store.ts", anchor: "const keeps = request.kind !== \"instruct\"", lines: 3 },
 	{ file: "src/store.ts", anchor: "standingWait(workId: string): WorkUpdate | null {" },
 	{ file: "src/store.ts", anchor: "private reportsOnLastAsked(workId: string)" },
 	{ file: "src/store.ts", anchor: "const nextStatus = instructionDone(report)", lines: 1 },
 	{ file: "src/store.ts", anchor: "if (status !== work.status && terminalWork(status)) this.closeWorkDecisions(", lines: 1 },
 	{ file: "src/store.ts", anchor: "private closeWorkDecisions(workId: string" },
 	{ file: "src/work.ts", anchor: "function turnCut(entries" },
-	{ file: "src/work.ts", anchor: '["start", "send", "list", "get", "cancel", "close", "check", "report"', lines: 1 },
+	{ file: "src/work.ts", anchor: '["start", "send", "list", "get", "cancel", "close", "check", "hold", "report"', lines: 1 },
 	{ file: "src/work.ts", anchor: 'if (request.operation === "close") {' },
 	{ file: "src/work.ts", anchor: "{ detail: WORK_STILL_RUNNING }", lines: 1 },
 	{ file: "src/work.ts", anchor: '// Bug 767: only scope "work" ends the work.', lines: 9 },
@@ -46,11 +46,13 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/work-watch.ts", anchor: "function stored({ work, updates }: JudgeInput" },
 	{ file: "src/work-watch.ts", anchor: "function instructionWait(report: WorkUpdate)" },
 	{ file: "src/work-watch.ts", anchor: 'return { state: "waiting", ...instructionWait(report)', lines: 1 },
-	{ file: "src/work-watch.ts", anchor: 'if (!input.ready) return stored(input, "omo_not_ready");', lines: 1 },
+	{ file: "src/work-watch.ts", anchor: 'if (!input.ready) return held ?? stored(input, "omo_not_ready");', lines: 1 },
 	{ file: "src/work-watch.ts", anchor: 'if (!command) return stored(input, "no_command");', lines: 1 },
-	{ file: "src/work-watch.ts", anchor: 'if (live.streaming === null) return unread(input, config, stored(input, "runtime_unknown"), command);', lines: 1 },
+	{ file: "src/work-watch.ts", anchor: 'if (live.streaming === null) return unread(input, config, held ?? stored(input, "runtime_unknown"), command);', lines: 1 },
 	{ file: "src/hub.ts", anchor: "...(instructionDone(update) ? { instruction_done: true } : {})", lines: 1 },
 	{ file: "src/hub.ts", anchor: "let room = WORK_WAKE_DETAILS;", lines: 8 },
+	{ file: "src/hub.ts", anchor: "const notClosed = ({ kind, workId }: WorkUpdate) => {" },
+	{ file: "src/hub.ts", anchor: "(carried.some((update) => \"not_closed\" in update)", lines: 1 },
 	{ file: "src/hub.ts", anchor: "(carried.some((update) => \"details_left_out\" in update)", lines: 1 },
 	{ file: "src/hub.ts", anchor: "(updates.some(instructionDone) ?", lines: 1 },
 	{ file: "src/omo-check-policy.ts", anchor: 'const kind = instructionDone(update) ? "completed" : update.kind;', lines: 1 },
@@ -404,6 +406,25 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual(await turn("error", "stop"), ["waiting", "Step 1 is done"]);
 		deepStrictEqual(await turn("aborted"), ["unknown", "runtime_not_running"]);
 	}) },
+	{ name: "a work whose answer the user stopped waits again after a turn, and one that a model error cut does not", run: withRig(async (t) => {
+		const { work } = await t.start("Do step 1");
+		t.turnStarts(work);
+		t.store.noteAnswerStopped(work.id);
+		const turn = async (stopReason: string) => {
+			t.turnStarts(work);
+			t.write(work, { id: crypto.randomUUID(), type: "message", message: { role: "assistant", stopReason } });
+			await t.turnEnds(work);
+			const { status, statusReason } = t.store.getWork(work.id)!;
+			return [status, statusReason];
+		};
+		deepStrictEqual(await turn("stop"), ["waiting", "answer_stopped"]);
+		deepStrictEqual(await turn("error"), ["unknown", "runtime_not_running"]);
+	}) },
+	{ name: "a cancel changes no state of a waiting work by itself", run: withRig(async (t) => {
+		const { work } = await finishedInstruction(t);
+		t.store.addWorkCommand(work.id, { kind: "cancel", requestKey: "cancel", sourceSessionPath: t.main, payload: { reason: "enough", mode: "cooperative" } });
+		deepStrictEqual([t.status(work), t.store.getWork(work.id)!.statusReason], ["waiting", "Step 1 is done"]);
+	}) },
 	{ name: "a wait stands until a newer report or instruction, and an instruction without a report keeps it", run: withRig(async (t) => {
 		const { work, command } = await finishedInstruction(t);
 		const now = () => { const { status, statusReason } = t.store.getWork(work.id)!; return [status, statusReason]; };
@@ -461,6 +482,12 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		await rejects(t.close({ work_id: failed.work.id, summary: "Fine" }), refusal("work_already_finished"));
 		strictEqual(t.status(failed.work), "failed");
 	}) },
+	{ name: "a close waits until main read what the user wrote to the work", run: withRig(async (t) => {
+		const { work } = await finishedInstruction(t);
+		t.router.userMessage(work.id, { id: crypto.randomUUID(), text: "One more thing", images: [], reopen: false });
+		await rejects(t.close({ work_id: work.id, summary: "The goal is met" }), refusal("unread_user_notes"));
+		ok(t.status(work) !== "completed");
+	}) },
 	{ name: "a close is refused while a turn of the work runs, and works again when it stopped or its session is gone", run: withRig(async (t) => {
 		const { work, command } = await t.start("Do step 1 only");
 		const close = () => t.close({ work_id: work.id, summary: "The goal is met" });
@@ -511,7 +538,8 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			watcher.resume();
 			deepStrictEqual(at(0), ["waiting", "instruction", "runtime_unknown", null], "connected, the work not read yet");
 			read();
-			for (const ms of [0, 150 * MIN, 24 * 60 * MIN]) deepStrictEqual(at(ms), ["waiting", "instruction", "reported_waiting", null]);
+			for (const ms of [0, 150 * MIN, 24 * 60 * MIN - 1]) deepStrictEqual(at(ms), ["waiting", "instruction", "reported_waiting", null]);
+			deepStrictEqual(at(24 * 60 * MIN), ["waiting", "instruction", "reported_waiting", "wake_main"], "bug 931: main hears of a wait that lasts a day, and the card stays");
 			const item = m.status.projectWorkStatus(t.store, { activity: () => ({ rev: 0, state: "idle" }) as never }, watcher).find(({ id }) => id === work.id)!;
 			deepStrictEqual([item.state, item.waitingFor], ["waiting", "instruction"], "the feed");
 			// A new instruction is under way: the old report is still the newest one, but the work no longer waits.
@@ -611,6 +639,30 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			deepStrictEqual(["zgw_work_send", "zgw_work_close"].map((tool) => sent[0]!.instruction.includes(tool)), [done, done]);
 		});
 	} },
+	// Bug 879: main took the kind of the report for the state of the work.
+	{ name: "the wake says when a report that should end its work came too late for that", run: async (m) => withHub(m.line, async (t) => {
+		const sent: { updates: { work_id: string; not_closed?: unknown }[]; instruction: string }[] = [];
+		const command = t.engine.command.bind(t.engine);
+		t.engine.command = async (type, params = {}, onQueued) => {
+			if (type === "send_custom_message") sent.push(JSON.parse(String(params.content)));
+			return await command(type, params, onQueued);
+		};
+		await t.ready();
+		const reported = (key: string, kind: "completed" | "failed" | "cancelled" | "waiting", newer: boolean) => {
+			const { work } = t.store.createWork({ ownerConv: "main", title: key, goal: "g", cwd: "/w", sessionPath: `/sessions/${key}.jsonl`, requestKey: key, sourceSessionPath: "/sessions/main.jsonl", payload: { instructions: "go" } });
+			if (newer) t.store.addWorkCommand(work.id, { kind: "instruct", requestKey: `${key}-2`, sourceSessionPath: "/sessions/main.jsonl", payload: { instructions: "go on" } });
+			t.store.recordWorkUpdate(work.id, { sourceKey: key, kind, commandSeq: 1, summary: "s", details: {} });
+			return work.id;
+		};
+		const late = (["completed", "failed", "cancelled"] as const).map((kind) => reported(`late-${kind}`, kind, true));
+		const others = [reported("in-time", "completed", false), reported("waits", "waiting", true)];
+		void t.hub.notifyWorkUpdates("main");
+		await turns();
+		strictEqual(sent.length, 1);
+		deepStrictEqual(sent[0]!.updates.map(({ work_id, not_closed }) => [work_id, not_closed]),
+			[...late.map((id) => [id, { status: "submitted", latest_command_seq: 2 }]), ...others.map((id) => [id, undefined])]);
+		ok(sent[0]!.instruction.includes("not_closed"));
+	}) },
 	{ name: "the wake carries the whole reports, and says which details it left out", run: async (m) => {
 		for (const long of [false, true]) await withHub(m.line, async (t) => {
 			const sent: { updates: Record<string, unknown>[]; instruction: string }[] = [];

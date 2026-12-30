@@ -1,0 +1,99 @@
+# 옛 방식(메뉴를 화면 조각으로 위 층에 넘김)으로 되돌린 사본의 기록, 2026-12-30 15:17 KST. 바탕 414a2aa6e, 되돌린 것은 stop-old-way.patch.
+# OLD chat: 대화 화면이 다시 짜임. OLD menu: 위 층의 메뉴가 다시 짜임. PROBE: 장면과 누름.
+pass probeNewsAfterEveryFrame | 
+FAIL onePressStopsAnAnswerWhileTheMenuIsOpen | java.lang.AssertionError: the answer first: one press stops expected:<1> but was:<0>
+pass probeQuiet | 
+pass probeNewsAfterFrame1 | 
+pass probeNewsAfterFrame2 | 
+pass probeNewsAfterFrame3 | 
+OLD chat items=0 running=false
+PROBE every after frame 1
+OLD menu items=0 running=false
+OLD chat items=1 running=false
+PROBE every after frame 2
+OLD chat items=2 running=false
+PROBE every after frame 3
+OLD chat items=3 running=false
+PROBE every after frame 4
+OLD chat items=4 running=false
+PROBE every after frame 5
+OLD chat items=5 running=false
+PROBE every after frame 6
+OLD chat items=6 running=false
+OLD chat items=6 running=true
+PROBE every open: menu=1 stop in the menu=0
+PROBE every press 1: stops=0 menu=0
+OLD chat items=6 running=false
+PROBE every press 2: stops=1 menu=0
+OLD chat items=0 running=false
+OLD menu items=0 running=false
+OLD chat items=1 running=false
+OLD chat items=2 running=false
+OLD chat items=3 running=false
+OLD chat items=4 running=false
+OLD chat items=5 running=false
+OLD chat items=6 running=false
+OLD chat items=6 running=true
+OLD chat items=0 running=false
+PROBE quiet after frame 1
+OLD menu items=0 running=false
+PROBE quiet after frame 2
+PROBE quiet after frame 3
+PROBE quiet after frame 4
+PROBE quiet after frame 5
+PROBE quiet after frame 6
+OLD chat items=0 running=true
+OLD menu items=0 running=true
+PROBE quiet open: menu=1 stop in the menu=1
+OLD chat items=0 running=false
+OLD menu items=0 running=false
+PROBE quiet press 1: stops=1 menu=1
+PROBE quiet press 2: stops=1 menu=0
+OLD chat items=0 running=false
+PROBE news1 after frame 1
+OLD menu items=0 running=false
+OLD chat items=1 running=false
+PROBE news1 after frame 2
+PROBE news1 after frame 3
+PROBE news1 after frame 4
+PROBE news1 after frame 5
+PROBE news1 after frame 6
+OLD chat items=1 running=true
+PROBE news1 open: menu=1 stop in the menu=0
+PROBE news1 press 1: stops=0 menu=0
+OLD chat items=1 running=false
+PROBE news1 press 2: stops=1 menu=0
+OLD chat items=0 running=false
+PROBE news2 after frame 1
+OLD menu items=0 running=false
+PROBE news2 after frame 2
+OLD chat items=1 running=false
+PROBE news2 after frame 3
+OLD menu items=1 running=false
+PROBE news2 after frame 4
+PROBE news2 after frame 5
+PROBE news2 after frame 6
+OLD chat items=1 running=true
+OLD menu items=1 running=true
+PROBE news2 open: menu=1 stop in the menu=1
+OLD chat items=1 running=false
+OLD menu items=1 running=false
+PROBE news2 press 1: stops=1 menu=1
+PROBE news2 press 2: stops=1 menu=0
+OLD chat items=0 running=false
+PROBE news3 after frame 1
+OLD menu items=0 running=false
+PROBE news3 after frame 2
+PROBE news3 after frame 3
+OLD chat items=1 running=false
+PROBE news3 after frame 4
+OLD menu items=1 running=false
+PROBE news3 after frame 5
+PROBE news3 after frame 6
+OLD chat items=1 running=true
+OLD menu items=1 running=true
+PROBE news3 open: menu=1 stop in the menu=1
+OLD chat items=1 running=false
+OLD menu items=1 running=false
+PROBE news3 press 1: stops=1 menu=1
+PROBE news3 press 2: stops=1 menu=0

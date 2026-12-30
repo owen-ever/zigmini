@@ -150,7 +150,7 @@ test("every slot has a fixed place inside the drawing, larger than before, and n
 	}
 });
 
-test("the hub shoots only at running cards, each shot ends on its card's edge, and several cards take turns", () => {
+test("the hub shoots only at running cards, each shot leaves the hub outside Zig, ends on its card's edge, and several cards take turns", () => {
 	const status = createWorkStatus();
 	const generation = beginGeneration(status);
 	const slots = [workItem(1), workItem(2, "completed"), null, workItem(4), workItem(5, "waiting_input"), workItem(6)];
@@ -169,7 +169,7 @@ test("the hub shoots only at running cards, each shot ends on its card's edge, a
 		expect(shot.target.y).toBeGreaterThan(card.y);
 		expect(shot.target.y).toBeLessThan(card.y + card.h);
 		const start = shot.path.slice(1).split(/\s+/).slice(0, 2).map(Number);
-		expect(Math.hypot((start[0] ?? 0) - layout.hub.x, (start[1] ?? 0) - layout.hub.y)).toBeCloseTo(layout.hub.r, 0);
+		expect(Math.hypot((start[0] ?? 0) - layout.hub.x, (start[1] ?? 0) - layout.hub.y)).toBeCloseTo(GRAPH.portR, 0);
 	}
 });
 
@@ -264,7 +264,7 @@ const SILENT = {
 	en: {
 		waiting: ["Waiting", "Finished its part. Waiting for the work it is bundled with to go into dev: Tour and manual bundle"],
 		stopped: ["Stopped", "Stopped 12 min ago. Last report: Fixing the screen"],
-		unresponsive: ["Unresponsive", "Running, but no record for 14 min"],
+		unresponsive: ["Not responding", "Running, but no record for 14 min"],
 	},
 } as const;
 
@@ -288,7 +288,8 @@ test("a merge wait, a stopped work and a work that runs without a record read ap
 				["unresponsive", stopped[0], stopped[1], false],
 				["unresponsive", unresponsive[0], unresponsive[1], false],
 			]);
-			expect(graphLayout(view).nodes.map((node) => node.stateLine.text)).toEqual([waiting[0], stopped[0], unresponsive[0]]);
+			// The long English word of the last card takes the two lines a card gives a long state; it is whole either way.
+			expect(graphLayout(view).nodes.map((node) => node.stateLine.lines)).toEqual([[waiting[0]], [stopped[0]], lang === "en" ? ["Not", "responding"] : [unresponsive[0]]]);
 		}
 	} finally {
 		setLanguage("ko");

@@ -1,0 +1,187 @@
+{
+  "target": "the second tab of a work's detail (web/workpage.js)",
+  "seed": 340953596,
+  "count": 16,
+  "candidates": 79,
+  "excluded": {},
+  "ms": 1720,
+  "results": [
+    {
+      "id": "web/workpage.js#equality-flip#0#const other = mounted === null ? \"pane\" : \"info\";",
+      "file": "web/workpage.js",
+      "line": 249,
+      "operator": "equality-flip",
+      "before": "\t\t\tconst other = mounted === null ? \"pane\" : \"info\";",
+      "after": "\t\t\tconst other = mounted !== null ? \"pane\" : \"info\";",
+      "killedBy": "the arrow keys go from one tab to the other and around, Home and End to the first and the last; the tab they come to is chosen and has the focus: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 66
+    },
+    {
+      "id": "web/workpage.js#equality-flip#0#if (own === null) list.append(fact(t(\"workpage.active\"), asked((body) => (body.lastActivityAt === null ? t(\"workpage.none\") : ago(body.lastActivityAt)))));",
+      "file": "web/workpage.js",
+      "line": 337,
+      "operator": "equality-flip",
+      "before": "\t\tif (own === null) list.append(fact(t(\"workpage.active\"), asked((body) => (body.lastActivityAt === null ? t(\"workpage.none\") : ago(body.lastActivityAt)))));",
+      "after": "\t\tif (own !== null) list.append(fact(t(\"workpage.active\"), asked((body) => (body.lastActivityAt === null ? t(\"workpage.none\") : ago(body.lastActivityAt)))));",
+      "killedBy": "with a part of the page's own the facts are the owner, the model, the start and the first eight characters of the work ID, whose button of words copies the whole ID: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 68
+    },
+    {
+      "id": "web/workpage.js#equality-flip#0#if (!over && sign !== null && !(lines.length > 0 && Date.parse(lines[0].at) > Date.parse(sign))) lines.unshift(lineOf(sign, \"ok\", t(\"workpage.activity.progress\")));",
+      "file": "web/workpage.js",
+      "line": 367,
+      "operator": "equality-flip",
+      "before": "\t\tif (!over && sign !== null && !(lines.length > 0 && Date.parse(lines[0].at) > Date.parse(sign))) lines.unshift(lineOf(sign, \"ok\", t(\"workpage.activity.progress\")));",
+      "after": "\t\tif (!over && sign === null && !(lines.length > 0 && Date.parse(lines[0].at) > Date.parse(sign))) lines.unshift(lineOf(sign, \"ok\", t(\"workpage.activity.progress\")));",
+      "killedBy": "with a part of the page's own the recent activity is, newest first: the last sign of progress, the reports of the work and the events of the page by their time, and the start of the work: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 70
+    },
+    {
+      "id": "web/workpage.js#equality-flip#1#if (pane !== null && onScreen !== null) row.append(tabs());",
+      "file": "web/workpage.js",
+      "line": 228,
+      "operator": "equality-flip",
+      "before": "\t\tif (pane !== null && onScreen !== null) row.append(tabs());",
+      "after": "\t\tif (pane !== null && onScreen === null) row.append(tabs());",
+      "killedBy": "a pane gives the detail of a work two tabs in its head: the facts first and chosen, each tab tied to the part it shows: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 57
+    },
+    {
+      "id": "web/workpage.js#logical-flip#2#if (!over && sign !== null && !(lines.length > 0 && Date.parse(lines[0].at) > Date.parse(sign))) lines.unshift(lineOf(sign, \"ok\", t(\"workpage.activity.progress\")));",
+      "file": "web/workpage.js",
+      "line": 367,
+      "operator": "logical-flip",
+      "before": "\t\tif (!over && sign !== null && !(lines.length > 0 && Date.parse(lines[0].at) > Date.parse(sign))) lines.unshift(lineOf(sign, \"ok\", t(\"workpage.activity.progress\")));",
+      "after": "\t\tif (!over && sign !== null && !(lines.length > 0 || Date.parse(lines[0].at) > Date.parse(sign))) lines.unshift(lineOf(sign, \"ok\", t(\"workpage.activity.progress\")));",
+      "killedBy": "the page's own controls stand right under the lines about the work: the same element after every draw, with the keyboard focus that a control of it had: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 70
+    },
+    {
+      "id": "web/workpage.js#equality-flip#0#if (mounted !== null && (mounted.id !== row?.id || unseen())) leave();",
+      "file": "web/workpage.js",
+      "line": 485,
+      "operator": "equality-flip",
+      "before": "\t\tif (mounted !== null && (mounted.id !== row?.id || unseen())) leave();",
+      "after": "\t\tif (mounted === null && (mounted.id !== row?.id || unseen())) leave();",
+      "killedBy": "without a pane the detail has no tab and is the detail it was, also after a pane came and went: null is not an object (evaluating 'mounted.id')",
+      "verdict": "killed",
+      "ms": 54
+    },
+    {
+      "id": "web/workpage.js#relational-flip#0#if (others.length > 0) box.append(problems(others));",
+      "file": "web/workpage.js",
+      "line": 462,
+      "operator": "relational-flip",
+      "before": "\t\tif (others.length > 0) box.append(problems(others));",
+      "after": "\t\tif (others.length >= 0) box.append(problems(others));",
+      "killedBy": "the page's own controls stand right under the lines about the work: the same element after every draw, with the keyboard focus that a control of it had: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 67
+    },
+    {
+      "id": "web/workpage.js#equality-flip#0#const to = ev.key === \"Home\" ? \"info\" : ev.key === \"End\" ? \"pane\" : ev.key === \"ArrowLeft\" || ev.key === \"ArrowRight\" ? other : null;",
+      "file": "web/workpage.js",
+      "line": 250,
+      "operator": "equality-flip",
+      "before": "\t\t\tconst to = ev.key === \"Home\" ? \"info\" : ev.key === \"End\" ? \"pane\" : ev.key === \"ArrowLeft\" || ev.key === \"ArrowRight\" ? other : null;",
+      "after": "\t\t\tconst to = ev.key !== \"Home\" ? \"info\" : ev.key === \"End\" ? \"pane\" : ev.key === \"ArrowLeft\" || ev.key === \"ArrowRight\" ? other : null;",
+      "killedBy": "the arrow keys go from one tab to the other and around, Home and End to the first and the last; the tab they come to is chosen and has the focus: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 60
+    },
+    {
+      "id": "web/workpage.js#equality-flip#0#const copier = button(doc, own === null ? \"icon-btn work-copy\" : \"glass work-copy-word\", \"copy\", () => copy(row.id));",
+      "file": "web/workpage.js",
+      "line": 340,
+      "operator": "equality-flip",
+      "before": "\t\tconst copier = button(doc, own === null ? \"icon-btn work-copy\" : \"glass work-copy-word\", \"copy\", () => copy(row.id));",
+      "after": "\t\tconst copier = button(doc, own !== null ? \"icon-btn work-copy\" : \"glass work-copy-word\", \"copy\", () => copy(row.id));",
+      "killedBy": "without a part of the page's own the detail is the detail it was, also after such a part came and went: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 62
+    },
+    {
+      "id": "web/workpage.js#logical-flip#0#const to = ev.key === \"Home\" ? \"info\" : ev.key === \"End\" ? \"pane\" : ev.key === \"ArrowLeft\" || ev.key === \"ArrowRight\" ? other : null;",
+      "file": "web/workpage.js",
+      "line": 250,
+      "operator": "logical-flip",
+      "before": "\t\t\tconst to = ev.key === \"Home\" ? \"info\" : ev.key === \"End\" ? \"pane\" : ev.key === \"ArrowLeft\" || ev.key === \"ArrowRight\" ? other : null;",
+      "after": "\t\t\tconst to = ev.key === \"Home\" ? \"info\" : ev.key === \"End\" ? \"pane\" : ev.key === \"ArrowLeft\" && ev.key === \"ArrowRight\" ? other : null;",
+      "killedBy": "the arrow keys go from one tab to the other and around, Home and End to the first and the last; the tab they come to is chosen and has the focus: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 59
+    },
+    {
+      "id": "web/workpage.js#logical-flip#1#const unseen = () => detail.hidden || (picked === null && layered());",
+      "file": "web/workpage.js",
+      "line": 127,
+      "operator": "logical-flip",
+      "before": "\tconst unseen = () => detail.hidden || (picked === null && layered());",
+      "after": "\tconst unseen = () => detail.hidden || (picked === null || layered());",
+      "killedBy": "without a pane the detail has no tab and is the detail it was, also after a pane came and went: no request waits for an answer",
+      "verdict": "killed",
+      "ms": 53
+    },
+    {
+      "id": "web/workpage.js#equality-flip#0#for (const child of [...box.children]) if (child !== kept) child.remove();",
+      "file": "web/workpage.js",
+      "line": 292,
+      "operator": "equality-flip",
+      "before": "\t\tfor (const child of [...box.children]) if (child !== kept) child.remove();",
+      "after": "\t\tfor (const child of [...box.children]) if (child === kept) child.remove();",
+      "killedBy": "the second tab mounts the pane for the work on screen under the lines about that work; the first tab leaves it and shows the facts again: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 58
+    },
+    {
+      "id": "web/workpage.js#number-shift#0#const ID_SHOWN = 8;",
+      "file": "web/workpage.js",
+      "line": 35,
+      "operator": "number-shift",
+      "before": "const ID_SHOWN = 8;",
+      "after": "const ID_SHOWN = 9;",
+      "killedBy": "with a part of the page's own the facts are the owner, the model, the start and the first eight characters of the work ID, whose button of words copies the whole ID: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 67
+    },
+    {
+      "id": "web/workpage.js#number-shift#1#tab.tabIndex = on ? 0 : -1;",
+      "file": "web/workpage.js",
+      "line": 244,
+      "operator": "number-shift",
+      "before": "\t\t\ttab.tabIndex = on ? 0 : -1;",
+      "after": "\t\t\ttab.tabIndex = on ? 0 : -2;",
+      "killedBy": "a pane gives the detail of a work two tabs in its head: the facts first and chosen, each tab tied to the part it shows: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 56
+    },
+    {
+      "id": "web/workpage.js#equality-flip#0#const on = (name === \"pane\") === (mounted !== null);",
+      "file": "web/workpage.js",
+      "line": 238,
+      "operator": "equality-flip",
+      "before": "\t\t\tconst on = (name === \"pane\") === (mounted !== null);",
+      "after": "\t\t\tconst on = (name !== \"pane\") === (mounted !== null);",
+      "killedBy": "a pane gives the detail of a work two tabs in its head: the facts first and chosen, each tab tied to the part it shows: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 56
+    },
+    {
+      "id": "web/workpage.js#equality-flip#0#if (mounted === null) {",
+      "file": "web/workpage.js",
+      "line": 495,
+      "operator": "equality-flip",
+      "before": "\t\tif (mounted === null) {",
+      "after": "\t\tif (mounted !== null) {",
+      "killedBy": "without a pane the detail has no tab and is the detail it was, also after a pane came and went: null is not an object (evaluating 'mounted.body')",
+      "verdict": "killed",
+      "ms": 53
+    }
+  ],
+  "survivors": []
+}

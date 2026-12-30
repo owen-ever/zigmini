@@ -8,17 +8,26 @@ import dev.zigmini.app.ui.AccountOffer
 import dev.zigmini.app.ui.AccountPrompt
 import dev.zigmini.app.ui.AccountProvider
 import dev.zigmini.app.ui.AccountProviderState
+import dev.zigmini.app.ui.AccountRemoval
+import dev.zigmini.app.ui.AccountRemovalStep
 import dev.zigmini.app.ui.AccountsListing
 import dev.zigmini.app.ui.AccountsNoticeKind
 import dev.zigmini.app.ui.AccountsStatus
 import dev.zigmini.app.ui.accountErrorKey
+import dev.zigmini.app.ui.accountLastUsable
 import dev.zigmini.app.ui.accountLoginAfter
 import dev.zigmini.app.ui.accountLoginOf
 import dev.zigmini.app.ui.accountLoginRunning
 import dev.zigmini.app.ui.accountLoginStep
+import dev.zigmini.app.ui.accountLoginWithout
 import dev.zigmini.app.ui.accountOffer
 import dev.zigmini.app.ui.accountPinName
+import dev.zigmini.app.ui.AccountCheck
+import dev.zigmini.app.ui.accountCheckLine
+import dev.zigmini.app.ui.accountCheckOf
 import dev.zigmini.app.ui.accountProviderState
+import dev.zigmini.app.ui.accountRemovalAfter
+import dev.zigmini.app.ui.accountSigningIn
 import dev.zigmini.app.ui.accountsAttentionOf
 import dev.zigmini.app.ui.accountsListingOf
 import dev.zigmini.app.ui.accountsNoticeKind
@@ -51,12 +60,18 @@ internal class AccountRules(
     val state: (AccountProvider) -> AccountProviderState,
     val errorKey: (String?) -> String,
     val pinName: (AccountEntry) -> String?,
+    val check: (JsonElement?) -> AccountCheck?,
+    val checkLine: (AccountCheck) -> String,
+    val last: (List<AccountProvider>, Map<String, String>, String, String) -> Boolean,
+    val removalAfter: (AccountRemoval?, List<AccountProvider>) -> AccountRemoval?,
+    val signingIn: (AccountLogin?, String, String) -> Boolean,
+    val without: (AccountLogin?, String, String) -> AccountLogin?,
 )
 
 internal val shippedAccounts = AccountRules(
     ::accountsListingOf, ::accountsStatusOf, ::accountsAttentionOf, ::accountLoginOf, ::accountOffer, ::accountsNoticeKind,
     ::accountsNoticeText, ::accountLoginRunning, ::accountLoginStep, ::accountLoginAfter, ::accountProviderState, ::accountErrorKey,
-    ::accountPinName,
+    ::accountPinName, ::accountCheckOf, ::accountCheckLine, ::accountLastUsable, ::accountRemovalAfter, ::accountSigningIn, ::accountLoginWithout,
 )
 
 private fun json(text: String): JsonElement = GatewayJson.parseToJsonElement(text)
@@ -78,7 +93,7 @@ internal fun guardAccountRows(rule: AccountRules) {
     for (source in listOf("\"login\"", "\"ENV\"", "\"env \"", "5", "null")) {
         assertEquals("source=$source", listOf(AccountEntry("a", false, true, false, true)), accounts("""{"name":"a","source":$source}"""))
     }
-    assertEquals(listOf(AccountEntry("a", false, false, true, false)), accounts("""{"name":"a","pinned":true,"unused":true}"""))
+    assertEquals(listOf(AccountEntry("a", false, false, true, false, unused = true)), accounts("""{"name":"a","pinned":true,"unused":true}"""))
     assertEquals(listOf(AccountEntry("a", true, false, false, true)), accounts("""{"name":"a","signedOut":true,"source":"login"}"""))
     val mustSignInAgain = listOf(
         """{"name":"a","signIn":"needs_sign_in"}""", """{"name":"a","signedOut":true}""",
@@ -99,7 +114,7 @@ internal fun guardAccountRows(rule: AccountRules) {
         """{"name":"a","blocked":true,"blockedReason":7}""",
     )
     for (row in waiting) assertEquals(row, listOf(AccountEntry("a", false, false, false, true)), accounts(row))
-    assertEquals(listOf(AccountEntry("a", false, false, false, false)), accounts("""{"name":"a","unused":true}"""))
+    assertEquals(listOf(AccountEntry("a", false, false, false, false, unused = true)), accounts("""{"name":"a","unused":true}"""))
     assertEquals(
         "rows without a usable name are dropped", listOf(AccountEntry("b", false, true, false, true)),
         accounts("""{"pinned":true},{"name":""},{"name":5},{"name":null},"x",[1],null,{"name":"b"}"""),
@@ -108,6 +123,119 @@ internal fun guardAccountRows(rule: AccountRules) {
         listOf(AccountEntry("a", true, false, false, true), AccountEntry("b", false, true, true, true), AccountEntry("c", true, false, false, false)),
         accounts("""{"name":"a","signedOut":true},{"name":"b","pinned":true},{"name":"c","signIn":"needs_sign_in","source":"env"}"""),
     )
+}
+
+/** Improvement 903: only a boolean true of the gateway offers a test, on any kind of account; the app adds no rule of its own. */
+internal fun guardCanTest(rule: AccountRules) {
+    fun offered(row: String) =
+        providerRow("""{"id":"chatgpt-subscription","name":"P","authType":"oauth","configured":true,"accounts":[$row]}""", rule)?.accounts?.single()?.canTest
+    assertEquals(true, offered("""{"name":"a","canTest":true}"""))
+    assertEquals(true, offered("""{"name":"a","canTest":true,"store":"codex","signIn":"needs_sign_in","unused":true}"""))
+    assertEquals("a gateway older than the test", false, offered("""{"name":"a","store":"claude-cli"}"""))
+    for (value in listOf("false", "\"true\"", "1", "null", "[true]")) assertEquals(value, false, offered("""{"name":"a","canTest":$value}"""))
+}
+
+/** Improvement 913: the same for the removal, and neither of the two marks stands for the other. */
+internal fun guardCanRemove(rule: AccountRules) {
+    fun offered(row: String) =
+        providerRow("""{"id":"zgw-fake-oauth","name":"P","authType":"oauth","configured":true,"accounts":[$row]}""", rule)?.accounts?.single()?.let { it.canRemove to it.canTest }
+    assertEquals(true to false, offered("""{"name":"a","canRemove":true}"""))
+    assertEquals(true to false, offered("""{"name":"a","canRemove":true,"canTest":false,"pinned":true,"signIn":"needs_sign_in","unused":true}"""))
+    assertEquals(false to true, offered("""{"name":"a","canRemove":false,"canTest":true}"""))
+    assertEquals("a gateway older than the removal", false to true, offered("""{"name":"a","canTest":true}"""))
+    for (value in listOf("\"true\"", "1", "null", "[true]")) assertEquals(value, false to false, offered("""{"name":"a","canRemove":$value}"""))
+}
+
+/**
+ * Improvement 913: the cases of the web's own rule (test/unit/accounts-web.guards.ts, lastUsable) and what the status says of a
+ * provider, so the app and the web warn before the same removal.
+ */
+internal fun guardLastUsable(rule: AccountRules) {
+    fun entry(name: String, unused: Boolean = false) = AccountEntry(name, false, true, false, true, unused = unused)
+    fun oauth(id: String, vararg accounts: AccountEntry, configured: Boolean = true) =
+        AccountProvider(id, id, "oauth", configured, null, false, true, accounts.toList())
+    fun key(id: String, configured: Boolean = true) = AccountProvider(id, id, "api_key", configured, "a91", false, false, emptyList())
+    val ok = mapOf("claude" to "ok", "chatgpt" to "ok", "key" to "ok")
+    val single = listOf(oauth("claude", entry("default")))
+    fun last(providers: List<AccountProvider>, states: Map<String, String> = ok, provider: String = "claude", name: String = "default") =
+        rule.last(providers, states, provider, name)
+    assertTrue("the only account", last(single))
+    assertFalse("an account that is not there", last(single, name = "other"))
+    assertFalse("the same name at another provider", last(single, provider = "chatgpt"))
+    assertFalse("another account of the provider", last(listOf(oauth("claude", entry("default"), entry("work")))))
+    val spare = listOf(oauth("claude", entry("default"), entry("spare", unused = true)))
+    assertTrue("an unused account answers nothing", last(spare))
+    assertFalse("the unused account itself", last(spare, name = "spare"))
+    assertFalse("an account of another provider", last(single + oauth("chatgpt", entry("default"))))
+    assertFalse("the key of another provider", last(single + key("key")))
+    assertFalse("a provider with unused accounts only is usable through its key", last(single + oauth("chatgpt", entry("k", unused = true))))
+    assertTrue("a provider that must sign in again", last(single + oauth("chatgpt", entry("default")), ok + ("chatgpt" to "needs_attention")))
+    assertTrue("a provider nobody signed in to", last(single + key("key"), ok + ("key" to "none")))
+    assertFalse("its own provider can't answer as it is", last(single, mapOf("claude" to "needs_attention")))
+    assertTrue("a configured provider the status does not name", last(single, emptyMap()))
+    assertFalse("a second one the status does not name", last(single + key("key"), emptyMap()))
+    assertTrue("one without a sign-in the status does not name", last(single + key("key", configured = false), emptyMap()))
+    // An id with a sign-in row and a key row is one provider, whichever row comes first.
+    assertTrue("one provider with two rows", last(listOf(oauth("claude", entry("default")), key("claude"))))
+    assertTrue("one provider with two rows", last(listOf(key("claude"), oauth("claude", entry("default")))))
+    assertFalse("only its key", last(listOf(oauth("claude", configured = false), key("claude")), emptyMap()))
+    assertFalse("the key row of another provider", last(single + oauth("chatgpt", configured = false) + key("chatgpt"), emptyMap()))
+    assertFalse("nothing listed", last(emptyList(), emptyMap()))
+}
+
+/** Improvement 913: the question goes with its account or with the gateway's mark; a removal that runs or ended waits for no list. */
+internal fun guardRemovalAfter(rule: AccountRules) {
+    fun provider(id: String, vararg accounts: Pair<String, Boolean>) = AccountProvider(
+        id, id, "oauth", true, null, false, true, accounts.map { (name, canRemove) -> AccountEntry(name, false, true, false, true, canRemove = canRemove) },
+    )
+    val asking = AccountRemoval("p", "work")
+    assertEquals(asking, rule.removalAfter(asking, listOf(provider("p", "work" to true))))
+    assertEquals(asking, rule.removalAfter(asking, listOf(provider("q", "work" to false), provider("p", "default" to true, "work" to true, "last" to false))))
+    val gone = listOf(
+        emptyList(), listOf(provider("p")), listOf(provider("p", "default" to true)), listOf(provider("q", "work" to true)), listOf(provider("p", "work" to false)),
+        listOf(provider("p", "work" to false, "default" to true), provider("q", "work" to true)),
+    )
+    for (providers in gone) assertNull("$providers", rule.removalAfter(asking, providers))
+    for (step in AccountRemovalStep.entries - AccountRemovalStep.ASKING) {
+        val later = asking.copy(step = step, error = "why".takeIf { step == AccountRemovalStep.REFUSED })
+        assertEquals("$step", later, rule.removalAfter(later, emptyList()))
+    }
+    assertNull(rule.removalAfter(null, listOf(provider("p", "work" to true))))
+}
+
+/** Improvement 913: a removal ends the sign-in again of its own account and leaves any other one; an ended one of that provider goes too. */
+internal fun guardRemovedAccountsLogin(rule: AccountRules) {
+    fun login(phase: String, provider: String = "p", account: String? = "work") = AccountLogin(provider, phase, null, null, null, null, null, account)
+    for (phase in listOf("starting", "url", "prompt")) {
+        assertTrue(phase, rule.signingIn(login(phase), "p", "work"))
+        assertNull(phase, rule.without(login(phase), "p", "work"))
+        for (other in listOf(login(phase, account = null), login(phase, account = "default"), login(phase, provider = "q"))) {
+            assertFalse("$other", rule.signingIn(other, "p", "work"))
+            assertEquals(other, rule.without(other, "p", "work"))
+        }
+    }
+    for (phase in listOf("done", "failed", "interrupted")) {
+        for (account in listOf("work", "default", null)) {
+            assertFalse("$phase $account", rule.signingIn(login(phase, account = account), "p", "work"))
+            assertNull("$phase $account", rule.without(login(phase, account = account), "p", "work"))
+        }
+        assertEquals(login(phase, provider = "q"), rule.without(login(phase, provider = "q"), "p", "work"))
+    }
+    assertFalse(rule.signingIn(null, "p", "work"))
+    assertNull(rule.without(null, "p", "work"))
+}
+
+/** Improvement 903: the result needs its outcome, and reads as on the web: the outcome, then why it failed. */
+internal fun guardCheck(rule: AccountRules) {
+    assertEquals(AccountCheck("ok", null), rule.check(json("""{"ok":true,"check":{"model":"m","outcome":"ok","at":1}}""")))
+    assertEquals(AccountCheck("failed", "timeout"), rule.check(json("""{"ok":true,"check":{"outcome":"failed","reason":"timeout","status":408}}""")))
+    assertEquals(AccountCheck("failed", null), rule.check(json("""{"check":{"outcome":"failed","reason":7}}""")))
+    for (answer in listOf("""{"ok":true,"check":null}""", """{"ok":true}""", """{"check":{"reason":"timeout"}}""", """{"check":{"outcome":1}}""", """{"check":"ok"}""", "[]")) {
+        assertNull(answer, rule.check(json(answer)))
+    }
+    assertNull(rule.check(null))
+    assertEquals("ok", rule.checkLine(AccountCheck("ok", null)))
+    assertEquals("failed \u00b7 auth_error", rule.checkLine(AccountCheck("failed", "auth_error")))
 }
 
 /** Work d682191c: the pin button of a pinned account unpins (null clears the provider's pin); on any other account it pins that one. */
@@ -175,11 +303,12 @@ internal fun guardListing(rule: AccountRules) {
 
 internal fun guardLoginView(rule: AccountRules) {
     val full = """{"provider":"p","phase":"prompt","url":"https://example.com/sign-in?state=1","progress":"waiting",""" +
-        """"prompt":{"dialogId":"d1","method":"input","title":"Paste the code","message":"m","placeholder":"code","secret":true},"error":"e","message":"why"}"""
+        """"prompt":{"dialogId":"d1","method":"input","title":"Paste the code","message":"m","placeholder":"code","secret":true},"error":"e","message":"why","slotId":"work"}"""
     assertEquals(
-        AccountLogin("p", "prompt", "https://example.com/sign-in?state=1", "waiting", AccountPrompt("d1", "input", "Paste the code", "m", "code"), "e", "why"),
+        AccountLogin("p", "prompt", "https://example.com/sign-in?state=1", "waiting", AccountPrompt("d1", "input", "Paste the code", "m", "code"), "e", "why", "work"),
         rule.login(json(full)),
     )
+    assertNull("only a name is an account", rule.login(json("""{"provider":"p","phase":"url","slotId":5}"""))?.account)
     assertEquals(AccountLogin("p", "starting", null, null, null, null, null), rule.login(json("""{"provider":"p","phase":"starting"}""")))
     val notHttps = listOf(
         "\"http://example.com/a\"", "\"intent://example.com\"", "\"file:///a\"", "\"https://\"", "\"https://exa mple.com\"",
@@ -221,6 +350,13 @@ internal fun guardStatus(rule: AccountRules) {
     assertEquals(AccountsStatus(false, true), rule.status(json("""{"ready":false,"unsupported":true,"providers":[]}""")))
     assertEquals(AccountsStatus(false, false), rule.status(json("""{"ready":false}""")))
     assertEquals(AccountsStatus(true, false), rule.status(json("""{"ready":true,"unsupported":"true"}""")))
+    // Improvement 913: the states by which the warning before the last removal counts; a row without its id or its state is left out.
+    val states = """[{"id":"a","name":"A","state":"ok"},{"id":"b","state":"needs_attention"},{"id":"c","state":"none"},""" +
+        """{"state":"ok"},{"id":5,"state":"ok"},{"id":"d"},{"id":"e","state":true},"x",null,[1],{"id":"f","state":"ok"}]"""
+    assertEquals(
+        AccountsStatus(true, false, mapOf("a" to "ok", "b" to "needs_attention", "c" to "none", "f" to "ok")), rule.status(json("""{"ready":true,"providers":$states}""")),
+    )
+    for (rows in listOf("null", "5", "{}", "\"a\"")) assertEquals(rows, AccountsStatus(true, false), rule.status(json("""{"ready":true,"providers":$rows}""")))
     val malformed = listOf(
         "null", "[]", "true", "{}", """{"ready":"true"}""", """{"ready":1}""", """{"ready":null}""", """{"ready":[true]}""",
         """{"unsupported":true}""",
@@ -340,6 +476,8 @@ internal fun guardLoginAfter(rule: AccountRules) {
     for (phase in listOf("starting", "url", "prompt")) {
         assertEquals("the gateway forgot a running sign-in ($phase)", loginAt("p", "interrupted", "gateway_restarted"), rule.after(loginAt("p", phase), null))
     }
+    val again = loginAt("p", "url").copy(account = "work")
+    assertEquals("the account it signed in again", "work", rule.after(again, null)?.account)
     for (shown in listOf(loginAt("p", "done"), loginAt("p", "failed", "deadline"), loginAt("p", "interrupted", "x"))) {
         assertNull("$shown", rule.after(shown, null))
     }
@@ -369,7 +507,7 @@ internal fun guardProviderState(rule: AccountRules) {
 
 internal val ACCOUNT_ERROR_CODES = listOf(
     "login_in_progress", "accounts_busy", "device_code_unsupported", "mac_only_method", "key_needs_secure_link", "key_rejected",
-    "prompt_gone", "deadline", "unsafe_url", "login_failed", "engine_error", "engine_disconnected", "gateway_restarted",
+    "test_unsupported", "prompt_gone", "deadline", "unsafe_url", "login_failed", "engine_error", "engine_disconnected", "gateway_restarted",
 )
 
 internal fun guardErrorKey(rule: AccountRules) {
@@ -397,6 +535,12 @@ internal fun guardAccounts(rule: AccountRules) {
     guardProviderState(rule)
     guardErrorKey(rule)
     guardPinName(rule)
+    guardCanTest(rule)
+    guardCheck(rule)
+    guardCanRemove(rule)
+    guardLastUsable(rule)
+    guardRemovalAfter(rule)
+    guardRemovedAccountsLogin(rule)
 }
 
 internal const val ACCOUNTS_TARGET = "dev.zigmini.app.ui.AccountsSettingsKt"
@@ -405,6 +549,7 @@ internal val ACCOUNT_METHODS = setOf(
     "jsonText", "jsonFlag", "displayName", "httpsAddress", "accountEntryOf", "accountNeedsSignIn", "accountCanPin", "accountProviderOf", "accountPromptOf",
     "accountLoginOf", "accountsListingOf", "accountsStatusOf", "accountsAttentionOf", "accountOffer", "accountsNoticeKind", "accountsNoticeText",
     "accountLoginRunning", "accountLoginStep", "accountLoginAfter", "accountProviderState", "accountErrorKey", "accountPinName",
+    "accountCheckOf", "accountCheckLine", "providerStatesOf", "providerIsOk", "accountLastUsable", "accountRemovalAfter", "accountSigningIn", "accountLoginWithout",
 )
 
 private fun isAccountMethod(name: String) = name in ACCOUNT_METHODS
@@ -450,6 +595,12 @@ internal object AccountsMutator : CodeMutator(ACCOUNTS_TARGET, ::isAccountMethod
             { provider -> call("accountProviderState", provider) as AccountProviderState },
             { code -> call("accountErrorKey", code) as String },
             { account -> call("accountPinName", account) as String? },
+            { data -> call("accountCheckOf", data) as AccountCheck? },
+            { check -> call("accountCheckLine", check) as String },
+            { providers, states, provider, name -> call("accountLastUsable", providers, states, provider, name) as Boolean },
+            { removal, providers -> call("accountRemovalAfter", removal, providers) as AccountRemoval? },
+            { login, provider, name -> call("accountSigningIn", login, provider, name) as Boolean },
+            { login, provider, name -> call("accountLoginWithout", login, provider, name) as AccountLogin? },
         )
     }
 }
@@ -484,6 +635,18 @@ class AccountsGuardTest {
     @Test fun aKnownCodeHasItsOwnLineAndAnythingElseTheGenericOne() = guardErrorKey(shippedAccounts)
 
     @Test fun thePinButtonUnpinsThePinnedAccountAndPinsAnyOther() = guardPinName(shippedAccounts)
+
+    @Test fun onlyTheGatewaysOwnMarkOffersATest() = guardCanTest(shippedAccounts)
+
+    @Test fun aTestResultNeedsItsOutcomeAndReadsAsOnTheWeb() = guardCheck(shippedAccounts)
+
+    @Test fun onlyTheGatewaysOwnMarkOffersARemoval() = guardCanRemove(shippedAccounts)
+
+    @Test fun theLastUsableAccountIsTheOneTheWebWarnsAbout() = guardLastUsable(shippedAccounts)
+
+    @Test fun theQuestionOfARemovalGoesWithItsAccount() = guardRemovalAfter(shippedAccounts)
+
+    @Test fun aRemovalEndsOnlyTheSignInOfItsAccount() = guardRemovedAccountsLogin(shippedAccounts)
 
     @Test fun theUnmutatedClassLoadedApartPassesEveryGuard() = guardAccounts(AccountsMutator.rules(AccountsMutator.original))
 }

@@ -1,0 +1,93 @@
+433	fill #3A3D47 -> #DBDEE1	text:연결 설명, text:확인함 제목, text:작업 현황 제목, text:설정 메뉴 제목
+256	fill #4B4E5C -> #C0C5CD	text:에이전트 기능은 업데이트 뒤에 다시 열립니다, text:기기, text:상태, text:날짜
+252	fill #1F2128 -> #F2F3F5	text:브랜드 이름, text:사용자 이름, text:이름, text:본문
+205	fill #686D7C -> #A9AEB8	icon:확인함 아이콘, icon:작업 현황 아이콘, icon:설정 메뉴 아이콘, icon:lock
+159	fill #00000000 -> #00000000	frame:작업 공간, frame:작업 인사이트, frame:이미지 첨부, frame:이 Mac의 파일 첨부
+136	effect inner:#FFFFFFCC:0:5 inner:#FFFFFF:2:0 outer:#1F21281A:1:4 -> inner:#FFFFFF14:0:5 inner:#FFFFFF2B:2:0 outer:#00000029:1:4	frame:뒤쪽 에이전트 프로필 · 클릭하여 앞으로, frame:다시 로그인 버튼, frame:업데이트 버튼, frame:문서 파일
+129	fill #2A2C350C + grad(#FFFFFF73,#FFFFFF00,#FFFFFF59) -> #FFFFFF0D + grad(#FFFFFF0A,#FFFFFF00,#FFFFFF05)	frame:뒤쪽 에이전트 프로필 · 클릭하여 앞으로, frame:다시 로그인 버튼, frame:업데이트 버튼, frame:문서 파일
+122	stroke #1F21282E -> #FFFFFF2B	frame:뒤쪽 에이전트 프로필 · 클릭하여 앞으로, frame:다시 로그인 버튼, frame:업데이트 버튼, frame:문서 파일
+96	stroke #1F21281F -> #FFFFFF1C	frame:탐색 사이드바, frame:앞쪽 사용자 프로필, frame:대화 공간, frame:응답 스레드 본문
+95	fill #3E22B0 -> #F1EDFF	icon:딸깍 아이콘, text:딸깍 제목, text:버튼 이름, icon:보내기 아이콘
+72	fill #FFFFFF -> #FFFFFF	text:개수, text:메인 에이전트 이니셜, text:Z, ellipse:손잡이
+62	fill #6D4AE04D + grad(#FFFFFF38,#FFFFFF00,#FFFFFF1A) -> #7F62F25C + grad(#FFFFFF0F,#FFFFFF00,#FFFFFF08)	frame:딸깍, frame:답변 보내기, frame:보내기, frame:설정
+62	stroke #6D4AE073 -> #C2B4FF66	frame:딸깍, frame:답변 보내기, frame:보내기, frame:설정
+62	effect inner:#FFFFFFB3:0:5 inner:#FFFFFFE6:2:0 outer:#4C2FC433:1:4 -> inner:#D6CCFF2E:0:5 inner:#FFFFFF42:2:0 outer:#00000038:1:4	frame:딸깍, frame:답변 보내기, frame:보내기, frame:설정
+59	fill #1F21281F -> #FFFFFF1C	rectangle:구분선, rectangle:선
+48	fill #FFFFFF -> #383A40	frame:앞쪽 사용자 프로필, frame:직접 입력 필드, frame:덧붙일 말 필드, frame:메시지 작성 카드
+47	fill #2A2C3514 -> #FFFFFF1A	frame:잠김 표시, frame:사용자 아바타, frame:표시 · 모든 답장 알림, frame:표시 · 로그인 안 됨
+43	fill #2A2C3508 -> #0000001A	frame:질문 카드 · 확인함과 동일 요청, frame:카드, frame:진행, frame:계정 · Claude
+39	fill #5538D1 -> #6649E0	frame:확인함 개수, frame:스위치 · 켜짐, rectangle:진행, frame:고르기 칸
+34	stroke #1F212833 -> #FFFFFF30	frame:메시지 작성 카드, frame:클립 버튼 메뉴, frame:입력칸 · 코드 붙여 넣기, frame:입력칸 · 키 입력
+29	fill #9A3239 -> #F2B3B5	text:음성 설치 실패: 내려받기가 멈췄습니다, text:다시 로그인해야 하는 계정이 있습니다. 그 , text:제거, text:다시 로그인 필요
+28	fill #FCFCFD -> #313338	frame:최종 · 웹 대화 / 밝은 화면, ellipse:상단 절취 홈, ellipse:하단 절취 홈, path:뜯겨 나간 절취선
+26	fill #D97757 -> #AD5030	frame:구간 번호, rectangle:남은 한도, ellipse:점
+26	fill #2A2C3517 -> #FFFFFF1F	rectangle:전체 한도, frame:진행 막대, frame:고를 수 없음
+25	fill #8A8F9D -> #A9AEB8	rectangle:균등 사용 기준선, ellipse:점
+23	fill #2F6B53 -> #3E7F66	frame:표
+20	fill #10A37F -> #0A7A5E	frame:구간 번호, rectangle:남은 한도, ellipse:점
+20	fill #4C2FC4 -> #E3DCFF	text:켜짐, text:확인함 알림만, text:고정됨, text:자기 도메인(https)
+19	fill #4F9D7C -> #62B08E	ellipse:연결됨, ellipse:모델 표시, icon:파일 읽기 아이콘, ellipse:점
+18	fill #2A2C350B -> #0000001F	frame:연결 상태, frame:도구 실행 바, frame:게이트웨이 배포 준비 · 처리된 티켓, frame:사용량
+18	stroke #B4474F66 -> #D98A8F73	frame:제거, frame:키 제거, frame:카드, frame:등록 취소
+12	effect outer:#1F21280F:1:4 -> outer:#00000026:1:4	frame:앞쪽 사용자 프로필
+12	fill #6D4AE033 -> #9C86F547	rectangle:절취선
+11	effect outer:#1F212817:3:12 -> outer:#00000038:3:12	frame:메시지 작성 카드, frame:클립 버튼 메뉴, frame:탭 바
+10	fill #2F6B53 -> #A3D3BD	text:결과 요약, text:끝자리 3a91 키, text:저장했습니다. 키 끝자리는 3a91입니다., text:작업 시작
+8	fill #4C4229 -> #EAE0C9	text:2번 Claude 계정에 다시 로그인해 주세, text:새 버전이 나왔습니다., text:되돌릴 수 없음, text:응답 없음 1
+8	fill #5538D1 -> #C2B6FB	text:다시 로그인, text:업데이트, text:상태, text:https://example.com/logi
+8	fill #6D4AE01A -> #9C86F52E	frame:메시지 참조, frame:표시 · 확인함 알림만, frame:표시 · 고정됨, frame:표시 · 자기 도메인(https
+8	fill #B4474F17 -> #B4474F38	frame:표시 · 다시 로그인 필요, frame:표시 · 실패 1, frame:표시 · 고장 1, frame:표시 · 고장
+6	fill #FFFFFF00 -> #FFFFFF00	frame:확인함, frame:작업 현황, frame:설정
+6	fill #2A2C35 -> #4B4E57	frame:메인 에이전트 아바타, frame:미니 배지, frame:화면 그림
+6	fill #1F21283D -> #FFFFFF3D	rectangle:세로선
+6	stroke #1F212819 -> #FFFFFF18	frame:다음 내 메시지 · 맨 아래에서 비활성, frame:설치하는 중, frame:다음
+6	effect inner:#FFFFFF66:0:5 inner:#FFFFFF80:2:0 -> inner:#FFFFFF0A:0:5 inner:#FFFFFF16:2:0	frame:다음 내 메시지 · 맨 아래에서 비활성, frame:설치하는 중, frame:다음
+6	fill image -> image	rectangle:울트라 전송 · 스웜 전송, rectangle:작업 상태창 · 지금 제품 화면 캡처 (3.0.0-beta)
+5	fill #FAF7EF -> #3A3932	frame:대화 맨 위 안내 한 줄, frame:표시 · 되돌릴 수 없음, frame:표시 · 응답 없음 1
+5	fill #96732F -> #D3B67C	icon:log-in, icon:download
+5	fill #1F2128 -> #DBDEE1	text:글자, text:밝게, text:▲
+4	fill #2A2C3514 -> #FFFFFF1F	frame:사용자 말풍선, frame:말풍선
+4	fill #FFFFFFB3 + #2A2C350C + grad(#FFFFFF73,#FFFFFF00,#FFFFFF59) -> #383A40B3 + #FFFFFF0D + grad(#FFFFFF0A,#FFFFFF00,#FFFFFF05)	frame:이전 내 메시지
+4	fill #FFFFFF48 + #2A2C3506 + grad(#FFFFFF73,#FFFFFF00,#FFFFFF59) -> #383A401B + #FFFFFF06 + grad(#FFFFFF0A,#FFFFFF00,#FFFFFF05)	frame:다음 내 메시지 · 맨 아래에서 비활성
+4	fill #1F212859 -> #DBDEE159	text:글자, text:▼
+4	fill #B4474F33 + grad(#FFFFFF38,#FFFFFF00,#FFFFFF1A) -> #E0606A45 + grad(#FFFFFF0F,#FFFFFF00,#FFFFFF08)	frame:제거, frame:제거 확인, frame:삭제 확인
+4	stroke #B4474F66 -> #F2A0A561	frame:제거, frame:제거 확인, frame:삭제 확인
+4	effect inner:#FFFFFFB3:0:5 inner:#FFFFFFE6:2:0 outer:#B4474F29:1:4 -> inner:#FFD2D429:0:5 inner:#FFFFFF3D:2:0 outer:#00000038:1:4	frame:제거, frame:제거 확인, frame:삭제 확인
+4	fill #9A3239 -> #FFDFE0	text:제거, text:제거 확인, text:삭제 확인
+4	fill #1F2128 -> #1F2128	icon:qr-code
+3	stroke #E8DFC9 -> #565142	frame:대화 맨 위 안내 한 줄
+3	fill #2A2C350D + #2A2C350C + grad(#FFFFFF73,#FFFFFF00,#FFFFFF59) -> #00000024 + #FFFFFF0D + grad(#FFFFFF0A,#FFFFFF00,#FFFFFF05)	frame:사용·남음 전환, frame:화면 색 고르기
+3	fill #7D8290 -> #6A6E79	frame:스위치 · 꺼짐
+3	fill #4F9D7C1F -> #62B08E26	frame:표시 · 끝자리 3a91 키, frame:표시 · 작업 시작, frame:표시 · 사용 중
+3	stroke #5538D1 -> #6649E0	frame:고르기 칸, frame:고른 표시
+2	fill #E8DFC9 -> #565142	rectangle:안내 구분선
+2	fill #FFFFFF -> #FFFFFF2E	frame:고른 쪽 · 남음
+2	stroke #1F212833 -> #FFFFFF3D	frame:고른 쪽 · 남음
+2	effect outer:#1F212824:1:3 -> outer:#00000033:1:3	frame:고른 쪽 · 남음
+2	fill #6D4AE00F -> #9C86F513	frame:파일 첨부 검증 결과 · 확인 티켓, frame:에이전트 협업 개선안 · 확인 티켓
+2	stroke #6D4AE033 -> #9C86F547	frame:파일 첨부 검증 결과 · 확인 티켓, frame:에이전트 협업 개선안 · 확인 티켓
+2	fill #4C2FC4 -> #EFEBFF	text:상태
+2	fill #F0B232 -> #F0B232	ellipse:점
+2	fill #DA373C -> #DA373C	ellipse:점
+2	fill #B4474F -> #B4474F	ellipse:점, ellipse:연결됨
+2	fill #2A2C3506 + grad(#FFFFFF73,#FFFFFF00,#FFFFFF59) -> #FFFFFF06 + grad(#FFFFFF0A,#FFFFFF00,#FFFFFF05)	frame:설치하는 중, frame:다음
+2	fill #3A3D476B -> #DBDEE16B	text:설치하는 중, text:다음
+1	fill #2B2D31 + image -> image	rectangle:작업 상태창 · 지금 제품 화면 캡처 (3.0.0-beta)
+1	stroke #C9A3A1 -> #8E6765	frame:사용 완료 도장
+1	fill #84413E -> #EBC2BF	text:처리 완료 도장 텍스트
+1	fill #FFFFFF -> 	frame:밝게
+1	stroke #1F212833 -> 	frame:밝게
+1	effect outer:#1F212824:1:3 -> 	frame:밝게
+1	fill #5538D1 -> #A9AEB8	icon:sun-fill
+1	fill  -> #FFFFFF2E	frame:어둡게
+1	stroke  -> #FFFFFF3D	frame:어둡게
+1	effect  -> outer:#00000033:1:3	frame:어둡게
+1	fill #686D7C -> #C2B6FB	icon:moon
+1	fill #3A3D47 -> #F2F3F5	text:어둡게
+1	fill #D97757 -> #D97757	ellipse:서비스 색
+1	fill #10A37F -> #10A37F	ellipse:서비스 색
+1	fill #23A55A -> #23A55A	ellipse:점
+1	fill #5865F2 -> #5865F2	ellipse:점
+1	fill #80848E -> #80848E	ellipse:점
+1	fill #1F212833 -> #FFFFFF30	rectangle:선
+1	fill #2B2D31 -> #FFFFFF1C	frame:작업 상태창 자리

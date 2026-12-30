@@ -8,6 +8,8 @@ import * as decisionsModule from "../../web/decisions.js";
 import * as agentsModule from "../../web/agents.js";
 import * as i18n from "../../web/i18n.js";
 import mainStrings from "../../web/i18n/main.js";
+import { keep } from "../../web/motion.js";
+import { cssDeclared } from "../fixtures/web-page.ts";
 import { appFunction, appFunctions } from "./settings-i18n-web.guards.ts";
 import { DIGEST, FakeDocument, FakeNode, page, type CatalogBody, type CatalogRow, type Modules, type ToolEditorModule, type ToolGrantModule, type ToolPage } from "./agent-tool-web.guards.ts";
 import { ALL_ALLOW, GUARDS, KNOWLEDGE, MIXED, catalog, migrationDecision } from "./agent-tool-names.guards.ts";
@@ -58,7 +60,7 @@ interface InboxContext {
 
 const INBOX_FUNCTIONS = [
 	"make", "formFor", "noteFor", "agentDisplayName", "conversationTitle", "renderAnswerFields", "renderSavedChoices", "renderReference", "renderDecisionActions",
-	"renderToolGrantFields", "renderToolMigrationFields", "renderInboxItem",
+	"renderToolGrantFields", "renderToolMigrationFields", "decisionTitle", "renderInboxItem",
 ] as const;
 
 interface InboxHarness {
@@ -209,7 +211,7 @@ test("C9: the English migration card renders the English dictionary on the same 
 });
 
 const EDITOR_FUNCTIONS = [
-	"make", "peSpan", "peButton", "peSection", "renderSwitch", "renderToolPermissions", "renderToolGrantRow", "diffLine", "renderScopeEditor", "refreshToolPermissions",
+	"make", "peSpan", "peButton", "peSection", "renderSwitch", "renderToolPermissions", "drawToolPermissions", "renderToolGrantRow", "diffLine", "renderScopeEditor", "refreshToolPermissions",
 	"freshToolSearch", "renderToolSearch", "renderToolSearchResults", "renderToolSearchRow", "refreshToolSearchResults",
 ] as const;
 
@@ -240,7 +242,7 @@ function editorHarness(view: Partial<EditorView> = {}) {
 	const loadToolCatalog = spy(Promise.resolve());
 	const addToolGrant = spy(Promise.resolve());
 	const context = {
-		document, t, agentToolView, agentView: { editor: { kind: "agent", id: "abcdef01" } },
+		document, t, keep, agentToolView, agentView: { editor: { kind: "agent", id: "abcdef01" } },
 		revokeGrant: () => Promise.resolve(), revokeAllGrants: () => Promise.resolve(), submitScopeEdit: () => Promise.resolve(), loadToolPermissions: () => Promise.resolve(), openInbox: () => {},
 		loadToolCatalog: loadToolCatalog.fn, addToolGrant: addToolGrant.fn,
 		infoTipButton: (text: string) => Object.assign(new FakeNode("button"), { className: "info-tip", textContent: text }),
@@ -509,13 +511,15 @@ test("item 2 transport: 추가 posts every catalog operation under the owner hea
 test("app.js wiring: the card title and the inbox item use the tool-card helpers, the generic card cancel skips the migration card, and the editor mounts the search once", () => {
 	const fn = (name: string) => appFunction(app, name);
 	expect(fn("renderCardBody")).toContain("const tool = isToolCard(decision);");
-	expect(fn("renderCardBody")).toContain("toolCardTitle(decision)");
+	// The chat card, the inbox item and the side column take a decision's title from one function, which asks the tool-card helper first.
+	expect(fn("decisionTitle")).toContain("if (isToolCard(decision)) return toolCardTitle(decision);");
+	expect(fn("renderCardBody")).toContain("decisionTitle(decision)");
 	expect(fn("renderInboxItem")).toContain("const tool = isToolCard(decision);");
-	expect(fn("renderInboxItem")).toContain("toolCardTitle(decision)");
+	expect(fn("renderInboxItem")).toContain('make("div", "inbox-question", decisionTitle(decision))');
 	expect(fn("renderToolGrantFields")).toContain("if (isToolMigration(decision)) return renderToolMigrationFields(decision, p, locked);");
 	expect(fn("renderDecisionActions")).toContain("!isToolMigration(decision)");
-	expect(fn("renderToolPermissions").match(/renderToolSearch\(/g)).toHaveLength(1);
-	expect(fn("renderToolPermissions")).toContain("section.append(renderToolSearch(agentId));");
+	expect(fn("drawToolPermissions").match(/renderToolSearch\(/g)).toHaveLength(1);
+	expect(fn("drawToolPermissions")).toContain("parts.push(renderToolSearch(agentId));");
 	expect(fn("addToolGrant")).toContain("toolGrantRequest(");
 	expect(fn("loadToolCatalog")).toContain("toolCatalogRequest(");
 	expect(app.split("\n").filter((line) => /[\u3131-\uD79D]/.test(line) && !/^\s*(\/\/|\*|\/\*)/.test(line))).toEqual([]);
@@ -523,12 +527,21 @@ test("app.js wiring: the card title and the inbox item use the tool-card helpers
 });
 
 function deepEqualCss() {
-	expect(css).toMatch(/^\.tool-internal-name \{[^\n]*font-size: 11px;[^\n]*color: var\(--muted\);/m);
-	expect(css).toMatch(/^\.inbox-tool-migration-item \{[^\n]*border: 1px solid #4e5058;[^\n]*background: #1e1f22;/m);
+	// The registered name is the smaller, quieter line under the display name.
+	const size = (selector: string) => Number.parseFloat(cssDeclared(css, selector, "font-size"));
+	expect(size(".tool-internal-name")).toBeLessThan(size(".inbox-tool"));
+	expect(cssDeclared(css, ".tool-internal-name", "color")).toBe("var(--ink-soft)");
+	expect(css).toMatch(/^\.inbox-tool-migration-item \{[^\n]*border: 1px solid var\(--line-strong\);[^\n]*background: var\(--bar\);/m);
 	expect(css).toMatch(/^\.pe-tool-search \{[^\n]*display: flex;/m);
-	expect(css).toMatch(/^\.pe-tool-add\.text-btn\.primary \{[^\n]*background: var\(--accent\);/m);
-	const section = css.slice(css.indexOf(".inbox-tool {"));
-	for (const literal of section.match(/#[0-9a-f]{6}\b/gi) ?? []) expect(["#4e5058", "#1e1f22", "#a3acff", "#f38b8d"]).toContain(literal.toLowerCase());
+	// Adding a tool is the way on, so its button wears the material of the main action (theme.css), as the send button does.
+	expect(appFunction(app, "renderToolSearchRow")).toContain('"text-btn primary pe-tool-add"');
+	const theme = read("web/theme.css"), main = cssDeclared(theme, ".send", "--tint");
+	expect(main).toContain("rgb(");
+	expect(cssDeclared(theme, ".text-btn.primary", "--tint")).toBe(main);
+	const from = css.indexOf(".inbox-tool {"), to = css.indexOf("/* Forced new session", from);
+	expect([from > 0, to > from]).toEqual([true, true]);
+	const section = css.slice(from, to);
+	expect(section.replace(/\/\*[\s\S]*?\*\//g, "").match(/#[0-9a-f]{3,8}\b|rgba?\(/gi)).toBeNull();
 	for (const rule of section.matchAll(/(?:margin|padding|gap)(?:-[a-z]+)?: ([^;]+);/g)) {
 		for (const value of rule[1]!.match(/\d+(?=px)/g) ?? []) expect([0, 2, 4, 6, 8, 10, 12, 16, 24], rule[0]).toContain(Number(value));
 	}

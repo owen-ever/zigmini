@@ -79,23 +79,22 @@ test("doctor reads per-role housekeeping counts from one GET /api/housekeeping?t
 	servers.push(server);
 	const ctx = context({ ...process.env, ZGW_PORT: String(server.port) });
 	const deps = doctor.systemDoctorDeps(launchd.systemDeps(), ctx, "checkout");
-	expect([await deps.gcCandidates!(), await deps.reconcileCandidates!()]).toEqual([5, 2]);
+	expect(await deps.housekeeping!()).toEqual({ reconcile: 2, gc: 5 });
 	expect(requests).toEqual(["/api/housekeeping?trigger=doctor"]);
 	body = { roles: { gc: { total: 5 } } };
-	const broken = doctor.systemDoctorDeps(launchd.systemDeps(), ctx, "checkout");
-	expect([await broken.gcCandidates!(), await broken.reconcileCandidates!()]).toEqual([null, null]);
+	expect(await deps.housekeeping!()).toEqual({ unchecked: "게이트웨이의 답을 읽지 못함" });
 	expect(doctor.housekeepingCounts({ roles: { reconcile: { total: 0 }, gc: { total: 3 } } })).toEqual({ reconcile: 0, gc: 3 });
 	for (const bad of [null, {}, { roles: {} }, { roles: { reconcile: { total: -1 }, gc: { total: 1 } } }, { roles: { reconcile: { total: 1 }, gc: { total: "1" } } }]) expect(doctor.housekeepingCounts(bad)).toBeNull();
 });
 
 test("doctor prints one info line per housekeeping role", async () => {
-	const report = await doctor.collect(doctorSystem(launchd, { deps: { gcCandidates: () => 4, reconcileCandidates: () => 1 } }).deps, context());
+	const report = await doctor.collect(doctorSystem(launchd, { deps: { housekeeping: () => ({ gc: 4, reconcile: 1 }) } }).deps, context());
 	const item = (id: string) => report.items.find((i) => i.id === id);
 	expect(item("gc")).toEqual({ id: "gc", label: "정리 후보 (회수)", status: "info", detail: "4개" });
 	expect(item("reconcile")).toEqual({ id: "reconcile", label: "정리 후보 (상태 정리)", status: "info", detail: "1개" });
 	expect([report.gcCandidates, report.reconcileCandidates]).toEqual([4, 1]);
-	const unread = await doctor.collect(doctorSystem(launchd, { deps: { gcCandidates: () => null, reconcileCandidates: () => null } }).deps, context());
-	expect(unread.items.some((i) => i.id === "gc" || i.id === "reconcile")).toBe(false);
+	const unread = await doctor.collect(doctorSystem(launchd, { deps: { housekeeping: () => ({ unchecked: "게이트웨이가 답하지 않음" }) } }).deps, context());
+	expect(unread.items.filter((i) => i.id === "gc" || i.id === "reconcile").map((i) => [i.status, i.detail])).toEqual([["warn", "확인하지 못함: 게이트웨이가 답하지 않음"], ["warn", "확인하지 못함: 게이트웨이가 답하지 않음"]]);
 	expect(unread.reconcileCandidates).toBeNull();
 });
 

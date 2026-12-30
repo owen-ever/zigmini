@@ -2,6 +2,7 @@ import { expect, test } from "bun:test";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { enumerateMutants, type GuardSpec, type MutantResult, runControl, runMutant, sampleMutants, overBudget } from "../fixtures/mutation.ts";
+import { MADE_ANEW } from "../fixtures/switch-page.ts";
 import { MUTATION_REGIONS } from "../unit/settings-i18n-web.guards.ts";
 
 // Local only (bun run test:mutation, before a dev merge); not part of test:all or CI. ZGW_MUTATION_SEED replays a run.
@@ -15,7 +16,7 @@ test("the settings switch and UI-language guard tests kill a seeded sample of co
 	const seed = process.env.ZGW_MUTATION_SEED ? Number(process.env.ZGW_MUTATION_SEED) : Math.floor(Math.random() * 2 ** 31);
 	const count = Number(process.env.ZGW_MUTATION_COUNT ?? 12);
 	const budgetMs = 60_000;
-	const candidates = enumerateMutants(MUTATION_REGIONS).filter((mutant) => !(mutant.id in EQUIVALENT));
+	const candidates = enumerateMutants(MUTATION_REGIONS, [MADE_ANEW]).filter((mutant) => !(mutant.id in EQUIVALENT));
 	const sample = sampleMutants(candidates, seed, count);
 	console.log(`MUTATION_SEED seed=${seed} sample=${sample.length} candidates=${candidates.length} excluded=${Object.keys(EQUIVALENT).length}`);
 	const started = performance.now();

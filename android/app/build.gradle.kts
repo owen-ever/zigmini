@@ -54,6 +54,8 @@ android {
         }
     }
 
+    // Android maps a font that lies uncompressed in the app file. A compressed one it unpacks into the app's own memory, and Pretendard is 6.7 MB.
+    androidResources { noCompress += "ttf" }
     buildFeatures {
         compose = true
         buildConfig = true

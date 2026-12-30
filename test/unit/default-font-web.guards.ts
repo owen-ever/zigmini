@@ -18,11 +18,11 @@ export const load = async (src: string, root: string): Promise<Modules> => ({ se
 
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "web/font.css", anchor: "--font-default:", lines: 2 },
-	{ file: "web/style.css", anchor: "\tfont-family: var(--font-ui);", lines: 1 },
+	{ file: "web/style.css", anchor: "body { font-family: var(--font-ui);", lines: 1 },
 	{ file: "web/style.css", anchor: "input, select, textarea {", lines: 1 },
 	{ file: "web/style.css", anchor: ".ev-text {", lines: 1 },
 	{ file: "web/style.css", anchor: ".ws-pub-name { font-family", lines: 1 },
-	{ file: "web/onboarding-bootstrap/style.css", anchor: ":root {", lines: 1 },
+	{ file: "web/onboarding-bootstrap/style.css", anchor: "body { display: flex; font-family", lines: 1 },
 	{ file: "web/index.html", anchor: "/vendor/pretendard-", lines: 3 },
 	{ file: "web/onboarding-bootstrap/index.html", anchor: "/vendor/pretendard-", lines: 3 },
 	{ file: "src/cli/onboarding-server.ts", anchor: "const ASSETS" },
@@ -31,7 +31,7 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 export const EXTRA_OPERATORS: readonly MutationOperator[] = [
 	{ name: "font-variable-bypass", pattern: /var\(--font-(?:ui|default)\)/g, replace: () => "system-ui" },
 	{ name: "family-drop", pattern: /"Pretendard Variable", |Pretendard, |"Noto Sans KR", |system-ui, /g, replace: () => "" },
-	{ name: "inherit-drop", pattern: /: inherit;/g, replace: () => ": initial;" },
+	{ name: "inherit-drop", pattern: /font(?:-family)?: inherit;/g, replace: () => "font: initial;" },
 	{ name: "selector-drop", pattern: /input, |select, |, textarea/g, replace: () => "" },
 	{ name: "link-change", pattern: /href="\/[^"]+\.css"/g, replace: () => 'href="/missing.css"' },
 	{ name: "content-type-change", pattern: /"(?:font\/woff2|text\/css; charset=utf-8)"/g, replace: () => '"text/plain"' },
@@ -81,23 +81,24 @@ export const GUARDS: readonly Guard<Modules>[] = [
 	} },
 	{ name: "normal text of both pages uses --font-ui and only monospace names another font", run: (m) => {
 		const web = read(m, "web/style.css");
-		for (const selector of [":root", ".ev-text"]) deepStrictEqual(values(web, selector, "font-family"), ["var(--font-ui)"], selector);
-		ok(values(web, ".ws-pub-name", "font-family").includes("var(--font-ui)"), ".ws-pub-name");
+		for (const selector of ["body", ".ev-text"]) deepStrictEqual(values(web, selector, "font-family"), ["var(--font-ui)"], selector);
+		ok(values(web, ".ws-pub-name", "font-family").includes("inherit"), ".ws-pub-name");
 		const setup = read(m, "web/onboarding-bootstrap/style.css");
-		deepStrictEqual(values(setup, ":root", "font-family"), ["var(--font-ui)"]);
+		deepStrictEqual(values(setup, "body", "font-family"), ["var(--font-ui)"]);
 		for (const [selector, body] of [...rules(web), ...rules(setup)]) {
 			for (const [, value] of body.matchAll(/(?:^|;)\s*font(?:-family)?\s*:\s*([^;]+)/g)) {
-				ok(/^(?:inherit|var\(--font-ui\))$|monospace$/.test(value!.trim()), `${selector}: ${value}`);
+				ok(/^(?:inherit|var\(--font-ui\))$|(?:monospace|var\(--mono\))$/.test(value!.trim()), `${selector}: ${value}`);
 			}
 		}
 	} },
 	{ name: "form controls show the page font", run: (m) => {
-		deepStrictEqual(values(read(m, "web/style.css"), "input, select, textarea", "font-family"), ["inherit"]);
+		deepStrictEqual(values(read(m, "web/style.css"), "button, input, select, textarea", "font"), ["inherit"]);
 	} },
 	{ name: "both pages load the font files and font.css before their own style sheet", run: (m) => {
 		for (const page of PAGES) {
 			const links = [...read(m, page).matchAll(/<link rel="stylesheet" href="([^"]+)">/g)].map((match) => match[1]);
-			deepStrictEqual(links, ["/vendor/pretendard-1.3.9/pretendardvariable.css", "/font.css", "/style.css"], page);
+			deepStrictEqual(links, ["/vendor/pretendard-1.3.9/pretendardvariable.css", "/font.css", "/theme.css", "/icons.css", "/logo.css", "/setup-steps.css", "/style.css",
+				...(page === "web/index.html" ? ["/insight.css", "/workchat.css", "/worktodo.css"] : [])], page);
 		}
 	} },
 	{ name: "every face of the vendor sheet points at a file on disk and shows text while it loads", run: (m) => {
@@ -118,7 +119,8 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			strictEqual(res.headers.get("content-type"), type, path);
 			ok(Buffer.from(await res.arrayBuffer()).equals(readFileSync(join(m.root, "web", path))), path);
 		};
-		// The page's own sheet now sits beside font.css in the same list, so its type is watched here too.
+		// The page's own sheet and the ones it shares with the web app sit beside font.css in the same list, so they are watched here too.
+		for (const sheet of ["/theme.css", "/icons.css", "/logo.css", "/setup-steps.css"]) await expectFile(sheet, "text/css; charset=utf-8");
 		strictEqual((await client.get("/style.css")).headers.get("content-type"), "text/css; charset=utf-8");
 		await expectFile("/font.css", "text/css; charset=utf-8");
 		await expectFile("/vendor/pretendard-1.3.9/pretendardvariable.css", "text/css; charset=utf-8");

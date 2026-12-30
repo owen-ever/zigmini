@@ -4,7 +4,6 @@ import dev.zigmini.core.UiLanguage
 import dev.zigmini.core.AgentProfile
 import dev.zigmini.core.GatewayJson
 import dev.zigmini.core.agentDisplayName
-import dev.zigmini.core.avatarLetter
 import dev.zigmini.core.connectionTitle
 import dev.zigmini.core.isIconVersion
 import dev.zigmini.core.mergeProfile
@@ -22,14 +21,13 @@ internal class ProfileRule(
     val merge: (AgentProfile, JsonObject) -> AgentProfile,
     val agentName: (String?) -> String,
     val userName: (String?) -> String,
-    val letter: (String) -> String,
     val title: (String?) -> String,
     val isVersion: (String) -> Boolean,
     val iconPath: (String, String) -> String?,
 )
 
 internal val shippedProfile = ProfileRule(
-    ::mergeProfile, { agentDisplayName(it, UiLanguage.KO) }, { userDisplayName(it, UiLanguage.KO) }, ::avatarLetter,
+    ::mergeProfile, { agentDisplayName(it, UiLanguage.KO) }, { userDisplayName(it, UiLanguage.KO) },
     { connectionTitle(it, UiLanguage.KO) }, ::isIconVersion, ::profileIconPath,
 )
 
@@ -55,7 +53,7 @@ internal fun guardProfileMerge(rule: ProfileRule) {
     assertEquals("x".repeat(64), rule.merge(AgentProfile(), json("""{"agentIcon":"${"x".repeat(64)}"}""")).agentIcon)
 }
 
-/** Mutation guard 2: the names, avatar letter and notification title shown for a profile, with their defaults. */
+/** Mutation guard 2: the names and the notification title shown for a profile, with their defaults. */
 internal fun guardDisplayNames(rule: ProfileRule) {
     assertEquals("지그", rule.agentName(null))
     assertEquals("지그", rule.agentName(""))
@@ -64,12 +62,6 @@ internal fun guardDisplayNames(rule: ProfileRule) {
     assertEquals("나", rule.userName(null))
     assertEquals("나", rule.userName(" "))
     assertEquals("재노스", rule.userName(" 재노스"))
-    assertEquals("재", rule.letter("재노스"))
-    assertEquals("Z", rule.letter(" zig"))
-    assertEquals("A", rule.letter("ab"))
-    assertEquals("", rule.letter(""))
-    assertEquals("", rule.letter("  "))
-    assertEquals("a whole code point, never half a surrogate pair", "\uD83D\uDE00", rule.letter("\uD83D\uDE00a"))
     assertEquals("지그미니 연결 유지 중", rule.title(null))
     assertEquals("지그미니 연결 유지 중", rule.title(" "))
     assertEquals("바리 연결 유지 중", rule.title(" 바리 "))
@@ -94,7 +86,7 @@ internal fun profileGuards(rule: ProfileRule) {
 }
 
 internal const val PROFILE_TARGET = "dev.zigmini.core.AgentProfileKt"
-private val PROFILE_METHODS = setOf("cleanName", "agentDisplayName", "userDisplayName", "avatarLetter", "connectionTitle", "isIconVersion", "profileIconPath")
+private val PROFILE_METHODS = setOf("cleanName", "agentDisplayName", "userDisplayName", "connectionTitle", "isIconVersion", "profileIconPath")
 
 internal fun isProfileTarget(name: String) = name in PROFILE_METHODS || name.startsWith("mergeProfile")
 
@@ -126,7 +118,6 @@ internal fun profileRuleOf(bytes: ByteArray): ProfileRule {
         { current, data -> callStatic(m("mergeProfile"), current, data) as AgentProfile },
         { callStatic(m("agentDisplayName"), it, UiLanguage.KO) as String },
         { callStatic(m("userDisplayName"), it, UiLanguage.KO) as String },
-        { callStatic(m("avatarLetter"), it) as String },
         { callStatic(m("connectionTitle"), it, UiLanguage.KO) as String },
         { callStatic(m("isIconVersion"), it) as Boolean },
         { id, version -> callStatic(m("profileIconPath"), id, version) as String? },

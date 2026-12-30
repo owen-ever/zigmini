@@ -7,6 +7,7 @@ package dev.zigmini.core.strings
  */
 val SettingsStrings: Map<String, Pair<String, String>> = mapOf(
     "settings.section.title" to ("Security and verification" to "보안과 검증"),
+    "settings.checks.title" to ("Checks" to "검사"),
     "settings.on" to ("On" to "켜짐"),
     "settings.off" to ("Off" to "꺼짐"),
     "settings.info" to ("About {name}" to "{name} 설명"),
@@ -32,7 +33,6 @@ val SettingsStrings: Map<String, Pair<String, String>> = mapOf(
             "그 폰트로 바뀝니다. 폰트에 없는 글자는 다른 폰트로 보입니다. 코드는 코드용 폰트를 그대로 씁니다."
         ),
     "settings.font.default" to ("Pretendard (default)" to "Pretendard (기본)"),
-    "settings.font.inUse" to ("In use" to "사용 중"),
     "settings.font.sample" to (
         "The quick brown fox jumps over the lazy dog. 다람쥐 헌 쳇바퀴에 타고파. 0123456789" to
             "다람쥐 헌 쳇바퀴에 타고파. The quick brown fox jumps over the lazy dog. 0123456789"

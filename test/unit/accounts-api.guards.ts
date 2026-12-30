@@ -39,7 +39,7 @@ export const MUTATION_REGIONS: Readonly<Record<string, readonly MutationRegion[]
 	login: [region("private async deviceCodeRefusal("), region("private async start("), region("private async answerMac(")],
 	phone: [region("private async phoneView("), region("private async answerPhone(")],
 	listing: [region("private async listing("), region("function checkView(")],
-	writes: [region("private readonly pinRoute"), region("private readonly macRoutes")],
+	writes: [region("private readonly pinRoute"), region("private readonly testRoute"), region("private readonly removeRoute"), region("private readonly macRoutes"), region("private readonly phoneRoutes")],
 	status: [region("private async statusView("), region("health(): AccountsHealth {"), region("private fresh("), region("private async refresh("), region("private async read("), region("note(status: AccountsStatus): void {"),
 		region("export function accountsHealth(", "src/model-accounts.ts")],
 	body: [region("async function readBody("), region("function text("), region("function optionalText("), region("function nameOrNull("), region("function names(")],
@@ -74,7 +74,7 @@ const PROVIDERS = [
 	{ id: "zgw-fake-key", name: "Fake Key", authType: "api_key", configured: true, keyHint: "a91" },
 	{ id: "github-copilot", name: "GitHub Copilot", authType: "oauth", configured: false },
 ];
-const CLAUDE_ROWS = [{ name: "default", pinned: true, store: "claude-cli" }];
+const CLAUDE_ROWS = [{ name: "default", pinned: true, canTest: true, canRemove: true, store: "claude-cli" }];
 const CHECK = { model: "claude-x", outcome: "ok", message: "probe for operator@example.com", status: 200, at: 1, reason: "fine" };
 
 function fakeService() {
@@ -235,8 +235,10 @@ export const ROUTES: readonly RouteCase[] = [
 	{ kind: "app", method: "POST", path: "/api/app/accounts/login/cancel", body: {} },
 	{ kind: "app", method: "POST", path: "/api/app/accounts/key", body: { provider: "zgw-fake-key", key: SECRET_KEY } },
 	{ kind: "app", method: "POST", path: "/api/app/accounts/pin", body: { provider: "zgw-fake-oauth", name: "default" } },
+	{ kind: "app", method: "POST", path: "/api/app/accounts/test", body: { provider: "anthropic-subscription", name: "default" } },
+	{ kind: "app", method: "POST", path: "/api/app/accounts/remove", body: { provider: "zgw-fake-oauth", name: "default" } },
 	{ kind: "phone-missing", method: "GET", path: "/api/app/accounts/terminal" },
-	...["remove", "order", "reset", "test", "logout"].map((name) => ({ kind: "phone-missing" as const, method: "POST", path: `/api/app/accounts/${name}`, body: { provider: "zgw-fake-oauth", name: "default" } })),
+	...["order", "reset", "logout"].map((name) => ({ kind: "phone-missing" as const, method: "POST", path: `/api/app/accounts/${name}`, body: { provider: "zgw-fake-oauth", name: "default" } })),
 ];
 
 /** The exact status each caller class gets on each route (plan todo 4, D6). */
@@ -601,6 +603,8 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			const phone = await call(r, "phone-tailscale", "GET", "/api/app/accounts");
 			deepStrictEqual((phone.body as { providers: { id: string; phoneSignIn: boolean }[] }).providers.map((row) => [row.id, row.phoneSignIn]),
 				[["anthropic-subscription", true], ["chatgpt-subscription", true], ["zgw-fake-key", false], ["github-copilot", false]]);
+			// Improvements 903 and 913: the phone gets the same rows, with the gateway's answer to whether an account can be tested and removed.
+			deepStrictEqual((phone.body as { providers: { accounts: unknown[] }[] }).providers.map((row) => row.accounts), [CLAUDE_ROWS, [], [], []]);
 			deepStrictEqual(Object.keys(phone.body as object).sort(), ["keyAllowed", "login", "providers"]);
 			strictEqual((phone.body as { login: unknown }).login, null);
 			const before = r.svc.ops.length;
@@ -673,11 +677,68 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			for (const body of [{ provider: "p1" }, { provider: "p1", name: "" }, { provider: "p1", name: 3 }, { name: "a" }]) {
 				strictEqual((await send("pin", body)).status, 400, JSON.stringify(body));
 			}
-			for (const path of ["remove", "order", "reset", "test", "logout"]) strictEqual((await send(path, { provider: "p1", name: "a" })).status, 404, path);
+			for (const path of ["order", "reset", "logout"]) strictEqual((await send(path, { provider: "p1", name: "a" })).status, 404, path);
 			strictEqual(r.svc.ops.length, 2);
 			r.svc.pin = async () => { throw new m.types.AccountsError("engine_error", 502, "account_pin: Provider account not found: nobody"); };
 			const refused = await send("pin", { provider: "p1", name: "nobody" });
 			deepStrictEqual([refused.status, refused.body], [502, { ok: false, error: "engine_error", message: "account_pin: Provider account not found: nobody" }]);
+		},
+	},
+	{
+		// Improvement 903: the phone tests through the same route as the Mac, as its own device, and gets the same trimmed outcome.
+		name: "writes: a phone tests one account with its device owner and exact fields, and the engine's own words stay out of the answer",
+		async run(m) {
+			const r = await rig(m);
+			const send = (caller: Caller, body: unknown) => call(r, caller, "POST", "/api/app/accounts/test", body);
+			const tested = await send("phone-lan", { provider: "p1", name: "a" });
+			deepStrictEqual([tested.status, tested.body], [200, { ok: true, check: { model: "claude-x", outcome: "ok", reason: "fine", status: 200, at: 1 } }]);
+			deepStrictEqual(r.svc.ops, [{ op: "test", args: [PHONE, "p1", "a"] }]);
+			for (const body of [{ provider: "p1" }, { provider: "p1", name: null }, { provider: "p1", name: "" }, { name: "a" }]) {
+				strictEqual((await send("phone-tailscale", body)).status, 400, JSON.stringify(body));
+			}
+			strictEqual((await send("unapproved-device", { provider: "p1", name: "a" })).status, 401);
+			strictEqual(r.svc.ops.length, 1);
+			r.svc.test = async () => { throw new m.types.AccountsError("test_unsupported", 409); };
+			const refused = await send("phone-lan", { provider: "p1", name: "b" });
+			deepStrictEqual([refused.status, refused.body], [409, { ok: false, error: "test_unsupported" }]);
+		},
+	},
+	{
+		// Improvement 913: the phone removes through the same route as the Mac, as its own device; a phone nobody approved and the remote web do not.
+		name: "writes: a phone removes one account with its device owner and exact fields, and hears why the engine refused",
+		async run(m) {
+			const r = await rig(m);
+			const send = (caller: Caller, body: unknown, base = "/api/app/accounts") => call(r, caller, "POST", `${base}/remove`, body);
+			const removed = await send("phone-lan", { provider: "p1", name: "a" });
+			deepStrictEqual([removed.status, removed.body], [200, { ok: true }]);
+			deepStrictEqual(r.svc.ops, [{ op: "remove", args: [PHONE, "p1", "a"] }]);
+			for (const body of [{ provider: "p1" }, { provider: "p1", name: null }, { provider: "p1", name: "" }, { name: "a" }]) {
+				strictEqual((await send("phone-tailscale", body)).status, 400, JSON.stringify(body));
+			}
+			strictEqual((await send("unapproved-device", { provider: "p1", name: "a" })).status, 401);
+			strictEqual((await send("front-host", { provider: "p1", name: "a" })).status, 404);
+			strictEqual((await send("front-host", { provider: "p1", name: "a" }, "/api/accounts")).status, 403);
+			strictEqual(r.svc.ops.length, 1);
+			r.svc.remove = async () => { throw new m.types.AccountsError("engine_error", 502, "account_remove: Provider account not found: a"); };
+			const refused = await send("phone-lan", { provider: "p1", name: "a" });
+			deepStrictEqual([refused.status, refused.body], [502, { ok: false, error: "engine_error", message: "account_remove: Provider account not found: a" }]);
+		},
+	},
+	{
+		// Improvement 903: the phone's route table is watched as a whole, so opening one more route cannot loosen the others.
+		name: "writes: the phone's other routes keep their limits: its own listing, only phone-safe sign-ins, and a key only on a secure link",
+		async run(m) {
+			const r = await rig(m);
+			deepStrictEqual(Object.keys((await call(r, "phone-lan", "GET", "/api/app/accounts")).body as object).sort(), ["keyAllowed", "login", "providers"]);
+			const read = r.svc.ops.length;
+			const send = (caller: Caller, path: string, body: unknown) => call(r, caller, "POST", `/api/app/accounts/${path}`, body);
+			const macOnly = await send("phone-lan", "login", { provider: "zgw-fake-oauth" });
+			deepStrictEqual([macOnly.status, (macOnly.body as { error: string }).error], [409, "mac_only_method"]);
+			const onLan = await send("phone-lan", "key", { provider: "zgw-fake-key", key: SECRET_KEY });
+			deepStrictEqual([onLan.status, (onLan.body as { error: string }).error], [409, "key_needs_secure_link"]);
+			strictEqual(r.svc.ops.length, read);
+			const secure = await send("phone-tailscale", "key", { provider: "zgw-fake-key", key: SECRET_KEY });
+			deepStrictEqual([secure.status, secure.body], [200, { ok: true, keyHint: "a91" }]);
 		},
 	},
 	{

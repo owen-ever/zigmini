@@ -1,0 +1,189 @@
+{
+  "target": "plan Todo 15 src/cli/pair.ts",
+  "seed": 1925399724,
+  "count": 16,
+  "candidates": 118,
+  "excluded": {
+    "src/cli/pair.ts#return-change#0#if (!asking) return null;": "allowPhone sets asking to false only after its Promise.race has settled, so nothing reads the value this loop ends with; the return only stops the polling (its deletion is another mutant)."
+  },
+  "ms": 2524,
+  "results": [
+    {
+      "id": "src/cli/pair.ts#statement-deletion#0#return current === null || current === \"unknown\" ? ended() : elsewhere();",
+      "file": "src/cli/pair.ts",
+      "line": 228,
+      "operator": "statement-deletion",
+      "before": "\t\treturn current === null || current === \"unknown\" ? ended() : elsewhere();",
+      "after": "",
+      "killedBy": "an answer on the web page ends the question in the terminal without an error: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 132
+    },
+    {
+      "id": "src/cli/pair.ts#equality-flip#0#if (error instanceof PairError && error.detail !== undefined) return error.detail;",
+      "file": "src/cli/pair.ts",
+      "line": 109,
+      "operator": "equality-flip",
+      "before": "\tif (error instanceof PairError && error.detail !== undefined) return error.detail;",
+      "after": "\tif (error instanceof PairError && error.detail === undefined) return error.detail;",
+      "killedBy": "an encrypted port that is closed is reported with the gateway's own reason: The validation function is expected to return \"true\". Received false",
+      "verdict": "killed",
+      "ms": 103
+    },
+    {
+      "id": "src/cli/pair.ts#statement-deletion#0#if (res.status === 409) return over(await findRow(deps, isPhone));",
+      "file": "src/cli/pair.ts",
+      "line": 238,
+      "operator": "statement-deletion",
+      "before": "\tif (res.status === 409) return over(await findRow(deps, isPhone));",
+      "after": "",
+      "killedBy": "an answer on the web page ends the question in the terminal without an error: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 143
+    },
+    {
+      "id": "src/cli/pair.ts#equality-flip#1#if (res.status === 503 && body?.error === \"access_url_unknown\") throw new PairError(\"access_url_unknown\");",
+      "file": "src/cli/pair.ts",
+      "line": 69,
+      "operator": "equality-flip",
+      "before": "\tif (res.status === 503 && body?.error === \"access_url_unknown\") throw new PairError(\"access_url_unknown\");",
+      "after": "\tif (res.status === 503 && body?.error !== \"access_url_unknown\") throw new PairError(\"access_url_unknown\");",
+      "killedBy": "an encrypted port that is closed is reported with the gateway's own reason: The validation function is expected to return \"true\". Received false",
+      "verdict": "killed",
+      "ms": 104
+    },
+    {
+      "id": "src/cli/pair.ts#equality-flip#0#if (typeof body?.payload !== \"string\" || typeof body.expiresAt !== \"string\") throw new PairError(\"bad_response\");",
+      "file": "src/cli/pair.ts",
+      "line": 72,
+      "operator": "equality-flip",
+      "before": "\tif (typeof body?.payload !== \"string\" || typeof body.expiresAt !== \"string\") throw new PairError(\"bad_response\");",
+      "after": "\tif (typeof body?.payload === \"string\" || typeof body.expiresAt !== \"string\") throw new PairError(\"bad_response\");",
+      "killedBy": "next to a version 2 QR code the terminal says what an older app answers, and next to version 1 it does not: bad_response",
+      "verdict": "killed",
+      "ms": 88
+    },
+    {
+      "id": "src/cli/pair.ts#logical-flip#0#if (res.status === 503 && body?.error === \"encrypted_port_unavailable\") throw new PairError(\"encrypted_port_unavailable\", String(body.message));",
+      "file": "src/cli/pair.ts",
+      "line": 70,
+      "operator": "logical-flip",
+      "before": "\tif (res.status === 503 && body?.error === \"encrypted_port_unavailable\") throw new PairError(\"encrypted_port_unavailable\", String(body.message));",
+      "after": "\tif (res.status === 503 || body?.error === \"encrypted_port_unavailable\") throw new PairError(\"encrypted_port_unavailable\", String(body.message));",
+      "killedBy": "minting posts createdBy cli to the web port and maps every failure to a PairError reason: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 102
+    },
+    {
+      "id": "src/cli/pair.ts#logical-flip#0#if (typeof body?.payload !== \"string\" || typeof body.expiresAt !== \"string\") throw new PairError(\"bad_response\");",
+      "file": "src/cli/pair.ts",
+      "line": 72,
+      "operator": "logical-flip",
+      "before": "\tif (typeof body?.payload !== \"string\" || typeof body.expiresAt !== \"string\") throw new PairError(\"bad_response\");",
+      "after": "\tif (typeof body?.payload !== \"string\" && typeof body.expiresAt !== \"string\") throw new PairError(\"bad_response\");",
+      "killedBy": "minting posts createdBy cli to the web port and maps every failure to a PairError reason: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 103
+    },
+    {
+      "id": "src/cli/pair.ts#return-change#0#if (!payload.startsWith(\"zigmini://enroll?\")) return null;",
+      "file": "src/cli/pair.ts",
+      "line": 80,
+      "operator": "return-change",
+      "before": "\tif (!payload.startsWith(\"zigmini://enroll?\")) return null;",
+      "after": "\tif (!payload.startsWith(\"zigmini://enroll?\")) return \"context_changed\";",
+      "killedBy": "the address in the payload is read back only from a zigmini://enroll payload with an http(s) u parameter: https://enroll?u=http%3A%2F%2F192.0.2.10%3A18301",
+      "verdict": "killed",
+      "ms": 66
+    },
+    {
+      "id": "src/cli/pair.ts#equality-flip#0#if (res.status !== 200) throw new PairError(`http_${res.status}`);#copy2",
+      "file": "src/cli/pair.ts",
+      "line": 239,
+      "operator": "equality-flip",
+      "before": "\tif (res.status !== 200) throw new PairError(`http_${res.status}`);",
+      "after": "\tif (res.status === 200) throw new PairError(`http_${res.status}`);",
+      "killedBy": "the terminal waits for the phone of its own QR code, shows it with its number and sends the answer: y",
+      "verdict": "killed",
+      "ms": 111
+    },
+    {
+      "id": "src/cli/pair.ts#number-shift#0#return 0;#copy2",
+      "file": "src/cli/pair.ts",
+      "line": 234,
+      "operator": "number-shift",
+      "before": "\t\treturn 0;",
+      "after": "\t\treturn 1;",
+      "killedBy": "without a terminal to ask in, or at the end of its input, the web page is named and the request stays open: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 180
+    },
+    {
+      "id": "src/cli/pair.ts#number-shift#0#return 0;#copy5",
+      "file": "src/cli/pair.ts",
+      "line": 297,
+      "operator": "number-shift",
+      "before": "\t\treturn 0;",
+      "after": "\t\treturn 1;",
+      "killedBy": "pair prints the terminal text of a version 1 QR code and exits 0 without a question, or prints the failure line to stderr and exits 1: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 183
+    },
+    {
+      "id": "src/cli/pair.ts#statement-deletion#0#return { payload: body.payload, expiresAt, url, enrollmentId: String(body.enrollmentId) };",
+      "file": "src/cli/pair.ts",
+      "line": 76,
+      "operator": "statement-deletion",
+      "before": "\treturn { payload: body.payload, expiresAt, url, enrollmentId: String(body.enrollmentId) };",
+      "after": "",
+      "killedBy": "next to a version 2 QR code the terminal says what an older app answers, and next to version 1 it does not: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 88
+    },
+    {
+      "id": "src/cli/pair.ts#equality-flip#1#if (typeof body?.payload !== \"string\" || typeof body.expiresAt !== \"string\") throw new PairError(\"bad_response\");",
+      "file": "src/cli/pair.ts",
+      "line": 72,
+      "operator": "equality-flip",
+      "before": "\tif (typeof body?.payload !== \"string\" || typeof body.expiresAt !== \"string\") throw new PairError(\"bad_response\");",
+      "after": "\tif (typeof body?.payload !== \"string\" || typeof body.expiresAt === \"string\") throw new PairError(\"bad_response\");",
+      "killedBy": "next to a version 2 QR code the terminal says what an older app answers, and next to version 1 it does not: bad_response",
+      "verdict": "killed",
+      "ms": 88
+    },
+    {
+      "id": "src/cli/pair.ts#boolean-flip#0#asking = false;",
+      "file": "src/cli/pair.ts",
+      "line": 224,
+      "operator": "boolean-flip",
+      "before": "\tasking = false;",
+      "after": "\tasking = true;",
+      "killedBy": "the terminal waits for the phone of its own QR code, shows it with its number and sends the answer: it asks until the request is there, and no more after the answer",
+      "verdict": "killed",
+      "ms": 111
+    },
+    {
+      "id": "src/cli/pair.ts#equality-flip#1#if (current === null || (current !== \"unknown\" && current.status !== \"pending\")) return current;",
+      "file": "src/cli/pair.ts",
+      "line": 219,
+      "operator": "equality-flip",
+      "before": "\t\t\tif (current === null || (current !== \"unknown\" && current.status !== \"pending\")) return current;",
+      "after": "\t\t\tif (current === null || (current === \"unknown\" && current.status !== \"pending\")) return current;",
+      "killedBy": "an answer on the web page ends the question in the terminal without an error: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 130
+    },
+    {
+      "id": "src/cli/pair.ts#equality-flip#1#if (res.status === 503 && body?.error === \"encrypted_port_unavailable\") throw new PairError(\"encrypted_port_unavailable\", String(body.message));",
+      "file": "src/cli/pair.ts",
+      "line": 70,
+      "operator": "equality-flip",
+      "before": "\tif (res.status === 503 && body?.error === \"encrypted_port_unavailable\") throw new PairError(\"encrypted_port_unavailable\", String(body.message));",
+      "after": "\tif (res.status === 503 && body?.error !== \"encrypted_port_unavailable\") throw new PairError(\"encrypted_port_unavailable\", String(body.message));",
+      "killedBy": "an encrypted port that is closed is reported with the gateway's own reason: The validation function is expected to return \"true\". Received false",
+      "verdict": "killed",
+      "ms": 102
+    }
+  ],
+  "survivors": []
+}

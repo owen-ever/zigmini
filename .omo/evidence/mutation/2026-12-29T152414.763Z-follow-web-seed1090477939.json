@@ -1,0 +1,143 @@
+{
+  "target": "web/follow.js, web/app.js",
+  "seed": 1090477939,
+  "count": 12,
+  "candidates": 27,
+  "excluded": {},
+  "ms": 1439,
+  "results": [
+    {
+      "id": "web/follow.js#logical-flip#0#else if (seen.top > before.top) pinned ||= landed || (off <= slack && off < left(before));",
+      "file": "web/follow.js",
+      "line": 31,
+      "operator": "logical-flip",
+      "before": "\t\telse if (seen.top > before.top) pinned ||= landed || (off <= slack && off < left(before));",
+      "after": "\t\telse if (seen.top > before.top) pinned &&= landed || (off <= slack && off < left(before));",
+      "killedBy": "F01 a list starts pinned with nothing unread, lets go with a step up inside the slack, and is pinned again by a step down into the slack: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 47
+    },
+    {
+      "id": "web/app.js#boolean-flip#0#else scroll.unread = true;",
+      "file": "web/app.js",
+      "line": 695,
+      "operator": "boolean-flip",
+      "before": "\telse scroll.unread = true;",
+      "after": "\telse scroll.unread = false;",
+      "killedBy": "F21 bug 895: the chat lets go with the first step the user scrolls up, however slowly, and follows again once the user is back near its end: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 47
+    },
+    {
+      "id": "web/follow.js#boolean-flip#0#}, { passive: true });",
+      "file": "web/follow.js",
+      "line": 75,
+      "operator": "boolean-flip",
+      "before": "\t\t}, { passive: true });",
+      "after": "\t\t}, { passive: false });",
+      "killedBy": "F06 the user's hand on the list ends the move, and where it stands decides; without a move a hand changes nothing: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 47
+    },
+    {
+      "id": "web/app.js#boolean-flip#0#function scrollToBottom(force = false) {",
+      "file": "web/app.js",
+      "line": 692,
+      "operator": "boolean-flip",
+      "before": "function scrollToBottom(force = false) {",
+      "after": "function scrollToBottom(force = true) {",
+      "killedBy": "F19 the button to the message before leaves the end of a chat whose answer still comes, and the pieces do not pull it back: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 46
+    },
+    {
+      "id": "web/follow.js#equality-flip#0#if (move !== null) {",
+      "file": "web/follow.js",
+      "line": 56,
+      "operator": "equality-flip",
+      "before": "\t\tif (move !== null) {",
+      "after": "\t\tif (move === null) {",
+      "killedBy": "F01 a list starts pinned with nothing unread, lets go with a step up inside the slack, and is pinned again by a step down into the slack: null is not an object (evaluating 'move.goal')",
+      "verdict": "killed",
+      "ms": 46
+    },
+    {
+      "id": "web/follow.js#logical-flip#0#if (!move.there && (move.up ? off > 0 : off < 0)) return;",
+      "file": "web/follow.js",
+      "line": 63,
+      "operator": "logical-flip",
+      "before": "\t\t\tif (!move.there && (move.up ? off > 0 : off < 0)) return;",
+      "after": "\t\t\tif (!move.there || (move.up ? off > 0 : off < 0)) return;",
+      "killedBy": "F02 a move up from the end is not pinned from its first step on, and its end does not pin it again, however near the end it is: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 48
+    },
+    {
+      "id": "web/follow.js#logical-flip#0#const landed = seen.at - before.at < ONE_SCROLL_MS && Math.abs(before.height - before.view - seen.top) < 2;",
+      "file": "web/follow.js",
+      "line": 29,
+      "operator": "logical-flip",
+      "before": "\t\tconst landed = seen.at - before.at < ONE_SCROLL_MS && Math.abs(before.height - before.view - seen.top) < 2;",
+      "after": "\t\tconst landed = seen.at - before.at < ONE_SCROLL_MS || Math.abs(before.height - before.view - seen.top) < 2;",
+      "killedBy": "F01 a list starts pinned with nothing unread, lets go with a step up inside the slack, and is pinned again by a step down into the slack: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 48
+    },
+    {
+      "id": "web/follow.js#boolean-flip#0#move = { goal, up: way < 0, there: false };",
+      "file": "web/follow.js",
+      "line": 44,
+      "operator": "boolean-flip",
+      "before": "\t\tmove = { goal, up: way < 0, there: false };",
+      "after": "\t\tmove = { goal, up: way < 0, there: true };",
+      "killedBy": "F06 the user's hand on the list ends the move, and where it stands decides; without a move a hand changes nothing: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 46
+    },
+    {
+      "id": "web/follow.js#negation-removal#0#if (move !== null && !move.there) pinned &&= left(look()) <= slack;",
+      "file": "web/follow.js",
+      "line": 73,
+      "operator": "negation-removal",
+      "before": "\t\t\tif (move !== null && !move.there) pinned &&= left(look()) <= slack;",
+      "after": "\t\t\tif (move !== null && move.there) pinned &&= left(look()) <= slack;",
+      "killedBy": "F06 the user's hand on the list ends the move, and where it stands decides; without a move a hand changes nothing: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 47
+    },
+    {
+      "id": "web/follow.js#logical-flip#1#if (move !== null && !move.there) pinned &&= left(look()) <= slack;",
+      "file": "web/follow.js",
+      "line": 73,
+      "operator": "logical-flip",
+      "before": "\t\t\tif (move !== null && !move.there) pinned &&= left(look()) <= slack;",
+      "after": "\t\t\tif (move !== null && !move.there) pinned ||= left(look()) <= slack;",
+      "killedBy": "F06 the user's hand on the list ends the move, and where it stands decides; without a move a hand changes nothing: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 48
+    },
+    {
+      "id": "web/follow.js#boolean-flip#0#let pinned = true;",
+      "file": "web/follow.js",
+      "line": 16,
+      "operator": "boolean-flip",
+      "before": "\tlet pinned = true;",
+      "after": "\tlet pinned = false;",
+      "killedBy": "F01 a list starts pinned with nothing unread, lets go with a step up inside the slack, and is pinned again by a step down into the slack: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 48
+    },
+    {
+      "id": "web/follow.js#boolean-flip#0#move.there = true;",
+      "file": "web/follow.js",
+      "line": 59,
+      "operator": "boolean-flip",
+      "before": "\t\t\t\tmove.there = true;",
+      "after": "\t\t\t\tmove.there = false;",
+      "killedBy": "F02 a move up from the end is not pinned from its first step on, and its end does not pin it again, however near the end it is: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 47
+    }
+  ],
+  "survivors": []
+}

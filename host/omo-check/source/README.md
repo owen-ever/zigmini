@@ -9,6 +9,7 @@ Source patches survive a new bundle layout, are checked by the engine's own type
 | `series.json` | the engine release (tag and commit of senpi and omo) and the patches in the order they are applied |
 | `senpi/*.patch`, `omo/*.patch` | one patch per change, against the source with every earlier patch of the list |
 | `inputs.json` | the build's other inputs with their sha256: native files, the signed keychain helper, the Bun version, and `packagesUntil`: the lock file takes no npm package published after that date |
+| `bun.lock` | the lock file of the pinned engine. The next build starts from it, so the packages from npm stay the same. Take the new engine's own `bun.lock` in here together with its pin |
 | `build.ts` | builds the engine file the installer takes (`zigmini-engine-<engine version>.tar.gz`) |
 | `export.ts` | writes a patch from a checkout: index = the state before the patch, working tree = the state after it |
 
@@ -27,8 +28,8 @@ runs alone, because it loads whole engines.
 
 ## Versions
 
-The engine has a semantic version of its own (operator decision, 2026-12-25): a bug fix raises PATCH, a feature raises MINOR, and no number
-follows `beta`. The first one to be published is `0.0.3-beta`: `0.0.1-beta` was built four times with one number (bug 839), `0.0.2-beta`
+The engine has a semantic version of its own (operator decision, 2026-12-25): a bug fix or an improvement of a feature that already exists
+raises PATCH, a new feature raises MINOR, and no number follows `beta`. The first one to be published is `0.0.3-beta`: `0.0.1-beta` was built four times with one number (bug 839), `0.0.2-beta`
 still had two retired models (bug 843), and both are only in trial installations. The engines before them were called `<OMO version>-zgw`
 and keep those names. `src/engine/build-id.ts` makes every name from it. The OMO and senpi releases below are in `upstream` of
 `engine.json`, and the packages inside keep upstream's numbers in front (`5.1.188-zigmini.0.0.1-beta`), because the engine compares those itself.
@@ -54,8 +55,9 @@ would end up on every user's computer. It stops when the result holds a home pat
 nothing. The addresses of the finished file are in the manifest of the release (`../patches/omo-<OMO version>-gateway-port.manifest.json`):
 the npm package `zigmini-engine` first, then a GitHub release. `scripts/engine-pack.ts` makes the npm package and checks both addresses; nothing is
 uploaded without the operator's permission.
-`packagesUntil` in `inputs.json` keeps the packages from npm the same in every build. Move it only to take newer ones on purpose, and compare
-the `bun.lock` of both files then.
+`bun.lock` in this folder keeps the packages from npm the same in every build, and `packagesUntil` in `inputs.json` is the newest date for a package
+it doesn't have yet. The date alone let one through: npm's `latest` tag moved, and the same date gave another version (bug 906). To take newer
+packages on purpose, move the date, delete their lines from `bun.lock` and compare the `bun.lock` of both engine files afterwards.
 The packages inside carry a hash of their content in the file name, because Bun caches a local package by its path alone: a second build
 of the same version would otherwise install the first one.
 
@@ -130,6 +132,7 @@ prints its path, so a checkout of the release before gives the old one.
 | chatgpt-retired-models | the ChatGPT subscription no longer lists gpt-5.5 and gpt-5.3-codex-spark, which OpenAI ended for that sign-in (bug 843). The engine only adds the server's list to the one it is built with, so a model leaves the screen only when it leaves the built-in list. A web search with a ChatGPT token asks the subscription's default model instead of gpt-5.5. With an OpenAI API key gpt-5.5 stays. The patch changes the committed list and its checksums; the script that writes them (`generate-models.ts`) is not part of the build. |
 | monitor-own-stop | the exit summary of a monitor that `kill_bash` ended goes with the next turn instead of waking the session, with the lines it had not delivered yet. `kill_bash` already told the model. A monitor that ends by itself, by its deadline or in a crash wakes the session as before, also together with a stopped one |
 | parked-transcript | a session on the Claude subscription that was parked goes on in its Claude Code conversation, so the prompt cache is still read; before, it sent its whole history again when its last turn had ended with a tool or its requests had carried a note the session file has not. The engine took Claude Code's own row for a denied tool for a message without an answer, and saved a list rebuilt from the session file as what was sent (bug 863) |
+| chatgpt-account-test | `test_provider_account` tests a ChatGPT account, too: one short request through the code of a turn, on that account only, never sent again and with the answer of the Claude test (improvement 889). `get_provider_accounts` marks the accounts it takes with `testable`, so the gateway shows no button on an engine without it. No pin, order, block, usage reading or `check` is written; only a due token renewal is saved |
 | update-background | an update takes a running session along at its next step and the next engine goes on with it, one session (main) can go first, and handles name their host (bug 704). A required question that waits while the update cuts the step is asked again by the next engine, and the notice of the move, which says so, is the first thing its model reads (bug 810) |
 | trim-copies-entries | a compaction gives the entries it keeps new parents in copies; before, a read that ran at the same time answered with the new parent, and the gateway stored it (bug 755) |
 | refusal-narrow | after a provider refuses a request, the conversation forgets only what was added after the last accepted one, with a notice in its place; a second refusal in a row takes out the whole turn, as upstream does at once (operator decision, 2026-12-24) |

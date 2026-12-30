@@ -1,0 +1,143 @@
+{
+  "target": "web/motion.js",
+  "seed": 1965689716,
+  "count": 12,
+  "candidates": 39,
+  "excluded": {},
+  "ms": 1188,
+  "results": [
+    {
+      "id": "web/motion.js#equality-flip#0#if (box.children[at] !== part) box.insertBefore(part, box.children[at] ?? null);",
+      "file": "web/motion.js",
+      "line": 80,
+      "operator": "equality-flip",
+      "before": "\t\tif (box.children[at] !== part) box.insertBefore(part, box.children[at] ?? null);",
+      "after": "\t\tif (box.children[at] === part) box.insertBefore(part, box.children[at] ?? null);",
+      "killedBy": "G10 a part that stays is never taken out of the page nor put in again; the new ones stand around it in their order and the others are gone: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 49
+    },
+    {
+      "id": "web/motion.js#equality-flip#0#if (stood === null) return;",
+      "file": "web/motion.js",
+      "line": 52,
+      "operator": "equality-flip",
+      "before": "\tif (stood === null) return;",
+      "after": "\tif (stood !== null) return;",
+      "killedBy": "G05 the mark of a choice switch starts where it stood, is as wide as it has to be on the way, and ends on the segment that is chosen, at the page's pace: aria-checked",
+      "verdict": "killed",
+      "ms": 48
+    },
+    {
+      "id": "web/motion.js#call-drop#0#choose();",
+      "file": "web/motion.js",
+      "line": 51,
+      "operator": "call-drop",
+      "before": "\tchoose();",
+      "after": "",
+      "killedBy": "G05 the mark of a choice switch starts where it stood, is as wide as it has to be on the way, and ends on the segment that is chosen, at the page's pace: aria-checked",
+      "verdict": "killed",
+      "ms": 50
+    },
+    {
+      "id": "web/motion.js#edge-swap#3#to.animate({ left: [`${stood.left - box.left}px`, \"0px\"], right: [`${box.right - stood.right}px`, \"0px\"] },",
+      "file": "web/motion.js",
+      "line": 58,
+      "operator": "edge-swap",
+      "before": "\tto.animate({ left: [`${stood.left - box.left}px`, \"0px\"], right: [`${box.right - stood.right}px`, \"0px\"] },",
+      "after": "\tto.animate({ left: [`${stood.left - box.left}px`, \"0px\"], right: [`${box.right - stood.left}px`, \"0px\"] },",
+      "killedBy": "G05 the mark of a choice switch starts where it stood, is as wide as it has to be on the way, and ends on the segment that is chosen, at the page's pace: aria-checked",
+      "verdict": "killed",
+      "ms": 48
+    },
+    {
+      "id": "web/motion.js#call-drop#0#for (const move of part.getAnimations?.({ subtree: true }) ?? []) if (move.transitionProperty !== undefined) move.finish();",
+      "file": "web/motion.js",
+      "line": 67,
+      "operator": "call-drop",
+      "before": "\tfor (const move of part.getAnimations?.({ subtree: true }) ?? []) if (move.transitionProperty !== undefined) move.finish();",
+      "after": "",
+      "killedBy": "G09 a first value stands at once: every move of the part and of what is in it ends where it leads, and a picture of its own goes on: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 50
+    },
+    {
+      "id": "web/motion.js#boolean-flip#1#return group.querySelector('[aria-checked=\"true\"], [aria-selected=\"true\"]');",
+      "file": "web/motion.js",
+      "line": 21,
+      "operator": "boolean-flip",
+      "before": "\treturn group.querySelector('[aria-checked=\"true\"], [aria-selected=\"true\"]');",
+      "after": "\treturn group.querySelector('[aria-checked=\"true\"], [aria-selected=\"false\"]');",
+      "killedBy": "G05 the mark of a choice switch starts where it stood, is as wide as it has to be on the way, and ends on the segment that is chosen, at the page's pace: aria-selected",
+      "verdict": "killed",
+      "ms": 68
+    },
+    {
+      "id": "web/motion.js#call-drop#0#for (const child of [...box.children]) if (!stay.has(child)) child.remove();",
+      "file": "web/motion.js",
+      "line": 77,
+      "operator": "call-drop",
+      "before": "\tfor (const child of [...box.children]) if (!stay.has(child)) child.remove();",
+      "after": "",
+      "killedBy": "G10 a part that stays is never taken out of the page nor put in again; the new ones stand around it in their order and the others are gone: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 51
+    },
+    {
+      "id": "web/motion.js#statement-deletion#0#if (!view?.getComputedStyle || segment.getClientRects().length === 0) return null;",
+      "file": "web/motion.js",
+      "line": 30,
+      "operator": "statement-deletion",
+      "before": "\tif (!view?.getComputedStyle || segment.getClientRects().length === 0) return null;",
+      "after": "",
+      "killedBy": "G07 the mark stands at once where the choice stays, on the first drawing, where the switch has no box and where nothing glides; the choice is given every time: no box",
+      "verdict": "killed",
+      "ms": 51
+    },
+    {
+      "id": "web/motion.js#boolean-flip#0#for (const move of part.getAnimations?.({ subtree: true }) ?? []) if (move.transitionProperty !== undefined) move.finish();",
+      "file": "web/motion.js",
+      "line": 67,
+      "operator": "boolean-flip",
+      "before": "\tfor (const move of part.getAnimations?.({ subtree: true }) ?? []) if (move.transitionProperty !== undefined) move.finish();",
+      "after": "\tfor (const move of part.getAnimations?.({ subtree: false }) ?? []) if (move.transitionProperty !== undefined) move.finish();",
+      "killedBy": "G09 a first value stands at once: every move of the part and of what is in it ends where it leads, and a picture of its own goes on: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 49
+    },
+    {
+      "id": "web/motion.js#statement-deletion#0#return parseFloat(time) * (time.trim().endsWith(\"ms\") ? 1 : 1000);",
+      "file": "web/motion.js",
+      "line": 37,
+      "operator": "statement-deletion",
+      "before": "\treturn parseFloat(time) * (time.trim().endsWith(\"ms\") ? 1 : 1000);",
+      "after": "",
+      "killedBy": "G05 the mark of a choice switch starts where it stood, is as wide as it has to be on the way, and ends on the segment that is chosen, at the page's pace: aria-checked",
+      "verdict": "killed",
+      "ms": 51
+    },
+    {
+      "id": "web/motion.js#call-drop#0#if (box.children[at] !== part) box.insertBefore(part, box.children[at] ?? null);",
+      "file": "web/motion.js",
+      "line": 80,
+      "operator": "call-drop",
+      "before": "\t\tif (box.children[at] !== part) box.insertBefore(part, box.children[at] ?? null);",
+      "after": "",
+      "killedBy": "G10 a part that stays is never taken out of the page nor put in again; the new ones stand around it in their order and the others are gone: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 51
+    },
+    {
+      "id": "web/motion.js#logical-flip#0#if (!view?.getComputedStyle || segment.getClientRects().length === 0) return null;",
+      "file": "web/motion.js",
+      "line": 30,
+      "operator": "logical-flip",
+      "before": "\tif (!view?.getComputedStyle || segment.getClientRects().length === 0) return null;",
+      "after": "\tif (!view?.getComputedStyle && segment.getClientRects().length === 0) return null;",
+      "killedBy": "G07 the mark stands at once where the choice stays, on the first drawing, where the switch has no box and where nothing glides; the choice is given every time: no box",
+      "verdict": "killed",
+      "ms": 50
+    }
+  ],
+  "survivors": []
+}

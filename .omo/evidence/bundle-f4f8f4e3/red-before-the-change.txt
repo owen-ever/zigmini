@@ -1,0 +1,89 @@
+## 2a31df47-careless failed 6 passed 16
+  FAIL ButtonsScreenTest.aWordSwitchIsANamedChoiceOfRadioButtonsAndThePressOnTheChosenWordDoesNothing | java.lang.ArrayIndexOutOfBoundsException: Index -1 out of bounds for length 3
+  FAIL SwitchMotionScreenTest.aNewLanguageAnotherFontSizeAndAnotherWidthHaveTheMarkInPlaceAtOnce | java.lang.AssertionError: another language, frame 0: the mark at (212.0, 552.0), the word at (332.0, 764.0)
+  FAIL SwitchMotionScreenTest.aSwitchThatComesAnewStandsInPlaceAndOnlyAWayAsksForFrames | java.lang.AssertionError: drawn first, frame 0: the mark at (45.0, 48.0), the word at (552.0, 683.0)
+  FAIL SwitchMotionScreenTest.aValueThatIsReadForTheFirstTimeStandsAtOnceAndTheNextOneGlides | java.lang.AssertionError: read for the first time: [(0.0, -8551792), (0.0, -8551792), (0.11111111, -8946536), (0.2037037, -9275744), (0.3148148,
+  FAIL SwitchMotionScreenTest.inTheLowSpecLookTheKnobAndTheMarkChangeAtOnce | java.lang.AssertionError: low-spec, frame 0: the mark at (552.0, 683.0), the word at (45.0, 212.0)
+  FAIL SwitchMotionScreenTest.onTheSecurityScreenTheFirstAnswerStandsARefusedChangeMovesNothingAndATakenOneGlides | java.lang.AssertionError: its first answer: [0.0, 0.0, 0.11111111, 0.2037037, 0.3148148, 0.4074074, 0.4814815, 0.5740741, 0.
+  pass ButtonsScreenTest.aButtonHasTheSameSizeAndPlaceInTheLiquidAndTheLowSpecMaterial
+  pass ButtonsScreenTest.aButtonIsOneNamedButtonThatTakesATapOnlyWhileItIsOn
+  pass ButtonsScreenTest.aLabelStaysOnOneLineWhereItIsAskedTo
+  pass ButtonsScreenTest.theSwitchSaysOnOrOffAndTakesNoTapWhileItCannotBeUsed
+  pass MotionGuardTest.aPlaceKeepsItsShareOfARowWhoseLinesBreakAnew
+  pass MotionGuardTest.anEdgeOfTheMarkGoesEvenlyBetweenWordsOfDifferentWidths
+  pass MotionGuardTest.anEdgeOfTheMarkStandsWhereItsWordBegins
+  pass MotionGuardTest.theMarkCoversWhatItStandsOn
+  pass MotionGuardTest.theMarkOfTheChosenOneStandsOnItsItemAndGoesEvenlyToTheNext
+  pass MotionGuardTest.theMarkOfTheLastWordEndsWithTheRow
+  pass MotionGuardTest.theSideColumnIsNoGreyBandAndAShadowNoGreyFrame
+  pass MotionGuardTest.whatOpensAndClosesTakesOneTimeEverywhereAndNoneInTheLowSpecLook
+  pass MotionGuardTest.whatUnfoldsGoesFromItsFirstHeightToItsLast
+  pass SwitchMotionScreenTest.aSecondPressOnTheWayTurnsTheKnobAndTheMarkFromWhereTheyAre
+  pass SwitchMotionScreenTest.theKnobGlidesToItsOtherEndAndTheTrackTakesItsColorOnTheWay
+  pass SwitchMotionScreenTest.theMarkGoesFromTheEdgesOfAWordToThoseOfTheNextWithItsCornersRound
+## 2a31df47-old failed 11 passed 11
+  FAIL MotionGuardTest.anEdgeOfTheMarkGoesEvenlyBetweenWordsOfDifferentWidths | java.lang.AssertionError: on the way expected:<[34, 223, 398, 587]> but was:<[0, 135, 486, 621]>
+  FAIL MotionGuardTest.theMarkCoversWhatItStandsOn | java.lang.AssertionError: item 1 with the mark at 1.25 expected:<0.75> but was:<1.0>
+  FAIL MotionGuardTest.theMarkOfTheChosenOneStandsOnItsItemAndGoesEvenlyToTheNext | java.lang.AssertionError: on the way expected:<[125, 376]> but was:<[251, 501]>
+  FAIL SwitchMotionScreenTest.aNewLanguageAnotherFontSizeAndAnotherWidthHaveTheMarkInPlaceAtOnce | java.lang.AssertionError: without a jump: [212.0, 212.0, 212.0, 212.0, 212.0, 212.0, 212.0, 212.0, 212.0, 212.0, 212.0, 212.0, 212.0, 212.0,
+  FAIL SwitchMotionScreenTest.aSecondPressOnTheWayTurnsTheKnobAndTheMarkFromWhereTheyAre | java.lang.AssertionError: the knob is on its way: 1.0
+  FAIL SwitchMotionScreenTest.aSwitchThatComesAnewStandsInPlaceAndOnlyAWayAsksForFrames | java.lang.AssertionError: both went on from 0.0 and 45.0 to 0.0 and 45.0
+  FAIL SwitchMotionScreenTest.aValueThatIsReadForTheFirstTimeStandsAtOnceAndTheNextOneGlides | java.lang.AssertionError: without a jump: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.
+  FAIL SwitchMotionScreenTest.inTheLowSpecLookTheKnobAndTheMarkChangeAtOnce | java.lang.AssertionError: without a jump: [1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0]
+  FAIL SwitchMotionScreenTest.onTheSecurityScreenTheFirstAnswerStandsARefusedChangeMovesNothingAndATakenOneGlides | java.lang.AssertionError: without a jump: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0
+  FAIL SwitchMotionScreenTest.theKnobGlidesToItsOtherEndAndTheTrackTakesItsColorOnTheWay | java.lang.AssertionError: without a jump: [1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1
+  FAIL SwitchMotionScreenTest.theMarkGoesFromTheEdgesOfAWordToThoseOfTheNextWithItsCornersRound | java.lang.AssertionError: without a jump: [212.0, 212.0, 212.0, 212.0, 212.0, 212.0, 212.0, 212.0, 212.0, 212.0, 212.0, 212.0, 212.0, 212.0, 2
+  pass ButtonsScreenTest.aButtonHasTheSameSizeAndPlaceInTheLiquidAndTheLowSpecMaterial
+  pass ButtonsScreenTest.aButtonIsOneNamedButtonThatTakesATapOnlyWhileItIsOn
+  pass ButtonsScreenTest.aLabelStaysOnOneLineWhereItIsAskedTo
+  pass ButtonsScreenTest.aWordSwitchIsANamedChoiceOfRadioButtonsAndThePressOnTheChosenWordDoesNothing
+  pass ButtonsScreenTest.theSwitchSaysOnOrOffAndTakesNoTapWhileItCannotBeUsed
+  pass MotionGuardTest.aPlaceKeepsItsShareOfARowWhoseLinesBreakAnew
+  pass MotionGuardTest.anEdgeOfTheMarkStandsWhereItsWordBegins
+  pass MotionGuardTest.theMarkOfTheLastWordEndsWithTheRow
+  pass MotionGuardTest.theSideColumnIsNoGreyBandAndAShadowNoGreyFrame
+  pass MotionGuardTest.whatOpensAndClosesTakesOneTimeEverywhereAndNoneInTheLowSpecLook
+  pass MotionGuardTest.whatUnfoldsGoesFromItsFirstHeightToItsLast
+## 3a19d263 failed 3 passed 5
+  FAIL UprightTest.aPhoneOnItsSideShowsNoScreenUntilTheSystemHasTurnedIt | java.lang.AssertionError: expected:<1> but was:<-1>
+  FAIL UprightTest.aPlainPhoneKeepsTheAppUpright | java.lang.AssertionError: expected:<1> but was:<-1>
+  FAIL UprightTest.aPlainPhoneScansUpright | org.junit.ComparisonFailure: expected:<[dev.zigmini.app.PhoneScan]Activity> but was:<[com.journeyapps.barcodescanner.Capture]Activity>
+  pass UprightTest.aClosedFoldScansAsBefore
+  pass UprightTest.aClosedFoldTurnsAsBefore
+  pass UprightTest.aPhoneThatSharesItsScreenShowsTheAppAtOnce
+  pass UprightTest.aTabletTurnsAsBefore
+  pass UprightTest.anOpenFoldTurnsAsBefore
+## 469c844d failed 5 passed 9
+  FAIL MoreFirstScreenGuardTest.aScreenOfMoreThatOpensStraightClosesWhatWasOpen | java.lang.AssertionError: null from the detail of a work expected:<UiState(serverUrl=, screen=Loading, gatewayFailure=null, pairingMessage=null, enrollWait=nu
+  FAIL MoreFirstScreenGuardTest.anotherPageClosesTheDetailOfAWorkAndTheWorkPageKeepsIt | java.lang.AssertionError: the detail closes for Chat expected:<UiState(serverUrl=, screen=Loading, gatewayFailure=null, pairingMessage=null, enrollWait
+  FAIL WorkTalkScreenTest.aConversationThatWasReadUpwardsStartsAtItsEndTheNextTimeAndFollowsIt | java.lang.AssertionError: Assert failed: The component with Text + InputText + EditableText contains 'one more' (ignoreCase: false) is not disp
+  FAIL WorkTalkScreenTest.aPhoneThatFoldsKeepsThePlaceInTheConversation | java.lang.AssertionError: Assert failed: The component with Text + InputText + EditableText contains 'words 39' (ignoreCase: false) is displayed!
+  FAIL WorkTalkScreenTest.aTextThatFailedSaysWhyAndOneTheSecurityCheckHoldsIsNotSentAgainFromHere | java.lang.AssertionError: expected:<356.0> but was:<332.0>
+  pass MoreFirstScreenGuardTest.aSignInThatRunsStaysAndOneThatEndedGoes
+  pass MoreFirstScreenGuardTest.anotherPageClosesTheScreenOfMoreWithWhatItHeld
+  pass MoreFirstScreenGuardTest.moreShownAgainKeepsItsScreen
+  pass WorkTalkScreenTest.aPressOnAFinishedCardOpensItsConversationAndEmptiesNothing
+  pass WorkTalkScreenTest.anEndedWorkSaysWhatATextDoesAndCanBeReopenedAndItsSlotEmptied
+  pass WorkTalkScreenTest.onAPhoneTheDetailCoversTheConversationAndBackLeadsFromTheOneToTheOther
+  pass WorkTalkScreenTest.onAnUnfoldedPhoneTheDetailStandsBesideTheConversation
+  pass WorkTalkScreenTest.theLeftHandHasSendAtItsSide
+  pass WorkTalkScreenTest.theRowsSpeakAsTheWorkAndAStepShowsAllOfWhatCameOut
+## b71092bc failed 4 passed 2
+  FAIL ChatThreadScreenTest.talkBackFindsTheNameAndTheReferenceInTheGap | java.lang.AssertionError: answer 6 expected:<18.0.dp> but was:<10.0.dp>
+  FAIL ChatThreadScreenTest.theLineBreaksBehindEachMessageInTheLargestText | java.lang.AssertionError: large-text Light expected:<[18.0, 18.0, 18.0, 18.0, 18.0]> but was:<[]>
+  FAIL ChatThreadScreenTest.theLineBreaksBehindEachMessageOnTheFoldedPhone | java.lang.AssertionError: folded Light expected:<[18.0, 18.0, 18.0, 18.0, 18.0]> but was:<[]>
+  FAIL ChatThreadScreenTest.theLineBreaksBehindEachMessageOnTheUnfoldedPhone | java.lang.AssertionError: unfolded Light expected:<[18.0, 18.0, 18.0, 18.0, 18.0]> but was:<[]>
+  pass ChatThreadScreenTest.nothingMovesForAReaderFurtherUpWhenTheNextAnswerBegins
+  pass ChatThreadScreenTest.nothingThatIsBeingReadMovesWhileTheNextAnswerIsWritten
+## d174d179 failed 3 passed 4
+  FAIL MyMessagePlaceTest.forTheRightHandMyMessagesEndAtTheMiddleOfTheScrollButtons | java.lang.AssertionError: 사진 정리는 어디까지 됐어? ends at the middle of the buttons expected:<1134.0> but was:<1194.0>
+  FAIL MyMessagePlaceTest.theyDoSoBesideTheColumnOfAnUnfoldedPhone | java.lang.AssertionError: 사진 정리는 어디까지 됐어? ends at the middle of the buttons expected:<1060.0> but was:<1100.0>
+  FAIL MyMessagePlaceTest.theyDoSoWithTheLargestTextOnTheNarrowestPhone | java.lang.AssertionError: 사진 정리는 어디까지 됐어? ends at the middle of the buttons expected:<846.0> but was:<906.0>
+  pass BubbleShiftShotsTest.folded
+  pass BubbleShiftShotsTest.narrow
+  pass BubbleShiftShotsTest.unfolded
+  pass MyMessagePlaceTest.forTheLeftHandMyMessagesEndWithThePage
+## f9bcc04d failed 0 passed 3
+  pass HandScreenTest.aPressWhereAButtonOfTheLeftHandStandsDoesItsWork
+  pass SendModeScreenTest.onePressStopsAnAnswerWhileTheMenuIsOpen
+  pass SendModeScreenTest.theMenuBelongsToTheConversationThatShows

@@ -1,0 +1,48 @@
+seed=8426899580194673086 mutants=47 excluded=2 chosen=45
+excluded onPlainPhone@ICONST_1#0:1to2: non-zero 1 and 2 take the same IFEQ branch
+excluded onPlainPhone@ICONST_1#1:1to2: boolean folds stays true (only tested against zero)
+isPlainPhone@IFNE#0:negate killed: AssertionError: a phone of 320.0dp
+isPlainPhone@LDC#0:600.0to0.0 killed: AssertionError: a phone of 320.0dp
+isPlainPhone@LDC#0:600.0to-600.0 killed: AssertionError: a phone of 320.0dp
+isPlainPhone@LDC#0:600.0to1200.0 killed: AssertionError: a tablet of 600.0dp
+isPlainPhone@LDC#0:600.0to300.0 killed: AssertionError: a phone of 320.0dp
+isPlainPhone@FCMPG#0:toFCMPL killed: AssertionError: a tablet of NaNdp
+isPlainPhone@IFGE#0:negate killed: AssertionError: a phone of 320.0dp
+isPlainPhone@IFGE#0:boundary killed: AssertionError: a tablet of 600.0dp
+isPlainPhone@ICONST_1#0:1to2 killed: AssertionError: a phone of 320.0dp
+isPlainPhone@ICONST_1#0:1to0 killed: AssertionError: a phone of 320.0dp
+isPlainPhone@ICONST_0#0:0to1 killed: AssertionError: a tablet of 600.0dp
+isPlainPhone@ICONST_0#0:0to-1 killed: AssertionError: a tablet of 600.0dp
+orientationOf@IFEQ#0:negate killed: AssertionError: expected:<1> but was:<-1>
+orientationOf@ICONST_1#0:1to2 killed: AssertionError: expected:<1> but was:<2>
+orientationOf@ICONST_1#0:1to0 killed: AssertionError: expected:<1> but was:<0>
+orientationOf@ICONST_M1#0:-1to0 killed: AssertionError: expected:<-1> but was:<0>
+orientationOf@ICONST_M1#0:-1to-2 killed: AssertionError: expected:<-1> but was:<-2>
+waitsForTurn@IFEQ#0:negate killed: AssertionError: plain phone true, orientation 2, shares the screen false expected:<true> but was:<false>
+waitsForTurn@ICONST_2#0:2to3 killed: AssertionError: plain phone true, orientation 2, shares the screen false expected:<true> but was:<false>
+waitsForTurn@ICONST_2#0:2to1 killed: AssertionError: plain phone true, orientation 1, shares the screen false expected:<false> but was:<true>
+waitsForTurn@IF_ICMPNE#0:negate killed: AssertionError: plain phone true, orientation 0, shares the screen false expected:<false> but was:<true>
+waitsForTurn@IFNE#0:negate killed: AssertionError: plain phone true, orientation 2, shares the screen true expected:<false> but was:<true>
+waitsForTurn@ICONST_1#0:1to2 killed: AssertionError: plain phone true, orientation 2, shares the screen false expected:<true> but was:<false>
+waitsForTurn@ICONST_1#0:1to0 killed: AssertionError: plain phone true, orientation 2, shares the screen false expected:<true> but was:<false>
+waitsForTurn@ICONST_0#0:0to1 killed: AssertionError: plain phone true, orientation 0, shares the screen true expected:<false> but was:<true>
+waitsForTurn@ICONST_0#0:0to-1 killed: AssertionError: plain phone true, orientation 0, shares the screen true expected:<false> but was:<true>
+onPlainPhone@BIPUSH#0:30to31 killed: AssertionError: a phone
+onPlainPhone@BIPUSH#0:30to29 killed: AssertionError: a phone
+onPlainPhone@IF_ICMPGE#0:negate killed: AssertionError: a phone
+onPlainPhone@IF_ICMPGE#0:boundary killed: AssertionError: a phone
+onPlainPhone@ICONST_0#0:0to1 killed: AssertionError: a phone
+onPlainPhone@ICONST_0#0:0to-1 killed: AssertionError: a phone
+onPlainPhone@IFNE#0:negate killed: AssertionError: a phone
+onPlainPhone@BIPUSH#1:36to37 killed: AssertionError: a closed Fold, by its sensor
+onPlainPhone@BIPUSH#1:36to35 killed: AssertionError: a closed Fold, by its sensor
+onPlainPhone@IFNE#1:negate killed: AssertionError: a closed Fold, by its sensor
+onPlainPhone@ICONST_1#0:1to0 killed: AssertionError: a closed Fold, by its sensor
+onPlainPhone@ICONST_0#1:0to1 killed: AssertionError: a phone
+onPlainPhone@ICONST_0#1:0to-1 killed: AssertionError: a phone
+onPlainPhone@IFEQ#0:negate killed: AssertionError: a closed Fold, by its sensor
+onPlainPhone@ICONST_1#1:1to0 killed: AssertionError: a closed Fold, by its feature
+onPlainPhone@ICONST_0#2:0to1 killed: AssertionError: a phone
+onPlainPhone@ICONST_0#2:0to-1 killed: AssertionError: a phone
+onPlainPhone@INVOKESTATIC#3:tomax killed: AssertionError: a phone
+onPlainPhone@FDIV#0:toFMUL killed: AssertionError: a phone

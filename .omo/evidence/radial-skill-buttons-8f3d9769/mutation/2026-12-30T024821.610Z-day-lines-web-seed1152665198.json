@@ -1,0 +1,143 @@
+{
+  "target": "the day lines of the main chat (web/app.js)",
+  "seed": 1152665198,
+  "count": 12,
+  "candidates": 29,
+  "excluded": {},
+  "ms": 1728,
+  "results": [
+    {
+      "id": "web/app.js#boolean-flip#0#changed = true;#copy2",
+      "file": "web/app.js",
+      "line": 777,
+      "operator": "boolean-flip",
+      "before": "\t\tchanged = true;",
+      "after": "\t\tchanged = false;",
+      "killedBy": "D04 a text that waits to be sent begins a day like any other, and an old one brings no earlier day back: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 73
+    },
+    {
+      "id": "web/app.js#statement-drop#0#changed = true;#copy2",
+      "file": "web/app.js",
+      "line": 777,
+      "operator": "statement-drop",
+      "before": "\t\tchanged = true;",
+      "after": "",
+      "killedBy": "D04 a text that waits to be sent begins a day like any other, and an old one brings no earlier day back: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 70
+    },
+    {
+      "id": "web/app.js#equality-flip#0#if (entries.some((entry) => entry.id === id && entry.state === row.state)) continue;",
+      "file": "web/app.js",
+      "line": 769,
+      "operator": "equality-flip",
+      "before": "\t\tif (entries.some((entry) => entry.id === id && entry.state === row.state)) continue;",
+      "after": "\t\tif (entries.some((entry) => entry.id !== id && entry.state === row.state)) continue;",
+      "killedBy": "D04 a text that waits to be sent begins a day like any other, and an old one brings no earlier day back: Expected \"actual\" to be reference-equal to \"expected\":",
+      "verdict": "killed",
+      "ms": 76
+    },
+    {
+      "id": "web/app.js#statement-drop#0#changed = true;",
+      "file": "web/app.js",
+      "line": 772,
+      "operator": "statement-drop",
+      "before": "\t\tchanged = true;",
+      "after": "",
+      "killedBy": "D04 a text that waits to be sent begins a day like any other, and an old one brings no earlier day back: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 75
+    },
+    {
+      "id": "web/app.js#statement-drop#0#placeRow(sink ?? els.messages, node, renderSeq ?? (liveOut ? null : hist.newest));",
+      "file": "web/app.js",
+      "line": 227,
+      "operator": "statement-drop",
+      "before": "\tplaceRow(sink ?? els.messages, node, renderSeq ?? (liveOut ? null : hist.newest));",
+      "after": "",
+      "killedBy": "D01 whatever comes first on a day, its line stands right above it: the user's message",
+      "verdict": "killed",
+      "ms": 57
+    },
+    {
+      "id": "web/app.js#statement-drop#0#if (!sink) arrangeRows();",
+      "file": "web/app.js",
+      "line": 228,
+      "operator": "statement-drop",
+      "before": "\tif (!sink) arrangeRows();",
+      "after": "",
+      "killedBy": "D02 older messages of the same day take its line up with them, and what the user reads stays where it is: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 65
+    },
+    {
+      "id": "web/app.js#statement-drop#0#rows.delete(id);",
+      "file": "web/app.js",
+      "line": 771,
+      "operator": "statement-drop",
+      "before": "\t\trows.delete(id);",
+      "after": "",
+      "killedBy": "D07 a text that waits is the user's own row, is drawn anew when its state changes and goes alone, and a chat at its end goes on below a new line: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 88
+    },
+    {
+      "id": "web/app.js#statement-drop#0#if (renderAt !== null) node.dataset.at ??= renderAt;",
+      "file": "web/app.js",
+      "line": 226,
+      "operator": "statement-drop",
+      "before": "\tif (renderAt !== null) node.dataset.at ??= renderAt;",
+      "after": "",
+      "killedBy": "D01 whatever comes first on a day, its line stands right above it: a line of the gateway",
+      "verdict": "killed",
+      "ms": 61
+    },
+    {
+      "id": "web/app.js#statement-drop#0#changed = true;#copy3",
+      "file": "web/app.js",
+      "line": 783,
+      "operator": "statement-drop",
+      "before": "\t\tchanged = true;",
+      "after": "",
+      "killedBy": "D04 a text that waits to be sent begins a day like any other, and an old one brings no earlier day back: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 81
+    },
+    {
+      "id": "web/app.js#boolean-flip#0#changed = true;#copy3",
+      "file": "web/app.js",
+      "line": 783,
+      "operator": "boolean-flip",
+      "before": "\t\tchanged = true;",
+      "after": "\t\tchanged = false;",
+      "killedBy": "D04 a text that waits to be sent begins a day like any other, and an old one brings no earlier day back: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 80
+    },
+    {
+      "id": "web/app.js#statement-drop#0#body = messageRow({ who: nickname, bot: false, ts: new Date(at).toISOString(), tag: OUTBOX_TAGS[delivery] });",
+      "file": "web/app.js",
+      "line": 745,
+      "operator": "statement-drop",
+      "before": "\t\tbody = messageRow({ who: nickname, bot: false, ts: new Date(at).toISOString(), tag: OUTBOX_TAGS[delivery] });",
+      "after": "",
+      "killedBy": "D04 a text that waits to be sent begins a day like any other, and an old one brings no earlier day back: undefined is not an object (evaluating 'parent.appendChild')",
+      "verdict": "killed",
+      "ms": 91
+    },
+    {
+      "id": "web/app.js#boolean-flip#0#body = messageRow({ who: nickname, bot: false, ts: new Date(at).toISOString(), tag: OUTBOX_TAGS[delivery] });",
+      "file": "web/app.js",
+      "line": 745,
+      "operator": "boolean-flip",
+      "before": "\t\tbody = messageRow({ who: nickname, bot: false, ts: new Date(at).toISOString(), tag: OUTBOX_TAGS[delivery] });",
+      "after": "\t\tbody = messageRow({ who: nickname, bot: true, ts: new Date(at).toISOString(), tag: OUTBOX_TAGS[delivery] });",
+      "killedBy": "D07 a text that waits is the user's own row, is drawn anew when its state changes and goes alone, and a chat at its end goes on below a new line: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 83
+    }
+  ],
+  "survivors": []
+}

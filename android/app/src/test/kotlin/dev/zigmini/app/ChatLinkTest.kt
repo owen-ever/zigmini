@@ -11,6 +11,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.ViewRootForTest
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.TouchInjectionScope
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -209,12 +210,15 @@ class ChatLinkTest {
     @Test
     fun theManualShowsTheWordsOfASectionLink() {
         val state = UiState(
-            screen = Screen.Chat, connection = GatewaySocket.State.OPEN, chat = ChatState(omo = "ready"), gatewaysOpen = true,
+            screen = Screen.Chat, connection = GatewaySocket.State.OPEN, chat = ChatState(omo = "ready"), page = AppPage.More, morePage = MorePage.Manual,
             manual = ManualView(ManualLang.Ko, text = SECTION),
         )
         rule.setContent { ZigTheme { ZigApp(state, AppActions()) } }
         rule.onNodeWithText(SECTION_SHOWN, useUnmergedTree = true).assertIsDisplayed()
     }
+
+    /** A place on the lines of a long message of mine: its bubble stands at the right, 38dp from the edge with 20dp inside. */
+    private fun TouchInjectionScope.onTheLink() = Offset(width - 84.dp.toPx(), centerY)
 
     @Test
     fun aTapThatStopsTheMovingListOpensNothing() {
@@ -223,11 +227,11 @@ class ChatLinkTest {
         rule.mainClock.autoAdvance = false
         list.performTouchInput { swipeDown(startY = centerY - 200f, endY = centerY + 200f, durationMillis = 60) }
         rule.mainClock.advanceTimeBy(48)
-        list.performTouchInput { click(Offset(110.dp.toPx(), centerY)) }
+        list.performTouchInput { click(onTheLink()) }
         rule.mainClock.autoAdvance = true
         rule.waitForIdle()
         assertNull(opened())
-        list.performTouchInput { click(Offset(110.dp.toPx(), centerY)) }
+        list.performTouchInput { click(onTheLink()) }
         rule.waitForIdle()
         assertEquals("the same tap on the resting list opens the address", FLYWHEEL, opened())
     }

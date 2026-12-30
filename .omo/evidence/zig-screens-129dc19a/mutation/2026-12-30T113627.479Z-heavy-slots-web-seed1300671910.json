@@ -1,0 +1,143 @@
+{
+  "target": "heavy-slot settings switch and manual section wiring (web/app.js)",
+  "seed": 1300671910,
+  "count": 12,
+  "candidates": 25,
+  "excluded": {},
+  "ms": 1570,
+  "results": [
+    {
+      "id": "web/app.js#equality-flip#0#return [...manualEls.body.querySelectorAll(\"h1, h2, h3, h4, h5, h6\")].find((heading) => anchorOf(heading) === anchor) ?? null;",
+      "file": "web/app.js",
+      "line": 6576,
+      "operator": "equality-flip",
+      "before": "\treturn [...manualEls.body.querySelectorAll(\"h1, h2, h3, h4, h5, h6\")].find((heading) => anchorOf(heading) === anchor) ?? null;",
+      "after": "\treturn [...manualEls.body.querySelectorAll(\"h1, h2, h3, h4, h5, h6\")].find((heading) => anchorOf(heading) !== anchor) ?? null;",
+      "killedBy": "a manual section is found by the anchor of its heading: lower case, punctuation dropped, a hyphen for each space; no anchor and an unknown one find nothing: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 59
+    },
+    {
+      "id": "web/app.js#boolean-flip#0#manualEls.open.setAttribute(\"aria-expanded\", \"true\");",
+      "file": "web/app.js",
+      "line": 6610,
+      "operator": "boolean-flip",
+      "before": "\tmanualEls.open.setAttribute(\"aria-expanded\", \"true\");",
+      "after": "\tmanualEls.open.setAttribute(\"aria-expanded\", \"false\");",
+      "killedBy": "a manual link opens the manual at its section: the dialog is shown once, its title takes the focus and the manual of the UI language is loaded with the link's anchor; a click anywhere else opens nothing: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 56
+    },
+    {
+      "id": "web/app.js#equality-flip#0#if (lang === null) manualSection(anchor)?.scrollIntoView({ block: \"start\" });",
+      "file": "web/app.js",
+      "line": 6658,
+      "operator": "equality-flip",
+      "before": "\tif (lang === null) manualSection(anchor)?.scrollIntoView({ block: \"start\" });",
+      "after": "\tif (lang !== null) manualSection(anchor)?.scrollIntoView({ block: \"start\" });",
+      "killedBy": "bug 764: a link inside the manual to another of its sections moves there and opens no new tab, the link of the first line switches the language, and any other link stays with the browser: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 63
+    },
+    {
+      "id": "web/app.js#equality-flip#1#if (anchor === null && lang === null) return;",
+      "file": "web/app.js",
+      "line": 6656,
+      "operator": "equality-flip",
+      "before": "\tif (anchor === null && lang === null) return;",
+      "after": "\tif (anchor === null && lang !== null) return;",
+      "killedBy": "bug 764: a link inside the manual to another of its sections moves there and opens no new tab, the link of the first line switches the language, and any other link stays with the browser: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 61
+    },
+    {
+      "id": "web/app.js#boolean-flip#0#manualEls.el.hidden = false;",
+      "file": "web/app.js",
+      "line": 6609,
+      "operator": "boolean-flip",
+      "before": "\tmanualEls.el.hidden = false;",
+      "after": "\tmanualEls.el.hidden = true;",
+      "killedBy": "a manual link opens the manual at its section: the dialog is shown once, its title takes the focus and the manual of the UI language is loaded with the link's anchor; a click anywhere else opens nothing: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 65
+    },
+    {
+      "id": "web/app.js#boolean-flip#0#manualView.open = true;",
+      "file": "web/app.js",
+      "line": 6608,
+      "operator": "boolean-flip",
+      "before": "\tmanualView.open = true;",
+      "after": "\tmanualView.open = false;",
+      "killedBy": "a manual link opens the manual at its section: the dialog is shown once, its title takes the focus and the manual of the UI language is loaded with the link's anchor; a click anywhere else opens nothing: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 61
+    },
+    {
+      "id": "web/app.js#statement-deletion#0#return [...manualEls.body.querySelectorAll(\"h1, h2, h3, h4, h5, h6\")].find((heading) => anchorOf(heading) === anchor) ?? null;",
+      "file": "web/app.js",
+      "line": 6576,
+      "operator": "statement-deletion",
+      "before": "\treturn [...manualEls.body.querySelectorAll(\"h1, h2, h3, h4, h5, h6\")].find((heading) => anchorOf(heading) === anchor) ?? null;",
+      "after": "",
+      "killedBy": "a manual section is found by the anchor of its heading: lower case, punctuation dropped, a hyphen for each space; no anchor and an unknown one find nothing: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 57
+    },
+    {
+      "id": "web/app.js#equality-flip#0#const told = typeof body?.enabled === \"boolean\";",
+      "file": "web/app.js",
+      "line": 4064,
+      "operator": "equality-flip",
+      "before": "\t\tconst told = typeof body?.enabled === \"boolean\";",
+      "after": "\t\tconst told = typeof body?.enabled !== \"boolean\";",
+      "killedBy": "the first value the gateway tells stands at once, whatever came before it, and every later one slides: after a press and when another device set it: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 54
+    },
+    {
+      "id": "web/app.js#boolean-flip#0#sw.busy = true;",
+      "file": "web/app.js",
+      "line": 4082,
+      "operator": "boolean-flip",
+      "before": "\t\tsw.busy = true;",
+      "after": "\t\tsw.busy = false;",
+      "killedBy": "a second click while a PUT is on the wire sends nothing, and the switch takes a click again after an answer or a failure: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 54
+    },
+    {
+      "id": "web/app.js#negation-removal#0#if (!anchor) return null;",
+      "file": "web/app.js",
+      "line": 6574,
+      "operator": "negation-removal",
+      "before": "\tif (!anchor) return null;",
+      "after": "\tif (anchor) return null;",
+      "killedBy": "a manual section is found by the anchor of its heading: lower case, punctuation dropped, a hyphen for each space; no anchor and an unknown one find nothing: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 64
+    },
+    {
+      "id": "web/app.js#negation-removal#0#if (!res.ok) throw new Error(body.error ?? String(res.status));",
+      "file": "web/app.js",
+      "line": 4087,
+      "operator": "negation-removal",
+      "before": "\t\t\tif (!res.ok) throw new Error(body.error ?? String(res.status));",
+      "after": "\t\t\tif (res.ok) throw new Error(body.error ?? String(res.status));",
+      "killedBy": "the first value the gateway tells stands at once, whatever came before it, and every later one slides: after a press and when another device set it: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 53
+    },
+    {
+      "id": "web/app.js#equality-flip#0#if (anchor === null && lang === null) return;",
+      "file": "web/app.js",
+      "line": 6656,
+      "operator": "equality-flip",
+      "before": "\tif (anchor === null && lang === null) return;",
+      "after": "\tif (anchor !== null && lang === null) return;",
+      "killedBy": "bug 764: a link inside the manual to another of its sections moves there and opens no new tab, the link of the first line switches the language, and any other link stays with the browser: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 60
+    }
+  ],
+  "survivors": []
+}

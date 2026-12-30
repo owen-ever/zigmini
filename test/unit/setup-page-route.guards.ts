@@ -242,6 +242,17 @@ export const GUARDS: readonly Guard<Gateway>[] = [
 		deepStrictEqual([front.status, front.text === index], [200, true]);
 		strictEqual((await call(g, "GET", "/setup", phoneCaller(g))).status, 404);
 	} },
+	{ name: "every-page-names-the-icon-of-its-tab-the-web-port-gives-it-and-the-app-port-does-not", run: async (g) => {
+		const icon = readFileSync(join(ROOT, "web/zigmini-tab.svg"), "utf8");
+		for (const [path, caller] of [["/", {}], ["/setup", {}], ["/", frontCaller]] as const) {
+			const address = /<link rel="icon"[^>]* href="([^"]+)"/.exec((await call(g, "GET", path, caller)).text)?.[1];
+			ok(address, `${path} names no icon`);
+			const reply = await call(g, "GET", address, caller);
+			deepStrictEqual([path, reply.status, reply.headers["content-type"], reply.text === icon], [path, 200, "image/svg+xml", true]);
+		}
+		strictEqual((await call(g, "GET", "/zigmini-tab.svg", phoneCaller(g))).status, 404);
+		strictEqual((await call(g, "GET", "/zigmini-tab.svg", { port: g.appPort })).status, 401);
+	} },
 	{ name: "the-token-setting-and-routine-test-routes-are-gone-for-the-mac-and-the-phone", run: async (g) => {
 		for (const [name, caller] of [["mac", {}], ["approved phone", phoneCaller(g)]] as const) {
 			// The phone is approved: an app route answers it.

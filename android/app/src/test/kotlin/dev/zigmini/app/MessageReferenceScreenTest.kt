@@ -24,6 +24,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
@@ -75,10 +76,11 @@ class MessageReferenceScreenTest {
         UiState(screen = Screen.Chat, connection = GatewaySocket.State.OPEN, chat = ChatState(items = items, omo = "ready"),
             referenceConv = "main", draftReferences = references)
 
-    private fun show(state: UiState, actions: AppActions = AppActions()) {
+    /** [keyboardOpen]: the short screen of a test is the room an open keyboard leaves, so the bar is not there. */
+    private fun show(state: UiState, actions: AppActions = AppActions(), keyboardOpen: Boolean = false) {
         rule.setContent {
             ZigTheme {
-                CompositionLocalProvider(LocalImageLoader provides ImageLoader { null }) { ZigApp(state, actions) }
+                CompositionLocalProvider(LocalImageLoader provides ImageLoader { null }) { ZigApp(state, actions, keyboardOpen) }
             }
         }
     }
@@ -93,8 +95,8 @@ class MessageReferenceScreenTest {
         }
     }
 
-    private fun captureTags(width: Int, name: String = "message-reference-tags-$width") {
-        show(state(refs))
+    private fun captureTags(width: Int, name: String = "message-reference-tags-$width", keyboardOpen: Boolean = false) {
+        show(state(refs), keyboardOpen = keyboardOpen)
         rule.onNodeWithTag("input").performTextReplacement("작성 중인 초안")
         val root = rule.onRoot().getBoundsInRoot()
         refs.forEach {
@@ -105,9 +107,10 @@ class MessageReferenceScreenTest {
         }
         rule.onNodeWithTag("input").assertIsDisplayed().assertTextContains("작성 중인 초안")
         val input = rule.onNodeWithTag("input").getBoundsInRoot()
-        assertTrue("full input height is retained: $input", input.bottom - input.top >= 56.dp && input.bottom <= root.bottom)
+        // The field is one line in the card now (work 52664c6d): 16sp on a 22sp line with its 13dp and 10dp, a press of 44dp and more.
+        assertTrue("full input height is retained: $input", input.bottom - input.top >= 44.dp && input.bottom <= root.bottom)
         rule.onNodeWithTag("ptt").assertIsDisplayed()
-        rule.onNodeWithText("Send").assertIsDisplayed()
+        rule.onNodeWithContentDescription("Send").assertIsDisplayed()
         rule.onNodeWithTag("composer-reference-1").performScrollTo()
         shoot(name)
     }
@@ -123,7 +126,7 @@ class MessageReferenceScreenTest {
         val model = model(state(refs.take(2)).copy(connection = GatewaySocket.State.CLOSED), send = { false })
         showModel(model)
         rule.onNodeWithTag("input").performTextReplacement("연결이 돌아오면 보낼 초안")
-        rule.onNodeWithText("Send").performClick()
+        rule.onNodeWithContentDescription("Send").performClick()
         rule.onNodeWithTag("input").assertTextContains("연결이 돌아오면 보낼 초안")
         refs.take(2).forEach { rule.onNodeWithTag("composer-reference-${it.seq}").assertIsDisplayed() }
         assertEquals(2, model.ui.value.references.size)
@@ -138,7 +141,7 @@ class MessageReferenceScreenTest {
     @Test @Config(qualifiers = "w320dp-h640dp-xxhdpi") fun sent320() = captureSent(320)
     @Test @Config(qualifiers = "w320dp-h640dp-xxhdpi") fun offline320() = captureOffline(320)
     @Test @Config(qualifiers = "w390dp-h460dp-xxhdpi")
-    fun tagsWithKeyboard() = captureTags(390, "message-reference-tags-keyboard")
+    fun tagsWithKeyboard() = captureTags(390, "message-reference-tags-keyboard", keyboardOpen = true)
 
     private fun model(initial: UiState, send: (String) -> Boolean = { true },
         upload: suspend (Attachment) -> String = { it.filename }) =
@@ -376,7 +379,7 @@ class MessageReferenceScreenTest {
         val frames = mutableListOf<String>()
         val model = model(state(refs.take(1), items = emptyList()), send = { frames.add(it); true })
         showModel(model)
-        rule.onNodeWithText("Send").performClick()
+        rule.onNodeWithContentDescription("Send").performClick()
         rule.runOnIdle { assertEquals(1, frames.size); assertTrue(model.ui.value.references.isEmpty()) }
         // Add another stored source through the actual model, then send the slash body unchanged.
         rule.runOnIdle {
@@ -385,7 +388,7 @@ class MessageReferenceScreenTest {
         }
         rule.onNodeWithTag("input").performTextReplacement("/new")
         rule.onNodeWithTag("slash-menu").assertDoesNotExist()
-        rule.onNodeWithText("Send").performClick()
+        rule.onNodeWithContentDescription("Send").performClick()
         rule.onNodeWithTag("input").assert(SemanticsMatcher.expectValue(SemanticsProperties.EditableText, AnnotatedString("")))
         rule.runOnIdle {
             assertEquals(2, frames.size)

@@ -1,0 +1,22 @@
+seed=476654275467 mutants=21 excluded=16 chosen=5
+excluded newCards@ICONST_0#0:0to1: dead store to the inline marker $i$f$map, never read
+excluded newCards@ICONST_0#0:0to-1: dead store to the inline marker $i$f$map, never read
+excluded newCards@BIPUSH#0:10to11: the 10 is the first size of the list that map() fills; the list grows as it needs
+excluded newCards@BIPUSH#0:10to9: the 10 is the first size of the list that map() fills; the list grows as it needs
+excluded newCards@ICONST_0#1:0to1: dead store to the inline marker $i$f$mapTo, never read
+excluded newCards@ICONST_0#1:0to-1: dead store to the inline marker $i$f$mapTo, never read
+excluded newCards@ICONST_0#2:0to1: dead store to the inline marker $i$a$-map-WorkStatusKt$newCards$known$1, never read
+excluded newCards@ICONST_0#2:0to-1: dead store to the inline marker $i$a$-map-WorkStatusKt$newCards$known$1, never read
+excluded newCards@ICONST_0#3:0to1: dead store to the inline marker $i$f$map, never read
+excluded newCards@ICONST_0#3:0to-1: dead store to the inline marker $i$f$map, never read
+excluded newCards@BIPUSH#1:10to11: the 10 is the first size of the list that map() fills; the list grows as it needs
+excluded newCards@BIPUSH#1:10to9: the 10 is the first size of the list that map() fills; the list grows as it needs
+excluded newCards@ICONST_0#4:0to1: dead store to the inline marker $i$f$mapTo, never read
+excluded newCards@ICONST_0#4:0to-1: dead store to the inline marker $i$f$mapTo, never read
+excluded newCards@ICONST_0#5:0to1: dead store to the inline marker $i$a$-map-WorkStatusKt$newCards$1, never read
+excluded newCards@ICONST_0#5:0to-1: dead store to the inline marker $i$a$-map-WorkStatusKt$newCards$1, never read
+newCards@ARETURN#0:returnNull killed: AssertionError: expected:<[]> but was:<null>
+newCards@IFNONNULL#0:negate killed: InvocationTargetException: null
+newCards@IFEQ#1:negate killed: AssertionError: expected:<[Work:b, Work:c]> but was:<[]>
+newCards@ARETURN#1:returnNull killed: AssertionError: expected:<[Work:b, Work:c]> but was:<null>
+newCards@IFEQ#0:negate killed: AssertionError: expected:<[Work:b, Work:c]> but was:<[Work:a, Work:b, Work:c]>

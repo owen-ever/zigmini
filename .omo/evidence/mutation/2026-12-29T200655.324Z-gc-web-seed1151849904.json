@@ -1,0 +1,187 @@
+{
+  "target": "improvement 142 web/gc.js 전체 선택",
+  "seed": 1151849904,
+  "count": 16,
+  "candidates": 76,
+  "excluded": {},
+  "ms": 1044,
+  "results": [
+    {
+      "id": "web/gc.js#statement-deletion#0#return ticked < total;",
+      "file": "web/gc.js",
+      "line": 173,
+      "operator": "statement-deletion",
+      "before": "\treturn ticked < total;",
+      "after": "",
+      "killedBy": "a click ticks every row from none or some ticked, and clears them all when all were ticked: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 46
+    },
+    {
+      "id": "web/gc.js#equality-flip#0#if (body.enabled && typeof body.nextRunAt === \"string\") times.push(t(\"gc.auto.next\", { time: formatTime(body.nextRunAt) }));",
+      "file": "web/gc.js",
+      "line": 228,
+      "operator": "equality-flip",
+      "before": "\tif (body.enabled && typeof body.nextRunAt === \"string\") times.push(t(\"gc.auto.next\", { time: formatTime(body.nextRunAt) }));",
+      "after": "\tif (body.enabled && typeof body.nextRunAt !== \"string\") times.push(t(\"gc.auto.next\", { time: formatTime(body.nextRunAt) }));",
+      "killedBy": "자동 정리: the status names the next run while the switch is on and the last run once there was one: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 48
+    },
+    {
+      "id": "web/gc.js#statement-deletion#0#if (reason.startsWith(\"kept:\")) return t(\"gc.keptReason\", { why: reasonLabel(reason.slice(\"kept:\".length)) });",
+      "file": "web/gc.js",
+      "line": 65,
+      "operator": "statement-deletion",
+      "before": "\tif (reason.startsWith(\"kept:\")) return t(\"gc.keptReason\", { why: reasonLabel(reason.slice(\"kept:\".length)) });",
+      "after": "",
+      "killedBy": "기록 보기 shows no raw code for any failure code or a kept:<why> line, and passes unknown text through: 운영자 · Git worktree · a · 검사 실패: kept:uncommitted_changes",
+      "verdict": "killed",
+      "ms": 48
+    },
+    {
+      "id": "web/gc.js#negation-removal#0#return typed === \"\" || !Number.isFinite(days) ? null : days;",
+      "file": "web/gc.js",
+      "line": 243,
+      "operator": "negation-removal",
+      "before": "\treturn typed === \"\" || !Number.isFinite(days) ? null : days;",
+      "after": "\treturn typed === \"\" || Number.isFinite(days) ? null : days;",
+      "killedBy": "자동 정리: the custom text goes as the number typed, and a text that is no number goes as null: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 46
+    },
+    {
+      "id": "web/gc.js#logical-flip#2#if (body === null || typeof body !== \"object\" || typeof body.enabled !== \"boolean\" || !Number.isInteger(body.days)) {",
+      "file": "web/gc.js",
+      "line": 223,
+      "operator": "logical-flip",
+      "before": "\tif (body === null || typeof body !== \"object\" || typeof body.enabled !== \"boolean\" || !Number.isInteger(body.days)) {",
+      "after": "\tif (body === null || typeof body !== \"object\" || typeof body.enabled !== \"boolean\" && !Number.isInteger(body.days)) {",
+      "killedBy": "자동 정리: a body that is not the setting reads as off and 7 days with the failure line: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 48
+    },
+    {
+      "id": "web/gc.js#negation-removal#0#const selectable = role === \"gc\" && !kept;",
+      "file": "web/gc.js",
+      "line": 87,
+      "operator": "negation-removal",
+      "before": "\tconst selectable = role === \"gc\" && !kept;",
+      "after": "\tconst selectable = role === \"gc\" && kept;",
+      "killedBy": "only an open 회수 candidate can be ticked: 상태 정리 rows and kept items never: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 45
+    },
+    {
+      "id": "web/gc.js#equality-flip#0#if (report === GC_CHECKING) return { summary: t(\"gc.checking\"), groups: [], error: false };",
+      "file": "web/gc.js",
+      "line": 152,
+      "operator": "equality-flip",
+      "before": "\tif (report === GC_CHECKING) return { summary: t(\"gc.checking\"), groups: [], error: false };",
+      "after": "\tif (report !== GC_CHECKING) return { summary: t(\"gc.checking\"), groups: [], error: false };",
+      "killedBy": "the view lists 상태 정리 before 회수 with open-candidate counts, kept items as read-only rows after the candidates: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 49
+    },
+    {
+      "id": "web/gc.js#equality-flip#2#if (body === null || typeof body !== \"object\" || typeof body.enabled !== \"boolean\" || !Number.isInteger(body.days)) {",
+      "file": "web/gc.js",
+      "line": 223,
+      "operator": "equality-flip",
+      "before": "\tif (body === null || typeof body !== \"object\" || typeof body.enabled !== \"boolean\" || !Number.isInteger(body.days)) {",
+      "after": "\tif (body === null || typeof body !== \"object\" || typeof body.enabled === \"boolean\" || !Number.isInteger(body.days)) {",
+      "killedBy": "자동 정리: 1, 7 and 30 days read as their choice, and any other number of days as the custom choice with its text: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 47
+    },
+    {
+      "id": "web/gc.js#logical-flip#0#return { selectable, irreversible: selectable && reversibility === \"irreversible\" };",
+      "file": "web/gc.js",
+      "line": 88,
+      "operator": "logical-flip",
+      "before": "\treturn { selectable, irreversible: selectable && reversibility === \"irreversible\" };",
+      "after": "\treturn { selectable, irreversible: selectable || reversibility === \"irreversible\" };",
+      "killedBy": "only an open 회수 candidate can be ticked: 상태 정리 rows and kept items never: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 46
+    },
+    {
+      "id": "web/gc.js#number-shift#0#return { hidden: total === 0, checked: total > 0 && ticked === total, indeterminate: ticked > 0 && ticked < total };",
+      "file": "web/gc.js",
+      "line": 168,
+      "operator": "number-shift",
+      "before": "\treturn { hidden: total === 0, checked: total > 0 && ticked === total, indeterminate: ticked > 0 && ticked < total };",
+      "after": "\treturn { hidden: total === 1, checked: total > 0 && ticked === total, indeterminate: ticked > 0 && ticked < total };",
+      "killedBy": "with no rows the 전체 선택 box is hidden and neither checked nor indeterminate: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 46
+    },
+    {
+      "id": "web/gc.js#relational-flip#0#return { hidden: total === 0, checked: total > 0 && ticked === total, indeterminate: ticked > 0 && ticked < total };",
+      "file": "web/gc.js",
+      "line": 168,
+      "operator": "relational-flip",
+      "before": "\treturn { hidden: total === 0, checked: total > 0 && ticked === total, indeterminate: ticked > 0 && ticked < total };",
+      "after": "\treturn { hidden: total === 0, checked: total >= 0 && ticked === total, indeterminate: ticked > 0 && ticked < total };",
+      "killedBy": "with no rows the 전체 선택 box is hidden and neither checked nor indeterminate: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 45
+    },
+    {
+      "id": "web/gc.js#number-shift#0#const count = groups.reduce((sum, group) => sum + group.count, 0);",
+      "file": "web/gc.js",
+      "line": 160,
+      "operator": "number-shift",
+      "before": "\tconst count = groups.reduce((sum, group) => sum + group.count, 0);",
+      "after": "\tconst count = groups.reduce((sum, group) => sum + group.count, 1);",
+      "killedBy": "the view lists 상태 정리 before 회수 with open-candidate counts, kept items as read-only rows after the candidates: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 48
+    },
+    {
+      "id": "web/gc.js#number-shift#2#const AUTO_CLEAN_CHOICES = Object.freeze([1, 7, 30]);",
+      "file": "web/gc.js",
+      "line": 216,
+      "operator": "number-shift",
+      "before": "const AUTO_CLEAN_CHOICES = Object.freeze([1, 7, 30]);",
+      "after": "const AUTO_CLEAN_CHOICES = Object.freeze([1, 7, 31]);",
+      "killedBy": "자동 정리: 1, 7 and 30 days read as their choice, and any other number of days as the custom choice with its text: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 49
+    },
+    {
+      "id": "web/gc.js#statement-deletion#0#if (report === GC_CHECKING) return { summary: t(\"gc.checking\"), groups: [], error: false };",
+      "file": "web/gc.js",
+      "line": 152,
+      "operator": "statement-deletion",
+      "before": "\tif (report === GC_CHECKING) return { summary: t(\"gc.checking\"), groups: [], error: false };",
+      "after": "",
+      "killedBy": "bug 896: the waiting state reads as the checking line with no rows and no error, in the language of the page: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 48
+    },
+    {
+      "id": "web/gc.js#boolean-flip#0#return { summary, groups, error: false };",
+      "file": "web/gc.js",
+      "line": 162,
+      "operator": "boolean-flip",
+      "before": "\treturn { summary, groups, error: false };",
+      "after": "\treturn { summary, groups, error: true };",
+      "killedBy": "the view lists 상태 정리 before 회수 with open-candidate counts, kept items as read-only rows after the candidates: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 47
+    },
+    {
+      "id": "web/gc.js#statement-deletion#0#return { role, title: t(`gc.role.${role}`), count: roles[role].candidates.length, hidden: rows.length === 0, rows };",
+      "file": "web/gc.js",
+      "line": 158,
+      "operator": "statement-deletion",
+      "before": "\t\treturn { role, title: t(`gc.role.${role}`), count: roles[role].candidates.length, hidden: rows.length === 0, rows };",
+      "after": "",
+      "killedBy": "the view lists 상태 정리 before 회수 with open-candidate counts, kept items as read-only rows after the candidates: undefined is not an object (evaluating 'group.count')",
+      "verdict": "killed",
+      "ms": 47
+    }
+  ],
+  "survivors": []
+}

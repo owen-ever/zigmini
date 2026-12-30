@@ -22,7 +22,6 @@ import dev.zigmini.core.DecisionDraft
 import dev.zigmini.core.DecisionInfo
 import dev.zigmini.core.DecisionKind
 import dev.zigmini.core.DecisionResponse
-import dev.zigmini.core.DecisionUpdate
 import dev.zigmini.core.DecisionsPage
 import dev.zigmini.core.Envelope
 import dev.zigmini.core.GatewayJson
@@ -442,13 +441,11 @@ class AppModelTest {
         chat: ChatState,
         inbox: InboxState,
         tts: Boolean = false,
-        inboxOpen: Boolean = false,
     ) = UiState(
         screen = Screen.Chat,
         connection = GatewaySocket.State.OPEN,
         chat = chat,
         inbox = inbox.bindDisplayedCards(chat.pendingActions.map { it.request }),
-        inboxOpen = inboxOpen,
         ttsEnabled = tts,
     )
 
@@ -726,7 +723,7 @@ class AppModelTest {
 
         model.submitDecision(target.id, request)
         assertEquals(SubmitVia.Http, model.ui.value.inbox.inflight[target.id])
-        model.setInboxOpen(true)
+        model.openPage(AppPage.Inbox)
         drainMain()
         assertTrue(pageReturned.await(5, TimeUnit.SECONDS))
         assertFalse(model.ui.value.inboxLoading)
@@ -758,7 +755,7 @@ class AppModelTest {
             ),
         )
         reverse.answer(ActionAnswer.Value(target.originalActionId, "A"))
-        reverse.setInboxOpen(true)
+        reverse.openPage(AppPage.Inbox)
         drainMain()
         assertFalse(target.id in reverse.ui.value.inbox.items)
         reverse.loadMoreDecisions()
@@ -875,7 +872,7 @@ class AppModelTest {
                 answerDecision = { _, _ -> error("answer is not used") },
             ),
         )
-        raced.setInboxOpen(true)
+        raced.openPage(AppPage.Inbox)
         drainMain()
         assertTrue(requested.await(5, TimeUnit.SECONDS))
         raced.handleEnvelope(

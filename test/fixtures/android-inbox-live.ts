@@ -1,4 +1,5 @@
-import { appendFileSync, existsSync, mkdirSync } from "node:fs";
+import { appendFileSync, existsSync, mkdirSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
 import { startInboxServer } from "./inbox-server.ts";
 import { runCompactionScenario } from "./compaction-ui.ts";
 
@@ -8,6 +9,12 @@ const evidenceDir = process.env.ZGW_TEST_EVIDENCE_DIR;
 if (evidenceDir) mkdirSync(evidenceDir, { recursive: true });
 
 const server = await startInboxServer();
+// The app's container reaches this Mac under Docker's name for it. The gateway answers only names it knows (src/gateway-hosts.ts), and the
+// address of the app is the one in access.json, as setup writes it for a phone.
+writeFileSync(join(server.harness.home, "access.json"), JSON.stringify({ url: server.appUrl.replace("127.0.0.1", "host.docker.internal") }));
+// compaction-envelopes.json holds the notices in Korean, and a new home speaks English.
+const language = await fetch(`${server.webUrl}/api/settings/language`, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ language: "ko" }) });
+if (!language.ok) throw new Error(`the language was not set: ${language.status}`);
 const control = Bun.serve({
 	hostname: "127.0.0.1",
 	port: 0,

@@ -10,6 +10,7 @@ import * as i18n from "../../web/i18n.js";
 import strings from "../../web/i18n/schedules.js";
 import * as web from "../../web/schedules.js";
 import { copyNotice } from "../../web/workid.js";
+import { cssDeclared, settingsSection } from "../fixtures/web-page.ts";
 import { FakeDocument, type ToolGrantModule } from "./agent-tool-web.guards.ts";
 import { dictionaryProblems } from "./i18n-dictionaries.ts";
 import { appFunction, appFunctions } from "./settings-i18n-web.guards.ts";
@@ -690,12 +691,13 @@ test("a language change writes an open form again in the new language with what 
 	expect([one(again, '[data-part="form-error"]').textContent, one(again, '[data-action="save"]').disabled, r.sent().length]).toEqual([web.errorText(400, { error: "once_in_past" }, LIMITS), false, 1]);
 });
 
-test("the settings hold the Scheduled runs section after Main conversation and the 헤비슬롯 switch and right before Cleanup, drawn by web/schedules.js", () => {
+test("the settings hold the Scheduled runs section first in the pane of automatic work, with the 헤비슬롯 switch right after it, drawn by web/schedules.js", () => {
 	const html = read("web/index.html");
-	expect(html).toContain('<section class="settings-section" id="scheduled-runs-settings" aria-labelledby="scheduled-runs-title">');
+	const { pane, markup } = settingsSection(html, "scheduled-runs-settings");
+	expect(markup).toMatch(/^<section [^>]*aria-labelledby="scheduled-runs-title">/);
 	expect(html).toContain('<div class="section-label"><span id="scheduled-runs-title" data-i18n="schedules.title">Scheduled runs</span></div>');
 	expect(html).toContain('<div class="schedules-body" id="scheduled-runs-body"></div>');
-	expect(html).toMatch(/id="main-goal-settings"(?:(?!<section )[\s\S])*<\/section>\s*<section class="settings-section" id="heavy-slots-settings"(?:(?!<section )[\s\S])*<\/section>\s*<section class="settings-section" id="scheduled-runs-settings"(?:(?!<section )[\s\S])*<\/section>\s*<section class="settings-section gc" id="gc"/);
+	expect([...html.matchAll(/<section class="settings-section" id="([^"]+)" data-pane="([^"]+)"/g)].filter((match) => match[2] === pane).map((match) => match[1])).toEqual(["scheduled-runs-settings", "heavy-slots-settings"]);
 	expect([strings.en["schedules.title"], strings.ko["schedules.title"]]).toEqual(["Scheduled runs", "예약 실행"]);
 });
 
@@ -754,7 +756,7 @@ test("a schedule change leaves the page with this page's owner proof, and an exp
 test("the stylesheet hides the form rows the page hides and keeps the 44px targets of the section at phone width", () => {
 	const css = read("web/style.css");
 	// A class that sets display would otherwise keep a hidden row on screen.
-	expect(css).toContain(".schedule-field[hidden] { display: none; }");
+	expect(cssDeclared(css, "[hidden]", "display")).toBe("none !important");
 	const rule = "#scheduled-runs-settings .text-btn, #scheduled-runs-settings .update-run, #scheduled-runs-settings .gc-all, #scheduled-runs-settings .access-input, .schedule-head { min-height: 44px; }";
 	const at = css.indexOf(rule);
 	const media = css.lastIndexOf("@media (max-width: 640px)", at);

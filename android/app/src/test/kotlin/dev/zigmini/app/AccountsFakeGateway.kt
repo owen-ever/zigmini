@@ -8,8 +8,10 @@ import dev.zigmini.app.ui.answerAccountLogin
 import dev.zigmini.app.ui.appAccounts
 import dev.zigmini.app.ui.cancelAccountLogin
 import dev.zigmini.app.ui.pinAccount
+import dev.zigmini.app.ui.removeAccount
 import dev.zigmini.app.ui.saveAccountKey
 import dev.zigmini.app.ui.startAccountLogin
+import dev.zigmini.app.ui.testAccount
 import dev.zigmini.core.DecisionsPage
 import dev.zigmini.core.GatewayApi
 import dev.zigmini.core.GatewayJson
@@ -62,12 +64,17 @@ internal class AccountsFakeProvider(
     val needsSignInByAccount = linkedMapOf<String, Boolean>()
     /** The engine's stored pin of this provider (work d682191c). */
     var pinned: String? = null
+    /** The accounts that can be tested, each with the answer's `check` (improvement 903). */
+    val tests = linkedMapOf<String, String>()
+    /** The accounts that come from an environment variable: the engine does not remove those (improvement 913). */
+    val fromEnvironment = mutableSetOf<String>()
 }
 
 /**
  * The phone side of the gateway's accounts routes (src/accounts/api.ts) for app tests: `GET /api/app/accounts`,
- * `GET /api/accounts/status`, the sign-in routes under `/api/app/accounts/login`, `POST /api/app/accounts/key` and
- * `POST /api/app/accounts/pin` (an unknown account fails with the engine's reason, as the engine's account_pin does), with the
+ * `GET /api/accounts/status`, the sign-in routes under `/api/app/accounts/login`, `POST /api/app/accounts/key`,
+ * `POST /api/app/accounts/pin` and `POST /api/app/accounts/remove` (an unknown account fails with the engine's reason, as the
+ * engine's account_pin and account_remove do) and `POST /api/app/accounts/test` (only an account the listing marks `canTest`), with the
  * gateway's own answers, refusal codes and timing (a sign-in step shows only on a later read). An OkHttp interceptor
  * answers every request, so nothing leaves the process. [credential] is the device credential every accounts request
  * must carry; null means a request must carry none (an AppModel under test hooks has no credential).
@@ -75,6 +82,8 @@ internal class AccountsFakeProvider(
 internal class AccountsFakeGateway(private val credential: String? = null) {
     val seen = CopyOnWriteArrayList<AccountsSeen>()
     var olderGatewayWithoutAccounts = false
+    /** A gateway before improvements 903 and 913 (3.3.2-beta): its listing says nothing of tests and removals, and the routes are not there. */
+    var olderGatewayWithoutTestAndRemoval = false
     var secureLink = true
     var busy = false
     var engineUnsupported = false
@@ -142,6 +151,8 @@ internal class AccountsFakeGateway(private val credential: String? = null) {
             cancelAccountLogin = { api.cancelAccountLogin(auth) },
             saveAccountKey = { provider, key -> api.saveAccountKey(provider, key, auth) },
             pinAccount = { provider, name -> api.pinAccount(provider, name, auth) },
+            testAccount = { provider, name -> api.testAccount(provider, name, auth) },
+            removeAccount = { provider, name -> api.removeAccount(provider, name, auth) },
             openUrl = openUrl,
         )
     }
@@ -183,6 +194,8 @@ internal class AccountsFakeGateway(private val credential: String? = null) {
             }
             "POST /api/app/accounts/key" -> key(request, field("provider"), field("key"))
             "POST /api/app/accounts/pin" -> pin(request, field("provider"), json["name"])
+            "POST /api/app/accounts/test" -> test(request, field("provider"), field("name"))
+            "POST /api/app/accounts/remove" -> remove(request, field("provider"), field("name"))
             else -> respond(request, 404, """{"error":"not_found"}""")
         }
     }
@@ -208,6 +221,11 @@ internal class AccountsFakeGateway(private val credential: String? = null) {
                     for ((account, needsSignIn) in row.needsSignInByAccount) add(buildJsonObject {
                         put("name", account)
                         put("pinned", row.pinned == account)
+                        if (!olderGatewayWithoutTestAndRemoval) {
+                            put("canTest", account in row.tests)
+                            put("canRemove", account !in row.fromEnvironment)
+                        }
+                        if (account in row.fromEnvironment) put("source", "env")
                         if (needsSignIn) put("signIn", "needs_sign_in")
                     })
                 })
@@ -240,6 +258,7 @@ internal class AccountsFakeGateway(private val credential: String? = null) {
         return buildJsonObject {
             put("provider", current.provider)
             put("phase", current.phase)
+            current.slot?.let { put("slotId", it) }
             current.url?.let { put("url", it) }
             put("progress", "Waiting for the sign-in to finish")
             current.dialog?.let { id ->
@@ -347,6 +366,30 @@ internal class AccountsFakeGateway(private val credential: String? = null) {
         if (busy) return refuse(request, 409, "accounts_busy")
         if (wanted != null && wanted !in row.needsSignInByAccount) return refuse(request, 502, "engine_error", "account_pin: Provider account not found: $wanted")
         row.pinned = wanted
+        return respond(request, 200, """{"ok":true}""")
+    }
+
+    /** The gateway's own rule (src/accounts/service.ts test) and its answer (src/accounts/api.ts testRoute). */
+    private fun test(request: Request, provider: String?, name: String?): Response {
+        if (olderGatewayWithoutTestAndRemoval) return respond(request, 404, """{"error":"not_found"}""")
+        if (name == null) return refuse(request, 400, "invalid_request")
+        if (busy) return refuse(request, 409, "accounts_busy")
+        val check = providers.firstOrNull { it.id == provider && it.authType == "oauth" }?.tests?.get(name) ?: return refuse(request, 409, "test_unsupported")
+        return respond(request, 200, """{"ok":true,"check":$check}""")
+    }
+
+    /** The gateway's checks (src/accounts/api.ts removeRoute), then the engine's (core/credential-accounts.js removeCredentialAccount). */
+    private fun remove(request: Request, provider: String?, name: String?): Response {
+        if (olderGatewayWithoutTestAndRemoval) return respond(request, 404, """{"error":"not_found"}""")
+        if (name.isNullOrEmpty()) return refuse(request, 400, "invalid_request")
+        if (busy) return refuse(request, 409, "accounts_busy")
+        val row = providers.firstOrNull { it.id == provider && it.authType == "oauth" }
+        if (row == null || name !in row.needsSignInByAccount) return refuse(request, 502, "engine_error", "account_remove: Provider account not found: $name")
+        if (name in row.fromEnvironment) return refuse(request, 502, "engine_error", "account_remove: Environment provider account cannot be removed: $name")
+        row.needsSignInByAccount -= name
+        row.tests -= name
+        if (row.pinned == name) row.pinned = null
+        row.configured = row.needsSignInByAccount.isNotEmpty()
         return respond(request, 200, """{"ok":true}""")
     }
 

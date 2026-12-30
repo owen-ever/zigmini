@@ -4,66 +4,126 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>zigmini setup</title>
+<link rel="icon" type="image/svg+xml" href="/zigmini-tab.svg">
 <link rel="stylesheet" href="/vendor/pretendard-1.3.9/pretendardvariable.css">
 <link rel="stylesheet" href="/font.css">
+<link rel="stylesheet" href="/theme.css">
+<link rel="stylesheet" href="/icons.css">
+<link rel="stylesheet" href="/logo.css">
+<link rel="stylesheet" href="/setup-steps.css">
 <link rel="stylesheet" href="/style.css">
 </head>
 <body>
+<!-- The steps stand at the left (one line at the top of a narrow window) and one step fills the middle. The setup steps of
+     /setup draw the same list with the same class names (web/onboarding.js), so this page and the gateway page read as one flow. -->
+<header class="setup-steps">
+	<div class="setup-brand"><h1 class="logo-name" id="title">zigmini</h1></div>
+	<nav class="setup-groups" id="step-nav" data-t-label="steps.label">
+		<div class="setup-group">
+			<p class="setup-group-name" id="group-install" data-t="group.install"></p>
+			<ol class="setup-list" id="steps" aria-labelledby="group-install"></ol>
+		</div>
+		<div class="setup-group">
+			<p class="setup-group-name" id="group-setup" data-t="group.setup"></p>
+			<ol class="setup-list" id="steps-next" aria-labelledby="group-setup"></ol>
+		</div>
+	</nav>
+</header>
 <main>
-	<h1 id="title">zigmini setup</h1>
-	<ol id="steps"></ol>
-
-	<section id="step-language" hidden>
-		<h2 data-t="language.title"></h2>
-		<div class="row">
-			<button type="button" data-lang="en">English</button>
-			<button type="button" data-lang="ko">한국어</button>
+	<section class="step" id="step-language" aria-labelledby="language-title" hidden>
+		<header class="head">
+			<p class="count"></p>
+			<h2 id="language-title" tabindex="-1" data-t="language.title"></h2>
+			<p class="lead" data-t="language.body"></p>
+		</header>
+		<div class="body">
+			<div class="choices">
+				<button type="button" class="text-btn choice" data-lang="en" lang="en">English</button>
+				<button type="button" class="text-btn choice" data-lang="ko" lang="ko">한국어</button>
+			</div>
 		</div>
 	</section>
 
-	<section id="step-consent" hidden>
-		<h2 data-t="consent.title"></h2>
-		<pre id="notice"></pre>
-		<label for="consent-answer" data-t="consent.label"></label>
-		<input id="consent-answer" autocomplete="off" spellcheck="false">
-		<div class="row">
-			<button type="button" id="consent-agree" disabled data-t="consent.agree"></button>
-			<button type="button" id="consent-decline" class="quiet" data-t="consent.decline"></button>
+	<section class="step" id="step-consent" aria-labelledby="consent-title" hidden>
+		<header class="head">
+			<p class="count"></p>
+			<h2 id="consent-title" tabindex="-1" data-t="consent.title"></h2>
+			<p class="lead" data-t="consent.body"></p>
+		</header>
+		<div class="body">
+			<pre class="card notice" id="notice"></pre>
+			<div class="field">
+				<label for="consent-answer" data-t="consent.label"></label>
+				<input id="consent-answer" autocomplete="off" spellcheck="false">
+			</div>
 		</div>
+		<footer class="foot">
+			<button type="button" id="consent-decline" class="text-btn" data-t="consent.decline"></button>
+			<button type="button" id="consent-agree" class="update-run" disabled data-t="consent.agree"></button>
+		</footer>
 	</section>
 
-	<section id="step-license" hidden>
-		<h2 data-t="license.title"></h2>
-		<p id="license-summary"></p>
-		<p><a href="/license" target="_blank" rel="noopener" data-t="license.full"></a></p>
-		<div class="row">
-			<button type="button" id="license-accept" data-t="license.accept"></button>
-			<button type="button" id="license-decline" class="quiet" data-t="license.decline"></button>
+	<section class="step" id="step-license" aria-labelledby="license-title" hidden>
+		<header class="head">
+			<p class="count"></p>
+			<h2 id="license-title" tabindex="-1" data-t="license.title"></h2>
+			<p class="lead" data-t="license.body"></p>
+		</header>
+		<div class="body">
+			<div class="card license">
+				<p id="license-summary"></p>
+				<p><a class="link" href="/license" target="_blank" rel="noopener" data-t="license.full"></a></p>
+			</div>
 		</div>
+		<footer class="foot">
+			<button type="button" id="license-decline" class="text-btn" data-t="license.decline"></button>
+			<button type="button" id="license-accept" class="update-run" data-t="license.accept"></button>
+		</footer>
 	</section>
 
-	<section id="step-install" hidden>
-		<h2 data-t="install.title"></h2>
-		<p data-t="install.body"></p>
-		<ol id="phases"></ol>
-		<p id="install-wait" hidden></p>
-		<p id="install-error" class="error" hidden></p>
-		<button type="button" id="install-go" data-t="install.go"></button>
+	<section class="step" id="step-install" aria-labelledby="install-title" hidden>
+		<header class="head">
+			<p class="count"></p>
+			<h2 id="install-title" tabindex="-1" data-t="install.title"></h2>
+			<p class="lead" data-t="install.body"></p>
+		</header>
+		<div class="body">
+			<ol class="card phases" id="phases"></ol>
+			<progress id="install-progress" value="0" aria-labelledby="install-title"></progress>
+			<p class="note" id="install-wait" hidden></p>
+			<p class="error" id="install-error" role="alert" hidden></p>
+		</div>
+		<footer class="foot">
+			<button type="button" id="install-go" class="update-run" data-t="install.go"></button>
+		</footer>
 	</section>
 
-	<section id="step-start" hidden>
-		<h2 data-t="start.title"></h2>
-		<p data-t="start.body"></p>
-		<button type="button" id="start-go" data-t="start.go"></button>
-		<p id="start-wait" hidden data-t="start.wait"></p>
-		<p id="start-error" class="error" hidden></p>
+	<section class="step" id="step-start" aria-labelledby="start-title" hidden>
+		<header class="head">
+			<p class="count"></p>
+			<h2 id="start-title" tabindex="-1" data-t="start.title"></h2>
+			<p class="lead" data-t="start.body"></p>
+		</header>
+		<div class="body">
+			<p class="note" id="start-wait" role="status" hidden data-t="start.wait"></p>
+			<p class="error" id="start-error" role="alert" hidden></p>
+		</div>
+		<footer class="foot">
+			<button type="button" id="start-go" class="update-run" data-t="start.go"></button>
+		</footer>
 	</section>
 
-	<section id="step-end" hidden>
-		<h2 id="end-title"></h2>
-		<p id="end-body"></p>
+	<section class="step" id="step-end" aria-labelledby="end-title" hidden>
+		<header class="head">
+			<h2 id="end-title" tabindex="-1"></h2>
+			<p class="lead" id="end-body"></p>
+		</header>
 	</section>
 </main>
 <script src="/app.js"></script>
+<script type="module">
+import { mountLogo } from "/logo.js";
+mountLogo(document.querySelector(".setup-brand"), { win: window });
+</script>
 </body>
 </html>

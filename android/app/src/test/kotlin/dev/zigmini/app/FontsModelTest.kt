@@ -226,7 +226,7 @@ class FontsModelTest {
 
     @Test fun aSampleLoadsWithoutBeingPickedAndCanBeTriedAgain() {
         a.files.remove(one)
-        val model = start().apply { connect() }
+        val model = start().apply { connect(); openMore(MorePage.Language) }
         model.sampleFont(one); drain()
         assertTrue(model.ui.value.fontSample!!.failed)
         a.files[one] = wideFont
@@ -234,8 +234,8 @@ class FontsModelTest {
         assertNotNull(model.ui.value.fontSample!!.family)
         assertNull("a sample is not a pick", model.shown)
         assertEquals(emptyList<String>(), a.puts)
-        model.setGatewaysOpen(false)
-        assertNull("closing the settings ends the sample", model.ui.value.fontSample)
+        model.openMore(null)
+        assertNull("leaving the language screen ends the sample", model.ui.value.fontSample)
     }
 
     @Test fun aFileOverTheLimitIsNotKept() {

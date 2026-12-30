@@ -134,7 +134,7 @@ class QuestionInputSplitGuardTest {
         val inbox = questionInbox(questionDecision(splitRequest(), live = true))
         rule.setContent {
             ZigTheme {
-                ZigApp(UiState(screen = Screen.Chat, connection = GatewaySocket.State.OPEN, inboxOpen = true,
+                ZigApp(UiState(screen = Screen.Chat, connection = GatewaySocket.State.OPEN, page = AppPage.Inbox,
                     inbox = inbox, uiLanguage = UiLanguage.EN), AppActions())
             }
         }

@@ -44,9 +44,9 @@ export function cacheWarmPlan(cache: PromptCache | null, now: number, lifetimeMs
 	return { dueAt: endsAt - cacheMargin(lifetimeMs), endsAt };
 }
 
-/** Whether a work goes on by itself: it runs, or waits for its own sub-tasks or commands. Its next instruction and a person's answer do not count. */
+/** Whether a work goes on by itself: it runs, or waits for its own sub-tasks or commands. Its next instruction, a person's answer and another work do not count. */
 export function workRuns({ state, waitingFor }: Pick<Verdict, "state" | "waitingFor">): boolean {
-	return state === "running" || (state === "waiting" && waitingFor !== "instruction");
+	return state === "running" || (state === "waiting" && waitingFor !== "instruction" && waitingFor !== "work");
 }
 
 /** The bridge's message; null for anything else. `cache` is null when the answer failed. */

@@ -129,7 +129,7 @@ class GatewayIsolationTest {
         }
     }
 
-    // Improvement 173: the status screen's switch reuses selectGateway, which closes the status screen.
+    // Improvement 173: the work page's switch reuses selectGateway, which leaves the work page for the chat of the other gateway.
     @Test
     fun switchingFromTheStatusScreenChangesTheGatewayAndClosesTheScreen() {
         val model = model()
@@ -137,15 +137,15 @@ class GatewayIsolationTest {
         drainMain()
         model.enrollScanned(payload(b))
         drainMain()
-        model.setStatusOpen(true)
+        model.openPage(AppPage.Work)
         model.selectGateway(b.id)
         drainMain()
-        assertTrue("selecting the active gateway keeps the status screen", model.ui.value.statusOpen)
+        assertEquals("selecting the active gateway keeps the status screen", AppPage.Work, model.ui.value.page)
         assertEquals(b.id, model.ui.value.activeGateway)
         model.selectGateway(a.id)
         drainMain()
         assertEquals(a.id, model.ui.value.activeGateway)
-        assertFalse(model.ui.value.statusOpen)
+        assertEquals(AppPage.Chat, model.ui.value.page)
     }
 
     private fun historyPage(vararg events: String) = parseEnvelope(

@@ -1,0 +1,65 @@
+□"최종 · 웹 첫 설치 / 설정을 마쳤습니다 / 어두운 화면" @23100,1840 1440x960 #313338
+ □"설치 순서" 260xfill col gap24 pad[26,18] stroke=#FFFFFF1C/{"right":1}
+  □"브랜드" fillxauto gap10
+   □"브랜드 마크" 32x32 jc=center r11 #6649E0
+    icon"브랜드 아이콘" 17x17 #FFFFFF
+   text"브랜드 이름" #F2F3F5 18/800/lh26/ls-0.3 "zigmini"
+  □"묶음 · 설치" fillxauto col gap3
+   text"설치" pad[0,12] #C0C5CD 12/700/lh17 "설치"
+   □"언어" fillx42 gap11 pad[0,12] r11
+    □"표" 24x24 jc=center r12 #3E7F66
+     icon"check" 13x13 #FFFFFF
+    text"언어" #DBDEE1 14/600/lh20 "언어"
+   □"권한 동의" fillx42 gap11 pad[0,12] r11
+    □"표" 24x24 jc=center r12 #3E7F66
+     icon"check" 13x13 #FFFFFF
+    text"권한 동의" #DBDEE1 14/600/lh20 "권한 동의"
+   □"라이선스" fillx42 gap11 pad[0,12] r11
+    □"표" 24x24 jc=center r12 #3E7F66
+     icon"check" 13x13 #FFFFFF
+    text"라이선스" #DBDEE1 14/600/lh20 "라이선스"
+   □"엔진" fillx42 gap11 pad[0,12] r11
+    □"표" 24x24 jc=center r12 #3E7F66
+     icon"check" 13x13 #FFFFFF
+    text"엔진" #DBDEE1 14/600/lh20 "엔진"
+   □"시작" fillx42 gap11 pad[0,12] r11
+    □"표" 24x24 jc=center r12 #3E7F66
+     icon"check" 13x13 #FFFFFF
+    text"시작" #DBDEE1 14/600/lh20 "시작"
+  □"묶음 · zigmini 설정" fillxauto col gap3
+   text"zigmini 설정" pad[0,12] #C0C5CD 12/700/lh17 "zigmini 설정"
+   □"모델 계정" fillx42 gap11 pad[0,12] r11
+    □"표" 24x24 jc=center r12 #3E7F66
+     icon"check" 13x13 #FFFFFF
+    text"모델 계정" #DBDEE1 14/600/lh20 "모델 계정"
+   □"폰" fillx42 gap11 pad[0,12] r11
+    □"표" 24x24 jc=center r12 #3E7F66
+     icon"check" 13x13 #FFFFFF
+    text"폰" #DBDEE1 14/600/lh20 "폰"
+   □"완료" fillx42 gap11 pad[0,12] r11 [glass plain]
+    □"표" 24x24 jc=center r12 #6649E0
+     text"3" #FFFFFF 12/700/lh17 "3"
+    text"완료" #F1EDFF 14/700/lh20 "완료"
+ □"가운데" fillxfill pad[64,0,48,0] jc=center
+  □"설치 내용" 760xfill col gap24
+   □"머리" fillxauto col gap8
+    text"3단계 중 3단계" #E3DCFF 12/700/lh17 "3단계 중 3단계"
+    text"설정을 마쳤습니다" #F2F3F5 24/800/lh35/ls-0.3 "설정을 마쳤습니다"
+    text"zigmini를 쓸 준비가 됐습니다." fillxauto #C0C5CD 14/normal/lh21 "zigmini를 쓸 준비가 됐습니다. 대화 시작을 누르세요."
+   rectangle"선" fillx1 #FFFFFF1C
+   □"본문" fillxfill col gap18
+    □"확인 줄" gap10
+     icon"circle-check" 20x20 #A3D3BD
+     text"모델 계정 · Claude 로그인됨" #DBDEE1 14/600/lh20 "모델 계정 · Claude 로그인됨"
+    □"확인 줄" gap10
+     icon"circle-check" 20x20 #A3D3BD
+     text"폰 · 기기 1대 등록됨" #DBDEE1 14/600/lh20 "폰 · 기기 1대 등록됨"
+    text"여기서 정한 것은 모두 나중에 설정에" fillxauto #C0C5CD 13/normal/lh20 "여기서 정한 것은 모두 나중에 설정에서 바꿀 수 있습니다."
+   rectangle"선" fillx1 #FFFFFF1C
+   □"아래 단추" fillxauto gap10
+    □"이전" autox44 gap7 pad[0,16] jc=center r12 [glass plain]
+     text"이전" #DBDEE1 14/600/lh20 "이전"
+    □"사이" fillx1
+    □"대화 시작" autox44 gap7 pad[0,16] jc=center r12 [glass plain]
+     icon"messages-square" 16x16 #F1EDFF
+     text"대화 시작" #F1EDFF 14/700/lh20 "대화 시작"

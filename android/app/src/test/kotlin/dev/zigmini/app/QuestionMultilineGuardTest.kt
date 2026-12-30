@@ -116,7 +116,7 @@ class QuestionMultilineGuardTest {
         val inbox = questionInbox(inputDecision(method))
         rule.setContent {
             ZigTheme {
-                ZigApp(UiState(screen = Screen.Chat, connection = GatewaySocket.State.OPEN, inboxOpen = true, inbox = inbox,
+                ZigApp(UiState(screen = Screen.Chat, connection = GatewaySocket.State.OPEN, page = AppPage.Inbox, inbox = inbox,
                     uiLanguage = UiLanguage.EN), AppActions())
             }
         }

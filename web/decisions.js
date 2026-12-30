@@ -47,6 +47,14 @@ export function isUnresolved(decision) {
 	return UNRESOLVED.has(decision.status);
 }
 
+/**
+ * The id of the work a question is about, or null. The gateway's own card about a broken work is main's question, not the work's,
+ * so its workId is null and its payload names the work (src/work-broken-card.ts).
+ */
+export function askedWork(decision) {
+	return decision.workId ?? (decision.payload?.kind === "work_broken" ? decision.payload.workId : null);
+}
+
 function place(inbox, decision, membership) {
 	inbox.revisions.set(decision.id, decision.revision);
 	inbox.details.set(decision.id, decision);

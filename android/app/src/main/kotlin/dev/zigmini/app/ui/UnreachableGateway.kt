@@ -20,11 +20,16 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.zigmini.app.GatewayFailure
+import dev.zigmini.app.MorePage
 import dev.zigmini.app.UiState
 import dev.zigmini.core.I18n
 import dev.zigmini.core.strings.GatewayFailureStrings
 import dev.zigmini.core.strings.ScreensStrings
 
+/**
+ * The whole screen while the gateway in use cannot be reached: what happened as its title, why, the other gateways to
+ * switch to, and the ways on. It is the flat page of the other screens, with the title of a page.
+ */
 @Composable
 internal fun UnreachableGateway(state: UiState, actions: AppActions, failure: GatewayFailure) {
     val language = LocalUiLanguage.current
@@ -39,18 +44,18 @@ internal fun UnreachableGateway(state: UiState, actions: AppActions, failure: Ga
     ) {
         Text(
             I18n.t(GatewayFailureStrings, "gateway.failure.title", language),
-            color = Zig.text, fontSize = 20.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
+            color = Zig.strong, fontSize = 22.sp, lineHeight = 29.sp, letterSpacing = (-0.3).sp, fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.Center,
             modifier = Modifier.semantics { heading() },
         )
-        Text(reason, color = Zig.muted, fontSize = 15.sp, textAlign = TextAlign.Center)
+        Text(reason, color = Zig.muted, fontSize = 15.sp, lineHeight = 22.sp, textAlign = TextAlign.Center)
         StatusGatewayList(state, actions.selectGateway, Modifier.widthIn(max = 520.dp).fillMaxWidth())
         PillButton(
-            I18n.t(ScreensStrings, "screens.retry", language), Zig.accent,
+            I18n.t(ScreensStrings, "screens.retry", language), ButtonKind.Main,
             modifier = Modifier.testTag("gateway-unreachable-retry"), onClick = actions.refresh,
         )
         if (failure == GatewayFailure.Reason.Rejected || failure == GatewayFailure.Reason.OtherComputer) {
-            PillButton(I18n.t(GatewayFailureStrings, "gateway.failure.enrollAgain", language), Zig.neutral) {
-                actions.setGatewaysOpen(true)
+            PillButton(I18n.t(GatewayFailureStrings, "gateway.failure.enrollAgain", language), ButtonKind.Plain, modifier = Modifier.testTag("gateway-unreachable-enroll")) {
+                actions.openMore(MorePage.Gateway)
             }
         }
     }

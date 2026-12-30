@@ -34,6 +34,9 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/work.ts", anchor: "private learnChildren(" },
 	// Bug 475: the command a quiet work answers, and a human wait over live child or background work.
 	{ file: "src/work.ts", anchor: "const latest = commands.filter((c) => !asksNoReport(c.payload)).at(-1);", lines: 2 },
+	// Bug 887: which read shows that a session stopped.
+	{ file: "src/work.ts", anchor: "private activeSince(" },
+	{ file: "src/work.ts", anchor: "const moving = this.options.moving?.(binding.sessionId) === true;", lines: 2 },
 	{ file: "src/work.ts", anchor: "export function sessionWaiting(" },
 	{ file: "src/work.ts", anchor: "function liveWaits(" },
 	// Work 567c0b80: an instruct that asks for no report is not the command a quiet work answers.
@@ -502,6 +505,37 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			bReportedOnNotice: view(await settledIn(m, { state: "done" }, { reportSeq: 2 })),
 		};
 		deepStrictEqual(seen, { a: REPORTED, bReported: STOPPED, bUnreported: [...STOPPED.slice(0, 2), A2_ON_START], bReportedOnNotice: STOPPED });
+	} },
+	// Bug 887: the start command is received and the session read idle once. Then something that asks for no report goes in, and nothing
+	// has read the session since: that old read says nothing about the turn which runs now, or which the new message starts.
+	{ name: "bug-887-an-idle-read-from-before-a-newer-message-is-no-stop", run: async (m) => {
+		const seen: Record<string, unknown> = {};
+		for (const [name, turn, payload] of [["message of the user, turn runs", true, { instructions: "go on", report: "none" }], ["merge notice, turn runs", true, { notice: "merge", instructions: "merged" }],
+			["message of the user, between turns", false, { instructions: "go on", report: "none" }]] as const) await withRig(m, async (t) => {
+			await t.bind();
+			t.backdate(["created_at", "accepted_at"]);
+			if (turn) t.event({ type: "agent_start" });
+			const message = t.store.addWorkCommand(t.work.id, { kind: "instruct", requestKey: "later", sourceSessionPath: t.work.sessionPath, payload });
+			await t.router.dispatch(t.work.id);
+			await t.drain();
+			seen[name] = [t.store.getWorkCommand(message.id)?.delivery, seqRows(t.alerts().map((u) => [u.sourceKey, u.commandSeq, (u.details as Record<string, unknown>).row]))];
+		});
+		deepStrictEqual(seen, { "message of the user, turn runs": ["accepted", []], "merge notice, turn runs": ["accepted", []], "message of the user, between turns": ["accepted", []] });
+	} },
+	// Bug 887: while an update moves the session to the next engine, the old engine reads idle. The work goes on in the next one.
+	{ name: "bug-887-a-session-that-moves-to-the-next-engine-is-no-stop", run: async (m) => {
+		const seen: unknown[] = [];
+		for (const moving of [true, false]) {
+			const t = rig(m, { now: Date.now() }, { moving: () => moving });
+			try {
+				await t.bind();
+				t.backdate(["created_at", "accepted_at"]);
+				t.event({ type: "agent_settled", reason: "stop" });
+				await t.drain();
+				seen.push(seqRows(t.alerts().map((u) => [u.sourceKey, u.commandSeq, (u.details as Record<string, unknown>).row])));
+			} finally { t.cleanup(); }
+		}
+		deepStrictEqual(seen, [[], A2_ON_START]);
 	} },
 	{ name: "bug-475-a-human-wait-over-live-child-or-background-work-keeps-the-work-running", run: async (m) => {
 		const seen: Record<string, unknown> = {};

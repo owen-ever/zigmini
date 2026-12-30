@@ -9,7 +9,7 @@ import { copyWorkId, legacyCopy } from "./workid.js";
 import { addCopyButtons, copyableMarkdown } from "./blockcopy.js";
 import { parseOptionCommand } from "./commands.js";
 import {
-	applyDecision, applyPage, applyUpdate, badgeCount, beginDetailGeneration, beginDetailLoad, beginPageReset, beginSubmit, buildRequest,
+	askedWork, applyDecision, applyPage, applyUpdate, badgeCount, beginDetailGeneration, beginDetailLoad, beginPageReset, beginSubmit, buildRequest,
 	canDismiss, composeResponse, confirmLatest, createInbox,
 	actionMatchesDecision, decisionById, decisionForAction, decisionForCard, dropSocketSubmissions, endSocketActionSubmit, endSocketSubmit, endSubmit, failDetailLoad,
 	finishDetailLoad, forgetDecision, INBOX_PAGE, interpretAnswerResponse,
@@ -22,11 +22,11 @@ import {
 	artifactReviewOutcome, artifactReviewRequest, artifactReviewView, isArtifactReview,
 } from "./decisions.js";
 import { chatTurnEndLine, describeEvent } from "./devlog.js";
-import { applyActivityEvent, applyActivitySnapshot, beginGeneration, createActivity, endGeneration, isBusy, isUnknown } from "./activity.js";
+import { activityFor, applyActivityEvent, applyActivitySnapshot, beginGeneration, createActivity, endGeneration, isBusy, isUnknown } from "./activity.js";
 import { commandInsertText, filterCommands, slashComposition, SOURCE_LABELS, slashQuery, WEB_COMMANDS } from "./slash.js";
 import {
 	applyWorkStatusEvent, applyWorkStatusSnapshot, beginGeneration as beginStatusGeneration, createWorkStatus,
-	endGeneration as endStatusGeneration, foldLabel, readFolded, renderWorkStatus, setHubEffects, signalUserMessage, workStatusView, writeFolded,
+	drawnFigures, endGeneration as endStatusGeneration, foldLabel, readFolded, renderWorkStatus, setHubEffects, setHubPicture, signalUserMessage, stateWord, workStatusView, writeFolded,
 } from "./workstatus.js";
 import {
 	AGENT_NAME_WIDTH, agentNameFits, editNickname, iconAgentRows, nameAgentRows, nicknameInitial, readAgentName, readNickname, renderAgentAvatar,
@@ -34,6 +34,21 @@ import {
 } from "./profile.js";
 import { agentIconUrl, editAgentIcon, readAgentIcon, writeAgentIcon } from "./agent-icon.js";
 import { hasTextSelection, panelShortcut } from "./shortcuts.js";
+import { createPages, PHONE } from "./pages.js";
+import workChatStrings from "./i18n/workchat.js";
+import workTodoStrings from "./i18n/worktodo.js";
+import { mountWorkChat } from "./workchat.js";
+import { mountWorkTodo } from "./worktodo.js";
+import { createFollow } from "./follow.js";
+import { mountMenu } from "./menu.js";
+import { createStrip, createTodo } from "./insight.js";
+import { mountLogo } from "./logo.js";
+import { boardNews, followLogoState } from "./logo-state.js";
+import { drawDays, groupReplies, lineAbove, placeRows, rowsOf } from "./rows.js";
+import { createUsagePanel } from "./usage.js";
+import { createWorkPage } from "./workpage.js";
+import { applyLook, readLook, readSteps, writeSpec, writeSteps, writeTheme } from "./look.js";
+import { arrive, keep, slideMark } from "./motion.js";
 import { decisionCommand, lastSentLabel, lastSentTooltip, nextLastSent } from "./lastsent.js";
 import { installTooltips, placeTip } from "./tooltip.js";
 import { placeRow, unseenEvents } from "./chatorder.js";
@@ -49,7 +64,7 @@ import {
 import { encodeWav, isCancelWord, isTripleHey, matchWake } from "./wake.js";
 import {
 	CLAP_KEY, fetchVoiceSetting, installStatusWith, mountVoiceBlock, needsVoice, optionStatusLine, refusalText, restorePlan, supportedCommands, TTS_KEY, unsupportedReply,
-	visibleCommands, VOICE_DISABLED_LINE, VOICE_INSTALL_PATH, VOICE_OFF_CLASS, VOICE_SETTING_PATH, voiceEnabledFrom, voiceInstallView, voiceSettingRequest, voiceToggleView,
+	visibleCommands, VOICE_DISABLED_LINE, VOICE_INSTALL_PATH, VOICE_OFF_CLASS, VOICE_SETTING_PATH, voiceEnabledFrom, voiceInstallView, voiceSettingRequest,
 	voiceUnsupportedFrom,
 } from "./voice.js";
 import { createEnrollment, NO_DEVICES_LINE, openRequest, reenrollNotice, REVOKE_ARMED_LABEL, REVOKE_LABEL } from "./enroll.js";
@@ -60,8 +75,8 @@ import { mountScheduledRuns } from "./schedules.js";
 import { createAppDownload } from "./app-download.js";
 import { setupNotificationSettings } from "./notifications.js";
 import {
-	AUDIT_LINES, auditView, AUTO_CLEAN_PATH, autoCleanDays, autoCleanErrorLine, autoCleanRequest, autoCleanView, cleanRequest, cleanResultLine, formatBytes, gcView,
-	HOUSEKEEPING_AUDIT_PATH, HOUSEKEEPING_CLEAN_PATH, HOUSEKEEPING_PATH, selectAllState, selectAllTarget,
+	AUDIT_LINES, auditView, AUTO_CLEAN_PATH, autoCleanDays, autoCleanErrorLine, autoCleanRequest, autoCleanView, cleanRequest, cleanResultLine, formatBytes, gcLoader, gcView,
+	HOUSEKEEPING_AUDIT_PATH, HOUSEKEEPING_CLEAN_PATH, selectAllState, selectAllTarget,
 } from "./gc.js";
 import {
 	advanceUpload, applyAgentApplied, freshListAnswer, reconcileAgents, applyAgentUpdate, APPLY_WAIT_MS, applyLine, applyNowShown, applyNowTarget, applyWatch, capabilities, clearField, cloneRequest, composeSource, createDraftSaver, createPreviewRequester, DEFAULTS_PATH, DRAFT_REOPEN_WAIT_MS, DELETE_HINT, deletableFile, deleteEnabled, deleteRequest, discardDraftRequest, downloadable, downloadPath, draftLoadRequest,
@@ -81,6 +96,7 @@ import { mountFontSettings, pageFonts } from "./fonts.js";
 import { getLanguage, isUiLanguage, onLanguageChange, registerStrings, sentenceOf, setLanguage, setWindows, t, UI_LANGUAGES } from "./i18n.js";
 import mainStrings from "./i18n/main.js";
 import { autoStartWanted, installTour } from "./tour.js";
+import { followPointer } from "./zig.js";
 
 installTooltips(document, window);
 registerStrings(mainStrings);
@@ -160,6 +176,20 @@ function renderSwitch(button, on, busy = false) {
 	button.disabled = busy;
 }
 
+/** The switches that have shown a value the gateway told. */
+const toldSwitches = new WeakSet();
+
+/**
+ * For a switch that was just drawn with a value the gateway told. The first such value stands at once: until then the switch
+ * showed a placeholder, which is no place to slide from (web/DESIGN.md 6). Every later value slides, also one that another
+ * device set.
+ */
+function landFirst(button) {
+	if (toldSwitches.has(button)) return;
+	toldSwitches.add(button);
+	arrive(button);
+}
+
 /** The info icon of a settings row built by app.js (the per-tool formal rows); its tip is the full description. */
 function infoTipButton(text) {
 	const button = make("button", "info-tip", "i");
@@ -192,6 +222,8 @@ const applyWaits = new Set();
 // Work activity the gateway reports per conversation (snapshot + activity.updated). It drives the engine line and the agent
 // group; state.running stays the sole input of #interrupt, and history pages never write here.
 const activity = createActivity();
+// The wake word's listener. The composer's line shows its state, so it is there from the first paint.
+const wake = { vad: null, armedUntil: 0, queue: Promise.resolve(), status: "off" };
 const turnStats = createTurnStats();
 const HISTORY_PAGE = 100;
 // Loaded window of the current conversation's stored events (by seq), for resuming after a reconnect and paging back.
@@ -204,9 +236,31 @@ let sinkSkip = null;
 // Bug 82: the seq of the event renderEvent is drawing (null when it has none), and whether out() places a streaming row.
 let renderSeq = null;
 let liveOut = false;
+// The time of that event. A line that only this page writes has none, and stands under the day of the row above it.
+let renderAt = null;
 
 function out(node) {
+	if (renderAt !== null) node.dataset.at ??= renderAt;
 	placeRow(sink ?? els.messages, node, renderSeq ?? (liveOut ? null : hist.newest));
+	if (!sink) arrangeRows();
+}
+
+/** The days and the replies of the transcript (web/rows.js). */
+function arrangeRows() {
+	let dated = [...els.messages.querySelectorAll(":scope > [data-at], :scope > .outbox > [data-at]")];
+	// With the steps hidden a day can have nothing to see. Its line waits for the first row that shows, and so for no thinking that is hidden too.
+	if (els.messages.classList.contains("no-steps")) {
+		const hidden = els.app.classList.contains("dev-hidden") ? ".progress, .thinking-only" : ".progress";
+		dated = dated.filter((row) => !row.matches(hidden));
+	}
+	drawDays(els.messages, dated, new Date(), uiLocale(), t);
+	groupReplies(els.messages.children, answeredMark, { panel: !els.app.classList.contains("dev-hidden"), steps: !els.messages.classList.contains("no-steps") });
+}
+
+function answeredMark() {
+	const mark = make("span", "msg-state", t("chat.answered"));
+	mark.dataset.i18n = "chat.answered";
+	return mark;
 }
 
 function renderInterrupt() {
@@ -284,13 +338,11 @@ function applyNickname() {
 
 function applyAgentIcon() {
 	const url = agentIconUrl(agentIcon);
-	for (const img of document.querySelectorAll("#head-avatar, #status-back img")) {
-		img.src = url;
-		img.classList.toggle("custom-icon", Boolean(agentIcon));
-	}
+	$("head-avatar").src = url;
 	// The rows drawn belong to the open conversation: main's follow main's icon, an agent's keep its own text icon (bug 284).
 	if (!speaker().agent) iconAgentRows(document.querySelectorAll(".msg:not(.mine)"), bubbleIconUrl());
 	renderAgentProfile();
+	setHubPicture(url !== agentIconUrl(null));
 	hubEffects?.setIcon(url);
 }
 
@@ -313,6 +365,8 @@ function applyAgentName() {
 		for (const label of document.querySelectorAll('[data-role="assistant"]')) label.textContent = agentName;
 	}
 	renderAgentProfile();
+	$("head-name").textContent = agentName;
+	renderComposerMode();
 	statusParts.agentName = agentName;
 	renderWorkStatusAll();
 }
@@ -378,17 +432,16 @@ document.querySelector("#agent-profile").addEventListener("dblclick", () => {
 	});
 });
 
-// The gateway's work status, drawn only inside the sidebar region above the profile. On phone widths, where the sidebar
-// is hidden, the head Zig switches the screen to that region alone (like the app) and back.
+// The gateway's work status, one drawing: in the side column, and larger on the Work screen (web/pages.js moves it).
 const workStatus = createWorkStatus();
 const dismissing = new Set();
 const statusParts = {
 	graph: $("work-status-graph"), caption: $("work-status-caption"),
 	more: $("work-status-more"), list: $("work-status-list"), tip: $("work-status-tip"), region: $("work-status"),
-	onDismiss: dismissWorkSlot, userName: nickname, agentName,
+	onDismiss: dismissWorkSlot, onOpen: openWorkDetail, userName: nickname, agentName,
 };
 
-/** Clears a finished work's slot. The gateway keeps the slots, so the web and the app show the same board. */
+/** Clears a finished work's slot and says whether that worked. The gateway keeps the slots, so the web and the app show the same board. */
 async function dismissWorkSlot(id) {
 	if (dismissing.has(id)) return;
 	dismissing.add(id);
@@ -397,19 +450,24 @@ async function dismissWorkSlot(id) {
 		const body = await res.json().catch(() => null);
 		if (!res.ok) throw new Error(body?.error ?? `http_${res.status}`);
 		if (applyWorkStatusEvent(workStatus, workStatus.generation, body)) renderWorkStatusAll();
+		return true;
 	} catch (error) {
 		console.warn("work slot dismiss:", error);
 		statusParts.caption.textContent = t("status.dismissFailed");
+		return false;
 	} finally {
 		dismissing.delete(id);
 	}
 }
+/** The side column's parts and the Work screen's detail; null until everything they read exists (they are made before connect()). */
+let side = null;
+/** When the connection was lost, for "last received" on the Work screen; null before the first loss. */
+let lostAt = null;
 let statusSignatures = new Map();
 /** The particle hub (workstatus-gl.js), loaded below; null while loading or without WebGL. */
 let hubEffects = null;
-const phone = matchMedia("(max-width: 640px)");
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
-// The hide/show choice is kept in this browser. The phone's full-screen status view always shows the whole region.
+// The hide/show choice is kept in this browser. The Work screen always shows the whole region.
 let statusFolded = readFolded(localStorage);
 
 /** The drawing moves only while it is shown: a region folded to its head draws no shots, packets or ring. */
@@ -417,14 +475,27 @@ function statusMotion() {
 	return !reducedMotion.matches && !statusParts.region.classList.contains("ws-folded");
 }
 
+function boardView() {
+	return workStatusView(workStatus, new Map(state.conversations.map((c) => [c.id, c.title])), Date.now());
+}
+
+// Zig in the logo and on the drawing looks at the pointer while it listens, speaks or asks.
+followPointer();
+/** Tells the logo what happens (web/logo-state.js). */
+const tellLogo = followLogoState(mountLogo(document.querySelector(".brand"), { win: window }));
+/** Zig's turn as the gateway tells it, also when the page opens in the middle of one or was away when it ended. */
+const tellLogoTurn = () => tellLogo({ turn: activityFor(activity, "main")?.main === true });
+
 function renderWorkStatusAll() {
-	const view = workStatusView(workStatus, new Map(state.conversations.map((c) => [c.id, c.title])), Date.now());
+	const view = boardView();
+	tellLogo(boardNews(view.slots));
 	statusSignatures = renderWorkStatus(statusParts, view, statusSignatures, statusMotion());
+	renderSide(view);
 }
 
 /** Applies the fold to the region and its button, and stops the drawing's timeline (SMIL) while folded. */
 function syncStatusFold() {
-	const folded = statusFolded && !els.app.classList.contains("status-open");
+	const folded = statusFolded && els.app.dataset.page !== "work";
 	statusParts.region.classList.toggle("ws-folded", folded);
 	const button = $("work-status-fold");
 	button.setAttribute("aria-expanded", String(!statusFolded));
@@ -432,6 +503,7 @@ function syncStatusFold() {
 	button.title = foldLabel(statusFolded);
 	const drawing = statusParts.graph.querySelector(":scope > svg.ws-svg");
 	hubEffects?.setActive(!folded);
+	drawnFigures()?.setShown(!folded);
 	if (folded) {
 		statusParts.tip.hidden = true;
 		drawing?.pauseAnimations();
@@ -448,52 +520,44 @@ $("work-status-fold").addEventListener("click", () => {
 	renderWorkStatusAll();
 });
 
-function setStatusOpen(open, fromHistory = false) {
-	if (open === els.app.classList.contains("status-open")) return;
-	els.app.classList.toggle("status-open", open);
-	statusParts.region.classList.remove("ws-animate");
-	syncStatusFold();
+/** The Work screen: the same drawing, larger, with the detail of a work beside it. */
+function openWork() {
+	hideWorkChat();
+	$("work-page").hidden = $("work-detail").hidden = false;
+	pages.show("work");
+	$("work-page-title").focus();
+}
+
+function closeWork() {
+	hideWorkChat();
+	$("work-page").hidden = $("work-detail").hidden = true;
+	side.work.select(null);
+	pages.left("work");
+}
+
+/** A press on a card that is not finished: its detail, on the Work screen. */
+function openWorkDetail(id) {
+	if (pages.at !== "work") openWork();
+	side.work.select(id);
+}
+
+$("toggle-status").onclick = openWork;
+$("work-page").addEventListener("keydown", (ev) => {
+	if (ev.key !== "Escape") return;
+	closeWork();
+	$("toggle-status").focus();
+});
+// Relative times ("3분 전") and the time a limit has left age on screen; the diagram itself only changes on gateway frames.
+setInterval(() => {
 	renderWorkStatusAll();
-	$("toggle-status").setAttribute("aria-expanded", String(open));
-	renderStatusToggle();
-	if (fromHistory) return;
-	// Back returns to the chat on phones: the open state is one history entry.
-	if (open) history.pushState({ workStatus: true }, "");
-	else if (history.state?.workStatus) history.back();
-}
-
-/** The head Zig button's name follows the phone's status screen: it returns to the chat while that screen is open. */
-function renderStatusToggle() {
-	const label = t(els.app.classList.contains("status-open") ? "status.backToChat" : "status.open");
-	$("toggle-status").setAttribute("aria-label", label);
-	$("toggle-status").title = label;
-}
-
-$("toggle-status").addEventListener("click", () => {
-	if (phone.matches) {
-		setStatusOpen(!els.app.classList.contains("status-open"));
-		if (els.app.classList.contains("status-open")) $("status-back").focus();
-	} else {
-		$("work-status").focus();
-	}
-});
-$("status-back").addEventListener("click", () => {
-	setStatusOpen(false);
-	$("toggle-status").focus();
-});
-window.addEventListener("popstate", () => setStatusOpen(false, true));
-phone.addEventListener("change", () => { if (!phone.matches) setStatusOpen(false); });
-document.addEventListener("keydown", (ev) => {
-	if (ev.key !== "Escape" || !els.app.classList.contains("status-open")) return;
-	setStatusOpen(false);
-	$("toggle-status").focus();
-});
-// Relative times ("3분 전") age on screen; the diagram itself only changes on gateway frames.
-setInterval(renderWorkStatusAll, 30_000);
+	if (document.hidden) return;
+	side.usage.redraw();
+	refreshUsage();
+}, 30_000);
 
 // The particle hub loads after the first drawing; without WebGL (or if its GPU context is lost) the SVG hub stays.
 import("./workstatus-gl.js")
-	.then(({ createHubEffects }) => createHubEffects(statusParts.graph, { reducedMotion, iconUrl: agentIconUrl(agentIcon), onLost: () => { hubEffects = null; setHubEffects(null); renderWorkStatusAll(); } }))
+	.then(({ createHubEffects }) => createHubEffects(statusParts.graph, { reducedMotion, figures: drawnFigures(), iconUrl: agentIconUrl(agentIcon), onLost: () => { hubEffects = null; setHubEffects(null); renderWorkStatusAll(); } }))
 	.then((effects) => {
 		if (!effects) return;
 		hubEffects = effects;
@@ -532,7 +596,7 @@ function renderSessionTransition() {
 	status.classList.toggle("forced", forced !== null);
 	els.composer.classList.toggle("transitioning", active);
 	els.composer.setAttribute("aria-busy", String(active));
-	for (const id of ["input", "send", "attach", "mic", "rotate-session"]) {
+	for (const id of ["input", "send", "attach-open", "mic", "rotate-session"]) {
 		$(id).disabled = active;
 	}
 	documents.render();
@@ -552,8 +616,26 @@ const els = {
 	connLost: $("conn-lost"),
 	devLog: $("dev-log"),
 };
-// Before the first snapshot draws the region, so a remembered fold applies without motion.
-syncStatusFold();
+const pages = createPages({
+	app: els.app, win: window, storage: localStorage,
+	close: { inbox: () => closeInbox(), work: () => closeWork(), settings: () => closeSettings() },
+	marks: {
+		chat: () => (state.current === "main" ? els.convList.querySelector("button") : null),
+		inbox: () => $("toggle-inbox"), work: () => $("toggle-status"), settings: () => $("toggle-settings"),
+	},
+	menu: document.querySelector(".side-nav"),
+	home: { body: $("insight-body"), status: statusParts.region, usage: $("usage"), todo: $("todo") },
+	work: { body: document.querySelector(".work-page-body"), slot: $("work-slot") },
+	events: () => !els.app.classList.contains("dev-hidden"),
+	// Another place for the drawing: a remembered fold applies there without motion, also before the first snapshot draws it.
+	moved: (at) => {
+		tellLogo({ page: at });
+		if (at !== "chat") sendModes.close();
+		statusParts.region.classList.remove("ws-animate");
+		syncStatusFold();
+		renderWorkStatusAll();
+	},
+});
 const showCopied = setupAutoCopy(els.messages);
 setupWorkIdCopy(statusParts.graph);
 
@@ -628,7 +710,7 @@ function transmit(obj) {
 
 const SCROLL_EDGE_PX = 4;
 const PINNED_SLACK_PX = 40;
-const scroll = { pinned: true, unread: false };
+const scroll = createFollow(els.messages, PINNED_SLACK_PX);
 const nav = { prev: $("nav-prev"), next: $("nav-next") };
 
 function distanceFromBottom() {
@@ -637,8 +719,7 @@ function distanceFromBottom() {
 }
 
 function updateScrollNav() {
-	const atBottom = distanceFromBottom() <= PINNED_SLACK_PX;
-	if (atBottom) scroll.unread = false;
+	if (scroll.pinned) scroll.unread = false;
 	nav.prev.disabled = els.messages.scrollTop <= SCROLL_EDGE_PX;
 	nav.next.disabled = distanceFromBottom() <= SCROLL_EDGE_PX;
 	nav.next.classList.toggle("unread", scroll.unread);
@@ -647,7 +728,7 @@ function updateScrollNav() {
 
 function scrollToBottom(force = false) {
 	if (force) scroll.pinned = true;
-	if (scroll.pinned) els.messages.scrollTop = els.messages.scrollHeight;
+	if (scroll.pinned) scroll.toEnd();
 	else scroll.unread = true;
 	updateScrollNav();
 }
@@ -657,12 +738,11 @@ function myRows() {
 }
 
 els.messages.addEventListener("scroll", () => {
-	scroll.pinned = distanceFromBottom() <= PINNED_SLACK_PX;
 	updateScrollNav();
 	if (els.messages.scrollTop < 400) loadOlder();
 });
 new ResizeObserver(() => {
-	if (scroll.pinned) els.messages.scrollTop = els.messages.scrollHeight;
+	if (scroll.pinned) scroll.toEnd();
 	updateScrollNav();
 }).observe(els.messages);
 
@@ -695,7 +775,7 @@ function outboxRow({ id, data, at, state: delivery }) {
 	// Built outside the message list: a row that fails half drawn there would call the list's observer, and this, without end.
 	sink = make("div");
 	try {
-		body = messageRow({ who: nickname, bot: false, ts: at, tag: OUTBOX_TAGS[delivery] });
+		body = messageRow({ who: nickname, bot: false, ts: new Date(at).toISOString(), tag: OUTBOX_TAGS[delivery] });
 	} finally {
 		sink = null;
 	}
@@ -717,44 +797,54 @@ function outboxRow({ id, data, at, state: delivery }) {
 function renderOutbox() {
 	const { box, rows } = outboxView;
 	const entries = outbox.entries(state.current);
+	let changed = false;
 	for (const [id, row] of rows) {
 		if (entries.some((entry) => entry.id === id && entry.state === row.state)) continue;
 		row.el.remove();
 		rows.delete(id);
+		changed = true;
 	}
-	entries.forEach((entry, at) => {
-		if (!rows.has(entry.id)) rows.set(entry.id, { state: entry.state, el: outboxRow(entry) });
-		const { el } = rows.get(entry.id);
-		if (box.children[at] !== el) box.insertBefore(el, box.children[at] ?? null);
-	});
-	if (els.messages.lastElementChild !== box) els.messages.append(box);
-	if (entries.length > 0 && scroll.pinned) els.messages.scrollTop = els.messages.scrollHeight;
+	for (const entry of entries) {
+		if (rows.has(entry.id)) continue;
+		rows.set(entry.id, { state: entry.state, el: outboxRow(entry) });
+		changed = true;
+	}
+	placeRows(box, entries.map((entry) => rows.get(entry.id).el));
+	if (els.messages.lastElementChild !== box) {
+		// An answer that is being written came in below the box.
+		els.messages.append(box);
+		changed = true;
+	}
+	if (changed) arrangeRows();
+	if (entries.length > 0 && scroll.pinned) scroll.toEnd();
 }
 // A new row, a cleared list and a conversation switch all change the list: the box follows as its last child, with the open
 // conversation's texts.
 new MutationObserver(renderOutbox).observe(els.messages, { childList: true });
 els.messages.append(outboxView.box);
+/** Where ▲ and ▼ stop: the user sees the date above a message that begins a day. */
+function rowTop(row) {
+	return (lineAbove(row) ?? row).offsetTop - 8;
+}
 nav.prev.onclick = () => {
 	const top = els.messages.scrollTop;
 	const target = myRows()
-		.filter((r) => r.offsetTop - 8 < top - SCROLL_EDGE_PX)
+		.filter((r) => rowTop(r) < top - SCROLL_EDGE_PX)
 		.at(-1);
-	els.messages.scrollTo({ top: target ? Math.max(0, target.offsetTop - 8) : 0, behavior: "smooth" });
+	scroll.moveTo(target ? rowTop(target) : 0);
 };
 nav.next.onclick = () => {
 	const top = els.messages.scrollTop;
-	const target = myRows().find((r) => r.offsetTop - 8 > top + SCROLL_EDGE_PX);
-	els.messages.scrollTo({ top: target ? target.offsetTop - 8 : els.messages.scrollHeight, behavior: "smooth" });
+	const target = myRows().find((r) => rowTop(r) > top + SCROLL_EDGE_PX);
+	scroll.moveTo(target ? rowTop(target) : els.messages.scrollHeight);
 };
-nav.next.ondblclick = () => {
-	scroll.pinned = true;
-	els.messages.scrollTo({ top: els.messages.scrollHeight, behavior: "smooth" });
-};
+nav.next.ondblclick = () => scroll.moveTo(els.messages.scrollHeight);
 
 /** `icon`: a custom agent's text icon for its bot rows (bug 284); main's rows take the icon picture. */
 function messageRow({ who, bot, ts, tag, icon = null }) {
 	const row = document.createElement("div");
 	row.className = bot ? "msg" : "msg mine";
+	if (ts) row.dataset.at = ts;
 	const avatar = document.createElement("div");
 	avatar.className = `avatar ${bot ? "bot-avatar" : "me-avatar"}`;
 	if (bot) renderAgentAvatar(avatar, bubbleIconUrl(), icon);
@@ -880,7 +970,10 @@ function ensureLiveItem(itemId, ts, fromThinking = false) {
 		} finally {
 			liveOut = false;
 		}
-		if (fromThinking) body.parentElement.classList.add("thinking-only");
+		if (fromThinking) {
+			body.parentElement.classList.add("thinking-only");
+			arrangeRows();
+		}
 		entry = { body, text: textBlock(body, "", true), thinking: null, progress: new Map() };
 		state.liveItems.set(itemId, entry);
 	}
@@ -888,7 +981,10 @@ function ensureLiveItem(itemId, ts, fromThinking = false) {
 }
 
 function markHasText(item) {
-	item.body.parentElement.classList.remove("thinking-only");
+	const row = item.body.parentElement;
+	if (!row.classList.contains("thinking-only")) return;
+	row.classList.remove("thinking-only");
+	arrangeRows();
 }
 
 function thinkingBlock(item) {
@@ -921,11 +1017,18 @@ function renderProgress(e) {
 		progressEls.set(d.itemId, el);
 		out(el);
 	}
-	const output = d.output ? `\n${String(d.output).slice(0, 800)}` : "";
-	el.textContent = `${label} [${d.status}] ${d.summary ?? ""}${output}`;
+	const icon = make("i", "i");
+	icon.style.setProperty("--i", `var(--i-${PROGRESS_ICONS[d.kind] ?? "wrench"})`);
+	icon.setAttribute("aria-hidden", "true");
+	const status = PROGRESS_STATES.includes(d.status) ? t(`progress.state.${d.status}`) : d.status;
+	el.dataset.state = d.status;
+	el.replaceChildren(icon, make("b", "", `${label} · ${status}`), make("span", "", d.summary ?? ""));
+	if (d.output) el.append(make("div", "progress-output", String(d.output).slice(0, 800)));
 }
 
-const PROGRESS_KINDS = ["bash", "eval", "write", "edit", "read"];
+const PROGRESS_KINDS = ["bash", "eval", "write", "edit", "read", "ask_user_question", "zgw_work_report"];
+const PROGRESS_ICONS = { bash: "square-terminal", eval: "square-terminal", write: "file-pen", edit: "file-pen", read: "file-check", ask_user_question: "inbox", zgw_work_report: "messages-square" };
+const PROGRESS_STATES = ["inProgress", "completed", "failed"];
 const OPTION_KEYS = {
 	"Allow once": "approval.allowOnce",
 	"Allow always": "approval.allowAlways",
@@ -1089,7 +1192,15 @@ function renderCardBody(card, decision) {
 	card.classList.toggle("resolved", p.terminal || !isUnresolved(decision));
 	card.setAttribute("aria-busy", String(busy));
 	const tool = isToolCard(decision);
-	const nodes = [make("div", "approval-title", tool ? toolCardTitle(decision) : payload.title || request?.title || t(decision.permission ? "approval.permissionRequest" : "approval.question"))];
+	const name = (tool || payload.title ? null : request?.title) || decisionTitle(decision);
+	const head = make("div", "approval-title", isUnresolved(decision) && p.form ? t("approval.waiting", { title: name }) : name);
+	if (isUnresolved(decision)) {
+		const link = make("button", "link-btn", t("approval.inInbox"));
+		link.type = "button";
+		link.onclick = () => openInboxAt(decision.id);
+		head.append(link);
+	}
+	const nodes = [head];
 	if (!tool && payload.detail) nodes.push(detailBlock(decision.permission, payload.detail));
 	// A question cancelled by deleting it from the inbox stores { cancelled: true }, which is not an answer the user gave.
 	if (decision.answer && !tool && decision.reason !== "user_cancelled") nodes.push(make("div", "inbox-note", t("decision.myAnswer", { answer: describeAnswer(decision.answer) })));
@@ -1131,6 +1242,9 @@ function renderApproval(req, resolved, ts) {
 	cardRequests.set(card, req);
 	const body = botRow({ ts: req.createdAt ? new Date(req.createdAt).toISOString() : ts, tag: req.permission ? "approval.permissionRequest" : "approval.question" });
 	body.appendChild(card);
+	body.parentElement.dataset.asks = "";
+	// An answer that is being written stands below the card and breaks off from it at once.
+	if (!sink) arrangeRows();
 	const decision = decisionForCard(inbox.state, req);
 	if (decision) {
 		renderCardBody(card, decision);
@@ -1503,6 +1617,7 @@ els.messages.addEventListener("click", (ev) => {
 
 function renderEvent(e, fromHistory = false) {
 	renderSeq = typeof e.seq === "number" ? e.seq : null;
+	renderAt = e.ts ?? null;
 	switch (e.type) {
 		case "message.user": {
 			if (decisionCommand(e)) break;
@@ -1567,6 +1682,8 @@ function renderEvent(e, fromHistory = false) {
 			}
 			const source = referenceSource(e);
 			if (source) markReferenceable(body.parentElement, source);
+			body.parentElement.dataset.answered = "";
+			if (!sink) arrangeRows();
 			turnStats.accept(e, body);
 			break;
 		}
@@ -1627,26 +1744,42 @@ function renderEvent(e, fromHistory = false) {
 			break;
 	}
 	renderSeq = null;
-	if (!sink) scrollToBottom();
+	renderAt = null;
+	// A step that is hidden is nothing new to read, so it calls nobody down.
+	if (!sink && !(e.type === "progress.update" && els.messages.classList.contains("no-steps"))) scrollToBottom();
 }
 
+/**
+ * The rows of the chats in the menu, by conversation. A row is made once and only changed after that: one that is built anew
+ * would lose the mark that is on its way to it (web/motion.js).
+ */
+const convRows = new Map();
 function renderConversations() {
-	els.convList.innerHTML = "";
+	const rows = [];
 	renderAgentGroup();
 	for (const c of mainConversations(state.conversations)) {
-		const li = document.createElement("li");
-		li.className = `${c.id === state.current ? "active" : ""}${state.pendingByConv.get(c.id) ? " pending" : ""}`;
-		const hash = document.createElement("span");
-		hash.className = "hash";
-		hash.textContent = "#";
-		const name = document.createElement("span");
-		name.textContent = c.title;
-		const dot = document.createElement("span");
-		dot.className = "dot";
-		li.append(hash, name, dot);
-		li.onclick = () => selectConversation(c.id);
-		els.convList.appendChild(li);
+		let row = convRows.get(c.id);
+		if (!row) {
+			const button = make("button", "nav-item");
+			button.type = "button";
+			const icon = make("i", "i");
+			icon.style.setProperty("--i", "var(--i-messages-square)");
+			icon.setAttribute("aria-hidden", "true");
+			row = { li: make("li"), name: make("span", "nav-text") };
+			button.append(icon, row.name, make("span", "dot"));
+			button.onclick = () => {
+				pages.show("chat");
+				if (c.id !== state.current) selectConversation(c.id);
+			};
+			row.li.append(button);
+			convRows.set(c.id, row);
+		}
+		row.li.classList.toggle("pending", Boolean(state.pendingByConv.get(c.id)));
+		row.name.textContent = c.id === "main" ? t("nav.chat") : c.title;
+		rows.push(row.li);
 	}
+	keep(els.convList, rows);
+	pages.mark();
 }
 
 const lastSent = { el: $("last-sent"), rec: null };
@@ -1734,6 +1867,7 @@ function selectConversation(requested, resume = false) {
 	renderAgentHeader();
 	renderConversations();
 	renderAgentProfile();
+	renderComposerMode();
 	renderInterrupt();
 	renderOmo();
 	renderSessionTransition();
@@ -1846,10 +1980,14 @@ function prependOlder(page) {
 	const height = m.scrollHeight;
 	const top = m.scrollTop;
 	m.prepend(...box.childNodes);
-	m.scrollTop = top + (m.scrollHeight - height);
+	arrangeRows();
+	scroll.place(top + (m.scrollHeight - height));
+	scroll.shift(m.scrollHeight - height);
 	hist.oldest = Math.min(hist.oldest ?? Infinity, page.events[0].seq);
 	updateScrollNav();
-	fillViewport();
+	// A page of steps that are hidden moves nothing, so no scroll would ask for the next one.
+	if (m.scrollHeight === height) loadOlder();
+	else fillViewport();
 }
 
 function recountPending(approvals) {
@@ -1875,6 +2013,7 @@ function onServerEvent(e, generation, statusGeneration) {
 			recountPending(e.data.approvals);
 			state.sessionTransitions = new Set(e.data.sessionTransitions ?? []);
 			applyActivitySnapshot(activity, generation, e.data);
+			tellLogoTurn();
 			applyWorkStatusSnapshot(workStatus, statusGeneration, e.data);
 			renderWorkStatusAll();
 			setOmo(e.data.omo);
@@ -1912,6 +2051,7 @@ function onServerEvent(e, generation, statusGeneration) {
 			return;
 		case "activity.updated":
 			if (applyActivityEvent(activity, generation, e.conv, e.data)) {
+				if (e.conv === "main") tellLogoTurn();
 				if (e.conv === state.current) renderOmo();
 				renderAgentGroup();
 			}
@@ -2040,7 +2180,16 @@ function onServerEvent(e, generation, statusGeneration) {
 		}
 		case "message.user":
 			// The user just spoke to main (Store.acceptMainUser): show it entering Zig on the status drawing.
-			if (e.conv === "main" && !decisionCommand(e)) signalUserMessage(statusParts, statusMotion());
+			if (e.conv === "main" && !decisionCommand(e)) {
+				tellLogo({ heard: true });
+				signalUserMessage(statusParts, statusMotion());
+			}
+			break;
+		case "message.delta":
+			if (e.conv === "main") tellLogo({ doing: "talk" });
+			break;
+		case "progress.update":
+			if (e.conv === "main" && e.data.status === "inProgress") tellLogo({ doing: "work" });
 			break;
 		case "message.final":
 			setLastText(e.conv, e.seq, e.data.text);
@@ -2152,10 +2301,14 @@ function stopSpeech() {
 }
 const ttsButton = $("toggle-tts");
 
+/** A switch that this page itself keeps (voice, low-spec): its position and the words of its state beside it. */
+function renderStateSwitch(button, on, words = t(on ? "switch.on" : "switch.off")) {
+	button.setAttribute("aria-checked", String(on));
+	$(`${button.id}-state`).textContent = words;
+}
+
 function renderTtsToggle() {
-	ttsButton.textContent = t(tts.enabled ? "voice.ttsOn" : "voice.ttsOff");
-	ttsButton.setAttribute("aria-pressed", String(tts.enabled));
-	ttsButton.classList.toggle("on", tts.enabled);
+	renderStateSwitch(ttsButton, tts.enabled);
 }
 
 async function postJson(path, payload) {
@@ -2341,6 +2494,7 @@ function renderModels(info) {
 	modelSelect.setAttribute("aria-label", modelSelect.title);
 	modelSelect.setAttribute("aria-describedby", "model-pending");
 	modelSelect.disabled = !changeable || info.options.length === 0 || omoStatus !== "ready";
+	renderSide();
 }
 
 async function loadModels(retry = true) {
@@ -2430,6 +2584,7 @@ let connState = "connecting";
 
 function renderConn() {
 	els.conn.textContent = t(`conn.${connState}`);
+	$("conn").dataset.state = connState;
 	// Improvement 827: a phone-wide page hides the sidebar with this line, so a lost connection gets a line of its own there (.conn-lost).
 	const lost = connState === "waiting" ? els.conn.textContent : "";
 	// Each write is read out again, and every try that fails comes here.
@@ -2437,9 +2592,19 @@ function renderConn() {
 	// That line moves the top of the messages. They scroll by as much, so the text being read stays where it is on the screen.
 	const at = els.messages.scrollTop, top = els.messages.getBoundingClientRect().top;
 	els.connLost.textContent = lost;
-	els.messages.scrollTop = at + els.messages.getBoundingClientRect().top - top;
+	scroll.place(at + els.messages.getBoundingClientRect().top - top);
 }
 renderConn();
+
+/** The timer of the next try after a loss. */
+let reconnect = 0;
+
+/** The Work screen's "connect now": the next try at once, unless one is already on its way. */
+function reconnectNow() {
+	if (state.ws?.readyState !== WebSocket.CLOSED) return;
+	clearTimeout(reconnect);
+	connect();
+}
 
 /** Callbacks belong to the socket that registered them: once state.ws moves on, a late open/message/close changes nothing. */
 function connect() {
@@ -2488,6 +2653,7 @@ function connect() {
 	ws.onclose = () => {
 		if (ws !== state.ws) return;
 		endGeneration(activity, generation);
+		tellLogoTurn();
 		if (endStatusGeneration(workStatus, statusGeneration)) renderWorkStatusAll();
 		connState = "waiting";
 		outbox.disconnect();
@@ -2506,7 +2672,7 @@ function connect() {
 		notificationSettings.disconnect();
 		historyRequests.length = 0;
 		renderInboxOnline();
-		setTimeout(connect, 1500);
+		reconnect = setTimeout(connect, 1500);
 	};
 }
 
@@ -2527,8 +2693,22 @@ function addReferenceFromRow(row) {
 	const source = rowSource(row);
 	if (!source) return;
 	if (addReference(refs.state, state.current, source) === "added") els.input.focus();
+	els.app.classList.remove("picking-ref");
 	renderReferences();
 }
+
+/** "Refer to a message" of the clip menu: every message shows its reference button until one is taken, or the user goes on writing. */
+function pickReference() {
+	els.app.classList.add("picking-ref");
+	refs.note.textContent = t("refs.pick");
+	refs.tray.hidden = false;
+	[...els.messages.querySelectorAll(".msg-ref-btn")].at(-1)?.focus();
+}
+for (const type of ["input", "keydown"]) els.composer.addEventListener(type, () => {
+	if (!els.app.classList.contains("picking-ref")) return;
+	els.app.classList.remove("picking-ref");
+	renderReferences();
+});
 
 els.messages.addEventListener("contextmenu", (ev) => {
 	const row = ev.target instanceof Element ? ev.target.closest(".msg[data-ref-seq]") : null;
@@ -2541,9 +2721,21 @@ els.messages.addEventListener("click", (ev) => {
 	if (button) addReferenceFromRow(button.closest(".msg"));
 });
 
+/**
+ * Bug 890: a press sends the text as it stands in the field. The keyboard may still compose its last syllable, as it does with the end of
+ * every Korean text; leaving the field ends that, and the focus comes back at once, so a phone keeps its keyboard. The Enter key that ends
+ * a composition never comes here (the field's keydown).
+ */
+function endComposition() {
+	if (!documents.composing) return;
+	els.input.blur();
+	els.input.focus({ preventScroll: true });
+}
+
 /** Sends the draft; with a `mode` (web/sendmode.js) main starts a new work with it. */
 function sendText(mode = null) {
 	if (state.sessionTransitions.has(state.current)) return;
+	endComposition();
 	if (attach.interceptSend?.(mode)) return;
 	cancelAutoSend();
 	const text = els.input.value.trim();
@@ -2588,6 +2780,7 @@ function startsWorks() {
  * command take no mode and go the plain way.
  */
 async function sendWithMode(mode) {
+	endComposition();
 	const conv = state.current, draft = els.input.value;
 	if (!takesMode(draft)) return sendText();
 	slash.failed = false;
@@ -2623,7 +2816,7 @@ const documents = mountHostFiles({
 		els.input.readOnly = !!draft.submission;
 		$("send").disabled = state.sessionTransitions.has(state.current)
 			|| (!!draft.items.length && !documents.ready()) || !!draft.submission;
-		$("attach").disabled = !!draft.submission || state.sessionTransitions.has(state.current);
+		$("attach-open").disabled = !!draft.submission || state.sessionTransitions.has(state.current);
 		sendModes.render();
 	},
 	selected: (draft, span) => {
@@ -2647,7 +2840,6 @@ const documents = mountHostFiles({
 	retry: draft => void transmitDocumentSubmission(draft),
 });
 attach.interceptSend = (mode) => {
-	if (documents.composing) return true;
 	if (!documents.current().items.length && !documents.current().submission && !referencedDocuments().length) return false;
 	void sendDocumentComposition(mode);
 	return true;
@@ -2881,6 +3073,19 @@ async function sendWithImages(text, mode = null) {
 }
 
 attach.button.onclick = () => attach.input.click();
+/** The clip menu's way to the menus that a typed character opens: the character goes to the text field as if typed there. */
+function typeTrigger(character) {
+	const { value, selectionStart: at } = els.input;
+	els.input.focus();
+	els.input.setRangeText(at > 0 && !/\s/.test(value[at - 1]) ? ` ${character}` : character, at, els.input.selectionEnd, "end");
+	els.input.dispatchEvent(new Event("input"));
+}
+mountMenu({ button: $("attach-open"), menu: $("attach-menu"), doc: document });
+$("attach-file").onclick = () => typeTrigger("@");
+$("attach-ref").onclick = pickReference;
+$("attach-command").onclick = () => typeTrigger("/");
+// A command is a draft of its own, so a draft with words has no command menu.
+$("attach-open").addEventListener("click", () => { $("attach-command").disabled = els.input.value.trim() !== ""; });
 attach.input.onchange = () => {
 	addAttachments(attach.input.files);
 	attach.input.value = "";
@@ -3071,7 +3276,7 @@ async function applyOptionCommand(command) {
 els.composer.addEventListener("submit", (ev) => {
 	ev.preventDefault();
 	if ($("host-file-menu").contains(document.activeElement)) return;
-	sendText();
+	if (!sendModes.press()) sendText();
 });
 const slash = { el: $("slash-menu"), omo: null, loading: null, failed: false, items: [], index: 0 };
 const bends = bendsBackdrop(navigator);
@@ -3080,13 +3285,20 @@ const sendModes = mountSendModes($("send-modes"), {
 	conv: () => state.current,
 	draft: () => els.input.value,
 	commands: () => slash.omo,
-	blocked: () => !startsWorks() || !slash.el.hidden || documents.visible || attach.busy || $("send").disabled,
+	works: () => startsWorks(),
+	blocked: () => !startsWorks() || !slash.el.hidden || documents.visible || attach.busy || $("send").disabled || $("send").classList.contains("counting"),
 	load: () => loadSlashCommands(),
 	// A command list that could not be read is asked for again with the next draft.
 	emptied: () => { slash.failed = false; },
-	send: (mode) => void sendWithMode(mode),
+	send: (mode) => {
+		if (mode) void sendWithMode(mode);
+		else sendText();
+	},
 	input: els.input,
 	sendButton: $("send"),
+	stopButton: $("interrupt"),
+	outside: $("send-outside"),
+	nav: document.querySelector(".scroll-nav"),
 	lens: bends ? $("send-lens-map") : null,
 	mac: /^(Mac|iP)/.test(navigator.platform),
 });
@@ -3217,7 +3429,7 @@ els.input.addEventListener("keydown", (ev) => {
 			return;
 		}
 	}
-	if (ev.key === "Escape") { cancelAutoSend("Esc"); sendModes.dismiss(); }
+	if (ev.key === "Escape") cancelAutoSend("Esc");
 	if (ev.key === "Enter" && !ev.shiftKey && !ev.isComposing) {
 		ev.preventDefault();
 		const mode = enterMode(ev);
@@ -3245,7 +3457,7 @@ els.input.addEventListener("compositionend", () => { slashIme.composition(false)
 els.input.addEventListener("click", () => { slashIme.release(); documents.input(); });
 els.input.addEventListener("blur", (ev) => { if (!$("host-file-menu").contains(ev.relatedTarget)) documents.close(); });
 els.input.addEventListener("blur", () => { slashIme.release(); closeSlashMenu(); });
-// Leaving or entering the text field closes or keeps its menus; the two buttons follow.
+// Leaving or entering the text field closes or keeps its menus, and what a press on the send button offers follows.
 for (const type of ["blur", "focus"]) els.input.addEventListener(type, () => sendModes.render());
 slash.el.addEventListener("pointerdown", (ev) => ev.preventDefault());
 $("interrupt").onclick = () => send({ type: "input.interrupt", conv: state.current, data: {} });
@@ -3367,10 +3579,24 @@ forceEls.dialog.addEventListener("click", (ev) => {
 // The page's shortcuts (Ctrl+E, Ctrl+C) listen on the document: a key pressed in the modal card stays in the card.
 forceEls.dialog.addEventListener("keydown", (ev) => ev.stopPropagation());
 function toggleDevPanel() {
+	pages.show("chat");
 	const open = els.app.classList.toggle("dev-hidden") === false;
+	pages.relayout();
+	arrangeRows();
 	$("toggle-dev").setAttribute("aria-expanded", String(open));
 }
 $("toggle-dev").onclick = toggleDevPanel;
+$("close-dev").onclick = () => {
+	toggleDevPanel();
+	$("head-more").focus();
+};
+mountMenu({ button: $("head-more"), menu: $("head-menu"), doc: document });
+$("menu-voice").onclick = () => openSettings("voice");
+// A phone has the usage at the top of the Work screen, a wider page in the side column.
+$("menu-usage").onclick = () => {
+	if (matchMedia(`(max-width: ${PHONE}px)`).matches) openWork();
+	else unfoldInsight("usage");
+};
 $("clear-dev").onclick = () => {
 	els.devLog.innerHTML = "";
 	devLast = null;
@@ -3385,7 +3611,9 @@ function setMicState(state) {
 	micState = state;
 	els.mic.classList.toggle("recording", state === "recording");
 	els.mic.classList.toggle("busy", state === "recognizing");
-	els.mic.textContent = t(state === "recording" ? "composer.mic.recording" : state === "recognizing" ? "composer.mic.recognizing" : "composer.mic");
+	const label = t(state === "recording" ? "composer.mic.recording" : state === "recognizing" ? "composer.mic.recognizing" : "composer.mic");
+	els.mic.setAttribute("aria-label", label);
+	els.mic.textContent = state === "idle" ? "" : label;
 }
 setMicState("idle");
 
@@ -3433,16 +3661,21 @@ els.mic.onclick = async () => {
 
 const WAKE_SAMPLE_RATE = 16000;
 const WAKE_ARMED_MS = 8000;
-const wake = { vad: null, armedUntil: 0, queue: Promise.resolve(), status: "off" };
 const wakeButton = $("toggle-wake");
-const WAKE_LABELS = { off: "voice.wakeOff", loading: "voice.wakeLoading", listening: "voice.wakeListening", armed: "voice.wakeArmed" };
+const WAKE_LABELS = { off: "switch.off", loading: "voice.wakeLoading", listening: "voice.wakeListening", armed: "voice.wakeArmed" };
 
 function setWakeStatus(status) {
 	wake.status = status;
-	wakeButton.textContent = t(WAKE_LABELS[status]);
-	wakeButton.setAttribute("aria-pressed", String(status !== "off"));
-	wakeButton.classList.toggle("on", status === "listening" || status === "loading");
-	wakeButton.classList.toggle("armed", status === "armed");
+	renderStateSwitch(wakeButton, status !== "off", t(WAKE_LABELS[status]));
+	renderComposerMode();
+}
+
+/** The line in the composer: who the message goes to, or what the wake word is waiting for. */
+function renderComposerMode() {
+	const listening = wake.status !== "off";
+	const line = $("composer-mode");
+	line.classList.toggle("listening", listening);
+	line.textContent = listening ? t(WAKE_LABELS[wake.status]) : t("composer.mode", { name: speaker().name });
 }
 
 function chime(frequency = 880) {
@@ -3495,14 +3728,17 @@ function cancelAutoSend(reason) {
 	if (!autoSend.timer) return;
 	clearInterval(autoSend.timer);
 	autoSend.timer = null;
-	renderSendButton();
 	sendButton.classList.remove("counting");
+	renderSendButton();
 	if (reason) systemLine(t("voice.autoSendCancelled", { reason }));
 }
 
 /** "Send", or "Send 3" while a voice command counts down to its automatic send. */
 function renderSendButton() {
-	sendButton.textContent = autoSend.timer ? t("composer.sendIn", { n: autoSend.left }) : t("composer.send");
+	const label = autoSend.timer ? t("composer.sendIn", { n: autoSend.left }) : t("composer.send");
+	sendButton.setAttribute("aria-label", label);
+	sendButton.textContent = autoSend.timer ? label : "";
+	sendModes.render();
 }
 renderSendButton();
 
@@ -3617,9 +3853,7 @@ const clap = { ctx: null, stream: null };
 const clapButton = $("toggle-clap");
 
 function renderClapToggle() {
-	clapButton.textContent = t(!clap.ctx ? "voice.clapOff" : clap.ctx.state === "suspended" ? "voice.clapSuspended" : "voice.clapOn");
-	clapButton.setAttribute("aria-pressed", String(Boolean(clap.ctx)));
-	clapButton.classList.toggle("on", Boolean(clap.ctx));
+	renderStateSwitch(clapButton, Boolean(clap.ctx), clap.ctx?.state === "suspended" ? t("voice.clapSuspended") : undefined);
 }
 
 async function onDoubleClap() {
@@ -3690,8 +3924,7 @@ function autoStartClap() {
 // ---- Improvement 71: the gateway's voice setting (one on/off for the STT, TTS and mlx-serve servers) ----
 const voiceButton = $("toggle-voice");
 // Improvement 700: on a gateway that cannot run voice the toggle is disabled and the info button beside it opens a note with the
-// gateway's sentence (web/voice.js mountVoiceBlock). The note stands under the header's last row, so it covers no header button
-// however the header wraps, and placeTip keeps it on the screen.
+// gateway's sentence (web/voice.js mountVoiceBlock). The note stands under the setting's row, and placeTip keeps it on the screen.
 const voiceNote = $("voice-unsupported");
 const voiceBlock = mountVoiceBlock({
 	doc: document, toggle: voiceButton, why: $("voice-why"), note: voiceNote,
@@ -3699,7 +3932,7 @@ const voiceBlock = mountVoiceBlock({
 		const at = $("voice-why").getBoundingClientRect();
 		voiceNote.style.left = "0px";
 		voiceNote.style.top = "0px";
-		const spot = placeTip({ left: at.left, right: at.right, top: at.top, bottom: voiceButton.closest(".chat-head").getBoundingClientRect().bottom },
+		const spot = placeTip({ left: at.left, right: at.right, top: at.top, bottom: $("toggle-voice-row").getBoundingClientRect().bottom },
 			voiceNote.getBoundingClientRect(), { width: window.innerWidth, height: window.innerHeight });
 		voiceNote.style.left = `${Math.round(spot.left)}px`;
 		voiceNote.style.top = `${Math.round(spot.top)}px`;
@@ -3709,13 +3942,10 @@ const voiceBlock = mountVoiceBlock({
 window.addEventListener("resize", () => voiceBlock.close());
 
 function renderVoiceToggle() {
-	const view = voiceToggleView(voice.enabled);
-	voiceButton.textContent = view.text;
-	voiceButton.setAttribute("aria-pressed", String(view.pressed));
-	voiceButton.classList.toggle("on", view.pressed);
+	renderStateSwitch(voiceButton, voice.enabled);
 	voiceBlock.render(voice.unsupported);
-	// The tip says how to turn voice on, so where that cannot be done it is the gateway's sentence.
-	voiceButton.setAttribute("data-tip", sentenceOf(voice.unsupported) ?? t("head.voice.tip"));
+	// The line under the name says how to turn voice on, so where that cannot be done it is the gateway's sentence.
+	$("toggle-voice-summary").textContent = sentenceOf(voice.unsupported) ?? t("head.voice.tip");
 }
 
 /** Off: the four controls disappear, anything running stops, the stored choices stay. On: they are restored. Null (not read) changes nothing. */
@@ -3727,6 +3957,7 @@ async function applyVoiceSetting(enabled) {
 	voice.enabled = enabled;
 	els.app.classList.toggle(VOICE_OFF_CLASS, !enabled);
 	renderVoiceToggle();
+	landFirst(voiceButton);
 	if (!changed) {
 		// Voice is on from the start of the page. Clap detection the user has already started by hand keeps its microphone.
 		if (first && !clap.ctx) autoStartClap();
@@ -3794,8 +4025,10 @@ function renderSecurityToggle() {
 }
 
 function applySecurityBody(body) {
-	if (typeof body?.enabled === "boolean") security.enabled = body.enabled;
+	const told = typeof body?.enabled === "boolean";
+	if (told) security.enabled = body.enabled;
 	renderSecurityToggle();
+	if (told) landFirst(securityButton);
 }
 
 async function readSecuritySetting() {
@@ -3841,11 +4074,13 @@ function setupSwitch({ path, button, nameKey, enabled = true }) {
 	const render = () => renderSwitch(button, sw.enabled);
 	sw.render = render;
 	sw.apply = (body) => {
-		if (typeof body?.enabled === "boolean") {
+		const told = typeof body?.enabled === "boolean";
+		if (told) {
 			sw.enabled = body.enabled;
 			sw.seen += 1;
 		}
 		render();
+		if (told) landFirst(button);
 	};
 	sw.read = async () => {
 		const seen = sw.seen;
@@ -3921,20 +4156,23 @@ function formalInstallAction(status) {
  * One row per tool, shaped like the security check rows: "<label> · <status>", the info icon with the full description,
  * the Install button when the status asks for it, and the switch ("use this tool in checks once it is installed"; it
  * never installs). The summary and, after a failed install, its reason sit under the row. Every switch and Install
- * button is disabled while an install runs (state.busy).
+ * button is disabled while an install runs (state.busy). A tool's row and its switch stay in the page from one state to the
+ * next, so the switch slides to a new value (web/DESIGN.md 6); what stands around the switch is built anew.
  */
 function renderFormal() {
 	const s = formal.state;
 	const busy = s?.busy === true;
 	const list = $("formal-tools");
-	list.replaceChildren(...(s?.tools ?? []).map((tool) => {
-		const item = make("li", "formal-tool");
-		const row = make("div", "switch-row");
+	const shown = new Map([...list.children].map((item) => [item.dataset.tool, item]));
+	keep(list, (s?.tools ?? []).map((tool) => {
+		const item = shown.get(tool.id) ?? make("li", "formal-tool");
+		item.dataset.tool = tool.id;
+		const row = item.querySelector(".switch-row") ?? make("div", "switch-row");
 		const label = make("span", "switch-label", `${tool.label} · ${formalStatusText(tool.status)}`);
 		label.id = `formal-tool-${tool.id}-label`;
 		const summary = make("p", "update-note switch-summary", formalToolSummary(tool));
 		summary.id = `formal-tool-${tool.id}-summary`;
-		row.append(label, infoTipButton(formalToolDetail(tool)));
+		const parts = [label, infoTipButton(formalToolDetail(tool))];
 		const action = formalInstallAction(tool.status);
 		if (action === "install") {
 			const install = make("button", "text-btn formal-install", t("settings.formal.install"));
@@ -3942,19 +4180,19 @@ function renderFormal() {
 			install.setAttribute("aria-describedby", label.id);
 			install.disabled = busy;
 			install.onclick = () => installFormal(tool.id);
-			row.append(install);
+			parts.push(install);
 		}
 		if (action === "installing") item.setAttribute("aria-busy", "true");
-		const button = make("button", "switch");
+		else item.removeAttribute("aria-busy");
+		const button = row.querySelector(".switch") ?? make("button", "switch");
 		button.type = "button";
 		button.setAttribute("role", "switch");
 		button.setAttribute("aria-labelledby", label.id);
 		button.setAttribute("aria-describedby", summary.id);
 		renderSwitch(button, tool.enabled, busy);
 		button.onclick = () => changeFormal(`${FORMAL_PATH}/tools/${encodeURIComponent(tool.id)}`, !tool.enabled);
-		row.append(button);
-		item.append(row, summary);
-		if (tool.error) item.append(make("p", "update-note error", t("settings.formal.tool.error", { error: tool.error })));
+		keep(row, [...parts, button]);
+		keep(item, tool.error ? [row, summary, make("p", "update-note error", t("settings.formal.tool.error", { error: tool.error }))] : [row, summary]);
 		return item;
 	}));
 }
@@ -4280,12 +4518,13 @@ $("security-baseline-remove").onclick = removeSecurityBaselineTerm;
 securityButton.onclick = () => setSecurityEnabled(!security.enabled);
 renderSecurityToggle();
 
-// ---- Todo 26: an npm install installs the voice servers on demand; the button is hidden everywhere else ----
+// ---- Todo 26: an npm install installs the voice servers on demand; the section is hidden everywhere else ----
 const voiceInstallButton = $("voice-install");
 
+// The whole section goes with the button: where voice is installed, or cannot be installed here, its words would offer nothing.
 function renderVoiceInstall() {
 	const view = voiceInstallView(voice.install);
-	voiceInstallButton.hidden = view.hidden;
+	$("voice-install-settings").hidden = view.hidden;
 	voiceInstallButton.textContent = view.text;
 	voiceInstallButton.disabled = view.disabled;
 }
@@ -4345,7 +4584,6 @@ const inbox = {
 	summary: $("inbox-summary"),
 	more: $("inbox-more"),
 	foot: document.querySelector(".inbox-foot"),
-	close: $("inbox-close"),
 	title: $("inbox-title"),
 };
 let decisionGeneration = 0;
@@ -4534,6 +4772,7 @@ async function syncInbox({ reset = false, cursor = null } = {}) {
 function renderInboxBadge() {
 	const c = inbox.state.counters;
 	const n = badgeCount(c);
+	tellLogo({ asks: n });
 	inbox.badge.hidden = n === 0;
 	inbox.badge.textContent = String(n);
 	inbox.toggle.setAttribute("aria-label", n ? t("inbox.toggle.label", { count: n }) : t("inbox.title"));
@@ -4558,11 +4797,71 @@ function renderInboxStatus() {
 
 function renderInboxOnline() {
 	renderInboxStatus();
+	if (!inbox.online) lostAt = Date.now();
+	renderSide();
+	if (inbox.online) refreshUsage(lostAt !== null);
 	for (const decision of inbox.state.items.values()) renderInboxItem(decision);
 	for (const card of els.messages.querySelectorAll(".approval[data-decision-revision]")) {
 		const decision = decisionById(inbox.state, card.dataset.decisionId);
 		if (decision) renderCardBody(card, decision);
 	}
+}
+
+/** What a decision is about, in one line: on its card, in the inbox and on its ticket in the side column. */
+function decisionTitle(decision) {
+	if (isToolCard(decision)) return toolCardTitle(decision);
+	if (decision.security) return t("security.cardLabel");
+	if (isArtifactReview(decision)) return artifactReviewView(decision, { agentName: agentDisplayName, mainName: agentName }).title;
+	return decision.payload?.title || t(decision.permission ? "approval.permissionRequest" : "approval.question");
+}
+
+/** What the side column and the Work screen show beside the drawing: the tickets, the counts and the detail of a work. */
+function renderSide(view = boardView()) {
+	if (!side) return;
+	const ticket = (decision, done) => ({
+		id: decision.id, title: decisionTitle(decision), done, at: done ? decision.updatedAt : decision.createdAt,
+		from: decision.work?.title ?? (decision.ownerConv === "main" ? agentName : conversationTitle(decision.ownerConv)),
+	});
+	const waiting = sortedDecisions(inbox.state);
+	// The gateway's list holds what still waits. An answered one stays as a used ticket while this page has it.
+	const answered = [...inbox.state.details.values()].filter((decision) => decision.answer && !isUnresolved(decision) && decision.reason !== "user_cancelled");
+	side.todo.render([...waiting.map((decision) => ticket(decision, false)), ...answered.map((decision) => ticket(decision, true))]);
+	// The number of the folded column is about the accounts of the default agent's model, also while another conversation is open.
+	if (modelConv === "main" && modelInfo) mainProvider = USAGE_PROVIDERS[modelInfo.current?.provider] ?? null;
+	side.strip.render({ usage: side.usage.summary(mainProvider), works: view.slots.filter((slot) => slot !== null).length, decisions: badgeCount(inbox.state.counters) });
+	side.work.update({ view, online: connState !== "waiting", lastAt: lostAt, decisions: waiting.map((decision) => ({ id: decision.id, workId: askedWork(decision) })) });
+}
+
+/** The providers of the usage panel by the engine's names; the default agent's one is null until its model is known. */
+const USAGE_PROVIDERS = { "anthropic-subscription": "claude", "chatgpt-subscription": "chatgpt" };
+let mainProvider = null;
+
+// The gateway keeps what it read for ten minutes, so asking more often gives nothing new; a page nobody looks at does not ask.
+const USAGE_EVERY_MS = 600_000;
+let usageAskedAt = 0;
+
+/** `now`: something changed what the last answer says (an account, the connection), so the ten minutes do not count. */
+function refreshUsage(now = false) {
+	if (!side || document.hidden || (!now && Date.now() - usageAskedAt < USAGE_EVERY_MS)) return;
+	usageAskedAt = Date.now();
+	void side.usage.refresh().then(() => renderSide());
+}
+document.addEventListener("visibilitychange", () => refreshUsage());
+
+/** An account that has to sign in again, as the first line of the chat; the button opens the accounts in the settings. */
+function renderSignInNotice(account) {
+	$("signin-notice").hidden = account === null;
+	$("signin-text").textContent = account === null ? "" : t("head.signIn", { provider: account.provider === "claude" ? "Claude" : "ChatGPT", number: account.number });
+}
+
+/** Opens the side column, and puts the part the user pressed on screen. */
+function unfoldInsight(part = null) {
+	// The event log stands in the column's place.
+	if (!els.app.classList.contains("dev-hidden")) toggleDevPanel();
+	pages.fold(false);
+	const target = { usage: $("usage"), work: statusParts.region, todo: $("todo") }[part];
+	target?.scrollIntoView({ block: "nearest" });
+	(target?.querySelector("[tabindex='-1']") ?? target ?? $("insight-body").querySelector("button"))?.focus({ preventScroll: true });
 }
 
 /** Keyed nodes: only the changed item is rebuilt, so typing in another item survives updates. */
@@ -4597,6 +4896,7 @@ function renderInboxList() {
 		if (inbox.list.children[index] !== node) inbox.list.insertBefore(node, inbox.list.children[index] ?? null);
 	});
 	inbox.foot.hidden = inbox.state.nextCursor === null;
+	renderSide();
 }
 
 function formFor(decision) {
@@ -5103,7 +5403,7 @@ function renderInboxItem(decision) {
 		make("span", "inbox-work", decision.work ? decision.work.title : decision.ownerConv === "main" ? t("inbox.mainConversation") : conversationTitle(decision.ownerConv)),
 		make("span", `inbox-chip chip-${decision.status}`, STATUS_LABELS[decision.status] ?? decision.status),
 	);
-	const question = make("div", "inbox-question", tool ? toolCardTitle(decision) : payload.title || t(decision.permission ? "approval.permissionRequest" : "approval.question"));
+	const question = make("div", "inbox-question", decisionTitle(decision));
 	question.id = `inbox-q-${decision.id}`;
 	li.setAttribute("aria-labelledby", question.id);
 	li.append(head, question);
@@ -5307,6 +5607,7 @@ function settleSubmit(decision, result) {
 			inbox.state.drafts.delete(id);
 			inbox.state.reviewRequired.delete(id);
 			applyDecision(inbox.state, result.decision);
+			tellLogo({ answered: true });
 			break;
 		case "conflict":
 			inbox.forms.delete(id);
@@ -5356,7 +5657,10 @@ function settleSubmit(decision, result) {
 function onDecisionUpdated(data) {
 	const decision = data.decision;
 	if (!decision) return;
+	const before = decisionById(inbox.state, decision.id);
 	const result = applyUpdate(inbox.state, data);
+	// Answered on another device, or in the chat.
+	if (result.changed && before && isUnresolved(before) && !isUnresolved(decision) && decision.answer) tellLogo({ answered: true });
 	if (decision.security) {
 		securityInbox.merge(decision.security);
 		if (decision.security.status === "pending") void securityInbox.detail(decision.id);
@@ -5396,8 +5700,7 @@ function openInbox() {
 	inbox.open = true;
 	inbox.returnFocus = document.activeElement;
 	inbox.el.hidden = false;
-	els.app.classList.add("inbox-open");
-	inbox.toggle.setAttribute("aria-expanded", "true");
+	pages.show("inbox");
 	if (!inbox.state.loaded && !inbox.loading) void syncInbox({ reset: true });
 	inbox.title.focus();
 }
@@ -5406,17 +5709,25 @@ function closeInbox() {
 	if (!inbox.open) return;
 	inbox.open = false;
 	inbox.el.hidden = true;
-	els.app.classList.remove("inbox-open");
-	inbox.toggle.setAttribute("aria-expanded", "false");
+	pages.left("inbox");
 	const back = inbox.returnFocus;
 	inbox.returnFocus = null;
 	(back instanceof HTMLElement && back !== document.body && document.contains(back) ? back : inbox.toggle).focus();
 }
 
+/** The inbox at one decision: from its card in the chat, from the side column or from the detail of a work. */
+function openInboxAt(id) {
+	openInbox();
+	const item = inbox.nodes.get(id);
+	if (!item) return;
+	item.scrollIntoView({ block: "center" });
+	(item.querySelector("button, textarea") ?? inbox.title).focus({ preventScroll: true });
+}
+
 /** Jumps to the original card in its conversation, paging back through history until it is on screen. */
 function showOriginal(decision) {
 	inbox.locate = { conv: decision.ownerConv, actionId: originalActionId(decision) };
-	if (window.matchMedia("(max-width: 560px)").matches) closeInbox();
+	closeInbox();
 	if (state.current !== decision.ownerConv) {
 		selectConversation(decision.ownerConv);
 		return;
@@ -5454,19 +5765,6 @@ inbox.el.addEventListener("keydown", (ev) => {
 	if (ev.key === "Escape") {
 		ev.preventDefault();
 		closeInbox();
-		return;
-	}
-	if (ev.key !== "Tab") return;
-	const focusable = [...inbox.el.querySelectorAll(FOCUSABLE)].filter((node) => node.offsetParent !== null);
-	if (focusable.length === 0) return;
-	const first = focusable[0];
-	const last = focusable.at(-1);
-	if (ev.shiftKey && (document.activeElement === first || document.activeElement === inbox.title)) {
-		ev.preventDefault();
-		last.focus();
-	} else if (!ev.shiftKey && document.activeElement === last) {
-		ev.preventDefault();
-		first.focus();
 	}
 });
 inbox.toggle.onclick = () => (inbox.open ? closeInbox() : openInbox());
@@ -5479,15 +5777,66 @@ document.addEventListener("keydown", (ev) => {
 	if (panel === "events") toggleDevPanel();
 	else inbox.toggle.click();
 });
-inbox.close.onclick = closeInbox;
 inbox.more.onclick = () => void syncInbox({ cursor: inbox.state.nextCursor });
 renderInboxBadge();
 renderInboxStatus();
 
-// 설정 (plan Todo 15): a modal card with 기기 등록. The page shows the enrollment token only inside the QR; the view model
+// 설정 (plan Todo 15): a screen of the menu with eight panes, one shown at a time (data-pane). The page shows the enrollment token only inside the QR; the view model
 // (web/enroll.js) never contains it, and this renderer writes only the view's texts and the SVG into the DOM. The 등록 글 복사
 // button (bug 760) hands the QR's text to the clipboard, not to the page.
-const settings = { el: $("settings"), toggle: $("toggle-settings"), close: $("settings-close"), title: $("settings-title"), open: false, returnFocus: null };
+const settings = { el: $("settings"), toggle: $("toggle-settings"), title: $("settings-title"), nav: $("settings-nav"), body: $("settings-body"), open: false, returnFocus: null };
+
+/** On a phone the list of panes is a screen of its own, and a chosen pane covers it (`pane-open`, style.css). */
+function showPane(pane) {
+	settings.el.classList.add("pane-open");
+	for (const button of settings.nav.children) {
+		if (button.dataset.showPane === pane) button.setAttribute("aria-current", "true");
+		else button.removeAttribute("aria-current");
+	}
+	for (const section of settings.body.children) section.classList.toggle("pane-current", section.dataset.pane === pane);
+	if (settings.el.dataset.pane !== pane) settings.body.scrollTop = 0;
+	settings.el.dataset.pane = pane;
+}
+for (const button of settings.nav.children) button.onclick = () => showPane(button.dataset.showPane);
+showPane("display");
+$("settings-back").onclick = () => {
+	settings.el.classList.remove("pane-open");
+	settings.nav.querySelector('[aria-current="true"]').focus();
+};
+
+// The colours and the effects of this browser (web/look.js); nothing goes to the gateway.
+function renderLook() {
+	const look = readLook(localStorage);
+	applyLook(document.documentElement, look);
+	for (const name of ["theme", "spec"]) {
+		const choices = [...$(`${name}-choice`).children];
+		slideMark(choices.find((choice) => choice.dataset.choice === look[name]), () => {
+			for (const choice of choices) {
+				const on = choice.dataset.choice === look[name];
+				choice.setAttribute("aria-checked", String(on));
+				choice.tabIndex = on ? 0 : -1;
+			}
+		});
+	}
+}
+for (const [id, write] of [["theme-choice", writeTheme], ["spec-choice", writeSpec]]) {
+	const choices = [...$(id).children];
+	for (const choice of choices) choice.onclick = () => {
+		write(localStorage, choice.dataset.choice);
+		renderLook();
+	};
+	$(id).addEventListener("keydown", (ev) => {
+		const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[ev.key];
+		if (step === undefined) return;
+		ev.preventDefault();
+		const next = choices[(choices.indexOf(document.activeElement) + step + choices.length) % choices.length];
+		next.click();
+		next.focus();
+	});
+}
+renderLook();
+window.addEventListener("storage", renderLook);
+
 const enrollEls = { requests: $("enroll-requests"), qr: $("enroll-qr"), left: $("enroll-left"), message: $("enroll-message"), note: $("enroll-note"), renew: $("enroll-renew"), copy: $("enroll-copy"), reenroll: $("device-reenroll"), devices: $("device-list") };
 
 function deviceRow(row, armedId) {
@@ -5532,6 +5881,7 @@ function renderEnrollment(view, svg, rows, armedId) {
 	enrollEls.copy.hidden = !view.qr;
 	// After the Create button is drawn: it takes the keyboard focus of a request that is gone.
 	drawRequests(enrollEls.requests, view.requests, requestCard, updateRequestCard, () => view.renew ? enrollEls.renew : settings.title);
+	setup.phones(rows.length);
 	const notice = reenrollNotice(rows);
 	enrollEls.reenroll.textContent = notice ?? "";
 	enrollEls.reenroll.hidden = notice === null;
@@ -5548,7 +5898,8 @@ function renderEnrollment(view, svg, rows, armedId) {
 // Plan Todo 22: the header's new version line and the 설정 "업데이트" area (texts from web/update.js).
 function renderVersionNotice(notice) {
 	const line = noticeLine(notice);
-	$("update-notice").textContent = line ?? "";
+	$("update-notice-text").textContent = line ?? "";
+	$("update-notice-short").textContent = notice === null ? "" : t("update.latest", { version: notice.latest });
 	$("update-notice").hidden = line === null;
 }
 
@@ -5688,12 +6039,8 @@ async function requestUpdate() {
 $("update-check").onclick = () => void checkUpdateNow();
 $("update-run").onclick = () => void requestUpdate();
 $("update-ask-go").onclick = () => void updateFlow.onGo?.();
-$("update-questions-open").onclick = () => {
-	closeSettings();
-	openInbox();
-};
-
-$("update-notice").onclick = () => openSettings();
+$("update-questions-open").onclick = () => openInbox();
+$("update-notice-open").onclick = () => openSettings("update");
 
 const copyText = (text) => copyWorkId(text, { clipboard: navigator.clipboard, execCopy: (value) => legacyCopy(document, value) });
 
@@ -5751,6 +6098,7 @@ function renderAccess(body) {
 	accessEls.problem.textContent = problem ?? "";
 	accessEls.problem.hidden = problem === null;
 	if (body.access) accessEls.choice.value = body.access.choice;
+	if (body.access?.choice === "domain" && accessEls.domain.value === "") accessEls.domain.value = body.access.url;
 	renderAccessChoice();
 }
 
@@ -5844,20 +6192,23 @@ accessEls.form.onsubmit = (ev) => {
 accessEls.ask.onclick = () => submitAccess({ ask: true });
 
 // Web onboarding todo 7 (plan web-onboarding-login): the "Model accounts" section and the setup steps of
-// /setup. The chat header shows no sign-in notice: a fixed notice there took space while chat still worked (work c9818246);
-// the section's summary line says when an account must sign in again. Their rules and drawing live in web/accounts.js and web/onboarding.js; this block only
-// binds them to the page. The accounts routes are Mac-only on the server (src/owner-guard.ts), so each request
+// /setup. An account that must sign in again is told in the section's summary line and by a line above the chat, which is there
+// only as long as such an account is (the renewed design of work 52664c6d brought it back; work c9818246 had removed a line that
+// always stood there). Their rules and drawing live in web/accounts.js and web/onboarding.js; this block only binds them to the page. The accounts routes are Mac-only on the server (src/owner-guard.ts), so each request
 // carries this page's owner proof; the status every caller may read goes through the plain fetch.
 const accountsRequest = (path, init = {}) => macOwnerFetch((owner) => fetch(path, { ...init, cache: "no-store", headers: { ...(init.headers ?? {}), ...owner } }));
 const accountsPanel = mountAccounts({
 	document, body: $("accounts-body"), request: accountsRequest, fetch: (path, init) => fetch(path, init),
 	setTimeout: (run, ms) => setTimeout(run, ms), clearTimeout: (timer) => clearTimeout(timer),
-	onStatus: (status) => setup.status(status), copy: copyText,
+	onStatus: (status) => {
+		setup.status(status);
+		refreshUsage(true);
+	}, copy: copyText,
 });
 const setup = mountSetup({
 	pathname: location.pathname, navigate: (path) => location.assign(path), open: () => openSettings(), settings: settings.el, title: settings.title,
-	intro: $("setup-intro"), foot: $("setup-foot"), count: $("setup-count"), back: $("setup-back"), skip: $("setup-skip"), next: $("setup-next"), doneLine: $("setup-done-line"),
-	section: (id) => $(id), access: [$("access-title").parentElement, accessEls.current, accessEls.problem, accessEls.form, accessEls.note, accessEls.message, accessEls.ask],
+	intro: $("setup-intro"), foot: $("setup-foot"), count: $("setup-count"), back: $("setup-back"), skip: $("setup-skip"), next: $("setup-next"),
+	document, steps: $("setup-steps"), logo: (brand) => mountLogo(brand, { win: window }), summary: $("setup-summary"), section: (id) => $(id),
 });
 
 // Improvement 477: the "Scheduled runs" settings section (web/schedules.js). Reading the list needs a trusted page only; the
@@ -6005,17 +6356,7 @@ function renderGc(body) {
 	renderGcAudit();
 }
 
-async function loadGc() {
-	gcEls.clean.disabled = true;
-	let body = null;
-	try {
-		const res = await fetch(HOUSEKEEPING_PATH, { cache: "no-store" });
-		if (res.ok) body = await res.json();
-	} catch {
-		body = null;
-	}
-	renderGc(body);
-}
+const loadGc = gcLoader((path) => fetch(path, { cache: "no-store" }), renderGc);
 
 // 기록 보기: the last 20 audit lines, newest first. The button text follows the open state in the current language.
 function renderGcAudit() {
@@ -6109,6 +6450,7 @@ function showAutoClean(body) {
 	autoClean.failure = null;
 	autoCleanEls.customDays.value = view.custom;
 	renderAutoClean();
+	if (body !== null) landFirst(autoCleanEls.toggle);
 }
 
 async function loadAutoClean() {
@@ -6172,12 +6514,15 @@ autoCleanEls.custom.onsubmit = (ev) => {
 	void saveAutoClean({ days: autoCleanDays(autoCleanEls.customDays.value) });
 };
 
-function openSettings() {
+/** `pane` names what the caller is about; without one the last pane stays, and a phone starts at the list of panes. */
+function openSettings(pane = null) {
+	if (pane !== null) showPane(pane);
 	if (settings.open) return;
+	if (pane === null) settings.el.classList.remove("pane-open");
 	settings.open = true;
 	settings.returnFocus = document.activeElement;
 	settings.el.hidden = false;
-	settings.toggle.setAttribute("aria-expanded", "true");
+	pages.show("settings");
 	void enrollment.start();
 	showAccessMessage("", false);
 	void loadAccess();
@@ -6195,49 +6540,31 @@ function closeSettings() {
 	if (!settings.open) return;
 	settings.open = false;
 	settings.el.hidden = true;
-	settings.toggle.setAttribute("aria-expanded", "false");
+	pages.left("settings");
 	enrollment.stop();
 	appDownload.stop();
 	const back = settings.returnFocus;
 	settings.returnFocus = null;
 	(back instanceof HTMLElement && back !== document.body && document.contains(back) ? back : settings.toggle).focus();
-	// At /setup the dialog is the setup itself: closing it leaves setup (web/onboarding.js).
+	// At /setup the settings are the setup itself: closing them leaves setup (web/onboarding.js).
 	setup.closed();
 }
 
 /** A sign-in error line: the settings at the accounts section. */
 function openAccounts() {
-	openSettings();
-	const section = $("accounts");
-	section.scrollIntoView({ block: "start" });
-	section.focus({ preventScroll: true });
+	openSettings("accounts");
+	$("accounts").focus({ preventScroll: true });
 }
+$("signin-open").onclick = openAccounts;
 
 settings.el.addEventListener("keydown", (ev) => {
 	if (ev.isComposing) return;
 	if (ev.key === "Escape") {
 		ev.preventDefault();
 		closeSettings();
-		return;
-	}
-	if (ev.key !== "Tab") return;
-	const focusable = [...settings.el.querySelectorAll(FOCUSABLE)].filter((node) => node.offsetParent !== null);
-	if (focusable.length === 0) return;
-	const first = focusable[0];
-	const last = focusable.at(-1);
-	if (ev.shiftKey && (document.activeElement === first || document.activeElement === settings.title)) {
-		ev.preventDefault();
-		last.focus();
-	} else if (!ev.shiftKey && document.activeElement === last) {
-		ev.preventDefault();
-		first.focus();
 	}
 });
-settings.el.addEventListener("click", (ev) => {
-	if (ev.target === settings.el) closeSettings();
-});
-settings.toggle.onclick = () => (settings.open ? closeSettings() : openSettings());
-settings.close.onclick = closeSettings;
+settings.toggle.onclick = () => openSettings();
 enrollEls.renew.onclick = () => void enrollment.renew();
 enrollEls.copy.onclick = () => void enrollment.copy();
 
@@ -6297,9 +6624,10 @@ function showManual() {
 	manualEls.title.focus();
 }
 
-function openManual() {
+function openManual(ev) {
 	if (manualView.open) return;
 	showManual();
+	manualView.opener = ev.currentTarget;
 	void loadManual(getLanguage());
 }
 
@@ -6324,10 +6652,12 @@ function closeManual() {
 	manualView.load++;
 	manualEls.el.hidden = true;
 	manualEls.open.setAttribute("aria-expanded", "false");
-	manualEls.open.focus();
+	(manualView.opener ?? manualEls.open).focus();
+	manualView.opener = null;
 }
 
 manualEls.open.onclick = openManual;
+$("manual-settings-open").onclick = openManual;
 manualEls.close.onclick = closeManual;
 manualEls.lang.onclick = () => void loadManual(otherLang(manualView.lang));
 document.addEventListener("click", openManualLink);
@@ -7468,7 +7798,9 @@ function peClearButton(wrap, name, id) {
 	const clear = peButton(t("agents.clearOverride"), () => {
 		commitEditor(clearField(agentView.editor, name));
 		const row = editorRows(agentView.editor).find((r) => r.kind === "field" && r.name === name);
-		if (row) wrap.replaceWith(renderEditorRow(row));
+		// A switch stays in the page and takes the value it falls back to, so it slides there (web/DESIGN.md 6); any other field is drawn anew.
+		if (row?.widget === "toggle") refreshEditorRow(wrap, name);
+		else if (row) wrap.replaceWith(renderEditorRow(row));
 	}, `${id}-clear`, "pe-clear");
 	clear.title = t("agents.clearOverride.tip");
 	return clear;
@@ -7934,8 +8266,13 @@ function freshToolSearch() {
 	return { query: "", status: "idle", catalog: null, note: null, adding: new Set() };
 }
 
+/**
+ * The section drawn again in its place. The section, its list and the rows of the grants stay in the page, so the switch of a
+ * grant slides off when the grant is revoked (web/DESIGN.md 6); everything else is built anew.
+ */
 function refreshToolPermissions() {
-	if (agentToolView.agentId) document.getElementById("pe-tools")?.replaceWith(renderToolPermissions(agentToolView.agentId));
+	const section = document.getElementById("pe-tools");
+	if (agentToolView.agentId && section) drawToolPermissions(section, agentToolView.agentId);
 }
 
 function renderToolPermissions(agentId) {
@@ -7947,39 +8284,47 @@ function renderToolPermissions(agentId) {
 	const section = peSection(t("agents.tool.title"), t("agents.tool.note"));
 	section.id = "pe-tools";
 	section.classList.add("pe-tools");
+	drawToolPermissions(section, agentId);
+	return section;
+}
+
+/** Draws what the section shows under its title and its note: those two stand first and stay. */
+function drawToolPermissions(section, agentId) {
+	const view = agentToolView;
 	section.setAttribute("aria-busy", String(view.status === "loading"));
 	const status = make("p", `pe-tool-status${view.note?.error ? " error" : ""}`,
 		view.status === "loading" ? t("agents.tool.loading") : view.status === "unsupported" ? t("agents.tool.unsupported") : view.note?.text ?? "");
 	status.setAttribute("role", "status");
-	section.append(status);
-	if (view.status === "failed") section.append(peButton(t("agents.tool.retry"), () => void loadToolPermissions(agentId, { force: true }), null, "text-btn pe-tool-retry"));
+	const [title, note] = section.children;
+	const parts = [title, note, status];
+	if (view.status === "failed") parts.push(peButton(t("agents.tool.retry"), () => void loadToolPermissions(agentId, { force: true }), null, "text-btn pe-tool-retry"));
 	const page = view.page;
-	if (!page) return section;
-	section.append(make("p", "pe-note pe-tool-summary", accessSummary(page.policy)));
-	section.append(make("p", "pe-note pe-tool-applied", applicationLine(page)));
+	if (!page) return keep(section, parts);
+	parts.push(make("p", "pe-note pe-tool-summary", accessSummary(page.policy)), make("p", "pe-note pe-tool-applied", applicationLine(page)));
 	if (page.policy?.accessState === "blocked") {
 		// After revoke-all: the gateway refuses every agent request (agent_access_blocked), so the way back is the owner's own add below; nothing is sent by itself.
 		const help = make("p", "pe-note pe-tool-pending pe-tool-blocked", t("agents.tool.blocked.help"));
 		help.append(peButton(t("agents.tool.blocked.search"), () => focusToolSearch(), null, "link-btn"));
-		section.append(help);
+		parts.push(help);
 	}
 	const pending = Array.isArray(page.pending) ? page.pending.length : 0;
 	if (pending > 0) {
 		const line = make("p", "pe-note pe-tool-pending", t("agents.tool.pending", { count: pending }));
 		line.append(peButton(t("agents.tool.openInbox"), () => openInbox(), null, "link-btn"));
-		section.append(line);
+		parts.push(line);
 	}
 	const rows = toolGrantRows(page, { toolName, operationLabel, scopeText });
 	// While access is blocked the recovery line above says how tools come back; the agent cannot ask, so the empty-list hint is left out.
 	if (rows.length === 0) {
-		if (page.policy?.accessState !== "blocked") section.append(make("p", "pe-empty", t("agents.tool.empty")));
+		if (page.policy?.accessState !== "blocked") parts.push(make("p", "pe-empty", t("agents.tool.empty")));
 	}
 	else {
-		const list = make("ul", "pe-list pe-tool-list");
-		for (const row of rows) list.append(renderToolGrantRow(agentId, row, page));
-		section.append(list);
+		const list = section.querySelector(".pe-tool-list") ?? make("ul", "pe-list pe-tool-list");
+		const shown = new Map([...list.children].map((li) => [li.dataset.grant, li]));
+		keep(list, rows.map((row) => renderToolGrantRow(agentId, row, page, shown.get(row.id))));
+		parts.push(list);
 	}
-	section.append(renderToolSearch(agentId));
+	parts.push(renderToolSearch(agentId));
 	const all = make("div", "pe-tool-all");
 	const revokeAll = peButton(t("agents.tool.revokeAll"), () => {
 		view.confirmAll = true;
@@ -8003,17 +8348,20 @@ function renderToolPermissions(agentId) {
 		confirm.append(actions);
 		all.append(confirm);
 	}
-	section.append(all);
-	return section;
+	parts.push(all);
+	keep(section, parts);
 }
 
-/** One grant: tool, state chip, operations and target, the original confirmation, the role=switch (off = revoke at once) and the row actions. */
-function renderToolGrantRow(agentId, row, page) {
+/**
+ * One grant: tool, state chip, operations and target, the original confirmation, the role=switch (off = revoke at once) and the row
+ * actions. `li` is the row the grant has on the page, when it has one: the row, the holder of its switch and the switch stay, so
+ * the switch slides to a new value, and the rest of the row is built anew.
+ */
+function renderToolGrantRow(agentId, row, page, li = make("li", "pe-list-row pe-tool-row")) {
 	const view = agentToolView;
 	const grant = page.items.find((item) => item.id === row.id);
 	const busy = view.busy.has(row.id);
 	const off = row.state === "revoked" || row.state === "blocked";
-	const li = make("li", "pe-list-row pe-tool-row");
 	li.dataset.grant = row.id;
 	li.setAttribute("aria-busy", String(busy));
 	const main = make("div", "pe-list-main pe-tool-main");
@@ -8022,16 +8370,17 @@ function renderToolGrantRow(agentId, row, page) {
 	name.append(make("span", `inbox-chip chip-${row.state}`, row.stateLabel));
 	main.append(name, make("div", "pe-list-sub pe-tool-sub", row.target));
 	main.append(make("div", "pe-tool-meta", t("agents.tool.meta", { decision: row.origin, revision: row.revision })));
-	li.append(main);
-	const holder = make("div", "pe-tool-switch");
-	const toggle = make("button", "switch");
+	const holder = li.querySelector(".pe-tool-switch") ?? make("div", "pe-tool-switch");
+	const toggle = holder.querySelector(".switch") ?? make("button", "switch");
 	toggle.type = "button";
 	toggle.id = `pe-tool-switch-${row.id}`;
 	toggle.setAttribute("role", "switch");
 	toggle.setAttribute("aria-label", t("agents.tool.switch.label", { tool: row.tool }));
+	toggle.removeAttribute("aria-describedby");
+	toggle.onclick = off ? null : () => void revokeGrant(agentId, grant);
 	renderSwitch(toggle, !off, busy || off);
-	holder.append(toggle, make("span", null, t(off ? "common.offShort" : "common.onShort")));
-	li.append(holder);
+	keep(holder, [toggle, make("span", null, t(off ? "common.offShort" : "common.onShort"))]);
+	const parts = [main, holder];
 	if (off) {
 		// Back on is not a switch flip: the agent's next request is allowed in the inbox (C8). While all access is blocked the agent
 		// cannot ask, so the blocked help above the list is the only recovery line (todo 29 F1).
@@ -8039,11 +8388,11 @@ function renderToolGrantRow(agentId, row, page) {
 			const why = make("p", "pe-note pe-tool-reallow", t("agents.tool.reallow"));
 			why.id = `pe-tool-reallow-${row.id}`;
 			toggle.setAttribute("aria-describedby", why.id);
-			li.append(why);
+			parts.push(why);
 		}
+		keep(li, parts);
 		return li;
 	}
-	toggle.onclick = () => void revokeGrant(agentId, grant);
 	const actions = make("div", "pe-list-actions pe-tool-actions");
 	const edit = peButton(t("agents.tool.edit"), () => {
 		if (view.editing.has(row.id)) view.editing.delete(row.id);
@@ -8055,8 +8404,9 @@ function renderToolGrantRow(agentId, row, page) {
 	const revoke = peButton(t("agents.tool.revoke"), () => void revokeGrant(agentId, grant), null, "text-btn");
 	revoke.disabled = busy;
 	actions.append(edit, revoke);
-	li.append(actions);
-	if (view.editing.has(row.id)) li.append(renderScopeEditor(agentId, grant, row));
+	parts.push(actions);
+	if (view.editing.has(row.id)) parts.push(renderScopeEditor(agentId, grant, row));
+	keep(li, parts);
 	return li;
 }
 
@@ -8892,7 +9242,9 @@ function rerenderLanguage() {
 	els.input.placeholder = t("composer.placeholder");
 	lastSent.el.dataset.label = t("chat.lastSent.prefix");
 	updateScrollNav();
-	renderStatusToggle();
+	arrangeRows();
+	renderConversations();
+	renderLook();
 	syncStatusFold();
 	renderWorkStatusAll();
 	renderTray();
@@ -8932,7 +9284,10 @@ function rerenderLanguage() {
 onLanguageChange(rerenderLanguage);
 
 // Plan agent-ux todo 23: the first-run tour starts once per browser (localStorage zgw.tour.done); the settings button replays it.
-const tour = installTour(document, window, localStorage);
+const tour = installTour(document, window, localStorage, (screen, pane) => {
+	if (screen === "settings") openSettings(pane);
+	else pages.show(screen);
+}, sendModes.show);
 $("tour-replay").onclick = () => {
 	closeSettings();
 	tour.start();
@@ -8942,4 +9297,207 @@ $("tour-replay").onclick = () => {
 if (setup.active) setup.start();
 else if (autoStartWanted(localStorage)) tour.start();
 
+side = {
+	usage: createUsagePanel({
+		section: $("usage"), storage: localStorage, now: Date.now, fetchUsage: () => fetch("/api/usage", { cache: "no-store" }),
+		openAccounts, fold: () => {
+			pages.fold(true);
+			$("insight-strip").querySelector("button")?.focus();
+		}, onSignIn: renderSignInNotice,
+	}),
+	todo: createTodo({ section: $("todo"), open: openInboxAt, openAll: openInbox }),
+	strip: createStrip({ el: $("insight-strip"), unfold: unfoldInsight }),
+	work: createWorkPage({
+		counts: $("work-counts"), notes: $("work-notes"), detail: $("work-detail"), fetchDetail: (id) => fetch(`/api/works/${encodeURIComponent(id)}`, { cache: "no-store" }),
+		copyId: copyText, openInbox: openInboxAt, reconnect: reconnectNow, now: Date.now, agentName: () => agentName,
+	}),
+};
+// ---- the conversation of a work (web/workchat.js) and its to-do list (web/worktodo.js) ----
+// Work 5417268e. The conversation stands on the Work screen in the place of the drawing, and the detail of the same work beside it, with
+// the list as its second tab. A gateway that has one of the two closed does not name it in the first frame, and the page is as without it.
+registerStrings(workChatStrings);
+registerStrings(workTodoStrings);
+const workChatHost = make("section", "page");
+workChatHost.hidden = true;
+$("work-page").after(workChatHost);
+
+/** What a chat function of this page draws, without the message list seeing it: with `sink` set, a row lands in a spare box. */
+function caught(draw) {
+	const box = sink = make("div");
+	try {
+		return draw() ?? box.firstElementChild;
+	} finally {
+		sink = null;
+	}
+}
+const workChat = mountWorkChat(workChatHost, {
+	t, send, fetch: (path, init) => fetch(path, init), id: () => crypto.randomUUID(), now: () => Date.now(),
+	names: () => ({ user: nickname, main: agentName }),
+	stateLabel: stateWord,
+	draw: {
+		row: (spec) => caught(() => messageRow(spec)),
+		text: textBlock,
+		retext: renderMessage,
+		// imageStrip scrolls the message list when a picture has loaded. A copy of the picture does not.
+		pictures(names) {
+			const strip = imageStrip(names);
+			for (const picture of strip.querySelectorAll("img")) picture.replaceWith(picture.cloneNode());
+			return strip;
+		},
+		// renderProgress keeps a line by its item, to write to it again. The view keeps its own lines, so this one is forgotten at once.
+		tool: (line) => caught(() => {
+			renderProgress({ data: { ...line, itemId: line } });
+			progressEls.delete(line);
+		}),
+		note: (text, error) => caught(() => systemLine(text, error)),
+		arrange(parts) {
+			drawDays(workChatHost, parts.flat(), new Date(), uiLocale(), t);
+			for (const rows of parts) groupReplies(rows, answeredMark);
+		},
+	},
+	questions: (workId) => sortedDecisions(inbox.state).filter((decision) => decision.workId === workId && !decision.security && !isArtifactReview(decision)).map(({ id, createdAt }) => ({ id, at: createdAt })).reverse(),
+	question(id) {
+		const card = make("div", "approval");
+		renderCardBody(card, decisionById(inbox.state, id));
+		return card;
+	},
+	upload: uploadImage, held: showHeldCard, clearSlot: dismissWorkSlot,
+	back: leaveWorkChat,
+	details: (id) => side.work.select(id),
+});
+// Whoever comes back to the page on another day reads "Yesterday" where "Today" stood, also before anything new comes.
+document.addEventListener("visibilitychange", () => {
+	if (document.hidden) return;
+	arrangeRows();
+	workChat.days();
+});
+// The cards of its questions follow their decisions as the cards of the message list do.
+const syncListCards = syncCard, drawInboxList = renderInboxList;
+syncCard = (decision, except = null) => {
+	syncListCards(decision, except);
+	const card = workChatHost.querySelector(`.approval[data-decision-id="${CSS.escape(decision.id)}"]`);
+	if (card && card !== except) renderCardBody(card, decision);
+};
+renderInboxList = () => {
+	drawInboxList();
+	workChat.questions();
+	tellDetail();
+};
+/** The work whose conversation shows, or null. */
+let workShown = null;
+
+function openWorkChat(id) {
+	const phone = matchMedia(`(max-width: ${PHONE}px)`).matches;
+	if (pages.at !== "work") openWork();
+	// On a phone the conversation is a step of its own in the history, behind the one of the Work screen.
+	if (workChatHost.hidden && phone) history.pushState({ page: "work", workChat: true }, "");
+	workChatHost.hidden = false;
+	// Not only out of reach: the drawing has layers of its own, which would show over the conversation. Hidden, it also stands still.
+	$("work-page").hidden = true;
+	els.app.classList.add("work-talk");
+	workShown = id;
+	// Beside the conversation stands the detail of the same work. On a phone it is a layer, which the conversation has a button for.
+	if (!phone) side.work.select(id);
+	workChat.open(id);
+}
+
+function hideWorkChat() {
+	if (workChatHost.hidden) return;
+	workChat.close();
+	workShown = null;
+	workChatHost.hidden = true;
+	$("work-page").hidden = false;
+	els.app.classList.remove("work-talk");
+	if (pages.at === "work") $("work-page-title").focus();
+}
+window.addEventListener("popstate", () => { if (!history.state?.workChat) hideWorkChat(); });
+
+function leaveWorkChat() {
+	if (history.state?.workChat) history.back();
+	else hideWorkChat();
+}
+// A work that left the board, by a press here or on another screen, takes its conversation with it: the detail beside it is of another work then.
+const drawWorkStatus = renderWorkStatusAll;
+renderWorkStatusAll = () => {
+	drawWorkStatus();
+	const { mode, slots } = boardView();
+	if (workShown !== null && mode !== "unavailable" && !slots.some((row) => row?.id === workShown)) leaveWorkChat();
+};
+
+/** What the detail of a work shows of its conversation: only for the work whose conversation is on screen. */
+const workTalk = {
+	controls: (id) => (id === workShown ? workChat.controls : null),
+	events: (id) => (id === workShown ? workChat.events() : []),
+};
+/** The detail asks for the events when it is drawn, so it is drawn again when the conversation has new ones. */
+function tellDetail() {
+	if (workShown !== null) side.work.talk(workTalk);
+}
+let workTodo = null;
+const workTodoPane = {
+	label: () => t("worktodo.tab"),
+	mount(host, workId) {
+		workTodo = mountWorkTodo(host, { t, send });
+		workTodo.open(workId);
+	},
+	leave() {
+		workTodo.close();
+		workTodo = null;
+	},
+};
+onLanguageChange(() => {
+	workChat.language();
+	workTodo?.language();
+});
+applyWaits.add((frame) => {
+	if (frame.type === "state.snapshot") {
+		// Every card then opens the conversation of its work, and the tour says so.
+		const offered = frame.data.workChat === true;
+		statusParts.onTalk = offered ? openWorkChat : undefined;
+		statusParts.region.toggleAttribute("data-talk", offered);
+		renderWorkStatusAll();
+		side.work.talk(offered ? workTalk : null);
+		side.work.offer(frame.data.workTodo === true ? workTodoPane : null);
+	}
+	workChat.frame(frame);
+	if (frame.conv === `work:${workShown}` && frame.type !== "work.chat.delta") tellDetail();
+	workTodo?.frame(frame);
+});
+renderSide();
+
+// ---- the lines of the steps in the two chats ----
+// A step is what the agent just did, one line each. The user hides them chat by chat (Settings, Display and language). The choice belongs
+// to this browser (web/look.js), and another tab of it follows at once.
+const stepSwitches = Object.entries({ main: $("toggle-steps"), work: $("toggle-work-steps") });
+
+function renderSteps() {
+	for (const [chat, button] of stepSwitches) renderStateSwitch(button, readSteps(localStorage, chat));
+	showSteps();
+	workChat.steps(readSteps(localStorage, "work"));
+}
+
+/**
+ * The main chat as the switch says. Under another screen it has no height, and nobody can tell which row the user was reading: it takes
+ * the choice when it is back, which its size says before it is painted.
+ */
+function showSteps() {
+	const hide = !readSteps(localStorage, "main");
+	if (els.messages.clientHeight === 0 || els.messages.classList.contains("no-steps") === hide) return;
+	scroll.keep(rowsOf(els.messages), () => {
+		els.messages.classList.toggle("no-steps", hide);
+		arrangeRows();
+	});
+	updateScrollNav();
+	fillViewport();
+}
+for (const [chat, button] of stepSwitches) button.onclick = () => {
+	writeSteps(localStorage, chat, !readSteps(localStorage, chat));
+	renderSteps();
+};
+new ResizeObserver(showSteps).observe(els.messages);
+window.addEventListener("storage", renderSteps);
+onLanguageChange(renderSteps);
+// A gateway without the conversation of a work has nothing for its switch.
+applyWaits.add((frame) => { if (frame.type === "state.snapshot") $("toggle-work-steps-row").hidden = frame.data.workChat !== true; });
+renderSteps();
 connect();

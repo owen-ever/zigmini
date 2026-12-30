@@ -1,0 +1,130 @@
+{
+  "target": "the app port's gate and the removal of a phone (src/main.ts)",
+  "seed": 334679308,
+  "candidates": 11,
+  "excluded": {},
+  "results": [
+    {
+      "id": "src/main.ts#statement-deletion#0#if (\"error\" in gate) return Response.json({ error: gate.error }, { status: gate.status });",
+      "file": "src/main.ts",
+      "line": 1217,
+      "operator": "statement-deletion",
+      "before": "\t\tif (\"error\" in gate) return Response.json({ error: gate.error }, { status: gate.status });",
+      "after": "",
+      "killedBy": "a phone without an approval for this port reaches no conversation, and what it asks for changes nothing: JSON Parse error: Unrecognized token '<'",
+      "verdict": "killed",
+      "ms": 242
+    },
+    {
+      "id": "src/main.ts#socket-stays-open#0#closeDevice(id);",
+      "file": "src/main.ts",
+      "line": 1081,
+      "operator": "socket-stays-open",
+      "before": "\tcloseDevice(id);",
+      "after": "\t",
+      "killedBy": "a removed phone loses its open socket at once and gets nothing of the work after it: removed phone, plain port: the close of its socket did not complete within 10000ms",
+      "verdict": "killed",
+      "ms": 10230
+    },
+    {
+      "id": "src/main.ts#boolean-flip#0#if (!store.deleteDevice(id)) return false;",
+      "file": "src/main.ts",
+      "line": 1080,
+      "operator": "boolean-flip",
+      "before": "\tif (!store.deleteDevice(id)) return false;",
+      "after": "\tif (!store.deleteDevice(id)) return true;",
+      "killedBy": "a removed phone loses its open socket at once and gets nothing of the work after it: a phone that nobody knows",
+      "verdict": "killed",
+      "ms": 222
+    },
+    {
+      "id": "src/main.ts#statement-deletion#0#return true;",
+      "file": "src/main.ts",
+      "line": 1083,
+      "operator": "statement-deletion",
+      "before": "\treturn true;",
+      "after": "",
+      "killedBy": "a removed phone loses its open socket at once and gets nothing of the work after it: removed phone, plain port",
+      "verdict": "killed",
+      "ms": 226
+    },
+    {
+      "id": "src/main.ts#statement-deletion#0#return enrollRequestState(req, { store, approval: enrollRequests, now: Date.now, gatewayId: GATEWAY_ID, onEnrolled: publishDevices, removeDevice });",
+      "file": "src/main.ts",
+      "line": 1214,
+      "operator": "statement-deletion",
+      "before": "\t\t\treturn enrollRequestState(req, { store, approval: enrollRequests, now: Date.now, gatewayId: GATEWAY_ID, onEnrolled: publishDevices, removeDevice });",
+      "after": "",
+      "killedBy": "a phone without an approval for this port reaches no conversation, and what it asks for changes nothing: the waiting phone asks for its request, encrypted port",
+      "verdict": "killed",
+      "ms": 246
+    },
+    {
+      "id": "src/main.ts#equality-flip#0#if (encrypted && url.pathname === ENROLL_REQUEST_PATH) {",
+      "file": "src/main.ts",
+      "line": 1213,
+      "operator": "equality-flip",
+      "before": "\t\tif (encrypted && url.pathname === ENROLL_REQUEST_PATH) {",
+      "after": "\t\tif (encrypted && url.pathname !== ENROLL_REQUEST_PATH) {",
+      "killedBy": "an approved phone reads a work's conversation and writes to it on the port it was approved on: approved phone, encrypted port gets no socket",
+      "verdict": "killed",
+      "ms": 220
+    },
+    {
+      "id": "src/main.ts#boolean-flip#0#return true;",
+      "file": "src/main.ts",
+      "line": 1083,
+      "operator": "boolean-flip",
+      "before": "\treturn true;",
+      "after": "\treturn false;",
+      "killedBy": "a removed phone loses its open socket at once and gets nothing of the work after it: removed phone, plain port",
+      "verdict": "killed",
+      "ms": 212
+    },
+    {
+      "id": "src/main.ts#other-port-kind#0#const gate = appPortGate(store, req.headers, encrypted);",
+      "file": "src/main.ts",
+      "line": 1216,
+      "operator": "other-port-kind",
+      "before": "\t\tconst gate = appPortGate(store, req.headers, encrypted);",
+      "after": "\t\tconst gate = appPortGate(store, req.headers, !encrypted);",
+      "killedBy": "an approved phone reads a work's conversation and writes to it on the port it was approved on: approved phone, plain port gets no socket",
+      "verdict": "killed",
+      "ms": 182
+    },
+    {
+      "id": "src/main.ts#logical-flip#0#if (encrypted && url.pathname === ENROLL_REQUEST_PATH) {",
+      "file": "src/main.ts",
+      "line": 1213,
+      "operator": "logical-flip",
+      "before": "\t\tif (encrypted && url.pathname === ENROLL_REQUEST_PATH) {",
+      "after": "\t\tif (encrypted || url.pathname === ENROLL_REQUEST_PATH) {",
+      "killedBy": "an approved phone reads a work's conversation and writes to it on the port it was approved on: approved phone, encrypted port gets no socket",
+      "verdict": "killed",
+      "ms": 213
+    },
+    {
+      "id": "src/main.ts#negation-removal#0#if (!store.deleteDevice(id)) return false;",
+      "file": "src/main.ts",
+      "line": 1080,
+      "operator": "negation-removal",
+      "before": "\tif (!store.deleteDevice(id)) return false;",
+      "after": "\tif (store.deleteDevice(id)) return false;",
+      "killedBy": "a removed phone loses its open socket at once and gets nothing of the work after it: a phone that nobody knows",
+      "verdict": "killed",
+      "ms": 205
+    },
+    {
+      "id": "src/main.ts#statement-deletion#0#if (!store.deleteDevice(id)) return false;",
+      "file": "src/main.ts",
+      "line": 1080,
+      "operator": "statement-deletion",
+      "before": "\tif (!store.deleteDevice(id)) return false;",
+      "after": "",
+      "killedBy": "a removed phone loses its open socket at once and gets nothing of the work after it: a phone that nobody knows",
+      "verdict": "killed",
+      "ms": 201
+    }
+  ],
+  "survivors": []
+}

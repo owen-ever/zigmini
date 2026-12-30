@@ -1,0 +1,146 @@
+{
+  "target": "web/zig.js",
+  "seed": 1300671910,
+  "count": 12,
+  "candidates": 21,
+  "excluded": {},
+  "ms": 1511,
+  "results": [
+    {
+      "id": "web/zig.js#boolean-flip#0#addEventListener(\"pointermove\", (ev) => { pointer = [ev.clientX, ev.clientY]; }, { passive: true });",
+      "file": "web/zig.js",
+      "line": 191,
+      "operator": "boolean-flip",
+      "before": "\taddEventListener(\"pointermove\", (ev) => { pointer = [ev.clientX, ev.clientY]; }, { passive: true });",
+      "after": "\taddEventListener(\"pointermove\", (ev) => { pointer = [ev.clientX, ev.clientY]; }, { passive: false });",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 95
+    },
+    {
+      "id": "web/zig.js#logical-flip#0#if (!pointer || !STATE[state].you) return null;",
+      "file": "web/zig.js",
+      "line": 196,
+      "operator": "logical-flip",
+      "before": "\tif (!pointer || !STATE[state].you) return null;",
+      "after": "\tif (!pointer && !STATE[state].you) return null;",
+      "killedBy": "Z02 a drawing that takes 10 pictures a second ends in the same pose as one that takes 30: no step throws the spring out: null is not an object (evaluating 'pointer[0]')",
+      "verdict": "killed",
+      "ms": 57
+    },
+    {
+      "id": "web/zig.js#logical-flip#1#speed[n] = (speed[n] || 0) + ((to[n] - v[n]) * 190 - (speed[n] || 0) * 17) * dt;",
+      "file": "web/zig.js",
+      "line": 124,
+      "operator": "logical-flip",
+      "before": "\t\t\tspeed[n] = (speed[n] || 0) + ((to[n] - v[n]) * 190 - (speed[n] || 0) * 17) * dt;",
+      "after": "\t\t\tspeed[n] = (speed[n] || 0) + ((to[n] - v[n]) * 190 - (speed[n] && 0) * 17) * dt;",
+      "killedBy": "Z02 a drawing that takes 10 pictures a second ends in the same pose as one that takes 30: no step throws the spring out: wait 0.03333333333333333 top NaN -0.5",
+      "verdict": "killed",
+      "ms": 56
+    },
+    {
+      "id": "web/zig.js#negation-removal#0#if (!pointer || !STATE[state].you) return null;",
+      "file": "web/zig.js",
+      "line": 196,
+      "operator": "negation-removal",
+      "before": "\tif (!pointer || !STATE[state].you) return null;",
+      "after": "\tif (pointer || !STATE[state].you) return null;",
+      "killedBy": "Z02 a drawing that takes 10 pictures a second ends in the same pose as one that takes 30: no step throws the spring out: null is not an object (evaluating 'pointer[0]')",
+      "verdict": "killed",
+      "ms": 61
+    },
+    {
+      "id": "web/zig.js#logical-flip#0#export const lids = (open, blink) => (open > 0.3 && blink < BLINK_S ? open * (Math.abs(blink - BLINK_S / 2) / (BLINK_S / 2) * 0.92 + 0.08) : open);",
+      "file": "web/zig.js",
+      "line": 133,
+      "operator": "logical-flip",
+      "before": "export const lids = (open, blink) => (open > 0.3 && blink < BLINK_S ? open * (Math.abs(blink - BLINK_S / 2) / (BLINK_S / 2) * 0.92 + 0.08) : open);",
+      "after": "export const lids = (open, blink) => (open > 0.3 || blink < BLINK_S ? open * (Math.abs(blink - BLINK_S / 2) / (BLINK_S / 2) * 0.92 + 0.08) : open);",
+      "killedBy": "Z08 a blink closes the eyes for a moment and opens them again; closed eyes do not blink: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 99
+    },
+    {
+      "id": "web/zig.js#logical-flip#0#const far = Math.hypot(dx, dy) || 1, n = Math.min(1, far / 240);",
+      "file": "web/zig.js",
+      "line": 198,
+      "operator": "logical-flip",
+      "before": "\tconst far = Math.hypot(dx, dy) || 1, n = Math.min(1, far / 240);",
+      "after": "\tconst far = Math.hypot(dx, dy) && 1, n = Math.min(1, far / 240);",
+      "killedBy": "Z05 while it listens, speaks or asks Zig looks at the pointer, near or far, unless it was told not to; in every other state and without a pointer the pose says where: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 86
+    },
+    {
+      "id": "web/zig.js#boolean-flip#0#export function poseOf(state, q, { calm = false, tight = false, loud = false, base = null } = {}) {",
+      "file": "web/zig.js",
+      "line": 114,
+      "operator": "boolean-flip",
+      "before": "export function poseOf(state, q, { calm = false, tight = false, loud = false, base = null } = {}) {",
+      "after": "export function poseOf(state, q, { calm = true, tight = false, loud = false, base = null } = {}) {",
+      "killedBy": "Z06 a talk that has to read at the size of the logo moves the mouth and the bolt more, and its still picture is one moment of that: false == true",
+      "verdict": "killed",
+      "ms": 90
+    },
+    {
+      "id": "web/zig.js#statement-deletion#0#if (!pointer || !STATE[state].you) return null;",
+      "file": "web/zig.js",
+      "line": 196,
+      "operator": "statement-deletion",
+      "before": "\tif (!pointer || !STATE[state].you) return null;",
+      "after": "",
+      "killedBy": "Z02 a drawing that takes 10 pictures a second ends in the same pose as one that takes 30: no step throws the spring out: null is not an object (evaluating 'pointer[0]')",
+      "verdict": "killed",
+      "ms": 54
+    },
+    {
+      "id": "web/zig.js#boolean-flip#2#export function poseOf(state, q, { calm = false, tight = false, loud = false, base = null } = {}) {",
+      "file": "web/zig.js",
+      "line": 114,
+      "operator": "boolean-flip",
+      "before": "export function poseOf(state, q, { calm = false, tight = false, loud = false, base = null } = {}) {",
+      "after": "export function poseOf(state, q, { calm = false, tight = false, loud = true, base = null } = {}) {",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 98
+    },
+    {
+      "id": "web/zig.js#logical-flip#0#speed[n] = (speed[n] || 0) + ((to[n] - v[n]) * 190 - (speed[n] || 0) * 17) * dt;",
+      "file": "web/zig.js",
+      "line": 124,
+      "operator": "logical-flip",
+      "before": "\t\t\tspeed[n] = (speed[n] || 0) + ((to[n] - v[n]) * 190 - (speed[n] || 0) * 17) * dt;",
+      "after": "\t\t\tspeed[n] = (speed[n] && 0) + ((to[n] - v[n]) * 190 - (speed[n] || 0) * 17) * dt;",
+      "killedBy": "Z02 a drawing that takes 10 pictures a second ends in the same pose as one that takes 30: no step throws the spring out: wait 0.03333333333333333 top NaN -0.5",
+      "verdict": "killed",
+      "ms": 57
+    },
+    {
+      "id": "web/zig.js#return-change#0#if (!pointer || !STATE[state].you) return null;",
+      "file": "web/zig.js",
+      "line": 196,
+      "operator": "return-change",
+      "before": "\tif (!pointer || !STATE[state].you) return null;",
+      "after": "\tif (!pointer || !STATE[state].you) return \"context_changed\";",
+      "killedBy": "Z05 while it listens, speaks or asks Zig looks at the pointer, near or far, unless it was told not to; in every other state and without a pointer the pose says where: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 105
+    },
+    {
+      "id": "web/zig.js#boolean-flip#0#call: { you: true, pose: (q, calm) => ({ wt: 0.66, wb: 0.37, sl: 0, top: -1.3, bot: 0.36, eye: -0.68, by: 0.8, bx: 0, bk: 0.47, bm: 1, open: 1.12, md: 0.085, mw: 0.125, dy: calm ? 0 : -0.1 * hop(q % 1.9, 0.42) }) },",
+      "file": "web/zig.js",
+      "line": 100,
+      "operator": "boolean-flip",
+      "before": "\tcall: { you: true, pose: (q, calm) => ({ wt: 0.66, wb: 0.37, sl: 0, top: -1.3, bot: 0.36, eye: -0.68, by: 0.8, bx: 0, bk: 0.47, bm: 1, open: 1.12, md: 0.085, mw: 0.125, dy: calm ? 0 : -0.1 * hop(q % 1.9, 0.42) }) },",
+      "after": "\tcall: { you: false, pose: (q, calm) => ({ wt: 0.66, wb: 0.37, sl: 0, top: -1.3, bot: 0.36, eye: -0.68, by: 0.8, bx: 0, bk: 0.47, bm: 1, open: 1.12, md: 0.085, mw: 0.125, dy: calm ? 0 : -0.1 * hop(q % 1.9, 0.42) }) },",
+      "killedBy": "Z05 while it listens, speaks or asks Zig looks at the pointer, near or far, unless it was told not to; in every other state and without a pointer the pose says where: null is not an object (evaluating 'm.gazeAt(seat, \"call\").map')",
+      "verdict": "killed",
+      "ms": 88
+    }
+  ],
+  "survivors": [
+    "web/zig.js#boolean-flip#0#addEventListener(\"pointermove\", (ev) => { pointer = [ev.clientX, ev.clientY]; }, { passive: true });",
+    "web/zig.js#boolean-flip#2#export function poseOf(state, q, { calm = false, tight = false, loud = false, base = null } = {}) {"
+  ]
+}

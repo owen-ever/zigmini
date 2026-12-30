@@ -142,7 +142,7 @@ class NotifyConnectionsTest {
         model.openNotification(target!!)
         drainMain()
         assertEquals("the tap made B the active gateway", idB, model.ui.value.activeGateway)
-        assertTrue("the tap opened the inbox with B's question", model.ui.value.inboxOpen)
+        assertEquals("the tap opened the inbox with B's question", AppPage.Inbox, model.ui.value.page)
         assertEquals("the inbox brings B's question into view", "action-question:b1", model.ui.value.inboxFocus)
         model.inboxFocusHandled()
         assertEquals(null, model.ui.value.inboxFocus)
@@ -225,17 +225,17 @@ class NotifyConnectionsTest {
     @Test
     fun aTapOfARemovedGatewayOnlyOpensTheAppAndAReminderTapOpensTheChat() {
         val model = enrolledModel(active = idA)
-        model.setInboxOpen(true)
+        model.openPage(AppPage.Inbox)
 
         model.openNotification(NotifyTarget("c".repeat(32), "question", "question:c1"))
         drainMain()
         assertEquals(idA, model.ui.value.activeGateway)
-        assertTrue("an unknown gateway changes nothing", model.ui.value.inboxOpen)
+        assertEquals("an unknown gateway changes nothing", AppPage.Inbox, model.ui.value.page)
 
         model.openNotification(NotifyTarget(idA, "reminder", "rem-1"))
         drainMain()
         assertEquals(idA, model.ui.value.activeGateway)
-        assertFalse("a reminder tap shows the chat", model.ui.value.inboxOpen)
+        assertEquals("a reminder tap shows the chat", AppPage.Chat, model.ui.value.page)
         assertEquals("a reminder tap focuses no question", null, model.ui.value.inboxFocus)
     }
 

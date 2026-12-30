@@ -147,7 +147,7 @@ class AgentToolMigrationScreenTest {
     private inner class Inbox(decision: DecisionInfo, lang: UiLanguage) {
         var state by mutableStateOf(
             UiState(
-                screen = Screen.Chat, connection = GatewaySocket.State.OPEN, chat = ChatState(omo = "ready"), inboxOpen = true, uiLanguage = lang,
+                screen = Screen.Chat, connection = GatewaySocket.State.OPEN, chat = ChatState(omo = "ready"), page = AppPage.Inbox, uiLanguage = lang,
                 inbox = InboxState().snapshotRequested().withPage(DecisionsPage(listOf(decision), DecisionCounters(pending = 1, unresolved = 1, required = 1)), reset = true),
             ),
         )

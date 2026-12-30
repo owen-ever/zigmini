@@ -1,0 +1,277 @@
+{
+  "target": "the setup page of zigmini setup (web/onboarding-bootstrap/app.js)",
+  "seed": 1024561907,
+  "count": 24,
+  "candidates": 66,
+  "excluded": {},
+  "ms": 2198,
+  "results": [
+    {
+      "id": "web/onboarding-bootstrap/app.js#boolean-flip#0#$(\"license-decline\").addEventListener(\"click\", () => send(\"/api/setup/license\", { accept: false }));",
+      "file": "web/onboarding-bootstrap/app.js",
+      "line": 215,
+      "operator": "boolean-flip",
+      "before": "$(\"license-decline\").addEventListener(\"click\", () => send(\"/api/setup/license\", { accept: false }));",
+      "after": "$(\"license-decline\").addEventListener(\"click\", () => send(\"/api/setup/license\", { accept: true }));",
+      "killedBy": "page-the-license-step-shows-the-summary-and-each-button-sends-its-answer: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 49
+    },
+    {
+      "id": "web/onboarding-bootstrap/app.js#equality-flip#0#$(\"install-go\").textContent = t(state.installing ? \"install.running\" : state.error === null ? \"install.go\" : \"install.retry\");",
+      "file": "web/onboarding-bootstrap/app.js",
+      "line": 180,
+      "operator": "equality-flip",
+      "before": "\t$(\"install-go\").textContent = t(state.installing ? \"install.running\" : state.error === null ? \"install.go\" : \"install.retry\");",
+      "after": "\t$(\"install-go\").textContent = t(state.installing ? \"install.running\" : state.error !== null ? \"install.go\" : \"install.retry\");",
+      "killedBy": "page-the-install-shows-each-phase-with-its-state-as-a-word-and-a-bar-of-the-finished-phases: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 50
+    },
+    {
+      "id": "web/onboarding-bootstrap/app.js#boolean-flip#0#$(\"start-wait\").hidden = true;",
+      "file": "web/onboarding-bootstrap/app.js",
+      "line": 229,
+      "operator": "boolean-flip",
+      "before": "\t\t$(\"start-wait\").hidden = true;",
+      "after": "\t\t$(\"start-wait\").hidden = false;",
+      "killedBy": "page-start-waits-then-moves-on-to-the-gateway-page-or-says-that-the-gateway-did-not-start: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 63
+    },
+    {
+      "id": "web/onboarding-bootstrap/app.js#equality-flip#0#const waits = Boolean(state.windows && state.installing && (state.phase === \"download\" || state.phase === \"check\"));",
+      "file": "web/onboarding-bootstrap/app.js",
+      "line": 157,
+      "operator": "equality-flip",
+      "before": "\tconst waits = Boolean(state.windows && state.installing && (state.phase === \"download\" || state.phase === \"check\"));",
+      "after": "\tconst waits = Boolean(state.windows && state.installing && (state.phase !== \"download\" || state.phase === \"check\"));",
+      "killedBy": "page-on-windows-a-standing-phase-counts-its-seconds-and-the-start-step-names-windows: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 59
+    },
+    {
+      "id": "web/onboarding-bootstrap/app.js#equality-flip#0#$(\"consent-answer\").addEventListener(\"input\", () => { $(\"consent-agree\").disabled = $(\"consent-answer\").value.normalize(\"NFC\") !== \"동의\"; });",
+      "file": "web/onboarding-bootstrap/app.js",
+      "line": 211,
+      "operator": "equality-flip",
+      "before": "$(\"consent-answer\").addEventListener(\"input\", () => { $(\"consent-agree\").disabled = $(\"consent-answer\").value.normalize(\"NFC\") !== \"동의\"; });",
+      "after": "$(\"consent-answer\").addEventListener(\"input\", () => { $(\"consent-agree\").disabled = $(\"consent-answer\").value.normalize(\"NFC\") === \"동의\"; });",
+      "killedBy": "page-agree-is-off-until-the-word-is-typed-and-each-consent-button-sends-its-answer: \"동\"",
+      "verdict": "killed",
+      "ms": 47
+    },
+    {
+      "id": "web/onboarding-bootstrap/app.js#logical-flip#0#if (!state.installing && poll !== null) {",
+      "file": "web/onboarding-bootstrap/app.js",
+      "line": 182,
+      "operator": "logical-flip",
+      "before": "\tif (!state.installing && poll !== null) {",
+      "after": "\tif (!state.installing || poll !== null) {",
+      "killedBy": "page-while-the-engine-installs-the-page-reads-the-state-once-a-second-and-stops-when-it-ends: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 56
+    },
+    {
+      "id": "web/onboarding-bootstrap/app.js#number-shift#0#$(\"step-nav\").hidden = $(\"steps\").childElementCount === 0;",
+      "file": "web/onboarding-bootstrap/app.js",
+      "line": 111,
+      "operator": "number-shift",
+      "before": "\t$(\"step-nav\").hidden = $(\"steps\").childElementCount === 0;",
+      "after": "\t$(\"step-nav\").hidden = $(\"steps\").childElementCount === 1;",
+      "killedBy": "page-a-stopped-or-unreachable-setup-ends-the-page-and-a-refused-request-reads-the-state-again: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 65
+    },
+    {
+      "id": "web/onboarding-bootstrap/app.js#statement-deletion#0#return item;#copy2",
+      "file": "web/onboarding-bootstrap/app.js",
+      "line": 147,
+      "operator": "statement-deletion",
+      "before": "\t\treturn item;",
+      "after": "",
+      "killedBy": "page-the-first-state-draws-the-language-step-its-steps-and-the-steps-to-come: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 31
+    },
+    {
+      "id": "web/onboarding-bootstrap/app.js#relational-flip#1#item.className = at < 0 ? \"\" : i < at ? \"done\" : i === at ? \"current\" : \"\";",
+      "file": "web/onboarding-bootstrap/app.js",
+      "line": 139,
+      "operator": "relational-flip",
+      "before": "\t\titem.className = at < 0 ? \"\" : i < at ? \"done\" : i === at ? \"current\" : \"\";",
+      "after": "\t\titem.className = at < 0 ? \"\" : i <= at ? \"done\" : i === at ? \"current\" : \"\";",
+      "killedBy": "page-the-install-shows-each-phase-with-its-state-as-a-word-and-a-bar-of-the-finished-phases: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 53
+    },
+    {
+      "id": "web/onboarding-bootstrap/app.js#equality-flip#0#if (res.status === 200 || res.status === 202) return render(res.data);",
+      "file": "web/onboarding-bootstrap/app.js",
+      "line": 203,
+      "operator": "equality-flip",
+      "before": "\t\tif (res.status === 200 || res.status === 202) return render(res.data);",
+      "after": "\t\tif (res.status !== 200 || res.status === 202) return render(res.data);",
+      "killedBy": "page-a-language-button-sends-its-language-and-the-page-is-drawn-again-in-it: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 43
+    },
+    {
+      "id": "web/onboarding-bootstrap/app.js#number-shift#0#if (res.status !== 200) return end(\"end.stopped\", \"end.stoppedBody\");",
+      "file": "web/onboarding-bootstrap/app.js",
+      "line": 191,
+      "operator": "number-shift",
+      "before": "\t\tif (res.status !== 200) return end(\"end.stopped\", \"end.stoppedBody\");",
+      "after": "\t\tif (res.status !== 201) return end(\"end.stopped\", \"end.stoppedBody\");",
+      "killedBy": "page-the-first-state-draws-the-language-step-its-steps-and-the-steps-to-come: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 32
+    },
+    {
+      "id": "web/onboarding-bootstrap/app.js#equality-flip#0#const current = state.step === \"starting\" ? \"start\" : state.step;",
+      "file": "web/onboarding-bootstrap/app.js",
+      "line": 170,
+      "operator": "equality-flip",
+      "before": "\tconst current = state.step === \"starting\" ? \"start\" : state.step;",
+      "after": "\tconst current = state.step !== \"starting\" ? \"start\" : state.step;",
+      "killedBy": "page-the-first-state-draws-the-language-step-its-steps-and-the-steps-to-come: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 32
+    },
+    {
+      "id": "web/onboarding-bootstrap/app.js#equality-flip#0#if (res.data?.code === \"license_declined\") return end(\"end.license\", \"end.licenseBody\");",
+      "file": "web/onboarding-bootstrap/app.js",
+      "line": 202,
+      "operator": "equality-flip",
+      "before": "\t\tif (res.data?.code === \"license_declined\") return end(\"end.license\", \"end.licenseBody\");",
+      "after": "\t\tif (res.data?.code !== \"license_declined\") return end(\"end.license\", \"end.licenseBody\");",
+      "killedBy": "page-a-language-button-sends-its-language-and-the-page-is-drawn-again-in-it: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 42
+    },
+    {
+      "id": "web/onboarding-bootstrap/app.js#boolean-flip#0#$(\"license-accept\").addEventListener(\"click\", () => send(\"/api/setup/license\", { accept: true }));",
+      "file": "web/onboarding-bootstrap/app.js",
+      "line": 214,
+      "operator": "boolean-flip",
+      "before": "$(\"license-accept\").addEventListener(\"click\", () => send(\"/api/setup/license\", { accept: true }));",
+      "after": "$(\"license-accept\").addEventListener(\"click\", () => send(\"/api/setup/license\", { accept: false }));",
+      "killedBy": "page-the-license-step-shows-the-summary-and-each-button-sends-its-answer: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 50
+    },
+    {
+      "id": "web/onboarding-bootstrap/app.js#logical-flip#0#if (waits && waiting.phase !== state.phase) waiting = { phase: state.phase, since: Date.now() };",
+      "file": "web/onboarding-bootstrap/app.js",
+      "line": 158,
+      "operator": "logical-flip",
+      "before": "\tif (waits && waiting.phase !== state.phase) waiting = { phase: state.phase, since: Date.now() };",
+      "after": "\tif (waits || waiting.phase !== state.phase) waiting = { phase: state.phase, since: Date.now() };",
+      "killedBy": "page-on-windows-a-standing-phase-counts-its-seconds-and-the-start-step-names-windows: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 58
+    },
+    {
+      "id": "web/onboarding-bootstrap/app.js#number-shift#0#if (waits) $(\"install-wait\").textContent = fill(`wait.${state.phase}`, { seconds: Math.round((Date.now() - waiting.since) / 1000) });",
+      "file": "web/onboarding-bootstrap/app.js",
+      "line": 160,
+      "operator": "number-shift",
+      "before": "\tif (waits) $(\"install-wait\").textContent = fill(`wait.${state.phase}`, { seconds: Math.round((Date.now() - waiting.since) / 1000) });",
+      "after": "\tif (waits) $(\"install-wait\").textContent = fill(`wait.${state.phase}`, { seconds: Math.round((Date.now() - waiting.since) / 1001) });",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 74
+    },
+    {
+      "id": "web/onboarding-bootstrap/app.js#equality-flip#0#if (res.data?.ok === true) {",
+      "file": "web/onboarding-bootstrap/app.js",
+      "line": 223,
+      "operator": "equality-flip",
+      "before": "\t\tif (res.data?.ok === true) {",
+      "after": "\t\tif (res.data?.ok !== true) {",
+      "killedBy": "page-start-waits-then-moves-on-to-the-gateway-page-or-says-that-the-gateway-did-not-start: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 62
+    },
+    {
+      "id": "web/onboarding-bootstrap/app.js#statement-deletion#0#if (state.step === \"stopped\") return end(\"end.stopped\", \"end.stoppedBody\");",
+      "file": "web/onboarding-bootstrap/app.js",
+      "line": 167,
+      "operator": "statement-deletion",
+      "before": "\tif (state.step === \"stopped\") return end(\"end.stopped\", \"end.stoppedBody\");",
+      "after": "",
+      "killedBy": "page-a-stopped-or-unreachable-setup-ends-the-page-and-a-refused-request-reads-the-state-again: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 66
+    },
+    {
+      "id": "web/onboarding-bootstrap/app.js#negation-removal#0#if (!state.installing && poll !== null) {",
+      "file": "web/onboarding-bootstrap/app.js",
+      "line": 182,
+      "operator": "negation-removal",
+      "before": "\tif (!state.installing && poll !== null) {",
+      "after": "\tif (state.installing && poll !== null) {",
+      "killedBy": "page-while-the-engine-installs-the-page-reads-the-state-once-a-second-and-stops-when-it-ends: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 55
+    },
+    {
+      "id": "web/onboarding-bootstrap/app.js#boolean-flip#0#$(\"start-go\").disabled = true;",
+      "file": "web/onboarding-bootstrap/app.js",
+      "line": 218,
+      "operator": "boolean-flip",
+      "before": "\t$(\"start-go\").disabled = true;",
+      "after": "\t$(\"start-go\").disabled = false;",
+      "killedBy": "page-start-waits-then-moves-on-to-the-gateway-page-or-says-that-the-gateway-did-not-start: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 62
+    },
+    {
+      "id": "web/onboarding-bootstrap/app.js#logical-flip#0#const waits = Boolean(state.windows && state.installing && (state.phase === \"download\" || state.phase === \"check\"));",
+      "file": "web/onboarding-bootstrap/app.js",
+      "line": 157,
+      "operator": "logical-flip",
+      "before": "\tconst waits = Boolean(state.windows && state.installing && (state.phase === \"download\" || state.phase === \"check\"));",
+      "after": "\tconst waits = Boolean(state.windows || state.installing && (state.phase === \"download\" || state.phase === \"check\"));",
+      "killedBy": "page-on-windows-a-standing-phase-counts-its-seconds-and-the-start-step-names-windows: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 61
+    },
+    {
+      "id": "web/onboarding-bootstrap/app.js#equality-flip#0#if (state.step === \"stopped\") return end(\"end.stopped\", \"end.stoppedBody\");",
+      "file": "web/onboarding-bootstrap/app.js",
+      "line": 167,
+      "operator": "equality-flip",
+      "before": "\tif (state.step === \"stopped\") return end(\"end.stopped\", \"end.stoppedBody\");",
+      "after": "\tif (state.step !== \"stopped\") return end(\"end.stopped\", \"end.stoppedBody\");",
+      "killedBy": "page-the-first-state-draws-the-language-step-its-steps-and-the-steps-to-come: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 31
+    },
+    {
+      "id": "web/onboarding-bootstrap/app.js#equality-flip#0#if (poll !== null) clearInterval(poll);",
+      "file": "web/onboarding-bootstrap/app.js",
+      "line": 107,
+      "operator": "equality-flip",
+      "before": "\tif (poll !== null) clearInterval(poll);",
+      "after": "\tif (poll === null) clearInterval(poll);",
+      "killedBy": "page-a-stopped-or-unreachable-setup-ends-the-page-and-a-refused-request-reads-the-state-again: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 69
+    },
+    {
+      "id": "web/onboarding-bootstrap/app.js#number-shift#0#names.forEach((name, i) => { $(`step-${name}`).querySelector(\".count\").textContent = fill(\"count\", { n: i + 1, total: names.length }); });",
+      "file": "web/onboarding-bootstrap/app.js",
+      "line": 131,
+      "operator": "number-shift",
+      "before": "\tnames.forEach((name, i) => { $(`step-${name}`).querySelector(\".count\").textContent = fill(\"count\", { n: i + 1, total: names.length }); });",
+      "after": "\tnames.forEach((name, i) => { $(`step-${name}`).querySelector(\".count\").textContent = fill(\"count\", { n: i + 2, total: names.length }); });",
+      "killedBy": "page-the-first-state-draws-the-language-step-its-steps-and-the-steps-to-come: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 31
+    }
+  ],
+  "survivors": [
+    "web/onboarding-bootstrap/app.js#number-shift#0#if (waits) $(\"install-wait\").textContent = fill(`wait.${state.phase}`, { seconds: Math.round((Date.now() - waiting.since) / 1000) });"
+  ]
+}

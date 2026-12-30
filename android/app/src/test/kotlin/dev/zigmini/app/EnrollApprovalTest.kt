@@ -170,14 +170,14 @@ class EnrollApprovalTest {
             withdrawn.clear()
             withdrawal = answer
             val model = waiting(GatewayList(listOf(GatewayEntry(other, "https://a.example", 1)), other))
-            model.setGatewaysOpen(true)
+            model.openMore(MorePage.Gateway)
             model.cancelEnrollment()
             model.cancelEnrollment()
             drainMain()
             assertEquals("Bearer $claim", withdrawn.single().header("Authorization"))
             assertEquals("https://192.168.0.7:8702/api/enroll/request", withdrawn.single().url.toString())
             assertOver(model, null)
-            assertTrue("the connection screen is open as before the scan", model.ui.value.gatewaysOpen)
+            assertEquals("the gateway screen of More is open as before the scan", PagePlace(AppPage.More, MorePage.Gateway), PagePlace(model.ui.value.page, model.ui.value.morePage))
             assertNull("a failed cancel is only logged", model.ui.value.notice)
             models.clear()
         }
@@ -286,8 +286,9 @@ class EnrollApprovalTest {
         val saved = GatewayList(listOf(GatewayEntry("f".repeat(32), "https://a.example", 1), GatewayEntry(other, "https://b.example", 2)), "f".repeat(32))
         for (end in listOf<(AppModel) -> Unit>({ it.selectGateway(other) }, { it.removeGateway(other) }, { it.removeGateway("f".repeat(32)) })) {
             val model = waiting(saved)
-            model.setGatewaysOpen(true)
-            model.setGatewaysOpen(false)
+            model.openMore(MorePage.Gateway)
+            model.openMore(null)
+            model.openPage(AppPage.Chat)
             val before = asked.size
             pass(2)
             assertEquals(before + 1, asked.size)

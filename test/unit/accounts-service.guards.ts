@@ -32,8 +32,8 @@ export const MUTATION_REGIONS: Readonly<Record<string, readonly MutationRegion[]
 	attention: [region("export function needsAttention("), region("function accountNeedsUser("), region("function accountServes(")],
 	status: [region("async status("), region("async statusIfOpen(")],
 	keys: [region("async setApiKey("), region("private async change<")],
-	view: [region("export function accountView("), region("async providers(")],
-	test: [region("async test(")],
+	view: [region("export function accountView("), region("function accountCanRemove("), region("async providers(")],
+	test: [region("function accountCanTest("), region("async test(")],
 	handoff: [region("private handOff("), region("private async completeLogin("), region("private async giveModels("), region("private async enginePick("),
 		region("private loginHoldsSession("), region("private runDeferredPick("), region("private async release(")],
 	pick: [region("private async offers("), region("function modelOf("), region("function parseModel(")],
@@ -178,7 +178,8 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			const r = rig(m);
 			await r.svc.startLogin("chatgpt-subscription", { ...PHONE, slotId: "default" });
 			deepStrictEqual(params(r, "login_start"), [{ sessionId: "acc-1", provider: "chatgpt-subscription", slotId: "default" }]);
-			strictEqual(r.svc.view(PHONE)?.provider, "chatgpt-subscription");
+			// Improvement 913: the starter reads which account it signs in again, so the app can end that before it removes the account.
+			deepStrictEqual(r.svc.view(PHONE), { provider: "chatgpt-subscription", phase: "starting", slotId: "default" });
 			strictEqual(r.svc.view(PHONE2), null);
 			strictEqual(r.svc.view(MAC), null);
 			r.emit("extension_ui_request", { id: "n1", method: "input", title: NAME_PROMPT });
@@ -186,6 +187,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			deepStrictEqual(params(r, "extension_ui_response"), [{ uiRequestId: "n1", sessionId: "acc-1", value: "default" }]);
 			const plain = rig(m);
 			await plain.svc.startLogin("zgw-fake-oauth", MAC);
+			deepStrictEqual(plain.svc.view(MAC), { provider: "zgw-fake-oauth", phase: "starting" });
 			plain.emit("extension_ui_request", { id: "n2", method: "input", title: NAME_PROMPT });
 			strictEqual(plain.svc.view(MAC)?.prompt?.dialogId, "n2");
 		},
@@ -918,15 +920,16 @@ export const GUARDS: readonly Guard<Modules>[] = [
 	{
 		name: "view: account rows keep only non-identifying fields; providers come primary first without extension paths",
 		async run(m) {
-			deepStrictEqual(m.service.accountView({
+			deepStrictEqual(m.service.accountView("anthropic-subscription", {
 				name: "default", source: "login", pinned: true, blocked: true, blockedReason: "auth_error", signedOut: true, signIn: "needs_sign_in",
 				store: "claude-cli", unused: true, route: "siwc", email: "person@example.com", orgName: "Example Org", displayName: "person@example.com",
 				subscriptionType: "max", check: { outcome: "failed", message: "x" },
-			}), { name: "default", source: "login", pinned: true, blocked: true, blockedReason: "auth_error", signedOut: true, signIn: "needs_sign_in", store: "claude-cli", unused: true, route: "siwc" });
-			deepStrictEqual(m.service.accountView({ name: "k" }), { name: "k", pinned: false });
+			}), { name: "default", source: "login", pinned: true, canTest: true, canRemove: true, blocked: true, blockedReason: "auth_error", signedOut: true, signIn: "needs_sign_in", store: "claude-cli", unused: true, route: "siwc" });
+			deepStrictEqual(m.service.accountView("anthropic-subscription", { name: "k" }), { name: "k", pinned: false, canTest: false, canRemove: true });
 			const r = rig(m);
 			r.replies.set("get_provider_accounts", () => ({ accounts: [{ name: "a", email: "person@example.com", pinned: false, source: "env" }] }));
-			deepStrictEqual(await r.svc.accounts("anthropic-subscription"), [{ name: "a", pinned: false, source: "env" }]);
+			// Improvement 913: an account from an environment variable is the one the engine does not remove.
+			deepStrictEqual(await r.svc.accounts("anthropic-subscription"), [{ name: "a", pinned: false, canTest: false, canRemove: false, source: "env" }]);
 			r.replies.set("get_auth_providers", () => ({ providers: [...ROWS, { id: "zgw-fake-key", name: "Fake Key", authType: "oauth", status: { configured: true }, keyHint: "a91" }] }));
 			deepStrictEqual(await r.svc.providers(), [
 				{ id: "anthropic-subscription", name: "Claude", authType: "oauth", configured: false },
@@ -1292,6 +1295,50 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			}
 			strictEqual(params(r, "test_provider_account").length, 1);
 			deepStrictEqual(lastLog(r), { surface: "mac", provider: "zgw-fake-oauth", action: "test", outcome: "test_unsupported" });
+		},
+	},
+	{
+		// Improvement 903: the web and the app draw their button from `canTest`, so it must say exactly what the test then does.
+		name: "test: the listing marks exactly the accounts a test accepts, for the phone as for the Mac",
+		async run(m) {
+			const r = rig(m);
+			const rows = [{ name: "cli", store: "claude-cli" }, { name: "out", store: "claude-cli", signIn: "needs_sign_in" }, { name: "file", store: "oauth" }, { name: "env", source: "env" }, { name: "chat", testable: true }];
+			r.replies.set("get_provider_accounts", () => ({ accounts: rows }));
+			r.replies.set("test_provider_account", () => ({ check: { outcome: "failed", reason: "auth_error" } }));
+			for (const [provider, marked] of [["anthropic-subscription", ["cli", "out"]], ["chatgpt-subscription", ["chat"]]] as const) {
+				deepStrictEqual((await r.svc.accounts(provider)).filter((row) => row.canTest).map((row) => row.name), marked, provider);
+				for (const { name } of rows) {
+					const answer = await r.svc.test(PHONE, provider, name).then(() => "tested", (error: { code: string }) => error.code);
+					strictEqual(answer, (marked as readonly string[]).includes(name) ? "tested" : "test_unsupported", `${provider} ${name}`);
+				}
+			}
+			deepStrictEqual(params(r, "test_provider_account").map((sent) => (sent as { name: string }).name), ["cli", "out", "chat"]);
+		},
+	},
+	{
+		// Improvement 889: which ChatGPT accounts can be tested is the engine's word, and an engine before 0.0.5-beta says nothing about it.
+		name: "test: a ChatGPT account is tested when the engine marks it, and an older engine that marks none is never asked",
+		async run(m) {
+			const r = rig(m);
+			const chatgpt = "chatgpt-subscription";
+			const check = { model: "gpt-x", outcome: "failed", reason: "rate_limit", status: 429, at: 1 };
+			r.replies.set("test_provider_account", () => ({ check }));
+			r.replies.set("get_provider_accounts", () => ({ accounts: [
+				{ name: "team-a", route: "legacy", testable: true }, { name: "out", route: "siwc", signedOut: true, testable: true }, { name: "key", unused: true },
+			] }));
+			deepStrictEqual(await r.svc.accounts(chatgpt), [
+				{ name: "team-a", pinned: false, canTest: true, canRemove: true, route: "legacy" }, { name: "out", pinned: false, canTest: true, canRemove: true, route: "siwc", signedOut: true },
+				{ name: "key", pinned: false, canTest: false, canRemove: true, unused: true },
+			]);
+			deepStrictEqual(await r.svc.test(MAC, chatgpt, "team-a"), check);
+			strictEqual(await code(r.svc.test(MAC, chatgpt, "key")), "409:test_unsupported");
+			// The engine marks ChatGPT accounts only, so a mark on a Claude account changes nothing.
+			r.replies.set("get_provider_accounts", () => ({ accounts: [{ name: "token", testable: true }] }));
+			strictEqual(await code(r.svc.test(MAC, "anthropic-subscription", "token")), "409:test_unsupported");
+			r.replies.set("get_provider_accounts", () => ({ accounts: [{ name: "team-a", route: "legacy" }] }));
+			deepStrictEqual((await r.svc.accounts(chatgpt)).map((row) => row.canTest), [false]);
+			strictEqual(await code(r.svc.test(MAC, chatgpt, "team-a")), "409:test_unsupported");
+			deepStrictEqual(params(r, "test_provider_account").map((sent) => { const { provider, name } = sent as { provider: string; name: string }; return [provider, name]; }), [[chatgpt, "team-a"]]);
 		},
 	},
 ];

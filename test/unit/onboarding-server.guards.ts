@@ -32,6 +32,7 @@ export interface Modules {
 const PAGE = { ...BASE, nonInteractive: false, acceptLicense: false, noOpen: true } as const;
 const NOTICE = { version: 1, text: "notice" } as const;
 const NOW = new Date(0);
+const WEB = join(import.meta.dir, "../../web");
 
 export interface PageClient {
 	readonly origin: string;
@@ -206,6 +207,37 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			strictEqual(await (await request(page, "/license", { host, cookie: client.cookie })).text(), "license text");
 			strictEqual((await request(page, "/missing", { host, cookie: client.cookie })).status, 404);
 			strictEqual((await request(page, "/api/setup/consent", { host, cookie: client.cookie }, "POST")).status, 403);
+		});
+	}) },
+	{ name: "every stylesheet, script and icon the page names is served by its own server, and its look, its logo and its step list are the web app's own files", run: async (m) => withBox(async (box) => {
+		const { page } = bare(m, box);
+		await closing(page, async () => {
+			const client = await openPage(page.url);
+			const proof = { host: `127.0.0.1:${page.port}`, cookie: client.cookie };
+			const index = await request(page, "/", proof);
+			deepStrictEqual([index.status, index.headers.get("content-type"), index.headers.get("cache-control")], [200, "text/html; charset=utf-8", "no-store"]);
+			// Whatever the page names, this server has it: a link to a file it does not serve would leave the first page without its look.
+			const named = [...(await index.text()).matchAll(/<(?:link|script)\b[^>]*\b(?:href|src)="([^"]+)"|\bfrom "([^"]+)"/g)].map((match) => (match[1] ?? match[2])!);
+			deepStrictEqual(named, ["/zigmini-tab.svg", "/vendor/pretendard-1.3.9/pretendardvariable.css", "/font.css", "/theme.css", "/icons.css", "/logo.css", "/setup-steps.css", "/style.css", "/app.js", "/logo.js"]);
+			// What the logo's module loads at once, and what that loads. The glass logo is asked for by a look the installer never has.
+			const loads = ["/logo.js"];
+			for (const file of loads) for (const [, next] of readFileSync(join(WEB, file), "utf8").matchAll(/^import .* from "\.(\/[^"]+)";$/gm)) if (!loads.includes(next!)) loads.push(next!);
+			deepStrictEqual(loads, ["/logo.js", "/logo-bi.js", "/zig.js"]);
+			named.push(...loads.slice(1));
+			for (const path of named) {
+				const res = await request(page, path, proof);
+				deepStrictEqual([path, res.status, res.headers.get("content-type"), res.headers.get("cache-control")],
+					[path, 200, path.endsWith(".svg") ? "image/svg+xml" : path.endsWith(".js") ? "text/javascript; charset=utf-8" : "text/css; charset=utf-8", "no-store"]);
+				strictEqual((await request(page, path, { host: proof.host })).status, 403, path);
+				strictEqual((await request(page, path, proof, "POST")).status, 404, path);
+			}
+			// One look for both pages: the server gives the web app's files themselves, and only the page's own rules and script beside them.
+			for (const path of named) {
+				const file = path === "/style.css" || path === "/app.js" ? `onboarding-bootstrap${path}` : path;
+				strictEqual(await (await request(page, path, proof)).text(), readFileSync(join(WEB, file), "utf8"), path);
+			}
+			// Nothing else of web/ is reachable through this server.
+			for (const path of ["/index.html", "/onboarding-bootstrap/app.js", "/web/theme.css", "/theme.css/", "/look.js", "/i18n.js", "/logo-liquid.js", "/sendwaves.js"]) strictEqual((await request(page, path, proof)).status, 404, path);
 		});
 	}) },
 	{ name: "only the exact loopback Host of this port without a proxy header is served", run: async (m) => withBox(async (box) => {

@@ -1,0 +1,36 @@
+/* The steps of the first setup at the left of the page: the logo, then the list. The installer's page (onboarding-bootstrap) and
+   the setup steps of /setup (web/onboarding.js) draw the same list with these class names, so the two read as one flow. */
+.setup-steps { position: relative; display: flex; flex-direction: column; gap: 24px; min-height: 0; padding: 26px 18px; border-right: 1px solid var(--line); overflow-y: auto; }
+.setup-brand { position: relative; display: flex; align-items: center; height: 32px; margin: 0; padding-left: 12px; font-size: 18px; font-weight: 800; line-height: 26px; letter-spacing: -0.3px; color: var(--ink-strong); }
+.setup-brand > .logo-name { margin: 0; font: inherit; }
+.setup-groups, .setup-group, .setup-list { display: flex; flex-direction: column; }
+.setup-groups { gap: 24px; }
+.setup-group, .setup-list { gap: 3px; }
+.setup-group-name { margin: 0; padding: 0 12px; font-size: 12px; font-weight: 700; line-height: 17px; color: var(--ink-soft); }
+.setup-list { margin: 0; padding: 0; list-style: none; counter-reset: step; }
+/* A step is no control. The stylesheet draws its number and its check, so the text of a row is the step's name alone. */
+.setup-list li { position: relative; display: flex; align-items: center; gap: 11px; height: 42px; padding: 0 12px; border-radius: var(--r-row); font-size: 14px; font-weight: 600; line-height: 20px; color: var(--ink-soft); counter-increment: step; }
+.setup-list li::before { content: counter(step); flex: none; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--chip); font-size: 12px; font-weight: 700; line-height: 17px; color: var(--ink-soft); }
+.setup-list li.done { color: var(--ink); }
+.setup-list li.done::before { content: ""; background: var(--ok-fill); }
+.setup-list li.done::after { content: ""; position: absolute; left: 24px; top: 50%; width: 13px; height: 13px; translate: -50% -50%; background: var(--on-fill); mask: var(--i-check) center / contain no-repeat; }
+/* The current row wears the main button material (its classes glass main, theme.css) and takes no pointer state. */
+.setup-list li.current { font-weight: 700; pointer-events: none; }
+.setup-list li.current::before { background: var(--accent); color: var(--on-fill); }
+:root[data-lite] .setup-list li.current::before { background: var(--on-fill); color: var(--accent); }
+
+/* A narrow window: one line at the top that shows the current step. */
+@media (max-width: 640px) {
+	.setup-steps { flex-direction: row; align-items: center; justify-content: space-between; gap: 12px; min-height: 56px; padding: 0 18px; border-right: 0; border-bottom: 1px solid var(--line); overflow: visible; }
+	.setup-brand { flex: none; width: 138px; padding-left: 0; }
+	.setup-brand > .logo { left: -0.6px; top: -12.5px; }
+	.setup-groups { gap: 0; min-width: 0; }
+	/* The other rows stay in the list, for a screen reader and for the numbers. */
+	.setup-group-name, .setup-list li:not(.current) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+	.setup-list li.current { gap: 8px; height: 32px; padding: 0 12px 0 4px; }
+}
+/* Forced colours drop every fill: a mark keeps an edge, and what is drawn in it takes the text colour. */
+@media (forced-colors: active) {
+	.setup-list li::before { border: 1px solid CanvasText; }
+	.setup-list li.done::after { background: CanvasText; }
+}

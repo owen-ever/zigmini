@@ -173,7 +173,7 @@ data class WorkStatus(
 )
 
 private val SESSION_STATES = mapOf("running" to WorkItemState.Running, "idle" to WorkItemState.Idle, "unknown" to WorkItemState.Unknown)
-private val WORK_STATES = mapOf(
+internal val WORK_STATES = mapOf(
     "running" to WorkItemState.Running, "waiting_input" to WorkItemState.WaitingInput, "waiting" to WorkItemState.Waiting,
     "unknown" to WorkItemState.Unknown, "completed" to WorkItemState.Completed, "failed" to WorkItemState.Failed,
     "cancelled" to WorkItemState.Cancelled,
@@ -181,10 +181,11 @@ private val WORK_STATES = mapOf(
 )
 
 /**
- * What a waiting work can wait for (gateway `waitingFor`): its sub-works, or its next instruction (bug 767: it finished the last
- * one and is still open). Any other value, as a newer gateway may send, is dropped, so that work shows as a plain wait.
+ * What a waiting work can wait for (gateway `waitingFor`): its sub-works, its next instruction (bug 767: it finished the last
+ * one and is still open), or another work that took over the rest (bug 931). Any other value, as a newer gateway may send, is
+ * dropped, so that work shows as a plain wait.
  */
-private val WAITING_FOR = setOf("children", "instruction")
+private val WAITING_FOR = setOf("children", "instruction", "work")
 
 private fun workStatusItemOf(element: JsonElement): WorkStatusItem? {
     val o = element as? JsonObject ?: return null

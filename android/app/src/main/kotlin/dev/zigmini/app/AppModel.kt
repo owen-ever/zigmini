@@ -56,6 +56,16 @@ import dev.zigmini.core.snapshotActivity
 import dev.zigmini.core.snapshotWorkStatus
 import dev.zigmini.core.workStatusUpdate
 import dev.zigmini.core.WorkStatus
+import dev.zigmini.core.Usage
+import dev.zigmini.core.UsageFailure
+import dev.zigmini.core.UsageSide
+import dev.zigmini.core.WorkDetail
+import dev.zigmini.core.WorkMark
+import dev.zigmini.core.usageDue
+import dev.zigmini.core.usageFailureOf
+import dev.zigmini.core.usageSideOf
+import dev.zigmini.core.workDetailMissing
+import dev.zigmini.core.workMarkOf
 import dev.zigmini.core.speechTextForTurn
 import dev.zigmini.core.toDecisionResponse
 import dev.zigmini.core.view
@@ -120,7 +130,11 @@ import dev.zigmini.core.strings.AppStrings
 import dev.zigmini.core.strings.GatewayFailureStrings
 import dev.zigmini.core.strings.SettingsStrings
 import dev.zigmini.app.ui.AccountAttention
+import dev.zigmini.app.ui.AccountCheck
 import dev.zigmini.app.ui.AccountLogin
+import dev.zigmini.app.ui.AccountRemoval
+import dev.zigmini.app.ui.AccountRemovalStep
+import dev.zigmini.app.ui.AccountTest
 import dev.zigmini.app.ui.AccountsListing
 import dev.zigmini.app.ui.AccountsState
 import dev.zigmini.app.ui.AccountsStatus
@@ -128,21 +142,44 @@ import dev.zigmini.app.ui.accountErrorText
 import dev.zigmini.app.ui.accountLogin
 import dev.zigmini.app.ui.accountLoginAfter
 import dev.zigmini.app.ui.accountLoginRunning
+import dev.zigmini.app.ui.accountLoginWithout
+import dev.zigmini.app.ui.accountRemovalAfter
+import dev.zigmini.app.ui.accountSigningIn
 import dev.zigmini.app.ui.accountsAttentionOf
 import dev.zigmini.app.ui.accountsStatus
 import dev.zigmini.app.ui.answerAccountLogin
 import dev.zigmini.app.ui.appAccounts
 import dev.zigmini.app.ui.cancelAccountLogin
 import dev.zigmini.app.ui.pinAccount
+import dev.zigmini.app.ui.removeAccount
 import dev.zigmini.app.ui.saveAccountKey
 import dev.zigmini.app.ui.startAccountLogin
+import dev.zigmini.app.ui.testAccount
 import dev.zigmini.app.ui.ENGINE_CHECK_PATH
 import dev.zigmini.app.ui.FormalSettings
+import dev.zigmini.app.ui.Hand
 import dev.zigmini.app.ui.OUTPUT_CHECK_PATH
 import dev.zigmini.app.ui.SecuritySettingsState
 import dev.zigmini.app.ui.SettingId
+import dev.zigmini.app.ui.ThemeChoice
+import dev.zigmini.app.ui.UsageView
+import dev.zigmini.app.ui.WorkDetailView
+import dev.zigmini.app.ui.TalkActions
+import dev.zigmini.core.WorkMessage
+import dev.zigmini.core.WorkStop
+import dev.zigmini.core.workChatOffered
+import dev.zigmini.core.workChatOlder
+import dev.zigmini.core.sendWorkMessage
+import dev.zigmini.core.stopWorkChat
+import dev.zigmini.core.strings.WorkChatStrings
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.distinctUntilChanged
+import dev.zigmini.app.ui.afterAnswer
+import dev.zigmini.app.ui.afterFailure
+import dev.zigmini.app.ui.askedFor
 import dev.zigmini.app.ui.formalSettings
 import dev.zigmini.app.ui.formalSettingsOf
+import dev.zigmini.app.ui.handOf
 import dev.zigmini.app.ui.newerFormal
 import dev.zigmini.app.ui.installFormal
 import dev.zigmini.app.ui.saveFormal
@@ -150,6 +187,7 @@ import dev.zigmini.app.ui.saveSettingEnabled
 import dev.zigmini.app.ui.settingEnabled
 import dev.zigmini.app.ui.settingEnabledOf
 import dev.zigmini.app.ui.settingRefusalKey
+import dev.zigmini.app.ui.themeChoiceOf
 import dev.zigmini.app.ui.withEnabled
 import dev.zigmini.core.saveUiLanguage
 import dev.zigmini.core.uiLanguage
@@ -166,6 +204,7 @@ import dev.zigmini.core.MANUAL_MISSING_TEXT
 import dev.zigmini.core.ManualLang
 import dev.zigmini.core.ManualResult
 import dev.zigmini.core.ManualView
+import dev.zigmini.core.manualLangOf
 import dev.zigmini.core.Memo
 import dev.zigmini.core.ModelChoice
 import dev.zigmini.core.ModelInfo
@@ -307,7 +346,10 @@ data class UiState(
     val security: SecurityHolds = SecurityHolds(),
     val allowedValues: SecurityAllowedValues = SecurityAllowedValues(),
     val securityBaseline: SecurityBaseline = SecurityBaseline(),
-    val inboxOpen: Boolean = false,
+    /** The page that shows (work 52664c6d, Pages.kt): the bar and the rail choose it, and Back leaves it for the chat. */
+    val page: AppPage = AppPage.Chat,
+    /** The screen of the More page that is open; null is its list, and also what stands here while another page shows ([pageShown]). */
+    val morePage: MorePage? = null,
     val inboxLoading: Boolean = false,
     val inboxError: String? = null,
     /** The chat card to bring into view after the inbox's 원문 보기. */
@@ -321,8 +363,6 @@ data class UiState(
     val activity: ConversationActivity? = null,
     /** The gateway's sessions and works on the current socket connection: null until its `state.snapshot`, and while offline. */
     val workStatus: WorkStatus? = null,
-    /** The work status screen is shown in place of the chat (the header's Zig toggles it). */
-    val statusOpen: Boolean = false,
     /** Accepted live main messages only; history and snapshots never increment this signal. */
     val userMessageSignal: Long = 0,
     /** The profile nickname the gateway keeps (`/api/profile`, `profile.updated`); null shows "나". */
@@ -346,17 +386,32 @@ data class UiState(
     /** The enrolled gateways and the active one's id (improvement 88). */
     val gateways: List<GatewayEntry> = emptyList(),
     val activeGateway: String? = null,
-    /** The connection screen (gateway list, add, remove, switch) is shown over the chat. */
-    val gatewaysOpen: Boolean = false,
     /** The active gateway's app when its version code is higher than this app's (plan Todo 20); null hides the notice. */
     val appUpdate: ServedApp? = null,
     val appDownloadBusy: Boolean = false,
-    /** The active gateway's voice install status (plan Todo 45), shown read only on the connection screen; null hides it. */
+    /** The active gateway's voice install status (plan Todo 45), shown read only on the gateway screen of More; null hides it. */
     val voiceInstall: VoiceInstallStatus? = null,
-    /** The user manual shown in place of the connection screen (its "매뉴얼" button); null shows the connection screen. */
+    /** The user manual, read for the manual screen of More; null while that screen is closed. */
     val manual: ManualView? = null,
     /** Plan web-onboarding-login todo 9: the active gateway's model accounts and this phone's sign-in (ui/AccountsSettings.kt). */
     val accounts: AccountsState = AccountsState(),
+    /** The look this device chose (work 52664c6d, ui/Look.kt): its theme, and the low-spec switch. A gateway switch keeps both. */
+    val themeChoice: ThemeChoice = ThemeChoice.System,
+    val lowSpec: Boolean = false,
+    /** The hand that holds this device (improvement 900, ui/Hand.kt), kept like [themeChoice]. */
+    val hand: Hand = Hand.Right,
+    /** The AI subscription usage of the active gateway (ui/Usage.kt). It is read only while its panel is seen. */
+    val usage: UsageView = UsageView(),
+    /** Whether the usage says what is used or what is left: a choice of this device, kept like [themeChoice]. */
+    val usageSide: UsageSide = UsageSide.Left,
+    /** Whether the side column of a wide screen is folded to its strip: a choice of this device, kept like [usageSide]. */
+    val sideFolded: Boolean = false,
+    /** The work whose detail covers the work page (ui/WorkDetail.kt); null shows the page, and also stands here while another page shows ([pageShown]). */
+    val workDetail: WorkDetailView? = null,
+    /** The gateway shows the conversations of its works (`workChat` of this connection's `state.snapshot`): a press on a card opens one. */
+    val workTalks: Boolean = false,
+    /** The conversation of a work over the work page (ui/WorkTalkPage.kt), and what was written to each work. While one is open, [workDetail] is that of the same work. */
+    val talk: WorkTalk = WorkTalk(),
 ) {
     val references: List<MessageReference> get() = draftReferences.takeIf { referenceConv == chat.conv }.orEmpty()
     val hostDraft: HostDraft? get() = hostDrafts[chat.conv]
@@ -496,7 +551,15 @@ internal data class AppModelTestHooks(
     val cancelAccountLogin: suspend () -> AccountLogin? = { error("accounts are not configured") },
     val saveAccountKey: suspend (String, String) -> String? = { _, _ -> error("accounts are not configured") },
     val pinAccount: suspend (String, String?) -> Unit = { _, _ -> error("accounts are not configured") },
+    val testAccount: suspend (String, String) -> AccountCheck = { _, _ -> error("accounts are not configured") },
+    val removeAccount: suspend (String, String) -> Unit = { _, _ -> error("accounts are not configured") },
     val openUrl: (String) -> Unit = {},
+    /** `GET /api/usage` as [GatewayApi.usage] answers it; the default is a gateway without it (404). */
+    val usage: suspend () -> Usage? = { null },
+    /** `GET /api/works/<id>` as [GatewayApi.workDetail] answers it; the default is a gateway without it (404). */
+    val workDetail: suspend (String) -> WorkDetail = { throw GatewayException(404, "http_404") },
+    /** The requests of a work's conversation; null: nothing opens one. */
+    val talk: WorkTalkCalls? = null,
 )
 
 class AppModel internal constructor(
@@ -579,8 +642,28 @@ class AppModel internal constructor(
     private var accountLoginWatch: Job? = null
     /** Counts this phone's own sign-in requests, so a read that started before one of them never overwrites its answer. */
     private var accountLoginRequests = 0
+    /** When the usage was last asked for; null makes the next look of its panel ask at once (core [usageDue]). */
+    private var usageAskedAt: Long? = null
+    private var usageLoad: Job? = null
+    /** The gateway in use has no `GET /api/works/<id>` (an older one): a detail shows what the board knows, and nothing is asked. */
+    private var workDetailsMissing = false
+    private var workDetailLoad: Job? = null
+    private val talks = WorkTalks(
+        _ui, { scope },
+        testHooks?.talk ?: object : WorkTalkCalls {
+            override suspend fun older(workId: String, before: String) = remote { workChatOlder(workId, before) }
+            override suspend fun send(message: WorkMessage<Attachment>, images: List<String>) = remote { sendWorkMessage(message, images) }
+            override suspend fun stop(workId: String, stop: WorkStop) = remote { stopWorkChat(workId, stop) }
+            override suspend fun upload(photo: Attachment) = this@AppModel.upload(photo)
+        },
+        transmit = ::transmit,
+        held = { card -> securityHoldOf(card)?.let { hold -> updateSecurity { it.apply(hold) } } },
+        stopFailed = { _ui.update { it.copy(notice = I18n.t(WorkChatStrings, "workchat.stop.failed", it.uiLanguage)) } },
+    )
 
     init {
+        // Whatever closes the conversation in the state, the gateway hears of it.
+        viewModelScope.launch { _ui.map { it.talk.workId }.distinctUntilChanged().collect { talks.tell() } }
         if (testHooks == null) {
             if (_ui.value.serverUrl.isBlank()) _ui.update { it.copy(screen = Screen.Pairing) } else refresh()
             loadGatewayAvatars()
@@ -608,6 +691,12 @@ class AppModel internal constructor(
             uiLanguage = UiLanguage.fromWire(settings?.getString(GatewayStore.KEY_UI_LANGUAGE, null)) ?: UiLanguage.EN,
             gateways = list.entries,
             activeGateway = list.active,
+            // The device's own choices are read here, so the fresh state of a gateway switch has them too.
+            themeChoice = themeChoiceOf(prefs.getString(GatewayStore.KEY_THEME, null)),
+            lowSpec = prefs.getBoolean(GatewayStore.KEY_LOW_SPEC, false),
+            hand = handOf(prefs.getString(GatewayStore.KEY_HAND, null)),
+            usageSide = usageSideOf(prefs.getString(KEY_USAGE_SIDE, null)),
+            sideFolded = prefs.getBoolean(KEY_SIDE_FOLDED, false),
         )
     }
 
@@ -787,7 +876,8 @@ class AppModel internal constructor(
 
     fun selectGateway(id: String) {
         val list = gateways.list()
-        if (list.active == id || list.entries.none { it.gatewayId == id }) return setGatewaysOpen(false)
+        // The gateway in use, picked again: its screen of More closes for the chat, as the connection screen did.
+        if (list.active == id || list.entries.none { it.gatewayId == id }) return _ui.update { it.at(withoutGatewayScreen(it.page, it.morePage)) }
         activate(list.select(id))
     }
 
@@ -805,8 +895,37 @@ class AppModel internal constructor(
         }
     }
 
-    fun setGatewaysOpen(open: Boolean) = _ui.update {
-        it.copy(gatewaysOpen = open && it.activeGateway != null, manual = null, fontSample = null, allowedValues = it.allowedValues.copy(open = false))
+    private fun UiState.at(place: PagePlace) = copy(page = place.page, morePage = place.more)
+
+    /** Goes to the page that [shown] makes of the state ([pageShown], [moreShown]). A detail of a work that closes on the way takes its read with it. */
+    private fun goTo(shown: (UiState) -> UiState) {
+        _ui.update(shown)
+        if (_ui.value.workDetail == null) workDetailLoad?.cancel()
+    }
+
+    /** Shows [page] (work 52664c6d): the bar and the rail, and Back, which leads to the chat. The inbox reads its list again when it opens. */
+    fun openPage(page: AppPage) {
+        goTo { pageShown(it, page) }
+        if (page == AppPage.Inbox && _ui.value.connection == GatewaySocket.State.OPEN) {
+            loadInbox(reset = true)
+            reloadSecurity()
+        }
+    }
+
+    /**
+     * Shows a screen of the More page, or its list for null. The screen that was open closes. The accounts, the security
+     * lists and the manual open through the functions that also read them; the gateway screen needs an enrolled gateway,
+     * as the connection screen did.
+     */
+    fun openMore(sub: MorePage?) {
+        when (sub) {
+            MorePage.Accounts -> openAccounts()
+            MorePage.Security -> openAllowedValues()
+            MorePage.Manual -> openManual(manualLangOf(_ui.value.uiLanguage))
+            MorePage.Gateway, MorePage.Language, MorePage.Version, null -> goTo {
+                if (sub == MorePage.Gateway && it.activeGateway == null) it else moreShown(it, sub)
+            }
+        }
     }
 
     /**
@@ -818,13 +937,17 @@ class AppModel internal constructor(
         if (list.entries.none { it.gatewayId == target.gatewayId }) return
         if (list.active != target.gatewayId) activate(list.select(target.gatewayId))
         val question = target.itemType == ITEM_QUESTION
-        _ui.update {
-            it.copy(gatewaysOpen = false, statusOpen = false, inboxFocus = if (question) target.itemId else null, accounts = it.accounts.copy(open = false))
-        }
-        setInboxOpen(question)
+        _ui.update { it.copy(inboxFocus = if (question) target.itemId else null) }
+        openPage(if (question) AppPage.Inbox else AppPage.Chat)
     }
 
     fun inboxFocusHandled() = _ui.update { it.copy(inboxFocus = null) }
+
+    /** Opens the inbox at the question [id] (a decision id), as a tapped notification does: the button of a work's detail, and the link of a chat card. */
+    fun openInboxAt(id: String) {
+        _ui.update { it.copy(inboxFocus = id) }
+        openPage(AppPage.Inbox)
+    }
 
     /** Saves [list] and switches to its active gateway with a fresh session and a fresh screen state. */
     private fun activate(list: GatewayList) {
@@ -905,8 +1028,9 @@ class AppModel internal constructor(
                 throw e
             } catch (e: Exception) {
                 _ui.update {
-                    it.copy(screen = Screen.Unreachable, busy = false, gatewayFailure = transportFailure(e),
-                        gatewaysOpen = it.screen == Screen.Unreachable && it.gatewaysOpen)
+                    // A failure that is new closes the gateway screen of More, so the failure shows; one opened from the failure screen stays.
+                    (if (it.screen == Screen.Unreachable) it else it.at(withoutGatewayScreen(it.page, it.morePage)))
+                        .copy(screen = Screen.Unreachable, busy = false, gatewayFailure = transportFailure(e))
                 }
             }
             delay(POLL_MS)
@@ -988,19 +1112,25 @@ class AppModel internal constructor(
         commandsLoad?.cancel()
         accountsLoad?.cancel()
         accountLoginWatch?.cancel()
+        usageLoad?.cancel()
+        workDetailLoad?.cancel()
+        talks.lost()
+        usageAskedAt = null
+        workDetailsMissing = false
         activitySnapshotSeen = false
         workStatusSnapshotSeen = false
         connectionGeneration++
         _ui.update {
-            it.copy(
+            // The gateway's own pages and screens close with its data. This runs for a switch, a removal and a refused device, never for a connection that is only lost.
+            it.at(withoutGatewayData(it.page, it.morePage)).copy(
                 hostSupported = false, hostDrafts = emptyMap(), sentDocuments = emptyMap(),
                 sendModes = false, sessionChanges = emptySet(),
-                inbox = InboxState(), inboxOpen = false, inboxLoading = false, inboxError = null, focusAction = null,
+                inbox = InboxState(), inboxLoading = false, inboxError = null, focusAction = null,
                 security = SecurityHolds(), allowedValues = SecurityAllowedValues(), securityBaseline = SecurityBaseline(),
                 commands = null, commandsLoading = false, commandsError = null, activity = null,
-                workStatus = null, statusOpen = false, manual = null, referenceConv = null, draftReferences = emptyList(),
+                workStatus = null, manual = null, referenceConv = null, draftReferences = emptyList(),
                 appUpdate = null, appDownloadBusy = false, voiceInstall = null, updateBusy = false, accounts = AccountsState(),
-                newSessionRequest = null, forceStatus = null,
+                newSessionRequest = null, forceStatus = null, usage = UsageView(), workDetail = null, workTalks = false, talk = WorkTalk(),
             )
         }
     }
@@ -1015,11 +1145,13 @@ class AppModel internal constructor(
             activitySnapshotSeen = false
             // The preview asked again after a refusal answers one socket: a lost connection ends that wait.
             heldRotate = null
+            talks.lost()
             connectionGeneration++
             notificationGeneration++
         }
         _ui.update {
-            it.copy(
+            // A failure that is new closes the gateway screen of More, so the failure screen shows. Every other page stays as it is.
+            (if (failure != null && it.screen != Screen.Unreachable) it.at(withoutGatewayScreen(it.page, it.morePage)) else it).copy(
                 screen = when (state) {
                     GatewaySocket.State.OPEN -> if (it.screen == Screen.Unreachable) Screen.Chat else it.screen
                     GatewaySocket.State.CONNECTING -> it.screen
@@ -1031,7 +1163,6 @@ class AppModel internal constructor(
                     GatewaySocket.State.CLOSED, GatewaySocket.State.UNAUTHORIZED -> failure
                 },
                 busy = if (failure != null) false else it.busy,
-                gatewaysOpen = if (failure != null && it.screen != Screen.Unreachable) false else it.gatewaysOpen,
                 connection = state,
                 hostSupported = if (state == GatewaySocket.State.OPEN) it.hostSupported else false,
                 // Both belong to the connection that reported them; the next connection's snapshot carries the current ones.
@@ -1060,6 +1191,11 @@ class AppModel internal constructor(
         when (state) {
             GatewaySocket.State.OPEN -> {
                 clearErrorNotice()
+                // What the last connection said about the usage and the work details no longer holds: the usage is read at the
+                // next look of its panel, and a gateway that had neither may have them now.
+                usageAskedAt = null
+                workDetailsMissing = false
+                _ui.update { if (it.usage.supported == false) it.copy(usage = UsageView()) else it }
                 // A socket answer sent before the drop shows its outcome in the fresh inbox snapshot below.
                 _ui.update { it.copy(loadingOlder = false, inbox = it.inbox.dropSocketSubmissions()) }
                 val conv = _ui.value.chat.conv
@@ -1096,8 +1232,10 @@ class AppModel internal constructor(
      * [DELTA_BATCH_MS] and applied as one frame per answer; any other frame first applies the held deltas, so order stays.
      */
     internal fun receive(e: Envelope) {
+        if (e.type.startsWith("work.chat.")) return talks.receive(e)
         changeOutbox { it.after(e) }
         if (e.type == "state.snapshot") {
+            talks.connected(workChatOffered(e.data))
             val supported = hostDocumentsSupported(e.data)
             _ui.update { it.copy(hostSupported = supported, hostDrafts = if (supported) it.hostDrafts else it.hostDrafts.mapValues { (_, d) ->
                 d.copy(open = false, busy = false, request = d.request + 1)
@@ -1257,11 +1395,13 @@ class AppModel internal constructor(
             "work.status" -> e.workStatusUpdate()?.let { next ->
                 if (!workStatusSnapshotSeen) return
                 _ui.update { if (it.workStatus == null || next.rev > it.workStatus.rev) it.copy(workStatus = next) else it }
+                syncWorkDetail()
             }
             else -> {
                 if (!workStatusSnapshotSeen) e.snapshotWorkStatus()?.let { snapshot ->
                     workStatusSnapshotSeen = true
                     _ui.update { it.copy(workStatus = snapshot) }
+                    syncWorkDetail()
                 }
                 if (e.type == "state.snapshot" && !activitySnapshotSeen) {
                     e.snapshotActivity(_ui.value.chat.conv)?.let { snapshot ->
@@ -1431,13 +1571,11 @@ class AppModel internal constructor(
         return sent
     }
 
-    fun setStatusOpen(open: Boolean) = _ui.update { it.copy(statusOpen = open) }
-
-    /** The connection screen's "매뉴얼" button and the manual's language switch: loads [lang] from the active gateway. */
+    /** The manual row of the More page and the manual's language switch: opens the manual screen and loads [lang] from the active gateway. */
     fun openManual(lang: ManualLang) {
         val gateway = _ui.value.activeGateway
         val loading = ManualView(lang)
-        _ui.update { it.copy(manual = loading) }
+        goTo { moreShown(it, MorePage.Manual).copy(manual = loading) }
         scope.launch {
             val view = try {
                 when (val result = if (testHooks != null) testHooks.manual(lang) else remote { manual(lang) }) {
@@ -1454,15 +1592,7 @@ class AppModel internal constructor(
         }
     }
 
-    fun closeManual() = _ui.update { it.copy(manual = null) }
-
-    fun setInboxOpen(open: Boolean) {
-        _ui.update { it.copy(inboxOpen = open) }
-        if (open && _ui.value.connection == GatewaySocket.State.OPEN) {
-            loadInbox(reset = true)
-            reloadSecurity()
-        }
-    }
+    fun closeManual() = _ui.update { it.copy(manual = null, morePage = it.morePage.takeUnless { open -> open == MorePage.Manual }) }
 
     fun reloadDecisions() = loadInbox(reset = true)
 
@@ -1631,7 +1761,7 @@ class AppModel internal constructor(
             _ui.update { it.copy(notice = tx("app.originalElsewhere", "conv" to decision.ownerConv)) }
             return
         }
-        _ui.update { it.copy(inboxOpen = false, focusAction = decision.originalActionId) }
+        goTo { pageShown(it, AppPage.Chat).copy(focusAction = decision.originalActionId) }
         seekFocus()
     }
 
@@ -1738,21 +1868,27 @@ class AppModel internal constructor(
         val room = MAX_ATTACHMENTS - _ui.value.attachments.size - _ui.value.hostDraft?.documents.orEmpty().size
         if (uris.size > room) _ui.update { it.copy(notice = tx("app.photoLimit", "max" to MAX_ATTACHMENTS.toString())) }
         if (room <= 0) return
-        val resolver = getApplication<Application>().contentResolver
         io {
             _ui.update { it.copy(preparingImages = true) }
             try {
-                val results = withContext(Dispatchers.Default) {
-                    uris.take(room).map { uri -> runCatching { prepareAttachment(resolver, uri, "photo-${UUID.randomUUID().toString().take(8)}") } }
-                }
-                results.forEach { r -> r.exceptionOrNull()?.let { Log.w("AppModel", "could not read a picked photo", it) } }
-                val ready = results.mapNotNull { it.getOrNull() }
+                val ready = readPhotos(uris.take(room), "photo")
                 _ui.update { it.copy(attachments = (it.attachments + ready).take(MAX_ATTACHMENTS)) }
-                if (ready.size < results.size) _ui.update { it.copy(notice = tx("app.photosUnreadable", "count" to (results.size - ready.size).toString())) }
             } finally {
                 _ui.update { it.copy(preparingImages = false) }
             }
         }
+    }
+
+    /** The picked photos made ready to be sent, each with a name that begins with [name]. One that cannot be read is left out, and the notice says so. */
+    private suspend fun readPhotos(uris: List<Uri>, name: String): List<Attachment> {
+        val resolver = getApplication<Application>().contentResolver
+        val prepare = testHooks?.prepare
+        val results = if (prepare != null) uris.map { uri -> runCatching { prepare(uri) } }
+        else withContext(Dispatchers.Default) { uris.map { uri -> runCatching { prepareAttachment(resolver, uri, "$name-${UUID.randomUUID().toString().take(8)}") } } }
+        results.forEach { r -> r.exceptionOrNull()?.let { Log.w("AppModel", "could not read a picked photo", it) } }
+        val ready = results.mapNotNull { it.getOrNull() }
+        if (ready.size < results.size) _ui.update { it.copy(notice = tx("app.photosUnreadable", "count" to (results.size - ready.size).toString())) }
+        return ready
     }
 
     fun removeAttachment(id: String) = _ui.update { s ->
@@ -2314,12 +2450,14 @@ class AppModel internal constructor(
     fun hideSecurity(id: String) = updateSecurity { it.hide(id) }
 
     fun openAllowedValues() {
-        _ui.update { it.copy(allowedValues = it.allowedValues.copy(open = true), manual = null) }
+        goTo { moreShown(it, MorePage.Security).let { more -> more.copy(allowedValues = more.allowedValues.copy(open = true)) } }
         reloadAllowedValues()
         reloadSecurityBaseline()
     }
 
-    fun closeAllowedValues() = _ui.update { it.copy(allowedValues = it.allowedValues.copy(open = false)) }
+    fun closeAllowedValues() = _ui.update {
+        it.copy(allowedValues = it.allowedValues.copy(open = false), morePage = it.morePage.takeUnless { open -> open == MorePage.Security })
+    }
 
     fun reloadSecurityBaseline() {
         if (_ui.value.connection != GatewaySocket.State.OPEN || _ui.value.securityBaseline.busy) return
@@ -2891,13 +3029,12 @@ class AppModel internal constructor(
         else I18n.t(AccountsStrings, "accounts.failed.read", _ui.value.uiLanguage, "detail" to describe(e))
 
     fun openAccounts() {
-        updateAccounts { it.copy(open = true) }
+        goTo { moreShown(it, MorePage.Accounts).let { more -> more.copy(accounts = more.accounts.copy(open = true)) } }
         loadAccounts()
     }
 
-    /** Closing keeps a sign-in that still runs (the user comes back to it from the browser) and drops an ended one. */
-    fun closeAccounts() = updateAccounts {
-        it.copy(open = false, error = null, savedKey = null, login = it.login.takeIf(::accountLoginRunning))
+    fun closeAccounts() = _ui.update {
+        it.copy(accounts = it.accounts.closed(), morePage = it.morePage.takeUnless { open -> open == MorePage.Accounts })
     }
 
     /**
@@ -2927,7 +3064,14 @@ class AppModel internal constructor(
                 updateAccounts { AccountsState(attention = it.attention) }
                 return@launch
             }
-            if (listing != null) updateAccounts { it.copy(supported = true, listing = listing, login = accountLoginAfter(it.login, listing.login)) }
+            if (listing != null) {
+                updateAccounts {
+                    it.copy(
+                        supported = true, listing = listing, login = accountLoginAfter(it.login, listing.login),
+                        removal = accountRemovalAfter(it.removal, listing.providers),
+                    )
+                }
+            }
             val status = try {
                 if (testHooks != null) testHooks.accountsStatus() else remote { accountsStatus(auth) }
             } catch (e: CancellationException) {
@@ -2939,7 +3083,7 @@ class AppModel internal constructor(
             if (s !== session) return@launch
             val unread = failure
             updateAccounts {
-                val known = if (status == null) it else it.copy(supported = true, ready = status.ready, engineUnsupported = status.unsupported)
+                val known = if (status == null) it else it.copy(supported = true, ready = status.ready, engineUnsupported = status.unsupported, states = status.states)
                 // An engine that cannot list says so in its status; the listing's own error would only repeat that.
                 known.copy(loading = false, readError = if (unread == null || known.engineUnsupported) null else accountsReadFailure(unread))
             }
@@ -2984,13 +3128,19 @@ class AppModel internal constructor(
         if (after?.phase == "done" && before?.phase != "done") loadAccounts()
     }
 
-    /** One request of this phone at a time: a sign-in start, an answer, a cancel, a key or a pin. A refusal leaves its reason, never what was sent. */
-    private fun accountRequest(call: suspend (Map<String, String>) -> (AccountsState) -> AccountsState, then: () -> Unit) {
+    /**
+     * One request of this phone at a time: a sign-in start, an answer, a cancel, a key, a pin, a [test] or a [removal]. A refusal leaves
+     * its reason, never what was sent: on the account for a test and a removal (nothing once the user left the screen), else at the head
+     * of the screen. [then] follows what the gateway did, and a refused removal too: the account may be gone or have another name.
+     */
+    private fun accountRequest(
+        call: suspend (Map<String, String>) -> (AccountsState) -> AccountsState, test: AccountTest? = null, removal: AccountRemoval? = null, then: () -> Unit,
+    ) {
         val state = _ui.value
         if (state.connection != GatewaySocket.State.OPEN || state.accounts.busy) return
         val s = session
         val auth = languageAuth()
-        updateAccounts { it.copy(busy = true, error = null, savedKey = null) }
+        updateAccounts { it.copy(busy = true, error = null, savedKey = null, test = test, removal = removal) }
         scope.launch {
             try {
                 val change = call(auth)
@@ -3001,7 +3151,16 @@ class AppModel internal constructor(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                if (s === session) updateAccounts { it.copy(error = accountFailure(e)) }
+                if (s !== session) return@launch
+                val reason = accountFailure(e)
+                updateAccounts {
+                    when {
+                        removal != null -> it.copy(removal = it.removal?.copy(step = AccountRemovalStep.REFUSED, error = reason))
+                        test != null -> it.copy(test = it.test?.copy(error = reason))
+                        else -> it.copy(error = reason)
+                    }
+                }
+                if (removal != null) then()
             } finally {
                 if (s === session) updateAccounts { it.copy(busy = false) }
             }
@@ -3062,6 +3221,36 @@ class AppModel internal constructor(
         val change: (AccountsState) -> AccountsState = { it }
         change
     }) { loadAccounts() }
+
+    /** Improvement 903: one short request with that account, only on the user's press. The listing is read again: a test can end or start the engine's block. */
+    fun testAccount(provider: String, name: String) = accountRequest({ auth ->
+        val check = if (testHooks != null) testHooks.testAccount(provider, name) else remote { testAccount(provider, name, auth) }
+        val change: (AccountsState) -> AccountsState = { it.copy(test = it.test?.copy(check = check)) }
+        change
+    }, AccountTest(provider, name)) { loadAccounts() }
+
+    /** Improvement 913: opens the question under that account; nothing is sent before its answer. */
+    fun askAccountRemoval(provider: String, name: String) = updateAccounts { if (it.busy) it else it.copy(removal = AccountRemoval(provider, name)) }
+
+    fun keepAccount() = updateAccounts { if (it.removal?.step == AccountRemovalStep.ASKING) it.copy(removal = null) else it }
+
+    /** Removes the account the question is about. This phone's own running sign-in of that account ends first: nobody needs it any more. */
+    fun removeAccount() {
+        val asked = _ui.value.accounts.removal ?: return
+        if (asked.step != AccountRemovalStep.ASKING) return
+        val (provider, name) = asked
+        val signingIn = accountSigningIn(_ui.value.accounts.login, provider, name)
+        accountRequest({ auth ->
+            if (signingIn) {
+                if (testHooks != null) testHooks.cancelAccountLogin() else remote { cancelAccountLogin(auth) }
+            }
+            if (testHooks != null) testHooks.removeAccount(provider, name) else remote { removeAccount(provider, name, auth) }
+            val change: (AccountsState) -> AccountsState = {
+                it.copy(removal = it.removal?.copy(step = AccountRemovalStep.REMOVED), login = accountLoginWithout(it.login, provider, name))
+            }
+            change
+        }, removal = asked.copy(step = AccountRemovalStep.RUNNING)) { loadAccounts() }
+    }
 
     private fun applyAccountsAttention(attention: List<AccountAttention>) {
         if (attention == _ui.value.accounts.attention) return
@@ -3219,6 +3408,7 @@ class AppModel internal constructor(
                 _ui.update { current ->
                     if (current.workStatus != null && reply.rev > current.workStatus.rev) current.copy(workStatus = reply) else current
                 }
+                syncWorkDetail()
             } catch (cancelled: kotlinx.coroutines.CancellationException) {
                 throw cancelled
             } catch (_: Exception) {
@@ -3227,6 +3417,144 @@ class AppModel internal constructor(
                 dismissingWork.remove(id)
             }
         }
+    }
+
+    /**
+     * The usage panel is seen (ui/Usage.kt). The usage is read when a read is due ([usageDue]) and none runs, so a panel
+     * nobody looks at never asks. [now]: the last answer no longer holds (Retry), so the ten minutes do not count. A gateway
+     * without the usage (404) is not asked again on this connection.
+     */
+    fun readUsage(now: Boolean) {
+        if (_ui.value.connection != GatewaySocket.State.OPEN || _ui.value.usage.supported == false || usageLoad?.isActive == true) return
+        val at = System.currentTimeMillis()
+        if (!now && !usageDue(usageAskedAt, at)) return
+        usageAskedAt = at
+        val s = session
+        _ui.update { it.copy(usage = it.usage.copy(loading = true)) }
+        usageLoad = scope.launch {
+            val failure = try {
+                val answer = if (testHooks != null) testHooks.usage() else remote { usage() }
+                if (s === session) _ui.update { it.copy(usage = it.usage.afterAnswer(answer)) }
+                return@launch
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                usageFailureOf(e)
+            }
+            if (s !== session) return@launch
+            // A refusal that passes by itself is asked again at the next look of the panel, not after ten minutes.
+            if (failure == UsageFailure.Held) usageAskedAt = null
+            _ui.update { it.copy(usage = it.usage.afterFailure(failure)) }
+        }
+    }
+
+    /** Whether the usage says what is used or what is left. It is the same for every gateway, so it is kept like [setThemeChoice]. */
+    fun setUsageSide(side: UsageSide) {
+        prefs.edit().putString(KEY_USAGE_SIDE, side.wire).apply()
+        _ui.update { it.copy(usageSide = side) }
+    }
+
+    /** Folds the side column to its strip, or puts it back. It is the same for every gateway, and stays through a restart. */
+    fun setSideFolded(folded: Boolean) {
+        prefs.edit().putBoolean(KEY_SIDE_FOLDED, folded).apply()
+        _ui.update { it.copy(sideFolded = folded) }
+    }
+
+    /**
+     * A press on a work's card: opens the detail of work [id] over the work page, also from the side column, whose drawing
+     * stands beside the chat. Null closes the detail, and a work that is not on the board opens none.
+     */
+    fun openWorkDetail(id: String?) {
+        val work = id?.let { wanted -> _ui.value.workStatus?.slots?.firstOrNull { it?.id == wanted } }
+        workDetailLoad?.cancel()
+        _ui.update { state ->
+            if (work == null) state.copy(workDetail = null)
+            else pageShown(state, AppPage.Work).copy(workDetail = WorkDetailView(work.id, supported = !workDetailsMissing))
+        }
+        syncWorkDetail()
+    }
+
+    /** A press on a work's card where the gateway shows conversations: opens the one of work [id]. The detail of that work is read with it, for its place beside it or over it. */
+    fun openWorkTalk(id: String) {
+        openWorkDetail(id)
+        if (_ui.value.workDetail?.id == id) talks.open(id)
+    }
+
+    fun closeWorkTalk() {
+        talks.close()
+        openWorkDetail(null)
+    }
+
+    /** What the conversation of a work asks for; the photos come from the picker of the activity ([addTalkPhotos]). */
+    fun talkActions(pickPhotos: () -> Unit) = TalkActions(
+        open = ::openWorkTalk, close = ::closeWorkTalk, showDetail = talks::showDetail, write = talks::write, pickPhotos = pickPhotos,
+        removePhoto = talks::removePhoto, send = talks::send, retry = talks::retry, discard = talks::discard, stop = talks::stop, older = talks::older,
+    )
+
+    fun addTalkPhotos(uris: List<Uri>) {
+        val room = MAX_ATTACHMENTS - _ui.value.talk.chat.draft.photos.size
+        if (uris.size > room) _ui.update { it.copy(notice = tx("app.photoLimit", "max" to MAX_ATTACHMENTS.toString())) }
+        if (uris.isEmpty() || room <= 0) return
+        io {
+            _ui.update { it.copy(talk = it.talk.copy(readingPhotos = true)) }
+            try {
+                talks.addPhotos(readPhotos(uris.take(room), "photo"))
+            } finally {
+                _ui.update { it.copy(talk = it.talk.copy(readingPhotos = false)) }
+            }
+        }
+    }
+
+    /**
+     * Keeps the open detail with the board: a work that left the board closes it, and a work that moved on since the last
+     * read ([workMarkOf]) is read again while the old answer stays on screen. Without a board (no connection) it waits.
+     */
+    private fun syncWorkDetail() {
+        val open = _ui.value.workDetail ?: return
+        val board = _ui.value.workStatus ?: return
+        val work = board.slots.firstOrNull { it?.id == open.id }
+        if (work == null) {
+            workDetailLoad?.cancel()
+            _ui.update { it.copy(workDetail = null, talk = it.talk.closed()) }
+            return
+        }
+        val mark = workMarkOf(work)
+        if (open.supported && open.mark != mark) readWorkDetail(mark)
+    }
+
+    private fun readWorkDetail(mark: WorkMark) {
+        workDetailLoad?.cancel()
+        val s = session
+        _ui.update { state -> state.copy(workDetail = state.workDetail?.takeIf { it.id == mark.id }?.askedFor(mark)) }
+        workDetailLoad = scope.launch {
+            val failure = try {
+                val answer = if (testHooks != null) testHooks.workDetail(mark.id) else remote { workDetail(mark.id) }
+                // An answer counts only while its mark is still the last one asked for.
+                if (s === session) _ui.update { state ->
+                    val open = state.workDetail
+                    if (open != null && open.mark == mark) state.copy(workDetail = open.afterAnswer(answer)) else state
+                }
+                return@launch
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                e
+            }
+            if (s !== session) return@launch
+            val missing = workDetailMissing(failure)
+            if (missing) workDetailsMissing = true
+            _ui.update { state ->
+                val open = state.workDetail
+                if (open != null && open.mark == mark) state.copy(workDetail = open.afterFailure(missing)) else state
+            }
+        }
+    }
+
+    /** Retry of a detail that could not be read: asks again for the work as the board has it now. */
+    fun retryWorkDetail() {
+        val open = _ui.value.workDetail ?: return
+        val work = _ui.value.workStatus?.slots?.firstOrNull { it?.id == open.id } ?: return
+        readWorkDetail(workMarkOf(work))
     }
 
     fun editMemo(text: String) {
@@ -3252,22 +3580,11 @@ class AppModel internal constructor(
             return
         }
         if (uris.size > room) _ui.update { it.copy(notice = tx("app.memoPhotosFirst", "max" to MEMO_MAX_IMAGES.toString(), "room" to room.toString())) }
-        val resolver = getApplication<Application>().contentResolver
         val picked = uris.take(room)
         io {
             _ui.update { it.copy(memoImagesBusy = true) }
             try {
-                val prepare = testHooks?.prepare
-                val results = if (prepare != null) {
-                    picked.map { uri -> runCatching { prepare(uri) } }
-                } else {
-                    withContext(Dispatchers.Default) {
-                        picked.map { uri -> runCatching { prepareAttachment(resolver, uri, "memo-${UUID.randomUUID().toString().take(8)}") } }
-                    }
-                }
-                results.forEach { r -> r.exceptionOrNull()?.let { Log.w("AppModel", "could not read a picked memo photo", it) } }
-                val ready = results.mapNotNull { it.getOrNull() }
-                if (ready.size < results.size) _ui.update { it.copy(notice = tx("app.photosUnreadable", "count" to (results.size - ready.size).toString())) }
+                val ready = readPhotos(picked, "memo")
                 if (ready.isEmpty()) return@io
                 _ui.update { it.copy(memoUploads = it.memoUploads + ready) }
                 try {
@@ -3357,6 +3674,24 @@ class AppModel internal constructor(
         _ui.update { it.copy(ttsEnabled = enabled, speaking = false) }
     }
 
+    /** The theme of this device. It is the same for every gateway, so it is kept in the app's own preferences. */
+    fun setThemeChoice(choice: ThemeChoice) {
+        prefs.edit().putString(GatewayStore.KEY_THEME, choice.wire).apply()
+        _ui.update { it.copy(themeChoice = choice) }
+    }
+
+    /** The low-spec switch of this device, kept like [setThemeChoice]: plain buttons, and nothing that moves on its own. */
+    fun setLowSpec(on: Boolean) {
+        prefs.edit().putBoolean(GatewayStore.KEY_LOW_SPEC, on).apply()
+        _ui.update { it.copy(lowSpec = on) }
+    }
+
+    /** The hand that holds this device, kept like [setThemeChoice]: the buttons of the chat stand on its side (ui/Hand.kt). */
+    fun setHand(hand: Hand) {
+        prefs.edit().putString(GatewayStore.KEY_HAND, hand.wire).apply()
+        _ui.update { it.copy(hand = hand) }
+    }
+
     private fun speakSummary(answer: String) {
         var stage = tx("app.action.speechSummary")
         io({ stage }) {
@@ -3415,6 +3750,10 @@ class AppModel internal constructor(
 
     private companion object {
         const val KEY_TTS = GatewayStore.KEY_TTS
+
+        /** The side of the usage this device shows: one value for every gateway, so it stays in the app's own preferences. */
+        const val KEY_USAGE_SIDE = "usage_side"
+        const val KEY_SIDE_FOLDED = "side_folded"
         const val POLL_MS = 2_000L
         const val HISTORY_PAGE = 100
 

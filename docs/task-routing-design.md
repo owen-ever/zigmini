@@ -171,7 +171,8 @@ DB는 기존 게이트웨이 컨테이너 안에서만 연다. 호스트 확장�
 | 도구 | 호출 주체와 역할 |
 | --- | --- |
 | `zgw_work_start(title, goal, cwd, instructions)` | 메인. 새 작업과 첫 지시를 접수하고 ID·전달 상태 반환 |
-| `zgw_work_send(work_id, instructions, supersedes_command_id?)` | 메인. 같은 작업에 추가 지시. 선택 필드는 불확실 명령을 명시적으로 대체할 때만 사용 |
+| `zgw_work_send(work_id, instructions, supersedes_command_id?, wait?)` | 메인. 같은 작업에 추가 지시. `supersedes_command_id`는 불확실 명령을 명시적으로 대체할 때만 사용. `wait: true`는 다음 지시까지 기다리라는 지시에 넣음(버그 931) |
+| `zgw_work_hold(work_id, wait 또는 handed_to 또는 cancel)` | 메인. 작업이 서 있는 까닭을 남김: 다음 지시를 기다림, 또는 남은 일을 다른 작업이 맡음. 작업에 아무것도 보내지 않음. 맡은 작업이 완료되면 이 작업도 완료로 닫힘(버그 931, `docs/work-watcher-design.md` 5.6절) |
 | `zgw_work_list(filter)` / `zgw_work_get(work_id)` | 메인. 기록 조회, 필요 시 OMO 상태 대조 |
 | `zgw_work_cancel(work_id, reason, mode)` | 메인. `cooperative`는 정리 요청, `interrupt`는 즉시 턴 중단. 기본 cooperative |
 | `zgw_work_close(work_id, summary)` | 메인. 목표를 이룬 작업을 완료로 닫음. 작업을 깨우지 않으며, 답이 필요한 질문이나 수신이 확인되지 않은 명령이 있거나, 턴이 돌거나, 마지막 지시에 보고가 없으면 거절(버그 767) |

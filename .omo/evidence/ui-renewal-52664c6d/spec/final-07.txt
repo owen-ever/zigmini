@@ -1,0 +1,129 @@
+□"최종 · 웹 설정 / 1 화면과 언어 / 어두운 화면" @3080,1840 1440x960 #313338
+ □"탐색 사이드바" @52,188 260xfill col gap18 pad[26,18,18,18] stroke=#FFFFFF1C/{"right":1}
+  □"브랜드" fillx32 gap10 pad[0,0,0,12]
+   text"브랜드 이름" #F2F3F5 18/800/lh26/ls-0.3 "zigmini"
+  □"연결 상태" fillxauto gap7 pad[8,10] r10 #0000001F
+   ellipse"연결됨" 7x7 #62B08E
+   text"연결 설명" #DBDEE1 12/600/lh17 "게이트웨이 연결됨"
+  □"주요 메뉴" fillxauto col gap5
+   □"딸깍" fillx42 gap11 pad[0,12] r11
+    icon"딸깍 아이콘" 17x17 #A9AEB8
+    text"딸깍 제목" #DBDEE1 14/600/lh20 "딸깍"
+   □"확인함" fillx42 gap11 pad[0,12] r14
+    icon"확인함 아이콘" 17x17 #A9AEB8
+    text"확인함 제목" fillxauto #DBDEE1 14/600/lh20 "확인함"
+    □"확인함 개수" autox20 pad[0,7] jc=center r10 #6649E0
+     text"개수" #FFFFFF 12/700/lh17 "2"
+   □"작업 현황" fillx42 gap11 pad[0,12] r14
+    icon"작업 현황 아이콘" 17x17 #A9AEB8
+    text"작업 현황 제목" #DBDEE1 14/600/lh20 "작업 현황"
+   □"설정" fillx42 gap11 pad[0,12] r11 [glass plain]
+    icon"설정 메뉴 아이콘" 17x17 #F1EDFF
+    text"설정 메뉴 제목" #F1EDFF 14/700/lh20 "설정"
+  □"에이전트" fillxauto col gap10 pad[8,10]
+   □"에이전트 머리말" fillxauto jc=space_between
+    text"섹션 제목" #DBDEE1 12/700/lh17 "내 에이전트"
+    □"잠김 표시" gap5 pad[3,8] r9 #FFFFFF1A
+     icon"lock" 12x12 #A9AEB8
+     text"업데이트 예정" #DBDEE1 12/600/lh17 "업데이트 예정"
+   □"에이전트 잠김 안내" fillxauto
+    text"에이전트 기능은 업데이트 뒤에 다시 열립니다" fillxauto #C0C5CD 12/normal/lh18 "에이전트 기능은 업데이트 뒤에\n다시 열립니다."
+  □"사이드바 여백" fillxfill
+  □"겹친 프로필 전환" 224x84 abs
+   □"뒤쪽 에이전트 프로필 · 클릭하여 앞으로" @9,25 206x58 abs r14 [glass plain]
+    icon"에이전트 아이콘" @12,33 14x14 #A9AEB8
+    text"에이전트 이름" @32,32 #DBDEE1 12/600/lh17 "메인 에이전트"
+    icon"프로필 전환" @186,34 12x12 #A9AEB8
+   □"앞쪽 사용자 프로필" @0,0 224x51 gap9 pad[8,10] r14 #383A40 stroke=#FFFFFF1C/1 shadow=1/4/#00000026
+    □"사용자 아바타" 32x32 jc=center r11 #FFFFFF1A
+     icon"사용자 아이콘" 16x16 #DBDEE1
+    □"사용자 정보" fillxauto col gap1
+     text"사용자 이름" #F2F3F5 12/700/lh17 "사용자"
+     text"기기" #C0C5CD 12/normal/lh17 "내 Mac"
+ □"작업 공간" fillxfill col
+  □"설정 화면" fillxfill col gap20 pad[22,28,20,28] stroke=#FFFFFF1C
+   □"설정 머리" fillxauto
+    □"설정 제목" fillxauto col gap3
+     text"제목" #F2F3F5 18/800/lh26/ls-0.3 "설정"
+     text"설명" #C0C5CD 12/500/lh17 "화면과 사용 환경을 설정합니다."
+    □"매뉴얼" autox36 gap6 pad[0,14] jc=center r9 [glass plain]
+     icon"book-open" 14x14 #DBDEE1
+     text"매뉴얼" #DBDEE1 12/600/lh17 "매뉴얼"
+   rectangle"구분선" fillx1 #FFFFFF1C
+   □"설정 본문" fillxauto gap28
+    □"설정 목차" 196xauto col gap5
+     □"화면과 언어" fillx40 gap11 pad[0,12] r11 [glass plain]
+      icon"palette" 17x17 #F1EDFF
+      text"화면과 언어" #F1EDFF 13/700/lh19 "화면과 언어"
+     □"음성" fillx40 gap11 pad[0,12] r11
+      icon"volume-2" 17x17 #A9AEB8
+      text"음성" #DBDEE1 13/600/lh19 "음성"
+     □"알림과 대화" fillx40 gap11 pad[0,12] r11
+      icon"bell" 17x17 #A9AEB8
+      text"알림과 대화" #DBDEE1 13/600/lh19 "알림과 대화"
+     □"모델 계정" fillx40 gap11 pad[0,12] r11
+      icon"key-round" 17x17 #A9AEB8
+      text"모델 계정" #DBDEE1 13/600/lh19 "모델 계정"
+     □"폰과 외부 접속" fillx40 gap11 pad[0,12] r11
+      icon"smartphone" 17x17 #A9AEB8
+      text"폰과 외부 접속" #DBDEE1 13/600/lh19 "폰과 외부 접속"
+     □"보안검사" fillx40 gap11 pad[0,12] r11
+      icon"shield-check" 17x17 #A9AEB8
+      text"보안검사" #DBDEE1 13/600/lh19 "보안검사"
+     □"자동 실행" fillx40 gap11 pad[0,12] r11
+      icon"calendar-clock" 17x17 #A9AEB8
+      text"자동 실행" #DBDEE1 13/600/lh19 "자동 실행"
+     □"업데이트와 정리" fillx40 gap11 pad[0,12] r11
+      icon"refresh-cw" 17x17 #A9AEB8
+      text"업데이트와 정리" #DBDEE1 13/600/lh19 "업데이트와 정리"
+    □"설정 내용 · 화면과 언어" fillxauto col gap22
+     □"구역 · 화면" fillxauto col gap12
+      text"화면" #F2F3F5 15/800/lh21/ls-0.3 "화면"
+      □"카드" fillxauto col gap14 pad16 r12 #0000001A stroke=#FFFFFF1C/1
+       □"화면 테마" fillxauto gap16
+        □"설명" fillxauto col gap4
+         □"항목 이름" gap4
+          text"화면 테마" #DBDEE1 13/600/lh19 "화면 테마"
+         text"밝은 화면과 어두운 화면 가운데 고릅니다. " fillxauto #C0C5CD 12/normal/lh18 "밝은 화면과 어두운 화면 가운데 고릅니다. 기기 설정을 따르게 할 수도 있습니다."
+        □"화면 색 고르기" autox36 gap2 pad3 r18 [glass plain over #00000024]
+         □"밝게" autox30 gap6 pad[0,12] jc=center r15
+          icon"sun-fill" 15x15 #A9AEB8
+          text"밝게" #DBDEE1 12/600/lh17 "밝게"
+         □"어둡게" autox30 gap6 pad[0,12] jc=center r15 #FFFFFF2E stroke=#FFFFFF3D/1 shadow=1/3/#00000033
+          icon"moon" 15x15 #C2B6FB
+          text"어둡게" #F2F3F5 12/700/lh17 "어둡게"
+         □"기기 설정 따르기" autox30 gap6 pad[0,12] jc=center r15
+          icon"monitor" 15x15 #A9AEB8
+          text"기기 설정 따르기" #DBDEE1 12/600/lh17 "기기 설정 따르기"
+     □"구역 · 언어" fillxauto col gap12
+      text"언어" #F2F3F5 15/800/lh21/ls-0.3 "언어"
+      □"카드" fillxauto col gap14 pad16 r12 #0000001A stroke=#FFFFFF1C/1
+       □"언어" fillxauto gap16
+        □"설명" fillxauto col gap4
+         □"항목 이름" gap4
+          text"언어" #DBDEE1 13/600/lh19 "언어"
+         text"이 게이트웨이의 웹 화면과 앱에 적용됩니다." fillxauto #C0C5CD 12/normal/lh18 "이 게이트웨이의 웹 화면과 앱에 적용됩니다. 매뉴얼도 이 언어로 엽니다."
+        □"고르기 · 한국어" 180x36 gap8 pad[0,12] r9 [glass plain]
+         text"한국어" fillxauto #DBDEE1 12/600/lh17 "한국어"
+         icon"chevron-down" 14x14 #A9AEB8
+     □"구역 · 안내 투어" fillxauto col gap12
+      text"안내 투어" #F2F3F5 15/800/lh21/ls-0.3 "안내 투어"
+      □"카드" fillxauto col gap14 pad16 r12 #0000001A stroke=#FFFFFF1C/1
+       □"안내 투어" fillxauto gap16
+        □"설명" fillxauto col gap4
+         □"항목 이름" gap4
+          text"안내 투어" #DBDEE1 13/600/lh19 "안내 투어"
+         text"앱의 주요 기능을 10단계로 다시 안내합니다" fillxauto #C0C5CD 12/normal/lh18 "앱의 주요 기능을 10단계로 다시 안내합니다."
+        □"안내 투어 다시 보기" autox36 gap6 pad[0,14] jc=center r9 [glass plain]
+         text"안내 투어 다시 보기" #DBDEE1 12/600/lh17 "안내 투어 다시 보기"
+     □"구역 · 매뉴얼" fillxauto col gap12
+      text"매뉴얼" #F2F3F5 15/800/lh21/ls-0.3 "매뉴얼"
+      □"카드" fillxauto col gap14 pad16 r12 #0000001A stroke=#FFFFFF1C/1
+       □"매뉴얼" fillxauto gap16
+        □"설명" fillxauto col gap4
+         □"항목 이름" gap4
+          text"매뉴얼" #DBDEE1 13/600/lh19 "매뉴얼"
+         text"사용자 매뉴얼: 화면, 단축키, 기능" fillxauto #C0C5CD 12/normal/lh18 "사용자 매뉴얼: 화면, 단축키, 기능"
+        □"매뉴얼" autox36 gap6 pad[0,14] jc=center r9 [glass plain]
+         icon"book-open" 14x14 #DBDEE1
+         text"매뉴얼" #DBDEE1 12/600/lh17 "매뉴얼"

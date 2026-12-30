@@ -94,6 +94,11 @@ class GatewayStore(
         internal const val KEY_UI_LANGUAGE = "ui_language"
         internal const val KEY_OUTBOX = "outbox"
         internal const val KEY_FONTS = "fonts"
+
+        /** The look this device chose (work 52664c6d) and the hand that holds it (improvement 900): one value for every gateway, so they stay in the app's own preferences. */
+        internal const val KEY_THEME = "theme"
+        internal const val KEY_LOW_SPEC = "low_spec"
+        internal const val KEY_HAND = "hand"
     }
 }
 

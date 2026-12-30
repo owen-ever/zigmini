@@ -1,0 +1,76 @@
+□"최종 · 웹 첫 설치 / 모델 계정 / 어두운 화면" @20020,1840 1440x960 #313338
+ □"설치 순서" 260xfill col gap24 pad[26,18] stroke=#FFFFFF1C/{"right":1}
+  □"브랜드" fillxauto gap10
+   □"브랜드 마크" 32x32 jc=center r11 #6649E0
+    icon"브랜드 아이콘" 17x17 #FFFFFF
+   text"브랜드 이름" #F2F3F5 18/800/lh26/ls-0.3 "zigmini"
+  □"묶음 · 설치" fillxauto col gap3
+   text"설치" pad[0,12] #C0C5CD 12/700/lh17 "설치"
+   □"언어" fillx42 gap11 pad[0,12] r11
+    □"표" 24x24 jc=center r12 #3E7F66
+     icon"check" 13x13 #FFFFFF
+    text"언어" #DBDEE1 14/600/lh20 "언어"
+   □"권한 동의" fillx42 gap11 pad[0,12] r11
+    □"표" 24x24 jc=center r12 #3E7F66
+     icon"check" 13x13 #FFFFFF
+    text"권한 동의" #DBDEE1 14/600/lh20 "권한 동의"
+   □"라이선스" fillx42 gap11 pad[0,12] r11
+    □"표" 24x24 jc=center r12 #3E7F66
+     icon"check" 13x13 #FFFFFF
+    text"라이선스" #DBDEE1 14/600/lh20 "라이선스"
+   □"엔진" fillx42 gap11 pad[0,12] r11
+    □"표" 24x24 jc=center r12 #3E7F66
+     icon"check" 13x13 #FFFFFF
+    text"엔진" #DBDEE1 14/600/lh20 "엔진"
+   □"시작" fillx42 gap11 pad[0,12] r11
+    □"표" 24x24 jc=center r12 #3E7F66
+     icon"check" 13x13 #FFFFFF
+    text"시작" #DBDEE1 14/600/lh20 "시작"
+  □"묶음 · zigmini 설정" fillxauto col gap3
+   text"zigmini 설정" pad[0,12] #C0C5CD 12/700/lh17 "zigmini 설정"
+   □"모델 계정" fillx42 gap11 pad[0,12] r11 [glass plain]
+    □"표" 24x24 jc=center r12 #6649E0
+     text"1" #FFFFFF 12/700/lh17 "1"
+    text"모델 계정" #F1EDFF 14/700/lh20 "모델 계정"
+   □"폰" fillx42 gap11 pad[0,12] r11
+    □"표" 24x24 jc=center r12 #FFFFFF1A
+     text"2" #C0C5CD 12/700/lh17 "2"
+    text"폰" #C0C5CD 14/600/lh20 "폰"
+   □"완료" fillx42 gap11 pad[0,12] r11
+    □"표" 24x24 jc=center r12 #FFFFFF1A
+     text"3" #C0C5CD 12/700/lh17 "3"
+    text"완료" #C0C5CD 14/600/lh20 "완료"
+ □"가운데" fillxfill pad[64,0,48,0] jc=center
+  □"설치 내용" 760xfill col gap24
+   □"머리" fillxauto col gap8
+    text"3단계 중 1단계" #E3DCFF 12/700/lh17 "3단계 중 1단계"
+    text"모델 계정" #F2F3F5 24/800/lh35/ls-0.3 "모델 계정"
+    text"먼저 모델 계정에 로그인하세요. zi" fillxauto #C0C5CD 14/normal/lh21 "먼저 모델 계정에 로그인하세요. zigmini는 그 계정으로 답합니다. 계정은 나중에 설정에서 더하거나 바꿀 수 있습니다."
+   rectangle"선" fillx1 #FFFFFF1C
+   □"본문" fillxfill col gap18
+    □"계정 · Claude" fillxauto gap14 pad[18,18] r12 #0000001A stroke=#FFFFFF1C/1
+     ellipse"점" 10x10 #AD5030
+     □"글" fillxauto col gap2
+      text"Claude" #F2F3F5 15/800/lh21/ls-0.3 "Claude"
+      text"로그인 안 됨" fillxauto #C0C5CD 12/normal/lh18 "로그인 안 됨"
+     □"API 키 입력" autox40 gap7 pad[0,14] jc=center r9 [glass plain]
+      text"API 키 입력" #DBDEE1 12/600/lh17 "API 키 입력"
+     □"로그인" autox40 gap7 pad[0,14] jc=center r9 [glass plain]
+      text"로그인" #F1EDFF 12/700/lh17 "로그인"
+    □"계정 · ChatGPT" fillxauto gap14 pad[18,18] r12 #0000001A stroke=#FFFFFF1C/1
+     ellipse"점" 10x10 #0A7A5E
+     □"글" fillxauto col gap2
+      text"ChatGPT" #F2F3F5 15/800/lh21/ls-0.3 "ChatGPT"
+      text"로그인 안 됨" fillxauto #C0C5CD 12/normal/lh18 "로그인 안 됨"
+     □"로그인" autox40 gap7 pad[0,14] jc=center r9 [glass plain]
+      text"로그인" #F1EDFF 12/700/lh17 "로그인"
+    □"기타" gap8 pad[4,2]
+     icon"chevron-right" 16x16 #A9AEB8
+     text"기타 제공자 (30)" #DBDEE1 14/700/lh20 "기타 제공자 (30)"
+   rectangle"선" fillx1 #FFFFFF1C
+   □"아래 단추" fillxauto gap10
+    □"지금은 건너뛰기" autox44 gap7 pad[0,16] jc=center r12 [glass plain]
+     text"지금은 건너뛰기" #DBDEE1 14/600/lh20 "지금은 건너뛰기"
+    □"사이" fillx1
+    □"다음" autox44 gap7 pad[0,16] jc=center r12 [glass plain]
+     text"다음" #DBDEE16B 14/600/lh20 "다음"

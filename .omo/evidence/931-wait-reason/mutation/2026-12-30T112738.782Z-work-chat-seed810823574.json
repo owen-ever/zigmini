@@ -1,0 +1,142 @@
+{
+  "target": "work chat",
+  "seed": 810823574,
+  "candidates": 101,
+  "excluded": {},
+  "ms": 1713,
+  "results": [
+    {
+      "id": "src/work-chat.ts#logical-flip#0#if (!c || (c.kind !== \"instruct\" && c.kind !== \"start\") || typeof c.command_id !== \"string\" || typeof c.command_seq !== \"number\") return [];",
+      "file": "src/work-chat.ts",
+      "line": 83,
+      "operator": "logical-flip",
+      "before": "\t\t\tif (!c || (c.kind !== \"instruct\" && c.kind !== \"start\") || typeof c.command_id !== \"string\" || typeof c.command_seq !== \"number\") return [];",
+      "after": "\t\t\tif (!c && (c.kind !== \"instruct\" && c.kind !== \"start\") || typeof c.command_id !== \"string\" || typeof c.command_seq !== \"number\") return [];",
+      "killedBy": "notices, decisions, watcher requests, cancels and private messages stay hidden: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 74
+    },
+    {
+      "id": "src/work-chat.ts#statement-deletion#0#if (entry.type !== \"message\" || !record(message)) return [];",
+      "file": "src/work-chat.ts",
+      "line": 77,
+      "operator": "statement-deletion",
+      "before": "\tif (entry.type !== \"message\" || !record(message)) return [];",
+      "after": "",
+      "killedBy": "notices, decisions, watcher requests, cancels and private messages stay hidden: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 73
+    },
+    {
+      "id": "src/work-chat.ts#logical-flip#1#if (record(entry) && (parent === undefined || entry.id === parent)) {",
+      "file": "src/work-chat.ts",
+      "line": 141,
+      "operator": "logical-flip",
+      "before": "\t\t\t\t\tif (record(entry) && (parent === undefined || entry.id === parent)) {",
+      "after": "\t\t\t\t\tif (record(entry) && (parent === undefined && entry.id === parent)) {",
+      "killedBy": "tools redact across both cut edges and combine call and result by id: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 74
+    },
+    {
+      "id": "src/work-chat.ts#leak-tail#0#const prefix = text.slice(0, end)",
+      "file": "src/work-chat.ts",
+      "line": 167,
+      "operator": "leak-tail",
+      "before": "\tconst prefix = text.slice(0, end)",
+      "after": "\tconst prefix = text",
+      "killedBy": "no part of a value that is written with spaces goes out before the value is whole: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 80
+    },
+    {
+      "id": "src/work-chat.ts#logical-flip#3#if (!record(payload) || isGatewayNotice(payload) || \"watcher\" in payload || \"decision_id\" in payload || \"decision\" in payload || typeof payload.instructions !== \"string\") return [];",
+      "file": "src/work-chat.ts",
+      "line": 55,
+      "operator": "logical-flip",
+      "before": "\tif (!record(payload) || isGatewayNotice(payload) || \"watcher\" in payload || \"decision_id\" in payload || \"decision\" in payload || typeof payload.instructions !== \"string\") return [];",
+      "after": "\tif (!record(payload) || isGatewayNotice(payload) || \"watcher\" in payload || \"decision_id\" in payload && \"decision\" in payload || typeof payload.instructions !== \"string\") return [];",
+      "killedBy": "notices, decisions, watcher requests, cancels and private messages stay hidden: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 76
+    },
+    {
+      "id": "src/work-chat.ts#logical-flip#1#if (!record(entry) || typeof entry.id !== \"string\" || typeof entry.timestamp !== \"string\") return [];",
+      "file": "src/work-chat.ts",
+      "line": 74,
+      "operator": "logical-flip",
+      "before": "\tif (!record(entry) || typeof entry.id !== \"string\" || typeof entry.timestamp !== \"string\") return [];",
+      "after": "\tif (!record(entry) || typeof entry.id !== \"string\" && typeof entry.timestamp !== \"string\") return [];",
+      "killedBy": "an entry that lacks what a row needs gives none, and a thought is never shown, whatever its parts are called: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 72
+    },
+    {
+      "id": "src/work-chat.ts#logical-flip#0#if (!this.options.watched(id) || this.scheduled.has(id)) return;",
+      "file": "src/work-chat.ts",
+      "line": 239,
+      "operator": "logical-flip",
+      "before": "\t\t\t\tif (!this.options.watched(id) || this.scheduled.has(id)) return;",
+      "after": "\t\t\t\tif (!this.options.watched(id) && this.scheduled.has(id)) return;",
+      "killedBy": "unwatched text resumes safely, one delta per tick, then a matching final answer: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 83
+    },
+    {
+      "id": "src/work-chat.ts#logical-flip#3#if (!c || (c.kind !== \"instruct\" && c.kind !== \"start\") || typeof c.command_id !== \"string\" || typeof c.command_seq !== \"number\") return [];",
+      "file": "src/work-chat.ts",
+      "line": 83,
+      "operator": "logical-flip",
+      "before": "\t\t\tif (!c || (c.kind !== \"instruct\" && c.kind !== \"start\") || typeof c.command_id !== \"string\" || typeof c.command_seq !== \"number\") return [];",
+      "after": "\t\t\tif (!c || (c.kind !== \"instruct\" && c.kind !== \"start\") || typeof c.command_id !== \"string\" && typeof c.command_seq !== \"number\") return [];",
+      "killedBy": "a text in parts reads as one, an output keeps its parts on lines of their own, and an envelope without its identity is no row: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 73
+    },
+    {
+      "id": "src/work-chat.ts#literal-swap#0#const rows: WorkChatRow[] = text ? [{ id, at, type: \"answer\", itemId: id, text: redact(text, privacy.checker, privacy.home), ...(message.stopReason === \"stop\" ? { ends: true as const } : {}) }] : [];",
+      "file": "src/work-chat.ts",
+      "line": 96,
+      "operator": "literal-swap",
+      "before": "\t\t\tconst rows: WorkChatRow[] = text ? [{ id, at, type: \"answer\", itemId: id, text: redact(text, privacy.checker, privacy.home), ...(message.stopReason === \"stop\" ? { ends: true as const } : {}) }] : [];",
+      "after": "\t\t\tconst rows: WorkChatRow[] = text ? [{ id, at, type: \"recheck\", itemId: id, text: redact(text, privacy.checker, privacy.home), ...(message.stopReason === \"stop\" ? { ends: true as const } : {}) }] : [];",
+      "killedBy": "an interrupted reply keeps what was written and says how it ended, and a summary shows no text: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 73
+    },
+    {
+      "id": "src/work-chat.ts#slow-stream#0#}, 100);",
+      "file": "src/work-chat.ts",
+      "line": 251,
+      "operator": "slow-stream",
+      "before": "\t\t\t\t}, 100);",
+      "after": "\t\t\t\t}, 200);",
+      "killedBy": "the entry of the last answer ends its live text also when it comes after the end of the turn: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 72
+    },
+    {
+      "id": "src/work-chat.ts#equality-flip#1#if (!c || (c.kind !== \"instruct\" && c.kind !== \"start\") || typeof c.command_id !== \"string\" || typeof c.command_seq !== \"number\") return [];",
+      "file": "src/work-chat.ts",
+      "line": 83,
+      "operator": "equality-flip",
+      "before": "\t\t\tif (!c || (c.kind !== \"instruct\" && c.kind !== \"start\") || typeof c.command_id !== \"string\" || typeof c.command_seq !== \"number\") return [];",
+      "after": "\t\t\tif (!c || (c.kind !== \"instruct\" && c.kind === \"start\") || typeof c.command_id !== \"string\" || typeof c.command_seq !== \"number\") return [];",
+      "killedBy": "only command text, media and command identity reach the conversation: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 72
+    },
+    {
+      "id": "src/work-chat.ts#logical-flip#0#if (typeof toolCallId !== \"string\" || typeof toolName !== \"string\" || listTool(toolName)) return [];",
+      "file": "src/work-chat.ts",
+      "line": 88,
+      "operator": "logical-flip",
+      "before": "\t\t\tif (typeof toolCallId !== \"string\" || typeof toolName !== \"string\" || listTool(toolName)) return [];",
+      "after": "\t\t\tif (typeof toolCallId !== \"string\" && typeof toolName !== \"string\" || listTool(toolName)) return [];",
+      "killedBy": "an entry that lacks what a row needs gives none, and a thought is never shown, whatever its parts are called: undefined is not an object (evaluating 'name.startsWith')",
+      "verdict": "killed",
+      "ms": 74
+    }
+  ],
+  "survivors": []
+}

@@ -1,0 +1,145 @@
+{
+  "target": "work chat",
+  "seed": 71555987,
+  "candidates": 103,
+  "excluded": {},
+  "ms": 1933,
+  "results": [
+    {
+      "id": "src/work-chat.ts#equality-flip#0#const asked = Array.isArray(args.questions) ? args.questions.flatMap(q => record(q) && typeof q.question === \"string\" ? [q.question] : []) : [];",
+      "file": "src/work-chat.ts",
+      "line": 66,
+      "operator": "equality-flip",
+      "before": "\tconst asked = Array.isArray(args.questions) ? args.questions.flatMap(q => record(q) && typeof q.question === \"string\" ? [q.question] : []) : [];",
+      "after": "\tconst asked = Array.isArray(args.questions) ? args.questions.flatMap(q => record(q) && typeof q.question !== \"string\" ? [q.question] : []) : [];",
+      "killedBy": "a step says what it is about in the words its tool was given, a question says what it asks, and only a step without any words shows its code or its path: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 72
+    },
+    {
+      "id": "src/redact.ts#equality-flip#0#const replacement = home && kind === \"home-path\" ? (clean[end - 1] === \"/\" ? \"~/\" : \"~\") : \"[redacted]\";",
+      "file": "src/redact.ts",
+      "line": 20,
+      "operator": "equality-flip",
+      "before": "\t\t\tconst replacement = home && kind === \"home-path\" ? (clean[end - 1] === \"/\" ? \"~/\" : \"~\") : \"[redacted]\";",
+      "after": "\t\t\tconst replacement = home && kind !== \"home-path\" ? (clean[end - 1] === \"/\" ? \"~/\" : \"~\") : \"[redacted]\";",
+      "killedBy": "a step says what it is about in the words its tool was given, a question says what it asks, and only a step without any words shows its code or its path: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 92
+    },
+    {
+      "id": "src/work-chat.ts#statement-deletion#0#if (asked.length > 0) return asked.join(\" / \");",
+      "file": "src/work-chat.ts",
+      "line": 67,
+      "operator": "statement-deletion",
+      "before": "\tif (asked.length > 0) return asked.join(\" / \");",
+      "after": "",
+      "killedBy": "a step says what it is about in the words its tool was given, a question says what it asks, and only a step without any words shows its code or its path: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 78
+    },
+    {
+      "id": "src/work-chat.ts#equality-flip#3#const text = typeof message.content === \"string\" ? message.content : parts.flatMap(p => p.type === \"text\" && typeof p.text === \"string\" ? [p.text] : []).join(message.role === \"toolResult\" ? \"\\n\" : \"\");",
+      "file": "src/work-chat.ts",
+      "line": 79,
+      "operator": "equality-flip",
+      "before": "\tconst text = typeof message.content === \"string\" ? message.content : parts.flatMap(p => p.type === \"text\" && typeof p.text === \"string\" ? [p.text] : []).join(message.role === \"toolResult\" ? \"\\n\" : \"\");",
+      "after": "\tconst text = typeof message.content === \"string\" ? message.content : parts.flatMap(p => p.type === \"text\" && typeof p.text === \"string\" ? [p.text] : []).join(message.role !== \"toolResult\" ? \"\\n\" : \"\");",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 92
+    },
+    {
+      "id": "src/work-chat.ts#equality-flip#0#if (this.told.get(command.id) === command.delivery) continue;",
+      "file": "src/work-chat.ts",
+      "line": 223,
+      "operator": "equality-flip",
+      "before": "\t\t\tif (this.told.get(command.id) === command.delivery) continue;",
+      "after": "\t\t\tif (this.told.get(command.id) !== command.delivery) continue;",
+      "killedBy": "a state change sends a message again only when its delivery changed: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 93
+    },
+    {
+      "id": "src/work-chat.ts#statement-deletion#0#if (!record(payload) || isGatewayNotice(payload) || \"watcher\" in payload || \"decision_id\" in payload || \"decision\" in payload || typeof payload.instructions !== \"string\") return [];",
+      "file": "src/work-chat.ts",
+      "line": 52,
+      "operator": "statement-deletion",
+      "before": "\tif (!record(payload) || isGatewayNotice(payload) || \"watcher\" in payload || \"decision_id\" in payload || \"decision\" in payload || typeof payload.instructions !== \"string\") return [];",
+      "after": "",
+      "killedBy": "notices, decisions, watcher requests, cancels and private messages stay hidden: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 94
+    },
+    {
+      "id": "src/work-chat.ts#logical-flip#3#if (!c || (c.kind !== \"instruct\" && c.kind !== \"start\") || typeof c.command_id !== \"string\" || typeof c.command_seq !== \"number\") return [];",
+      "file": "src/work-chat.ts",
+      "line": 83,
+      "operator": "logical-flip",
+      "before": "\t\t\tif (!c || (c.kind !== \"instruct\" && c.kind !== \"start\") || typeof c.command_id !== \"string\" || typeof c.command_seq !== \"number\") return [];",
+      "after": "\t\t\tif (!c || (c.kind !== \"instruct\" && c.kind !== \"start\") || typeof c.command_id !== \"string\" && typeof c.command_seq !== \"number\") return [];",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 100
+    },
+    {
+      "id": "src/work-chat.ts#equality-flip#0#if (payload.author !== \"user\") return [{ id, seq, at, type: \"instruction\", text }];",
+      "file": "src/work-chat.ts",
+      "line": 54,
+      "operator": "equality-flip",
+      "before": "\tif (payload.author !== \"user\") return [{ id, seq, at, type: \"instruction\", text }];",
+      "after": "\tif (payload.author === \"user\") return [{ id, seq, at, type: \"instruction\", text }];",
+      "killedBy": "only command text, media and command identity reach the conversation: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 80
+    },
+    {
+      "id": "src/work-chat.ts#logical-flip#2#if (row || (oldest && command.createdAt < oldest && deliveryShown(command.delivery) !== \"waiting\")) continue;",
+      "file": "src/work-chat.ts",
+      "line": 193,
+      "operator": "logical-flip",
+      "before": "\t\t\tif (row || (oldest && command.createdAt < oldest && deliveryShown(command.delivery) !== \"waiting\")) continue;",
+      "after": "\t\t\tif (row || (oldest && command.createdAt < oldest || deliveryShown(command.delivery) !== \"waiting\")) continue;",
+      "killedBy": "a message that is not in the session stands where it was written, and one that still waits is on the first page however old it is: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 85
+    },
+    {
+      "id": "src/work-chat.ts#equality-flip#0#if (message.stopReason === \"aborted\") rows.push({ id: `${id}:end`, at, type: \"note\", note: \"stopped\" });",
+      "file": "src/work-chat.ts",
+      "line": 102,
+      "operator": "equality-flip",
+      "before": "\t\t\tif (message.stopReason === \"aborted\") rows.push({ id: `${id}:end`, at, type: \"note\", note: \"stopped\" });",
+      "after": "\t\t\tif (message.stopReason !== \"aborted\") rows.push({ id: `${id}:end`, at, type: \"note\", note: \"stopped\" });",
+      "killedBy": "notices, decisions, watcher requests, cancels and private messages stay hidden: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 82
+    },
+    {
+      "id": "src/redact.ts#logical-flip#0#const replacement = home && kind === \"home-path\" ? (clean[end - 1] === \"/\" ? \"~/\" : \"~\") : \"[redacted]\";",
+      "file": "src/redact.ts",
+      "line": 20,
+      "operator": "logical-flip",
+      "before": "\t\t\tconst replacement = home && kind === \"home-path\" ? (clean[end - 1] === \"/\" ? \"~/\" : \"~\") : \"[redacted]\";",
+      "after": "\t\t\tconst replacement = home || kind === \"home-path\" ? (clean[end - 1] === \"/\" ? \"~/\" : \"~\") : \"[redacted]\";",
+      "killedBy": "a step says what it is about in the words its tool was given, a question says what it asks, and only a step without any words shows its code or its path: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 80
+    },
+    {
+      "id": "src/work-chat.ts#statement-deletion#0#return [{ id: toolCallId, itemId: toolCallId, at, type: \"tool\", name: toolName, summary: \"\", status: message.isError ? \"failed\" : \"completed\", ...(receipt ? {} : { output: preview(text, privacy, 2000), ...(lines > 1 ? { lines } : {}) }) }];",
+      "file": "src/work-chat.ts",
+      "line": 93,
+      "operator": "statement-deletion",
+      "before": "\t\t\treturn [{ id: toolCallId, itemId: toolCallId, at, type: \"tool\", name: toolName, summary: \"\", status: message.isError ? \"failed\" : \"completed\", ...(receipt ? {} : { output: preview(text, privacy, 2000), ...(lines > 1 ? { lines } : {}) }) }];",
+      "after": "",
+      "killedBy": "a report to main shows its words and not the gateway's receipt unless it was refused, and the work's to-do list has no steps here: its result repeats the command envelope: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 77
+    }
+  ],
+  "survivors": [
+    "src/work-chat.ts#equality-flip#3#const text = typeof message.content === \"string\" ? message.content : parts.flatMap(p => p.type === \"text\" && typeof p.text === \"string\" ? [p.text] : []).join(message.role === \"toolResult\" ? \"\\n\" : \"\");",
+    "src/work-chat.ts#logical-flip#3#if (!c || (c.kind !== \"instruct\" && c.kind !== \"start\") || typeof c.command_id !== \"string\" || typeof c.command_seq !== \"number\") return [];"
+  ]
+}

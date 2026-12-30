@@ -14,9 +14,8 @@ import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
-import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.assertTextEquals
-import androidx.compose.ui.test.assertTouchHeightIsEqualTo
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
@@ -27,6 +26,7 @@ import androidx.compose.ui.unit.dp
 import dev.zigmini.app.ui.AppActions
 import dev.zigmini.app.ui.FontSample
 import dev.zigmini.app.ui.PretendardFamily
+import dev.zigmini.app.ui.ThemeChoice
 import dev.zigmini.app.ui.ZigApp
 import dev.zigmini.app.ui.ZigTheme
 import dev.zigmini.app.ui.openFontFamily
@@ -52,7 +52,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.io.File
 
-/** Work 2818469f: the font choice in the settings, and that every text of a screen takes the theme's font. */
+/** Work 2818469f: the font choice on the language screen of More, and that every text of a screen takes the theme's font. */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [35], qualifiers = "w390dp-h844dp-xxhdpi")
@@ -60,7 +60,10 @@ class FontSettingsScreenTest {
     @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
     private val gateway = GatewayEntry("a".repeat(32), "https://gateway.example.com", 1, name = "Zig")
     private val id = "1".repeat(32)
-    private val fonts = GatewayFonts(null, listOf(GatewayFont(id, "Wide A", "ttf", 652, null)), FontLimits(20_971_520, 10))
+    private val other = "2".repeat(32)
+    private val fonts = GatewayFonts(
+        null, listOf(GatewayFont(id, "Wide A", "ttf", 652, null), GatewayFont(other, "Wide B", "ttf", 652, null)), FontLimits(20_971_520, 10),
+    )
     private val sampled = mutableListOf<String?>()
     private val used = mutableListOf<String?>()
     private val actions = AppActions(sampleFont = { sampled += it }, useFont = { used += it })
@@ -70,14 +73,16 @@ class FontSettingsScreenTest {
     private var state by mutableStateOf(UiState())
 
     private fun settings(fonts: GatewayFonts?, sample: FontSample? = null, lang: UiLanguage = UiLanguage.EN, connection: GatewaySocket.State = GatewaySocket.State.OPEN) = UiState(
-        screen = Screen.Chat, gatewaysOpen = true, activeGateway = gateway.gatewayId, gateways = listOf(gateway),
-        connection = connection, uiLanguage = lang, fonts = fonts, fontSample = sample,
+        screen = Screen.Chat, page = AppPage.More, morePage = MorePage.Language, activeGateway = gateway.gatewayId, gateways = listOf(gateway),
+        connection = connection, chat = ChatState(omo = "ready"), uiLanguage = lang, fonts = fonts, fontSample = sample,
     )
 
     private fun show(first: UiState, font: FontFamily = PretendardFamily) {
         state = first
-        rule.setContent { ZigTheme(font) { ZigApp(state, actions) } }
+        rule.setContent { ZigTheme(state.themeChoice, font = font) { ZigApp(state, actions) } }
     }
+
+    private fun bounds(tag: String) = rule.onNodeWithTag(tag).getUnclippedBoundsInRoot()
 
     private fun capture(name: String) {
         rule.waitForIdle()
@@ -97,13 +102,33 @@ class FontSettingsScreenTest {
 
     @Test fun theFontInUseIsMarkedAndATapOnlyAsksForASample() {
         show(settings(fonts))
-        rule.onNodeWithTag("font-default").performScrollTo().assertIsSelected().assertTextContains("In use").assertHeightIsAtLeast(48.dp)
-        rule.onNodeWithTag("font-$id").performScrollTo().assertIsNotSelected().assertTextEquals("Wide A").assertTouchHeightIsEqualTo(48.dp).performClick()
+        rule.onNodeWithTag("font-default").performScrollTo().assertIsSelected().assertTextEquals("Pretendard (default)").assertHeightIsAtLeast(56.dp)
+        rule.onNodeWithTag("font-$id").performScrollTo().assertIsNotSelected().assertTextEquals("Wide A").assertHeightIsAtLeast(56.dp).performClick()
         rule.onNodeWithTag("font-web-note").assertTextEquals("Add and delete fonts in the web settings on the computer.")
         rule.onNodeWithTag("font-sample").assertDoesNotExist()
         rule.runOnIdle {
             assertEquals(listOf<String?>(id), sampled)
             assertEquals(emptyList<String?>(), used)
+        }
+    }
+
+    @Test fun theFontsStandDirectlyUnderTheTheme() {
+        show(settings(fonts))
+        val gap = bounds("setting-font").top - bounds("theme-settings").bottom
+        assertTrue("nothing fits into the $gap between the two groups", gap >= 0.dp && gap < 24.dp)
+        val tops = listOf("font-default", "font-$id", "font-$other", "setting-font-summary", "font-web-note").map { bounds(it).top }
+        assertEquals("the default, the gateway's fonts, then the two lines about them", tops.sorted(), tops)
+    }
+
+    @Test fun theSampleStandsUnderItsOwnRow() {
+        show(settings(fonts))
+        val rows = listOf(null, id, other)
+        for ((index, font) in rows.withIndex()) {
+            state = settings(fonts, FontSample(font, wide))
+            val sample = bounds("font-sample")
+            assertTrue("under row $index", sample.top >= bounds("font-${font ?: "default"}").bottom)
+            val next = rows.getOrNull(index + 1)?.let { "font-$it" } ?: "setting-font-summary"
+            assertTrue("above $next", sample.bottom <= bounds(next).top)
         }
     }
 
@@ -131,15 +156,20 @@ class FontSettingsScreenTest {
 
     @Test fun anOlderGatewayHasNoFontSettingAndALostConnectionDisablesIt() {
         show(settings(null))
-        rule.onNodeWithTag("setting-language").assertExists()
+        rule.onNodeWithTag("theme-settings").assertExists()
         rule.onNodeWithTag("setting-font").assertDoesNotExist()
-        state = settings(fonts, connection = GatewaySocket.State.CLOSED)
-        rule.onNodeWithTag("font-$id").assertIsNotEnabled()
+        state = settings(fonts, FontSample(id, wide), connection = GatewaySocket.State.CLOSED)
+        for (tag in listOf("font-default", "font-$id", "font-$other", "font-use")) rule.onNodeWithTag(tag).assertIsNotEnabled()
     }
 
     @Test fun everyTextOfTheSettingsAndTheirFieldsHasTheThemesFont() {
         show(settings(fonts), wide)
-        assertEquals(setOf(wide), families().keys)
+        for (more in listOf(MorePage.Language, null, MorePage.Gateway, MorePage.Security, MorePage.Version)) {
+            state = settings(fonts).copy(morePage = more)
+            rule.waitForIdle()
+            val shown = families()
+            assertEquals("${more ?: "the list"}: $shown", setOf(wide), shown.keys)
+        }
     }
 
     @Test fun everyTextOfTheChatHasTheThemesFont() {
@@ -156,17 +186,17 @@ class FontSettingsScreenTest {
 
     @Test fun aWorkCardHasTheThemesFontExceptItsMonospaceState() {
         val work = WorkStatusItem(WorkItemKind.Work, "w1", "main", "Card title", WorkItemState.Running, "2026-12-18T01:00:00Z")
-        show(UiState(screen = Screen.Chat, statusOpen = true, connection = GatewaySocket.State.OPEN, chat = ChatState(omo = "ready"), workStatus = WorkStatus(1, listOf(work))), wide)
+        show(UiState(screen = Screen.Chat, page = AppPage.Work, connection = GatewaySocket.State.OPEN, chat = ChatState(omo = "ready"), workStatus = WorkStatus(1, listOf(work))), wide)
         rule.waitForIdle()
         val shown = families()
         assertEquals(shown.toString(), setOf(wide, FontFamily.Monospace), shown.keys)
     }
 
     @Test fun picturesOfTheFontSetting() {
-        show(settings(fonts))
-        rule.onNodeWithTag("setting-font").performScrollTo()
+        show(settings(fonts).copy(themeChoice = ThemeChoice.Light))
+        rule.onNodeWithTag("font-web-note").performScrollTo()
         capture("font-settings-en")
-        state = settings(fonts, FontSample(id, wide), UiLanguage.KO)
+        state = settings(fonts, FontSample(id, wide), UiLanguage.KO).copy(themeChoice = ThemeChoice.Dark)
         rule.onNodeWithTag("font-use").performScrollTo()
         capture("font-settings-ko-sample")
     }

@@ -1,0 +1,187 @@
+{
+  "target": "GET /api/works/<id> (src/work-detail.ts, src/store.ts newestWorkReports)",
+  "seed": 184401562,
+  "count": 16,
+  "candidates": 18,
+  "excluded": {},
+  "ms": 2887,
+  "results": [
+    {
+      "id": "src/work-detail.ts#statement-deletion#0#return reply(detail);",
+      "file": "src/work-detail.ts",
+      "line": 46,
+      "operator": "statement-deletion",
+      "before": "\treturn reply(detail);",
+      "after": "",
+      "killedBy": "the answer has the start, the last activity, the reason and the reports: undefined is not an object (evaluating 'response.status')",
+      "verdict": "killed",
+      "ms": 105
+    },
+    {
+      "id": "src/work-detail.ts#number-shift#0#if (req.method !== \"GET\") return reply({ error: \"method_not_allowed\" }, 405);",
+      "file": "src/work-detail.ts",
+      "line": 38,
+      "operator": "number-shift",
+      "before": "\tif (req.method !== \"GET\") return reply({ error: \"method_not_allowed\" }, 405);",
+      "after": "\tif (req.method !== \"GET\") return reply({ error: \"method_not_allowed\" }, 406);",
+      "killedBy": "only the path of the work itself is answered, only for GET, and an unknown work is not found: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 103
+    },
+    {
+      "id": "src/work-detail.ts#number-shift#0#const REPORTS_SHOWN = 10;",
+      "file": "src/work-detail.ts",
+      "line": 7,
+      "operator": "number-shift",
+      "before": "const REPORTS_SHOWN = 10;",
+      "after": "const REPORTS_SHOWN = 11;",
+      "killedBy": "the activity is the ten newest reports the work wrote, newest first: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 127
+    },
+    {
+      "id": "src/work-detail.ts#statement-deletion#0#if (req.method !== \"GET\") return reply({ error: \"method_not_allowed\" }, 405);",
+      "file": "src/work-detail.ts",
+      "line": 38,
+      "operator": "statement-deletion",
+      "before": "\tif (req.method !== \"GET\") return reply({ error: \"method_not_allowed\" }, 405);",
+      "after": "",
+      "killedBy": "only the path of the work itself is answered, only for GET, and an unknown work is not found: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 105
+    },
+    {
+      "id": "src/work-detail.ts#number-shift#1#return line.length > SUMMARY_MAX ? `${line.slice(0, SUMMARY_MAX - 1).join(\"\")}…` : line.join(\"\");",
+      "file": "src/work-detail.ts",
+      "line": 27,
+      "operator": "number-shift",
+      "before": "\treturn line.length > SUMMARY_MAX ? `${line.slice(0, SUMMARY_MAX - 1).join(\"\")}…` : line.join(\"\");",
+      "after": "\treturn line.length > SUMMARY_MAX ? `${line.slice(0, SUMMARY_MAX - 2).join(\"\")}…` : line.join(\"\");",
+      "killedBy": "a summary is one line of at most 300 characters, cut between characters: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 103
+    },
+    {
+      "id": "src/work-detail.ts#statement-deletion#0#if (work === null) return reply({ error: \"work_not_found\" }, 404);",
+      "file": "src/work-detail.ts",
+      "line": 40,
+      "operator": "statement-deletion",
+      "before": "\tif (work === null) return reply({ error: \"work_not_found\" }, 404);",
+      "after": "",
+      "killedBy": "only the path of the work itself is answered, only for GET, and an unknown work is not found: null is not an object (evaluating 'work.sessionPath')",
+      "verdict": "killed",
+      "ms": 114
+    },
+    {
+      "id": "src/work-detail.ts#number-shift#0#const id = WORK_PATH.exec(url.pathname)?.[1];",
+      "file": "src/work-detail.ts",
+      "line": 36,
+      "operator": "number-shift",
+      "before": "\tconst id = WORK_PATH.exec(url.pathname)?.[1];",
+      "after": "\tconst id = WORK_PATH.exec(url.pathname)?.[2];",
+      "killedBy": "the answer has the start, the last activity, the reason and the reports: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 105
+    },
+    {
+      "id": "src/work-detail.ts#return-change#0#if (id === undefined) return null;",
+      "file": "src/work-detail.ts",
+      "line": 37,
+      "operator": "return-change",
+      "before": "\tif (id === undefined) return null;",
+      "after": "\tif (id === undefined) return \"context_changed\";",
+      "killedBy": "only the path of the work itself is answered, only for GET, and an unknown work is not found: undefined is not an object (evaluating 'response.headers.get')",
+      "verdict": "killed",
+      "ms": 104
+    },
+    {
+      "id": "src/work-detail.ts#equality-flip#0#if (id === undefined) return null;",
+      "file": "src/work-detail.ts",
+      "line": 37,
+      "operator": "equality-flip",
+      "before": "\tif (id === undefined) return null;",
+      "after": "\tif (id !== undefined) return null;",
+      "killedBy": "the answer has the start, the last activity, the reason and the reports: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 104
+    },
+    {
+      "id": "src/work-detail.ts#number-shift#0#return line.length > SUMMARY_MAX ? `${line.slice(0, SUMMARY_MAX - 1).join(\"\")}…` : line.join(\"\");",
+      "file": "src/work-detail.ts",
+      "line": 27,
+      "operator": "number-shift",
+      "before": "\treturn line.length > SUMMARY_MAX ? `${line.slice(0, SUMMARY_MAX - 1).join(\"\")}…` : line.join(\"\");",
+      "after": "\treturn line.length > SUMMARY_MAX ? `${line.slice(1, SUMMARY_MAX - 1).join(\"\")}…` : line.join(\"\");",
+      "killedBy": "a summary is one line of at most 300 characters, cut between characters: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 109
+    },
+    {
+      "id": "src/work-detail.ts#number-shift#0#const SUMMARY_MAX = 300;",
+      "file": "src/work-detail.ts",
+      "line": 8,
+      "operator": "number-shift",
+      "before": "const SUMMARY_MAX = 300;",
+      "after": "const SUMMARY_MAX = 301;",
+      "killedBy": "a summary is one line of at most 300 characters, cut between characters: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 105
+    },
+    {
+      "id": "src/work-detail.ts#statement-deletion#0#return line.length > SUMMARY_MAX ? `${line.slice(0, SUMMARY_MAX - 1).join(\"\")}…` : line.join(\"\");",
+      "file": "src/work-detail.ts",
+      "line": 27,
+      "operator": "statement-deletion",
+      "before": "\treturn line.length > SUMMARY_MAX ? `${line.slice(0, SUMMARY_MAX - 1).join(\"\")}…` : line.join(\"\");",
+      "after": "",
+      "killedBy": "the answer has the start, the last activity, the reason and the reports: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 107
+    },
+    {
+      "id": "src/work-detail.ts#statement-deletion#0#if (id === undefined) return null;",
+      "file": "src/work-detail.ts",
+      "line": 37,
+      "operator": "statement-deletion",
+      "before": "\tif (id === undefined) return null;",
+      "after": "",
+      "killedBy": "only the path of the work itself is answered, only for GET, and an unknown work is not found: /api/works",
+      "verdict": "killed",
+      "ms": 107
+    },
+    {
+      "id": "src/work-detail.ts#relational-flip#0#return line.length > SUMMARY_MAX ? `${line.slice(0, SUMMARY_MAX - 1).join(\"\")}…` : line.join(\"\");",
+      "file": "src/work-detail.ts",
+      "line": 27,
+      "operator": "relational-flip",
+      "before": "\treturn line.length > SUMMARY_MAX ? `${line.slice(0, SUMMARY_MAX - 1).join(\"\")}…` : line.join(\"\");",
+      "after": "\treturn line.length >= SUMMARY_MAX ? `${line.slice(0, SUMMARY_MAX - 1).join(\"\")}…` : line.join(\"\");",
+      "killedBy": "a summary is one line of at most 300 characters, cut between characters: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 132
+    },
+    {
+      "id": "src/work-detail.ts#number-shift#0#if (work === null) return reply({ error: \"work_not_found\" }, 404);",
+      "file": "src/work-detail.ts",
+      "line": 40,
+      "operator": "number-shift",
+      "before": "\tif (work === null) return reply({ error: \"work_not_found\" }, 404);",
+      "after": "\tif (work === null) return reply({ error: \"work_not_found\" }, 405);",
+      "killedBy": "only the path of the work itself is answered, only for GET, and an unknown work is not found: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 140
+    },
+    {
+      "id": "src/work-detail.ts#equality-flip#0#if (work === null) return reply({ error: \"work_not_found\" }, 404);",
+      "file": "src/work-detail.ts",
+      "line": 40,
+      "operator": "equality-flip",
+      "before": "\tif (work === null) return reply({ error: \"work_not_found\" }, 404);",
+      "after": "\tif (work !== null) return reply({ error: \"work_not_found\" }, 404);",
+      "killedBy": "the answer has the start, the last activity, the reason and the reports: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 120
+    }
+  ],
+  "survivors": []
+}

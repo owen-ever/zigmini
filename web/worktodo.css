@@ -1,0 +1,75 @@
+/* The to-do list of a work (web/worktodo.js).
+   Every colour, size and shape of the list comes from the properties of the one block below. A colour is never a value here: it is a
+   variable of the page. Where the renewed page (its web/theme.css) and today's page name a colour differently, the renewed name
+   stands in front of today's: var(--new-name, var(--todays-name)). Text reads at 4.5:1 or more on either page, and a mark stands 3:1
+   or more off it: the green is for the mark of a finished task only, never for words.
+   No state is told by its colour or its mark alone: every row says it in words. Nothing here moves. */
+.worktodo {
+	--wt-ink-strong: var(--ink-strong, var(--text));
+	--wt-ink: var(--ink, var(--text));
+	--wt-ink-soft: var(--ink-soft, var(--muted));
+	--wt-todo: var(--icon, var(--muted));
+	--wt-done: var(--ok);
+	/* The colour of a row's mark and the colour of a phase's name. A state and a narrow page set them below. */
+	--wt-tone: var(--wt-todo);
+	--wt-head: var(--wt-ink-strong);
+	--wt-font: 13px;
+	--wt-font-small: 12px;
+	--wt-font-head: 13px;
+	--wt-line: 19.5px;
+	--wt-line-small: 17px;
+	--wt-line-head: 19px;
+	--wt-gap: 9px;
+	--wt-gap-task: 8px;
+	--wt-gap-phase: 16px;
+	--wt-mark: 15px;
+	--wt-ring: 12.5px;
+	--wt-stroke: 1.25px;
+	--wt-tick-wide: 3px;
+	--wt-tick-high: 5.5px;
+	--wt-tick-lift: 1px;
+	--wt-bar: 6px;
+}
+/* A phone's page: larger words and marks with more room between them. The 640px is the page's own line between a phone and a wider
+   page (PHONE in web/pages.js): a media query cannot read a property. */
+@media (max-width: 640px) {
+	.worktodo { --wt-head: var(--wt-ink-soft); --wt-font: 15px; --wt-font-small: 13px; --wt-line: 22.5px; --wt-line-small: 19px; --wt-gap-task: 12px; --wt-gap-phase: 20px; --wt-mark: 18px; --wt-ring: 15px; --wt-stroke: 1.5px; --wt-tick-wide: 3.5px; --wt-tick-high: 6.5px; --wt-bar: 7px; }
+}
+
+/* The page gives the element its place and its width, and scrolls it with what stands around it. */
+.worktodo { display: flex; flex-direction: column; gap: var(--wt-gap-phase); min-width: 0; color: var(--wt-ink); font-size: var(--wt-font); line-height: var(--wt-line); }
+.wt-count, .wt-hint { margin: 0; font-size: var(--wt-font-small); line-height: var(--wt-line-small); }
+.wt-count { font-weight: 600; }
+.wt-hint { color: var(--wt-ink-soft); }
+
+.wt-phases, .wt-phase, .wt-tasks { display: flex; flex-direction: column; }
+.wt-phases { gap: var(--wt-gap-phase); }
+.wt-phases:empty { display: none; }
+.wt-phase, .wt-tasks { gap: var(--wt-gap-task); }
+.wt-phase-name { margin: 0; color: var(--wt-head); font-size: var(--wt-font-head); font-weight: 800; line-height: var(--wt-line-head); overflow-wrap: anywhere; }
+.wt-tasks { margin: 0; padding: 0; list-style: none; }
+
+/* A task: its mark, its words on as many lines as they need, and its state in words at the right. */
+.wt-task { display: flex; align-items: flex-start; gap: var(--wt-gap); }
+.wt-text { flex: 1 1 0; min-width: 0; font-weight: 500; overflow-wrap: anywhere; }
+.wt-state { flex: none; color: var(--wt-ink-soft); font-size: var(--wt-font-small); font-weight: 600; white-space: nowrap; }
+/* The mark stands in the first line of the words. To do is a ring; done has a tick in it, and dropped a bar. */
+.wt-mark { flex: none; display: grid; place-items: center; width: var(--wt-mark); height: var(--wt-line); }
+.wt-mark::before, .wt-mark::after { content: ""; grid-area: 1 / 1; }
+.wt-mark::before { width: var(--wt-ring); height: var(--wt-ring); border: var(--wt-stroke) solid var(--wt-tone); border-radius: 50%; }
+.wt-task[data-status="completed"] { --wt-tone: var(--wt-done); }
+.wt-task[data-status="completed"] .wt-text, .wt-task[data-status="abandoned"] .wt-text { color: var(--wt-ink-soft); }
+.wt-task[data-status="completed"] .wt-mark::after { width: var(--wt-tick-wide); height: var(--wt-tick-high); margin-top: calc(var(--wt-tick-lift) * -1); border: solid var(--wt-tone); border-width: 0 var(--wt-stroke) var(--wt-stroke) 0; rotate: 45deg; }
+.wt-task[data-status="abandoned"] .wt-text { text-decoration: line-through; }
+.wt-task[data-status="abandoned"] .wt-mark::after { width: var(--wt-bar); height: var(--wt-stroke); background: var(--wt-tone); }
+/* In progress is the one row in strong, bold words. Its mark is eight spokes: a cross with an open middle, and the same cross turned. */
+.wt-task[data-status="in_progress"] { --wt-tone: var(--wt-ink-strong); }
+.wt-task[data-status="in_progress"] :is(.wt-text, .wt-state) { color: var(--wt-ink-strong); font-weight: 700; }
+.wt-task[data-status="in_progress"] .wt-mark::before, .wt-task[data-status="in_progress"] .wt-mark::after {
+	width: var(--wt-ring); height: var(--wt-ring); border: 0; border-radius: 0;
+	background: linear-gradient(var(--wt-tone) 0 20%, transparent 20% 80%, var(--wt-tone) 80%) center / var(--wt-stroke) 100% no-repeat, linear-gradient(to right, var(--wt-tone) 0 20%, transparent 20% 80%, var(--wt-tone) 80%) center / 100% var(--wt-stroke) no-repeat;
+}
+.wt-task[data-status="in_progress"] .wt-mark::after { rotate: 45deg; }
+
+/* Last, so that no rule above shows a part the view has hidden. */
+.worktodo[hidden], .worktodo [hidden] { display: none; }

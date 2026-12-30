@@ -1,0 +1,210 @@
+{
+  "chrome": "Chrome/159.0.8154.113",
+  "seconds": 6,
+  "rounds": 3,
+  "load": "{ 2.54 2.69 3.14 }",
+  "table": [
+    {
+      "state": "scrolling",
+      "page": "before",
+      "cpuPercent": 17.3,
+      "millionInstructions": 157.2,
+      "range": [
+        155.1,
+        161.9
+      ],
+      "megabytes": 475,
+      "moving": 0,
+      "macPercent": [
+        10,
+        8,
+        8
+      ]
+    },
+    {
+      "state": "scrolling",
+      "page": "new",
+      "cpuPercent": 20.1,
+      "millionInstructions": 190.5,
+      "range": [
+        190.4,
+        191.7
+      ],
+      "megabytes": 507,
+      "moving": 6,
+      "macPercent": [
+        9,
+        9,
+        8
+      ]
+    },
+    {
+      "state": "scrolling",
+      "page": "new, light",
+      "cpuPercent": 20.8,
+      "millionInstructions": 190.1,
+      "range": [
+        188.8,
+        191.2
+      ],
+      "megabytes": 507,
+      "moving": 6,
+      "macPercent": [
+        8,
+        8,
+        8
+      ]
+    },
+    {
+      "state": "scrolling",
+      "page": "new, low-spec",
+      "cpuPercent": 16.8,
+      "millionInstructions": 142.3,
+      "range": [
+        142,
+        144
+      ],
+      "megabytes": 496,
+      "moving": 0,
+      "macPercent": [
+        10,
+        7,
+        8
+      ]
+    }
+  ],
+  "rows": [
+    {
+      "round": 1,
+      "page": "before",
+      "state": "scrolling",
+      "cpuPercent": 17.3,
+      "millionInstructions": 157.2,
+      "megabytes": 528,
+      "frames": 61,
+      "moving": 0,
+      "macPercent": 10
+    },
+    {
+      "round": 1,
+      "page": "new",
+      "state": "scrolling",
+      "cpuPercent": 19.9,
+      "millionInstructions": 190.5,
+      "megabytes": 566,
+      "frames": 61,
+      "moving": 6,
+      "macPercent": 9
+    },
+    {
+      "round": 1,
+      "page": "new, light",
+      "state": "scrolling",
+      "cpuPercent": 20.6,
+      "millionInstructions": 191.2,
+      "megabytes": 514,
+      "frames": 61,
+      "moving": 6,
+      "macPercent": 8
+    },
+    {
+      "round": 1,
+      "page": "new, low-spec",
+      "state": "scrolling",
+      "cpuPercent": 16.8,
+      "millionInstructions": 142,
+      "megabytes": 504,
+      "frames": 61,
+      "moving": 0,
+      "macPercent": 10
+    },
+    {
+      "round": 2,
+      "page": "before",
+      "state": "scrolling",
+      "cpuPercent": 17.3,
+      "millionInstructions": 155.1,
+      "megabytes": 475,
+      "frames": 61,
+      "moving": 0,
+      "macPercent": 8
+    },
+    {
+      "round": 2,
+      "page": "new",
+      "state": "scrolling",
+      "cpuPercent": 20.6,
+      "millionInstructions": 190.4,
+      "megabytes": 507,
+      "frames": 61,
+      "moving": 6,
+      "macPercent": 9
+    },
+    {
+      "round": 2,
+      "page": "new, light",
+      "state": "scrolling",
+      "cpuPercent": 20.8,
+      "millionInstructions": 188.8,
+      "megabytes": 507,
+      "frames": 61,
+      "moving": 6,
+      "macPercent": 8
+    },
+    {
+      "round": 2,
+      "page": "new, low-spec",
+      "state": "scrolling",
+      "cpuPercent": 16.6,
+      "millionInstructions": 142.3,
+      "megabytes": 496,
+      "frames": 61,
+      "moving": 0,
+      "macPercent": 7
+    },
+    {
+      "round": 3,
+      "page": "before",
+      "state": "scrolling",
+      "cpuPercent": 18.1,
+      "millionInstructions": 161.9,
+      "megabytes": 472,
+      "frames": 61,
+      "moving": 0,
+      "macPercent": 8
+    },
+    {
+      "round": 3,
+      "page": "new",
+      "state": "scrolling",
+      "cpuPercent": 20.1,
+      "millionInstructions": 191.7,
+      "megabytes": 506,
+      "frames": 61,
+      "moving": 6,
+      "macPercent": 8
+    },
+    {
+      "round": 3,
+      "page": "new, light",
+      "state": "scrolling",
+      "cpuPercent": 21.1,
+      "millionInstructions": 190.1,
+      "megabytes": 503,
+      "frames": 61,
+      "moving": 6,
+      "macPercent": 8
+    },
+    {
+      "round": 3,
+      "page": "new, low-spec",
+      "state": "scrolling",
+      "cpuPercent": 17,
+      "millionInstructions": 144,
+      "megabytes": 491,
+      "frames": 61,
+      "moving": 0,
+      "macPercent": 8
+    }
+  ]
+}

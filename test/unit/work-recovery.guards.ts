@@ -250,27 +250,29 @@ const SILENT_WORK: readonly Fault[] = (["get_state", "get_entries", "open_sessio
 const WORK_FAULTS: readonly Fault[] = [...SILENT_WORK, { command: "get_state", how: "refused" }];
 
 export const GUARDS: readonly Guard<Modules>[] = [
-	{ name: "a healthy engine: each stopped work gets one stall alert at 10 minutes", run: async (m) => {
+	{ name: "a healthy engine: each stopped work gets its stall alert at 10 minutes", run: async (m) => {
 		for (const first of ORDERS) await reconnected(m, null, first, async ({ at }) => {
 			await at(JUST_BEFORE, [0, 0], "before the stall time");
 			await at(11, [1, 1], "after the stall time");
-			await at(180, [1, 1], "three hours later");
+			await at(59, [1, 1], "before the second alert");
+			await at(180, [2, 2], "three hours later");
 		});
 	} },
 	// list_sessions says nothing about one work, so both works are judged as with a healthy engine.
-	...LIST_FAULTS.map((fault): Guard<Modules> => ({ name: `${faultName(fault)}: each stopped work still gets one stall alert at 10 minutes`, run: async (m) => {
+	...LIST_FAULTS.map((fault): Guard<Modules> => ({ name: `${faultName(fault)}: each stopped work still gets its stall alert at 10 minutes`, run: async (m) => {
 		for (const first of ORDERS) await reconnected(m, fault, first, async ({ at }) => {
 			await at(JUST_BEFORE, [0, 0], "before the stall time");
 			await at(11, [1, 1], "after the stall time");
-			await at(180, [1, 1], "three hours later");
+			await at(59, [1, 1], "before the second alert");
+			await at(180, [2, 2], "three hours later");
 		});
 	} })),
-	...WORK_FAULTS.map((fault): Guard<Modules> => ({ name: `${faultName(fault)}: work 1 gets one stall alert at 10 minutes, and the unread work 2 ${fault.how === "silent" ? "one after 150 minutes" : "none, because reconcile asked main about the refusal"}`, run: async (m) => {
+	...WORK_FAULTS.map((fault): Guard<Modules> => ({ name: `${faultName(fault)}: work 1 gets its stall alert at 10 minutes, and the unread work 2 ${fault.how === "silent" ? "one after 150 minutes" : "none, because reconcile asked main about the refusal"}`, run: async (m) => {
 		for (const first of ORDERS) await reconnected(m, fault, first, async ({ at }) => {
 			await at(JUST_BEFORE, [0, 0], "before the stall time");
 			await at(11, [1, 0], "after the stall time");
-			await at(149, [1, 0], "before the longest quiet wait ends");
-			await at(180, [1, fault.how === "silent" ? 1 : 0], "three hours later");
+			await at(149, [2, 0], "before the longest quiet wait ends");
+			await at(180, [2, fault.how === "silent" ? 1 : 0], "three hours later");
 		});
 	} })),
 	// The engine recovers at minute 20 on the same connection. Nothing else touches work 2, so its next read is the gateway's own.
@@ -280,8 +282,8 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			for (const first of ORDERS) await reconnected(m, fault, first, async ({ engine, at }) => {
 				await at(20, [1, 0], "work 2 still unread");
 				engine.recover(held);
-				await at(80, [1, 1], "an hour after the engine recovered");
-				await at(180, [1, 1], "three hours after the stop");
+				await at(80, [2, 2], "an hour after the engine recovered");
+				await at(180, [2, 2], "three hours after the stop");
 			});
 		},
 	}))),
@@ -510,7 +512,8 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			engine.held.splice(0)[0]?.answer();
 			await at(11, [1, 1], "after the stall time");
 			ok(engine.seconds("get_state", 2).length > 0, `state reads of work 2: ${engine.seconds("get_state", 2).join(",") || "none"}`);
-			await at(180, [1, 1], "three hours later");
+			await at(59, [1, 1], "before the second alert");
+			await at(180, [2, 2], "three hours later");
 		}),
 	})),
 	...([25, 40] as const).map((after): Guard<Modules> => ({
@@ -576,15 +579,16 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		}) },
 
 	// The main conversation's recovery, which comes before the works on both paths of src/main.ts.
-	{ name: "main's recovery never ends: each stopped work still gets one stall alert", run: async (m) => {
+	{ name: "main's recovery never ends: each stopped work still gets its stall alert", run: async (m) => {
 		for (const first of ORDERS) await reconnected(m, null, first, async ({ at, errors }) => {
 			await at(JUST_BEFORE, [0, 0], "before the stall time");
 			await at(13, [1, 1], "after the stall time");
-			await at(180, [1, 1], "three hours later");
+			await at(59, [1, 1], "before the second alert");
+			await at(180, [2, 2], "three hours later");
 			deepStrictEqual(errors, ["work recovery: Error: omo_unanswered: main recovery"]);
 		}, { main: () => new Promise(() => {}) });
 	} },
-	{ name: "main's recovery fails: each stopped work still gets one stall alert, and the caller gets the error", run: async (m) => {
+	{ name: "main's recovery fails: each stopped work still gets its stall alert, and the caller gets the error", run: async (m) => {
 		for (const first of ORDERS) await reconnected(m, null, first, async ({ at, errors }) => {
 			await at(11, [1, 1], "after the stall time");
 			deepStrictEqual(errors, ["work recovery failed: Error: main failed"]);

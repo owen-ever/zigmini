@@ -1,0 +1,101 @@
+{
+  "suite": "test/mutation/accounts-service.test.ts",
+  "seed": 277917944,
+  "excluded": {},
+  "survivors": [],
+  "regions": {
+    "view": {
+      "candidates": 8,
+      "results": [
+        {
+          "id": "src/accounts/service.ts#equality-flip#0#for (const key of [\"blocked\", \"signedOut\", \"unused\"]) if (typeof row[key] === \"boolean\") view[key] = row[key];",
+          "file": "src/accounts/service.ts",
+          "line": 162,
+          "operator": "equality-flip",
+          "before": "\tfor (const key of [\"blocked\", \"signedOut\", \"unused\"]) if (typeof row[key] === \"boolean\") view[key] = row[key];",
+          "after": "\tfor (const key of [\"blocked\", \"signedOut\", \"unused\"]) if (typeof row[key] !== \"boolean\") view[key] = row[key];",
+          "killedBy": "view: account rows keep only non-identifying fields; providers come primary first without extension paths: Expected values to be strictly deep-equal:",
+          "verdict": "killed",
+          "ms": 61
+        },
+        {
+          "id": "src/accounts/service.ts#equality-flip#0#id: row.id, name: row.name, authType: row.authType, configured: row.status?.configured === true,",
+          "file": "src/accounts/service.ts",
+          "line": 227,
+          "operator": "equality-flip",
+          "before": "\t\t\tid: row.id, name: row.name, authType: row.authType, configured: row.status?.configured === true,",
+          "after": "\t\t\tid: row.id, name: row.name, authType: row.authType, configured: row.status?.configured !== true,",
+          "killedBy": "view: account rows keep only non-identifying fields; providers come primary first without extension paths: Expected values to be strictly deep-equal:",
+          "verdict": "killed",
+          "ms": 69
+        },
+        {
+          "id": "src/accounts/service.ts#equality-flip#0#const view: Record<string, unknown> = { name: String(row.name), pinned: row.pinned === true, canTest: accountCanTest(provider, row) };",
+          "file": "src/accounts/service.ts",
+          "line": 160,
+          "operator": "equality-flip",
+          "before": "\tconst view: Record<string, unknown> = { name: String(row.name), pinned: row.pinned === true, canTest: accountCanTest(provider, row) };",
+          "after": "\tconst view: Record<string, unknown> = { name: String(row.name), pinned: row.pinned !== true, canTest: accountCanTest(provider, row) };",
+          "killedBy": "view: account rows keep only non-identifying fields; providers come primary first without extension paths: Expected values to be strictly deep-equal:",
+          "verdict": "killed",
+          "ms": 57
+        },
+        {
+          "id": "src/accounts/service.ts#equality-flip#0#for (const key of [\"source\", \"blockedReason\", \"signIn\", \"store\", \"route\"]) if (typeof row[key] === \"string\") view[key] = row[key];",
+          "file": "src/accounts/service.ts",
+          "line": 161,
+          "operator": "equality-flip",
+          "before": "\tfor (const key of [\"source\", \"blockedReason\", \"signIn\", \"store\", \"route\"]) if (typeof row[key] === \"string\") view[key] = row[key];",
+          "after": "\tfor (const key of [\"source\", \"blockedReason\", \"signIn\", \"store\", \"route\"]) if (typeof row[key] !== \"string\") view[key] = row[key];",
+          "killedBy": "view: account rows keep only non-identifying fields; providers come primary first without extension paths: Expected values to be strictly deep-equal:",
+          "verdict": "killed",
+          "ms": 61
+        },
+        {
+          "id": "src/accounts/service.ts#boolean-flip#0#id: row.id, name: row.name, authType: row.authType, configured: row.status?.configured === true,",
+          "file": "src/accounts/service.ts",
+          "line": 227,
+          "operator": "boolean-flip",
+          "before": "\t\t\tid: row.id, name: row.name, authType: row.authType, configured: row.status?.configured === true,",
+          "after": "\t\t\tid: row.id, name: row.name, authType: row.authType, configured: row.status?.configured === false,",
+          "killedBy": "view: account rows keep only non-identifying fields; providers come primary first without extension paths: Expected values to be strictly deep-equal:",
+          "verdict": "killed",
+          "ms": 58
+        },
+        {
+          "id": "src/accounts/service.ts#statement-deletion#0#return view as unknown as AccountRow;",
+          "file": "src/accounts/service.ts",
+          "line": 163,
+          "operator": "statement-deletion",
+          "before": "\treturn view as unknown as AccountRow;",
+          "after": "",
+          "killedBy": "view: account rows keep only non-identifying fields; providers come primary first without extension paths: Expected values to be strictly deep-equal:",
+          "verdict": "killed",
+          "ms": 60
+        },
+        {
+          "id": "src/accounts/service.ts#boolean-flip#0#const view: Record<string, unknown> = { name: String(row.name), pinned: row.pinned === true, canTest: accountCanTest(provider, row) };",
+          "file": "src/accounts/service.ts",
+          "line": 160,
+          "operator": "boolean-flip",
+          "before": "\tconst view: Record<string, unknown> = { name: String(row.name), pinned: row.pinned === true, canTest: accountCanTest(provider, row) };",
+          "after": "\tconst view: Record<string, unknown> = { name: String(row.name), pinned: row.pinned === false, canTest: accountCanTest(provider, row) };",
+          "killedBy": "view: account rows keep only non-identifying fields; providers come primary first without extension paths: Expected values to be strictly deep-equal:",
+          "verdict": "killed",
+          "ms": 59
+        },
+        {
+          "id": "src/accounts/service.ts#equality-flip#0#...(typeof row.keyHint === \"string\" ? { keyHint: row.keyHint } : {}),",
+          "file": "src/accounts/service.ts",
+          "line": 228,
+          "operator": "equality-flip",
+          "before": "\t\t\t...(typeof row.keyHint === \"string\" ? { keyHint: row.keyHint } : {}),",
+          "after": "\t\t\t...(typeof row.keyHint !== \"string\" ? { keyHint: row.keyHint } : {}),",
+          "killedBy": "view: account rows keep only non-identifying fields; providers come primary first without extension paths: Expected values to be strictly deep-equal:",
+          "verdict": "killed",
+          "ms": 58
+        }
+      ]
+    }
+  }
+}

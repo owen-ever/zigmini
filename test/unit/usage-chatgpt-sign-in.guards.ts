@@ -18,7 +18,7 @@ const NOW = Date.parse("2026-12-24T02:00:00Z");
 const PROVIDER = "chatgpt-subscription";
 const USAGE_PAGE = "https://chatgpt.com/settings/usage";
 const ENDPOINTS = { claude: "fake://claude", codex: "fake://codex", xai: "fake://xai", kimi: "fake://kimi" };
-const WINDOW = { label: "30d", remaining: 71, resetsAt: Date.parse("2027-01-04T00:00:00Z") };
+const WINDOW = { label: "30d", remaining: 71, resetsAt: Date.parse("2027-01-04T00:00:00Z"), seconds: 2_592_000, model: null };
 
 function jwt(claims: object): string {
 	return ["x", Buffer.from(JSON.stringify(claims)).toString("base64url"), "y"].join(".");
@@ -50,7 +50,7 @@ async function answer({ usage }: Modules, auth: object, fetchFake: typeof fetch)
 	const dir = mkdtempSync(join(tmpdir(), "zgw-763-usage-"));
 	try {
 		writeFileSync(join(dir, "auth.json"), JSON.stringify(auth));
-		const report = usage.createUsageReport({ dir, inContainer: false, fetch: fetchFake, endpoints: ENDPOINTS, now: () => NOW, timeZone: "UTC" });
+		const report = usage.createUsageReport(new usage.UsageReader({ dir, inContainer: false, fetch: fetchFake, endpoints: ENDPOINTS, now: () => NOW }), "UTC");
 		return (await report()).split("\n").slice(1);
 	} finally { rmSync(dir, { recursive: true, force: true }); }
 }
@@ -89,7 +89,7 @@ export const BUG_GUARDS: readonly Guard<Modules>[] = [
 	} },
 	{ name: "a rate-limited lookup after another account signed in to the slot does not show the account before it", run: async ({ usage }) => {
 		const { fetch } = server([OTHER_LEGACY]);
-		const last = new Map<string, readonly UsageModule.UsageWindow[]>();
+		const last = new Map<string, UsageModule.SeenWindows>();
 		const collect = (token: string) => usage.collectUsage({ [PROVIDER]: legacy(token) }, null, NOW, { fetch, endpoints: ENDPOINTS }, last);
 		deepStrictEqual((await collect(LEGACY))[0]?.windows, [WINDOW]);
 		deepStrictEqual((await collect(OTHER_LEGACY))[0]?.windows, [], "windows of the account before");
@@ -98,7 +98,7 @@ export const BUG_GUARDS: readonly Guard<Modules>[] = [
 		for (const claim of ["chatgpt_account_user_id", "chatgpt_user_id", "user_id"]) {
 			const member = (name: string) => jwt({ "https://api.openai.com/auth": { chatgpt_account_id: "fake-workspace", [claim]: name } });
 			const { fetch } = server([member("fake-member-2")]);
-			const last = new Map<string, readonly UsageModule.UsageWindow[]>();
+			const last = new Map<string, UsageModule.SeenWindows>();
 			const collect = (token: string) => usage.collectUsage({ [PROVIDER]: legacy(token) }, null, NOW, { fetch, endpoints: ENDPOINTS }, last);
 			deepStrictEqual((await collect(member("fake-member-1")))[0]?.windows, [WINDOW], claim);
 			deepStrictEqual((await collect(member("fake-member-2")))[0]?.windows, [], claim);
@@ -107,14 +107,14 @@ export const BUG_GUARDS: readonly Guard<Modules>[] = [
 	{ name: "another Claude account in the slot does not show the account before it", run: async ({ usage }) => {
 		let status = 200;
 		const fetch = (async () => Response.json({ five_hour: { utilization: 29 } }, { status })) as unknown as typeof globalThis.fetch;
-		const last = new Map<string, readonly UsageModule.UsageWindow[]>();
+		const last = new Map<string, UsageModule.SeenWindows>();
 		const collect = (digit: string) => usage.collectUsage(
 			{ "anthropic-subscription": { accounts: [{ name: "default", store: "claude-cli", dirId: digit.repeat(32) }] } }, null, NOW,
 			{ fetch, endpoints: ENDPOINTS, dir: "/tmp/zgw-agent", platform: "darwin", keychain: async () => JSON.stringify({ claudeAiOauth: { accessToken: "fake" } }) }, last);
 		await collect("a");
 		status = 429;
 		deepStrictEqual((await collect("b"))[0]?.windows, []);
-		deepStrictEqual((await collect("a"))[0]?.windows, [{ label: "5h", remaining: 71, resetsAt: null }], "its own windows");
+		deepStrictEqual((await collect("a"))[0]?.windows, [{ label: "5h", remaining: 71, resetsAt: null, seconds: 18_000, model: null }], "its own windows");
 	} },
 ];
 
@@ -132,7 +132,7 @@ export const KEPT_GUARDS: readonly Guard<Modules>[] = [
 	{ name: "a rate-limited lookup of the same account still shows its last limit", run: async ({ usage }) => {
 		const limited: string[] = [];
 		const { fetch } = server(limited);
-		const last = new Map<string, readonly UsageModule.UsageWindow[]>();
+		const last = new Map<string, UsageModule.SeenWindows>();
 		const collect = () => usage.collectUsage({ [PROVIDER]: legacy() }, null, NOW, { fetch, endpoints: ENDPOINTS }, last);
 		await collect();
 		limited.push(LEGACY);
@@ -142,7 +142,7 @@ export const KEPT_GUARDS: readonly Guard<Modules>[] = [
 	{ name: "a renewed token of the same account still shows its last limit", run: async ({ usage }) => {
 		const renewed = jwt({ jti: 2, "https://api.openai.com/auth": { chatgpt_account_id: "fake-legacy-account" } });
 		const { fetch } = server([renewed]);
-		const last = new Map<string, readonly UsageModule.UsageWindow[]>();
+		const last = new Map<string, UsageModule.SeenWindows>();
 		const collect = (token: string) => usage.collectUsage({ [PROVIDER]: legacy(token) }, null, NOW, { fetch, endpoints: ENDPOINTS }, last);
 		await collect(LEGACY);
 		deepStrictEqual((await collect(renewed))[0]?.windows, [WINDOW]);

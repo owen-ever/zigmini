@@ -3,8 +3,10 @@ package dev.zigmini.app
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
-import android.media.AudioManager
 import android.graphics.Bitmap
+import android.graphics.drawable.BitmapDrawable
+import android.graphics.drawable.Icon
+import android.media.AudioManager
 import dev.zigmini.core.ClientMessages
 import dev.zigmini.core.NotifyTarget
 import dev.zigmini.core.gatewayChannelId
@@ -225,7 +227,7 @@ class ReminderNotifierTest {
 
     @Test
     fun everyGatewayHasItsOwnChannelsIdsTitleAndIcon() {
-        val other = NotifyGateway("b".repeat(32), "바리", Bitmap.createBitmap(8, 8, Bitmap.Config.ARGB_8888))
+        val other = NotifyGateway("b".repeat(32), "바리", Bitmap.createBitmap(8, 8, Bitmap.Config.ARGB_8888).apply { eraseColor(0xFF2266AA.toInt()) })
         assertTrue(notifier.handle(gw, question("question:same", "확인")) { true })
         assertTrue(notifier.handle(other, question("question:same", "확인")) { true })
         assertTrue(notifier.handle(other, reminder("question:same", "회의")) { true })
@@ -245,11 +247,31 @@ class ReminderNotifierTest {
         ids.forEach { id -> assertNotNull("notification $id", shadow.getNotification("question:same", id)) }
         val fromOther = shadow.getNotification("question:same", ids[1])
         assertEquals("바리", fromOther.extras.getCharSequence(Notification.EXTRA_TITLE).toString())
-        assertNotNull("the gateway's agent icon is the large icon", fromOther.getLargeIcon())
-        assertNull("no icon, no large icon", shadow.getNotification("question:same", ids[0]).getLargeIcon())
+        for (id in listOf(ids[1], ids[2])) {
+            val own = shadow.getNotification("question:same", id).getLargeIcon()
+            assertEquals("the gateway's agent icon is the large icon", Icon.TYPE_BITMAP, own.type)
+            assertTrue("it is that bitmap", other.icon!!.sameAs((own.loadDrawable(app) as BitmapDrawable).bitmap))
+        }
+        val builtIn = shadow.getNotification("question:same", ids[0]).getLargeIcon()
+        assertEquals("without an icon of its own, the built-in Zig", Icon.TYPE_RESOURCE, builtIn.type)
+        assertEquals(R.drawable.zigmini_profile, builtIn.resId)
         val manager = app.getSystemService(NotificationManager::class.java)
         assertEquals("바리", manager.getNotificationChannelGroup(other.id).name.toString())
         assertEquals(other.id, manager.getNotificationChannel(gatewayChannelId(ReminderNotifier.CHANNEL_QUESTIONS, other.id)).group)
+    }
+
+    /** Improvement 933: a question calls with its own drawing of Zig; everything else has the plain one. */
+    @Test
+    fun theSmallIconSaysWhetherZigAsks() {
+        fun smallIconOf(envelope: dev.zigmini.core.Envelope): Int {
+            app.getSystemService(NotificationManager::class.java).cancelAll()
+            assertTrue(notifier.handle(gw, envelope) { true })
+            return shadow.allNotifications.single().smallIcon.resId
+        }
+        assertEquals(R.drawable.ic_notify_zig_call, smallIconOf(question("small-question", "확인")))
+        assertEquals(R.drawable.ic_notify_zig, smallIconOf(reminder("small-reminder", "회의")))
+        assertEquals(R.drawable.ic_notify_zig, smallIconOf(reply("small-reply")))
+        assertEquals(R.drawable.ic_notify_zig, notifier.connectionNotification().smallIcon.resId)
     }
 
     @Test

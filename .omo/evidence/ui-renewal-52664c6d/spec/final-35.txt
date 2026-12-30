@@ -1,0 +1,76 @@
+□"최종 · 폰 대화 / 어두운 화면" @440,3440 390x844 col #313338
+ □"상태 표시줄" fillx44 gap6 pad[0,22]
+  text"9:41" #F2F3F5 14/700/lh20 "9:41"
+  □"사이" fillx1
+  icon"signal" 15x15 #F2F3F5
+  icon"wifi" 15x15 #F2F3F5
+  icon"battery-full" 18x18 #F2F3F5
+ □"대화 도구" fillx56 gap8 pad[0,16]
+  □"헤더 버튼 · 세로선으로 나눔" gap14
+   □"모델 선택" autox44 gap8 pad[0,0]
+    ellipse"점" 7x7 #62B08E
+    text"GPT-6 Astra" #DBDEE1 13/600/lh19 "GPT-6 Astra"
+    icon"chevron-down" 14x14 #A9AEB8
+   rectangle"세로선" 1x18 #FFFFFF3D
+   □"새 세션" autox44 gap7 pad[0,0]
+    icon"rotate-ccw" 15x15 #A9AEB8
+    text"새 세션" #DBDEE1 13/600/lh19 "새 세션"
+  □"사이" fillx1
+  □"연결" gap6
+   ellipse"점" 7x7 #62B08E
+   text"연결됨" #A3D3BD 12/600/lh17 "연결됨"
+ □"안내 자리" fillxauto pad[0,16]
+  □"대화 맨 위 안내 한 줄" fillx44 gap9 pad[0,7,0,14] r12 #3A3932 stroke=#565142/1
+   icon"download" 16x16 #D3B67C
+   text"새 버전 3.1.0-beta이 나왔습" fillxauto #EAE0C9 13/600/lh17 "새 버전 3.1.0-beta이 나왔습니다."
+   □"업데이트 버튼" autox30 pad[0,10] r9 [glass plain]
+    text"업데이트" #C2B6FB 13/700/lh19 "업데이트"
+ □"대화 내용" fillxfill col gap16 pad[16,18]
+  text"오늘" #C0C5CD 12/600/lh17 "오늘"
+  □"메인 에이전트 메시지" fillxauto col gap5 pad[2,0,2,14] stroke=#FFFFFF30/{"left":2}
+   □"보낸 이" gap8
+    text"메인 에이전트" #F2F3F5 13/700/lh19 "메인 에이전트"
+    text"오후 12:26" #C0C5CD 12/normal/lh17 "오후 12:26"
+   text"좋은 아침이에요! 진행 중인 작업을 " fillxauto #F2F3F5 15/600/lh23 "좋은 아침이에요! 진행 중인 작업을 정리했어요. 확인이\n필요한 항목부터 살펴볼까요?"
+  □"사용자 메시지" fillxauto jc=end
+   □"말풍선" pad[11,16] r14 #FFFFFF1F
+    text"파일 첨부 작업부터 확인해줘." #F2F3F5 15/500/lh21 "파일 첨부 작업부터 확인해줘."
+  □"메인 에이전트 메시지" fillxauto col gap5 pad[2,0,2,14] stroke=#FFFFFF30/{"left":2}
+   □"보낸 이" gap8
+    text"메인 에이전트" #F2F3F5 13/700/lh19 "메인 에이전트"
+    text"오후 12:28" #C0C5CD 12/normal/lh17 "오후 12:28"
+   text"파일 첨부 구현과 검증을 확인하고 있" fillxauto #F2F3F5 15/600/lh23 "파일 첨부 구현과 검증을\n확인하고 있어요."
+ □"입력 영역" fillxauto pad[0,16,8,16]
+  □"메시지 작성 카드" fillxauto col gap10 pad[13,12,12,12] r18 #383A40 stroke=#FFFFFF30/1 shadow=3/12/#00000038
+   text"파일 첨부 검증 결과를 표로 정리해 " fillxauto #F2F3F5 16/normal/lh22 "파일 첨부 검증 결과를 표로 정리해 줘."
+   □"입력 도구" fillxauto gap8
+    □"쪽지" autox44 gap7 pad[0,14] r13 [glass plain]
+     icon"sticky-note" 16x16 #A9AEB8
+     text"쪽지" #DBDEE1 13/700/lh19 "쪽지"
+    □"paperclip" 44x44 jc=center r13 [glass plain]
+     icon"paperclip" 18x18 #DBDEE1
+    □"사이" fillx1
+    □"mic" 44x44 jc=center r13 [glass plain]
+     icon"mic" 18x18 #DBDEE1
+    □"arrow-up" 44x44 jc=center r13 [glass plain]
+     icon"arrow-up" 18x18 #F1EDFF
+ □"하단 탭" fillx82 pad[2,14,20,14]
+  □"탭 바" fillx60 gap2 pad4 r30 #383A40 stroke=#FFFFFF1C/1 shadow=3/12/#00000038
+   □"딸깍" fillx52 col gap2 jc=center r26 [glass plain]
+    icon"messages-square" 20x20 #F1EDFF
+    text"딸깍" #F1EDFF 12/700/lh17 "딸깍"
+   □"확인함" fillx52 col gap2 jc=center r26
+    icon"inbox" 20x20 #A9AEB8
+    text"확인함" #C0C5CD 12/600/lh17 "확인함"
+   □"작업" fillx52 col gap2 jc=center r26
+    icon"activity" 20x20 #A9AEB8
+    text"작업" #C0C5CD 12/600/lh17 "작업"
+   □"더보기" fillx52 col gap2 jc=center r26
+    icon"menu" 20x20 #A9AEB8
+    text"더보기" #C0C5CD 12/600/lh17 "더보기"
+ □"채팅 이동 버튼" @330,442.61 44x94 col gap6
+  □"이전 내 메시지" 44x44 jc=center r22 [glass plain over #383A40B3]
+   text"▲" #DBDEE1 13/normal/lh19 "▲"
+  □"다음 내 메시지 · 맨 아래에서 비활성" 44x44 jc=center r22 [glass plain over #383A401B]
+   text"▼" #DBDEE159 13/normal/lh19 "▼"
+ rectangle"울트라 전송 · 스웜 전송" @212,514.61 178x200 image(images/final-send-modes-17-pchat-dark-20261229.png)
