@@ -264,7 +264,7 @@ const SILENT = {
 	en: {
 		waiting: ["Waiting", "Finished its part. Waiting for the work it is bundled with to go into dev: Tour and manual bundle"],
 		stopped: ["Stopped", "Stopped 12 min ago. Last report: Fixing the screen"],
-		unresponsive: ["Unresponsive", "Running, but no record for 14 min"],
+		unresponsive: ["Not responding", "Running, but no record for 14 min"],
 	},
 } as const;
 
@@ -288,7 +288,8 @@ test("a merge wait, a stopped work and a work that runs without a record read ap
 				["unresponsive", stopped[0], stopped[1], false],
 				["unresponsive", unresponsive[0], unresponsive[1], false],
 			]);
-			expect(graphLayout(view).nodes.map((node) => node.stateLine.lines)).toEqual([[waiting[0]], [stopped[0]], [unresponsive[0]]]);
+			// The long English word of the last card takes the two lines a card gives a long state; it is whole either way.
+			expect(graphLayout(view).nodes.map((node) => node.stateLine.lines)).toEqual([[waiting[0]], [stopped[0]], lang === "en" ? ["Not", "responding"] : [unresponsive[0]]]);
 		}
 	} finally {
 		setLanguage("ko");

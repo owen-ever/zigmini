@@ -25,7 +25,7 @@ private fun workJson(
 ) = """{"id":"$id","title":"Fixture","state":"$state","stateNote":null,"ended":$ended,"answering":$answering,"canWrite":$canWrite,
     "refusal":${refusal?.let { "\"$it\"" }},"clearable":$ended,"updatedAt":"${chatAt(0)}"}"""
 
-private fun chatFrame(type: String, data: String, id: String = "a") = parseEnvelope("""{"type":"work.chat.$type","conv":"work:$id","data":$data}""")!!
+private fun chatFrame(type: String, data: String, id: String = "a") = parseEnvelope("""{"type":"work.chat.$type","conv":"work:$id","ts":"$CHAT_SENT_AT","data":$data}""")!!
 
 private fun Chat.page(vararg rows: String, before: String? = null, live: String? = null, work: String? = null, id: String = "a") = accepted(
     chatFrame("page", """{"workId":"$id","rows":[${rows.joinToString()}],"before":${before?.let { "\"$it\"" }},"live":$live,"work":${work ?: workJson(id)}}""", id),
@@ -144,12 +144,12 @@ class WorkChatTest {
 
     @Test fun deltasGrowTheLiveAnswerUntilItsRowAndNotAfterIt() {
         val writing = openChat().delta("x", "Hel").delta("x", "lo").row(userRow(1, 1))
-        assertEquals(WorkChatLive("x", "Hello"), writing.live)
+        assertEquals(WorkChatLive("x", "Hello", CHAT_SENT_AT), writing.live)
         val done = writing.row(answerRow("x", 2))
         assertNull(done.live)
         assertSame(done, done.delta("x", "."))
-        assertEquals(WorkChatLive("y", "Next"), done.delta("y", "Next").live)
-        assertEquals(WorkChatLive("y", "New"), writing.delta("y", "New").live)
+        assertEquals(WorkChatLive("y", "Next", CHAT_SENT_AT), done.delta("y", "Next").live)
+        assertEquals(WorkChatLive("y", "New", CHAT_SENT_AT), writing.delta("y", "New").live)
     }
 
     @Test fun aPageSetsTheLiveTextUnlessItAlsoHoldsTheFinishedAnswer() {

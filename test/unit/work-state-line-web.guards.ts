@@ -98,7 +98,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 	{ name: "a-long-english-state-takes-two-lines-at-the-full-size-and-the-short-states-keep-one", run: (m) => {
 		inLanguage(m, "en", () => {
 			const lines = cardLines(m);
-			const two = new Map([["Waiting for child tasks", ["Waiting for", "child tasks"]], ["Waiting for input", ["Waiting for", "input"]]]);
+			const two = new Map([["Waiting for child tasks", ["Waiting for", "child tasks"]], ["Waiting for input", ["Waiting for", "input"]], ["Not responding", ["Not", "responding"]]]);
 			for (const [label, want] of two) {
 				const card = lines.find((line) => line.label === label);
 				ok(card, `the card of "${label}" is there`);
@@ -213,7 +213,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		inLanguage(m, "en", () => deepStrictEqual([
 			{ state: "waiting", waitingFor: "work" }, { state: "waiting", waitingFor: "children" }, { state: "waiting", waitingFor: "instruction" }, { state: "waiting", waitingFor: "review" },
 			{ state: "unresponsive", stopped: true }, { state: "unresponsive" }, { state: "newer" },
-		].map((item) => m.ws.stateWord(item)), ["Waiting on work", "Waiting for child tasks", "Waiting", "Waiting", "Stopped", "Unresponsive", "newer"]));
+		].map((item) => m.ws.stateWord(item)), ["Waiting on work", "Waiting for child tasks", "Waiting", "Waiting", "Stopped", "Not responding", "newer"]));
 	} },
 ];
 

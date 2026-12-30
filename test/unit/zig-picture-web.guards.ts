@@ -11,7 +11,7 @@ const TAB = "zigmini-tab.svg";
 const BODY = "#A99CFF", BOLT_ON_DARK = "#FFD02E", BOLT_ON_LIGHT = "#F5B700";
 type Look = "light" | "dark";
 /** The views of the picture; "" is the file alone. The bolt of a ground view follows the page's color-scheme, a small one has no mouth. */
-const VIEWS = { "": { ground: false, small: false }, ground: { ground: true, small: false }, small: { ground: false, small: true }, "small-ground": { ground: true, small: true } } as const;
+const VIEWS = { "": { ground: false, small: false }, ground: { ground: true, small: false }, "small-ground": { ground: true, small: true } } as const;
 
 export interface Modules {
 	readonly root: string;
@@ -194,12 +194,12 @@ function cascade(rules: readonly Rule[], chain: readonly Element[], property: st
 }
 
 /** Each place that shows the agent, as the chain of its elements, its view, and its ground: the page's own, or one that is the same in both looks. */
-const PLACES: readonly { name: string; chain: readonly Element[]; view: keyof typeof VIEWS; ground: Look | "page" }[] = [
-	{ name: "side bar", chain: [{ classes: "avatar agent-avatar" }], view: "small-ground", ground: "page" },
-	{ name: "chat row on the dark badge", chain: [{ classes: "msg" }, { classes: "avatar bot-avatar" }], view: "small", ground: "dark" },
-	{ name: "chat of a work", chain: [{ classes: "workchat" }, { classes: "msg" }, { classes: "avatar wc-avatar" }], view: "small-ground", ground: "light" },
-	{ name: "editor preview", chain: [{ classes: "icon-editor" }], view: "ground", ground: "page" },
-	{ name: "head", chain: [{ classes: "chat-head" }], view: "", ground: "dark" },
+const PLACES: readonly { name: string; chain: readonly Element[]; view: keyof typeof VIEWS; ground: Look | "page"; mouth: boolean }[] = [
+	{ name: "side bar", chain: [{ classes: "avatar agent-avatar" }], view: "small-ground", ground: "page", mouth: false },
+	{ name: "chat row on the dark badge", chain: [{ classes: "msg" }, { classes: "avatar bot-avatar" }], view: "", ground: "dark", mouth: true },
+	{ name: "chat of a work", chain: [{ classes: "workchat" }, { classes: "msg" }, { classes: "avatar wc-avatar" }], view: "ground", ground: "light", mouth: true },
+	{ name: "editor preview", chain: [{ classes: "icon-editor" }], view: "ground", ground: "page", mouth: true },
+	{ name: "head", chain: [{ classes: "chat-head" }], view: "", ground: "dark", mouth: true },
 ];
 const IMAGE: Readonly<Record<string, string>> = { "editor preview": "icon-editor-preview", head: "head-avatar" };
 
@@ -241,17 +241,17 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		for (const [name, { ground }] of Object.entries(VIEWS)) deepStrictEqual(shown(name).map(({ body, bolt }) => [name, body, bolt]),
 			[[name, BODY, { light: ground ? BOLT_ON_LIGHT : BOLT_ON_DARK, dark: BOLT_ON_DARK }]]);
 	} },
-	{ name: "Z04 the small views have no mouth and the large ones have one", run(m) {
+	{ name: "Z04 the small view has no mouth and the others have one", run(m) {
 		const { shown } = picture(m.read(`web/${PICTURE}`));
 		for (const [name, { small }] of Object.entries(VIEWS)) deepStrictEqual(shown(name).map(({ mouth }) => [name, mouth]), [[name, !small]]);
 	} },
-	{ name: "Z05 each place shows its view, with the bolt that fits its ground on a light and on a dark page", run(m) {
+	{ name: "Z05 each place shows its view, with the bolt that fits its ground on a light and on a dark page: the rows of both conversations have a mouth, and the menu has none", run(m) {
 		const rules = sheets(m), { shown } = picture(m.read(`web/${PICTURE}`));
 		for (const place of PLACES) for (const page of LOOKS) {
 			const { address, look } = drawn(rules, place, PICTURE, page);
 			deepStrictEqual([place.name, page, address], [place.name, page, place.view ? `${PICTURE}#${place.view}` : PICTURE]);
 			const ground = place.ground === "page" ? page : place.ground;
-			deepStrictEqual([place.name, page, shown(place.view).map(({ bolt }) => bolt[look as Look])], [place.name, page, [ground === "light" ? BOLT_ON_LIGHT : BOLT_ON_DARK]]);
+			deepStrictEqual([place.name, page, shown(place.view).map(({ bolt, mouth }) => [bolt[look as Look], mouth])], [place.name, page, [[ground === "light" ? BOLT_ON_LIGHT : BOLT_ON_DARK, place.mouth]]]);
 		}
 	} },
 	{ name: "Z06 every rule that replaces the picture names the built-in address, so a user's own picture stays", run(m) {

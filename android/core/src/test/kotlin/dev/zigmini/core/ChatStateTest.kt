@@ -41,6 +41,19 @@ class ChatStateTest {
         assertEquals(3L, page.events.single().seq)
     }
 
+    /** Improvement 936: an answer that began at 18:40:58 and ended at 18:41:20 keeps its first time when it ends and when an older page comes in above it. */
+    @Test
+    fun anAnswerKeepsTheTimeItBeganWith() {
+        fun frame(seq: Int?, time: String, type: String, data: String) =
+            parseEnvelope("""{"type":"$type","conv":"main",${seq?.let { """"seq":$it,""" }.orEmpty()}"ts":"2026-12-30T18:$time.000Z","data":$data}""")!!
+        val ended = frame(5, "41:20", "message.final", """{"itemId":"m","text":"so far so good"}""")
+        val done = ChatState().apply(frame(null, "40:58", "message.delta", """{"itemId":"m","delta":"so far"}""")).apply(ended)
+        val older = frame(4, "40:10", "message.user", """{"text":"how far?"}""")
+        assertEquals("2026-12-30T18:40:58.000Z", (done.items.single() as ChatItem.Bot).ts)
+        assertEquals("2026-12-30T18:40:58.000Z", (done.rebuiltFrom(listOf(older, ended)).items.last() as ChatItem.Bot).ts)
+        assertEquals("2026-12-30T18:41:20.000Z", (ChatState().withHistory(listOf(older, ended)).items.last() as ChatItem.Bot).ts)
+    }
+
     @Test
     fun historyRebuildsMessagesCardsAndRunningState() {
         val s = ChatState(lang = UiLanguage.KO).withHistory(

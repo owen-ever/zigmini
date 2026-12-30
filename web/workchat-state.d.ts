@@ -7,7 +7,8 @@ export type WorkChatRow =
 	| { id: string; at: string; type: "answer"; itemId: string; text: string; ends?: true }
 	| { id: string; at: string; type: "tool"; itemId: string; name: string; summary: string; status: "inProgress" | "completed" | "failed"; output?: string; lines?: number }
 	| { id: string; at: string; type: "note"; note: "stopped" | "error" | "compacted"; text?: string };
-export type WorkChatLive = { itemId: string; text: string } | null;
+/** `at`: when it began, by the gateway's clock. Its finished row keeps that time. */
+export type WorkChatLive = { itemId: string; text: string; at: string } | null;
 export type WorkChatWork = {
 	id: string; title: string; state: string; waitingFor?: "children" | "instruction" | "work"; stopped?: true; stateNote: string | null; ended: boolean; answering: boolean;
 	canWrite: boolean; refusal: "folder_missing" | null; clearable: boolean;
@@ -58,7 +59,7 @@ export type WorkChatPage = {
 export type WorkChat<Picture> = {
 	open(workId: string): { type: "work.chat.open"; data: { workId: string } };
 	close(): { type: "work.chat.close"; data: { workId: string } };
-	accept(frame: { readonly type: string; readonly conv?: string; readonly data?: any }): boolean;
+	accept(frame: { readonly type: string; readonly conv?: string; readonly ts?: string; readonly data?: any }): boolean;
 	older(): WorkChatOlder | null;
 	olderAnswered(request: WorkChatOlder, answer: { rows: readonly WorkChatRow[]; before: string | null } | null): void;
 	draft(): WorkChatDraft<Picture>;

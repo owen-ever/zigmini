@@ -3,12 +3,13 @@ import { join } from "node:path";
 import type * as MotionModule from "../../web/motion.js";
 import type { PartMove } from "../../web/motion.js";
 import type { Guard, MutationOperator, MutationRegion } from "../fixtures/mutation.ts";
-import { EASE, type Edges, SwitchPage } from "../fixtures/switch-page.ts";
+import { type Box, EASE, type Edges, SwitchPage } from "../fixtures/switch-page.ts";
 import { FakeDocument, type FakeEl } from "../fixtures/tour-dom.ts";
 
 // Work 52664c6d, opening and closing: what the stylesheets cannot do (web/motion.js). A part that closes keeps what it shows
 // until its picture is gone. Work 2a31df47, the switches that slide: the mark of a choice switch starts where it stood, a first
-// value stands at once, and a part that is drawn again keeps the elements that are on their way. The guards take the module as
+// value stands at once, and a part that is drawn again keeps the elements that are on their way. Improvement 939, the mark of the
+// menu: the same mark goes up and down a column and along the bar of a phone. The guards take the module as
 // a parameter so the mutation run can execute them against a mutated copy. A move ends when the guard says so, and a mark on its
 // way stands where the guard's own clock puts it (test/fixtures/switch-page.ts): no guard waits for a time.
 
@@ -61,6 +62,42 @@ function choice(first: number | null, says: "aria-checked" | "aria-selected" = "
 		return page.mark(segments[at]!);
 	};
 	return { doc, page, segments, choose, chosen, later, ran };
+}
+
+/** The rows of the menu as a column beside the screen, and as the bar at the bottom of a phone. */
+export const COLUMN: readonly Box[] = [[18, 242, 126, 168], [18, 242, 173, 215], [18, 242, 220, 262], [18, 242, 267, 309]];
+export const BAR: readonly Box[] = [[18, 105, 773, 825], [107, 194, 773, 825], [196, 283, 773, 825], [285, 372, 773, 825]];
+
+/**
+ * The menu: four rows, of which the first stands in a list of its own, so the rows are no siblings. The row at [first] is the one
+ * of the screen that shows, and says so with aria-current.
+ */
+function menu(first: number | null, places: readonly Box[] = COLUMN) {
+	const doc = new FakeDocument(), page = new SwitchPage(doc);
+	const nav = doc.createElement("nav"), list = doc.createElement("ul"), item = doc.createElement("li"), rows = [0, 1, 2, 3].map(() => doc.createElement("button"));
+	const tell = (chosen: number | null) => rows.forEach((row, at) => {
+		if (at === chosen) row.setAttribute("aria-current", "page");
+		else row.removeAttribute("aria-current");
+	});
+	item.append(rows[0]!);
+	list.append(item);
+	nav.append(list, ...rows.slice(1));
+	doc.body.append(nav);
+	page.lay(rows, places);
+	tell(first);
+	/** Shows the screen of the row at [at]; without [inMenu] the row looks for the one before it among its own siblings. */
+	const choose = (m: Modules, at: number, inMenu = true) => {
+		const to = rows[at] as unknown as Element;
+		if (inMenu) m.slideMark(to, () => tell(at), nav as unknown as Element);
+		else m.slideMark(to, () => tell(at));
+	};
+	const chosen = () => rows.findIndex((row) => row.getAttribute("aria-current") === "page");
+	/** Where the mark of the row at [at] stands [ms] after now. */
+	const later = (ms: number, at: number): Box => {
+		page.now += ms;
+		return page.box(rows[at]!);
+	};
+	return { doc, page, nav, rows, choose, chosen, later };
 }
 
 /** A box with the named parts in it, and a log of what is put into it and taken out of the page. */
@@ -217,6 +254,50 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		m.keep(rows.box, []);
 		deepStrictEqual(rows.order(), []);
 	} },
+	{ name: "G11 the mark of the menu goes down and up its column: its upper and its lower edge move past the rows between while its sides stand, at the page's pace", run(m) {
+		const s = menu(0);
+		s.choose(m, 2);
+		deepStrictEqual([s.chosen(), s.page.slides.length, s.page.slides[0]?.on === s.rows[2]], [2, 1, true]);
+		deepStrictEqual(s.page.slides[0]?.timing, { pseudoElement: "::before", duration: 240, easing: EASE });
+		deepStrictEqual([s.later(0, 2), s.later(120, 2), s.later(120, 2)], [COLUMN[0], COLUMN[1], COLUMN[2]]);
+		// Up again, to the first row, which stands in a list of its own.
+		s.page.now += 1000;
+		s.choose(m, 0);
+		deepStrictEqual([s.later(0, 0), s.later(60, 0), s.later(180, 0)], [COLUMN[2], [18, 242, 196.5, 238.5], COLUMN[0]]);
+	} },
+	{ name: "G12 in the bar of a phone the same mark goes sideways: its left and its right edge move, and its upper and its lower edge stand", run(m) {
+		const s = menu(3, BAR);
+		s.choose(m, 1);
+		deepStrictEqual([s.later(0, 1), s.later(120, 1), s.later(120, 1)], [BAR[3], BAR[2], BAR[1]]);
+	} },
+	{ name: "G13 between rows of other sizes the mark is as wide and as high as it has come, and one that is on its way turns around from where it stands, on all four sides", run(m) {
+		const s = menu(0, [COLUMN[0]!, COLUMN[1]!, [8, 68, 220, 290], [18, 242, 300, 342]]);
+		s.choose(m, 2);
+		deepStrictEqual(s.later(120, 2), [13, 155, 173, 229]);
+		s.choose(m, 3);
+		deepStrictEqual([s.later(0, 3), s.later(120, 3), s.later(120, 3)], [[13, 155, 173, 229], [15.5, 198.5, 236.5, 285.5], [18, 242, 300, 342]]);
+	} },
+	{ name: "G14 the mark of the menu stands at once where the screen stays, at the first drawing, where the menu does not show and where nothing glides; the row of the screen is found in the menu, not among its siblings", run(m) {
+		/** What the screen of the row at 1 leaves on a menu: the row that says it is the current one, and how many moves there are. */
+		const left = (first: number | null, before: (s: ReturnType<typeof menu>) => void = () => {}) => {
+			const s = menu(first);
+			before(s);
+			s.choose(m, 1);
+			return [s.chosen(), s.page.slides.length];
+		};
+		deepStrictEqual(left(0), [1, 1]);
+		deepStrictEqual(left(1), [1, 0], "the screen stays");
+		deepStrictEqual(left(null), [1, 0], "the first drawing");
+		deepStrictEqual(left(0, (s) => { s.nav.hidden = true; }), [1, 0], "the menu does not show");
+		for (const pace of ["0s", "0ms", ""]) deepStrictEqual(left(0, (s) => { s.page.pace = pace; }), [1, 0], `pace "${pace}"`);
+		// The first row has no sibling: without the menu as its group it finds no row to come from, and with it the mark comes up from the third.
+		const alone = menu(2);
+		alone.choose(m, 0, false);
+		deepStrictEqual([alone.chosen(), alone.page.slides.length], [0, 0]);
+		const inMenu = menu(2);
+		inMenu.choose(m, 0);
+		deepStrictEqual([inMenu.chosen(), inMenu.page.slides.length, inMenu.later(0, 0)], [0, 1, COLUMN[2]]);
+	} },
 ];
 
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
@@ -232,7 +313,7 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 /** The places of a mark are sums of edges, and the rest are calls: the shared operators change neither. */
 export const EXTRA_OPERATORS: readonly MutationOperator[] = [
 	{ name: "sum-flip", pattern: / [+-] /g, replace: (found) => (found === " + " ? " - " : " + ") },
-	{ name: "edge-swap", pattern: /\.(?:left|right)\b/g, replace: (found) => (found === ".left" ? ".right" : ".left") },
+	{ name: "edge-swap", pattern: /\.(?:left|right|top|bottom)\b/g, replace: (found) => ({ ".left": ".right", ".right": ".left", ".top": ".bottom", ".bottom": ".top" })[found]! },
 	{ name: "call-drop", pattern: /^\s*(?:for \(.*\) )?(?:if \(.*\) )?[\w.]+\(.*\);$/g, replace: () => "" },
 ];
 

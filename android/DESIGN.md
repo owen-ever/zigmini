@@ -205,7 +205,7 @@ button, which has the rim of its material, and the send mode tags and skill butt
 
 Fixed sizes: the glass of a text button 36dp high in a touch height of at least 44dp (30dp in a notice), tool button and
 scroll button 44dp, switch 44x26dp with a 20dp knob, thumbnail 64dp with a 22dp remove mark in a 44dp press, the save mark of
-a picture 34dp in a 44dp press, the clip's menu 280dp wide with rows of at least 44dp, the agent's picture in a head 22dp, row of
+a picture 34dp in a 44dp press, the clip's menu 280dp wide with rows of at least 44dp, the agent's picture in a head 26dp, row of
 a list 60dp, gateway row 64dp, choice row 56dp with a 22dp round mark, large button of the enrollment 48dp, info button 44dp press
 around a 16dp icon, memo text field filling the chat area, chat image max width 280dp (220dp for user photos), slash menu max height
 280dp with its command name capped at 200dp, model picker max width 200dp, table column max width 220dp, skill button
@@ -263,9 +263,10 @@ around a 16dp icon, memo text field filling the chat area, chat image max width 
   12sp name (딸깍 / 확인함 / 작업 / 더보기). The chosen one stands on the Main button material with its ink and a Bold
   name; the others have `icon` icons and `muted` SemiBold names, and the `hover` ground while pressed. The bar is one
   rounded bar (30dp corners, `input` with a 1dp `line` and a soft shadow, 4dp inside, 14dp from each side of the screen)
-  with four equal items of at least 52dp and 26dp corners. It has one mark in the Main material (`PageMark`), which stands under
-  the chosen item and glides sideways to the next one (section 6). The rail is 76dp wide with a 1dp `line` at its right edge,
-  8x18dp padding and 12dp between its 60dp-wide items of at least 54dp and 14dp corners. The inbox item shows the count
+  with four equal items of at least 52dp and 26dp corners. The rail is 76dp wide with a 1dp `line` at its right edge,
+  8x18dp padding and 12dp between its 60dp-wide items of at least 54dp and 14dp corners. Both lay out their items with
+  `PageItems`, which has one mark in the Main material (`PageMark`) under the chosen item. It glides to the next one,
+  sideways in the bar and up or down in the rail (section 6). The inbox item shows the count
   as a CountBadge over the corner of its icon.
 - **More list and its screens** (`ui/More.kt`): the More page is a 22sp ExtraBold heading, a 1dp `line`, and a scrolling
   list in three groups (연결 / 설정 / 도움) with 13sp ExtraBold muted group names. A row is at least 60dp: a 20dp icon,
@@ -397,10 +398,10 @@ around a 16dp icon, memo text field filling the chat area, chat image max width 
   the corner of the inbox item's icon in the bar and in the rail.
 - **Text field**: `OutlinedTextField` with `fieldColors()` (input background, `focus` border while it has the focus, neutral border),
   with 12dp corners (`MoreFieldShape`) on the screens of More and the first screen.
-- **Agent's picture** (`AgentAvatar`): 22dp in the head of a reply from a chat of 600dp, 24dp on a gateway row. A phone shows no picture
-  beside a message, and there is no one-letter avatar. Without an icon of the gateway it is Zig of the BI (improvement 933):
-  `zigmini_profile_small` up to 24dp, with a larger face and bolt and no mouth, and `zigmini_profile` above. The bolt is `zig_bolt`, `#F5B700`
-  in values and `#FFD02E` in values-night, by the theme of the app, not of the device. `web/zigmini-profile.svg` has the same drawings.
+- **Agent's picture** (`AgentAvatar`): 26dp (`HEAD_PICTURE`) in every head of a reply, on a phone too (improvement 937), 24dp on a gateway row. There is
+  no one-letter avatar. Without an icon of the gateway it is Zig of the BI (improvement 933): `zigmini_profile` at every size, with its
+  mouth and no ground of its own. The bolt is `zig_bolt`, `#F5B700` in values and `#FFD02E` in values-night, by the theme of the app, not
+  of the device. The main view of `web/zigmini-profile.svg` is the same drawing.
 - **App icon** (`ic_launcher`): Zig on the deep violet of the BI (`#4F3AA0` to `#322566`), cut by the lower edge. `ic_launcher_monochrome` is the
   same shape in one colour, for the themed icons of Android 13. The start screen of Android 12 and later shows the app icon.
 - **Notification icons:** the small icon is `ic_notify_zig`, and `ic_notify_zig_call`, Zig as an exclamation mark, for a question. The system takes
@@ -419,13 +420,15 @@ around a 16dp icon, memo text field filling the chat area, chat image max width 
   for the left one, and keeps beside a button like the words. TalkBack hears the user's name with that line and finds the reference
   action there. Tags: `reference-message-<key>`, `reference-action-<seq>`, `read-<key>`.
 - **Reply** (`ReplyRow`): the rows of the agent that follow each other (a notice, an answer, a question card) are one reply
-  under one head: the name (`strong`), the time and a tag. A new day, a message of mine, a line of the gateway or a held
-  message begins the next reply. A later row has no head; TalkBack still finds the agent's name and the reference action in
+  under one head: the agent's picture (26dp, tag `bot-avatar`), the name (`strong`), the time and a tag. A new day, a message of mine, a line of the gateway or a held
+  message begins the next reply. A later row of the same minute has no head; TalkBack still finds the agent's name and the reference action in
   the gap above it. The thin `neutral` line at the left has one piece for each message that is one of its own: an answer that
   can be referred to (`ChatItem.reference()`) and a card. Behind it the line stops for 18dp, and the gap above the next row is
-  18dp high instead of 10dp (`RowPlace.apart`, improvement 918). A notice goes with the message behind it, as on the web. The
-  agent's picture (22dp, tag `bot-avatar`) stands in the head only where the chat is 600dp wide or more: a phone and the 360dp
-  chat of the unfolded screen show none.
+  18dp high instead of 10dp (`RowPlace.apart`, improvement 918). A notice goes with the message behind it, as on the web.
+  Inside a reply a row has a head again when its time is not the time in the head above (hour and minute as they show, improvement 936,
+  `RowPlace.head`), also between a notice and its answer. The line runs on beside such a head and breaks only behind a finished message. In the
+  conversation of a work a step has a head only where it starts a reply. An answer keeps the time it began with when it is done, so no head
+  comes or goes with its end.
 - **Step row** (`StepRow`): the notice the agent sends before longer work, as one row on `deep` with 10dp corners: the info
   icon, the word "Note" in bold, then its text. Tag: `precomment-<key>`.
 - **System line**: a line of the gateway between the messages: the info icon and 12sp text in `muted`, in `dangerInk` for
@@ -799,7 +802,7 @@ screen. What is open when it first shows stands there without a glide.
 | Floats: fades in while it rises 12dp to its place | `Floating`, `Modifier.floats` | Memo panel, slash menu, Mac file sheet, the clip's menu, the bubble of a usage bar, the conversation and the detail of a work |
 | Unfolds in place: its height grows and what stands under it moves along | `Unfolding`, `Modifier.unfolds` | Other providers, key field, the conversation before a question, a long detail, the source of a diagram, the revoke confirmation of a document, the question before an account is removed |
 | Takes the place of another: the height goes from the old one's to its own | `Swapping` | The accounts of one provider, the delete confirmation of an inbox item, a tool grant |
-| Goes sideways to its new place, in 240 ms either way | `glidingMark` | The mark of the chosen page in the bar of a phone, the knob of a switch (`ZigSwitch`), the ground of the chosen word (`WordSwitch`) |
+| Goes to its new place, in 240 ms either way | `glidingMark` | The mark of the chosen page, sideways in the bar of a phone and up or down in the rail of a wide screen, the knob of a switch (`ZigSwitch`), the ground of the chosen word (`WordSwitch`) |
 | Goes down below the screen in 180 ms and comes up in 240 ms | `Modifier.makesWay` | The page bar of a phone, for the keyboard |
 
 The chat takes its new width once, when the press comes, and the column glides over it or over the free ground: its lines break one
@@ -809,12 +812,12 @@ goes along with the composer on the same frame, also in a page that Android buil
 Pages that change, new messages and pictures that always move are no part of this rule. The model menu keeps the motion of
 Material's own menu, and a dialog that of Android's windows.
 
-The page of a phone changes at once, and only the mark in the bar travels (improvement 912): past the items between, and from where it
-is when another page comes on the way. It moves whatever changed the page, a press, a notification or a question. A bar that comes
-anew (at the start or after a fold) and one that gets another width have it in place. The mark is under the words, the
+The page changes at once, and only the mark in the bar or in the rail travels (improvements 912 and 939): past the items between, and from
+where it is when another page comes on the way. It moves whatever changed the page, a press, a notification or a question. A bar or a rail
+that comes anew (at the start or after a fold) and one that gets another size have it in place. Between items of different heights in the
+rail the mark gets the height of the next one on the way (`markSize`). The mark is under the words, the
 icons and the count. A word and an icon take the ink of the mark by as much as it covers their item (`markCover`), and the `hover` ground
-of a pressed item gives way to it by the same measure. The name of the chosen page is Bold from the first frame. The rail has no such
-motion: its chosen item draws the material itself.
+of a pressed item gives way to it by the same measure. The name of the chosen page is Bold from the first frame.
 
 The bar of a phone makes way for the keyboard (improvement 915). Its room follows the height of the keyboard itself (`barRoom`), so
 the composer stands still until the keyboard reaches it and then goes with it, one way only. The bar in that room glides by this
@@ -873,8 +876,8 @@ Real emulator light/dark and 1.5 font-scale verification belongs to the parent Q
 
 Nothing moves on its own outside the exceptions below. The frame stands still: the icon of the work item took the place
 of the header's mascot, which stood still also while the gateway is connected and while Zig works (user, 2026-12-26,
-improvement 826). A state changes at once, but for what glides by the rule of what opens and closes (also the mark of the bar and
-the switches); the only timed feedback is 복사됨 reverting after 1.5 s.
+improvement 826). A state changes at once, but for what glides by the rule of what opens and closes (also the mark of the bar, of the
+rail and of the switches); the only timed feedback is 복사됨 reverting after 1.5 s.
 
 Approved exception (user, 2026-10-03; the figures 2026-12-30): in the work status drawing Zig and the minis live in the pose of their
 state, and the rest moves for real events only: a packet travels a work link

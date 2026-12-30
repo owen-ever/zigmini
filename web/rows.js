@@ -78,10 +78,12 @@ export function placeRows(box, rows) {
 }
 
 /**
- * One reply, one heading. The rows of an agent that follow each other (a notice, a step, the answer, a question) hang under
- * the name and time of the first; the own time of a later row shows on hover and focus. A new day begins a new reply.
- * `answered` makes the mark that the first row's heading carries once the reply has its answer (a row with data-answered). A row
- * that shows only the thinking is hidden without the event panel, so it never carries the heading of the others.
+ * One reply, and its headings. The rows of an agent that follow each other (a notice, a step, the answer, a question) are one reply. A
+ * reply starts with a heading, and inside it words have one again when the time they show is not the time in the heading above them
+ * (improvement 936). The other rows hang under that heading; their own time shows on hover and focus. A step has no heading, and its time
+ * counts for none. A new day begins a new reply. `answered` makes the mark that the first heading of a reply carries once the reply has
+ * its answer (a row with data-answered). A row that shows only the thinking is hidden without the event panel, so it never carries the
+ * heading of the others.
  *
  * Inside a reply the line at the left breaks behind every message that is one of its own: an answer that can be referred to (a row
  * with data-ref-seq) and a card (data-asks). A notice and a step belong to the message behind them. The row that shows first behind
@@ -90,7 +92,7 @@ export function placeRows(box, rows) {
  */
 export function groupReplies(rows, answered, { panel = true, steps = true } = {}) {
 	const replies = [];
-	let reply = null, over = false;
+	let reply = null, shown, over = false;
 	for (const row of rows) {
 		if (lineAbove(row)) reply = null;
 		const spoken = row.matches(".msg:not(.mine)"), step = row.classList.contains("progress");
@@ -98,15 +100,18 @@ export function groupReplies(rows, answered, { panel = true, steps = true } = {}
 			reply = null;
 			continue;
 		}
-		const follows = reply !== null, thinking = spoken && row.classList.contains("thinking-only");
-		row.classList.toggle("apart", follows && over);
+		const goesOn = reply !== null, thinking = spoken && row.classList.contains("thinking-only");
+		row.classList.toggle("apart", goesOn && over);
 		if (step ? steps && (panel || !row.nextElementSibling?.classList.contains("progress")) : panel || !thinking) over = false;
 		if (thinking) continue;
 		if (row.dataset.refSeq !== undefined || row.dataset.asks !== undefined) over = true;
-		row.classList.toggle("follow", follows);
-		if (spoken && !follows) replies.push(reply = { head: row.querySelector(".msg-head"), answered: false });
-		if (reply && row.dataset.answered !== undefined) reply.answered = true;
-		if (follows) row.querySelector(".msg-state")?.remove();
+		const time = row.querySelector(".msg-time")?.textContent;
+		row.classList.toggle("follow", goesOn && (step || time === shown));
+		if (step) continue;
+		shown = time;
+		if (goesOn) row.querySelector(".msg-state")?.remove();
+		else replies.push(reply = { head: row.querySelector(".msg-head"), answered: false });
+		if (row.dataset.answered !== undefined) reply.answered = true;
 	}
 	for (const { head, answered: done } of replies) {
 		const mark = head.querySelector(".msg-state");

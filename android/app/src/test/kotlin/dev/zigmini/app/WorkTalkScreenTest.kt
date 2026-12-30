@@ -27,8 +27,11 @@ import dev.zigmini.app.ui.TalkActions
 import dev.zigmini.app.ui.WorkDetailView
 import dev.zigmini.app.ui.ZigApp
 import dev.zigmini.app.ui.ZigTheme
+import dev.zigmini.app.ui.clock
 import dev.zigmini.core.ChatState
+import dev.zigmini.core.DecisionInfo
 import dev.zigmini.core.GatewaySocket
+import dev.zigmini.core.InboxState
 import dev.zigmini.core.WorkChatState
 import dev.zigmini.core.WorkDelivery
 import dev.zigmini.core.WorkItemKind
@@ -162,10 +165,12 @@ class WorkTalkScreenTest {
 
     @Test
     fun theRowsSpeakAsTheWorkAndAStepShowsAllOfWhatCameOut() {
+        // The step and the answer are of one minute.
+        val did = at(8)
         show(page(
             """{"id":"i","at":"${at(9)}","type":"instruction","seq":1,"text":"사진을 날짜별로 나누세요."},
-            {"id":"t","at":"${at(8)}","type":"tool","itemId":"t","name":"bash","summary":"ls photos","status":"completed","output":"first\nsecond\nthird","lines":3},
-            {"id":"a","at":"${at(7)}","type":"answer","itemId":"a","text":"폴더 셋을 만들었습니다.","ends":true}""", answering = true,
+            {"id":"t","at":"$did","type":"tool","itemId":"t","name":"bash","summary":"ls photos","status":"completed","output":"first\nsecond\nthird","lines":3},
+            {"id":"a","at":"$did","type":"answer","itemId":"a","text":"폴더 셋을 만들었습니다.","ends":true}""", answering = true,
         ))
         rule.onNodeWithText("Instruction from main").assertExists()
         rule.onNodeWithText("Command · Done").assertExists()
@@ -173,9 +178,44 @@ class WorkTalkScreenTest {
         rule.onNodeWithTag("work-talk-output").assertDoesNotExist()
         rule.onNodeWithTag("work-talk-step").performClick()
         rule.onNodeWithTag("work-talk-output").assertTextContains("third", substring = true)
+        assertEquals("main's instruction and the reply each have a picture on a phone", 2, rule.onAllNodesWithTag("bot-avatar", useUnmergedTree = true).fetchSemanticsNodes().size)
         assertEquals("the step and the answer are one reply under one name", 1, rule.onAllNodesWithText("zigmini (6e0f1a2b)").fetchSemanticsNodes().size)
         rule.onNodeWithTag("work-talk-stop-answer").performClick()
         rule.runOnIdle { assertEquals(listOf(WorkStopKind.Answer), stopped) }
+    }
+
+    /** Improvement 936: a step of a later minute has no head for it; the answer behind it has one, right above its words. */
+    @Test
+    @Config(qualifiers = "w390dp-h1400dp-xhdpi")
+    fun theAnswerOfALaterMinuteHasTheHeadAgainAndTheStepBeforeItHasNone() {
+        val asked = at(9)
+        val later = at(5)
+        val question = DecisionInfo(id = "q", revision = 1, workId = ID, createdAt = asked)
+        show(page(
+            """{"id":"t","at":"$later","type":"tool","itemId":"t","name":"bash","summary":"ls photos","status":"completed","output":"first","lines":1},
+            {"id":"a","at":"$later","type":"answer","itemId":"a","text":"폴더 셋을 만들었습니다.","ends":true}""",
+        )) { it.copy(inbox = InboxState(items = mapOf("q" to question))) }
+        val names = rule.onAllNodesWithText("zigmini (6e0f1a2b)").fetchSemanticsNodes().map { it.boundsInRoot.top }
+        assertEquals("the question and the answer each have a head", 2, names.size)
+        assertEquals(1, rule.onAllNodesWithText(clock(later)).fetchSemanticsNodes().size)
+        assertTrue("the second head stands under the step", names[1] > rule.onNodeWithTag("work-talk-step").fetchSemanticsNode().boundsInRoot.bottom)
+    }
+
+    /** Improvement 936: an answer that ends in the minute after it began keeps its time, so its end brings no head. */
+    @Test
+    fun noHeadComesWithTheEndOfAnAnswer() {
+        fun frame(time: String, type: String, data: String) = parseEnvelope("""{"conv":"work:$ID","ts":"2026-12-30T18:$time.000Z","type":"work.chat.$type","data":$data}""")!!
+        fun answer(id: String, time: String) = """{"id":"$id","at":"2026-12-30T18:$time.000Z","type":"answer","itemId":"$id","text":"words of $id","ends":false}"""
+        val writing = page(answer("e1", "40:50"), answering = true).accepted(frame("40:58", "delta", """{"itemId":"e2","delta":"words of "}""")).accepted(frame("41:10", "delta", """{"itemId":"e2","delta":"e2"}"""))
+        show(writing)
+        fun heads() = listOf("40", "41").map { rule.onAllNodesWithText(clock("2026-12-30T18:$it:00.000Z")).fetchSemanticsNodes().size }
+        assertEquals(listOf(1, 0), heads())
+        // While it is written a mark stands behind its last word.
+        fun words() = rule.onNodeWithText("words of e2", substring = true).getBoundsInRoot().top
+        val before = words()
+        rule.runOnIdle { state.value = state.value.copy(talk = WorkTalk(writing.accepted(frame("41:20", "row", """{"row":${answer("e2", "41:20")}}""")))) }
+        assertEquals(listOf(1, 0), heads())
+        assertEquals(before, words())
     }
 
     @Test

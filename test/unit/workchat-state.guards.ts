@@ -23,13 +23,13 @@ const work = (change: Partial<WorkChatWork> = {}): WorkChatWork => ({
 function world(m: Modules) {
 	let ids = 0;
 	const chat = m.createWorkChat<{ name: string }>({ id: () => `id-${++ids}`, now: () => Date.UTC(2026, 0, 1, 0, 1) });
-	const frame = (type: string, data: unknown, id = "a") => chat.accept({ type: `work.chat.${type}`, conv: `work:${id}`, data });
+	const frame = (type: string, data: unknown, id = "a", ts = at(58)) => chat.accept({ type: `work.chat.${type}`, conv: `work:${id}`, data, ts });
 	return {
 		chat, frame,
 		page: (rows: WorkChatRow[], more: { before?: string | null; live?: { itemId: string; text: string } | null; work?: WorkChatWork } = {}, id = "a") =>
 			frame("page", { workId: id, rows, before: null, live: null, work: work({ id }), ...more }, id),
 		row: (row: WorkChatRow) => frame("row", { row }),
-		delta: (itemId: string, delta: string) => frame("delta", { itemId, delta }),
+		delta: (itemId: string, delta: string, ts?: string) => frame("delta", { itemId, delta }, "a", ts),
 		work: (change: Partial<WorkChatWork>) => frame("work", { work: work(change) }),
 		/** Writes and sends a text in the open work. */
 		say(text: string) { chat.setDraft({ text }); return chat.send()!; },
@@ -107,7 +107,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			w.page([]);
 			w.delta("x", "Hel");
 			w.delta("x", "lo");
-			deepStrictEqual([w.ids(), w.chat.view().live], [[], { itemId: "x", text: "Hello" }]);
+			deepStrictEqual([w.ids(), w.chat.view().live], [[], { itemId: "x", text: "Hello", at: at(58) }]);
 			w.row(user(1, 1));
 			equal(w.live(), "Hello", "another row does not end it");
 			w.row(answer("x", 2, "Hello."));
@@ -116,6 +116,33 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			equal(w.live(), null);
 			w.delta("y", "Next");
 			equal(w.live(), "Next");
+		},
+	},
+	{
+		name: "an answer keeps the time it began with when it is done, behind what the user wrote meanwhile, until another work is opened",
+		run(m) {
+			const w = world(m), times = () => w.chat.view().rows.map((row) => [row.id, row.at]);
+			w.chat.open("a");
+			w.page([]);
+			w.delta("x", "Hel", at(20));
+			w.delta("x", "lo", at(40));
+			equal(w.chat.view().live?.at, at(20));
+			w.row(user(1, 30));
+			w.row(answer("x", 50, "Hello."));
+			const done = [["command-1", at(30)], ["entry-x", at(20)]];
+			deepStrictEqual(times(), done);
+			w.row(answer("x", 50, "Hello."));
+			deepStrictEqual(times(), done);
+			w.row(answer("w", 55, "Not seen being written."));
+			deepStrictEqual(times(), [...done, ["entry-w", at(55)]]);
+			w.page([user(1, 30), answer("x", 50, "Hello.")]);
+			deepStrictEqual(times(), done);
+			w.page([], { live: { itemId: "x", text: "Hello" } });
+			equal(w.chat.view().live?.at, at(20), "a page says the text, not when it began");
+			w.chat.open("b");
+			w.chat.open("a");
+			w.page([answer("x", 50, "Hello.")]);
+			deepStrictEqual(times(), [["entry-x", at(50)]]);
 		},
 	},
 	{

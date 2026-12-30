@@ -3,6 +3,8 @@
 // data-page. It also decides how much room the side column gets, and moves the one work status drawing and the usage panel to
 // the screen that shows them, so neither exists twice.
 
+import { slideMark } from "./motion.js";
+
 export const FOLD_KEY = "zgw.insight.folded";
 /** Below this width the side column starts folded, and opening it narrows the menu to its icons. */
 const WIDE = 1280;
@@ -33,10 +35,10 @@ export function layoutOf(width, { choice = null, peek = false, detail = false, e
 
 /**
  * `close`: how each screen but the chat is closed. `marks`: the menu's control of each screen, a function because the chat's is
- * drawn again with the conversations. `home` and `work` are where the drawing and the usage panel stand. `events`: whether the event
- * log is open.
+ * drawn again with the conversations. `menu` holds those controls. `home` and `work` are where the drawing and the usage panel
+ * stand. `events`: whether the event log is open.
  */
-export function createPages({ app, win, storage, close, marks, home, work, events, moved }) {
+export function createPages({ app, win, storage, close, marks, menu, home, work, events, moved }) {
 	let at = "chat";
 	let choice = readFold(storage);
 	let peek = false;
@@ -46,6 +48,7 @@ export function createPages({ app, win, storage, close, marks, home, work, event
 		return layoutOf(win.innerWidth, { choice, peek, detail: at === "work", events: at !== "settings" && events() });
 	}
 
+	/** Gives the mark of the menu to the control of the screen that shows, at once: for a new language and for a control that is drawn again. */
 	function mark() {
 		for (const [page, control] of Object.entries(marks)) {
 			const el = control();
@@ -67,7 +70,11 @@ export function createPages({ app, win, storage, close, marks, home, work, event
 		app.dataset.page = at;
 		app.classList.toggle("insight-folded", layout.folded);
 		app.classList.toggle("rail", layout.rail);
-		mark();
+		// The control of another screen gets the mark on a way from the one it leaves (web/motion.js). The same control keeps it, so a
+		// new layout moves nothing; the chat of an agent has no control, and then there is no place to go to.
+		const to = marks[at]();
+		if (to) slideMark(to, mark, menu);
+		else mark();
 		place();
 	}
 
