@@ -43,10 +43,10 @@ import { createFollow } from "./follow.js";
 import { mountMenu } from "./menu.js";
 import { createStrip, createTodo } from "./insight.js";
 import { mountLogo } from "./logo.js";
-import { drawDays, groupReplies, lineAbove, placeRows } from "./rows.js";
+import { drawDays, groupReplies, lineAbove, placeRows, rowsOf } from "./rows.js";
 import { createUsagePanel } from "./usage.js";
 import { createWorkPage } from "./workpage.js";
-import { applyLook, readLook, writeLite, writeTheme } from "./look.js";
+import { applyLook, readLook, readSteps, writeLite, writeSteps, writeTheme } from "./look.js";
 import { decisionCommand, lastSentLabel, lastSentTooltip, nextLastSent } from "./lastsent.js";
 import { installTooltips, placeTip } from "./tooltip.js";
 import { placeRow, unseenEvents } from "./chatorder.js";
@@ -230,7 +230,13 @@ function out(node) {
 
 /** The days and the replies of the transcript (web/rows.js). */
 function arrangeRows() {
-	drawDays(els.messages, els.messages.querySelectorAll(":scope > [data-at], :scope > .outbox > [data-at]"), new Date(), uiLocale(), t);
+	let dated = [...els.messages.querySelectorAll(":scope > [data-at], :scope > .outbox > [data-at]")];
+	// With the steps hidden a day can have nothing to see. Its line waits for the first row that shows, and so for no thinking that is hidden too.
+	if (els.messages.classList.contains("no-steps")) {
+		const hidden = els.app.classList.contains("dev-hidden") ? ".progress, .thinking-only" : ".progress";
+		dated = dated.filter((row) => !row.matches(hidden));
+	}
+	drawDays(els.messages, dated, new Date(), uiLocale(), t);
 	groupReplies(els.messages.children, answeredMark);
 }
 
@@ -1708,7 +1714,8 @@ function renderEvent(e, fromHistory = false) {
 	}
 	renderSeq = null;
 	renderAt = null;
-	if (!sink) scrollToBottom();
+	// A step that is hidden is nothing new to read, so it calls nobody down.
+	if (!sink && !(e.type === "progress.update" && els.messages.classList.contains("no-steps"))) scrollToBottom();
 }
 
 function renderConversations() {
@@ -1935,7 +1942,9 @@ function prependOlder(page) {
 	scroll.shift(m.scrollHeight - height);
 	hist.oldest = Math.min(hist.oldest ?? Infinity, page.events[0].seq);
 	updateScrollNav();
-	fillViewport();
+	// A page of steps that are hidden moves nothing, so no scroll would ask for the next one.
+	if (m.scrollHeight === height) loadOlder();
+	else fillViewport();
 }
 
 function recountPending(approvals) {
@@ -3512,6 +3521,7 @@ function toggleDevPanel() {
 	pages.show("chat");
 	const open = els.app.classList.toggle("dev-hidden") === false;
 	pages.relayout();
+	arrangeRows();
 	$("toggle-dev").setAttribute("aria-expanded", String(open));
 }
 $("toggle-dev").onclick = toggleDevPanel;
@@ -9356,4 +9366,40 @@ applyWaits.add((frame) => {
 	workTodo?.frame(frame);
 });
 renderSide();
+
+// ---- the lines of the steps in the two chats ----
+// A step is what the agent just did, one line each. The user hides them chat by chat (Settings, Display and language). The choice belongs
+// to this browser (web/look.js), and another tab of it follows at once.
+const stepSwitches = Object.entries({ main: $("toggle-steps"), work: $("toggle-work-steps") });
+
+function renderSteps() {
+	for (const [chat, button] of stepSwitches) renderStateSwitch(button, readSteps(localStorage, chat));
+	showSteps();
+	workChat.steps(readSteps(localStorage, "work"));
+}
+
+/**
+ * The main chat as the switch says. Under another screen it has no height, and nobody can tell which row the user was reading: it takes
+ * the choice when it is back, which its size says before it is painted.
+ */
+function showSteps() {
+	const hide = !readSteps(localStorage, "main");
+	if (els.messages.clientHeight === 0 || els.messages.classList.contains("no-steps") === hide) return;
+	scroll.keep(rowsOf(els.messages), () => {
+		els.messages.classList.toggle("no-steps", hide);
+		arrangeRows();
+	});
+	updateScrollNav();
+	fillViewport();
+}
+for (const [chat, button] of stepSwitches) button.onclick = () => {
+	writeSteps(localStorage, chat, !readSteps(localStorage, chat));
+	renderSteps();
+};
+new ResizeObserver(showSteps).observe(els.messages);
+window.addEventListener("storage", renderSteps);
+onLanguageChange(renderSteps);
+// A gateway without the conversation of a work has nothing for its switch.
+applyWaits.add((frame) => { if (frame.type === "state.snapshot") $("toggle-work-steps-row").hidden = frame.data.workChat !== true; });
+renderSteps();
 connect();

@@ -27,13 +27,16 @@ export const load = async (_src: string, root: string): Promise<Modules> => ({
 const LINE_PX = 40, ROW_PX = 100;
 
 /** An element with a height: a line is lower than a row, and a box is as high as what it holds. */
-class El extends FakeEl {
+export class El extends FakeEl {
 	scrollTop = 0;
+	clientHeight = 400;
 	constructor(...made: ConstructorParameters<typeof FakeEl>) {
 		super(...made);
 		Object.defineProperty(this.style, "setProperty", { value: () => {} });
 	}
 	get height(): number {
+		// As style.css has it for a chat whose steps are hidden.
+		if (this.classList.contains("progress") && this.parent?.classList.contains("no-steps")) return 0;
 		return this.classList.contains("day-line") ? LINE_PX : this.classList.contains("outbox") ? this.scrollHeight : ROW_PX;
 	}
 	get scrollHeight(): number { return (this.children as El[]).reduce((sum, child) => sum + child.height, 0); }
@@ -58,7 +61,7 @@ class El extends FakeEl {
 		}));
 	}
 }
-class Doc extends FakeDocument {
+export class Doc extends FakeDocument {
 	override createElement(tag: string): El { return new El(this, tag); }
 }
 
@@ -72,22 +75,23 @@ type Event = { type: string; conv: string; ts: string; seq?: number; data: Recor
 type Waiting = { id: string; data: { text: string }; at: number; state: "sending" | "failed" };
 
 /** The main chat at a time of the device's clock, which only the case moves. */
-function chat(m: Modules, now: Date) {
+export function chat(m: Modules, now: Date) {
 	const doc = new Doc(), clock = { now: now.getTime() }, waiting: Waiting[] = [];
 	class Clock extends Date {
 		constructor(...given: [] | [string | number | Date]) { super(given.length === 0 ? clock.now : given[0]); }
 		static override now(): number { return clock.now; }
 	}
-	const messages = doc.createElement("section");
+	const messages = doc.createElement("section"), frame = doc.createElement("div"), asked = { older: 0, more: 0, down: 0 };
+	frame.className = "app dev-hidden";
 	messages.append(Object.assign(doc.createElement("div"), { className: "outbox" }));
 	const scroll = { pinned: false, place(top: number) { messages.scrollTop = top; }, shift() {}, toEnd() { messages.scrollTop = messages.scrollHeight; } };
 	const noTimer = (): never => { throw new Error("the chat asked for a timer"); };
 	const context: Record<string, unknown> = {
-		...m.rows, ...m.chatorder, Date: Clock, document: doc, els: { messages }, setTimeout: noTimer, setInterval: noTimer,
+		...m.rows, ...m.chatorder, Date: Clock, document: doc, els: { messages, app: frame }, setTimeout: noTimer, setInterval: noTimer,
 		state: { liveItems: new Map(), current: "main" }, hist: { newest: 0, oldest: 100, seen: new Set(), hasMore: false, loading: true },
 		resolvedSeen: new Map(), progressEls: new Map(), cardRequests: new Map(), inbox: {},
 		outbox: { entries: () => waiting }, outboxView: { box: messages.children[0], rows: new Map() }, OUTBOX_TAGS: {},
-		scroll,
+		scroll, loadOlder: () => { asked.older++; }, fillViewport: () => { asked.more++; }, scrollToBottom: () => { asked.down++; },
 		uiLocale: () => "en-US", t: (key: string) => key, timeLabel: String, speaker: () => ({ name: "Zig" }), sentReferences: () => [],
 		visibleOwnerText: (data: { text: string }) => data.text,
 		renderMessage: (el: El, text: string) => { el.textContent = text; el.dataset.raw = text; },
@@ -104,6 +108,10 @@ function chat(m: Modules, now: Date) {
 	const shown = (el: El): string => el.classList.contains("day-line") ? `[${el.textContent}]` : el.classList.contains("msg") ? el.querySelectorAll(".msg-text, .approval").map((part) => part.textContent).join("") : el.textContent;
 	return {
 		clock, messages, app, waiting, scroll,
+		/** The page around the list: "dev-hidden" while the event panel is closed. */
+		frame,
+		/** How often the page asked for older rows at once, asked whether the list is too short, and called the user down to something new. */
+		asked,
 		/** One event; then the page's observer of the list draws the waiting texts, as after every change of the list. */
 		event(e: Event): void {
 			app.renderEvent(e);
@@ -239,6 +247,18 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		c.app.systemLine("no microphone");
 		ok(!("at" in c.row("no microphone").dataset) && c.row("no microphone").dataset.at === undefined);
 		deepStrictEqual(c.lines().length, 2);
+	} },
+	{ name: "D09 a day whose only rows are steps that the user hides has no line, and gets it back with them", run(m) {
+		const c = chat(m, DEC(29, 12)), lines: number[] = [];
+		c.event(answer(10, DEC(28, 9), "morning"));
+		c.event(event("progress.update", 11, DEC(29, 8), { itemId: "s", kind: "bash", status: "completed", summary: "ls" }));
+		lines.push(c.lines().length);
+		for (const hide of [true, false]) {
+			c.messages.classList.toggle("no-steps", hide);
+			c.app.arrangeRows();
+			lines.push(c.lines().length);
+		}
+		deepStrictEqual(lines, [2, 1, 2]);
 	} },
 ];
 

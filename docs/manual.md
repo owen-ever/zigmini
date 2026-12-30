@@ -68,7 +68,7 @@ The header of the chat has these items.
 | **…** (More) | Opens a small menu with the four items below. |
 | … > Voice | Opens the voice settings. See [2.9 Voice on the web](#29-voice-on-the-web). |
 | … > AI subscription usage | Goes to the usage panel. |
-| … > Events | Opens the event panel in place of the side column. While it's open, the chat also shows the agent's thinking and progress lines. The panel's **Clear** button clears the events shown. |
+| … > Events | Opens the event panel in place of the side column. While it's open, the chat also shows the agent's thinking and all of its tool lines. Tool lines you turned off in [Chat details](#chat-details) stay hidden in the chat, but the panel still lists them. The panel's **Clear** button clears the events shown. |
 | … > Agents | Opens the Agents window. In this version it shows only a notice that agents are coming in an update. |
 
 The input box has **Memo**, the clip, the mic and Send. The clip opens a menu: attach images, attach a file of this computer, refer to a message, or pick a skill or command. While the agent writes its answer, **Stop** shows beside Send. If the browser can't use a microphone, the mic doesn't show.
@@ -427,7 +427,7 @@ Press **Settings** in the menu. The list on the left has eight groups, and the c
 
 | Group | What is in it |
 | --- | --- |
-| Display and language | Theme, low-spec mode, language, guided tour, this manual |
+| Display and language | Theme, low-spec mode, chat details, language, guided tour, this manual |
 | Voice | Voice, clap detection, wake word, spoken replies, voice install |
 | Notifications and chat | Notifications, main conversation |
 | Model accounts | Sign-in and accounts of the models |
@@ -445,6 +445,19 @@ Press **Settings** in the menu. The list on the left has eight groups, and the c
 Parts that open and close, such as the side column and the menus, glide into place. With low-spec mode, or when your computer asks for less motion, they change at once. In Safari and Firefox they always change at once.
 
 Both choices belong to this browser only. The phone app has its own.
+
+#### Chat details
+
+Each time the agent uses a tool, a line such as "Run code · Done" appears in the chat. Two switches hide these lines:
+
+- **Tool lines in Chat**: the lines in the main chat.
+- **Tool lines in the chat with a work**: the lines on the screen where you [talk to a work directly](#talk-to-a-work-directly). You see this switch only when your gateway offers that screen.
+
+Both are on by default. In **Chat**, while the event panel is closed, only the newest of several tool lines in a row shows.
+
+When a switch is off, only its tool lines are hidden, also those that are running or have failed. Answers, questions, thinking and errors stay. The text you're reading stays where it is. You can still tell that the agent is working, because the **Stop** button is there. To see every step, open the event panel with **… > Events**.
+
+The choice belongs to this browser only. The phone app doesn't have these lines.
 
 #### Language
 

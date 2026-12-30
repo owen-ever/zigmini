@@ -217,6 +217,8 @@ button:disabled { cursor: default; }
 .app.dev-hidden .thinking, .app.dev-hidden .msg.thinking-only { display: none; }
 /* Without the event panel only the newest step of an answer shows. */
 .app.dev-hidden .progress:has(+ .progress) { display: none; }
+/* The user turned the steps off in the settings (showSteps in web/app.js). The event panel still lists them. */
+.messages.no-steps .progress { display: none; }
 .thinking { margin: 2px 0 6px; padding: 8px 14px; border-radius: 10px; background: var(--bar); color: var(--ink-soft); font-size: 13px; }
 .thinking summary { cursor: pointer; font-size: 12px; }
 .thinking-text { white-space: pre-wrap; line-height: 1.45; margin-top: 4px; }

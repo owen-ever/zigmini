@@ -65,6 +65,8 @@ export type WorkChatView<E = HTMLElement> = {
 	frame(frame: { readonly type: string; readonly conv?: string; readonly data?: any }): void;
 	/** The questions that wait may have changed. */
 	questions(): void;
+	/** Shows the lines of the steps, or hides them. They show until this says otherwise. */
+	steps(shown: boolean): void;
 	/** The user comes back to the page, on another day perhaps. */
 	days(): void;
 	/** The page's language changed. */

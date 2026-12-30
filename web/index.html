@@ -272,6 +272,28 @@
           </div>
         </div>
       </section>
+      <section class="settings-section" id="chat-detail-settings" data-pane="display" aria-labelledby="chat-detail-title">
+        <div class="section-label"><span id="chat-detail-title" data-i18n="settings.detail.title">Chat details</span></div>
+        <div class="set-card">
+          <div class="set-row" id="toggle-steps-row">
+            <div class="set-text">
+              <div class="set-name"><span class="switch-label" id="toggle-steps-label" data-i18n="settings.steps.title">Tool lines in Chat</span></div>
+              <p class="switch-summary" id="toggle-steps-summary" data-i18n="settings.steps.summary">The line that appears in the chat each time the agent runs code or reads a web page, for example "Run code · Done". When this is off, only these lines are hidden. Answers and questions stay. Applies to this device only.</p>
+            </div>
+            <span class="switch-state" id="toggle-steps-state" aria-hidden="true"></span>
+            <button type="button" class="switch" id="toggle-steps" role="switch" aria-checked="true" aria-labelledby="toggle-steps-label toggle-steps-state" aria-describedby="toggle-steps-summary"></button>
+          </div>
+          <!-- Shown once the gateway says that it offers the conversation of a work. -->
+          <div class="set-row" id="toggle-work-steps-row" hidden>
+            <div class="set-text">
+              <div class="set-name"><span class="switch-label" id="toggle-work-steps-label" data-i18n="settings.workSteps.title">Tool lines in the chat with a work</span></div>
+              <p class="switch-summary" id="toggle-work-steps-summary" data-i18n="settings.workSteps.summary">The same lines on the screen where you talk to a work directly, for example "Read file · Done". Applies to this device only.</p>
+            </div>
+            <span class="switch-state" id="toggle-work-steps-state" aria-hidden="true"></span>
+            <button type="button" class="switch" id="toggle-work-steps" role="switch" aria-checked="true" aria-labelledby="toggle-work-steps-label toggle-work-steps-state" aria-describedby="toggle-work-steps-summary"></button>
+          </div>
+        </div>
+      </section>
       <section class="settings-section" id="language-settings" data-pane="display" aria-labelledby="language-title">
         <div class="section-label"><label id="language-title" for="ui-language" data-i18n="settings.language.title">Language</label></div>
         <div class="set-card">

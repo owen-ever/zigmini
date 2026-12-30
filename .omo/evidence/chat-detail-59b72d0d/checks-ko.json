@@ -1,0 +1,524 @@
+[
+	{
+		"name": "in Aside: a press hides the steps, a reload keeps that, and a second press brings them back",
+		"pass": true,
+		"seen": {
+			"on": 22,
+			"word": "꺼짐",
+			"off": 0,
+			"afterReload": 0,
+			"onAgain": 22,
+			"can": {
+				"route": "undefined",
+				"beforeLoad": "undefined"
+			}
+		}
+	},
+	{
+		"name": "both switches are on in a browser that chose nothing",
+		"pass": true
+	},
+	{
+		"name": "with the switch on every part of the main chat stands where it stood before this work",
+		"pass": true,
+		"seen": {
+			"old": true,
+			"parts": 378,
+			"before": 378
+		}
+	},
+	{
+		"name": "the main chat with the switch on",
+		"pass": true,
+		"seen": {
+			"rows": [
+				"goes on",
+				"me",
+				"step",
+				"agent",
+				"step",
+				"goes on",
+				"me",
+				"step",
+				"agent",
+				"me",
+				"step",
+				"agent"
+			],
+			"left": [],
+			"paintedAtMost": 22
+		}
+	},
+	{
+		"name": "the main chat with the switch off",
+		"pass": true,
+		"seen": {
+			"rows": [
+				"agent",
+				"goes on",
+				"me",
+				"agent",
+				"goes on",
+				"me",
+				"agent",
+				"goes on",
+				"me",
+				"agent",
+				"me",
+				"agent"
+			],
+			"left": [],
+			"paintedAtMost": 0
+		}
+	},
+	{
+		"name": "no step was painted while the page opened, wide light",
+		"pass": true,
+		"seen": 12
+	},
+	{
+		"name": "no step was painted while the page opened, wide dark",
+		"pass": true,
+		"seen": 15
+	},
+	{
+		"name": "no step was painted while the page opened, phone light",
+		"pass": true,
+		"seen": 9
+	},
+	{
+		"name": "no step was painted while the page opened, phone dark",
+		"pass": true,
+		"seen": 8
+	},
+	{
+		"name": "a press tells the gateway nothing",
+		"pass": true
+	},
+	{
+		"name": "a press turns the switch off and keeps that in this browser",
+		"pass": true,
+		"seen": [
+			"false",
+			"꺼짐",
+			"0",
+			"1"
+		]
+	},
+	{
+		"name": "back in the chat no step was painted, not even once",
+		"pass": true
+	},
+	{
+		"name": "what was read higher up stands where it stood, after the way over the settings",
+		"pass": true,
+		"seen": [
+			{
+				"text": "6번 목록의 답입니다.\n목록을 끝까지 보았습",
+				"y": 56.8,
+				"there": true
+			},
+			{
+				"text": "6번 목록의 답입니다.\n목록을 끝까지 보았습",
+				"y": 56.8,
+				"there": true
+			}
+		]
+	},
+	{
+		"name": "and the same when the steps come back",
+		"pass": true,
+		"seen": [
+			{
+				"text": "6번 목록의 답입니다.\n목록을 끝까지 보았습",
+				"y": 56.8,
+				"there": true
+			},
+			{
+				"text": "6번 목록의 답입니다.\n목록을 끝까지 보았습",
+				"y": 56.8,
+				"there": true
+			}
+		]
+	},
+	{
+		"name": "a chat at its end is at its end with the steps hidden",
+		"pass": true,
+		"seen": 0
+	},
+	{
+		"name": "a chat at its end is at its end with the steps back",
+		"pass": true,
+		"seen": 0
+	},
+	{
+		"name": "the choice is there after a reload, and no step was painted on the way",
+		"pass": true
+	},
+	{
+		"name": "without the line that asks on, a page of hidden steps ends the way to the older rows",
+		"pass": true,
+		"seen": 167
+	},
+	{
+		"name": "with it one scroll to the top reaches the text before more than 200 hidden steps",
+		"pass": true,
+		"seen": 260
+	},
+	{
+		"name": "two pages of nothing but hidden steps do not stop the older rows, and nothing is left over",
+		"pass": true,
+		"seen": {
+			"days": [
+				"12월 27일 일요일",
+				"12월 28일 월요일",
+				"오늘 · 12월 30일"
+			],
+			"left": [],
+			"rows": 68
+		}
+	},
+	{
+		"name": "the day that has only steps gets its line back with them",
+		"pass": true,
+		"seen": {
+			"days": [
+				"12월 27일 일요일",
+				"12월 28일 월요일",
+				"어제 · 12월 29일",
+				"오늘 · 12월 30일"
+			],
+			"left": []
+		}
+	},
+	{
+		"name": "and loses it again",
+		"pass": true
+	},
+	{
+		"name": "with the event panel open the chat hides its steps and shows the thinking, with the line of its day",
+		"pass": true,
+		"seen": {
+			"steps": 0,
+			"thinking": 1,
+			"days": 4,
+			"left": []
+		}
+	},
+	{
+		"name": "with the event panel open and the switch on every step shows",
+		"pass": true,
+		"seen": 286
+	},
+	{
+		"name": "what is read under more than 200 steps does not move when they go and come",
+		"pass": true,
+		"seen": [
+			[
+				false,
+				"2번 목록의 답입니다.\n목록을 끝까지 보았습",
+				33,
+				33
+			],
+			[
+				true,
+				"2번 목록의 답입니다.\n목록을 끝까지 보았습",
+				33,
+				33
+			],
+			[
+				false,
+				"2번 목록의 답입니다.\n목록을 끝까지 보았습",
+				33,
+				33
+			]
+		]
+	},
+	{
+		"name": "nothing is left over once the panel is closed",
+		"pass": true,
+		"seen": []
+	},
+	{
+		"name": "a step that runs is hidden, and the page still says that main is at work",
+		"pass": true,
+		"seen": {
+			"rows": [
+				"me",
+				"agent",
+				"me",
+				"line"
+			],
+			"lines": [
+				"Zig가 작업을 시작했습니다."
+			],
+			"left": []
+		}
+	},
+	{
+		"name": "while the answer is written the chat stays at its end, steps off",
+		"pass": true,
+		"seen": [
+			0,
+			0
+		]
+	},
+	{
+		"name": "while the answer is written the chat stays at its end, steps on",
+		"pass": true,
+		"seen": [
+			0,
+			23
+		]
+	},
+	{
+		"name": "while the answer is written the chat stays at its end, steps off",
+		"pass": true,
+		"seen": [
+			0,
+			0
+		]
+	},
+	{
+		"name": "what is read higher up does not move while the steps go and come and the answer grows",
+		"pass": true,
+		"seen": [
+			[
+				[
+					true,
+					"여행 사진을 찍은 날짜별로 정리해 줘요.\n",
+					54.3,
+					54.3
+				],
+				[
+					false,
+					"여행 사진을 찍은 날짜별로 정리해 줘요.\n",
+					54.3,
+					54.3
+				]
+			],
+			{
+				"text": "여행 사진을 찍은 날짜별로 정리해 줘요.\n",
+				"y": 54.3,
+				"there": true
+			},
+			{
+				"text": "여행 사진을 찍은 날짜별로 정리해 줘요.\n",
+				"y": 54.3,
+				"there": true
+			}
+		]
+	},
+	{
+		"name": "the finished answer has its line with the times, and nothing is left over",
+		"pass": true,
+		"seen": []
+	},
+	{
+		"name": "the chat with a work with the switch on",
+		"pass": true,
+		"seen": {
+			"rows": [
+				"day",
+				"agent",
+				"agent",
+				"step",
+				"step",
+				"step",
+				"step",
+				"step",
+				"goes on"
+			],
+			"left": [],
+			"small": 1
+		}
+	},
+	{
+		"name": "the chat with a work with the switch off",
+		"pass": true,
+		"seen": {
+			"rows": [
+				"day",
+				"agent",
+				"agent",
+				"goes on"
+			],
+			"left": [],
+			"small": 1
+		}
+	},
+	{
+		"name": "no step was painted while the chat with a work opened, wide light",
+		"pass": true
+	},
+	{
+		"name": "no step was painted while the chat with a work opened, wide dark",
+		"pass": true
+	},
+	{
+		"name": "no step was painted while the chat with a work opened, phone light",
+		"pass": true
+	},
+	{
+		"name": "no step was painted while the chat with a work opened, phone dark",
+		"pass": true
+	},
+	{
+		"name": "with the switch on every part of the chat with a work stands where it stood before this work",
+		"pass": true,
+		"seen": {
+			"old": true,
+			"parts": 55,
+			"before": 55
+		}
+	},
+	{
+		"name": "a reply of steps alone leaves no name behind, and the bar still says that the work writes",
+		"pass": true,
+		"seen": {
+			"rows": [
+				"day",
+				"agent",
+				"agent",
+				"goes on",
+				"me"
+			],
+			"left": [],
+			"bar": "작업이 답을 쓰고 있습니다."
+		}
+	},
+	{
+		"name": "the switch of the work leaves the main chat alone",
+		"pass": true,
+		"seen": "1"
+	},
+	{
+		"name": "while the work writes its chat stays at its end, steps off",
+		"pass": true,
+		"seen": [
+			0,
+			0,
+			[
+				"day",
+				"agent",
+				"agent",
+				"goes on",
+				"me",
+				"agent"
+			]
+		]
+	},
+	{
+		"name": "while the work writes its chat stays at its end, steps on",
+		"pass": true,
+		"seen": [
+			0,
+			8,
+			[
+				"day",
+				"agent",
+				"agent",
+				"step",
+				"step",
+				"step",
+				"step",
+				"step",
+				"goes on",
+				"me",
+				"name",
+				"step",
+				"step",
+				"step",
+				"goes on"
+			]
+		]
+	},
+	{
+		"name": "while the work writes its chat stays at its end, steps off",
+		"pass": true,
+		"seen": [
+			0,
+			0,
+			[
+				"day",
+				"agent",
+				"agent",
+				"goes on",
+				"me",
+				"agent"
+			]
+		]
+	},
+	{
+		"name": "what is read higher up in the chat with a work does not move",
+		"pass": true,
+		"seen": [
+			[
+				[
+					false,
+					"사진 214장을 폴더 9개로 나눴습니다.\n\n",
+					95.1,
+					95.1
+				],
+				[
+					true,
+					"사진 214장을 폴더 9개로 나눴습니다.\n\n",
+					95.1,
+					95.1
+				]
+			],
+			{
+				"text": "사진 214장을 폴더 9개로 나눴습니다.\n\n",
+				"y": 95.1,
+				"there": true
+			},
+			{
+				"text": "사진 214장을 폴더 9개로 나눴습니다.\n\n",
+				"y": 95.1,
+				"there": true
+			}
+		]
+	},
+	{
+		"name": "nothing is left over in the finished chat with a work",
+		"pass": true,
+		"seen": {
+			"rows": [
+				"day",
+				"agent",
+				"agent",
+				"goes on",
+				"me",
+				"agent"
+			],
+			"left": []
+		}
+	},
+	{
+		"name": "pages of nothing but hidden steps do not stop the older rows of a work",
+		"pass": true,
+		"seen": {
+			"rows": [
+				"day",
+				"agent",
+				"agent",
+				"agent"
+			],
+			"left": []
+		}
+	},
+	{
+		"name": "and they are all there when the steps come back",
+		"pass": true,
+		"seen": 132
+	},
+	{
+		"name": "its switch is not there",
+		"pass": true
+	},
+	{
+		"name": "the page had no error",
+		"pass": true,
+		"seen": []
+	}
+]

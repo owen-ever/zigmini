@@ -132,6 +132,17 @@ other under them, the one that removes filled in the danger colour. A list of va
 note under it, and its buttons, or the lock of a value nobody can take out, at the right. The weekdays of a scheduled run are
 checkboxes that look like buttons and are pressed while they are checked (`.schedule-day`).
 
+Chat details (Settings, Display and language, the card right under Screen; improvement 923): two `set-row` switches, one for the steps of the
+main chat and one for those of a work's conversation. Both are on by default, and each browser has its own choice (`readSteps` in
+`web/look.js`, `zgw.steps.main` and `zgw.steps.work`), which its other tabs follow at once. The second row shows only where the gateway
+offers the conversation of a work. With the steps on nothing differs: the main chat shows only the newest of several steps in a row while the
+event panel is closed, and a work's conversation shows them all. With them off every step goes, running, done or failed, with the event
+panel open too, whose list still has them. Nothing of a hidden step stays: no gap, no name without a text, no day line over a day with
+nothing to see. The text being read keeps its place (`keep` in `web/follow.js`), and a list at its end stays there. The Stop button and
+the turning mark over the composer still say that somebody works. The main chat hides by a class (`.messages.no-steps`), the
+conversation of a work leaves the rows out. Verification: test/unit/chat-steps-web.test.ts, and the guards of follow-web, look-web and
+workchat-web (all of them mutation watchers).
+
 Subscription usage (`web/usage.js`, `GET /api/usage`): one row for each limit with one cell for each account: the number of the
 account, the percent, the bar, the time left in words. "사용 / 남음" turns every value and every bar. The mark on a bar is the even
 pace: the share of the time that has passed. Each other state has its own words: reading, no account, a read that failed, a value
