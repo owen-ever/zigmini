@@ -352,7 +352,7 @@ private fun PagesFrame(state: UiState, actions: AppActions, keyboardOpen: Boolea
                     pages.SaveableStateProvider(state.page.name) { PageBody(state, actions, rail, detailBeside(width), goBack) }
                 }
                 if (!rail) {
-                    Box(Modifier.makesWay(keyboardOpen).leaving(!bar).focusProperties { canFocus = bar }) {
+                    Box(Modifier.makesWay(keyboardOpen).leaving(!bar).focusProperties { noFocusWhen(!bar) }) {
                         PageBar(state.page, state.confirmationBadge, inboxItem, actions.openPage)
                     }
                 }
