@@ -710,6 +710,7 @@ screen. What is open when it first shows stands there without a glide.
 | Unfolds in place: its height grows and what stands under it moves along | `Unfolding`, `Modifier.unfolds` | Other providers, key field, the conversation before a question, a long detail, the source of a diagram, the revoke confirmation of a document |
 | Takes the place of another: the height goes from the old one's to its own | `Swapping` | The accounts of one provider, the delete confirmation of an inbox item, a tool grant |
 | Goes sideways to its new place, in 240 ms either way | `glidingMark` | The mark of the chosen page in the bar of a phone |
+| Goes down below the screen in 180 ms and comes up in 240 ms | `Modifier.makesWay` | The page bar of a phone, for the keyboard |
 
 The chat takes its new width once, when the press comes, and the column glides over it or over the free ground: its lines break one
 time instead of on every frame. A chat at its end stays there, and any other one keeps the words at its top (`Modifier.keepsPlace`).
@@ -718,10 +719,16 @@ Material's own menu, and a dialog that of Android's windows.
 
 The page of a phone changes at once, and only the mark in the bar travels (improvement 912): past the items between, and from where it
 is when another page comes on the way. It moves whatever changed the page, a press, a notification or a question. A bar that comes
-anew (at the start, after the keyboard or a fold) and one that gets another width have it in place. The mark is under the words, the
+anew (at the start or after a fold) and one that gets another width have it in place. The mark is under the words, the
 icons and the count. A word and an icon take the ink of the mark by as much as it covers their item (`markCover`), and the `hover` ground
 of a pressed item gives way to it by the same measure. The name of the chosen page is Bold from the first frame. The rail has no such
 motion: its chosen item draws the material itself.
+
+The bar of a phone makes way for the keyboard (improvement 915). Its room follows the height of the keyboard itself (`barRoom`), so
+the composer stands still until the keyboard reaches it and then goes with it, one way only. The bar in that room glides by this
+rule: down as soon as the keyboard sets out, and up once the keyboard has left its place. It turns around from where it is, and
+changes at once in the low-spec look and with Android's animations off. A bar on its way down takes no press and TalkBack does not
+read it. A floating keyboard takes no room, so the bar stays.
 
 ### Inline chat diagrams
 
@@ -823,7 +830,7 @@ Work (작업) and More (더보기). The width of the window decides what stands 
 
 | Width | Around the page |
 |---|---|
-| below 600dp | the page bar under the page; it is left out while the keyboard is open, so the composer keeps its room |
+| below 600dp | the page bar under the page; it makes way for the keyboard (section 6), so the composer keeps its room |
 | from 600dp (`RAIL_MIN_DP`) | the rail of 76dp at the left, and no bar |
 | from 800dp (`SIDE_MIN_DP`) | also the side column of 364dp beside the chat and the inbox, in one scroll: the usage (`UsagePanel`) above, the work status drawing below. A press on a card there opens its detail on the Work page. Folded, a strip of 72dp stands in its place |
 

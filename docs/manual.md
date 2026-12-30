@@ -941,7 +941,7 @@ On a phone, the four menus are at the bottom of the screen. On an unfolded phone
 | Work | The AI subscription usage and the work status screen. |
 | More | Gateway, Model accounts, Language and notifications, Security and verification, Spoken replies, Low-spec mode, Preferred hand, Manual and App version. |
 
-- The bottom menu hides while the keyboard is open.
+- The bottom menu slides down while the keyboard is open and comes back up after it. A floating keyboard takes no room, so the menu stays then.
 - On a wide screen, the usage and the work status show beside the chat and the inbox. Tap the fold button at the end of the usage's title row to turn that column into a narrow strip with two numbers, so the chat gets wider. Tap a number to open the column at that part. The app remembers your choice on this device.
 - The connection state is at the top right of the chat. Tap it to open **More > Gateway**. Long press it to open the app version dialog.
 

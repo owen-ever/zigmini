@@ -109,6 +109,18 @@ internal fun markPlace(at: Float, step: Float): Int = (at * step).roundToInt()
 /** How much of [item] a mark [at] some place of the row covers, from 0 to 1. Written plainly for MotionMutationTest. */
 internal fun markCover(at: Float, item: Int): Float = (1f - abs(at - item)).coerceAtLeast(0f)
 
+/**
+ * The room left for a bar of [bar] px while the keyboard stands [keyboard] px over what the system keeps free at the bottom, [tall] px once it is open.
+ * The keyboard takes that room before any other, so what stands over the two does not move until it is used up. A keyboard lower than the bar has
+ * all of it when it is open. Written plainly for MotionMutationTest.
+ */
+internal fun barRoom(bar: Int, keyboard: Int, tall: Int): Int {
+    if (keyboard <= 0) return bar
+    if (keyboard >= tall || keyboard >= bar) return 0
+    if (tall >= bar) return bar - keyboard
+    return bar - bar * keyboard / tall
+}
+
 /** The last [value] from while it was [open]: what is on its way out keeps its words. */
 @Composable
 internal fun <T> lastWhile(open: Boolean, value: T): T {

@@ -16,17 +16,20 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.isImeVisible
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.imeAnimationTarget
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentHeight
@@ -43,8 +46,10 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
@@ -56,6 +61,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -64,6 +70,8 @@ import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -249,9 +257,8 @@ class AppActions(
  * The app. [keyboardOpen] takes the bar from under the page, so the composer keeps its room. The window knows it; a test
  * that draws the short screen an open keyboard leaves says so itself, because its device shows no keyboard.
  */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun ZigApp(state: UiState, actions: AppActions, keyboardOpen: Boolean = WindowInsets.isImeVisible) {
+fun ZigApp(state: UiState, actions: AppActions, keyboardOpen: Boolean = keyboardOpens()) {
     CompositionLocalProvider(LocalProfile provides profileLook(state), LocalUiLanguage provides state.uiLanguage) {
         Box(Modifier.fillMaxSize().background(Zig.bg).safeDrawingPadding()) {
             when (state.screen) {
@@ -276,6 +283,21 @@ private fun AppFrame(state: UiState, actions: AppActions, keyboardOpen: Boolean)
         FrameScreen.Pages -> PagesFrame(state, actions, keyboardOpen)
     }
 }
+
+/**
+ * Whether the keyboard is open or on its way there. The place it goes to changes as soon as it turns, so on its way out it counts as shut from the
+ * first frame. A keyboard that floats takes no room at the bottom, and nothing makes way for it.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun keyboardOpens(): Boolean {
+    val density = LocalDensity.current
+    return WindowInsets.imeAnimationTarget.getBottom(density) > WindowInsets.withoutKeyboard.getBottom(density)
+}
+
+/** What the system keeps free at the edges of the screen without the keyboard: it stays as it is while that comes and goes. */
+private val WindowInsets.Companion.withoutKeyboard: WindowInsets
+    @Composable get() = systemBars.union(displayCutout)
 
 /** The rail is this wide, with its line. */
 private val RAIL_WIDTH = 76.dp
@@ -316,7 +338,11 @@ private fun PagesFrame(state: UiState, actions: AppActions, keyboardOpen: Boolea
                 Box(Modifier.weight(1f).fillMaxWidth()) {
                     pages.SaveableStateProvider(state.page.name) { PageBody(state, actions, rail, goBack) }
                 }
-                if (bar) PageBar(state.page, state.confirmationBadge, inboxItem, actions.openPage)
+                if (!rail) {
+                    Box(Modifier.makesWay(keyboardOpen).leaving(!bar).focusProperties { canFocus = bar }) {
+                        PageBar(state.page, state.confirmationBadge, inboxItem, actions.openPage)
+                    }
+                }
             }
             PageSide(side, state, actions)
         }
@@ -324,6 +350,38 @@ private fun PagesFrame(state: UiState, actions: AppActions, keyboardOpen: Boolea
         LaunchedEffect(state.page) {
             if (wasInbox && state.page != AppPage.Inbox && (rail || bar)) inboxItem.requestFocus()
             wasInbox = state.page == AppPage.Inbox
+        }
+    }
+}
+
+/**
+ * The bar makes way for the keyboard. Its room follows the height of the keyboard itself ([barRoom]), so the composer over it stands still until the
+ * keyboard reaches it and then goes with it, one way only: by a clock of its own the room would close first, and the composer would go down before it
+ * goes up. The bar in that room glides by the rule of ui/Motion.kt: down below the screen as soon as the keyboard sets out, and up again once the
+ * keyboard has left its place, for behind the keyboard nobody would see it. A frame of the way composes nothing.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun Modifier.makesWay(keyboardOpen: Boolean): Modifier {
+    val density = LocalDensity.current
+    val keyboard = WindowInsets.ime
+    val opened = WindowInsets.imeAnimationTarget
+    val system = WindowInsets.withoutKeyboard
+    val high = remember { mutableIntStateOf(0) }
+    val uncovered by remember(keyboard, system, density) { derivedStateOf { keyboard.getBottom(density) - system.getBottom(density) <= high.intValue } }
+    val glide = rememberGlide(open = !keyboardOpen && uncovered)
+    // On its way out the keyboard no longer says how tall it was.
+    val tall = remember { IntArray(1) }
+    return layout { measurable, constraints ->
+        val bar = measurable.measure(constraints)
+        high.intValue = bar.height
+        val free = system.getBottom(this)
+        val most = opened.getBottom(this) - free
+        if (most > 0) tall[0] = most
+        // Only a test says that the keyboard is open without one.
+        val room = if (keyboardOpen && most <= 0) 0 else barRoom(bar.height, keyboard.getBottom(this) - free, tall[0])
+        layout(bar.width, room) {
+            if (room > 0) bar.placeWithLayer(0, 0) { translationY = (1f - glide.shown) * (bar.height + free) }
         }
     }
 }
@@ -439,7 +497,7 @@ private val BAR_GAP = 2.dp
 @Composable
 private fun PageBar(page: AppPage, badge: Int, inboxItem: FocusRequester, open: (AppPage) -> Unit) {
     val shape = RoundedCornerShape(30.dp)
-    val below = (BAR_BOTTOM - WindowInsets.safeDrawing.asPaddingValues().calculateBottomPadding()).coerceAtLeast(0.dp)
+    val below = (BAR_BOTTOM - WindowInsets.withoutKeyboard.asPaddingValues().calculateBottomPadding()).coerceAtLeast(0.dp)
     val sources = remember { AppPage.entries.map { MutableInteractionSource() } }
     val mark = glidingMark(page.ordinal)
     Layout(

@@ -1,5 +1,6 @@
 package dev.zigmini.app
 
+import dev.zigmini.app.ui.barRoom
 import dev.zigmini.app.ui.columnFade
 import dev.zigmini.app.ui.glideMillis
 import dev.zigmini.app.ui.glidedHeight
@@ -20,9 +21,10 @@ internal class MotionRules(
     val shadow: (shown: Float) -> Float,
     val place: (at: Float, step: Float) -> Int,
     val cover: (at: Float, item: Int) -> Float,
+    val room: (bar: Int, keyboard: Int, tall: Int) -> Int,
 )
 
-internal val shippedMotion = MotionRules(::glideMillis, ::keptOffset, ::glidedHeight, ::columnFade, ::shadowFade, ::markPlace, ::markCover)
+internal val shippedMotion = MotionRules(::glideMillis, ::keptOffset, ::glidedHeight, ::columnFade, ::shadowFade, ::markPlace, ::markCover, ::barRoom)
 
 /** Mutation guard 1: 240ms open, 180ms shut, as on the web page, and no time at all in the low-spec look. */
 internal fun guardGlide(rules: MotionRules) {
@@ -64,6 +66,22 @@ internal fun guardMarkCover(rules: MotionRules) {
     }
 }
 
+/** The room of a bar of 100px on the way of a keyboard that is [tall] px once it is open. */
+private fun rooms(rules: MotionRules, tall: Int, vararg keyboards: Int) = keyboards.map { rules.room(100, it, tall) }
+
+/** Mutation guard 7: the bar has all its room without a keyboard, and one that gets at least as high as the bar takes it px by px until none is left. */
+internal fun guardBarRoom(rules: MotionRules) {
+    assertEquals("no keyboard, and none seen before", listOf(100, 100, 100, 100), rooms(rules, 300, -24, 0) + rooms(rules, 0, -24, 0))
+    assertEquals("a keyboard higher than the bar", listOf(99, 60, 1, 0, 0, 0, 0), rooms(rules, 300, 1, 40, 99, 100, 150, 300, 320))
+    assertEquals("a keyboard as high as the bar", listOf(99, 60, 1, 0, 0), rooms(rules, 100, 1, 40, 99, 100, 120))
+}
+
+/** Mutation guard 8: a keyboard lower than the bar takes the room evenly, and has all of it once it is open. */
+internal fun guardBarRoomOverALowKeyboard(rules: MotionRules) {
+    assertEquals("on the way", listOf(99, 67, 50, 2), rooms(rules, 60, 1, 20, 30, 59))
+    assertEquals("open, and higher than it was before", listOf(0, 0, 0), rooms(rules, 60, 60, 80, 120))
+}
+
 internal fun motionGuards(rules: MotionRules) {
     guardGlide(rules)
     guardKeptOffset(rules)
@@ -71,11 +89,19 @@ internal fun motionGuards(rules: MotionRules) {
     guardFades(rules)
     guardMarkPlace(rules)
     guardMarkCover(rules)
+    guardBarRoom(rules)
+    guardBarRoomOverALowKeyboard(rules)
 }
 
-private val MOTION_RULES = setOf("glideMillis", "keptOffset", "glidedHeight", "columnFade", "shadowFade", "markPlace", "markCover")
+private val MOTION_RULES = setOf("glideMillis", "keptOffset", "glidedHeight", "columnFade", "shadowFade", "markPlace", "markCover", "barRoom")
 
-internal object MotionMutator : CodeMutator("dev.zigmini.app.ui.MotionKt", { it in MOTION_RULES }, emptyMap()) {
+private val MOTION_EQUIVALENT = mapOf(
+    Regex("barRoom@IF_ICMPGE#0:boundary") to "a keyboard as high as it gets leaves bar - bar * tall / tall = 0 under a higher bar, and the next test gives 0 for a lower one",
+    Regex("barRoom@IF_ICMPLT#0:boundary") to "a keyboard as high as the bar gets here only on its way to more, where bar - keyboard is 0 too",
+    Regex("barRoom@IF_ICMPLT#1:boundary") to "when the open keyboard is as high as the bar, bar * keyboard / tall is keyboard, so both ways give the same room",
+)
+
+internal object MotionMutator : CodeMutator("dev.zigmini.app.ui.MotionKt", { it in MOTION_RULES }, MOTION_EQUIVALENT) {
     fun rules(bytes: ByteArray): MotionRules {
         val methods = load(bytes).declaredMethods.filter { it.name in MOTION_RULES }.associateBy { it.name }
         fun call(name: String, vararg args: Any?): Any = try {
@@ -88,6 +114,7 @@ internal object MotionMutator : CodeMutator("dev.zigmini.app.ui.MotionKt", { it 
             { from, to, shown -> call("glidedHeight", from, to, shown) as Int },
             { shown -> call("columnFade", shown) as Float }, { shown -> call("shadowFade", shown) as Float },
             { at, step -> call("markPlace", at, step) as Int }, { at, item -> call("markCover", at, item) as Float },
+            { bar, keyboard, tall -> call("barRoom", bar, keyboard, tall) as Int },
         )
     }
 }
@@ -104,4 +131,8 @@ class MotionGuardTest {
     @Test fun theMarkOfTheChosenOneStandsOnItsItemAndGoesEvenlyToTheNext() = guardMarkPlace(shippedMotion)
 
     @Test fun theMarkCoversWhatItStandsOn() = guardMarkCover(shippedMotion)
+
+    @Test fun theKeyboardTakesTheRoomOfTheBarBeforeAnyOther() = guardBarRoom(shippedMotion)
+
+    @Test fun aKeyboardLowerThanTheBarTakesAllOfItsRoomEvenly() = guardBarRoomOverALowKeyboard(shippedMotion)
 }
