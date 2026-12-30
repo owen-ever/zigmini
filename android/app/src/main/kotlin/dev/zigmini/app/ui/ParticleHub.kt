@@ -1,7 +1,6 @@
 package dev.zigmini.app.ui
 
 import android.graphics.Bitmap
-import android.graphics.BitmapFactory
 import android.graphics.Paint
 import androidx.compose.foundation.Canvas
 import androidx.compose.runtime.Composable
@@ -22,13 +21,11 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.currentStateAsState
-import dev.zigmini.app.R
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
@@ -40,9 +37,10 @@ import kotlin.math.sqrt
 import kotlin.random.Random
 
 // The 작업 상태 hub as a particle formation, the app's redraw of web/workstatus-gl.js (three.js there, a Compose Canvas
-// here): Zig's profile icon sampled into points that gather into the character at the hub, two orbit rings and a faint
-// dust field. The frame loop runs only while the screen is started, animations are on and something moves (main is
-// working, a burst is fading or the first formation is gathering); otherwise one still frame stays on screen.
+// here): the figure at the hub, two orbit rings and a faint dust field. The figure is Zig made of dots, which follows the
+// states (ui/ZigCrew.kt), or the picture the user chose for the agent, sampled into points that gather into it. The frame
+// loop here runs only while the drawing is seen, animations are on and something moves (main is working, a burst is fading
+// or the first formation is gathering); the dots of Zig move on the clock of the panel.
 
 /** The figure's size as a multiple of the hub radius; larger than web FIGURE (2.5) because the app's hub radius is smaller. */
 private const val FIGURE = 3.4f
@@ -164,23 +162,22 @@ internal class HubMotion {
 
 /**
  * Draws the hub's particles over the whole drawing ([widthDp] × [heightDp], hub at [cx],[cy] with radius [hubR], all dp).
- * [working] is main's running state; every change of [burstKey] flares the formation in [burst]'s colour.
+ * [working] is main's running state; every change of [burstKey] flares the formation in [burst]'s colour. [icon] is the user's own
+ * picture of the agent; without one the hub is the Zig of [crew]. [shown]: somebody can see the drawing.
  */
 @Composable
-internal fun ParticleHub(widthDp: Float, heightDp: Float, cx: Float, cy: Float, hubR: Float, working: Boolean, burstKey: Int, burst: HubBurst, motion: HubMotion, modifier: Modifier = Modifier, icon: ImageBitmap? = null) {
-    val context = LocalContext.current
-    // The agent's custom icon (improvement 87) is sampled at a fixed size, so a large upload costs no more than the built-in picture.
+internal fun ParticleHub(widthDp: Float, heightDp: Float, cx: Float, cy: Float, hubR: Float, working: Boolean, burstKey: Int, burst: HubBurst, motion: HubMotion, modifier: Modifier = Modifier, icon: ImageBitmap?, crew: ZigCrew, shown: Boolean) {
+    // The agent's custom icon (improvement 87) is sampled at a fixed size, so a large upload costs no more than a small one.
     val cloud = remember(icon) {
-        val options = BitmapFactory.Options().apply { inScaled = false }
-        val bitmap = icon?.asAndroidBitmap()?.let { Bitmap.createScaledBitmap(it, ICON_SAMPLE_PX, ICON_SAMPLE_PX, true) }
-            ?: BitmapFactory.decodeResource(context.resources, R.drawable.zigmini_profile, options)
-        val pixels = IntArray(bitmap.width * bitmap.height)
-        bitmap.getPixels(pixels, 0, bitmap.width, 0, 0, bitmap.width, bitmap.height)
-        sampleIcon(pixels, bitmap.width, bitmap.height)
+        icon?.let {
+            val bitmap = Bitmap.createScaledBitmap(it.asAndroidBitmap(), ICON_SAMPLE_PX, ICON_SAMPLE_PX, true)
+            val pixels = IntArray(bitmap.width * bitmap.height)
+            bitmap.getPixels(pixels, 0, bitmap.width, 0, 0, bitmap.width, bitmap.height)
+            sampleIcon(pixels, bitmap.width, bitmap.height)
+        }
     }
     val rings = remember { val r = Random(11); FloatArray(RING_POINTS * 4) { r.nextFloat() } }
     val dust = remember { val r = Random(13); FloatArray(DUST_POINTS * 4) { r.nextFloat() } }
-    val shown = screenStarted()
     val isWorking by rememberUpdatedState(working)
     var lastBurst by remember { mutableFloatStateOf(burstKey.toFloat()) }
 
@@ -217,9 +214,9 @@ internal fun ParticleHub(widthDp: Float, heightDp: Float, cx: Float, cy: Float, 
     }
 
     val paint = remember { Paint().apply { isAntiAlias = true; strokeCap = Paint.Cap.ROUND } }
-    val buffers = remember { Buffers(cloud.count) }
+    val buffers = remember(cloud) { Buffers(cloud?.count ?: 0) }
     Canvas(modifier.testTag("work-status-hub")) {
-        drawHub(motion, cloud, rings, dust, buffers, paint, widthDp, heightDp, cx, cy, hubR)
+        drawHub(motion, cloud, rings, dust, buffers, paint, widthDp, heightDp, cx, cy, hubR, crew)
     }
 }
 
@@ -245,7 +242,7 @@ private fun smoothstep(e0: Float, e1: Float, x: Float): Float {
     return t * t * (3 - 2 * t)
 }
 
-private fun DrawScope.drawHub(m: HubMotion, cloud: IconCloud, rings: FloatArray, dust: FloatArray, b: Buffers, paint: Paint, w: Float, h: Float, cx: Float, cy: Float, hubR: Float) {
+private fun DrawScope.drawHub(m: HubMotion, cloud: IconCloud?, rings: FloatArray, dust: FloatArray, b: Buffers, paint: Paint, w: Float, h: Float, cx: Float, cy: Float, hubR: Float, crew: ZigCrew) {
     val unit = 1.dp.toPx()
     val tau = 2 * PI.toFloat()
     val size = hubR * FIGURE
@@ -296,7 +293,13 @@ private fun DrawScope.drawHub(m: HubMotion, cloud: IconCloud, rings: FloatArray,
             batch(b.ring[k], b.ringN[k], color, alpha, 1.0f + lead * 1.2f * m.live)
         }
 
-        // The figure: points gather from a scatter into the icon, breathe and sway while main works and flare on a burst.
+        if (cloud == null) {
+            crew.hubTick
+            crew.dots.draw(this, m, paint, cx, cy, size)
+            return@drawIntoCanvas
+        }
+
+        // The user's own picture: points gather from a scatter into the icon, breathe and sway while main works and flare on a burst.
         b.iconN.fill(0)
         for (i in 0 until cloud.count) {
             val s = i * 4

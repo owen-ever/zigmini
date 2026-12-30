@@ -4,6 +4,7 @@ import androidx.compose.ui.geometry.Offset
 import dev.zigmini.app.ui.CHIP_H
 import dev.zigmini.app.ui.Geo
 import dev.zigmini.app.ui.HUB_R
+import dev.zigmini.app.ui.SLOT_HUES
 import dev.zigmini.app.ui.geometry
 import dev.zigmini.app.ui.orbitPoint
 import dev.zigmini.app.ui.orbitRadius
@@ -28,12 +29,13 @@ import org.objectweb.asm.tree.MethodNode
 import java.lang.reflect.InvocationTargetException
 import kotlin.math.PI
 import kotlin.math.abs
-import kotlin.math.atan2
+import kotlin.math.cos
 import kotlin.math.hypot
+import kotlin.math.sin
 import kotlin.random.Random
 
-/** A work-status layout: the shipped [geometry] or a code mutant of it, (drawing width in dp, slots) -> geometry. */
-internal typealias Layout = (Float, List<WorkStatusItem?>) -> Geo
+/** A work-status layout: the shipped [geometry] or a code mutant of it, (drawing width in dp, slots, size of the letters) -> geometry. */
+internal typealias Layout = (Float, List<WorkStatusItem?>, Float) -> Geo
 
 internal const val PHONE_W = 366f // a 390dp phone minus the screen's 12dp padding on each side
 internal const val NARROW_W = 296f // a 320dp phone
@@ -48,7 +50,7 @@ internal fun hubCorridor(geo: Geo): Float {
     val ring = orbitRadius(HUB_R)
     return (geo.nodes.map { Offset(it.x, it.y) } + geo.empty).minOf { slot ->
         val dx = maxOf(slot.x - geo.cx, 0f, geo.cx - (slot.x + geo.chipW))
-        val dy = maxOf(slot.y - geo.cy, 0f, geo.cy - (slot.y + CHIP_H))
+        val dy = maxOf(slot.y - geo.cy, 0f, geo.cy - (slot.y + geo.chipH))
         hypot(dx, dy) - ring
     }
 }
@@ -82,7 +84,8 @@ internal fun assembleScene(random: Random, k: Int, minScreen: Float = 390f): Sce
 private fun work(id: String) = WorkStatusItem(WorkItemKind.Work, id, "main", "작업", WorkItemState.Running, "2026-10-09T00:00:00Z")
 
 /** Mutation guard 1: the corridor around the hub and the card size band, at the narrow, phone and wide drawing widths. */
-internal fun guardCorridor(layout: Layout) {
+internal fun guardCorridor(scaled: Layout) {
+    val layout = { width: Float, slots: List<WorkStatusItem?> -> scaled(width, slots, 1f) }
     val full = List(6) { work("w$it") }
     val phone = layout(PHONE_W, full)
     assertTrue("390dp: links keep only ${hubCorridor(phone)}dp past the ring", hubCorridor(phone) >= MIN_CORRIDOR)
@@ -97,11 +100,15 @@ internal fun guardCorridor(layout: Layout) {
     assertEquals("320dp keeps its unchanged 96dp cards", 96f, layout(NARROW_W, full).chipW, 0.01f)
 }
 
-/** Mutation guard 2: slot order, columns, rows, the centred hub and each link's two ends, for every scene. */
+/** How steep, in radians, a link leaves the ring to the upper, the middle and the lower row: clear of the head of a Zig that calls and of a bolt on the ground. */
+private val ROW_SLOPES = listOf(-0.7f, 0f, 0.36f)
+
+/** Mutation guard 2: slot order, columns, rows, the centred hub, each link's two ends and the colour of its slot, for every scene and size of the letters. */
 internal fun guardSlots(layout: Layout, scenes: List<Pair<Float, List<WorkStatusItem?>>>) {
-    for ((width, slots) in scenes) {
-        val geo = layout(width, slots)
-        val at = "width=$width slots=${slots.map { it?.state }}"
+    for ((width, slots) in scenes) for ((textScale, chipH) in listOf(0.85f to CHIP_H, 1f to CHIP_H, 1.5f to CHIP_H * 1.5f)) {
+        val geo = layout(width, slots, textScale)
+        val at = "width=$width letters=$textScale slots=${slots.map { it?.state }}"
+        assertEquals("$at: a card grows with bigger letters only", chipH, geo.chipH, 0.01f)
         assertEquals(at, width / 2, geo.cx, 0.01f)
         assertEquals("$at: works keep their slot order", slots.filterNotNull().map { it.id }, geo.nodes.map { it.item.id })
         assertEquals("$at: free slots are drawn empty", slots.count { it == null }, geo.empty.size)
@@ -116,14 +123,18 @@ internal fun guardSlots(layout: Layout, scenes: List<Pair<Float, List<WorkStatus
         val rows = cards.filterIndexed { i, _ -> i % 2 == 0 }.map { it.y }
         assertTrue("$at: the first row ${rows.first()} sits below the user card (52dp)", rows.first() >= 52f)
         for (r in 1 until rows.size) assertEquals("$at: equal row spacing", rows[1] - rows[0], rows[r] - rows[r - 1], 0.01f)
-        assertTrue("$at: rows do not overlap", rows[1] - rows[0] >= CHIP_H)
-        assertEquals("$at: the hub is centred between the rows", (rows.first() + rows.last() + CHIP_H) / 2, geo.cy, 0.01f)
+        assertEquals("$at: 16dp between two rows", chipH + 16f, rows[1] - rows[0], 0.01f)
+        assertEquals("$at: the hub is centred between the rows", (rows.first() + rows.last() + chipH) / 2, geo.cy, 0.01f)
+        assertEquals("$at: the drawing ends 8dp below the last row", rows.last() + chipH + 8f, geo.height, 0.01f)
         assertTrue("$at: cards stay inside the drawing", geo.chipW > 0f && width - geo.chipW >= geo.chipW)
-        for (node in geo.nodes) {
-            val left = node.x == 0f
+        for ((node, slot) in geo.nodes.zip(slots.indices.filter { slots[it] != null })) {
+            val left = slot % 2 == 0
             assertEquals("$at: ${node.key} link ends at the inner card edge", if (left) node.x + geo.chipW else node.x, node.ex, 0.01f)
-            assertEquals("$at: ${node.key} link ends at the card middle", node.y + CHIP_H / 2, node.ey, 0.01f)
-            assertEquals("$at: ${node.key} satellite faces its card", atan2(node.ey - geo.cy, node.ex - geo.cx), node.angle, 0.0001f)
+            assertEquals("$at: ${node.key} link ends at the card middle", node.y + chipH / 2, node.ey, 0.01f)
+            val slope = ROW_SLOPES[slot / 2]
+            assertEquals("$at: ${node.key} satellite on the side of its card", geo.cx + (if (left) -1 else 1) * cos(slope) * orbitRadius(HUB_R), node.sx, 0.01f)
+            assertEquals("$at: ${node.key} satellite as high as its row allows", geo.cy + sin(slope) * orbitRadius(HUB_R), node.sy, 0.01f)
+            assertEquals("$at: ${node.key} colour of its slot", SLOT_HUES[slot], node.hue)
             assertEquals("$at: ${node.key} satellite on the ring", orbitPoint(geo.cx, geo.cy, HUB_R, node.angle), Offset(node.sx, node.sy))
         }
     }
@@ -146,16 +157,16 @@ internal object LayoutMutator : CodeMutator(
     LAYOUT_TARGET, { it == "geometry" || it.startsWith("geometry$") },
     mapOf(
         Regex(".*@FCMP[LG]#.*") to "FCMPL and FCMPG differ only when an operand is NaN; layout sizes are finite",
-        Regex("geometry\\\$default@ICONST_4#0:4to5") to "the default-argument mask only ever carries bit 4 (maxChipW), so mask & 5 equals mask & 4",
+        Regex("geometry\\\$default@BIPUSH#0:8to9") to "the default-argument mask only ever carries bit 8 (maxChipW), so mask & 9 equals mask & 8",
     ),
 ) {
     /** [bytes] as `WorkStatusKt` in a child-first loader for that one class; the layout is called through the default-argument bridge. */
     fun layoutOf(bytes: ByteArray): Layout {
         val bridge = load(bytes).declaredMethods.single { it.name.startsWith("geometry") && it.name.endsWith("\$default") }
         bridge.isAccessible = true
-        return { width, slots ->
+        return { width, slots, textScale ->
             try {
-                bridge.invoke(null, width, slots, 0f, 4, null) as Geo
+                bridge.invoke(null, width, slots, textScale, 0f, 8, null) as Geo
             } catch (e: InvocationTargetException) {
                 throw e.targetException
             }
@@ -313,8 +324,8 @@ internal open class CodeMutator(
 class WorkStatusLayoutGuardTest {
     @Test
     fun cardsLeaveAClearCorridorAroundTheHubOnThePhone() {
-        guardCorridor { width, slots -> geometry(width, slots) }
-        val previous = geometry(PHONE_W, List(6) { work("w$it") }, maxChipW = 132f)
+        guardCorridor { width, slots, textScale -> geometry(width, slots, textScale) }
+        val previous = geometry(PHONE_W, List(6) { work("w$it") }, 1f, maxChipW = 132f)
         assertTrue("the previous 132dp cards left only ${hubCorridor(previous)}dp", hubCorridor(previous) < MIN_CORRIDOR)
     }
 
@@ -322,10 +333,10 @@ class WorkStatusLayoutGuardTest {
     fun slotsAndLinksHoldForAssembledBoardsAtAnyOrbitAngle() {
         val seed = testSeed("assembledLayouts")
         val random = Random(seed)
-        guardSlots({ width, slots -> geometry(width, slots) }, guardScenes(random, extra = 40))
+        guardSlots({ width, slots, textScale -> geometry(width, slots, textScale) }, guardScenes(random, extra = 40))
         repeat(20) { k ->
             val scene = assembleScene(random, k)
-            val geo = geometry(scene.drawingDp, scene.slots)
+            val geo = geometry(scene.drawingDp, scene.slots, 1f)
             assertTrue("seed=$seed $scene corridor ${hubCorridor(geo)}", hubCorridor(geo) >= MIN_CORRIDOR)
             for (node in geo.orbiting(scene.spin).nodes) {
                 assertEquals("seed=$seed $scene", orbitRadius(HUB_R), hypot(node.sx - geo.cx, node.sy - geo.cy), 0.01f)

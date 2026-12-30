@@ -10,6 +10,7 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
   - Zig throws a bolt to a work that starts, and the bolt comes back when the work reports.
   - When the connection is lost, the cards stay in view, in grey, and read "Checking". Before, they all disappeared.
   - Presses, tooltips and the keyboard work as before. The drawing also moves in low-spec mode, and stands still when your device asks for less motion.
+  - In the app, the cards grow with the text size of your phone, so nothing overlaps at large sizes. A long word in a title makes that title a little smaller instead of breaking in the middle.
 - New (improvement 932, work 129dc19a): **Screen effects** in the web settings has three choices: **Low-spec**, **Standard** and **High-spec**. It takes the place of the low-spec switch. Why: fast computers can show more, and slow ones still need less.
   - The logo has a new look, and the Zig in it shows what happens in the open menu: in **Chat** it listens, works and talks; in the **Inbox** it becomes an exclamation mark while a question waits for you; on **Work status** its two minis wake up while works run.
   - **Standard** shows the plain letters of the brand. **High-spec** changes only the logo: glass letters with moving water, violet from Monday to Friday and dark red on Saturday and Sunday. **Low-spec** shows one still picture for each state.
