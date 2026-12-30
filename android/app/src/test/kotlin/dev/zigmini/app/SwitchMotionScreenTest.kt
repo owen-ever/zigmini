@@ -28,9 +28,11 @@ import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
@@ -128,12 +130,18 @@ class SwitchMotionScreenTest {
     /** The colour of the track, over the knob. */
     private fun track(): Int = place("switch").center.let { line(it.y - px(13.dp) + px(1.5.dp)).getPixel(it.x.toInt(), 0) }
 
+    /** A press that takes no time. A finger takes some frames, so what is pressed second would set out later. */
+    private fun press(tag: String) {
+        rule.onNodeWithTag(tag).performSemanticsAction(SemanticsActions.OnClick)
+    }
+
     /** The two edges of the mark under the words, [down] from its upper edge: over the words, and from 7dp on clear of its corners. */
     private fun mark(down: Dp = 8.dp): Pair<Float, Float> {
-        val (first, last) = place("word-0") to place("word-2")
-        val line = line(first.top + px(down))
+        // The whole frame, not from the first word to the last: in a narrow place no room is left for the last one.
+        val frame = rule.onNodeWithContentDescription("낱말", useUnmergedTree = true).fetchSemanticsNode().boundsInWindow
+        val line = line(frame.top + px(down))
         val ground = ZigColors.Light.deep.compositeOver(ZigColors.Light.bg).toArgb()
-        val marked = (first.left.toInt() until last.right.toInt()).filter { apart(line.getPixel(it, 0), ground) > 5 }
+        val marked = (frame.left.toInt() until frame.right.toInt()).filter { apart(line.getPixel(it, 0), ground) > 5 }
         return marked.first().toFloat() to marked.last() + 1f
     }
 
@@ -208,16 +216,18 @@ class SwitchMotionScreenTest {
     @Test
     fun aSecondPressOnTheWayTurnsTheKnobAndTheMarkFromWhereTheyAre() {
         show()
-        rule.onNodeWithTag("switch").performClick()
-        rule.onNodeWithTag("word-2").performClick()
-        repeat(4) { frame() }
+        press("switch")
+        press("word-2")
+        repeat(5) { frame() }
         val (knob, mark) = knob() to mark().first
         val (first, last) = edges(0).first to edges(2).first
         assertTrue("the knob is on its way: $knob", knob in 0.15f..0.85f)
         assertTrue("the mark is on its way from $first to $last: $mark", (mark - first) / (last - first) in 0.15f..0.85f)
-        rule.onNodeWithTag("switch").performClick().assertIsOff()
-        rule.onNodeWithTag("word-0").performClick().assertIsSelected()
+        press("switch")
+        press("word-0")
         val steps = frames { knob() to mark().first }
+        rule.onNodeWithTag("switch").assertIsOff()
+        rule.onNodeWithTag("word-0").assertIsSelected()
         assertEquals("the knob goes on from there: $steps", knob, steps.first().first, 0.2f)
         assertEquals("the mark goes on from there: $steps", mark, steps.first().second, 0.2f * (last - first))
         assertTrue("both straight back: $steps", steps.zipWithNext().all { (a, b) -> b.first <= a.first + KNOB_NEAR && b.second <= a.second + 1f })
