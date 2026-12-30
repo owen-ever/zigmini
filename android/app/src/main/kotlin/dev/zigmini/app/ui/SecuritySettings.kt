@@ -217,7 +217,7 @@ internal fun SecuritySettingsSection(state: UiState, actions: AppActions) {
                     title = tr(SettingsStrings, "settings.engineCheck.title"),
                     summary = tr(SettingsStrings, "settings.engineCheck.summary"),
                     detail = tr(SettingsStrings, "settings.engineCheck.detail"),
-                    checked = settings.engineCheck == true,
+                    checked = settings.engineCheck,
                     enabled = switchUsable(connected, settings.engineCheck != null, SettingId.ENGINE in settings.saving),
                     tag = "setting-engine-check",
                 ) { actions.setSecuritySetting(SettingId.ENGINE, it) }
@@ -227,7 +227,7 @@ internal fun SecuritySettingsSection(state: UiState, actions: AppActions) {
                     title = tr(SettingsStrings, "settings.outputCheck.title"),
                     summary = tr(SettingsStrings, "settings.outputCheck.summary"),
                     detail = tr(SettingsStrings, "settings.outputCheck.detail"),
-                    checked = settings.outputCheck == true,
+                    checked = settings.outputCheck,
                     enabled = switchUsable(connected, settings.outputCheck != null, SettingId.OUTPUT in settings.saving),
                     tag = "setting-output-check",
                 ) { actions.setSecuritySetting(SettingId.OUTPUT, it) }
@@ -327,14 +327,15 @@ internal fun LanguageChoice(current: UiLanguage, connected: Boolean, choose: (Ui
 
 /**
  * A switch on a row, as in the mockup: its name with its info button after it, what it does under them, and the switch at
- * the end, which TalkBack names like the row.
+ * the end, which TalkBack names like the row. [checked] is null until the gateway has said it: the switch shows off, and the
+ * value it says first stands without a glide.
  */
 @Composable
 private fun SettingSwitch(
     title: String,
     summary: String,
     detail: String,
-    checked: Boolean,
+    checked: Boolean?,
     enabled: Boolean,
     tag: String,
     summaryColor: Color = Zig.muted,

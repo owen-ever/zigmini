@@ -1,0 +1,294 @@
+{
+	"compared": 36,
+	"same": 36,
+	"rows": [
+		{
+			"name": "light-liquid-more-a-tts",
+			"w": 116,
+			"h": 116,
+			"same": true,
+			"differing": 0,
+			"most": 0
+		},
+		{
+			"name": "light-liquid-more-a-low",
+			"w": 116,
+			"h": 116,
+			"same": true,
+			"differing": 0,
+			"most": 0
+		},
+		{
+			"name": "light-liquid-more-a-hand",
+			"w": 336,
+			"h": 116,
+			"same": true,
+			"differing": 0,
+			"most": 0
+		},
+		{
+			"name": "light-liquid-more-b-tts",
+			"w": 116,
+			"h": 116,
+			"same": true,
+			"differing": 0,
+			"most": 0
+		},
+		{
+			"name": "light-liquid-more-b-low",
+			"w": 116,
+			"h": 116,
+			"same": true,
+			"differing": 0,
+			"most": 0
+		},
+		{
+			"name": "light-liquid-more-b-hand",
+			"w": 336,
+			"h": 116,
+			"same": true,
+			"differing": 0,
+			"most": 0
+		},
+		{
+			"name": "light-liquid-security-a-engine",
+			"w": 116,
+			"h": 116,
+			"same": true,
+			"differing": 0,
+			"most": 0
+		},
+		{
+			"name": "light-liquid-security-a-output",
+			"w": 116,
+			"h": 116,
+			"same": true,
+			"differing": 0,
+			"most": 0
+		},
+		{
+			"name": "light-liquid-security-b-engine",
+			"w": 116,
+			"h": 116,
+			"same": true,
+			"differing": 0,
+			"most": 0
+		},
+		{
+			"name": "light-liquid-security-b-output",
+			"w": 116,
+			"h": 116,
+			"same": true,
+			"differing": 0,
+			"most": 0
+		},
+		{
+			"name": "light-liquid-usage-a-side",
+			"w": 214,
+			"h": 74,
+			"same": true,
+			"differing": 0,
+			"most": 0
+		},
+		{
+			"name": "light-liquid-usage-b-side",
+			"w": 214,
+			"h": 74,
+			"same": true,
+			"differing": 0,
+			"most": 0
+		},
+		{
+			"name": "light-lowspec-more-a-tts",
+			"w": 116,
+			"h": 116,
+			"same": true,
+			"differing": 0,
+			"most": 0
+		},
+		{
+			"name": "light-lowspec-more-a-low",
+			"w": 116,
+			"h": 116,
+			"same": true,
+			"differing": 0,
+			"most": 0
+		},
+		{
+			"name": "light-lowspec-more-a-hand",
+			"w": 336,
+			"h": 116,
+			"same": true,
+			"differing": 0,
+			"most": 0
+		},
+		{
+			"name": "light-lowspec-more-b-tts",
+			"w": 116,
+			"h": 116,
+			"same": true,
+			"differing": 0,
+			"most": 0
+		},
+		{
+			"name": "light-lowspec-more-b-low",
+			"w": 116,
+			"h": 116,
+			"same": true,
+			"differing": 0,
+			"most": 0
+		},
+		{
+			"name": "light-lowspec-more-b-hand",
+			"w": 336,
+			"h": 116,
+			"same": true,
+			"differing": 0,
+			"most": 0
+		},
+		{
+			"name": "dark-liquid-more-a-tts",
+			"w": 116,
+			"h": 116,
+			"same": true,
+			"differing": 0,
+			"most": 0
+		},
+		{
+			"name": "dark-liquid-more-a-low",
+			"w": 116,
+			"h": 116,
+			"same": true,
+			"differing": 0,
+			"most": 0
+		},
+		{
+			"name": "dark-liquid-more-a-hand",
+			"w": 336,
+			"h": 116,
+			"same": true,
+			"differing": 0,
+			"most": 0
+		},
+		{
+			"name": "dark-liquid-more-b-tts",
+			"w": 116,
+			"h": 116,
+			"same": true,
+			"differing": 0,
+			"most": 0
+		},
+		{
+			"name": "dark-liquid-more-b-low",
+			"w": 116,
+			"h": 116,
+			"same": true,
+			"differing": 0,
+			"most": 0
+		},
+		{
+			"name": "dark-liquid-more-b-hand",
+			"w": 336,
+			"h": 116,
+			"same": true,
+			"differing": 0,
+			"most": 0
+		},
+		{
+			"name": "dark-liquid-security-a-engine",
+			"w": 116,
+			"h": 116,
+			"same": true,
+			"differing": 0,
+			"most": 0
+		},
+		{
+			"name": "dark-liquid-security-a-output",
+			"w": 116,
+			"h": 116,
+			"same": true,
+			"differing": 0,
+			"most": 0
+		},
+		{
+			"name": "dark-liquid-security-b-engine",
+			"w": 116,
+			"h": 116,
+			"same": true,
+			"differing": 0,
+			"most": 0
+		},
+		{
+			"name": "dark-liquid-security-b-output",
+			"w": 116,
+			"h": 116,
+			"same": true,
+			"differing": 0,
+			"most": 0
+		},
+		{
+			"name": "dark-liquid-usage-a-side",
+			"w": 214,
+			"h": 74,
+			"same": true,
+			"differing": 0,
+			"most": 0
+		},
+		{
+			"name": "dark-liquid-usage-b-side",
+			"w": 214,
+			"h": 74,
+			"same": true,
+			"differing": 0,
+			"most": 0
+		},
+		{
+			"name": "dark-lowspec-more-a-tts",
+			"w": 116,
+			"h": 116,
+			"same": true,
+			"differing": 0,
+			"most": 0
+		},
+		{
+			"name": "dark-lowspec-more-a-low",
+			"w": 116,
+			"h": 116,
+			"same": true,
+			"differing": 0,
+			"most": 0
+		},
+		{
+			"name": "dark-lowspec-more-a-hand",
+			"w": 336,
+			"h": 116,
+			"same": true,
+			"differing": 0,
+			"most": 0
+		},
+		{
+			"name": "dark-lowspec-more-b-tts",
+			"w": 116,
+			"h": 116,
+			"same": true,
+			"differing": 0,
+			"most": 0
+		},
+		{
+			"name": "dark-lowspec-more-b-low",
+			"w": 116,
+			"h": 116,
+			"same": true,
+			"differing": 0,
+			"most": 0
+		},
+		{
+			"name": "dark-lowspec-more-b-hand",
+			"w": 336,
+			"h": 116,
+			"same": true,
+			"differing": 0,
+			"most": 0
+		}
+	]
+}

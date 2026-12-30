@@ -106,6 +106,18 @@ internal fun glidingMark(item: Int): () -> Float {
 /** The place in px of what stands [at] an item of a row whose items begin [step] px apart. Written plainly for MotionMutationTest. */
 internal fun markPlace(at: Float, step: Float): Int = (at * step).roundToInt()
 
+/**
+ * The place in px of what stands [at] an item of a row whose items begin at [edges], the last of which is where the row ends: on the way
+ * between two items it is as far from the one to the next. A mark that begins there and ends one item further gets its width on the way
+ * between items of different widths. Written plainly for MotionMutationTest.
+ */
+internal fun markEdge(at: Float, edges: IntArray): Int {
+    val last = edges.size - 1
+    if (at >= last) return edges[last]
+    val from = at.toInt()
+    return edges[from] + ((edges[from + 1] - edges[from]) * (at - from)).roundToInt()
+}
+
 /** How much of [item] a mark [at] some place of the row covers, from 0 to 1. Written plainly for MotionMutationTest. */
 internal fun markCover(at: Float, item: Int): Float = (1f - abs(at - item)).coerceAtLeast(0f)
 

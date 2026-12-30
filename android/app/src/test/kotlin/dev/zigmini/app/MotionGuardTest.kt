@@ -5,6 +5,7 @@ import dev.zigmini.app.ui.glideMillis
 import dev.zigmini.app.ui.glidedHeight
 import dev.zigmini.app.ui.keptOffset
 import dev.zigmini.app.ui.markCover
+import dev.zigmini.app.ui.markEdge
 import dev.zigmini.app.ui.markPlace
 import dev.zigmini.app.ui.shadowFade
 import org.junit.Assert.assertEquals
@@ -20,9 +21,10 @@ internal class MotionRules(
     val shadow: (shown: Float) -> Float,
     val place: (at: Float, step: Float) -> Int,
     val cover: (at: Float, item: Int) -> Float,
+    val edge: (at: Float, edges: IntArray) -> Int,
 )
 
-internal val shippedMotion = MotionRules(::glideMillis, ::keptOffset, ::glidedHeight, ::columnFade, ::shadowFade, ::markPlace, ::markCover)
+internal val shippedMotion = MotionRules(::glideMillis, ::keptOffset, ::glidedHeight, ::columnFade, ::shadowFade, ::markPlace, ::markCover, ::markEdge)
 
 /** Mutation guard 1: 240ms open, 180ms shut, as on the web page, and no time at all in the low-spec look. */
 internal fun guardGlide(rules: MotionRules) {
@@ -64,6 +66,25 @@ internal fun guardMarkCover(rules: MotionRules) {
     }
 }
 
+/** Three words of different widths: where each of them begins, and where the last one ends. */
+private fun edges(rules: MotionRules, vararg at: Float) = at.map { rules.edge(it, intArrayOf(0, 135, 486, 621)) }
+
+/** Mutation guard 7: an edge of the mark stands where its word begins. */
+internal fun guardMarkEdge(rules: MotionRules) {
+    assertEquals("on the words", listOf(0, 135, 486), edges(rules, 0f, 1f, 2f))
+}
+
+/** Mutation guard 8: between two words an edge has gone as much of the way from the one to the next as the mark has, on whole pixels. */
+internal fun guardMarkEdgeOnTheWay(rules: MotionRules) {
+    assertEquals("on the way", listOf(34, 223, 398, 587), edges(rules, 0.25f, 1.25f, 1.75f, 2.75f))
+}
+
+/** Mutation guard 9: the mark on the last word ends where the row ends, and never past it. */
+internal fun guardMarkEdgeAtTheEnd(rules: MotionRules) {
+    assertEquals("the end of the row", listOf(621, 621), edges(rules, 3f, 3.2f))
+    assertEquals("a row of one word", listOf(0, 90), listOf(0f, 1f).map { rules.edge(it, intArrayOf(0, 90)) })
+}
+
 internal fun motionGuards(rules: MotionRules) {
     guardGlide(rules)
     guardKeptOffset(rules)
@@ -71,11 +92,18 @@ internal fun motionGuards(rules: MotionRules) {
     guardFades(rules)
     guardMarkPlace(rules)
     guardMarkCover(rules)
+    guardMarkEdge(rules)
+    guardMarkEdgeOnTheWay(rules)
+    guardMarkEdgeAtTheEnd(rules)
 }
 
-private val MOTION_RULES = setOf("glideMillis", "keptOffset", "glidedHeight", "columnFade", "shadowFade", "markPlace", "markCover")
+private val MOTION_RULES = setOf("glideMillis", "keptOffset", "glidedHeight", "columnFade", "shadowFade", "markPlace", "markCover", "markEdge")
 
-internal object MotionMutator : CodeMutator("dev.zigmini.app.ui.MotionKt", { it in MOTION_RULES }, emptyMap()) {
+private val MOTION_EQUIVALENT = mapOf(
+    Regex("markEdge@FCMPL#.*:toFCMPG") to "FCMPL and FCMPG differ only when an operand is NaN; the place of a mark is finite",
+)
+
+internal object MotionMutator : CodeMutator("dev.zigmini.app.ui.MotionKt", { it in MOTION_RULES }, MOTION_EQUIVALENT) {
     fun rules(bytes: ByteArray): MotionRules {
         val methods = load(bytes).declaredMethods.filter { it.name in MOTION_RULES }.associateBy { it.name }
         fun call(name: String, vararg args: Any?): Any = try {
@@ -88,6 +116,7 @@ internal object MotionMutator : CodeMutator("dev.zigmini.app.ui.MotionKt", { it 
             { from, to, shown -> call("glidedHeight", from, to, shown) as Int },
             { shown -> call("columnFade", shown) as Float }, { shown -> call("shadowFade", shown) as Float },
             { at, step -> call("markPlace", at, step) as Int }, { at, item -> call("markCover", at, item) as Float },
+            { at, edges -> call("markEdge", at, edges) as Int },
         )
     }
 }
@@ -104,4 +133,10 @@ class MotionGuardTest {
     @Test fun theMarkOfTheChosenOneStandsOnItsItemAndGoesEvenlyToTheNext() = guardMarkPlace(shippedMotion)
 
     @Test fun theMarkCoversWhatItStandsOn() = guardMarkCover(shippedMotion)
+
+    @Test fun anEdgeOfTheMarkStandsWhereItsWordBegins() = guardMarkEdge(shippedMotion)
+
+    @Test fun anEdgeOfTheMarkGoesEvenlyBetweenWordsOfDifferentWidths() = guardMarkEdgeOnTheWay(shippedMotion)
+
+    @Test fun theMarkOfTheLastWordEndsWithTheRow() = guardMarkEdgeAtTheEnd(shippedMotion)
 }

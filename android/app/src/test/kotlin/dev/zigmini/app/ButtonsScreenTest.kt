@@ -18,10 +18,13 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -33,6 +36,8 @@ import dev.zigmini.app.ui.ButtonCorner
 import dev.zigmini.app.ui.ButtonKind
 import dev.zigmini.app.ui.GlassButton
 import dev.zigmini.app.ui.PillButton
+import dev.zigmini.app.ui.SwitchWord
+import dev.zigmini.app.ui.WordSwitch
 import dev.zigmini.app.ui.ZigSwitch
 import dev.zigmini.app.ui.ZigTheme
 import org.junit.Assert.assertEquals
@@ -134,5 +139,36 @@ class ButtonsScreenTest {
         usable = false
         switch.assertIsNotEnabled().assertIsOn().performClick()
         switch.assertIsOn()
+    }
+
+    @Test
+    fun aWordSwitchIsANamedChoiceOfRadioButtonsAndThePressOnTheChosenWordDoesNothing() {
+        var chosen by mutableStateOf("small-0")
+        val presses = mutableListOf<String>()
+        rule.setContent {
+            ZigTheme {
+                Column {
+                    for ((frame, large) in listOf("small" to false, "large" to true)) {
+                        val words = listOf("사용", "남은 것").mapIndexed { at, word ->
+                            SwitchWord(word, "$frame-$at", chosen == "$frame-$at") {
+                                presses += "$frame-$at"
+                                chosen = "$frame-$at"
+                            }
+                        }
+                        WordSwitch("보는 쪽", words, Modifier.testTag(frame), large)
+                    }
+                }
+            }
+        }
+        for (frame in listOf("small", "large")) {
+            rule.onNodeWithTag(frame).assertContentDescriptionEquals("보는 쪽")
+            rule.onNodeWithTag("$frame-0").assertTextEquals("사용").assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.RadioButton)).assertIsEnabled()
+        }
+        assertEquals("the small one stands in a line of text, the large one is a press of its own", listOf(px(28.dp), px(44.dp)), listOf(size("small").height, size("large").height))
+        rule.onNodeWithTag("small-0").assertIsSelected().performClick()
+        rule.runOnIdle { assertEquals("a press on the chosen word", emptyList<String>(), presses) }
+        rule.onNodeWithTag("small-1").assertIsNotSelected().performClick().assertIsSelected()
+        rule.onNodeWithTag("small-0").assertIsNotSelected()
+        rule.runOnIdle { assertEquals(listOf("small-1"), presses) }
     }
 }

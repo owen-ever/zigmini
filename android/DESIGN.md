@@ -302,11 +302,15 @@ around a 16dp icon, memo text field filling the chat area, chat image max width 
   round caps and joins), drawn in the colour the caller gives. Lucide 1.96.0, ISC (`THIRD_PARTY_NOTICES.md`).
 - **ZigSwitch** (`checked, onCheckedChange, modifier, enabled`): the mockup's switch: a 44x26dp track, `accent` while on
   and `switchOff` while off, with a 20dp `onFill` knob, in a 44dp touch height. It says on or off like any switch
-  (`Role.Switch`), jumps without sliding, fades to 50% while it cannot be used and shows the focus like a button. The
-  setting switches of the security screen and the two switches of the More list use it.
+  (`Role.Switch`), fades to 50% while it cannot be used and shows the focus like a button. The knob glides to the other end
+  and the track takes its colour on the way (section 6, Motion). A `checked` of null is a value that is not known yet: the
+  switch shows off, and the value that is read then stands at once. The setting switches of the security screen and the two
+  switches of the More list use it.
 - **WordSwitch** (`name, words, modifier, large`): one of a few words in a frame on `deep` with a `neutral` line and 9dp corners;
-  the chosen word stands on `input` with 7dp corners. Each word is a radio button for TalkBack, which hears `name` with it. The
-  small one is 28dp high with 12sp words (사용 / 남음 over the usage), the `large` one 44dp with 13sp words (왼손 / 오른손).
+  the chosen word stands on `input` with 7dp corners and a `neutral` line. That ground is one mark under the words: it glides
+  to the next chosen word and gets its width on the way (section 6, Motion). Each word is a radio button for TalkBack, which
+  hears `name` with it. The small one is 28dp high with 12sp words (사용 / 남음 over the usage), the `large` one 44dp with 13sp
+  words (왼손 / 오른손).
 - **OutlineTag**: 11sp muted text in a 1dp neutral 4dp-rounded outline: the source of a slash menu entry (스킬 / 명령 / 템플릿).
 - **ChoiceTag**: a choice that can only be read: 13sp muted label and optional 12sp description in a 1dp `neutral` outline
   with 8dp corners and 8x2dp padding. Never a button; used for 원래 선택지.
@@ -709,7 +713,7 @@ screen. What is open when it first shows stands there without a glide.
 | Floats: fades in while it rises 12dp to its place | `Floating`, `Modifier.floats` | Memo panel, slash menu, Mac file sheet, the clip's menu, the bubble of a usage bar, the detail of a work |
 | Unfolds in place: its height grows and what stands under it moves along | `Unfolding`, `Modifier.unfolds` | Other providers, key field, the conversation before a question, a long detail, the source of a diagram, the revoke confirmation of a document |
 | Takes the place of another: the height goes from the old one's to its own | `Swapping` | The accounts of one provider, the delete confirmation of an inbox item, a tool grant |
-| Goes sideways to its new place, in 240 ms either way | `glidingMark` | The mark of the chosen page in the bar of a phone |
+| Goes sideways to its new place, in 240 ms either way | `glidingMark` | The mark of the chosen page in the bar of a phone, the knob of a switch (`ZigSwitch`), the ground of the chosen word (`WordSwitch`) |
 
 The chat takes its new width once, when the press comes, and the column glides over it or over the free ground: its lines break one
 time instead of on every frame. A chat at its end stays there, and any other one keeps the words at its top (`Modifier.keepsPlace`).
@@ -722,6 +726,15 @@ anew (at the start, after the keyboard or a fold) and one that gets another widt
 icons and the count. A word and an icon take the ink of the mark by as much as it covers their item (`markCover`), and the `hover` ground
 of a pressed item gives way to it by the same measure. The name of the chosen page is Bold from the first frame. The rail has no such
 motion: its chosen item draws the material itself.
+
+A switch has the same motion. The knob of a `ZigSwitch` glides to its other end, and the track takes the colour of the new state by
+as much as the knob has come. The ground of the chosen word of a `WordSwitch` is one mark: its two edges go from those of the one word
+to those of the next (`markEdge`), so it gets its width on the way with its corners and its line unchanged, and a word takes the
+`strong` ink by as much as the mark covers it. The place is counted in items and read only where things are placed and drawn, so a new
+language, font or width has the mark in place. A change on the way turns it back from where it stands. A switch that comes anew has
+it in place, and so has a value that is read for the first time: the switches of the security screen show off until the gateway
+answers, and its first answer stands at once. They keep the gateway's value while a change is saved, so a change that fails moves
+nothing. The 50% of a switch that cannot be used comes and goes at once.
 
 ### Inline chat diagrams
 
@@ -764,8 +777,8 @@ Real emulator light/dark and 1.5 font-scale verification belongs to the parent Q
 
 Nothing moves on its own outside the exceptions below. The frame stands still: the icon of the work item took the place
 of the header's mascot, which stood still also while the gateway is connected and while Zig works (user, 2026-12-26,
-improvement 826). States switch instantly; the only timed feedback is
-복사됨 reverting after 1.5 s.
+improvement 826). A state changes at once, but for what glides by the rule of what opens and closes (also the mark of the bar and
+the switches); the only timed feedback is 복사됨 reverting after 1.5 s.
 
 Approved exception (user, 2026-10-03): the work status drawing moves for real events only: a packet travels a work link
 (900 ms) and that chip's brackets pulse when its state or time changes. Main session changes only pulse the hub ring,
