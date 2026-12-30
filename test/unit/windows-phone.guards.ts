@@ -602,6 +602,24 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		},
 	},
 	{
+		name: "a saved domain fills its empty field, what a person types there stays, and no other method fills it",
+		run: ({ app, accessWeb }) => {
+			/** The domain field after the page drew an answer of the gateway over what stood in it. */
+			const field = (access: typeof ACCESS | null, before: string) => {
+				const el = (value = "") => ({ textContent: "", value, hidden: false });
+				const accessEls = { current: el(), problem: el(), choice: el("lan"), domain: el(before), note: el(), ask: el(), body: null };
+				appFunctions<{ renderAccess(body: unknown): void }>(app, ["renderAccessChoice", "renderAccess"], {
+					accessEls, ACCESS_CHOICES: ["lan", "tailscale", "domain"], firewallView: accessWeb.firewallView, setPhoneAddress: () => {}, t: (key: string) => key,
+				}).renderAccess({ access, appPort: PORT });
+				return { value: accessEls.domain.value, hidden: accessEls.domain.hidden };
+			};
+			const typed = "new.example.com";
+			deepStrictEqual(field(DOMAIN, ""), { value: DOMAIN.url, hidden: false });
+			deepStrictEqual(field(DOMAIN, typed), { value: typed, hidden: false }, "a change of the language draws the section again while a person types");
+			for (const access of [ACCESS, null]) for (const before of ["", typed]) deepStrictEqual(field(access, before), { value: before, hidden: true }, "the address of another method is no domain");
+		},
+	},
+	{
 		name: "the page says that Windows asks until the answer comes, names what it led to, and offers to ask again after a no",
 		run: async ({ app, accessWeb }) => {
 			type State = "needed" | "asking" | "public" | null;
