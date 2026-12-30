@@ -20,12 +20,16 @@ const notes = (text: string) => {
 	const line = text.split("\n").find((one) => one.startsWith("ZGW_WORK_USER_NOTES "));
 	return line ? (JSON.parse(line.slice("ZGW_WORK_USER_NOTES ".length)).notes as { kind: string; text?: string; work_id: string }[]) : [];
 };
+/** What a tool of main asks the gateway. */
+const asMain = (operation: string, payload: Record<string, unknown>) => {
+	const main = join(rig.h.sessionDir, "zgw-main.jsonl");
+	return fetch(`${rig.base}/internal/work`, { method: "POST", headers: { authorization: `Bearer ${rig.h.token}`, "content-type": "application/json" },
+		body: JSON.stringify({ operation, sourceSessionPath: main, requestKey: JSON.stringify([main, crypto.randomUUID()]), payload }) });
+};
 /** A gateway that starts again takes back main's session first and the works after it. Until then it refuses a new work, also when the engine is ready. */
 const restart = async (between?: () => Promise<void>) => {
 	await rig.restart(between);
-	const main = join(rig.h.sessionDir, "zgw-main.jsonl");
-	await until("the works are back", async () => (await fetch(`${rig.base}/internal/work`, { method: "POST", headers: { authorization: `Bearer ${rig.h.token}`, "content-type": "application/json" },
-		body: JSON.stringify({ operation: "list", sourceSessionPath: main, requestKey: JSON.stringify([main, crypto.randomUUID()]), payload: { filter: "all" } }) })).ok);
+	await until("the works are back", async () => (await asMain("list", { filter: "all" })).ok);
 };
 /** What the user writes so that the fake model answers and goes on working, as a work that is asked something in the middle does. */
 const goOn = (name: string) => rig.steps(name, 3);
@@ -247,6 +251,8 @@ test("a work whose folder is gone can be read and not be written to", async () =
 	mkdirSync(folder);
 	const id = await rig.start("plain", folder);
 	await until("the work is completed", async () => await rig.state(id) === "completed");
+	// The gateway holds the session of an ended work and notes it. A gateway that finds no note takes the session back, and then the work still takes messages.
+	await until("the ended session is held", async () => ((await (await asMain("get", { work_id: id, include_observations: true })).json()) as { updates: { summary: string }[] }).updates.some(({ summary }) => summary === "ended_session_held"));
 	await restart(async () => {
 		await rig.closeSession(id, folder);
 		rmSync(folder, { recursive: true });
