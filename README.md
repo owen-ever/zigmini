@@ -18,10 +18,7 @@ It works with the files and programs on your Mac or Windows PC. You talk with it
 ## How it goes
 
 <p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/owen-ever/zigmini/main/docs/images/flow-dark.en.svg">
-    <img src="docs/images/flow-light.en.svg" alt="1: you ask Zig to plan a trip to Busan and to sort photos. 2: Zig hands the work out to three small minis. 3: a card asks which hotel to note down, and you pick one." width="100%">
-  </picture>
+  <img src="docs/images/intro.gif" alt="Zig in 21 seconds: you ask in the chat (&quot;Plan my trip to Busan.&quot;), Zig hands the work to three minis (Train, Hotel, Photos), your phone asks &quot;Which hotel?&quot;, you pick one, and everything is done." width="100%">
 </p>
 
 ## Get started

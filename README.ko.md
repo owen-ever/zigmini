@@ -18,10 +18,7 @@ zigmini는 내 맥이나 윈도우 PC의 파일과 프로그램으로 일합니�
 ## 이렇게 씁니다
 
 <p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/owen-ever/zigmini/main/docs/images/flow-dark.ko.svg">
-    <img src="docs/images/flow-light.ko.svg" alt="1: 부산 여행 계획과 사진 정리를 지그에게 말로 부탁합니다. 2: 지그가 작은 미니 셋에게 일을 나눠 맡깁니다. 3: 어느 호텔을 적어 둘지 카드가 묻고, 내가 고릅니다." width="100%">
-  </picture>
+  <img src="docs/images/intro.gif" alt="21초로 보는 지그: 대화로 부산 여행 계획을 부탁하면, 지그가 미니 셋(기차, 호텔, 사진)에게 일을 나눠 맡깁니다. 폰에 어느 호텔인지 묻는 카드가 오고, 하나를 고르면 모두 끝납니다." width="100%">
 </p>
 
 ## 시작하기
