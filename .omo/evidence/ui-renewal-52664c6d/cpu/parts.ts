@@ -3,12 +3,17 @@ import { dlopen, FFIType, ptr } from "bun:ffi";
 import { join } from "node:path";
 
 const TYPE = `(() => { const i = document.getElementById("input"); i.value = "Put the check results in a table."; i.focus(); i.dispatchEvent(new Event("input")); })()`;
+/**
+ * Ultra and Swarm on show. Up to 3.3.2-beta they stand beside a draft; since improvement 924 a press on the send button opens them. The
+ * button says so (aria-haspopup) once the page knows the skills; the old page never says it, and there nothing is pressed.
+ */
+const RING = `(async () => { ${TYPE}; const send = document.getElementById("send"); for (let i = 0; i < 40 && send.getAttribute("aria-haspopup") !== "menu"; i++) await new Promise((ok) => setTimeout(ok, 50)); if (send.getAttribute("aria-haspopup") === "menu") send.click(); })()`;
 const COVER = `(() => { Object.defineProperty(document, "hidden", { value: true, configurable: true }); Object.defineProperty(document, "visibilityState", { value: "hidden", configurable: true }); document.dispatchEvent(new Event("visibilitychange")); })()`;
 const SCROLL = `(() => { const m = document.getElementById("messages"); const row = [...m.querySelectorAll(".msg")]; for (let i = 0; i < 12; i++) for (const el of row) { const copy = el.cloneNode(true); copy.querySelectorAll("[id]").forEach((n) => n.removeAttribute("id")); m.prepend(copy); } let at = 0, way = 1; const step = () => { at += 9 * way; if (at > m.scrollHeight - m.clientHeight || at < 0) way = -way; m.scrollTop = at; requestAnimationFrame(step); }; step(); })()`;
 const HOLD = `(() => { for (const a of document.getAnimations()) if (a.effect.target.closest?.(".logo")) a.cancel(); })()`;
 export const STATES: Record<string, { readonly query: string; readonly js?: string }> = {
 	idle: { query: "work=empty" }, "idle without the logo": { query: "work=empty", js: HOLD }, covered: { query: "work=empty", js: COVER },
-	typing: { query: "work=empty", js: TYPE }, "typing without the logo": { query: "work=empty", js: `${HOLD};${TYPE}` }, "works move": { query: "work=normal" }, scrolling: { query: "work=empty", js: SCROLL },
+	typing: { query: "work=empty", js: TYPE }, "typing without the logo": { query: "work=empty", js: `${HOLD};${TYPE}` }, "skills on show": { query: "work=empty", js: RING }, "works move": { query: "work=normal" }, scrolling: { query: "work=empty", js: SCROLL },
 };
 
 /** Serves the web page of each copy with the same invented data. */
