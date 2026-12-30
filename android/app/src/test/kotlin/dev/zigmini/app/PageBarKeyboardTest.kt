@@ -14,18 +14,28 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.Snapshot
+import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.input.InputMode
+import androidx.compose.ui.input.InputModeManager
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.platform.LocalInputModeManager
+import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.pressKey
+import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.unit.dp
 import dev.zigmini.app.ui.AppActions
 import dev.zigmini.app.ui.ZigApp
@@ -59,6 +69,7 @@ class PageBarKeyboardTest {
     )
     private var lowSpec by mutableStateOf(false)
     private var width by mutableIntStateOf(390)
+    private lateinit var inputs: InputModeManager
 
     private fun px(dp: Int): Int = with(rule.density) { dp.dp.roundToPx() }
 
@@ -74,6 +85,7 @@ class PageBarKeyboardTest {
 
     private fun show(keyboard: Int = 0) {
         rule.setContent {
+            inputs = LocalInputModeManager.current
             ZigTheme(lowSpec = lowSpec) { Box(Modifier.width(width.dp)) { ZigApp(state, AppActions(openPage = { state = state.copy(page = it) })) } }
         }
         rule.runOnIdle { root.dispatchApplyWindowInsets(insets(keyboard)) }
@@ -248,6 +260,23 @@ class PageBarKeyboardTest {
         rule.onNodeWithTag("page-more").performClick()
         frame()
         assertEquals("a press on the way up", AppPage.More, state.page)
+    }
+
+    /** Whoever uses keys may stand on an item of the bar when the keyboard comes. What cannot be seen must not be pressed. */
+    @OptIn(ExperimentalComposeUiApi::class, ExperimentalTestApi::class)
+    @Test
+    fun noKeyReachesTheBarThatIsGone() {
+        show()
+        rule.runOnIdle { assertTrue(inputs.requestInputMode(InputMode.Keyboard)) }
+        rule.onNodeWithTag("page-more").requestFocus()
+        frame()
+        rule.onNodeWithTag("page-more").assertIsFocused()
+        val up = Way(tall)
+        up.at(tall)
+        up.end()
+        rule.onRoot().performKeyInput { pressKey(Key.Enter) }
+        frame()
+        assertEquals("a key on the bar that is gone", AppPage.Chat, state.page)
     }
 
     @Test

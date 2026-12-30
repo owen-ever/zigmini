@@ -21,6 +21,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.focus.FocusProperties
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.Shape
@@ -212,6 +213,14 @@ internal fun <T> Swapping(target: T, opens: Boolean, modifier: Modifier = Modifi
 /** What [leaves] still shows for a moment, but no press reaches it and TalkBack does not read it. */
 internal fun Modifier.leaving(leaves: Boolean): Modifier = if (!leaves) this else clearAndSetSemantics { }.pointerInput(Unit) {
     awaitPointerEventScope { while (true) awaitPointerEvent(PointerEventPass.Initial).changes.forEach { it.consume() } }
+}
+
+/**
+ * What [leaves] takes no focus. Of the rest each thing says itself whether it takes one: to say yes for it here would give a button the focus under
+ * a finger, and with it the line that is meant for a keyboard. Written plainly for MotionMutationTest.
+ */
+internal fun FocusProperties.noFocusWhen(leaves: Boolean) {
+    if (leaves) canFocus = false
 }
 
 /** The place inside a row that stood [offset] deep in it while it was [size] high, once it is [newSize] high. Written plainly for MotionMutationTest. */

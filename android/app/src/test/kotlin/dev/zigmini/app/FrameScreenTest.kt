@@ -6,7 +6,11 @@ import androidx.activity.ComponentActivity
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.ExperimentalComposeUiApi
+import androidx.compose.ui.input.InputMode
+import androidx.compose.ui.input.InputModeManager
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
@@ -15,6 +19,7 @@ import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotFocused
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextContains
@@ -79,11 +84,13 @@ class FrameScreenTest {
     )
 
     private val textSize = mutableFloatStateOf(1f)
+    private lateinit var inputs: InputModeManager
 
     /** The item of each page, by the tag it keeps from the button it replaced. */
     private val items = mapOf(AppPage.Chat to "page-chat", AppPage.Inbox to "inbox-open", AppPage.Work to "status-toggle", AppPage.More to "page-more")
 
     private fun show(keyboardOpen: Boolean = false, lowSpec: Boolean = false) = rule.setContent {
+        inputs = LocalInputModeManager.current
         val actions = AppActions(openPage = { state.value = state.value.copy(page = it) }, setSideFolded = { state.value = state.value.copy(sideFolded = it) })
         CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, textSize.floatValue)) {
             ZigTheme(lowSpec = lowSpec) { ZigApp(state.value, actions, keyboardOpen) }
@@ -111,6 +118,19 @@ class FrameScreenTest {
         show()
         rule.onNodeWithTag("page-rail").assertDoesNotExist()
         verifyItems("page-bar")
+    }
+
+    /** The focus goes back to the item of the inbox for a keyboard. Under a finger its line would stay around that item on every page. */
+    @OptIn(ExperimentalComposeUiApi::class)
+    @Test
+    fun aFingerThatGoesFromPageToPageLeavesNoFocusOnTheBar() {
+        show()
+        rule.runOnIdle { assertTrue(inputs.requestInputMode(InputMode.Touch)) }
+        for (page in listOf(AppPage.Inbox, AppPage.More, AppPage.Work, AppPage.Inbox, AppPage.Chat)) {
+            rule.onNodeWithTag(items.getValue(page)).performClick()
+            rule.runOnIdle { assertEquals(page, state.value.page) }
+            for (tag in items.values) rule.onNodeWithTag(tag).assertIsNotFocused()
+        }
     }
 
     @Test

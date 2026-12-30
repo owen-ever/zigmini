@@ -1,5 +1,6 @@
 package dev.zigmini.app
 
+import androidx.compose.ui.focus.FocusProperties
 import dev.zigmini.app.ui.barRoom
 import dev.zigmini.app.ui.columnFade
 import dev.zigmini.app.ui.endOffset
@@ -9,6 +10,7 @@ import dev.zigmini.app.ui.keptOffset
 import dev.zigmini.app.ui.markCover
 import dev.zigmini.app.ui.markEdge
 import dev.zigmini.app.ui.markPlace
+import dev.zigmini.app.ui.noFocusWhen
 import dev.zigmini.app.ui.shadowFade
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -27,11 +29,16 @@ internal class MotionRules(
     val edge: (at: Float, edges: IntArray) -> Int,
     val room: (bar: Int, keyboard: Int, tall: Int) -> Int,
     val end: (offset: Int, lost: Int) -> Int,
+    val focus: (leaves: Boolean, own: Boolean) -> Boolean,
 )
+
+/** Whether something takes the focus that would say [own] itself, after [rule] had its say. */
+private fun focusAfter(own: Boolean, rule: (FocusProperties) -> Unit): Boolean =
+    object : FocusProperties { override var canFocus = own }.also(rule).canFocus
 
 internal val shippedMotion =
     MotionRules(::glideMillis, ::keptOffset, ::glidedHeight, ::columnFade, ::shadowFade, ::markPlace, ::markCover, ::markEdge, ::barRoom,
-        ::endOffset)
+        ::endOffset, { leaves, own -> focusAfter(own) { it.noFocusWhen(leaves) } })
 
 /** Mutation guard 1: 240ms open, 180ms shut, as on the web page, and no time at all in the low-spec look. */
 internal fun guardGlide(rules: MotionRules) {
@@ -119,6 +126,12 @@ internal fun guardEndWithoutAJump(rules: MotionRules) {
     assertEquals(listOf(16, 10, 160), listOf(rules.end(10, 3), rules.end(0, 5), rules.end(100, 30)))
 }
 
+/** Mutation guard 14: what leaves takes no focus, and what is there takes one or not as it says itself. */
+internal fun guardFocus(rules: MotionRules) {
+    assertEquals("what leaves", listOf(false, false), listOf(true, false).map { rules.focus(true, it) })
+    assertEquals("what is there", listOf(true, false), listOf(true, false).map { rules.focus(false, it) })
+}
+
 internal fun motionGuards(rules: MotionRules) {
     guardGlide(rules)
     guardKeptOffset(rules)
@@ -133,10 +146,11 @@ internal fun motionGuards(rules: MotionRules) {
     guardBarRoomOverALowKeyboard(rules)
     guardEndStays(rules)
     guardEndWithoutAJump(rules)
+    guardFocus(rules)
 }
 
 private val MOTION_RULES =
-    setOf("glideMillis", "keptOffset", "glidedHeight", "columnFade", "shadowFade", "markPlace", "markCover", "markEdge", "barRoom", "endOffset")
+    setOf("glideMillis", "keptOffset", "glidedHeight", "columnFade", "shadowFade", "markPlace", "markCover", "markEdge", "barRoom", "endOffset", "noFocusWhen")
 
 private val MOTION_EQUIVALENT = mapOf(
     Regex("markEdge@FCMPL#.*:toFCMPG") to "FCMPL and FCMPG differ only when an operand is NaN; the place of a mark is finite",
@@ -148,7 +162,7 @@ private val MOTION_EQUIVALENT = mapOf(
 internal object MotionMutator : CodeMutator("dev.zigmini.app.ui.MotionKt", { it in MOTION_RULES }, MOTION_EQUIVALENT) {
     fun rules(bytes: ByteArray): MotionRules {
         val methods = load(bytes).declaredMethods.filter { it.name in MOTION_RULES }.associateBy { it.name }
-        fun call(name: String, vararg args: Any?): Any = try {
+        fun call(name: String, vararg args: Any?): Any? = try {
             methods.getValue(name).invoke(null, *args)
         } catch (e: InvocationTargetException) {
             throw e.targetException
@@ -161,6 +175,7 @@ internal object MotionMutator : CodeMutator("dev.zigmini.app.ui.MotionKt", { it 
             { at, edges -> call("markEdge", at, edges) as Int },
             { bar, keyboard, tall -> call("barRoom", bar, keyboard, tall) as Int },
             { offset, lost -> call("endOffset", offset, lost) as Int },
+            { leaves, own -> focusAfter(own) { call("noFocusWhen", it, leaves) } },
         )
     }
 }
@@ -191,4 +206,6 @@ class MotionGuardTest {
     @Test fun aListAtItsEndGetsThereAgainInLessRoom() = guardEndStays(shippedMotion)
 
     @Test fun aListALittleAboveItsEndNeverJumpsThere() = guardEndWithoutAJump(shippedMotion)
+
+    @Test fun whatLeavesTakesNoFocusAndTheRestSaysItself() = guardFocus(shippedMotion)
 }

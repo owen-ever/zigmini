@@ -783,8 +783,9 @@ motion: its chosen item draws the material itself.
 The bar of a phone makes way for the keyboard (improvement 915). Its room follows the height of the keyboard itself (`barRoom`), so
 the composer stands still until the keyboard reaches it and then goes with it, one way only. The bar in that room glides by this
 rule: down as soon as the keyboard sets out, and up once the keyboard has left its place. It turns around from where it is, and
-changes at once in the low-spec look and with Android's animations off. A bar on its way down takes no press and TalkBack does not
-read it. A floating keyboard takes no room, so the bar stays.
+changes at once in the low-spec look and with Android's animations off. A bar on its way down takes no press and no focus
+(`noFocusWhen`), and TalkBack does not read it. A bar in sight leaves the focus to its items, which take none under a finger: no `focus`
+line stays on it. A floating keyboard takes no room, so the bar stays.
 
 A switch has the same motion. The knob of a `ZigSwitch` glides to its other end, and the track takes the colour of the new state by
 as much as the knob has come. The ground of the chosen word of a `WordSwitch` is one mark: its two edges go from those of the one word
