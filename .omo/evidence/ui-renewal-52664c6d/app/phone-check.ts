@@ -147,15 +147,20 @@ const keyboardUp = async () => (await shell("dumpsys input_method | grep -c mInp
  * the text before the press and nothing after it, and the gateway has the text once.
  */
 const received = (text: string) => { const folder = join(dirname(server.dataDir), "transcripts/main"); return readdirSync(folder).flatMap((file) => readFileSync(join(folder, file), "utf8").split("\n").filter(Boolean).map((line) => JSON.parse(line))).filter((row) => row.role === "user" && row.text === text).length; };
+/** The send button of the new app opens a menu once the conversation knows its skills (improvement 924), and "일반 전송" in it sends. The old app sends at once. */
 async function send(text: string): Promise<void> {
 	await tap(await until("the message field", (nodes) => editors(nodes)[0]));
 	for (const end = Date.now() + 15_000; !(await keyboardUp());) { if (Date.now() > end) throw new Error("the keyboard did not open"); await Bun.sleep(200); }
 	await shell(`input text '${text.replaceAll(" ", "%s")}'`);
 	await until("exactly the text in the field", (nodes) => editors(nodes).some((n) => n.text === text));
-	await tap(await until("the send button", (nodes) => nodes.find((n) => is("전송")(n) && n.enabled)));
+	await pressSend();
+	const menu = await until("the menu of the send button, or the text on its way", (nodes) => named("일반 전송")(nodes) ?? (editors(nodes)[0]?.text !== text && "sent"), 20);
+	if (menu !== "sent") await tap(menu);
 	await until("the text at the gateway, once, and an empty field", (nodes) => editors(nodes)[0]?.text !== text && received(text) === 1, 20);
 	await keyboardAway();
 }
+
+async function pressSend(): Promise<void> { await tap(await until("the send button", (nodes) => nodes.find((n) => is("전송")(n) && n.enabled))); }
 
 const DONE = new Error("measured");
 /**
@@ -229,17 +234,31 @@ async function costs(): Promise<void> {
 			await body(round, app);
 		}
 	};
-	if (["idle", "scrolling", "typing"].some(wanted)) await turns(async (round, app) => {
+	const SKILLS = "skills on show";
+	if (["idle", "scrolling", "typing", SKILLS].some(wanted)) await turns(async (round, app) => {
 		if (wanted("idle")) await measure(round, app, "idle");
 		if (round === 1) await shoot(`cost-${app}-idle`);
 		if (wanted("scrolling")) await measure(round, app, "scrolling", async () => { for (let i = 0; i < 6; i++) await shell("input swipe 540 700 540 1500 300; input swipe 540 1500 540 700 300"); });
-		if (!wanted("typing")) return;
+		if (!wanted("typing") && !wanted(SKILLS)) return;
 		await tap(await until("the message field", (nodes) => editors(nodes)[0]));
 		for (const end = Date.now() + 15_000; !(await keyboardUp());) if (Date.now() > end) throw new Error("the keyboard did not open"); else await Bun.sleep(200);
 		await shell("input text 'Put%sthe%sresults%sin%sa%stable'");
 		await until("the text in the field", (nodes) => editors(nodes).some((n) => n.text === "Put the results in a table"));
-		await measure(round, app, "typing");
-		if (round === 1) await shoot(`cost-${app}-typing`);
+		if (wanted("typing")) {
+			await measure(round, app, "typing");
+			if (round === 1) await shoot(`cost-${app}-typing`);
+		}
+		// The old app shows Ultra and Swarm beside every draft, so there nothing is pressed and both states show the same.
+		if (wanted(SKILLS)) {
+			if (app !== "old") await pressSend();
+			await until("Ultra and Swarm", (nodes) => named("울트라 전송")(nodes) && named("스웜 전송")(nodes));
+			await measure(round, app, SKILLS);
+			if (round === 1) await shoot(`cost-${app}-skills`);
+			if (app !== "old") {
+				await shell("input keyevent 4");
+				await until("the closed menu", (nodes) => named("전송")(nodes) && !named("울트라 전송")(nodes));
+			}
+		}
 		await shell(`input keyevent ${"67 ".repeat(30).trim()}`);
 		await keyboardAway();
 	});
