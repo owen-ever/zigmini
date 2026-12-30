@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { mkdirSync, rmSync } from "node:fs";
+import { join } from "node:path";
 import { bootWorkChat, until, type WorkChatRig } from "../fixtures/work-chat-rig.ts";
 
 // Work 5417268e on the real engine, with the feature opened for tests (test/parked.json): in every state of a work a message of the user
@@ -18,6 +19,13 @@ const quietMain = async () => {
 const notes = (text: string) => {
 	const line = text.split("\n").find((one) => one.startsWith("ZGW_WORK_USER_NOTES "));
 	return line ? (JSON.parse(line.slice("ZGW_WORK_USER_NOTES ".length)).notes as { kind: string; text?: string; work_id: string }[]) : [];
+};
+/** A gateway that starts again takes back main's session first and the works after it. Until then it refuses a new work, also when the engine is ready. */
+const restart = async (between?: () => Promise<void>) => {
+	await rig.restart(between);
+	const main = join(rig.h.sessionDir, "zgw-main.jsonl");
+	await until("the works are back", async () => (await fetch(`${rig.base}/internal/work`, { method: "POST", headers: { authorization: `Bearer ${rig.h.token}`, "content-type": "application/json" },
+		body: JSON.stringify({ operation: "list", sourceSessionPath: main, requestKey: JSON.stringify([main, crypto.randomUUID()]), payload: { filter: "all" } }) })).ok);
 };
 /** What the user writes so that the fake model answers and goes on working, as a work that is asked something in the middle does. */
 const goOn = (name: string) => rig.steps(name, 3);
@@ -43,7 +51,7 @@ test("a gateway restart loses neither the message, nor the note for main, nor se
 	await until("step 2 runs", () => s.count() === 2);
 	const main = await quietMain(), message = goOn("restart-message");
 	await rig.write(id, message.instructions);
-	await rig.restart();
+	await restart();
 	s.release();
 	await until("the work acts on it", () => message.count() === 3);
 	expect(rig.envelopes(id, 2)).toBe(1);
@@ -225,7 +233,7 @@ test("a screen gets the todo list of the work it shows, as the session keeps it,
 	expect(lists()).toEqual([[conv, null], [conv, list("in_progress", "pending", "pending")], [conv, list("completed", "in_progress", "pending")], [conv, list("completed", "in_progress", "abandoned")]]);
 	expect(lists(idle)).toEqual([]);
 	await screen.close();
-	await rig.restart();
+	await restart();
 	const again = await rig.connect();
 	again.socket.send(JSON.stringify(open));
 	await until("the list after a restart", () => lists(again).length === 1);
@@ -239,7 +247,7 @@ test("a work whose folder is gone can be read and not be written to", async () =
 	mkdirSync(folder);
 	const id = await rig.start("plain", folder);
 	await until("the work is completed", async () => await rig.state(id) === "completed");
-	await rig.restart(async () => {
+	await restart(async () => {
 		await rig.closeSession(id, folder);
 		rmSync(folder, { recursive: true });
 	});
@@ -255,6 +263,8 @@ test("a work whose folder is gone can be read and not be written to", async () =
 test("a page of another site can neither read, watch, write to nor stop a work", async () => {
 	const id = await rig.start("fixture:silent"), address = `${rig.base}/api/works/${id}/chat`, origin = "https://www.example.com";
 	await until("the first turn", () => rig.answers(id, SILENT) === 1);
+	// The answer is in the session before the gateway hears that the turn is over. Only then the state stands: a work that stopped without a report is unknown.
+	await until("the state after the turn", async () => await rig.state(id) === "unknown");
 	const before = await rig.state(id);
 	const answers = await Promise.all([
 		fetch(address, { headers: { "sec-fetch-site": "cross-site", "sec-fetch-mode": "cors" } }),
