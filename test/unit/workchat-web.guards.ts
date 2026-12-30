@@ -11,7 +11,7 @@ import type { WorkChatDelivery, WorkChatRow, WorkChatWork } from "../../web/work
 import type * as WorkId from "../../web/workid.js";
 import type * as WorkStatus from "../../web/workstatus.js";
 import type * as WorkTodo from "../../web/worktodo.js";
-import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
+import type { Guard, MutationOperator, MutationRegion } from "../fixtures/mutation.ts";
 import { FakeDocument, FakeEl, FakeEvent, press, typeText } from "../fixtures/tour-dom.ts";
 import { dictionaryProblems } from "./i18n-dictionaries.ts";
 import { cssRules, cssValue } from "./sendmode-web.guards.ts";
@@ -1074,6 +1074,13 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual([cssValue(both, "min-block-size"), cssValue(both, "transition").startsWith("block-size var(--move-open)")], ["0", true]);
 		deepStrictEqual(["block-size", "padding-block", "border-block-width", "overflow", "visibility", "pointer-events", "interactivity"].map((property) => cssValue(folded[0]!, property)), ["0", "0", "0", "clip", "hidden", "none", "inert"]);
 	} },
+	{ name: "V03 the turning mark of a running step stands still in the low-spec look and with reduced motion, and it stays in its place", run(m) {
+		const rules = cssRules(m.web.get("workchat.css")!).filter((rule) => rule.selector.includes(".wc-turning"));
+		deepStrictEqual(rules.map((rule) => [rule.at, rule.selector]), [["", ".wc-turning"], ["", ":root[data-lite] .wc-turning"], ["@media (prefers-reduced-motion: reduce)", ".wc-turning"]]);
+		ok(cssValue(rules[0]!, "animation").endsWith(" infinite"));
+		// Still is not gone: the two exceptions say nothing but that.
+		deepStrictEqual(rules.slice(1).map((rule) => rule.body.split(";").map((declaration) => declaration.trim()).filter(Boolean)), [["animation: none"], ["animation: none"]]);
+	} },
 	{ name: "K01 the page's own chat functions draw a work's conversation, with its days and replies, and without a trace on the message list", run(m) {
 		const p = connected(m);
 		const count = (selector: string) => p.page.host.querySelectorAll(selector).length;
@@ -1276,8 +1283,13 @@ export const GUARDS: readonly Guard<Modules>[] = [
 	} },
 ];
 
-/** The lines of web/workchat.js that these guards watch: what stands where in the list, what is offered, and what a press does. */
-export const MUTATION_REGIONS: readonly MutationRegion[] = [
+/** The lines that these guards watch: in web/workchat.js what stands where in the list, what is offered, and what a press does; in its style sheet when the turning mark stands still. */
+export const MUTATION_REGIONS: readonly MutationRegion[] = [{ file: "web/workchat.css", anchor: ".wc-turning { --i-size", lines: 4 }, ...[
 	"const clearSlot = pictured(", "function toolRow(", "function placed(", "function drawRow(", "function rowOf(", "function settle(", "function drawLive(", "function arrange(", "function render(",
 	"function stick(", "async function loadOlder(", 'scroller.addEventListener("scroll"', "function submit(", "async function stop(", "events() {", "steps(shown) {", "open(workId) {",
-].map((anchor) => ({ file: "web/workchat.js", anchor, ...(anchor.startsWith("const ") ? { lines: 13 } : {}) }));
+].map((anchor) => ({ file: "web/workchat.js", anchor, ...(anchor.startsWith("const ") ? { lines: 13 } : {}) }))];
+
+export const EXTRA_OPERATORS: readonly MutationOperator[] = [
+	{ name: "still-drop", pattern: /animation: none;/g, replace: () => "" },
+	{ name: "look-condition-drop", pattern: /:root\[data-lite\] /g, replace: () => "" },
+];
