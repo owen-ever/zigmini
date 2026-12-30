@@ -4,6 +4,8 @@ import dev.zigmini.app.ui.columnFade
 import dev.zigmini.app.ui.glideMillis
 import dev.zigmini.app.ui.glidedHeight
 import dev.zigmini.app.ui.keptOffset
+import dev.zigmini.app.ui.markCover
+import dev.zigmini.app.ui.markPlace
 import dev.zigmini.app.ui.shadowFade
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -16,9 +18,11 @@ internal class MotionRules(
     val height: (from: Int, to: Int, shown: Float) -> Int,
     val column: (shown: Float) -> Float,
     val shadow: (shown: Float) -> Float,
+    val place: (at: Float, step: Float) -> Int,
+    val cover: (at: Float, item: Int) -> Float,
 )
 
-internal val shippedMotion = MotionRules(::glideMillis, ::keptOffset, ::glidedHeight, ::columnFade, ::shadowFade)
+internal val shippedMotion = MotionRules(::glideMillis, ::keptOffset, ::glidedHeight, ::columnFade, ::shadowFade, ::markPlace, ::markCover)
 
 /** Mutation guard 1: 240ms open, 180ms shut, as on the web page, and no time at all in the low-spec look. */
 internal fun guardGlide(rules: MotionRules) {
@@ -47,14 +51,29 @@ internal fun guardFades(rules: MotionRules) {
     for ((shown, whole) in way.zip(listOf(0f, 0f, 0f, 0f, 0.25f, 0.7f, 1f))) assertEquals("the shadow at $shown", whole, rules.shadow(shown), 1e-4f)
 }
 
+/** Mutation guard 5: the mark of the chosen one stands on whole pixels, on each item and on the way between two of them. */
+internal fun guardMarkPlace(rules: MotionRules) {
+    assertEquals("on the items", listOf(0, 251, 501, 752), listOf(0f, 1f, 2f, 3f).map { rules.place(it, 250.67f) })
+    assertEquals("on the way", listOf(125, 376), listOf(0.5f, 1.5f).map { rules.place(it, 250.67f) })
+}
+
+/** Mutation guard 6: the mark covers the item it stands on, two items by halves on its way between them, and none that is an item away or more. */
+internal fun guardMarkCover(rules: MotionRules) {
+    for ((at, covers) in listOf(0f to listOf(1f, 0f, 0f, 0f), 1.25f to listOf(0f, 0.75f, 0.25f, 0f), 2.5f to listOf(0f, 0f, 0.5f, 0.5f), 3f to listOf(0f, 0f, 0f, 1f))) {
+        for ((item, cover) in covers.withIndex()) assertEquals("item $item with the mark at $at", cover, rules.cover(at, item), 1e-4f)
+    }
+}
+
 internal fun motionGuards(rules: MotionRules) {
     guardGlide(rules)
     guardKeptOffset(rules)
     guardGlidedHeight(rules)
     guardFades(rules)
+    guardMarkPlace(rules)
+    guardMarkCover(rules)
 }
 
-private val MOTION_RULES = setOf("glideMillis", "keptOffset", "glidedHeight", "columnFade", "shadowFade")
+private val MOTION_RULES = setOf("glideMillis", "keptOffset", "glidedHeight", "columnFade", "shadowFade", "markPlace", "markCover")
 
 internal object MotionMutator : CodeMutator("dev.zigmini.app.ui.MotionKt", { it in MOTION_RULES }, emptyMap()) {
     fun rules(bytes: ByteArray): MotionRules {
@@ -68,6 +87,7 @@ internal object MotionMutator : CodeMutator("dev.zigmini.app.ui.MotionKt", { it 
             { opens, plain -> call("glideMillis", opens, plain) as Int }, { offset, size, newSize -> call("keptOffset", offset, size, newSize) as Int },
             { from, to, shown -> call("glidedHeight", from, to, shown) as Int },
             { shown -> call("columnFade", shown) as Float }, { shown -> call("shadowFade", shown) as Float },
+            { at, step -> call("markPlace", at, step) as Int }, { at, item -> call("markCover", at, item) as Float },
         )
     }
 }
@@ -80,4 +100,8 @@ class MotionGuardTest {
     @Test fun whatUnfoldsGoesFromItsFirstHeightToItsLast() = guardGlidedHeight(shippedMotion)
 
     @Test fun theSideColumnIsNoGreyBandAndAShadowNoGreyFrame() = guardFades(shippedMotion)
+
+    @Test fun theMarkOfTheChosenOneStandsOnItsItemAndGoesEvenlyToTheNext() = guardMarkPlace(shippedMotion)
+
+    @Test fun theMarkCoversWhatItStandsOn() = guardMarkCover(shippedMotion)
 }

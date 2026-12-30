@@ -3,6 +3,7 @@ package dev.zigmini.app.ui
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.interaction.InteractionSource
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -34,8 +35,10 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -49,13 +52,18 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -63,6 +71,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.coerceAtLeast
 import androidx.compose.ui.unit.dp
@@ -420,19 +429,48 @@ private class ItemShape(val height: Dp, val corner: Dp, val gap: Dp)
 private val BAR_ITEM = ItemShape(52.dp, 26.dp, 2.dp)
 private val RAIL_ITEM = ItemShape(54.dp, 14.dp, 3.dp)
 
-/** The bar under the page on a phone: the four pages in one rounded bar on the field colour, the chosen one in the main button material. */
+/** The room between two items of the bar. */
+private val BAR_GAP = 2.dp
+
+/**
+ * The bar under the page on a phone: the four pages in one rounded bar on the field colour. One mark in the main button material stands
+ * under the chosen one. It glides sideways to the next one, whatever changed the page; a bar that comes anew or gets another width has it in place.
+ */
 @Composable
 private fun PageBar(page: AppPage, badge: Int, inboxItem: FocusRequester, open: (AppPage) -> Unit) {
     val shape = RoundedCornerShape(30.dp)
     val below = (BAR_BOTTOM - WindowInsets.safeDrawing.asPaddingValues().calculateBottomPadding()).coerceAtLeast(0.dp)
-    Row(
-        Modifier.fillMaxWidth().padding(start = 14.dp, top = 2.dp, end = 14.dp, bottom = below)
+    val sources = remember { AppPage.entries.map { MutableInteractionSource() } }
+    val mark = glidingMark(page.ordinal)
+    Layout(
+        content = {
+            PageMark(page, sources[page.ordinal])
+            for (item in AppPage.entries) {
+                PageItem(item, item == page, badge, BAR_ITEM, inboxItem, Modifier, sources[item.ordinal], { markCover(mark(), item.ordinal) }) { open(item) }
+            }
+        },
+        modifier = Modifier.fillMaxWidth().padding(start = 14.dp, top = 2.dp, end = 14.dp, bottom = below)
             .shadow(6.dp, shape, clip = false).background(Zig.input, shape).border(1.dp, Zig.line, shape).padding(4.dp)
             .selectableGroup().testTag("page-bar"),
-        horizontalArrangement = Arrangement.spacedBy(2.dp),
-    ) {
-        for (item in AppPage.entries) PageItem(item, item == page, badge, BAR_ITEM, inboxItem, Modifier.weight(1f)) { open(item) }
+    ) { measurables, constraints ->
+        val gaps = measurables.size - 2
+        val wide = ((constraints.maxWidth - gaps * BAR_GAP.roundToPx()) / (gaps + 1)).coerceAtLeast(0)
+        val step = (constraints.maxWidth - wide).toFloat() / gaps
+        val items = measurables.drop(1).map { it.measure(constraints.copy(minWidth = wide, maxWidth = wide)) }
+        val high = items.maxOf { it.height }
+        val glass = measurables.first().measure(Constraints.fixed(wide, high))
+        layout(constraints.maxWidth, high) {
+            glass.placeWithLayer(0, 0) { translationX = markPlace(mark(), step).toFloat() }
+            for ((at, item) in items.withIndex()) item.place(markPlace(at.toFloat(), step), 0)
+        }
     }
+}
+
+/** The mark of the bar. It shows a press on the chosen [page]; a press that chose the page is over, and the mark begins its way without it. */
+@Composable
+private fun PageMark(page: AppPage, source: InteractionSource) {
+    val pressed by key(page) { source.collectIsPressedAsState() }
+    Box(Modifier.zigGlass(zigButtonLook(ButtonKind.Main, pressed), BAR_ITEM.corner))
 }
 
 /** The rail at the left of a wide screen: the same four pages, one under the other, and a line at its right edge. */
@@ -443,7 +481,10 @@ private fun PageRail(page: AppPage, badge: Int, inboxItem: FocusRequester, open:
         verticalArrangement = Arrangement.spacedBy(12.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        for (item in AppPage.entries) PageItem(item, item == page, badge, RAIL_ITEM, inboxItem, Modifier.width(60.dp)) { open(item) }
+        for (item in AppPage.entries) {
+            val source = remember { MutableInteractionSource() }
+            PageItem(item, item == page, badge, RAIL_ITEM, inboxItem, Modifier.width(60.dp), source, cover = null) { open(item) }
+        }
     }
 }
 
@@ -465,17 +506,23 @@ private fun pageTag(page: AppPage): String = when (page) {
 /**
  * One page in the bar or in the rail: its icon over its name, the chosen one on the main button material. It is a tab for
  * TalkBack. The inbox says its count, as its button did, and shows it as a badge; the work status keeps the name of its
- * button, and its icon the tag of the Zig face it replaces.
+ * button, and its icon the tag of the Zig face it replaces. [cover] is how much of it the mark of the bar covers, which its colours
+ * follow; without one, in the rail, the chosen one draws the material itself.
  */
 @Composable
-private fun PageItem(page: AppPage, chosen: Boolean, badge: Int, shape: ItemShape, inboxItem: FocusRequester, modifier: Modifier, onClick: () -> Unit) {
-    val source = remember { MutableInteractionSource() }
+private fun PageItem(
+    page: AppPage, chosen: Boolean, badge: Int, shape: ItemShape, inboxItem: FocusRequester, modifier: Modifier,
+    source: MutableInteractionSource, cover: (() -> Float)?, onClick: () -> Unit,
+) {
     val pressed by source.collectIsPressedAsState()
     val focused by source.collectIsFocusedAsState()
     val look = zigButtonLook(ButtonKind.Main, pressed)
+    val covered = cover ?: { if (chosen) 1f else 0f }
+    val hover = Zig.hover
     val ground = when {
-        chosen -> Modifier.zigGlass(look, shape.corner)
-        pressed -> Modifier.background(Zig.hover, RoundedCornerShape(shape.corner))
+        chosen -> if (cover == null) Modifier.zigGlass(look, shape.corner) else Modifier
+        // The mark may pass under a finger: the ground of the press gives way to it.
+        pressed -> Modifier.drawBehind { drawRoundRect(hover, cornerRadius = CornerRadius(shape.corner.toPx()), alpha = 1f - covered()) }
         else -> Modifier
     }
     val name = when (page) {
@@ -490,7 +537,8 @@ private fun PageItem(page: AppPage, chosen: Boolean, badge: Int, shape: ItemShap
         AppPage.Chat, AppPage.More -> null
     }
     val count = if (page == AppPage.Inbox) badgeText(badge) else null
-    val ink = if (chosen) look.ink else Zig.muted
+    val icon = Zig.icon
+    val word = Zig.muted
     Box(
         modifier
             .then(if (page == AppPage.Inbox) Modifier.focusRequester(inboxItem) else Modifier)
@@ -504,12 +552,12 @@ private fun PageItem(page: AppPage, chosen: Boolean, badge: Int, shape: ItemShap
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(shape.gap)) {
             Icon(
-                pageIcon(page), contentDescription = null, tint = if (chosen) look.ink else Zig.icon,
+                rememberVectorPainter(pageIcon(page)), tint = { lerp(icon, look.ink, covered()) }, contentDescription = null,
                 modifier = Modifier.size(20.dp).then(if (page == AppPage.Work) Modifier.testTag("head-avatar") else Modifier),
             )
-            Text(
-                name, color = ink, fontSize = 12.sp, lineHeight = 17.sp, fontWeight = if (chosen) FontWeight.Bold else FontWeight.SemiBold,
-                maxLines = 1, overflow = TextOverflow.Ellipsis,
+            BasicText(
+                name, style = LocalTextStyle.current.merge(fontSize = 12.sp, lineHeight = 17.sp, fontWeight = if (chosen) FontWeight.Bold else FontWeight.SemiBold),
+                maxLines = 1, overflow = TextOverflow.Ellipsis, color = { lerp(word, look.ink, covered()) },
             )
         }
         if (count != null) CountBadge(count, Modifier.align(Alignment.TopCenter).offset(x = 14.dp, y = 2.dp))

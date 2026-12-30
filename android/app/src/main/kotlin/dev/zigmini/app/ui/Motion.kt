@@ -31,6 +31,7 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import kotlin.math.abs
 import kotlin.math.roundToInt
 
 /*
@@ -91,6 +92,22 @@ internal fun rememberGlide(open: Boolean): Glide {
     val plain = LocalLowSpec.current
     return remember(open, plain) { Glide(open, plain, way) }
 }
+
+/**
+ * Where the mark of the chosen one in a row stands, counted in items: it glides sideways to [item], and from where it is when that changes
+ * on the way. Read it where things are placed or drawn, so that a frame composes nothing.
+ */
+@Composable
+internal fun glidingMark(item: Int): () -> Float {
+    val way = animateFloatAsState(item.toFloat(), glide(opens = true), label = "mark")
+    return if (LocalLowSpec.current) ({ item.toFloat() }) else ({ way.value })
+}
+
+/** The place in px of what stands [at] an item of a row whose items begin [step] px apart. Written plainly for MotionMutationTest. */
+internal fun markPlace(at: Float, step: Float): Int = (at * step).roundToInt()
+
+/** How much of [item] a mark [at] some place of the row covers, from 0 to 1. Written plainly for MotionMutationTest. */
+internal fun markCover(at: Float, item: Int): Float = (1f - abs(at - item)).coerceAtLeast(0f)
 
 /** The last [value] from while it was [open]: what is on its way out keeps its words. */
 @Composable

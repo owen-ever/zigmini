@@ -253,7 +253,8 @@ around a 16dp icon, memo text field filling the chat area, chat image max width 
   12sp name (딸깍 / 확인함 / 작업 / 더보기). The chosen one stands on the Main button material with its ink and a Bold
   name; the others have `icon` icons and `muted` SemiBold names, and the `hover` ground while pressed. The bar is one
   rounded bar (30dp corners, `input` with a 1dp `line` and a soft shadow, 4dp inside, 14dp from each side of the screen)
-  with four equal items of at least 52dp and 26dp corners. The rail is 76dp wide with a 1dp `line` at its right edge,
+  with four equal items of at least 52dp and 26dp corners. It has one mark in the Main material (`PageMark`), which stands under
+  the chosen item and glides sideways to the next one (section 6). The rail is 76dp wide with a 1dp `line` at its right edge,
   8x18dp padding and 12dp between its 60dp-wide items of at least 54dp and 14dp corners. The inbox item shows the count
   as a CountBadge over the corner of its icon.
 - **More list and its screens** (`ui/More.kt`): the More page is a 22sp ExtraBold heading, a 1dp `line`, and a scrolling
@@ -708,11 +709,19 @@ screen. What is open when it first shows stands there without a glide.
 | Floats: fades in while it rises 12dp to its place | `Floating`, `Modifier.floats` | Memo panel, slash menu, Mac file sheet, the clip's menu, the bubble of a usage bar, the detail of a work |
 | Unfolds in place: its height grows and what stands under it moves along | `Unfolding`, `Modifier.unfolds` | Other providers, key field, the conversation before a question, a long detail, the source of a diagram, the revoke confirmation of a document |
 | Takes the place of another: the height goes from the old one's to its own | `Swapping` | The accounts of one provider, the delete confirmation of an inbox item, a tool grant |
+| Goes sideways to its new place, in 240 ms either way | `glidingMark` | The mark of the chosen page in the bar of a phone |
 
 The chat takes its new width once, when the press comes, and the column glides over it or over the free ground: its lines break one
 time instead of on every frame. A chat at its end stays there, and any other one keeps the words at its top (`Modifier.keepsPlace`).
 Pages that change, new messages and pictures that always move are no part of this rule. The model menu keeps the motion of
 Material's own menu, and a dialog that of Android's windows.
+
+The page of a phone changes at once, and only the mark in the bar travels (improvement 912): past the items between, and from where it
+is when another page comes on the way. It moves whatever changed the page, a press, a notification or a question. A bar that comes
+anew (at the start, after the keyboard or a fold) and one that gets another width have it in place. The mark is under the words, the
+icons and the count. A word and an icon take the ink of the mark by as much as it covers their item (`markCover`), and the `hover` ground
+of a pressed item gives way to it by the same measure. The name of the chosen page is Bold from the first frame. The rail has no such
+motion: its chosen item draws the material itself.
 
 ### Inline chat diagrams
 

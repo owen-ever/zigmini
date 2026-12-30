@@ -15,7 +15,7 @@ const films = only?.split(":")[3]?.split(",");
 if (!out) throw new Error("usage: phone-check.ts <new apk> <3.3.2-beta apk> <emulator.sh> <folder for pictures>");
 mkdirSync(out, { recursive: true });
 const ROOT = join(import.meta.dir, "../../../.."), PKG = "dev.zigmini.app";
-const CLOSED = ["1080x2340", "420"] as const, OPENED = ["1812x2176", "360"] as const;
+const CLOSED = ["1080x2340", "420"] as const, OPENED = ["1812x2176", "360"] as const, FOLD8_CLOSED = ["1248x1972", "480"] as const;
 const checks: { name: string; pass: boolean; detail?: unknown }[] = [];
 const check = (name: string, pass: boolean, detail?: unknown) => {
 	checks.push({ name, pass, ...(pass ? {} : { detail }) });
@@ -353,6 +353,41 @@ async function costs(): Promise<void> {
 		await both("accounts-others", holds("다른 제공자"), holds("다른 제공자"));
 		await shell(BACK);
 		await tap(await until("the chat", page("딸깍")));
+		if (!films || films.includes("bar")) {
+			// Improvement 912: the mark of the bar, one item at a time, across the whole bar, and turned back on its way.
+			const frames = async () => Number(/Total frames rendered: (\d+)/.exec(await shell(`dumpsys gfxinfo ${PKG}`))?.[1]);
+			for (const [width, closed] of [["phone", CLOSED], ["fold8", FOLD8_CLOSED]] as const) {
+				await size(closed);
+				await start();
+				const nodes = await until("the bar", (list) => named("쪽지")(list) && inMenu(list, "더보기") && list, 60);
+				const low = Math.max(...nodes.filter((n) => n.text === "더보기" || n.said === "더보기").map((n) => n.top));
+				const [chat, inbox, work, more] = ["딸깍", "확인함", "작업", "더보기"].map((item) => {
+					const n = nodes.find((one) => (one.text === item || one.said.startsWith(item)) && Math.abs(one.top - low) < 200)!;
+					return `input tap ${Math.round((n.left + n.right) / 2)} ${Math.round((n.top + n.bottom) / 2)}`;
+				}) as [string, string, string, string];
+				const way = async (...presses: string[]) => { for (const one of presses) { await shell(one); await Bun.sleep(600); } };
+				for (const light of [true, false]) {
+					await day(light);
+					await Bun.sleep(3000);
+					const theme = `${width}-${light ? "light" : "dark"}`;
+					await film(`bar-one-by-one-${theme}`, () => way(inbox, work, more, work, inbox, chat));
+					await film(`bar-across-${theme}`, () => way(more, chat, more, chat));
+					await film(`bar-turned-${theme}`, () => way(`${more}; sleep 0.05; ${inbox}`, `${more}; sleep 0.05; ${chat}`, `${work}; sleep 0.05; ${chat}`));
+				}
+				await way(more);
+				await Bun.sleep(3000);
+				await shell(`dumpsys gfxinfo ${PKG} reset > /dev/null`);
+				await Bun.sleep(5000);
+				const still = await frames();
+				check(`the bar at rest asks for no frame (${width})`, still === 0, { still });
+				await way(chat, more, inbox, more);
+				console.log(`BAR ${JSON.stringify({ width, framesInFourMoves: await frames(), janky: /Janky frames: (.*)/.exec(await shell(`dumpsys gfxinfo ${PKG}`))?.[1] })}`);
+				await way(chat);
+			}
+			await shell("settings put global animator_duration_scale 0");
+			await film("bar-animations-off", async () => { const nodes = await screen(); for (const item of ["더보기", "확인함", "딸깍"]) await calm(inMenu(nodes, item)!); });
+			await shell("settings put global animator_duration_scale 1");
+		}
 	}
 	if (wanted("works move")) {
 		// The drawing moves while the main agent answers: the fake model keeps this answer back until the gateway stops.
