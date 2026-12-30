@@ -885,6 +885,13 @@ Each run writes the script into a fresh temp folder (mode 0700). The folder is r
 
 Schedule times use the gateway time zone: `ZGW_TIMEZONE` when it's set, otherwise the Mac's system time zone, otherwise UTC (see [Configuration](#configuration-environment-variables)).
 
+## Reporting problems and contributing
+
+- Report bugs and suggest improvements in [GitHub Issues](https://github.com/owen-ever/zigmini/issues).
+- For an installation problem, add what `zigmini doctor` prints. Remove tokens, home folder paths and other private values first.
+- Report a security problem there too, with a short description. Issues are public, and this repository has no private reporting channel. Leave out exploit details, tokens and other secret values.
+- For code changes, this guide describes the branches, the tests and the release steps.
+
 ## Documentation languages
 
 - The user and public documents have an English default file and a Korean file in the same folder: `README.md` and `README.ko.md`, `docs/setup.md` and `docs/setup.ko.md`, `docs/operator.md` and `docs/operator.ko.md`, `docs/second-mac-check.md` and `docs/second-mac-check.ko.md`, `android/README.md` and `android/README.ko.md`. The first line of each file links to the other language.

@@ -912,6 +912,13 @@ curl -fsS -H "Authorization: Bearer $token" https://example.com/api/new-items
 
 예약 시각은 게이트웨이 시간대를 따릅니다. `ZGW_TIMEZONE`이 있으면 그 값, 없으면 맥의 시스템 시간대, 그것도 없으면 UTC입니다([설정](#설정-환경변수) 참고).
 
+## 문제 알리기와 기여
+
+- 버그 신고와 개선 제안은 [GitHub Issues](https://github.com/owen-ever/zigmini/issues)에 올립니다.
+- 설치 문제를 신고할 때는 `zigmini doctor`의 출력을 붙입니다. 토큰, 홈 폴더 경로 같은 개인 값은 먼저 지웁니다.
+- 보안 문제도 짧은 설명과 함께 같은 곳에 신고합니다. 이슈는 공개되고, 이 저장소에는 비공개 신고 창구가 없습니다. 공격 방법의 세부 내용, 토큰 같은 비밀값은 빼고 씁니다.
+- 코드를 바꾸려면 이 안내서의 브랜치, 시험, 릴리스 절차를 봅니다.
+
 ## 문서 언어
 
 - 사용자·공개용 문서는 영어 기본 파일과 같은 폴더의 한국어 파일을 둡니다: `README.md`와 `README.ko.md`, `docs/setup.md`와 `docs/setup.ko.md`, `docs/operator.md`와 `docs/operator.ko.md`, `docs/second-mac-check.md`와 `docs/second-mac-check.ko.md`, `android/README.md`와 `android/README.ko.md`. 각 파일의 첫 줄은 다른 언어 판으로 가는 링크입니다.
