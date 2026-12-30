@@ -881,6 +881,32 @@ class WorkStatusScreenTest {
         rule.onNodeWithTag("work-status-caption").assertTextContains("통합 작업 · Waiting for sub-works", substring = true)
     }
 
+    /** Bug 931: another work took over the rest. The label says so, and the gateway's note is the reason in the hold bubble. */
+    @Test
+    fun aWorkWhoseRestAnotherWorkTookOverSaysSoInBothLanguages() {
+        val model = model()
+        val ui = mutableStateOf(model.ui.value)
+        rule.setContent { ZigTheme { ZigApp(ui.value, AppActions()) } }
+        for ((rev, expected) in listOf(
+            Triple(UiLanguage.EN, "Waiting on work", "Another work took over the rest: Tour bundle"),
+            Triple(UiLanguage.KO, "다른 작업 대기", "남은 일을 다른 작업이 맡았습니다: 투어 묶음"),
+        ).withIndex()) {
+            val (lang, label, note) = expected
+            val waiting = item("work", "handed", "통합 작업", "waiting", 1).dropLast(1) + ""","waitingFor":"work","note":"$note"}"""
+            // The model takes one snapshot; the list changes after it by frames.
+            model.handleEnvelope(if (rev == 0) snapshot(1, waiting) else frame(2, waiting))
+            ui.value = model.ui.value.copy(page = AppPage.Work, uiLanguage = lang)
+            rule.onNodeWithTag("work-status-chip", useUnmergedTree = true).assertTextEquals(label).assertIsDisplayed()
+            assertTrue("the label '$label' is not cut: ${describe(label)}", !overflows(label))
+            rule.onNodeWithTag("work-status-caption").assertTextContains("통합 작업 · $label", substring = true)
+            val card = rule.onNodeWithTag("work-status-item")
+            card.performTouchInput { longClick() }
+            rule.onNodeWithTag("work-status-note", useUnmergedTree = true).assertTextEquals(note).assertIsDisplayed()
+            shoot("work-status-waiting-on-work-${lang.wire}")
+            card.performTouchInput { longClick() }
+        }
+    }
+
     @Test
     fun aWorkOpenAfterItsLastInstructionSaysThatItWaitsForTheNextOneInEnglish() =
         verifyInstructionWait(UiLanguage.EN, "Report: Finished step 1 of the payment screen")

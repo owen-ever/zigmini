@@ -33,7 +33,18 @@
 | 두 번째 | 173 | 6 | 4개를 잡는 확인을 더함 |
 | 남은 6개만 다시 | 6 | 2 | 동작이 같은 변이. 까닭은 `test/mutation/work-hold.test.ts`의 `EQUIVALENT`에 있음 |
 
-새 시드로 뽑아 도는 실행(`bun run test:mutation --base 2d6badf9b`)과 앱의 뮤테이션은 dev에 머지하기 전에 돌립니다. 결과는 이 폴더의 `mutation/`에 남깁니다.
+새 시드로 뽑아 도는 실행(`bun run test:mutation --base 2d6badf9b`)은 dev에 머지하기 전에 돌립니다. 결과는 이 폴더의 `mutation/`에 남깁니다.
+
+앱: `WorkModelMutationTest`, 시드 516167888399. 상태 글을 고르는 줄의 변이 3개를 모두 잡았습니다(`app/work-model-stopped-word.txt`).
+
+## 앱
+
+| 클래스 | 테스트 | 고치기 전 | 고친 뒤 |
+|---|---|---|---|
+| `WorkStatusTest` | 19 | 1개 실패 | 통과 |
+| `WorkStatusScreenTest`, `WorkModelGuardTest` | 45, 4 | 1개 실패 | 통과 |
+
+`app/`의 그림 두 장은 테스트가 그린 화면입니다. 영어 "Waiting on work"는 카드에서 두 줄로 나오고 잘리지 않습니다. 한국어 "다른 작업 대기"는 한 줄입니다. 카드를 길게 누르면 맡은 작업의 이름이 나옵니다.
 
 ## 계약 테스트
 

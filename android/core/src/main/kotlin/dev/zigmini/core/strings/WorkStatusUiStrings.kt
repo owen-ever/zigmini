@@ -13,6 +13,7 @@ val WorkStatusUiStrings: Map<String, Pair<String, String>> = mapOf(
     "workstate.Failed" to ("Failed" to "실패"),
     "workstate.Cancelled" to ("Cancelled" to "취소됨"),
     "workstate.children" to ("Waiting for sub-works" to "하위 작업 대기"),
+    "workstate.work" to ("Waiting on work" to "다른 작업 대기"),
     "workstate.stopped" to ("Stopped" to "멈춤"),
     // Bug 767: what a work says that finished its last instruction and is still open (gateway waitingFor "instruction").
     "ws.waitingForInstruction" to ("Waiting for the next instruction" to "다음 지시를 기다립니다"),

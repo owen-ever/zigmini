@@ -165,6 +165,7 @@ internal fun stateLabel(item: WorkStatusItem, lang: UiLanguage): String = I18n.t
     WorkStatusUiStrings,
     when {
         item.state == WorkItemState.Waiting && item.waitingFor == "children" -> "workstate.children"
+        item.state == WorkItemState.Waiting && item.waitingFor == "work" -> "workstate.work"
         item.state == WorkItemState.Unresponsive && item.stopped -> "workstate.stopped"
         else -> "workstate.${item.state.name}"
     },
