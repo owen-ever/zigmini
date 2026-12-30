@@ -244,7 +244,13 @@ around a 16dp icon, memo text field filling the chat area, chat image max width 
   `new-session`, it opens the dialog). At the right end the connection: a 7dp dot and a 12sp SemiBold word, `ok` with
   `okInk` or `danger` with `dangerInk` (tag `connection-status`). A tap on it opens the gateway screen of More and a long
   press the app version screen. Each of the three is at least 44dp high. Beside the rail a 1dp `line` divides the head
-  from the messages. Section 7 has the rule for a narrow width.
+  from the messages. On a phone no line does: there the messages fade into `bg` over the 24dp under the head, or under the
+  notice box when one stands there (`Modifier.fadesUnderHead`, improvement 914). The page covers them fully at the head and
+  leaves slowly at both ends (`fadeCover`), so neither end shows as a line. The fade is paint over the list alone, the same in
+  both themes and in the low-spec look: it never changes with a scroll, takes no press and says nothing to TalkBack, and the
+  memo, the menus and the pills lie above it. The chat begins 16dp under the head, and so does whatever it goes to (up, down, a
+  card from the inbox). With the 8dp or more above every row nothing stands in the fade there, and at the start of the chat
+  only that free ground does. Section 7 has the rule for a narrow width.
 - **pressable** (`Modifier.pressable(corner, enabled, onClick)`, `ui/Common.kt`): a press without a box. The `hover`
   ground shows behind the element while a finger is on it, at once and without a ripple, and the 2dp `focus` line stands
   around it while it has the keyboard's focus. The model and New session of the chat's head (8dp corners), the rows of
