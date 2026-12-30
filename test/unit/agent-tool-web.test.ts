@@ -206,7 +206,7 @@ function transportHarness(responses: ((url: string, init: RequestInit) => { stat
 	};
 	const context: Record<string, unknown> = {
 		fetch: fetchFake, t, inbox, AbortSignal, devLog: () => {}, els: { messages: { querySelectorAll: () => [] } },
-		syncDecisionSurfaces: () => {}, renderInboxList: () => {}, renderInboxBadge: () => {}, showHeldCard: () => {}, setCardState: () => {}, CSS: { escape: (value: string) => value },
+		syncDecisionSurfaces: () => {}, renderInboxList: () => {}, renderInboxBadge: () => {}, tellLogo: () => {}, showHeldCard: () => {}, setCardState: () => {}, CSS: { escape: (value: string) => value },
 		noteFor: (id: string, text: string | null, error = false) => { if (text) inbox.notes.set(id, { text, error }); else inbox.notes.delete(id); },
 		...decisionsModule,
 	};

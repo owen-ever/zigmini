@@ -212,13 +212,16 @@ class WorkStatusTest {
     }
 
     // Bug 767 added "instruction": a work that finished its last instruction and is still open (feed contract).
+    // Bug 931 added "work": another work that took over the rest.
     @Test
     fun aKnownWaitingReasonIsKeptOnlyForAWaitingWork() {
         for ((state, reason, expected) in listOf(
             Triple("waiting", "\"children\"", "children"),
             Triple("waiting", "\"instruction\"", "instruction"),
+            Triple("waiting", "\"work\"", "work"),
             Triple("running", "\"children\"", null),
             Triple("running", "\"instruction\"", null),
+            Triple("running", "\"work\"", null),
             Triple("waiting", "\"other\"", null),
             Triple("waiting", "7", null),
             Triple("waiting", "null", null),

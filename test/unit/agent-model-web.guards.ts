@@ -67,6 +67,7 @@ export function wire(app: string, current = "agent-a") {
 		"renderClapToggle", "setWakeStatus", "renderVoiceToggle", "renderVoiceInstall", "setMicState", "renderSendButton",
 		"updateScrollNav", "renderComposerMode", "syncStatusFold", "renderWorkStatusAll", "renderTray", "renderDeviceRequests",
 		"renderSide", "loadAgents", "recountPending", "applyActivitySnapshot", "applyWorkStatusSnapshot", "syncInbox", "receiveAgentUpdate",
+		"tellLogo", "tellLogoTurn",
 	].map(name => [name, noop]));
 	Object.assign(context, {
 		$: (id: string) => id === "model-select" ? select : id === "model-designated" ? designated : pending,

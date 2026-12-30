@@ -35,7 +35,7 @@ Here's where to find the things you'll look for most.
 | Give work at a set time | Settings > Automatic runs | [2.8 Scheduled runs](#scheduled-runs) |
 | Set your nickname | Double-click your name at the bottom left | [2.8 Profile](#profile) |
 | Change the screen language | Settings > Display and language | [2.8 Language](#language) |
-| Switch between the light and the dark screen | Settings > Display and language | [2.8 Theme and low-spec mode](#theme-and-low-spec-mode) |
+| Switch between the light and the dark screen | Settings > Display and language | [2.8 Theme and screen effects](#theme-and-screen-effects) |
 | Change the font of the screen | Settings > Display and language | [2.8 Font](#font) |
 | Hold the phone in your left hand | App: More > Preferred hand | [4.12 Chat screen](#412-chat-screen) |
 | Update zigmini | Settings > Update and cleanup | [5.3 How to update](#53-how-to-update) |
@@ -377,7 +377,7 @@ Each question on a card takes one of two answers: a picked choice or an answer y
 
 ### 2.7 Work status view
 
-The work status drawing stands in the side column, and large on the **Work status** screen. Zig is in the middle, and each work you gave out shows as a slot. A slot shows the work title, state, the assigned model (the model id and thinking level the work session got when you gave the work out) and time. Changing main's model later doesn't change it. There are 6 work slots. If there are more works, a badge such as "+2 waiting" shows how many wait for a free slot. An empty slot reads "Empty". A work that started before the gateway kept model records shows "No record" instead of a model.
+The work status drawing stands in the side column, and large on the **Work status** screen. Zig is in the middle, and each work you gave out shows as a slot. Zig and a small figure in each slot change their pose with the state: the bolt darts while a work runs, two small figures stand beside one that waits for its sub-tasks, an exclamation mark asks for your input, a smile means done and a broken bolt a problem. When Zig hands out a new work, it throws a bolt to its slot; a report flies back to Zig the same way. If you chose your own picture for the agent, that picture stands in the middle instead of Zig. When the connection is lost, the last slots stay grey and read "Checking" until the gateway answers again. A slot shows the work title, state, the assigned model (the model id and thinking level the work session got when you gave the work out) and time. Changing main's model later doesn't change it. There are 6 work slots. If there are more works, a badge such as "+2 waiting" shows how many wait for a free slot. An empty slot reads "Empty". A work that started before the gateway kept model records shows "No record" instead of a model.
 
 A second model line shows up only when there is more to tell:
 
@@ -387,9 +387,10 @@ A second model line shows up only when there is more to tell:
 For example, `claude-opus-5-5 · high` and under it `now claude-sonnet-5 · sub gpt-6.2-astra ×2`.
 
 - Point at a slot, or focus it with the keyboard, to see the work's full name and its whole model line, for example "Assigned model: claude-opus-5-5 · high · sub gpt-6.2-astra".
-- A quiet work has one of three states. Point at the slot to see why.
-  - "Waiting": the work waits for something else. For example, it finished its part and waits for the work it is bundled with to go in. A work that finished its instruction and is still open says "Waiting for the next instruction". The slot says what it waits for.
-  - "Stopped": the work stopped without saying that it was done, and nothing of it runs now. The slot says when it stopped and what it last reported. The gateway tells main.
+- A quiet work has one of four states. Point at the slot to see why.
+  - "Waiting": the work waits for something else. For example, it finished its part and waits for the work it is bundled with to go in. A work that is still open because it finished its instruction, or because main told it to wait, says "Waiting for the next instruction". The slot says what it waits for.
+  - "Waiting on work": another work took over the rest. The slot names that work. When it's done, this one turns to "Completed" too.
+  - "Stopped": the work stopped without saying that it was done, and nothing of it runs now. The slot says when it stopped and what it last reported. The gateway tells main after ten minutes and again after an hour. If nothing happens, it closes the work as "Failed" after three hours. A new instruction opens a closed work again.
   - "Unresponsive": the work runs, but it hasn't left a record for a while. The slot says for how many minutes. If that goes on, the slot turns to "Broken".
 - Heavy command tag: agents run heavy commands (full tests, builds, mutation runs) in heavy slots through `zigmini heavy`, or `bun run heavy` in the gateway's own repository. When a work runs one, its slot shows a small tag with the kind, for example `test`. When main runs one, the tag shows under Zig. A filled tag means the command holds a slot. A dotted tag means it waits for one. Point at the tag's slot to see the slots, the command, when it started, the expected end or start and the queue position. See [Heavy slots](#heavy-slots). An install that doesn't use heavy slots never shows the tag.
 - Click a slot to open that work's conversation on the **Work status** screen, with the work's details beside it. With the keyboard, focus the slot and press Enter or Space. See [Talk to a work directly](#talk-to-a-work-directly).
@@ -442,7 +443,7 @@ Press **Settings** in the menu. The list on the left has eight groups, and the c
 
 | Group | What is in it |
 | --- | --- |
-| Display and language | Theme, low-spec mode, chat details, language, guided tour, this manual |
+| Display and language | Theme, screen effects, chat details, language, guided tour, this manual |
 | Voice | Voice, clap detection, wake word, spoken replies, voice install |
 | Notifications and chat | Notifications, main conversation |
 | Model accounts | Sign-in and accounts of the models |
@@ -451,13 +452,19 @@ Press **Settings** in the menu. The list on the left has eight groups, and the c
 | Automatic runs | Scheduled runs, heavy slots |
 | Update and cleanup | Update, cleanup |
 
-#### Theme and low-spec mode
+#### Theme and screen effects
 
 **Colour theme** picks the **Light** or the **Dark** screen, or lets it **Follow the device**. Follow the device is the default.
 
-**Low-spec mode** turns the see-through buttons and their waves into plain buttons, and the logo stands still. Everything stays at its place and works the same. Turn it on when the computer is slow. The work status drawing keeps moving, because its movement tells you what the works do. Low-spec mode is off by default.
+**Screen effects** has three choices. It starts at **Standard**. The buttons keep their places and work the same with each of them.
 
-Parts that open and close, such as the side column and the menus, glide into place. With low-spec mode, or when your computer asks for less motion, they change at once. In Safari and Firefox they always change at once.
+- **Low-spec** turns the see-through buttons and their waves into plain buttons. The logo doesn't move: its picture only changes with the state. Choose it when the computer is slow. The work status drawing keeps moving, because its movement tells you what the works do.
+- **Standard** has the see-through buttons and their waves, and the Zig in the logo moves with the state.
+- **High-spec** changes only the logo: glass letters with moving water, violet from Monday to Friday and dark red on Saturday and Sunday. The buttons and everything else stay as in **Standard**.
+
+The Zig in the logo shows what happens in the open menu. In **Chat** it listens, works or talks. In the **Inbox** it becomes an exclamation mark while a question waits for your answer. On **Work status** its two minis wake up in green and blue while works run.
+
+Parts that open and close, such as the side column and the menus, glide into place. With **Low-spec**, or when your computer asks for less motion, they change at once. In Safari and Firefox they always change at once.
 
 Both choices belong to this browser only. The phone app has its own.
 
@@ -1027,7 +1034,7 @@ Open it from **Work** in the bottom menu. The AI subscription usage is at the to
 
 The usage shows a percentage, a bar and the time until the limit resets for each signed-in account. **Used** and **Left** switch what the numbers mean. The mark on a bar shows where it would stand now if you used the limit evenly. **Details** shows every limit of each account. An older gateway doesn't send this, and then the usage isn't there.
 
-With two or more registered gateways, a list shows at the top; tap one to switch to it. Slot states include **In progress**, **Waiting for input**, **Waiting**, **Waiting for sub-works**, **Stopped**, **Not responding**, **Broken**, **Done**, **Failed** and **Cancelled**. Section 2.7 says what **Waiting**, **Stopped** and **Not responding** mean (the web calls the last one "Unresponsive"). Long press a slot to see why.
+With two or more registered gateways, a list shows at the top; tap one to switch to it. Slot states include **In progress**, **Waiting for input**, **Waiting**, **Waiting for sub-works**, **Waiting on work**, **Stopped**, **Not responding**, **Broken**, **Done**, **Failed** and **Cancelled**. Section 2.7 says what **Waiting**, **Waiting on work**, **Stopped** and **Not responding** mean (the web calls the last one "Unresponsive"). Long press a slot to see why.
 
 - Tap a slot to open that work's conversation, whatever state the work is in. See [Talk to a work in the app](#talk-to-a-work-in-the-app).
 - To clear a **Done** or **Cancelled** slot, long press it and tap **Empty the slot**. The work's conversation and its details have the same button. A **Broken** or **Failed** slot can't be cleared. A **Failed** slot stays until the work moves on, as on the web.

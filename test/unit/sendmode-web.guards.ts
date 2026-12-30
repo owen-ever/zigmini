@@ -662,12 +662,14 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			return calls;
 		};
 		deepStrictEqual([pressed(true), pressed(false), pressed(false, true)], [["kept", "press"], ["kept", "press", "send"], ["kept"]]);
+		const told: unknown[] = [];
 		const closes = (at: string) => {
 			let closed = 0;
-			new Function("at", "sendModes", "statusParts", "syncStatusFold", "renderWorkStatusAll", moved)(at, { close: () => { closed += 1; } }, { region: { classList: { remove() {} } } }, () => {}, () => {});
+			new Function("at", "sendModes", "statusParts", "syncStatusFold", "renderWorkStatusAll", "tellLogo", moved)(at, { close: () => { closed += 1; } }, { region: { classList: { remove() {} } } }, () => {}, () => {}, (news: unknown) => { told.push(news); });
 			return closed;
 		};
-		deepStrictEqual(["chat", "inbox", "work", "settings"].map(closes), [0, 1, 1, 1]);
+		const screens = ["chat", "inbox", "work", "settings"];
+		deepStrictEqual([screens.map(closes), told], [[0, 1, 1, 1], screens.map((page) => ({ page }))], "the logo hears of every screen");
 	} },
 	{ name: "S32 the ring stands straight where the window has the height, and leans under a low one so that the upper button is whole on the screen, also over the keyboard of a phone", run(m) {
 		const { leanFor } = m.sendmode;

@@ -405,6 +405,9 @@ const watcher = new WorkWatcher(store, {
 	// Work 567c0b80: the stall rules judge a quiet work from its heavy slot runs.
 	heavySlots: () => heavySlots.snapshot(),
 	mergeWait: (workId, since) => work.mergeWait(workId, since),
+	// Bug 931: another work finished the rest of a work, or a work stood still for too long without a reason.
+	completeHandedOver: (item, summary) => work.completeHandedOver(item, summary),
+	stopOver: (workId) => work.stopOver(workId),
 	// Work 0f5a41be: main's goal rests while the gateway will wake main by itself.
 	mainWaits: (convId, works) => hub.setMainWaits(convId, works),
 	booked: (workId) => workChecks.pending(workId),

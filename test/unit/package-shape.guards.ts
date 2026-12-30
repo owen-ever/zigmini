@@ -20,8 +20,8 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 ];
 
 const MAX = 60 * 1024 * 1024;
-const REQUIRED = ["bin/zigmini", "src/main.ts", "src/cli/main.ts", "web/index.html", "host/omo-bridge/bridge.ts", "LICENSE", "NOTICE", "THIRD_PARTY_NOTICES.md", "web/theme.css", "web/icons.css", "web/logo.css", "web/setup-steps.css", "web/logo.js", "web/sendwaves.js",
-	"host/omo-check/patches/LICENSE.md", "docs/manual.md", "docs/manual.ko.md",
+const REQUIRED = ["bin/zigmini", "src/main.ts", "src/cli/main.ts", "web/index.html", "host/omo-bridge/bridge.ts", "LICENSE", "NOTICE", "THIRD_PARTY_NOTICES.md", "web/theme.css", "web/icons.css", "web/logo.css", "web/setup-steps.css", "web/logo.js", "web/logo-bi.js", "web/zig.js",
+	"web/zigmini-tab.svg", "host/omo-check/patches/LICENSE.md", "docs/manual.md", "docs/manual.ko.md",
 	"assets/agent/gateway-rules.md", "assets/agent/gateway-request-rules.md",
 	"assets/agent/introduction.md", "assets/agent/introduction.ko.md", "src/security/repo-scan.ts",
 	"web/vendor/pretendard-1.3.9/pretendardvariable.css", "web/vendor/pretendard-1.3.9/woff2/PretendardVariable.woff2", "web/vendor/pretendard-1.3.9/LICENSE.txt"];

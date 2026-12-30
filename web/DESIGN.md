@@ -37,9 +37,11 @@ the root with `data-theme`; `web/look-boot.js` does it before the first paint, s
 choice there is no mark and the page follows the device. A stylesheet never asks `prefers-color-scheme` by itself. The work status
 drawing is dark in both themes.
 
-Low-spec mode (Settings, Display and language; off by default; each browser has its own): the root gets `data-lite`. The same
-classes at the same places and sizes get one opaque colour and a 1px line. Nothing blurs, and the send buttons and the logo stand
-still. The work status drawing moves as always (operator, 2026-12-29).
+Screen effects (Settings, Display and language; each browser has its own): low-spec, standard or high-spec, one choice switch like
+the theme's. Low-spec: the root gets `data-lite`. The same classes at the same places and sizes get one opaque colour and a 1px line.
+Nothing blurs, and the send buttons and the logo stand still. The work status drawing moves as always (operator, 2026-12-29).
+High-spec: the root gets `data-high`, and only the logo changes. The choice is kept where the switch before it kept its own
+(`zgw.lite`), so a browser that had low-spec mode on stays in it.
 
 ## 3. Layout
 Three columns, divided by lines: the menu (260px), the screen, and the side column (416px). `web/pages.js` shows one screen at a
@@ -110,6 +112,23 @@ the gateway stores the default name of its language once at first start, and the
 most 20 display-width units, Hangul/CJK 2 and ASCII 1; a name too wide stays red and is not saved). The main session reads the name
 at the start of each turn, and the 작업 상태 hub shows it when WebGL is unavailable.
 
+The built-in picture of the agent is Zig of the BI (`zigmini-profile.svg`, improvement 933): body `#A99CFF`, face `#1E1838`, bolt `#FFD02E`,
+or `#F5B700` on a light ground. The one file has four views, and style.css picks one by the size and the ground. The two ground views take the
+bolt that fits the `color-scheme` of their place, so no rule asks for the theme (section 2). A picture the user chose has
+another address (`/api/profile/icon?v=…`), so no rule reaches it. app.js tells the two apart by that address too: keep the file's name.
+
+| View | For | Where |
+| --- | --- | --- |
+| the file alone | more than 24px, a ground that is dark in both themes | the head of the page (38px on `--badge`) |
+| `#ground` | more than 24px, the page's own ground | the picture editor (64px) |
+| `#small` | 24px and less, dark in both themes: a larger face and bolt, no mouth | the chat (22px on `--badge`) |
+| `#small-ground` | 24px and less, the page's own ground | the menu (20px); the rows of a work's conversation, on white in both themes, so they set `color-scheme: light` |
+
+The icon of the browser's tab is `zigmini-tab.svg`, named by both pages (`index.html` and the setup page, `onboarding-bootstrap/index.html`): Zig
+without a mouth on the deep violet of the BI (`#4F3AA0` to `#322566`). A tab may be light or dark, and without a ground of its own the bolt is lost on
+a light one. The body is wider than in the BI's icon and the pupils stand on the middle of a pixel at 16px, else both eyes blur. It is always Zig,
+also with a picture of the user's own, and it does not change with the state.
+
 Head of the chat: the agent's icon and name, then the model, New session and "…" without boxes, divided by thin lines. "…" holds
 voice, the subscription usage, the event log and the agents. The composer shows Send alone; while an answer is written Stop stands
 beside it. The clip opens a menu: images, a file of this computer, a message to refer to, a skill or command. The menu starts where the clip
@@ -176,12 +195,11 @@ The 작업 상태 region (`web/workstatus.js`, after the user's reference reel) 
 a time: in the side column between the usage and the tickets, or on the work screen; nothing overlays or leaves it. A head
 row (title + one hide/show chevron button at the right: hiding takes the rest away in
 220ms, or at once with reduced motion, until only the head row is left and the tickets move up; a hidden drawing does not move; the choice is kept in `localStorage` `zgw.workStatus.folded`; the work
-screen always shows everything and has no fold button), one fixed 488x400 SVG drawing on a dark
+screen always shows everything and has no fold button), one fixed 488x412 SVG drawing on a dark
 space canvas (the user's card "<nickname> / 사용자" with a 3x3 dot grid on top, fixed and never a slot; the Zig
-hub (r 62) is the main session, drawn by `web/workstatus-gl.js` as a WebGL particle formation of the profile icon with
-two orbit rings and faint stars, shown by motion only (see 6); without WebGL the SVG hub with its dashed ring stays,
-SIX fixed work slots in three rows left/right of the hub, 148x92 glass cards with glowing hue frames, dotted
-curved links and coloured ports), then a caption pill (latest change: title · state · relative time) and a dashed "+N 대기" tag for
+hub (r 62) is the main session, with two orbit rings and faint stars drawn by `web/workstatus-gl.js` (WebGL); SIX fixed work
+slots in three rows left/right of the hub, 148x107 glass cards 121 units apart with glowing frames, dotted curved links that
+leave the hub 72 units from its middle, outside Zig, and coloured ports), then a caption pill (latest change: title · state · relative time) and a dashed "+N 대기" tag for
 started works waiting for a slot. The gateway owns the slots (shared with the app): a work keeps its slot
 until it has completed or been cancelled and the user empties it. Where the conversations of works are open, a press on such a card
 opens its conversation, and "칸 비우기" in the detail empties the slot; without them the press itself does (Enter/Space on focus,
@@ -190,26 +208,45 @@ stay until the work moves on. An empty slot is a dashed box
 reading "빈 칸". A work waiting between turns on its sub-tasks (gateway `waitingFor: "children"`) reads
 "하위 작업 대기"; the gateway already holds its short running/unknown flips as that one state. A work that finished its last
 instruction and is still open (gateway `waitingFor: "instruction"`, bug 767) keeps the plain "대기 중" and starts the reason line of
-its tooltip and its spoken text with "다음 지시를 기다립니다"; a `waitingFor` value the page does not know reads as a plain "대기 중".
+its tooltip and its spoken text with "다음 지시를 기다립니다"; one whose remaining work another work took over (`waitingFor: "work"`, bug 931) reads "다른 작업 대기" above the gateway's reason line; a `waitingFor` value the page does not know reads as a plain "대기 중".
 An unresponsive work with
-`stopped: true` (bug 765: it stopped before it finished, and nothing of it runs) reads "멈춤" in the unresponsive color. A card shows its title on two lines, the state and the relative time (completed or cancelled, where
-a press empties the slot: "· 눌러 비우기"); hovering or focusing it shows the full title in a tooltip kept inside the region.
-Cards carry a per-work hue frame
-(#a3acff, --warn, #4fd18b, #00a8fc, --text) and a state dot + monospace state word (never colour alone).
+`stopped: true` (bug 765: it stopped before it finished, and nothing of it runs) reads "멈춤" in the unresponsive color. A card shows its mini
+at the left, its title beside it on up to three lines, under it the state (one line, or two at the full size where one would be
+shortened or drawn small, as "Waiting for input"), then the model lines and the relative time (completed or cancelled, where a
+press empties the slot: "· 눌러 비우기"); hovering or focusing it shows the full title in a tooltip kept inside the region.
+The lines are broken by estimated widths, so a line that the page still draws wider than its room is set closer (`keepInside`)
+and ends 4 units before the card's edge or the heavy slot tag, in every language and with a font of the user's own.
+The colour of a card belongs to its slot, the six colours of the brand in slot order (#4FD18B #4FB8FF #FF93B5 #7FE0D8 #FF8A7A
+#E0B8FF): the mini, the frame, the link and the port share it. A card has a state dot + monospace state word (never colour alone).
+
+Zig and the minis (`web/zig.js`, the one drawing of the brand's figures; `web/workstatus-zig.js` gives them their poses, approved
+by the operator 2026-12-30). The mini of a card stands in the pose of its state, the same table as the app
+(`android/core/src/test/resources/zig-states.json`): running works (the bolt darts in a zigzag), waiting for sub-tasks hands work on (two small
+minis beside it), any other wait rests the bolt over its head, waiting for input stands upside down as an exclamation mark,
+completed smiles, broken and failed hold a broken bolt, cancelled closes its eyes, and unresponsive, stopped and unknown lose
+their colour. Zig at the hub takes the pose of the first rule that holds: no connection, then a question of a work, a broken
+work (a failed one does not count: its card stays until main has seen to it), main at work, a work that runs or waits for its
+sub-tasks (Zig hands work on), main unknown, an open work that waits, and otherwise rest. With the built-in agent icon the hub
+shows this Zig as 2,773 dots that walk to each new pose in 0.7s, from where they are seen; without WebGL (or after its GPU
+context is lost) the flat Zig of `web/zig.js` stands there instead. With a picture the user chose for the agent the hub shows
+that picture gathered from dots, as before, and without WebGL the SVG hub with its dashed ring and the agent's name; changing
+the picture switches at once. The figures take no pointer events: a press on a mini is a press on its card.
 A card whose session holds or waits for a heavy slot (`bun run heavy <kind>`, improvement 371) carries one
 small tag (`ws-heavy`): 10 units high, a 700 8px monospace label naming the kind of the first slot it holds and "+N"
 for its other uses. The tag is filled with the card's hue (label in the canvas colour) while the session holds a slot,
 and is a dashed outline (label in the hue) while it only waits, dashed like the "+N 대기" tag and the empty slots, so
-the two never differ by colour alone. On a work card it is right-aligned in the band between the title and the state
-line and moves no other line. The hub is the main session, so the main session's tag hangs centred under the hub: 20
+the two never differ by colour alone. On a work card it is right-aligned on the line of the relative time, 8 units in from the
+card's right edge and under the model lines. The hint "눌러 비우기" of a finished work then stands alone in the line above the
+time, or, where a second model line stands there, only in the spoken label. The hub is the main session, so the main session's tag hangs centred under the hub: 20
 units under the hub circle, just under the particle figure, in the hub ring's tint (#a3acff). It stands beside the hub
 group and takes focus; the user card never changes. The tooltip adds one line for each use (slots or kind · command ·
 relative start; improvement 514: then the expected end or start with its basis, and `input changed` or `operator
 priority`; a wait starts with its place in the queue) and one line for the heavy slots in use, the current limit and its
 reason. The main session's detail has that last line too. The same lines end the spoken label of the card or of the hub's
 tag. Without a use nothing new is drawn. The tag has no motion.
-The drawing keeps its aspect ratio, so updates never resize the region or shift the page. Before this
-connection's snapshot or while disconnected the drawing dims and the caption says it is checking.
+The drawing keeps its aspect ratio, so updates never resize the region or shift the page. Before the first snapshot the
+drawing dims and the caption says it is checking. When the connection is lost the last board stays in view at 55%, every card
+reading "확인 중", its mini and Zig without colour, and the caption says it is checking; the next snapshot draws the board anew.
 Where the conversations of works are open, a press on any card opens its conversation, a finished one too. Without them a press on the
 work screen opens the detail beside the drawing, one in the side column opens the work screen with that work, and one on a finished
 card empties its slot.
@@ -332,33 +369,64 @@ its end. The switches: the same guards for web/motion.js, and those of each part
 heavy-slots-web, usage-web, workpage-pane-web, scheduled-runs-web, agent-tool-blocked-web). In a real browser: .omo/evidence/switch-slide-2a31df47/ (measure.ts holds every switch at its start,
 its middle and its end; films.ts makes the films, closeups.ts the close pictures of a switch on its way).
 
-The logo (`web/logo.js`, `web/logo.css`; approved by the operator 2026-12-29) is the name in glass letters at the top left, 138px wide:
-dark red on a light page over Swarm's water, violet on a dark page over Ultra's, the dot of the last i a yellow diamond in both. The
-water, its colours and its clock are those of web/sendwaves.js; every part is a finished picture, and only
-the water slides. The letters are holes in a still cover of the page's colour that lies over the water, so the logo stands on the flat
-page only: a mask on the moving water looks the same and costs half as much again. The low-spec mode shows a plain still picture; reduced motion holds the glass still; a covered page holds
-everything. The name stays in the page as text: it is read out once and shows when the pictures cannot be drawn. The installer page
-has the same logo. A page without a title at the top left (a phone, a menu of icons) gets none.
+The logo (`web/logo.js`, `web/logo.css`; the letters of the brand and their states approved by the operator 2026-12-30) is the word
+zigmini at the top left, 138px wide: its first i is Zig, its other two are minis. There are three drawings of it, and the screen
+effects of the settings choose one (low-spec, standard or high-spec; `web/look.js` marks the root with `data-lite` or `data-high`).
+The state and the colours of the page go on over every change. Standard: the letters of the brand (`web/logo-bi.js`), built from the
+shapes of `web/zig.js`: dark letters and a deep yellow bolt on a light page, light letters and a bright yellow bolt on a dark one
+(the colours `night`, `boltDay`, `day` and `bolt` of that file). High-spec: the word in glass over the water of the send buttons
+(`web/logo-liquid.js`), violet over Ultra's water. The letters and the bodies are holes in a still cover of the page's colour, so the
+glass stands on the flat page only. Low-spec: one still picture for each state, from the same file. That file is loaded only where one
+of the two is chosen, and where it cannot be loaded or drawn the letters of the brand stand. The weekend rule is the glass logo's alone: on
+Saturday and Sunday, by the time zone of the browser, the glass is red over Swarm's water. The whole rule and its colours stand in one
+marked part of `web/logo-liquid.js`, from "The weekend" to "The end of the weekend", and in `weekendLook` of `drawLiquid`; without
+them the glass is violet every day. Zig shows what happens in the open menu (`web/logo-state.js`; the states are those of
+`web/zig.js`). The chat, and every menu that has nothing of its own to tell: Zig waits (`wait`), listens once the user has sent words
+(`listen`), works while a tool runs and in a turn nobody spoke for (`work`), talks while the answer comes (`talk`), and rests after
+five quiet minutes (`rest`). The inbox: Zig calls while a question waits for the user (`call`), and works from an answer until what
+follows it is over and while a turn runs. The work status: while a work runs or waits for its sub-tasks Zig has thrown each mini a
+bolt, and both are awake, the first green and the second blue (`hand`); when only finished works are left Zig is done (`done`). A
+state stays at least 0.8 seconds, so quick changes do not flicker; a question that waits shows at once. What stands still when:
+`web/logo.js` owns the only clock. It asks for a frame only while the drawing says that it moves, and draws at the drawing's own pace
+(30 pictures a second for the letters, 24 for the glass, the pace of its water) in whole steps of the page's timeline. A waiting Zig
+moves for a blink only, and one timeout waits for the next blink. Resting and done stand still about 1.6 seconds after they began.
+The other states move as long as they last. With reduced motion and on a low-spec page every state is its still picture, and no
+clock runs. A covered page and a logo that is not on the screen ask for nothing. Under the glass only the water moves by itself:
+reduced motion holds it still, and a covered page pauses it. The name stays in the page as text: it is read out once, it shows until
+a drawing is ready. The installer page always has the standard logo. A page without a title at
+the top left (a phone, a menu of icons) gets none.
 Approved exception (user, 2026-10-03): the 작업 상태 drawing may move for real events only — a
 packet travels a link (0.9s) and the chip frame pulses when that item's state/time changes, and the hub
 ring turns slowly while anything runs. Added 2026-10-04 (user): the hub shoots a small glowing dot along
 the link of every RUNNING card (never finished or empty slots) and a ripple opens where it lands; one shot
 per card every 2.4s, several running cards taking turns (card k of n offset by k/n of the period), drawn
-with SVG SMIL. Added 2026-10-04 (user): when main publishes a work's report to the user (the work's
-`reported` event seq rises; observations never count), a warm #ffcf5c diamond travels from that work's card
-into the hub (1s, warm hub flash). When the user sends main a message (a live `message.user` event of the
+with SVG SMIL. Added 2026-10-04 (user), a bolt since 2026-12-30 (operator): when main publishes a work's report to the user
+(the work's `reported` event seq rises; observations never count), the yellow bolt flies back along that work's link into the
+hub (0.62s, turning); Zig keeps its pose while it flies and then shows the finished work for 1.7s. The card sends no packet
+then. A picture of the user's own flares instead (warm hub flash). A new card that runs or waits for its sub-tasks gets a
+bolt from Zig: 0.7s after it shows Zig throws it along the link (0.62s), several cards 0.18s apart, and the mini sleeps until
+it catches its own; Zig hands work on meanwhile. A card that shows in another state stands in its pose at once. A lost
+connection takes away every bolt on its way and every pose that waits, and neither the first list nor the first list after a
+reconnect throws a bolt or replays a report. When the user sends main a message (a live `message.user` event of the
 `main` conversation), a light #e3e8ff chevron runs down the feed line from the user card into Zig (0.8s,
 light hub flash). The drawing keeps one <svg> whose layers are redrawn, so these signals survive updates. A report of a work waiting for a slot rises into the hub from below the drawing, where
 "+N 대기" sits. A first render never replays reports. A change of the main session pulses the hub only.
-Particle hub (user, 2026-10-04, confirmed in the design preview `test/preview/work-status-server.ts`): about 3200
-particles sampled from `zigmini-profile.svg` gather into the icon (1.8s, only for a viewer). While main works they
-shimmer and the two orbit rings turn clearly (bright arcs travel with them); when main is idle every particle and
-ring stands completely still. A signal reaching Zig makes the formation flare outward in the signal's tint and
+Particle hub (user, 2026-10-04, confirmed in the design preview `test/preview/work-status-server.ts`): the dots gather into
+the hub (1.8s, only for a viewer). With the built-in icon they are Zig: 2,773 dots sampled from the still pose of each state,
+58 drawing units to a unit of `web/zig.js`, drawn at twice the pixels of the drawing on every display; a new pose is a walk of
+the same dots in 0.7s, and only the bolt and Zig's hop follow the figure in between. With a picture of the user's own about
+3200 dots of that picture gather as before. While main works they shimmer and the two orbit rings turn clearly (bright arcs
+travel with them); when main is idle every ring stands completely still. The figures (`web/workstatus-zig.js`) draw at most 30
+pictures a second, and while everyone only breathes and blinks they nap between pictures without asking for display frames,
+about ten a second; nothing is drawn and no timer runs while the region is folded, the page is covered or the drawing is out of
+sight. The low-spec switch does not stop them (2.). A signal reaching Zig makes the formation flare outward in the signal's tint and
 gather again. Every signal (shot, report, user message) is a comet: its head and a seven-particle tail that shrinks
 and fades, 28ms apart. Running links flow (dash offset). The render loop runs only while the region is shown, the
 page is visible, the canvas is on screen and something moves; steady motion is capped at 30fps; otherwise one still
 frame is drawn. three.js 0.186.1 (MIT) is vendored as a subset bundle (`web/vendor/three.points.min.js`).
-prefers-reduced-motion removes all of it (the formation is drawn still).
+prefers-reduced-motion removes all of it (the formation, Zig and the minis stand still in the pose of their state).
+Verification: test/unit/work-figures-web.test.ts (guards doubling as mutation watchers in test/mutation/work-figures-web.test.ts),
+with the card lines in work-state-line-web, work-heavy-web and work-status-web.
 Memo image controls do not introduce decorative motion. File selection
 uses the native picker; preview links open the authenticated original.
 

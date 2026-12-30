@@ -36,7 +36,7 @@ export type WorkChatHost<E = HTMLElement> = {
 	/** The names on the user's rows and on main's rows. */
 	names(): { readonly user: string; readonly main: string };
 	/** A state of a work in words, as the page's work cards say it. */
-	stateLabel(state: string): string;
+	stateLabel(work: Pick<WorkChatWork, "state" | "waitingFor" | "stopped">): string;
 	readonly draw: WorkChatDraw<E>;
 	/** The questions of a work that wait for an answer, oldest first, with the time each was asked. */
 	questions(workId: string): readonly { readonly id: string; readonly at: string }[];

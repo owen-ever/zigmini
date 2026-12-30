@@ -259,7 +259,7 @@ async function aliasAnswerHarness(inbox = createInbox()) {
 		},
 		renderInboxItem: () => {},
 		renderInboxList: () => {},
-		renderInboxBadge: () => {},
+		renderInboxBadge: () => {}, tellLogo: () => {},
 		send: (frame: unknown) => {
 			sent.push(frame);
 		},
@@ -407,7 +407,7 @@ async function sharedControlsHarness({ inbox = createInbox(), online = true, res
 			return new Response(JSON.stringify(planned.body), { status: planned.status, headers: { "content-type": "application/json" } });
 		},
 		renderInboxList: () => {},
-		renderInboxBadge: () => {},
+		renderInboxBadge: () => {}, tellLogo: () => {},
 		setCardState: () => {},
 		syncDecisionSurfaces: (decision: DecisionInfo) => {
 			synced.push(decision.id);

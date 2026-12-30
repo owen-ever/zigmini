@@ -1,0 +1,5 @@
+seed=260759020 mutants=4 excluded=0 candidates=4 chosen=4
+builtInPicture@BIPUSH#0:24to25 killed: AssertionError: 25dp expected:<2130968601> but was:<2130968602>
+builtInPicture@BIPUSH#0:24to23 killed: AssertionError: 24dp expected:<2130968602> but was:<2130968601>
+builtInPicture@IF_ICMPGT#0:negate killed: AssertionError: 1dp expected:<2130968602> but was:<2130968601>
+builtInPicture@IF_ICMPGT#0:boundary killed: AssertionError: 24dp expected:<2130968602> but was:<2130968601>

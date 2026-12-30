@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The app icon: Zig stands on the lower edge of the 100 units in the middle, the part a launcher shows. The ground is always deep violet, so the bolt has the gold for a dark ground. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="150"
+    android:viewportHeight="150">
+    <group android:translateX="73.5" android:translateY="94" android:scaleX="43" android:scaleY="43">
+        <path android:fillColor="@color/zig_skin" android:pathData="M-0.64 -0.092A0.3 0.3 0 0 1 -0.379 -0.39L0.301 -0.48A0.3 0.3 0 0 1 0.64 -0.183L0.64 1.13A0.27 0.27 0 0 1 0.37 1.4L-0.37 1.4A0.27 0.27 0 0 1 -0.64 1.13Z" />
+        <path android:fillColor="@color/zig_night" android:pathData="M-0.516 0.12a0.178 0.178 0 1 0 0.356 0a0.178 0.178 0 1 0 -0.356 0zM0.16 0.12a0.178 0.178 0 1 0 0.356 0a0.178 0.178 0 1 0 -0.356 0z" />
+        <path android:fillColor="#FFFFFF" android:pathData="M-0.41 0.12a0.072 0.072 0 1 0 0.144 0a0.072 0.072 0 1 0 -0.144 0zM0.266 0.12a0.072 0.072 0 1 0 0.144 0a0.072 0.072 0 1 0 -0.144 0z" />
+        <path android:strokeColor="@color/zig_night" android:strokeWidth="0.07" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M-0.134 0.3L-0.133 0.315L-0.13 0.33L-0.125 0.343L-0.119 0.356L-0.11 0.366L-0.101 0.375L-0.09 0.381L-0.079 0.385L-0.067 0.386L-0.056 0.385L-0.044 0.381L-0.034 0.375L-0.024 0.366L-0.016 0.356L-0.009 0.343L-0.004 0.33L-0.001 0.315L0 0.3L0.001 0.315L0.004 0.33L0.009 0.343L0.016 0.356L0.024 0.366L0.034 0.375L0.044 0.381L0.056 0.385L0.067 0.386L0.079 0.385L0.09 0.381L0.101 0.375L0.11 0.366L0.119 0.356L0.125 0.343L0.13 0.33L0.133 0.315L0.134 0.3" />
+        <group android:translateX="0.07" android:translateY="-0.93" android:scaleX="0.44" android:scaleY="0.44">
+            <path android:fillColor="#FFD02E" android:pathData="M0.235 -0.6A0.067 0.067 0 0 0 0.125 -0.672L-0.456 -0.027A0.136 0.136 0 0 0 -0.355 0.2L-0.269 0.2A0.14 0.14 0 0 1 -0.142 0.399L-0.235 0.6A0.067 0.067 0 0 0 -0.125 0.672L0.456 0.027A0.136 0.136 0 0 0 0.355 -0.2L0.269 -0.2A0.14 0.14 0 0 1 0.142 -0.399Z" />
+        </group>
+    </group>
+</vector>

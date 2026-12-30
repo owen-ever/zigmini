@@ -1,8 +1,9 @@
-import { notStrictEqual, ok, strictEqual } from "node:assert/strict";
+import { deepStrictEqual, notStrictEqual, ok, strictEqual } from "node:assert/strict";
 import { join } from "node:path";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
 
-// Bug 465 (work ad9fe476): a work card's state line ("Waiting for child tasks" in English) ran past the card's right edge.
+// Bug 465 (work ad9fe476): a work card's state line ("Waiting for child tasks" in English) ran past the card's right edge. Beside
+// the mini of a card a state that would be shortened or drawn small takes two lines at the full size instead.
 // Bug 767: a work that finished its last instruction and is still open keeps the plain waiting word, and its reason line says in
 // the page's language that it waits for the next one. A wait reason the page does not know is a plain wait with its card.
 // Unmutated in test:all (work-state-line-web.test.ts); against seeded mutants in test/mutation/web-card-lines.test.ts.
@@ -15,22 +16,26 @@ export interface Modules {
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "web/workstatus.js", anchor: "export function fitStateLine(text) {", lines: 7 },
 	{ file: "web/workstatus.js", anchor: "export const STATE_LINE = ", lines: 1 },
+	{ file: "web/workstatus.js", anchor: "function cardState(text) {" },
 	// Bug 765: the word of a stopped work.
 	{ file: "web/workstatus.js", anchor: "\tSTOPPED_LABEL = t(", lines: 1 },
 	{ file: "web/workstatus.js", anchor: "if (state === \"unresponsive\" && value.stopped === true)", lines: 1 },
-	{ file: "web/workstatus.js", anchor: "stateLabel: item.waitingFor === \"children\"", lines: 1 },
+	{ file: "web/workstatus.js", anchor: "export function stateWord(" },
+	{ file: "web/workstatus.js", anchor: "stateLabel: stateWord(item),", lines: 1 },
 	// Bug 767: what a waiting work waits for, and the reason line of a wait for the next instruction.
 	{ file: "web/workstatus.js", anchor: "const WAITING_FOR = ", lines: 1 },
 	{ file: "web/workstatus.js", anchor: "WAITING_FOR.has(value.waitingFor)", lines: 1 },
 	{ file: "web/workstatus.js", anchor: "function reasonLine(item) {" },
 	{ file: "web/workstatus.js", anchor: "note: reasonLine(item),", lines: 1 },
+	// Bug 931: the word of a work whose remaining work another work took over, in the viewer's language.
+	{ file: "web/workstatus.js", anchor: "\tWORK_WAIT_LABEL = t(", lines: 1 },
 ];
 
 // The card's state line as the browser draws it (web/style.css .ws-node-state: 600 10px monospace, 0.04em spacing), measured
 // with getComputedTextLength in Chrome 157: "Waiting for child tasks" is 147.5px (6.4px a Latin glyph) and "하위 작업 대기"
-// 67.1px (about 9px a Hangul glyph; 10.4px is counted here to stay on the safe side). The line starts 20px into the 148px
-// card and keeps 8px clear of its right bracket, so 120px is the room it has.
-const ROOM_PX = 120;
+// 67.1px (about 9px a Hangul glyph; 10.4px is counted here to stay on the safe side). The line starts 67px into the 148px
+// card, right of the mini, and keeps 4px clear of its right bracket, so 77px is the room it has.
+const ROOM_PX = 77;
 const widthPx = (text: string, size: number) =>
 	[...text].reduce((sum, ch) => sum + (/[\u1100-\u11ff\u3000-\u9fff\uac00-\ud7af\uff00-\uffef]/.test(ch) ? 10.4 : 6.4), 0) * (size / 10);
 
@@ -59,11 +64,8 @@ function cards(m: Modules, items: readonly object[]) {
 	});
 }
 
-function cardLines(m: Modules): { id: string; label: string; text: string; size: number }[] {
-	return cards(m, workItems(m)).map((node) => {
-		const line = (node as { stateLine?: { text: string; size: number } }).stateLine;
-		return { id: node.id, label: node.stateLabel, text: line?.text ?? node.stateLabel, size: line?.size ?? 10 };
-	});
+function cardLines(m: Modules): { id: string; label: string; lines: readonly string[]; size: number; full: boolean }[] {
+	return cards(m, workItems(m)).map((node) => ({ id: node.id, label: node.stateLabel, ...node.stateLine }));
 }
 
 function inLanguage(m: Modules, lang: "en" | "ko", run: () => void) {
@@ -85,21 +87,27 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			for (const [id, key] of [["w-unresponsive-stopped", "stopped"], ["w-unresponsive-", "unresponsive"], ["w-waiting-instruction", "waiting"]] as const) {
 				strictEqual(lines.find((line) => line.id === id)?.label, m.i18n.t(`workstatus.state.${key}`), `the word of ${id}`);
 			}
-			for (const line of lines) {
-				ok(widthPx(line.text, line.size) <= ROOM_PX, `${lang} "${line.text}" at ${line.size}px is ${widthPx(line.text, line.size)}px, over ${ROOM_PX}px`);
-				strictEqual(line.text, line.label, `${lang} "${line.label}" keeps its whole wording`);
+			for (const card of lines) {
+				ok(card.lines.length >= 1 && card.lines.length <= 2, `${lang} "${card.label}" takes one or two lines`);
+				for (const line of card.lines) ok(widthPx(line, card.size) <= ROOM_PX, `${lang} "${line}" at ${card.size}px is ${widthPx(line, card.size)}px, over ${ROOM_PX}px`);
+				strictEqual(card.lines.join(" "), card.label, `${lang} "${card.label}" keeps its whole wording`);
+				strictEqual(card.full, true, `${lang} "${card.label}" is whole, so the card detail does not repeat it`);
 			}
 		});
 	} },
-	{ name: "the-english-sub-task-wait-is-drawn-smaller-and-the-short-states-keep-the-full-size", run: (m) => {
+	{ name: "a-long-english-state-takes-two-lines-at-the-full-size-and-the-short-states-keep-one", run: (m) => {
 		inLanguage(m, "en", () => {
 			const lines = cardLines(m);
-			const wait = lines.find((line) => line.label === "Waiting for child tasks");
-			ok(wait, "the sub-task wait card is there");
-			ok(wait.size < 10 && wait.size >= 8, `drawn between 8px and 10px, got ${wait.size}`);
-			ok(widthPx(wait.text, wait.size) > ROOM_PX - 3, "it takes the room it needs and no less");
-			strictEqual(m.ws.fitStateLine(wait.label).full, true, "drawn whole, so the card detail does not repeat it");
-			for (const line of lines.filter((l) => l.label !== wait.label)) strictEqual(line.size, 10, `"${line.label}" fits at 10px`);
+			const two = new Map([["Waiting for child tasks", ["Waiting for", "child tasks"]], ["Waiting for input", ["Waiting for", "input"]]]);
+			for (const [label, want] of two) {
+				const card = lines.find((line) => line.label === label);
+				ok(card, `the card of "${label}" is there`);
+				deepStrictEqual([card.lines, card.size], [want, m.ws.STATE_LINE.size], `"${label}" on two lines at the full size`);
+			}
+			for (const card of lines.filter((line) => !two.has(line.label))) deepStrictEqual([card.lines, card.size], [[card.label], 10], `"${card.label}" fits one line at 10px`);
+		});
+		inLanguage(m, "ko", () => {
+			for (const card of cardLines(m)) deepStrictEqual([card.lines, card.size], [[card.label], 10], `"${card.label}" fits one line at 10px`);
 		});
 	} },
 	{ name: "a-state-too-long-even-at-8px-is-shortened-and-flagged-for-the-card-detail", run: (m) => {
@@ -170,6 +178,27 @@ export const GUARDS: readonly Guard<Modules>[] = [
 				strictEqual(card.note, null, `${card.id} has no reason line`);
 			}
 		});
+	} },
+	// Bug 931.
+	{ name: "a-work-whose-remaining-work-another-work-took-over-says-so-with-the-gateways-reason-line", run: (m) => {
+		const note = "Another work took over the rest: ux-control-tower";
+		for (const [lang, label] of [["en", "Waiting on work"], ["ko", "다른 작업 대기"]] as const) inLanguage(m, lang, () => {
+			const [card, bare] = cards(m, [{ ...work("waiting", "work"), note }, { ...work("waiting", "work"), id: "w-bare" }]);
+			ok(card && bare, `${lang}: both cards are drawn`);
+			deepStrictEqual([card.stateLabel, card.note], [label, note], `${lang}: its own word, and the gateway's line alone`);
+			deepStrictEqual([bare.stateLabel, bare.note], [label, null], `${lang}: the page adds no line of its own`);
+			deepStrictEqual([card.stateLine.size, card.stateLine.full], [m.ws.STATE_LINE.size, true], `${lang}: whole, at the full size`);
+		});
+		const others = Object.keys(m.ws.STATE_LABELS).filter((state) => state !== "waiting").map((state) => work(state, "work"));
+		const kept = m.ws.parseWorkStatus({ rev: 1, items: [...others, { ...work("waiting"), waitingFor: "Work" }], slots: [], queued: 0 })?.items ?? [];
+		ok(kept.length >= 9, "the other work states and the unknown reason are tried");
+		for (const item of kept) ok(!("waitingFor" in item), `${item.id} keeps no reason`);
+	} },
+	{ name: "the-word-of-a-state-is-the-same-for-the-card-and-the-conversation-and-an-unknown-state-stays-as-it-is", run: (m) => {
+		inLanguage(m, "en", () => deepStrictEqual([
+			{ state: "waiting", waitingFor: "work" }, { state: "waiting", waitingFor: "children" }, { state: "waiting", waitingFor: "instruction" }, { state: "waiting", waitingFor: "review" },
+			{ state: "unresponsive", stopped: true }, { state: "unresponsive" }, { state: "newer" },
+		].map((item) => m.ws.stateWord(item)), ["Waiting on work", "Waiting for child tasks", "Waiting", "Waiting", "Stopped", "Unresponsive", "newer"]));
 	} },
 ];
 

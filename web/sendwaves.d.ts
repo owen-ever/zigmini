@@ -4,7 +4,7 @@
  */
 export function mountWaves(group: HTMLElement, random: () => number): () => void;
 /** Runs the water in `el` on the page's one clock, and marks `el` with the class `away` while the page is covered. */
-export function runWater(el: HTMLElement): void;
+export function runWater(el: HTMLElement): () => void;
 /** One layer of the water, as far as a fit may look at it: `back` slides to the right. */
 export interface Wave { readonly period: number; readonly back?: boolean }
 export interface WaterFit { readonly across: number; readonly down: number; readonly strength: (wave: Wave) => number }

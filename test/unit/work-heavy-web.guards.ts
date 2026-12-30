@@ -64,13 +64,14 @@ const END = clock(14, 5);
 const START = clock(9, 5);
 const CHANGED = "2026-12-03T02:58:00.000Z";
 
-// What the browser draws (web/style.css). A card title is 600 12px and its descenders reach a quarter em under the baseline;
-// the state line is 600 10px monospace and a Hangul glyph rises 0.86em over the baseline. The mark's label is 700 8px
-// monospace: 4.8px a Latin glyph. The mark keeps CLEAR drawing units from the text around it. The hub's particle figure is
+// What the browser draws (web/style.css). A card's model lines are 9px monospace and their descenders reach a quarter em under
+// the baseline; the time line is 9.5px and a Hangul glyph rises 0.86em over the baseline. A glyph unit of a line is its font
+// size (fitLabel counts a Latin glyph 0.58). The mark's label is 700 8px monospace: 4.8px a Latin glyph. The mark keeps CLEAR
+// drawing units from the text beside it. The hub's particle figure is
 // FIGURE hub radii wide (web/workstatus-gl.js), so it reaches past the hub circle of the drawing; the main session's mark
 // hangs under that figure.
-const TITLE_PX = 12;
-const STATE_PX = 10;
+const MODEL_PX = 9;
+const WHEN_PX = 9.5;
 const MARK_GLYPH_PX = 4.8;
 const DESCENT_EM = 0.25;
 const ASCENT_EM = 0.86;
@@ -107,6 +108,10 @@ class FakeNode {
 	}
 	setAttribute(name: string, value: unknown) {
 		this.attrs.set(name, String(value));
+	}
+	toggleAttribute(name: string, on: boolean) {
+		if (on) this.attrs.set(name, "");
+		else this.attrs.delete(name);
 	}
 	getAttribute(name: string): string | null {
 		return this.attrs.get(name) ?? null;
@@ -151,6 +156,9 @@ class FakeNode {
 }
 
 const FAKE_DOCUMENT = {
+	hidden: false,
+	// The figures of the drawing (web/workstatus-zig.js) listen for the page to be covered; nothing here covers it.
+	addEventListener: (type: string) => strictEqual(type, "visibilitychange"),
 	createElement: (tag: string) => new FakeNode(tag),
 	createElementNS: (_namespace: string, tag: string) => new FakeNode(tag),
 	createTextNode: (text: string) => {
@@ -162,14 +170,18 @@ const FAKE_DOCUMENT = {
 
 /** Runs [run] with the fake document as the page's; web/workstatus.js draws through the global one. */
 function inDom<T>(run: () => T): T {
-	const scope = globalThis as { document?: unknown };
-	const before = scope.document;
+	const scope = globalThis as { document?: unknown; IntersectionObserver?: unknown };
+	const before = { document: scope.document, IntersectionObserver: scope.IntersectionObserver };
 	scope.document = FAKE_DOCUMENT;
+	// The figures ask whether the drawing is in sight; it always is here.
+	scope.IntersectionObserver = class { observe() {} };
 	try {
 		return run();
 	} finally {
-		if (before === undefined) delete scope.document;
-		else scope.document = before;
+		for (const [name, value] of Object.entries(before)) {
+			if (value === undefined) delete (scope as Record<string, unknown>)[name];
+			else (scope as Record<string, unknown>)[name] = value;
+		}
 	}
 }
 
@@ -435,7 +447,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		plain.card(0).fire("pointerenter");
 		deepStrictEqual(tipLines(plain.tip), [], "and its detail gets no line");
 	}) },
-	{ name: "the-mark-stays-inside-its-card-clear-of-the-title-and-the-state-line", run: (m) => {
+	{ name: "the-mark-stays-inside-its-card-beside-the-time-line-and-under-the-model-lines", run: (m) => {
 		for (const lang of ["en", "ko"] as const) inLanguage(m, lang, () => inDom(() => {
 			const slots = BOARD.map(({ heavy, extra }, i) => work(`w${i + 1}`, { heavy, ...extra }));
 			const scene = draw(m, [session(), ...slots], slots);
@@ -447,16 +459,18 @@ export const GUARDS: readonly Guard<Modules>[] = [
 				const marks = marksOf(g);
 				strictEqual(marks.length, 1, "one mark a card");
 				drawnMark(marks[0], placed);
-				const titles = g.children.filter((line) => line.classes.includes("ws-node-label"));
-				strictEqual(titles.length, 2, "the title takes both of its lines");
-				const [first] = titles;
-				ok(first);
-				strictEqual(node.x + node.w - (placed.x + placed.w), num(first, "x") - node.x, "as far inside the right edge as the text is inside the left one");
-				ok(placed.x >= num(first, "x"), "inside the card's text column");
-				const titleBottom = Math.max(...titles.map((line) => num(line, "y"))) + DESCENT_EM * TITLE_PX;
-				ok(placed.y - titleBottom >= CLEAR, `${lang} card ${node.index}: ${placed.y - titleBottom} under the title`);
-				const stateTop = num(child(g, "ws-node-state"), "y") - ASCENT_EM * STATE_PX;
-				ok(stateTop - (placed.y + placed.h) >= CLEAR, `${lang} card ${node.index}: ${stateTop - (placed.y + placed.h)} over the state line`);
+				strictEqual(node.x + node.w - (placed.x + placed.w), m.ws.HEAVY_MARK.card.inset, "right-aligned at the card's inset");
+				ok(placed.y + placed.h <= node.y + node.h, `${lang} card ${node.index}: inside the card's bottom`);
+				const when = child(g, "ws-node-when");
+				const whenEnd = num(when, "x") + [...when.textContent].reduce((sum, ch) => sum + (/[\u1100-\u11ff\u3000-\u9fff\uac00-\ud7af\uff00-\uffef]/.test(ch) ? 1 : 0.58), 0) * WHEN_PX;
+				ok(placed.x - whenEnd >= CLEAR, `${lang} card ${node.index}: ${placed.x - whenEnd} right of the time line`);
+				ok(num(when, "y") - ASCENT_EM * WHEN_PX < placed.y + placed.h && num(when, "y") > placed.y, "on the band of the time line");
+				const models = g.children.filter((line) => line.classes.includes("ws-node-model"));
+				ok(models.length >= 1, "the model line is drawn");
+				const modelBottom = Math.max(...models.map((line) => num(line, "y"))) + DESCENT_EM * MODEL_PX;
+				ok(placed.y - modelBottom >= 0, `${lang} card ${node.index}: ${placed.y - modelBottom} under the model lines`);
+				const states = g.children.filter((line) => line.classes.includes("ws-node-state"));
+				ok(states.length >= 1 && states.every((line) => num(line, "y") < placed.y), "under the state line");
 			}
 		}));
 	} },

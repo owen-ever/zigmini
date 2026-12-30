@@ -7,7 +7,10 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.Recomposer
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.unit.toSize
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.test.ExperimentalTestApi
@@ -181,7 +184,7 @@ class WorkStatusScreenTest {
         val markBounds = mark.getBoundsInRoot()
         val waitingBounds = waiting.getBoundsInRoot()
         val diagram = rule.onNodeWithTag("work-status-diagram").getBoundsInRoot()
-        val hub = geometry((diagram.right - diagram.left).value, slots)
+        val hub = geometry((diagram.right - diagram.left).value, slots, 1f)
         assertTrue(markBounds.top >= stateBounds.bottom && markBounds.right <= cardBounds.right && markBounds.bottom <= cardBounds.bottom)
         assertEquals(diagram.left.value + hub.cx, (waitingBounds.left.value + waitingBounds.right.value) / 2, 1f)
         assertTrue(waitingBounds.top.value >= diagram.top.value + hub.cy + orbitRadius(HUB_R))
@@ -439,11 +442,13 @@ class WorkStatusScreenTest {
             val rail = rule.onNodeWithTag("page-rail").getBoundsInRoot()
             assertTrue("the drawing ($root) starts beside the rail ($rail)", root.left >= rail.right)
         }
-        val drawing = rule.onNodeWithTag("work-status-diagram").fetchSemanticsNode().boundsInRoot
+        // Above an open keyboard the lower cards are scrolled out of sight, so the places are read without the clip of the page.
+        fun placeOf(node: SemanticsNode) = Rect(node.positionInRoot, node.size.toSize())
+        val drawing = placeOf(rule.onNodeWithTag("work-status-diagram").fetchSemanticsNode())
         // The dark ground fills the panel. The cards on the drawing's edges keep 8dp to its end, so they never look cut off.
         val ground = root.left.value * rule.density.density
         assertTrue("the drawing at ${drawing.left} has 8dp of its ground from $ground", drawing.left - ground >= 8 * rule.density.density - 1f)
-        val rows = rule.onAllNodesWithTag("work-status-item").fetchSemanticsNodes().map { it.boundsInRoot }
+        val rows = rule.onAllNodesWithTag("work-status-item").fetchSemanticsNodes().map(::placeOf)
         assertEquals("legacy works fill only six fixed slots", 6, rows.size)
         for ((i, bounds) in rows.withIndex()) {
             assertTrue("chip $bounds stays inside the drawing $drawing", bounds.left >= drawing.left - 1f && bounds.right <= drawing.right + 1f &&
@@ -457,7 +462,7 @@ class WorkStatusScreenTest {
         assertEquals("In progress", chips.first())
         rule.onNodeWithTag("work-status-caption").assertTextContains("로그인 화면 리팩터링 · In progress · 3 min ago")
         for (title in listOf("로그인 화면 리팩터링", "STT 지연 조사", "백업 검증", "릴리스 빌드", "문서 번역")) {
-            assertTrue("the card title '$title' fits its two lines: ${describe(title)}", !overflows(title))
+            assertTrue("the card title '$title' fits its card: ${describe(title)}", !overflows(title))
         }
         assertTrue("an over-long title is the one that ellipsizes", overflows("결제 웹훅 점검 — 실패한 재시도와 서명 검증 로그를 모아 원인 정리"))
         shoot(shot)
@@ -502,7 +507,7 @@ class WorkStatusScreenTest {
             val s = scene.value
             val at = "seed=$seed #$k $s"
             val drawing = rule.onNodeWithTag("work-status-diagram").fetchSemanticsNode().boundsInRoot
-            val geo = geometry(drawing.width / s.density, s.slots)
+            val geo = geometry(drawing.width / s.density, s.slots, 1f)
             val hub = Offset(drawing.left + geo.cx * s.density, drawing.top + geo.cy * s.density)
             val works = rule.onAllNodesWithTag("work-status-item").fetchSemanticsNodes()
             val empties = rule.onAllNodesWithTag("work-status-empty").fetchSemanticsNodes()
@@ -662,7 +667,7 @@ class WorkStatusScreenTest {
     @Test
     fun shotsUseOnlyRunningLinksAndEndAtTheInnerCardEdge() {
         val work = WorkStatusItem(WorkItemKind.Work, "one", "main", "작업", WorkItemState.Running, ago(1))
-        val geo = geometry(366f, listOf(work, null, work.copy(id = "done", state = WorkItemState.Completed), work.copy(id = "two"), work.copy(id = "three"), null))
+        val geo = geometry(366f, listOf(work, null, work.copy(id = "done", state = WorkItemState.Completed), work.copy(id = "two"), work.copy(id = "three"), null), 1f)
         val shots = shotNodes(geo)
         assertEquals(listOf("one", "two", "three"), shots.map { it.node.item.id })
         assertEquals(listOf(0f, 1f / 3f, 2f / 3f), shots.map { it.phaseOffset })
@@ -670,16 +675,16 @@ class WorkStatusScreenTest {
             val node = shot.node
             assertEquals(Offset(node.sx, node.sy), shot.at(0f))
             assertEquals(Offset(node.ex, node.ey), shot.at(0.55f))
-            assertEquals(Offset(if (node.x == 0f) node.x + geo.chipW else node.x, node.y + 48f), shot.at(1f))
+            assertEquals(Offset(if (node.x == 0f) node.x + geo.chipW else node.x, node.y + CHIP_H / 2), shot.at(1f))
             assertEquals(shot.phaseOffset, shot.phase(0f))
         }
-        assertTrue(shotNodes(geometry(366f, listOf(work.copy(state = WorkItemState.Failed)))).isEmpty())
+        assertTrue(shotNodes(geometry(366f, listOf(work.copy(state = WorkItemState.Failed)), 1f)).isEmpty())
     }
 
     @Test
     fun linksStartOnTheInnerRingAndARunningWorksSatelliteTurnsWithIt() {
         val work = WorkStatusItem(WorkItemKind.Work, "one", "main", "작업", WorkItemState.Running, ago(1))
-        val geo = geometry(366f, listOf(work, work.copy(id = "idle", state = WorkItemState.Waiting)))
+        val geo = geometry(366f, listOf(work, work.copy(id = "idle", state = WorkItemState.Waiting)), 1f)
         val ring = orbitRadius(HUB_R)
         assertTrue("the inner ring ($ring) lies outside the old hub-radius ends ($HUB_R)", ring > HUB_R * 1.5f)
         for (node in geo.nodes) {
@@ -712,42 +717,6 @@ class WorkStatusScreenTest {
         assertEquals(IncomingReports(), incomingReports(next, previous.copy(rev = 6)))
         val newWork = work.copy(id = "new", reported = 30)
         assertEquals(IncomingReports(), incomingReports(previous, WorkStatus(5, listOf(newWork, session.copy(reported = 99)))))
-    }
-
-    @Test
-    fun publishedReportsArriveAtZigWithoutReplayingASnapshot() {
-        val work = WorkStatusItem(WorkItemKind.Work, "one", "main", "결제 점검 완료", WorkItemState.Completed, ago(1), reported = 10)
-        val queued = work.copy(id = "queued", title = "대기 작업 보고")
-        val main = work.copy(kind = WorkItemKind.Session, id = "main", state = WorkItemState.Idle, reported = 0)
-        val baseline = WorkStatus(4, listOf(work, queued, main), listOf(work, null, null, null, null, null), queued = 1)
-        val status = mutableStateOf<WorkStatus?>(baseline)
-        rule.mainClock.autoAdvance = false
-        rule.setContent { ZigTheme { ZigApp(UiState(screen = Screen.Chat, page = AppPage.Work, workStatus = status.value), AppActions()) } }
-        rule.waitForIdle()
-        rule.onNodeWithTag("work-status-incoming").assertDoesNotExist()
-        rule.onNodeWithTag("work-status-publisher").assertTextContains("Me").assertTextContains("User")
-        rule.onNodeWithTag("work-status-hub").assertIsDisplayed()
-        rule.runOnIdle {
-            status.value = baseline.copy(rev = 5, items = listOf(work.copy(reported = 11), queued.copy(reported = 12), main),
-                slots = listOf(work.copy(reported = 11), null, null, null, null, null))
-        }
-        rule.mainClock.advanceTimeByFrame()
-        rule.waitForIdle()
-        rule.mainClock.advanceTimeBy(500)
-        rule.onNodeWithTag("work-status-incoming").assertExists()
-        shoot("work-status-incoming-390x844")
-        rule.mainClock.advanceTimeBy(700)
-        rule.onNodeWithTag("work-status-report-flash").assertExists()
-        shoot("work-status-hub-flash-390x844")
-        rule.mainClock.advanceTimeBy(500)
-        rule.onNodeWithTag("work-status-incoming").assertDoesNotExist()
-        rule.onNodeWithTag("work-status-report-flash").assertDoesNotExist()
-        rule.runOnIdle { status.value = null }
-        rule.mainClock.advanceTimeByFrame()
-        rule.runOnIdle { status.value = baseline.copy(rev = 1) }
-        rule.mainClock.advanceTimeByFrame()
-        rule.onNodeWithTag("work-status-incoming").assertDoesNotExist()
-        rule.onNodeWithTag("work-status-hub").assertIsDisplayed()
     }
 
     /** The drawing moves for as long as the main agent answers, so a frame that composes it anew costs all that time. */
@@ -879,6 +848,32 @@ class WorkStatusScreenTest {
         rule.onNodeWithTag("status-toggle").performClick()
         rule.onNodeWithTag("work-status-chip", useUnmergedTree = true).assertTextEquals("Waiting for sub-works")
         rule.onNodeWithTag("work-status-caption").assertTextContains("통합 작업 · Waiting for sub-works", substring = true)
+    }
+
+    /** Bug 931: another work took over the rest. The label says so, and the gateway's note is the reason in the hold bubble. */
+    @Test
+    fun aWorkWhoseRestAnotherWorkTookOverSaysSoInBothLanguages() {
+        val model = model()
+        val ui = mutableStateOf(model.ui.value)
+        rule.setContent { ZigTheme { ZigApp(ui.value, AppActions()) } }
+        for ((rev, expected) in listOf(
+            Triple(UiLanguage.EN, "Waiting on work", "Another work took over the rest: Tour bundle"),
+            Triple(UiLanguage.KO, "다른 작업 대기", "남은 일을 다른 작업이 맡았습니다: 투어 묶음"),
+        ).withIndex()) {
+            val (lang, label, note) = expected
+            val waiting = item("work", "handed", "통합 작업", "waiting", 1).dropLast(1) + ""","waitingFor":"work","note":"$note"}"""
+            // The model takes one snapshot; the list changes after it by frames.
+            model.handleEnvelope(if (rev == 0) snapshot(1, waiting) else frame(2, waiting))
+            ui.value = model.ui.value.copy(page = AppPage.Work, uiLanguage = lang)
+            rule.onNodeWithTag("work-status-chip", useUnmergedTree = true).assertTextEquals(label).assertIsDisplayed()
+            assertTrue("the label '$label' is not cut: ${describe(label)}", !overflows(label))
+            rule.onNodeWithTag("work-status-caption").assertTextContains("통합 작업 · $label", substring = true)
+            val card = rule.onNodeWithTag("work-status-item")
+            card.performTouchInput { longClick() }
+            rule.onNodeWithTag("work-status-note", useUnmergedTree = true).assertTextEquals(note).assertIsDisplayed()
+            shoot("work-status-waiting-on-work-${lang.wire}")
+            card.performTouchInput { longClick() }
+        }
     }
 
     @Test
