@@ -9,7 +9,7 @@
 
 ## 통과 확인
 - 여섯 변경을 합친 트리(`W/bundle-next-f4f8f4e3`)에서 시험 클래스 30개, 시험 302개를 돌려 실패가 없었습니다(2026-12-30 12:05:33 KST에 끝남, 종료 코드 0, `BUILD SUCCESSFUL`). 고친 시험도 들어 있습니다.
-- 그 뒤 3f00c800의 `markCover`를 같은 값을 내는 더 짧은 식으로 바꿨습니다. 바꾼 뒤의 시험은 **아직 안 돌림**입니다.
+- 그 뒤 3f00c800의 `markCover`를 같은 값을 내는 더 짧은 식으로 바꿨습니다. 바꾼 뒤의 시험은 통과했습니다. 작업 f4f8f4e3이 합친 앱 `1ded50635`에서 돌림(2026-12-30 13:45 KST에 끝남). `ChatFollowScreenTest` 14개, `MotionGuardTest` 13개입니다.
 - 사진 때문에 작성 칸이 커지는 경우는 `aComposerThatGrowsLeavesTheLastLineInSight`의 한 단계로 돌았고 통과했습니다. 필름은 없습니다.
 
 ## 옛 코드에서의 실패 확인
@@ -25,4 +25,4 @@
 ## 뮤테이션
 - 시드 4311278865834754854, 모든 변이, 2026-12-30 12:06:01 KST에 끝남, 종료 코드 1. 움직임 규칙 전체는 mutants=66 excluded=3 chosen=63, 잡은 변이 59개, 살아남은 변이 4개입니다. 기록은 `mutation-motion-seed4311278865834754854.txt`입니다.
 - `endOffset`: 잡은 변이 4개, 살아남은 변이 0개.
-- `markCover`를 바꾼 뒤 이 실행을 다시 돌리지는 않았습니다(**아직 안 돌림**). `endOffset`은 바뀌지 않았습니다.
+- `markCover`를 바꾼 뒤 다시 돌렸습니다: 시드 8426899580194673086, mutants=68 excluded=4 chosen=64, 살아남은 변이 0개. 기록은 `../bundle-f4f8f4e3/mutation-app/motion.txt`입니다.

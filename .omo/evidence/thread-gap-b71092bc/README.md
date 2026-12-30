@@ -48,7 +48,7 @@
   - V01(`workchat-web`): 작업 채팅의 크기 값은 `--wc-` 묶음에만 적습니다. 이 규칙을 어긴 `0px`을 `--wc-under-name`으로 옮겼습니다. 화면에서 잰 값은 그대로입니다.
   - D08(`day-lines-web`, 새 테스트): 가짜 화면에 이벤트 창 버튼이 없었습니다. 제품 코드의 문제가 아니었습니다.
   - `rows-web`은 고친 뒤 뮤테이션과 함께 다시 돌려 14개가 통과했습니다.
-  - V01과 D08을 고친 뒤의 테스트와 타입 검사는 이 브랜치에서 다시 돌리지 않았습니다. 여섯 작업의 웹 수정을 합친 코드에서 작업 f4f8f4e3이 한 번에 돌립니다. 고치기 전의 타입 검사는 통과했습니다.
+  - V01과 D08을 고친 뒤의 테스트와 타입 검사는 이 브랜치에서 다시 돌리지 않고, 여섯 작업의 웹 수정을 합친 코드에서 작업 f4f8f4e3이 한 번에 돌려 통과했습니다. 고치기 전의 타입 검사는 통과했습니다.
 - 새 테스트 4개(R12, R13, R14, D08)는 고치기 전 코드(8735b5c40의 `web/`)에서 모두 실패했습니다. 원래 있던 18개는 그 코드에서도 통과했습니다. 네 개 모두 뮤테이션 감시 테스트입니다.
 
 ## 웹의 뮤테이션
@@ -86,10 +86,10 @@
 
 | 할 일 | 대상 | 상태 |
 |---|---|---|
-| 규칙 테스트 | `ChatRowsGuardTest`(새 테스트 `theLineBreaksBehindEveryMessageThatIsOneOfItsOwn`) | 아직 안 돌림 |
-| 화면 테스트와 사진 | `ChatThreadScreenTest`(새 테스트 5개) | 아직 안 돌림 |
+| 규칙 테스트 | `ChatRowsGuardTest`(새 테스트 `theLineBreaksBehindEveryMessageThatIsOneOfItsOwn`) | 통과. 작업 f4f8f4e3이 합친 앱 `1ded50635`에서 돌림(2026-12-30 13:45 KST에 끝남), 클래스의 테스트 12개 |
+| 화면 테스트와 사진 | `ChatThreadScreenTest`(새 테스트 6개) | 첫 실행(`d38137f1b`)에서 2개 실패: 테스트가 말풍선을 선으로 세고, 대화가 다 들어가지 않는 화면에서 봄. 고친 뒤(`cd78ded04`) 6개 통과. 작업 f4f8f4e3이 합친 앱 `1ded50635`에서 돌림(2026-12-30 13:45 KST에 끝남) |
 | 고치기 전 코드에서의 실패 | `ChatThreadScreenTest`를 8735b5c40의 `android/`에서 | 아직 안 봄 |
-| 관련 테스트 | `Chat*`, `MessageReferenceScreenTest`, `ScreensTest`, `KoreanWrapTest`, `AnswerCopyTest` | 아직 안 돌림 |
-| 뮤테이션 | `ChatRowsMutationTest`, `ui/ChatScreen.kt` 628-644줄의 `rowPlaces` | 고친 뒤 아직 안 돌림 |
+| 관련 테스트 | `Chat*`, `MessageReferenceScreenTest`, `ScreensTest`, `KoreanWrapTest`, `AnswerCopyTest` | 통과. 작업 f4f8f4e3이 합친 앱 `1ded50635`에서 돌림(2026-12-30 13:45 KST에 끝남) |
+| 뮤테이션 | `ChatRowsMutationTest`, `ui/ChatScreen.kt` 628-644줄의 `rowPlaces` | 시드 8426899580194673086, 변이 107개, 살아남은 변이 0개(`../bundle-f4f8f4e3/mutation-app/chat-rows.txt`) |
 
 `ChatThreadScreenTest`는 화면을 그린 뒤 픽셀에서 선의 덩어리를 찾아 그 사이를 잽니다. 폴드8을 접은 폭(416dp)과 펼친 폭(932dp), 가장 큰 글자(2배)를 라이트와 다크로 봅니다.

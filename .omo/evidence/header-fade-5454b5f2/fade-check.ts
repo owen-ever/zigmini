@@ -203,7 +203,14 @@ async function lowspec([name, apk]: [string, string]): Promise<void> {
 	await use(apk);
 	const menu = (item: string) => (nodes: Node[]) => nodes.find((n) => n.text.split(/, |\n/)[0] === item);
 	await tap(await until("the More page", menu("더보기")));
-	await tap(await until("the low-spec switch", menu("저사양 모드")));
+	// The row says its name twice: as its text at the left, and as the switch at the right, which alone takes the press. The app keeps what was chosen,
+	// and that is what tells whether the switch is on: Android's list of the screen does not.
+	const on = async () => /name="low_spec" value="true"/.test(await shell(`run-as ${PKG} sh -c 'grep -h low_spec shared_prefs/*.xml' || true`));
+	const switches = (nodes: Node[]) => nodes.filter((n) => n.text === "저사양 모드").sort((a, b) => b.left - a.left);
+	const known = await until("the low-spec switch", (nodes) => switches(nodes).length === 2 && switches(nodes)[0]);
+	if (!await on()) await tap(known);
+	for (const end = Date.now() + 15_000; !await on();) if (Date.now() > end) throw new Error("the low-spec switch did not turn on");
+	console.log("LOWSPEC on");
 	await shoot(`${name}-lowspec-switch`);
 	await tap(await until("the chat page", menu("딸깍")));
 	await until("the chat", (nodes) => editors(nodes).length === 1);

@@ -60,11 +60,11 @@ export async function pressFeatures({ run, until, page, size, open, check, only 
 			const saw = await slides(selector);
 			if (!saw.turned || !saw.knob || saw.times.length !== 1 || saw.times[0] !== 240 || saw.says !== end || saw.on !== (end === "true" ? 1 : 0)) wrong.push({ selector, ...saw });
 			if (selector === "#toggle-steps") {
-				await click("#settings-back"); await until("the chat", `${q("#messages")}.clientHeight > 0 && ${q("#messages")}.classList.contains("no-steps") === ${end === "false"}`);
+				await click("#conv-list .nav-item"); await until("the chat", `${q("#messages")}.clientHeight > 0 && ${q("#messages")}.classList.contains("no-steps") === ${end === "false"}`);
 				await settings("display");
 			}
 		}
-		await click("#settings-back");
+		await click("#conv-list .nav-item");
 		return wrong.length === 0 ? true : { offered, wrong };
 	});
 	await step("W064", "a picture picked as a file stands above the field, and can be taken away", async () => {
@@ -229,6 +229,8 @@ export async function pressFeatures({ run, until, page, size, open, check, only 
 		const { identifier } = await page("Page.addScriptToEvaluateOnNewDocument", { source: `(() => { const real = window.fetch; window.__pages = []; window.fetch = async (url, init) => { const at = new URL(String(url), location.href); const answer = await real(url, init);
 			if (at.pathname !== "/api/decisions" || (init?.method ?? "GET") !== "GET") return answer; const list = await answer.json(); window.__pages.push(at.searchParams.get("cursor")); if (window.__pages.length === 1) list.nextCursor = window.__cursor = list.decisions.at(-1).id; return Response.json(list); }; })()` });
 		try { await open(); } finally { await page("Page.removeScriptToEvaluateOnNewDocument", { identifier }); }
+		// The page reads the inbox when it is connected. An inbox that is opened before that reads it too, and the second answer has no next page.
+		await until("the inbox that was read", "window.__pages.length === 1");
 		await click("#toggle-inbox");
 		await until("the button for more", `(${q("#inbox-more")}.getBoundingClientRect().height > 0)`);
 		await click("#inbox-more"); await until("the request for the next page", "window.__pages.some((cursor) => cursor !== null && cursor === window.__cursor)");

@@ -50,7 +50,7 @@
 |---|---|---|---|
 | `web/app.js:9401` `onLanguageChange(renderSteps)` 삭제 | 언어가 바뀐 뒤의 스위치 글자를 보지 않음 | S01을 늘림 | 2차 34/34에서 잡음 |
 | `web/follow.js:106` `height > 0` → `> 1` | 아주 낮은 줄이 없음 | F30 | 2차에서 잡음 |
-| `web/follow.js:100` `box.height > 0` → `>= 0` | 전에 보이지 않던 줄이 자리를 잡는 경우가 없음 | F31 | **아직 안 돌림** |
-| `web/app.js:237` 거르는 줄 삭제(day-lines-web에서만. chat-steps-web은 잡음) | 이 파일의 감시가 숨긴 줄을 모름 | D09 | **아직 안 돌림** |
+| `web/follow.js:100` `box.height > 0` → `>= 0` | 전에 보이지 않던 줄이 자리를 잡는 경우가 없음 | F31 | 합친 코드에서 모든 자리를 돌려 잡음(시드 1701842551, `../bundle-f4f8f4e3/mutation-web.md`) |
+| `web/app.js:237` 거르는 줄 삭제(day-lines-web에서만. chat-steps-web은 잡음) | 이 파일의 감시가 숨긴 줄을 모름 | D09 | 합친 코드에서 모든 자리를 돌려 잡음(시드 167408938, `../bundle-f4f8f4e3/mutation-web.md`) |
 
 원본 기록은 `mutation/`에 있습니다. workchat-web의 모든 자리(시드 357993241, 130개 중 130개 잡음)는 원본을 커밋하지 않았습니다. 기록에 옮겨진 코드의 `row` 뒤 `local` 필드가 보안검사에서 내부 호스트 이름으로 잘못 걸리기 때문입니다.
