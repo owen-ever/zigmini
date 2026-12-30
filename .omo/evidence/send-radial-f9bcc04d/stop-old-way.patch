@@ -1,0 +1,116 @@
+--- a/android/app/src/main/kotlin/dev/zigmini/app/ui/ChatScreen.kt
++++ b/android/app/src/main/kotlin/dev/zigmini/app/ui/ChatScreen.kt
+@@ -317,7 +317,11 @@
+     SideEffect { radial.tell(modes, state.hand, if (state.chat.running) actions.interrupt else null, send) }
+     // Android 13 and newer: the glass of the skill buttons shows the chat behind it (ui/SendModeGlass.kt).
+     val backdrop = rememberSendModeBackdrop()
+-    ShowOverApp(radial, backdrop)
++    println("OLD chat items=${state.chat.items.size} running=${state.chat.running}")
++    ShowOverApp {
++        println("OLD menu items=${state.chat.items.size} running=${state.chat.running}")
++        RadialSkillButtons(radial, backdrop, if (state.chat.running) actions.interrupt else null)
++    }
+     state.newSessionRequest?.let { NewSessionDialog(it, actions.confirmNewSession, actions.closeNewSession) }
+     val bottom = chatBottomRowsOf(state.memoOpen, state.appUpdate != null)
+     Column(Modifier.fillMaxSize().sendModeBackdrop(backdrop, Zig.bg)) {
+--- a/android/app/src/main/kotlin/dev/zigmini/app/ui/RadialSkills.kt
++++ b/android/app/src/main/kotlin/dev/zigmini/app/ui/RadialSkills.kt
+@@ -339,27 +339,25 @@
+  */
+ @Stable
+ internal class OverApp {
+-    var radial by mutableStateOf<RadialSkills?>(null)
+-    var backdrop by mutableStateOf<SendModeBackdrop?>(null)
++    var content by mutableStateOf<(@Composable () -> Unit)?>(null)
+ }
+ 
+ internal val LocalOverApp = staticCompositionLocalOf<OverApp> { error("ZigApp provides it") }
+ 
+ /** Shows [radial] over the whole app for as long as this stays. */
+ @Composable
+-internal fun ShowOverApp(radial: RadialSkills, backdrop: SendModeBackdrop?) {
++internal fun ShowOverApp(content: @Composable () -> Unit) {
+     val over = LocalOverApp.current
+-    DisposableEffect(over, radial, backdrop) {
+-        over.radial = radial
+-        over.backdrop = backdrop
+-        onDispose { over.radial = null }
++    val current by androidx.compose.runtime.rememberUpdatedState(content)
++    DisposableEffect(over) {
++        over.content = { current() }
++        onDispose { over.content = null }
+     }
+ }
+ 
+-/** The place of what the chat shows over the app. */
+ @Composable
+ internal fun OverAppPlace(over: OverApp) {
+-    over.radial?.let { RadialSkillButtons(it, over.backdrop) }
++    over.content?.invoke()
+ }
+ 
+ private enum class Part { Around, Plain, Skill, Stop, Help }
+@@ -369,7 +367,7 @@
+  * under it takes no press, and TalkBack does not read it, because a clear layer that closes the menu lies over all of it.
+  */
+ @Composable
+-private fun RadialSkillButtons(radial: RadialSkills, backdrop: SendModeBackdrop?) {
++internal fun RadialSkillButtons(radial: RadialSkills, backdrop: SendModeBackdrop?, told: (() -> Unit)?) {
+     if (!radial.present) return
+     LaunchedEffect(radial, radial.open) { radial.move() }
+     BackHandler(enabled = radial.open, onBack = radial::close)
+@@ -390,7 +388,7 @@
+                     }
+                 }
+             }
+-            radial.stop?.let { stop ->
++            told?.let { stop ->
+                 // The band lies over the tools. On the ground of the composer the stop button looks as it does without it.
+                 ToolButton(
+                     ButtonKind.Stop, ZigIcons.Square, sx("screens.composer.interrupt"), "send-modes-stop",
+--- a/android/app/src/test/kotlin/dev/zigmini/app/SendModeScreenTest.kt
++++ b/android/app/src/test/kotlin/dev/zigmini/app/SendModeScreenTest.kt
+@@ -914,4 +914,43 @@
+         assertTrue("the picture $image lies behind the button $swarm", image.right > swarm.left && image.bottom > swarm.top && image.top < swarm.bottom)
+         shoot("send-modes-over-light")
+     }
++
++    /** One piece of news after the frames in [at], and what two presses on the stop button do then. */
++    private fun probe(name: String, vararg at: Int) {
++        var state by mutableStateOf(base(items = emptyList()).copy(screen = Screen.Loading))
++        var stops = 0
++        fun runs(running: Boolean) { state = state.copy(chat = state.chat.copy(running = running)) }
++        show(AppActions(interrupt = { stops++; runs(false) })) { state }
++        rule.waitForIdle()
++        rule.mainClock.autoAdvance = false
++        state = state.copy(screen = Screen.Chat)
++        for (i in 1..6) {
++            frame()
++            println("PROBE $name after frame $i")
++            if (i in at) state = state.copy(chat = state.chat.copy(items = state.chat.items + asked.copy(key = "u$i", sourceSeq = i.toLong())))
++        }
++        rule.mainClock.autoAdvance = true
++        type("고쳐 줘")
++        runs(true)
++        rule.waitForIdle()
++        unfold()
++        fun count(tag: String) = rule.onAllNodesWithTag(tag).fetchSemanticsNodes().size
++        println("PROBE $name open: menu=${count("send-mode-plain")} stop in the menu=${count("send-modes-stop")}")
++        val place = middle("interrupt")
++        for (n in 1..2) {
++            press(place)
++            rule.waitForIdle()
++            println("PROBE $name press $n: stops=$stops menu=${count("send-mode-plain")}")
++        }
++    }
++
++    @Test fun probeQuiet() = probe("quiet")
++
++    @Test fun probeNewsAfterFrame1() = probe("news1", 1)
++
++    @Test fun probeNewsAfterFrame2() = probe("news2", 2)
++
++    @Test fun probeNewsAfterFrame3() = probe("news3", 3)
++
++    @Test fun probeNewsAfterEveryFrame() = probe("every", 1, 2, 3, 4, 5, 6)
+ }
