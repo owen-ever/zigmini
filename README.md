@@ -72,6 +72,17 @@ To install it by hand, follow the [Mac guide](docs/setup.md) or the [Windows gui
 - **Use your voice and files:** on a Mac, say "Hey Zig", or type `@` to attach a file.
 - **Keep private values private:** your conversations stay on your computer and go to the AI company only to get an answer. A text with a password or a similar value in it is stopped first, and you're asked.
 
+## Read Zig at a glance
+
+On the work status screen, the bolt tells you how things stand.
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/owen-ever/zigmini/main/docs/images/states-dark.en.svg">
+    <img src="docs/images/states-light.en.svg" alt="Eight poses of Zig. Idle: the bolt lies on its head and the eyes are closed. Waiting: the bolt floats over its head. In progress: the bolt darts in a zigzag. Waiting for child tasks: two minis have the bolts. Waiting for input: Zig is upside down like an exclamation mark, and the bolt is the dot. Done: smiling eyes. Broken: the bolt is in two pieces. Not connected: Zig is gray and the bolt lies on the ground." width="100%">
+  </picture>
+</p>
+
 ## More
 
 [User manual](docs/manual.md) · [Security check](docs/security-check.md) · [Android app](android/README.md) · [Operator guide](docs/operator.md) · [Reporting problems and contributing](docs/operator.md#reporting-problems-and-contributing) · [Changelog](CHANGELOG.md)

@@ -72,6 +72,17 @@ https://raw.githubusercontent.com/owen-ever/zigmini/main/docs/setup-windows.ko.m
 - **말과 파일로 시키기:** 맥에서는 "헤이 지그"라고 부르거나, `@`로 파일을 붙입니다.
 - **개인 정보 지키기:** 대화 기록은 내 컴퓨터에 있고, 답을 만들 때만 AI 회사로 갑니다. 비밀번호 같은 값이 든 글은 보내기 전에 멈추고 묻습니다.
 
+## 지그의 모습으로 상태 알기
+
+작업 현황 화면에서 지그의 번개를 보면 지금 상태를 알 수 있습니다.
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/owen-ever/zigmini/main/docs/images/states-dark.ko.svg">
+    <img src="docs/images/states-light.ko.svg" alt="지그의 여덟 가지 모습. 쉬는 중: 번개가 머리에 내려앉고 눈을 감습니다. 대기 중: 번개가 머리 위에 떠 있습니다. 진행 중: 번개가 지그재그로 뜁니다. 하위 작업 대기: 미니 둘이 번개를 가지고 있습니다. 입력 대기: 지그가 뒤집혀 느낌표가 되고 번개가 점이 됩니다. 완료: 웃는 눈입니다. 고장: 번개가 둘로 부러집니다. 연결 끊김: 지그의 색이 빠지고 번개가 바닥에 떨어집니다." width="100%">
+  </picture>
+</p>
+
 ## 더 보기
 
 [사용자 매뉴얼](docs/manual.ko.md) · [보안검사](docs/security-check.md) · [Android 앱](android/README.ko.md) · [운영 안내서](docs/operator.ko.md) · [문제 알리기와 기여](docs/operator.ko.md#문제-알리기와-기여) · [변경 기록](CHANGELOG.md)

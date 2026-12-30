@@ -4,9 +4,9 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
-- Docs (improvement 935, work bc633e4f): the README is new and much shorter, in English and Korean, with three new pictures in the brand's light purple. Why: zigmini is for people who are at home on a computer and a phone but don't work in IT. The old README opened with ports and launchd, came to the installation only at the end, and showed the old character.
+- Docs (improvement 935, work bc633e4f): the README is new and much shorter, in English and Korean, with four new pictures in the brand's light purple. Why: zigmini is for people who are at home on a computer and a phone but don't work in IT. The old README opened with ports and launchd, came to the installation only at the end, and showed the old character.
   - It says what zigmini does, how a job goes, how to start and what you can do, and then links to the guides. The Korean text has about a third of the characters it had.
-  - Every picture has a version for GitHub's light page and one for its dark page. In the first one, stars gather in space and become Zig, the first i of the name. They move once and then stand still. The photo shows the Work status screen and the inbox on a phone, with invented data.
+  - Every picture has a version for GitHub's light page and one for its dark page. In the first one, stars gather in space and become Zig, the first i of the name. They move once and then stand still. The photo shows the Work status screen and the inbox on a phone, with invented data. The last one shows the eight poses of Zig and the state each one stands for.
   - How to report problems and contribute is now in the operator guide, and the names of the voice models are in the setup guide. Ports, the engine, the security check, `zigmini scan` and heavy slots were already in the manual and the guides, so the README only links there.
   - Fixed on the way: the old README said that heavy commands always wait their turn. They do so only with **Heavy slot auto-sizing** on, as the manual says.
   - Tests only: the check of the links in the documents also checks the files of the pictures. Why: the new pictures are written in HTML, which that check didn't read.

@@ -1,6 +1,6 @@
 # 개선 935: 리드미를 연보라 BI에 맞게 새로, 짧게 쓰기 (작업 bc633e4f)
 
-바탕: `test/bundle-f4f8f4e3`의 `75f782c65`. 제품 코드는 바꾸지 않았습니다. 두 번째 시안은 `efc03a2d4`입니다.
+바탕: `test/bundle-f4f8f4e3`의 `75f782c65`. 제품 코드는 바꾸지 않았습니다. 두 번째 시안은 `efc03a2d4`, 세 번째 시안은 `8ee20aa3f`입니다.
 
 ## 길이
 
@@ -11,6 +11,7 @@
 | 공개된 것(`origin/main`) | 4,309 | 6 |
 | 두 번째 시안 | 4,376 | 8 |
 | 세 번째 시안 | 1,372 | 3 |
+| 네 번째 시안 | 1,411 | 4 |
 
 ## 리드미에서 옮기거나 지운 것
 
@@ -21,7 +22,7 @@
 | 작동 방식: 게이트웨이, 브리지, 엔진, 포트 | 지움 | `docs/operator.md`의 첫 절과 "Architecture" |
 | 보안검사가 찾는 값, `zigmini scan` | 지움 | `docs/setup.md`의 "Security check", `docs/security-check.md` |
 | Git 보안검사 가드, 헤비슬롯, 예약 실행의 스크립트 | 지움 | `docs/manual.md`의 2.8 |
-| 지그의 모습으로 상태 알기, 고장 카드 | 지움 | `docs/manual.md`의 2.7 |
+| 고장 카드 | 지움 | `docs/manual.md`의 2.7 |
 | 폰의 접속 방식, 등록, 알림 | 지움 | `docs/setup.md`의 "External access"와 "Phone registration", `docs/manual.md`의 4 |
 | Bun, Git for Windows, 지원하지 않는 컴퓨터, 윈도우에서 안 되는 것 | 지움 | `docs/setup.md`, `docs/setup-windows.md` |
 | 라이선스의 자세한 글 | 지움 | `NOTICE`, `THIRD_PARTY_NOTICES.md` |
@@ -41,6 +42,10 @@
 ## 화면 사진
 
 `75f782c65`를 합친 `8d3ce0d7b`의 제품 코드로 찍었습니다. 화면 속의 이름과 일은 지어낸 것입니다. 웹의 작업 현황은 `test/preview/pages-server.ts`의 화면이고, 폰의 확인함은 앱의 `ZigApp`을 그린 것입니다. 두 화면을 한 그림에 겹쳤습니다. 폰은 작업 상세의 자리를 가립니다.
+
+## 지그의 모습 그림
+
+운영자가 세 번째 시안에 그림 하나를 더 넣어 달라고 했습니다. 두 번째 시안의 그림을 되살렸습니다. 한국어 그림은 `efc03a2d4`의 것과 같은 파일이고, 영어 그림은 이름 두 개만 바꿨습니다: Running은 In progress, Completed는 Done. 이 이름은 938이 같은 배포에 들어가야 화면과 같아집니다.
 
 **다시 찍을 것:** 영어 화면. 작업 상태가 아직 "Running"입니다. 웹의 이름을 "In progress"로 맞추는 938이 들어간 뒤에 찍습니다.
 
