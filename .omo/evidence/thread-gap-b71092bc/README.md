@@ -48,7 +48,7 @@
   - V01(`workchat-web`): 작업 채팅의 크기 값은 `--wc-` 묶음에만 적습니다. 이 규칙을 어긴 `0px`을 `--wc-under-name`으로 옮겼습니다. 화면에서 잰 값은 그대로입니다.
   - D08(`day-lines-web`, 새 테스트): 가짜 화면에 이벤트 창 버튼이 없었습니다. 제품 코드의 문제가 아니었습니다.
   - `rows-web`은 고친 뒤 뮤테이션과 함께 다시 돌려 14개가 통과했습니다.
-  - V01과 D08을 고친 뒤의 테스트와 타입 검사는 이 브랜치에서 다시 돌리지 않고, 여섯 작업의 웹 수정을 합친 코드에서 작업 f4f8f4e3이 한 번에 돌려 통과했습니다. 고치기 전의 타입 검사는 통과했습니다.
+  - V01과 D08은 고친 뒤 여섯 작업의 웹 수정을 합친 코드에서 통과했습니다(작업 f4f8f4e3, 2026-12-30 12:13 KST). 127개 파일의 2452개가 모두 통과했고, 타입 검사도 통과했습니다.
 - 새 테스트 4개(R12, R13, R14, D08)는 고치기 전 코드(8735b5c40의 `web/`)에서 모두 실패했습니다. 원래 있던 18개는 그 코드에서도 통과했습니다. 네 개 모두 뮤테이션 감시 테스트입니다.
 
 ## 웹의 뮤테이션
@@ -80,16 +80,46 @@
 - `rowPlaces`의 첫 뮤테이션(시드 1658858237, 바탕 8735b5c40): 변이 82개 중 2개는 동작이 같아 도구가 뺐고, 80개 중 78개를 잡았습니다. 이때 앱 코드의 컴파일도 됐습니다.
 - 살아남은 2개는 앞 줄이 끝났는지를 담는 변수의 첫 값이었습니다. 첫 줄은 이어지는 줄이 될 수 없어 차이가 드러나지 않습니다. 변수를 없애고 앞 줄의 값(`whole[i - 1]`)을 직접 읽게 고쳤습니다.
 
-### 아직 안 돌린 것
+### 합친 코드에서 돌린 결과
 
-이 커밋의 앱 코드는 위의 고침과 바탕을 옮긴 뒤 컴파일도, 테스트도 하지 않았습니다. 앱 수정을 모두 합친 코드에서 작업 f4f8f4e3이 한 번에 돌립니다.
+앱 수정을 모두 합친 코드에서 작업 f4f8f4e3이 한 번에 돌렸습니다(2026-12-30 KST).
 
-| 할 일 | 대상 | 상태 |
+| 할 일 | 대상 | 결과 |
 |---|---|---|
-| 규칙 테스트 | `ChatRowsGuardTest`(새 테스트 `theLineBreaksBehindEveryMessageThatIsOneOfItsOwn`) | 통과. 작업 f4f8f4e3이 합친 앱 `1ded50635`에서 돌림(2026-12-30 13:45 KST에 끝남), 클래스의 테스트 12개 |
-| 화면 테스트와 사진 | `ChatThreadScreenTest`(새 테스트 6개) | 첫 실행(`d38137f1b`)에서 2개 실패: 테스트가 말풍선을 선으로 세고, 대화가 다 들어가지 않는 화면에서 봄. 고친 뒤(`cd78ded04`) 6개 통과. 작업 f4f8f4e3이 합친 앱 `1ded50635`에서 돌림(2026-12-30 13:45 KST에 끝남) |
-| 고치기 전 코드에서의 실패 | `ChatThreadScreenTest`를 8735b5c40의 `android/`에서 | 아직 안 봄 |
-| 관련 테스트 | `Chat*`, `MessageReferenceScreenTest`, `ScreensTest`, `KoreanWrapTest`, `AnswerCopyTest` | 통과. 작업 f4f8f4e3이 합친 앱 `1ded50635`에서 돌림(2026-12-30 13:45 KST에 끝남) |
-| 뮤테이션 | `ChatRowsMutationTest`, `ui/ChatScreen.kt` 628-644줄의 `rowPlaces` | 시드 8426899580194673086, 변이 107개, 살아남은 변이 0개(`../bundle-f4f8f4e3/mutation-app/chat-rows.txt`) |
+| 규칙 테스트 | `ChatRowsGuardTest`(새 테스트 `theLineBreaksBehindEveryMessageThatIsOneOfItsOwn`) | 13:18 앱 전체 테스트에서 통과 |
+| 화면 테스트와 사진 | `ChatThreadScreenTest` | 13:18에 5개 중 2개 실패, 테스트를 고친 뒤 13:37에 6개 모두 통과 |
+| 관련 테스트 | `MessageReferenceScreenTest`, `ScreensTest`, `KoreanWrapTest`, `AnswerCopyTest`, `ChatFollowScreenTest` | 13:18 앱 전체 테스트에서 통과 |
+| 뮤테이션 | `ChatRowsMutationTest`(시드 8426899580194673086) | 13:22에 107개 중 107개를 잡음. 4개는 동작이 같아 도구가 뺌 |
+| 고치기 전 코드에서의 실패 | `ChatThreadScreenTest`를 8735b5c40의 `android/`에서 | 14:29에 6개 중 4개 실패, 2개 통과. 예상과 같음 |
 
-`ChatThreadScreenTest`는 화면을 그린 뒤 픽셀에서 선의 덩어리를 찾아 그 사이를 잽니다. 폴드8을 접은 폭(416dp)과 펼친 폭(932dp), 가장 큰 글자(2배)를 라이트와 다크로 봅니다.
+처음에 실패한 두 테스트는 화면을 잘못 읽었습니다. 앱 코드는 고치지 않았습니다.
+
+- 가장 큰 글자: 내 말풍선이 세로선의 자리까지 넓어져, 말풍선을 선의 첫 조각으로 셌습니다. 내 말풍선 아래부터 재게 고쳤습니다.
+- 답이 써지는 동안의 자리: 대화가 1300dp 화면보다 길어 목록이 맨 아래에 있었고, 새 줄을 따라 올라갔습니다. 정해진 동작입니다. 대화가 모두 들어가는 1600dp에서 보고, 그 조건을 먼저 확인합니다.
+- 위로 올려 읽는 중에 새 줄이 생기는 경우를 보는 테스트가 없어 `nothingMovesForAReaderFurtherUpWhenTheNextAnswerBegins`를 더했습니다.
+
+### 고치기 전 코드에서의 결과
+
+고친 뒤 통과한 것과 같은 테스트 파일을 8735b5c40의 `android/`에 넣고 돌렸습니다.
+
+| 테스트 | 고치기 전 | 고친 뒤 |
+|---|---|---|
+| `theLineBreaksBehindEachMessageOnTheFoldedPhone` | 실패: 끊긴 곳 0개 | 통과: 18dp 다섯 곳 |
+| `theLineBreaksBehindEachMessageOnTheUnfoldedPhone` | 실패: 끊긴 곳 0개 | 통과: 18dp 다섯 곳 |
+| `theLineBreaksBehindEachMessageInTheLargestText` | 실패: 끊긴 곳 0개 | 통과: 18dp 다섯 곳 |
+| `talkBackFindsTheNameAndTheReferenceInTheGap` | 실패: 18dp가 아니라 10dp | 통과 |
+| `nothingThatIsBeingReadMovesWhileTheNextAnswerIsWritten` | 통과 | 통과 |
+| `nothingMovesForAReaderFurtherUpWhenTheNextAnswerBegins` | 통과 | 통과 |
+
+마지막 두 개는 이 변경이 읽던 글을 움직이지 않는지 지킵니다. 간격이 없던 코드에서도 통과하는 것이 맞습니다.
+
+### 앱에서 잰 간격
+
+`ChatThreadScreenTest`가 그린 그림의 픽셀에서 선의 덩어리를 찾아 그 사이를 쟀습니다. 시안 76번도 같은 방법으로 쟀습니다.
+
+| 화면 | 라이트 | 다크 |
+|---|---|---|
+| 시안 76번 | 18dp | 18dp |
+| 폴드8을 접은 폭(416dp) | 다섯 곳 모두 18dp | 다섯 곳 모두 18dp |
+| 폴드8을 펼친 폭(932dp) | 다섯 곳 모두 18dp | 다섯 곳 모두 18dp |
+| 가장 큰 글자(2배) | 다섯 곳 모두 18dp | 다섯 곳 모두 18dp |
