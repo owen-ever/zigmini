@@ -2,4 +2,8 @@
 <resources>
     <!-- The page of the light palette: ZigColors.Light.bg in ui/Theme.kt, the web's page in web/theme.css. -->
     <color name="zig_page">#FCFCFD</color>
+    <!-- Zig of the BI (web/zigmini-profile.svg): the bolt is darker on a light ground, values-night has the one for a dark ground. -->
+    <color name="zig_skin">#A99CFF</color>
+    <color name="zig_night">#1E1838</color>
+    <color name="zig_bolt">#F5B700</color>
 </resources>

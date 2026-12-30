@@ -15,6 +15,7 @@ export const REQUIRED_FILES: readonly string[] = [
 	"bin/zigmini", "src/main.ts", "src/cli/main.ts", "web/index.html", "host/omo-bridge/bridge.ts", "LICENSE", "NOTICE", "THIRD_PARTY_NOTICES.md",
 	// The look of the web page, which the setup page of `zigmini setup` serves from its own server too.
 	"web/theme.css", "web/icons.css", "web/logo.css", "web/setup-steps.css", "web/logo.js", "web/logo-bi.js", "web/zig.js",
+	"web/zigmini-tab.svg",
 	"host/omo-check/patches/LICENSE.md",
 	"docs/manual.md", "docs/manual.ko.md",
 	"assets/agent/gateway-rules.md", "assets/agent/gateway-request-rules.md",

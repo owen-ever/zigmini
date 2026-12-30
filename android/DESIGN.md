@@ -396,7 +396,13 @@ around a 16dp icon, memo text field filling the chat area, chat image max width 
 - **Text field**: `OutlinedTextField` with `fieldColors()` (input background, `focus` border while it has the focus, neutral border),
   with 12dp corners (`MoreFieldShape`) on the screens of More and the first screen.
 - **Agent's picture** (`AgentAvatar`): 22dp in the head of a reply from a chat of 600dp, 24dp on a gateway row. A phone shows no picture
-  beside a message, and there is no one-letter avatar.
+  beside a message, and there is no one-letter avatar. Without an icon of the gateway it is Zig of the BI (improvement 933):
+  `zigmini_profile_small` up to 24dp, with a larger face and bolt and no mouth, and `zigmini_profile` above. The bolt is `zig_bolt`, `#F5B700`
+  in values and `#FFD02E` in values-night, by the theme of the app, not of the device. `web/zigmini-profile.svg` has the same drawings.
+- **App icon** (`ic_launcher`): Zig on the deep violet of the BI (`#4F3AA0` to `#322566`), cut by the lower edge. `ic_launcher_monochrome` is the
+  same shape in one colour, for the themed icons of Android 13. The start screen of Android 12 and later shows the app icon.
+- **Notification icons:** the small icon is `ic_notify_zig`, and `ic_notify_zig_call`, Zig as an exclamation mark, for a question. The system takes
+  only the shape, so the eyes are holes; the body is wider than elsewhere, to read at 16dp. The large icon is the gateway's own icon, else Zig.
 - **Day line** (`rowPlaces`, `dayLabel`, `DayLine`): above the first row of each day, in the device's time zone: "Today · December
   29", "Yesterday · December 28", else the date with its weekday, and with its year when that is not this year. As on the web, the
   words (12sp SemiBold `muted`) stand in the middle of a 1dp `neutral` line (improvement 901). A line of the gateway and a text that

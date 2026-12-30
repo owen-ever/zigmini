@@ -2,4 +2,6 @@
 <resources>
     <!-- The page of the dark palette: ZigColors.Dark.bg in ui/Theme.kt, the web's page in web/theme.css. -->
     <color name="zig_page">#313338</color>
+    <!-- Zig's bolt on a dark ground. -->
+    <color name="zig_bolt">#FFD02E</color>
 </resources>

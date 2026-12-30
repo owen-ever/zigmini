@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The ground of the app icon: the deep violet of the BI, a little lighter at the top. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="150"
+    android:viewportHeight="150">
+    <path android:pathData="M0,0h150v150h-150z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="linear" android:startX="55" android:startY="25" android:endX="95" android:endY="125" android:startColor="#4F3AA0" android:endColor="#322566" />
+        </aapt:attr>
+    </path>
+</vector>

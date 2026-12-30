@@ -4,6 +4,7 @@ import android.graphics.Bitmap
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextContains
@@ -13,6 +14,7 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import dev.zigmini.app.ui.AppActions
+import dev.zigmini.app.ui.ThemeChoice
 import dev.zigmini.app.ui.ZigApp
 import dev.zigmini.app.ui.ZigTheme
 import dev.zigmini.core.AgentProfile
@@ -33,6 +35,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.io.ByteArrayOutputStream
+import java.io.File
 
 /**
  * Plan Todo 19 (improvement 87) through the real [AppModel] and [ZigApp]: the chat bubbles, the header face and the work
@@ -109,6 +112,34 @@ class AgentProfileScreenTest {
         connect(model)
         rule.onAllNodesWithTag("agent-avatar-default", useUnmergedTree = true).assertCountEquals(1)
         rule.onAllNodesWithTag("agent-avatar-custom", useUnmergedTree = true).assertCountEquals(0)
+    }
+
+    private fun capture(name: String) {
+        rule.waitForIdle()
+        val view = rule.activity.window.decorView
+        val bitmap = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
+        view.draw(android.graphics.Canvas(bitmap))
+        val dir = File("build/screenshots").apply { mkdirs() }
+        File(dir, "$name.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+    }
+
+    /** The head of a reply with the built-in picture, captured in both themes (improvement 933). */
+    @Test
+    @Config(qualifiers = "w720dp-h844dp-xxhdpi")
+    fun theHeadOfAReplyWithTheBuiltInPictureIsCapturedInBothThemes() {
+        val theme = mutableStateOf(ThemeChoice.Light)
+        val model = model(profile = { null })
+        rule.setContent {
+            ZigTheme(theme.value) {
+                val state by model.ui.collectAsState()
+                ZigApp(state, AppActions(openPage = model::openPage))
+            }
+        }
+        connect(model)
+        rule.onAllNodesWithTag("agent-avatar-default", useUnmergedTree = true).assertCountEquals(1)
+        capture("zig-reply-head-wide720-light")
+        rule.runOnIdle { theme.value = ThemeChoice.Dark }
+        capture("zig-reply-head-wide720-dark")
     }
 
     @Test
