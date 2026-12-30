@@ -538,23 +538,34 @@ class SendModeScreenTest {
 
     @Test
     fun onePressStopsAnAnswerWhileTheMenuIsOpen() {
-        // As it is for a user: the app starts, the chat comes, and later an answer begins. Once the answer comes first, and once the menu.
-        var state by mutableStateOf(base().copy(screen = Screen.Loading))
+        // As it is for a user: the app starts, the chat comes, and the gateway's news change it on each of its first frames. The app draws
+        // the menu apart from the chat, and one of these frames is the first that has it. What the chat hands over on that frame must
+        // reach the menu too: handed over as a piece of screen it was lost for good, so the menu never had a stop button, and the clear
+        // layer that closes the menu took the press. Then an answer begins, once before the menu opens and once after.
+        var state by mutableStateOf(base(items = emptyList()).copy(screen = Screen.Loading))
         var stops = 0
         fun runs(running: Boolean) { state = state.copy(chat = state.chat.copy(running = running)) }
         show(AppActions(interrupt = { stops++; runs(false) })) { state }
         rule.waitForIdle()
+        rule.mainClock.autoAdvance = false
         state = state.copy(screen = Screen.Chat)
+        for (seq in 1L..6L) {
+            frame()
+            state = state.copy(chat = state.chat.copy(items = state.chat.items + asked.copy(key = "u$seq", sourceSeq = seq)))
+        }
+        rule.mainClock.autoAdvance = true
         type("고쳐 줘")
         for ((i, first) in listOf("answer", "menu").withIndex()) {
             if (first == "menu") unfold()
             runs(true)
             rule.waitForIdle()
             if (first == "answer") unfold()
-            assertEquals("the $first first: it stands where the composer has it", box("interrupt"), box("send-modes-stop"))
-            press(middle("interrupt"))
+            val button = rule.onNodeWithTag("interrupt").fetchSemanticsNode().boundsInRoot
+            val inTheMenu = rule.onAllNodesWithTag("send-modes-stop").fetchSemanticsNodes().map { it.boundsInRoot }
+            press(button.center)
             rule.waitForIdle()
             assertEquals("the $first first: one press stops", i + 1, stops)
+            assertEquals("the $first first: it stands where the composer has it", listOf(button), inTheMenu)
             rule.onNodeWithTag("send-modes-stop").assertDoesNotExist()
             assertMenu("plain", "swarm", "ultra")
             rule.onNodeWithTag("send-modes-close").performSemanticsAction(SemanticsActions.OnClick)
