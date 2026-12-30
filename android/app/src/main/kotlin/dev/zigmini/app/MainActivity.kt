@@ -50,6 +50,7 @@ class MainActivity : ComponentActivity() {
         if (uri != null && document != null && sameServer) model.saveHostDocument(document, uri)
     }
     private val pickMemoImages = registerForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(MEMO_MAX_IMAGES)) { model.addMemoImages(it) }
+    private val pickTalkPhotos = registerForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(MAX_ATTACHMENTS)) { model.addTalkPhotos(it) }
     private val prefs by lazy { getSharedPreferences(PREFS, MODE_PRIVATE) }
     private val scanQr = registerForActivityResult(ScanContract()) { result -> result.contents?.let(model::enrollScanned) }
 
@@ -159,6 +160,7 @@ class MainActivity : ComponentActivity() {
             setSideFolded = model::setSideFolded,
             openWorkDetail = model::openWorkDetail,
             retryWorkDetail = model::retryWorkDetail,
+            talk = model.talkActions { pickTalkPhotos.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
             openInboxAt = model::openInboxAt,
             openManual = model::openManual,
             closeManual = model::closeManual,
@@ -197,6 +199,9 @@ class MainActivity : ComponentActivity() {
             saveAccountKey = model::saveAccountKey,
             pinAccount = model::pinAccount,
             testAccount = model::testAccount,
+            askAccountRemoval = model::askAccountRemoval,
+            removeAccount = model::removeAccount,
+            keepAccount = model::keepAccount,
             toolGrant = model::toolGrant,
             revokeToolGrant = model::revokeToolGrant,
         )

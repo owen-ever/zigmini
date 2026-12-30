@@ -86,10 +86,13 @@ async function renderApprovalHarness({ resolved = null as unknown } = {}) {
 	};
 	const body = {
 		appendChild: (_node: unknown) => {},
+		parentElement: { dataset: {} },
 	};
 	const loaded: string[] = [];
 	const context = {
 		t,
+		sink: null,
+		arrangeRows: () => {},
 		agentName: "지그",
 		cardRequests: new Map(),
 		decisionForCard: () => null,

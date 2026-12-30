@@ -5,6 +5,7 @@ import { HEAVY_SLOTS_PATH } from "../../src/heavy-switch.ts";
 import type { Dictionary, UiLanguage } from "../../web/i18n.js";
 import type * as WebI18n from "../../web/i18n.js";
 import type * as ManualWeb from "../../web/manual.js";
+import { arrive } from "../../web/motion.js";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
 import { appFunctions } from "./settings-i18n-web.guards.ts";
 
@@ -27,8 +28,12 @@ export interface Modules {
 
 const NAME_KEY = "settings.heavySlots.title";
 
-/** The switch button as app.js uses it; `shown` is what the user sees: aria-checked, the "on" look and whether it takes a click. */
+/**
+ * The switch button as app.js uses it; `shown` is what the user sees: aria-checked, the "on" look and whether it takes a click.
+ * As in a browser with the page's stylesheet, a new value starts a move, and `slides` says whether one is under way.
+ */
 class FakeSwitch {
+	#moves: { readonly transitionProperty: string; finish(): void }[] = [];
 	readonly attrs = new Map<string, string>();
 	readonly classes = new Set<string>();
 	readonly classList = {
@@ -41,7 +46,15 @@ class FakeSwitch {
 	};
 	disabled = false;
 	onclick: (() => Promise<void>) | null = null;
-	setAttribute(name: string, value: string): void { this.attrs.set(name, value); }
+	setAttribute(name: string, value: string): void {
+		const before = this.attrs.get(name);
+		this.attrs.set(name, value);
+		if (name !== "aria-checked" || before === undefined || before === value) return;
+		const move = { transitionProperty: "--on", finish: () => { this.#moves = this.#moves.filter((one) => one !== move); } };
+		this.#moves = [move];
+	}
+	getAnimations() { return this.#moves; }
+	get slides(): boolean { return this.#moves.length > 0; }
 	shown(): [string | undefined, boolean, boolean] { return [this.attrs.get("aria-checked"), this.classes.has("on"), this.disabled]; }
 }
 
@@ -80,8 +93,8 @@ function rig(m: Modules) {
 	m.i18n.setLanguage("en", null);
 	const { calls, fetch } = wire();
 	const lines: [string, boolean][] = [];
-	const { setupSwitch } = appFunctions<{ setupSwitch: SetupSwitch }>(m.app, ["setupSwitch", "renderSwitch"],
-		{ fetch, t: m.i18n.t, systemLine: (text: string, error = false) => lines.push([text, error]) });
+	const { setupSwitch } = appFunctions<{ setupSwitch: SetupSwitch }>(m.app, ["setupSwitch", "renderSwitch", "landFirst"],
+		{ fetch, t: m.i18n.t, toldSwitches: new WeakSet(), arrive, systemLine: (text: string, error = false) => lines.push([text, error]) });
 	const button = new FakeSwitch();
 	const sw = setupSwitch({ path: HEAVY_SLOTS_PATH, button, nameKey: NAME_KEY, enabled: false });
 	const call = (index: number): Call => {
@@ -177,6 +190,36 @@ function manualClicks(m: Modules, titles: readonly string[]) {
 }
 
 export const GUARDS: readonly Guard<Modules>[] = [
+	{ name: "the first value the gateway tells stands at once, whatever came before it, and every later one slides: after a press and when another device set it", run: async (m) => {
+		const { button, sw, call, click, setupSwitch } = rig(m);
+		// An answer without a value tells nothing: the placeholder stays, and the first value is still to come.
+		sw.apply({});
+		const first = sw.read();
+		call(0).answer(200, { enabled: true });
+		await first;
+		deepStrictEqual([button.shown(), button.slides], [ON, false]);
+		sw.apply({ enabled: false });
+		deepStrictEqual([button.shown(), button.slides], [OFF, true]);
+		arrive(button);
+		// A value that is the same moves nothing, and a press moves the switch only when the gateway has answered.
+		sw.apply({ enabled: false });
+		const pressed = click();
+		deepStrictEqual([button.shown(), button.slides], [OFF, false]);
+		call(1).answer(200, { enabled: true });
+		await pressed;
+		deepStrictEqual([button.shown(), button.slides], [ON, true]);
+		arrive(button);
+		// A save that fails leaves the switch where it is.
+		const refused = click();
+		call(2).answer(500, { error: "disk full" });
+		await refused;
+		deepStrictEqual([button.shown(), button.slides], [ON, false]);
+		// Each switch has a first value of its own.
+		const other = new FakeSwitch();
+		const second = setupSwitch({ path: "/api/settings/main-goal", button: other, nameKey: "settings.mainGoal.title" });
+		second.apply({ enabled: false });
+		deepStrictEqual([other.shown(), other.slides], [OFF, false]);
+	} },
 	{ name: "the 헤비슬롯 switch starts off while a switch without a start value starts on, and nothing is sent before the first read", run: (m) => {
 		const { button, calls, setupSwitch } = rig(m);
 		deepStrictEqual(button.shown(), OFF);
@@ -405,6 +448,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "web/app.js", anchor: "function setupSwitch(" },
+	{ file: "web/app.js", anchor: "function landFirst(" },
 	{ file: "web/app.js", anchor: "function manualSection(" },
 	{ file: "web/app.js", anchor: "function showManual(" },
 	{ file: "web/app.js", anchor: "function openManualAt(" },

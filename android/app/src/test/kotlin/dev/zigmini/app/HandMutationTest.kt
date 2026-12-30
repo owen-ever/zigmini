@@ -11,7 +11,7 @@ import kotlin.random.Random
 
 /**
  * Mutation run for the rules of the hand (improvement 900), local only like [ChatRowsMutationTest]: each run picks [MUTANTS] code
- * mutants of `handOf`, `handX`, `handCorner` and `clipMenuX` in `ui/Hand.kt` at random (ZGW_MUTATION_SEED replays a run;
+ * mutants of `handOf`, `handX`, `handCorner`, `clipMenuX` and `mineEnd` in `ui/Hand.kt` at random (ZGW_MUTATION_SEED replays a run;
  * ZGW_MUTANTS=all runs every mutant) and runs the guards of [HandGuardTest] against each one. A surviving mutant fails the run;
  * the log goes to build/mutation/hand.txt.
  */

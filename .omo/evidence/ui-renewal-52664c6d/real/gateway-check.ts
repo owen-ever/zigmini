@@ -251,14 +251,18 @@ try {
 	await size(1440, 900);
 	await run('localStorage.removeItem("qa.tour"); localStorage.setItem("zgw.tour.done", "1")');
 	await open();
-	for (const [name, selector, text] of [["Send", "#send", "안녕하세요"], ["Ultra send", '.send-modes.open [data-mode="ultra"]', "안녕히 계세요"], ["Swarm send", '.send-modes.open [data-mode="swarm"]', "고맙습니다"]] as const) {
+	for (const [name, selector, text] of [["Plain", "#send-plain", "안녕하세요"], ["Ultra", "#send-ultra", "안녕히 계세요"], ["Swarm", "#send-swarm", "고맙습니다"]] as const) {
 		const mine = `[...document.querySelectorAll(".msg.mine")].filter((row) => [...row.querySelectorAll("*")].some((e) => e.children.length === 0 && e.textContent.trim() === ${JSON.stringify(text)})).length`;
 		await run('document.querySelector("#input").focus()');
 		await page("Input.imeSetComposition", { text, selectionStart: text.length, selectionEnd: text.length });
 		const composed = await run('document.querySelector("#input").value');
-		const [x, y] = await until(`${name} at rest`, `(() => { const box = document.querySelector(${JSON.stringify(selector)}).getBoundingClientRect(), now = JSON.stringify([box.left, box.top, box.width]), still = window.__at === now && box.width > 20;
-			window.__at = now; return still ? [(box.left + box.right) / 2, (box.top + box.bottom) / 2] : null; })()`);
-		for (const type of ["mouseMoved", "mousePressed", "mouseReleased"]) await page("Input.dispatchMouseEvent", { type, x, y, button: type === "mouseMoved" ? "none" : "left", clickCount: type === "mouseMoved" ? 0 : 1 });
+		// The first press opens the radial skill buttons (improvement 924), the second one sends.
+		await until("the skills of the modes", 'document.querySelector("#send").getAttribute("aria-haspopup") === "menu"');
+		for (const [what, target] of [["the send button", "#send"], [name, selector]] as const) {
+			const [x, y] = await until(`${what} at rest`, `(() => { const box = document.querySelector(${JSON.stringify(target)}).getBoundingClientRect(), now = JSON.stringify([box.left, box.top, box.width]), still = window.__at === now && box.width > 20;
+				window.__at = now; return still ? [(box.left + box.right) / 2, (box.top + box.bottom) / 2] : null; })()`);
+			for (const type of ["mouseMoved", "mousePressed", "mouseReleased"]) await page("Input.dispatchMouseEvent", { type, x, y, button: type === "mouseMoved" ? "none" : "left", clickCount: type === "mouseMoved" ? 0 : 1 });
+		}
 		// The text shows once it is taken; then the page gets time for a second one, which must not come.
 		await run(`new Promise((ok) => { const end = performance.now() + 6000; const look = () => (${mine} > 0 || performance.now() > end) ? setTimeout(ok, 800) : setTimeout(look, 50); look(); })`);
 		const after = await run(`({ sent: ${mine}, left: document.querySelector("#input").value })`);

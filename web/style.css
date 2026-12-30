@@ -167,7 +167,9 @@ button:disabled { cursor: default; }
 /* At the end of the chat the last row stands above the scroll buttons, and the lines of an answer always end before them. */
 .messages { position: relative; flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 6px 28px 98px; }
 .msg:not(.mine) .msg-text { margin-right: 32px; }
-.msg { position: relative; padding: 7px 0; }
+/* The room under a message and around a step. The line at the left crosses both on its way up from a step, so its length is their sum. */
+.msg, .progress { --row-under: 7px; --step-gap: 4px; }
+.msg { position: relative; padding: var(--row-under) 0; }
 .msg-body { position: relative; min-width: 0; }
 .msg-head { display: flex; align-items: center; gap: 8px; min-height: 22px; font-size: 12px; line-height: 17px; color: var(--ink-soft); }
 .msg-name { font-size: 13px; font-weight: 700; color: var(--ink-strong); }
@@ -185,7 +187,12 @@ button:disabled { cursor: default; }
 .msg.follow > .avatar, .msg.follow .msg-name { display: none; }
 .msg.follow .msg-head { position: absolute; top: -2px; right: 0; z-index: 1; padding-left: 10px; background: var(--page); border-radius: 6px; opacity: 0; }
 .msg.follow:is(:hover, :focus-within) .msg-head, .picking-ref .msg.follow .msg-head { opacity: 1; }
-.msg.follow .msg-body::before, .progress.follow::before { top: -14px; }
+.msg.follow .msg-body::before { top: -14px; }
+.progress.follow::before { top: calc(-1 * (var(--row-under) + var(--step-gap))); }
+/* The first row that shows behind a finished message of the same reply: 18px without the line, so each message has a piece of its own. */
+.msg.follow.apart { padding-top: 11px; }
+.progress.follow.apart { margin-top: 11px; }
+.msg.follow.apart .msg-body::before, .progress.follow.apart::before { top: 0; }
 .msg.mine > .avatar, .msg.mine .msg-name { display: none; }
 .msg.mine .msg-body { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
 .msg.mine .msg-head { order: 9; flex-wrap: wrap; justify-content: flex-end; }
@@ -206,7 +213,7 @@ button:disabled { cursor: default; }
 .system { padding: 4px 0 4px 18px; font-size: 12px; font-weight: 500; color: var(--ink-soft); white-space: pre-line; }
 .system.error { color: var(--danger-ink); }
 .system .text-btn { margin-left: 4px; }
-.progress { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 9px; margin: 4px 0 4px 18px; padding: 10px 14px; border-radius: 10px; background: var(--bar); font-size: 12px; line-height: 17px; color: var(--ink-soft); }
+.progress { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 9px; margin: var(--step-gap) 0 var(--step-gap) 18px; padding: 10px 14px; border-radius: 10px; background: var(--bar); font-size: 12px; line-height: 17px; color: var(--ink-soft); }
 .progress.follow::before { content: ""; position: absolute; left: -18px; bottom: -8px; width: 2px; background: var(--thread); }
 .progress > .i { color: var(--ink-soft); }
 .progress[data-state="completed"] > .i { color: var(--ok); }
@@ -217,6 +224,8 @@ button:disabled { cursor: default; }
 .app.dev-hidden .thinking, .app.dev-hidden .msg.thinking-only { display: none; }
 /* Without the event panel only the newest step of an answer shows. */
 .app.dev-hidden .progress:has(+ .progress) { display: none; }
+/* The user turned the steps off in the settings (showSteps in web/app.js). The event panel still lists them. */
+.messages.no-steps .progress { display: none; }
 .thinking { margin: 2px 0 6px; padding: 8px 14px; border-radius: 10px; background: var(--bar); color: var(--ink-soft); font-size: 13px; }
 .thinking summary { cursor: pointer; font-size: 12px; }
 .thinking-text { white-space: pre-wrap; line-height: 1.45; margin-top: 4px; }
@@ -280,17 +289,23 @@ textarea.approval-input[rows="6"] { min-height: calc(6lh + 14px); }
 /* place-content: the hidden letter of the button is a second row, and rows that stretch would lift the picture. */
 .info-tip { flex: none; display: inline-grid; place-items: center; place-content: center; width: 24px; height: 24px; margin: -4px 0; padding: 0; border: 0; border-radius: 50%; background: none; color: transparent; font-size: 0; }
 .info-tip::before { content: ""; width: 15px; height: 15px; background: var(--icon); mask: var(--i-info) center / contain no-repeat; }
-.switch { position: relative; flex: none; width: 44px; height: 26px; padding: 0; border: 0; border-radius: 13px; background: var(--switch-off); transition: background 120ms; }
-.switch::before { content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: #ffffff; transition: transform 120ms; }
-.switch[aria-checked="true"] { background: var(--accent); }
+/* The switches slide (web/DESIGN.md 6). `--on` says how far a switch or a segment is on: 0 off, 1 on. That number glides, and
+   the colours are mixed by it from the theme's own two, so a new theme recolours a switch at once, also one that is on its way. */
+@property --on { syntax: "<number>"; inherits: true; initial-value: 0; }
+.switch { position: relative; flex: none; width: 44px; height: 26px; padding: 0; border: 0; border-radius: 13px; background: color-mix(in srgb, var(--accent) calc(var(--on) * 100%), var(--switch-off)); transition: --on var(--move-open) var(--move-ease); }
+.switch::before { content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: #ffffff; transition: transform var(--move-open) var(--move-ease); }
+.switch[aria-checked="true"] { --on: 1; }
 .switch[aria-checked="true"]::before { transform: translateX(18px); }
 .switch:disabled { opacity: 0.5; }
 .switch.busy { opacity: 0.6; }
-.segments { flex: none; display: inline-flex; gap: 2px; min-height: 36px; padding: 3px; border-radius: 18px; background: var(--bar); box-shadow: inset 0 0 0 1px var(--line-strong); }
-.segment { display: inline-flex; align-items: center; gap: 6px; padding: 0 12px; border: 0; border-radius: 15px; background: none; font-size: 12px; font-weight: 600; }
-.segment > .i { color: var(--icon); }
-.segment:is([aria-checked="true"], [aria-selected="true"]) { background: var(--knob); box-shadow: var(--knob-edge); color: var(--ink-strong); font-weight: 700; }
-.segment[aria-checked="true"] > .i { color: var(--accent-ink); }
+/* A choice switch has one mark: the ground of the chosen segment, a picture of that segment's own under the words of all of them.
+   It stands right by the layout alone, and web/motion.js lets it slide from the segment it leaves. `--ink-rest` is the colour
+   of a word that is not chosen: the page's ink, unless a switch names another. */
+.segments { flex: none; display: inline-flex; gap: 2px; min-height: 36px; padding: 3px; border-radius: 18px; background: var(--bar); box-shadow: inset 0 0 0 1px var(--line-strong); isolation: isolate; }
+.segment { position: relative; display: inline-flex; align-items: center; gap: 6px; padding: 0 12px; border: 0; border-radius: 15px; background: none; color: color-mix(in srgb, var(--ink-strong) calc(var(--on) * 100%), var(--ink-rest, var(--ink))); font-size: 12px; font-weight: 600; transition: --on var(--move-open) var(--move-ease); }
+.segment > .i { color: color-mix(in srgb, var(--accent-ink) calc(var(--on) * 100%), var(--icon)); }
+.segment:is([aria-checked="true"], [aria-selected="true"]) { --on: 1; font-weight: 700; }
+.segment:is([aria-checked="true"], [aria-selected="true"])::before { content: ""; position: absolute; z-index: -1; inset: 0; border-radius: inherit; background: var(--knob); box-shadow: var(--knob-edge); }
 
 /* ---- The composer ---- */
 .composer-wrap { position: relative; flex: none; margin: 12px 28px 20px; }
@@ -306,18 +321,25 @@ body[data-tour-step="input"] #input:focus-visible { outline: 2px solid var(--foc
 .composer-mode.listening::before { background: currentColor; mask-image: var(--i-mic); }
 .mic, .send, .stop { flex: none; display: inline-flex; align-items: center; justify-content: center; gap: 5px; min-height: 30px; padding: 0 9px; border-radius: 8px; font-size: 12px; font-weight: 700; }
 .tool { min-width: 30px; }
-.send { border-radius: 10px; }
+/* Two quick presses on it are a plain send, not a zoom. */
+.send { border-radius: 10px; touch-action: manipulation; }
+/* While the radial skill buttons are open Plain is wider than the send button, so its neighbours step out of its way. A press on the stop
+   button still stops the answer at once: it lies over what takes the other presses. */
+.composer .stop { position: relative; }
+.composer :is(#mic, .stop) { transition: z-index 0s var(--ring-away), translate var(--ring-away) var(--move-ease); }
+.composer-tools:has(.send-modes.open) :is(#mic, .stop) { translate: var(--aside, -5px) 0; transition: z-index 0s, translate var(--ring-open) var(--move-ease); }
+.composer-tools:has(.send-modes.open) .stop { z-index: 29; }
 /* A voice command counts down to its automatic send. */
 :root .composer .send.counting { background: var(--warn-wash); box-shadow: inset 0 0 0 1px var(--warn-line); color: var(--warn-ink); }
 .mic:not(.tool)::before { content: ""; width: 14px; height: 14px; background: var(--icon); mask: var(--i-sticky-note) center / contain no-repeat; }
 .mic:not(.tool).on { color: var(--accent-ink); }
-#mic::before, #send::before { content: ""; width: 16px; height: 16px; background: currentColor; mask: var(--i-mic) center / contain no-repeat; }
-#send::before { mask-image: var(--i-arrow-up); }
+#mic::before, #send::before, .send-mode.plain .send-face::before { content: ""; width: 16px; height: 16px; background: currentColor; mask: var(--i-mic) center / contain no-repeat; }
+#send::before, .send-mode.plain .send-face::before { mask-image: var(--i-arrow-up); }
 .mic.busy { color: var(--warn-ink); }
 .no-mic #mic, .no-mic #toggle-wake-row, .no-mic #toggle-clap-row { display: none; }
 .voice-off #mic, .voice-off :is(#toggle-wake-row, #toggle-clap-row, #toggle-tts-row) { display: none; }
 
-/* What goes out with the text stands above the field, inside the same block: the send modes of a phone open above both. */
+/* What goes out with the text stands above the field, inside the same block. */
 .composer-wrap > :is(.ref-tray, .attach-tray, .document-list, .host-file-status) { margin: 0 4px 8px; }
 
 /* ---- A screen of the menu: inbox, work, settings ---- */
@@ -535,7 +557,6 @@ blockquote > .block-copy { float: right; margin: 4px 0 4px 8px; }
 .ev-out { --ev-color: light-dark(#1d6b39, #86efac); }
 .ev-other { --ev-color: var(--ink-soft); }
 @media (max-width: 640px) {
-	.composer .send { margin-left: auto; }
 	.composer .stop { padding: 6px 14px; }
 }
 /* The cards of a request to another agent and of a held message, in the look of a question. */
@@ -602,84 +623,132 @@ blockquote > .block-copy { float: right; margin: 4px 0 4px 8px; }
 	#scheduled-runs-settings .text-btn, #scheduled-runs-settings .update-run, #scheduled-runs-settings .gc-all, #scheduled-runs-settings .access-input, .schedule-head { min-height: 44px; }
 }
 
-/* Ultra send and Swarm send (web/sendmode.js; approved 2026-12-23: liquid glass with big waves, the deeper violet, a little
-   see-through, a bent rim; shown while text is typed). Two glass pills beside the composer, over the side column: a drop leaves
-   the send button and stretches. With the low-spec switch they are plain buttons, and nothing in them moves or blurs.
+/* The radial skill buttons (web/sendmode.js; approved 2026-12-30). A press on the send button turns it into Plain and opens Swarm and
+   Ultra on a ring around it, all three with the corners of the send button. The page behind them stays as it is. Every place is
+   measured from the middle of the send button, so the ring is the same at every width. The glass of the two is that of 2026-12-23: liquid glass with big waves, the deeper violet, a little
+   see-through, a bent rim. With the low-spec switch and with reduced motion they are plain colours that are there and gone at once.
    What moves at rest is a finished picture that only slides or turns (transform, translate), every step on one clock of 24 a
    second, so nothing is laid out or painted again. Softening and see-through are painted into the pictures and their masks,
    so the browser joins few layers on each frame (wave reuse study, 2026-12-23). The two moves of the water are in logo.css,
    because the logo lies on the same water. web/sendwaves.js gives each wave layer its
-   picture and its numbers and each pill the start of its water, web/sendmode.js the two ring pictures. */
+   picture and its numbers and each button the start of its water. */
 @keyframes send-turn { to { transform: rotate(360deg); } }
+/* The ring's own pace, the same as in the app and in the approved film (2026-12-30): out, back, and back after a choice. It is no time at all
+   where the page's pace (web/theme.css) is none: the low-spec look, reduced motion, a browser without `interactivity`. */
+.chat { --ring-open: min(320ms, var(--move-open) * 999); --ring-away: min(200ms, var(--move-close) * 999); }
+.chat:has(.send-modes:not(.open) .picked) { --ring-away: min(340ms, var(--move-close) * 999); }
 .send-modes {
-	/* The pills' own colours: none is a page token and none needs a dark page behind it. The bright rainbow is the soft ring's, with its glow worked in. */
+	/* The buttons' own colours: none is a page token and none needs a dark page behind it. The bright rainbow is the soft ring's, with its glow worked in. */
 	--rainbow: #ff3d6e, #ff9a3d, #ffe14d, #4dffa1, #3dc8ff, #8a6bff, #ff5ce1, #ff3d6e;
 	--rainbow-bright: #ffb3dc, #fff5ad, #ffffb3, #b3fff9, #b3ffff, #e6cdff, #ffc8ff, #ffb3dc;
-	--ultra-ink: #fff; --ultra-glint: rgba(255, 255, 255, 0.42); --ultra-solid: #38149a;
+	--ultra-ink: #fff; --ultra-glint: rgba(255, 255, 255, 0.42); --ultra-solid: #4326b5;
 	--ultra-glass: linear-gradient(180deg, rgba(104, 50, 240, 0.32), rgba(76, 28, 206, 0.38));
 	--ultra-core: linear-gradient(180deg, rgba(56, 20, 154, 0.9), rgba(40, 12, 116, 0.92));
 	--ultra-dense: linear-gradient(180deg, rgba(56, 20, 154, 0.9), rgba(40, 12, 116, 0.9));
-	--ultra-edge: 0 14px 34px rgba(0, 0, 0, 0.34), 0 2px 6px rgba(0, 0, 0, 0.22), inset 0 0 0 0.5px rgba(255, 255, 255, 0.3), inset 0 1.5px 1px -0.5px rgba(255, 255, 255, 0.95), inset 0 -1.5px 1px -0.5px rgba(255, 255, 255, 0.6);
-	--swarm-ink: #ffe6e3; --swarm-glint: rgba(255, 140, 130, 0.26); --swarm-solid: #22060a;
+	--ultra-edge: 0 4px 8px rgba(0, 0, 0, 0.24), inset 0 0 0 0.5px rgba(255, 255, 255, 0.3), inset 0 1.5px 1px -0.5px rgba(255, 255, 255, 0.95), inset 0 -1.5px 1px -0.5px rgba(255, 255, 255, 0.6);
+	--swarm-ink: #ffe6e3; --swarm-glint: rgba(255, 140, 130, 0.26); --swarm-solid: #8f1f2d;
 	--swarm-glass: linear-gradient(180deg, rgba(190, 22, 42, 0.34), rgba(122, 8, 22, 0.42));
 	--swarm-core: linear-gradient(180deg, rgba(50, 5, 12, 0.84), rgba(26, 2, 6, 0.89));
 	--swarm-glow: radial-gradient(70% 90% at 50% 125%, rgba(226, 22, 42, 0.675), transparent 75%);
-	--swarm-edge: 0 14px 34px rgba(0, 0, 0, 0.5), 0 2px 6px rgba(0, 0, 0, 0.3), inset 0 0 0 0.5px rgba(255, 110, 104, 0.34), inset 0 1.5px 1px -0.5px rgba(255, 176, 168, 0.62), inset 0 -1.5px 1px -0.5px rgba(255, 60, 60, 0.5);
-	/* The turning rainbow is a square as long as the pill's width and height together: longer than its diagonal, so it covers the ring at every angle. */
-	--turn: calc(var(--w, 170px) + 46px);
+	--swarm-edge: 0 4px 8px rgba(0, 0, 0, 0.24), inset 0 0 0 0.5px rgba(255, 110, 104, 0.34), inset 0 1.5px 1px -0.5px rgba(255, 176, 168, 0.62), inset 0 -1.5px 1px -0.5px rgba(255, 60, 60, 0.5);
+	/* The turning rainbow is a square longer than the diagonal of a button, so it covers the rim at every angle. */
+	--turn: 86px;
+	--corner: 14px;
+	/* The two rainbow lines along the rim of a button of 60px: the clear one, and a soft one under it with its softening painted in. */
+	--rim-line: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='60'%3E%3Crect x='1' y='1' width='58' height='58' rx='13' fill='none' stroke='black' stroke-width='2' opacity='.95'/%3E%3C/svg%3E");
+	--rim-soft: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='60'%3E%3Cfilter id='f' x='-20%25' y='-20%25' width='140%25' height='140%25'%3E%3CfeGaussianBlur stdDeviation='4'/%3E%3C/filter%3E%3Crect x='2' y='2' width='56' height='56' rx='12' fill='none' stroke='black' stroke-width='4' opacity='.55' filter='url(%23f)'/%3E%3C/svg%3E");
 	--settle: linear(0, 0.16 7%, 0.55 20%, 0.84 32%, 0.98 43%, 1.028 54%, 1.02 66%, 1.004 82%, 1);
-	/* Beside the composer, over the side column: the two pills and their gap are 100px high in a composer of 108px. */
-	--away: translateX(-52px);
-	position: absolute; z-index: 12; left: calc(100% + 8px); bottom: 4px; display: flex; flex-direction: column; align-items: flex-start; gap: 8px;
-	visibility: hidden; pointer-events: none; transition: visibility 0s 160ms;
+	/* The way out goes a little too far and comes back. */
+	--fly: linear(0, 0.37, 0.64, 0.83, 0.96, 1.03, 1.05, 1.05, 1.03, 1.01, 1);
+	/* The band the two stand on. web/sendmode.js leans it to the side under a low window. */
+	--radius: 124px; --band: 76px; --lean: 0deg;
+	/* Plain closes into the send button: that button's share of its size (34 by 30 of 54px), and what keeps the arrow at its own size meanwhile. */
+	--rest: 0.63 0.556; --arrow: 1.588 1.8;
+	/* Over a side column that lies over the chat, under the layers of the page. */
+	position: absolute; z-index: 28; left: 50%; top: 50%;
+	visibility: hidden; pointer-events: none; transition: visibility 0s var(--ring-away);
 }
+.send-spot { position: relative; flex: none; display: flex; }
 .send-modes.open { visibility: visible; transition-delay: 0s; }
-.send-lens { position: absolute; }
-.send-mode {
-	position: relative; isolation: isolate; display: flex; align-items: center; gap: 10px; width: 46px; height: 46px; padding: 0 14px;
-	border: 0; border-radius: var(--pill, 12px); background: none; color: var(--ink); box-shadow: var(--edge); font-size: 13px; font-weight: 600; letter-spacing: -0.01em; text-align: left;
-	backdrop-filter: blur(5px) saturate(1.7); -webkit-backdrop-filter: blur(5px) saturate(1.7);
-	opacity: 0; transform: var(--away) scale(0.55); transform-origin: 0 50%;
-	transition: transform 180ms ease-in, width 150ms ease-in, opacity 140ms ease-in 40ms;
+/* It cannot be seen: it takes a press beside the buttons, which closes the ring and presses nothing under it. Like every layer that fills
+   the screen it begins under the notice of a lost connection. */
+.send-outside { position: fixed; inset: var(--lost, 0px) 0 0; }
+.send-band {
+	--reach: calc(var(--radius) + var(--band) / 2);
+	position: absolute; width: calc(var(--reach) * 2); height: calc(var(--reach) * 2); margin: calc(var(--reach) * -1); border-radius: 50%; background: light-dark(rgb(40 44 60 / 0.07), rgb(255 255 255 / 0.07));
+	mask: radial-gradient(closest-side, #0000 calc(100% - var(--band) - 1px), #000 calc(100% - var(--band)), #000 calc(100% - 1px), #0000), conic-gradient(from calc(-112deg - var(--lean)), #0000, #000 34deg, #000 118deg, #0000 160deg); mask-composite: intersect;
+	/* It ends with the chat, 61px beside the middle of the send button: what waits in the side column stays free. */
+	clip-path: inset(0 calc(var(--reach) - 61px) 0 0);
+	opacity: 0; scale: 0.45; transition: opacity var(--ring-away) var(--move-ease), scale var(--ring-away) var(--move-ease);
 }
+.send-modes.open .send-band { opacity: 1; scale: 1; transition-duration: var(--ring-open); }
+.send-modes.open :is(.send-outside, .send-mode) { pointer-events: auto; }
+.send-lens { position: absolute; }
+/* A button is in its place from the first moment, so a press on the way counts; only its face comes flying. */
+.send-mode { position: absolute; left: calc(cos(var(--at)) * var(--radius)); top: calc(sin(var(--at)) * var(--radius) * -1); width: 60px; height: 60px; margin: -30px; padding: 0; border: 0; border-radius: var(--corner); background: none; touch-action: manipulation; }
 .send-mode[hidden] { display: none; }
-.send-modes.refract .send-mode { backdrop-filter: url(#send-lens) blur(1.5px) saturate(1.7); }
-.send-mode.ultra { --wait: 45ms; --ink: var(--ultra-ink); --glass: var(--ultra-glass); --core: var(--ultra-core); --solid: var(--ultra-solid); --glint: var(--ultra-glint); --edge: var(--ultra-edge); text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35); }
-.send-mode.swarm { --wait: 0ms; --ink: var(--swarm-ink); --glass: var(--swarm-glass); --core: var(--swarm-core); --solid: var(--swarm-solid); --glint: var(--swarm-glint); --edge: var(--swarm-edge); }
-.send-mode > svg { width: 18px; height: 18px; flex: none; }
-.send-mode .txt { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: space-between; gap: 14px; overflow: hidden; white-space: nowrap; opacity: 0; transition: opacity 80ms; }
-.send-mode kbd { font: inherit; font-size: 12px; font-weight: 500; opacity: 0.78; }
-/* The inside of a pill, from the back: the glass, a soft dense centre, a denser plate right behind the words (Ultra), the
+.send-mode.plain { left: 0; top: 0; width: 54px; height: 54px; margin: -27px; }
+.send-mode.swarm { --at: calc(102deg + var(--lean)); --wait: 0s; }
+.send-mode.ultra { --at: calc(138deg + var(--lean)); --wait: calc(var(--ring-open) * 0.13); }
+/* One skill alone has the upper place. */
+.send-mode.swarm[hidden] + .ultra { --at: calc(102deg + var(--lean)); --wait: 0s; }
+.send-face {
+	position: absolute; inset: 0; isolation: isolate; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+	border-radius: var(--corner); color: var(--ink); box-shadow: var(--edge); font-size: 12px; font-weight: 700; line-height: 1; white-space: nowrap;
+}
+.send-mode[data-mode] .send-face {
+	backdrop-filter: blur(5px) saturate(1.7); -webkit-backdrop-filter: blur(5px) saturate(1.7);
+	opacity: 0; scale: 0.5; translate: calc(cos(var(--at)) * var(--radius) * -0.7) calc(sin(var(--at)) * var(--radius) * 0.7);
+	transition: translate var(--ring-away) var(--move-ease), scale var(--ring-away) var(--move-ease), opacity var(--ring-away) var(--move-ease), transform var(--push, 260ms) var(--settle);
+}
+.send-modes.open .send-mode[data-mode] .send-face {
+	--time: calc(var(--ring-open) * 0.87);
+	opacity: 1; scale: 1; translate: 0px 0px;
+	transition: translate var(--time) var(--fly) var(--wait), scale var(--time) var(--move-ease) var(--wait), opacity calc(var(--time) * 0.55) linear var(--wait), transform var(--push, 260ms) var(--settle);
+}
+.send-modes.refract .send-mode[data-mode] .send-face { backdrop-filter: url(#send-lens) blur(1.5px) saturate(1.7); }
+/* After a choice each button goes from where it is, also on its way out: the chosen one swells and goes last, the other one fades. */
+@keyframes send-picked { from { opacity: 1; scale: 1; } 31% { scale: 1.14; } 45% { opacity: 1; } 62% { scale: 1; } to { opacity: 0; scale: 1; } }
+.send-modes:not(.open):has(.picked) .send-mode[data-mode] .send-face { transition: translate 0s var(--ring-away), scale 0s var(--ring-away), opacity calc(var(--ring-away) * 0.45) var(--move-ease); }
+.send-modes:not(.open) .send-mode[data-mode].picked .send-face { transition-duration: 0s; transition-delay: var(--ring-away); animation: send-picked var(--ring-away); }
+/* Plain grows out of the send button and back into it: the same glass, on the same ground. */
+.send-mode.plain .send-face { --under: var(--field); scale: var(--rest); transition: scale var(--ring-away) var(--move-ease); }
+.send-mode.plain .send-face::before { scale: var(--arrow); transition: translate var(--ring-away) var(--move-ease), scale var(--ring-away) var(--move-ease); }
+.send-mode.plain b { position: absolute; bottom: 10px; opacity: 0; transition: opacity calc(var(--ring-away) / 2); }
+.send-modes.open .plain .send-face { scale: 1; transition-duration: var(--ring-open); }
+.send-modes.open .plain .send-face::before { translate: 0 -8px; scale: 1; transition-duration: var(--ring-open); }
+.send-modes.open .plain b { opacity: 1; transition: opacity calc(var(--ring-open) / 2) calc(var(--ring-open) / 2); }
+.send-mode.ultra { --ink: var(--ultra-ink); --glass: var(--ultra-glass); --core: var(--ultra-core); --solid: var(--ultra-solid); --glint: var(--ultra-glint); --edge: var(--ultra-edge); text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35); }
+.send-mode.swarm { --ink: var(--swarm-ink); --glass: var(--swarm-glass); --core: var(--swarm-core); --solid: var(--swarm-solid); --glint: var(--swarm-glint); --edge: var(--swarm-edge); }
+.send-mode svg { width: 20px; height: 20px; flex: none; }
+/* The inside of a button, from the back: the glass, a soft dense centre, a denser plate right behind the words (Ultra), the
    water, the rainbow rings (Ultra) or a glow from below (Swarm), and the light under the pointer. Only .mat cuts to the
-   pill's shape: every picture inside ends at its own mask, so no second round cut-out is joined on each frame. */
+   button's shape: every picture inside ends at its own mask, so no second round cut-out is joined on each frame. */
 .send-mode .mat, .send-mode .mat > * { position: absolute; inset: 0; }
 .send-mode .mat { z-index: -1; border-radius: inherit; overflow: hidden; pointer-events: none; background: var(--glass); }
 /* Dense behind the words and clear towards the rim. */
-.send-mode .core { inset: 6px 7px; border-radius: inherit; background: var(--core); filter: blur(4px); }
-/* White words need 4.5:1 over the whole box of the label and of the shortcut, on a white page and at every moment of the water.
-   The soft centre has already faded at the edges of those boxes, so this plate makes the glass denser there and not at the rim. */
-.send-mode .dense { inset: 8px 9px; border-radius: 6px; background: var(--ultra-dense); filter: blur(2px); }
+.send-mode .core { inset: 5px; border-radius: 10px; background: var(--core); filter: blur(4px); }
+/* White words need 4.5:1 over the whole box of the name, on a white page and at every moment of the water.
+   The soft centre has already faded at the edges of that box, so this plate makes the glass denser there and not at the rim. */
+.send-mode .dense { inset: 7px; border-radius: 8px; background: var(--ultra-dense); filter: blur(2px); }
 /* The mask fades the water towards the rim and carries its see-through as well, so one mask does both. */
 .send-mode .waves { mask: radial-gradient(closest-side, rgba(0, 0, 0, 0.8) 66%, rgba(0, 0, 0, 0.32) 100%); transition: transform 640ms var(--settle); }
 /* A wave layer of web/sendwaves.js: its picture repeats sideways, and one slide moves it by exactly one picture. */
 .send-mode .w { position: absolute; left: 0; top: -4px; width: calc(100% + var(--period)); height: var(--depth); background: var(--picture) repeat-x 0 0 / var(--period) var(--depth); }
 .send-mode .surge { opacity: 0; transition: opacity 260ms ease-out; }
-/* A ring is a painted rainbow that turns behind a picture of the ring (web/sendmode.js): the picture holds the band, its softening and its strength. */
-.send-mode .ring { mask: var(--ring-line) 0 0 / 100% 100%; }
-.send-mode .soft { mask-image: var(--ring-soft); }
+/* A ring is a painted rainbow that turns behind a picture of the ring: the picture holds the line, its softening and its strength. */
+.send-mode .ring { mask: var(--rim-line) 0 0 / 100% 100%; }
+.send-mode .soft { mask-image: var(--rim-soft); }
 .send-mode .turn { position: absolute; left: 50%; top: 50%; width: var(--turn); height: var(--turn); margin: calc(var(--turn) / -2); background: conic-gradient(var(--rainbow)); }
 .send-mode .soft .turn { background: conic-gradient(from 40deg, var(--rainbow-bright)); }
 .send-mode .glow { background: var(--swarm-glow); }
+/* Swarm's rim, as clear as Ultra's rainbow: over the glass, which covers the edge of the face. */
+.send-mode.swarm .mat::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1.5px rgb(255 150 140 / 0.55); }
 .send-mode .glint { background: radial-gradient(60px 26px at var(--mx, 30%) var(--my, 4%), var(--glint), transparent 75%); }
 /* While the light follows the pointer it shines from below the dense centre: over the centre it would take the words below 4.5:1. */
 .send-mode:is(:hover, :active) .glint { z-index: -1; }
-.send-modes.open .send-mode {
-	pointer-events: auto; opacity: 1; width: var(--w, 170px); transform: none;
-	transition: transform 420ms var(--settle) var(--wait), width 420ms var(--settle) calc(var(--wait) + 90ms), opacity 90ms ease-out var(--wait);
-}
-.send-modes.open .send-mode .txt { opacity: 1; transition: opacity 180ms ease-out calc(var(--wait) + 230ms); }
-.send-modes.open .send-mode:is(:hover, :focus-visible) { transform: scale(1.035); transition: transform 260ms var(--settle); }
-.send-modes.open .send-mode:active { transform: scale(0.96); transition: transform 100ms ease-out; }
+.send-modes.open .send-mode[data-mode]:is(:hover, :focus-visible) .send-face { transform: scale(1.035); }
+.send-modes.open .send-mode[data-mode]:active .send-face { --push: 100ms; transform: scale(0.96); }
 /* Nothing moves unless the group is open. Each rule moves one finished picture, and never two animations on one property. */
 .send-modes.open .send-mode .turn { animation: send-turn 7s steps(168) infinite; will-change: transform; }
 .send-modes.open .send-mode .w { animation: send-wave-slide var(--slide) steps(var(--slide-steps)) var(--start) infinite var(--flow), send-wave-bob var(--bob) steps(var(--bob-steps)) var(--start) infinite; will-change: transform, translate; }
@@ -698,38 +767,25 @@ blockquote > .block-copy { float: right; margin: 4px 0 4px 8px; }
 .msg-tag.tag-ultra { background: #2a1470; color: #ffc2ea; }
 .msg-tag.tag-ultra b { background: linear-gradient(90deg, #ff9db5, #ffe08a, #8dffc4, #8fdcff, #c9b8ff); background-clip: text; -webkit-background-clip: text; color: transparent; }
 .msg-tag.tag-swarm { background: #1a0507; color: #ff9d97; }
-/* Beside a folded side column a pill is a circle with its icon (web/sendmode.js sets round). */
-.send-modes.round { --pill: 23px; }
-.send-modes.round .send-mode { padding: 0; justify-content: center; }
-.send-modes.round .txt { display: none; }
-:root[data-lite] .send-mode { transition: opacity 120ms; }
+/* Where Swarm would lie on the scroll buttons they step up for as long as the ring is open; web/sendmode.js measures how far, and whether there is room. */
+.scroll-nav { transition: translate var(--ring-away) var(--move-ease), opacity var(--ring-away) var(--move-ease); }
+.chat:has(.send-modes.open) .scroll-nav { translate: 0 calc(var(--step) * -1); transition-duration: var(--ring-open); }
+.chat:has(.send-modes.open) .scroll-nav.no-room { opacity: 0; }
 :root[data-lite] .send-mode .mat { display: none; }
-:root[data-lite] .send-mode, :root[data-lite] .send-modes.refract .send-mode { backdrop-filter: none; -webkit-backdrop-filter: none; text-shadow: none; }
+:root[data-lite] .send-modes .send-mode[data-mode] .send-face { transform: none; transition: none; backdrop-filter: none; -webkit-backdrop-filter: none; text-shadow: none; }
 @media (max-width: 640px) {
-	/* Above the composer's right end; the scroll buttons step up while the pills show. */
-	.send-modes { --away: translateY(98px); left: auto; right: 0; bottom: calc(100% + 8px); align-items: flex-end; }
-	.send-mode { transform-origin: 100% 50%; }
-	/* A size container as high as the message area: where the buttons find no room above the pills, they step aside. */
-	.scroll-nav { top: 0; width: 44px; container-type: size; justify-content: flex-end; transition: transform 240ms ease-out; }
-	.chat:has(.send-modes.open) .scroll-nav { transform: translateY(-112px); }
-	@container (max-height: 205px) { .chat:has(.send-modes.open) .nav-btn { visibility: hidden; } }
-	.send-mode kbd { display: none; }
+	.send-modes { --rest: 0.815; --arrow: 1.227; }
+	.composer :is(#mic, .stop) { --aside: 0px; }
 	/* The tag keeps the name and the time whole: what does not fit beside them goes to the next line. */
 	.msg-head:has(.tag-ultra, .tag-swarm) { flex-wrap: wrap; }
-	/* The memo spans a phone's width: its text would lie under the buttons. */
-	.chat:has(.memo:not([hidden])) .send-modes { display: none; }
 }
 @media (prefers-reduced-transparency: reduce) {
-	.send-mode, .send-modes.refract .send-mode { backdrop-filter: none; -webkit-backdrop-filter: none; }
+	.send-modes .send-mode[data-mode] .send-face { backdrop-filter: none; -webkit-backdrop-filter: none; }
 	.send-mode .mat { background: var(--solid); }
 }
 @media (prefers-reduced-motion: reduce) {
-	.send-mode, .send-modes.open .send-mode, .send-modes.open .send-mode:is(:hover, :focus-visible, :active) { width: var(--w, 170px); transform: none; transition: opacity 120ms; }
-	/* The same glass, standing still: nothing turns, slides or bobs, and neither the pointer nor a press moves the water. */
-	.send-modes.open .send-mode :is(.turn, .w) { animation: none; will-change: auto; }
-	.send-mode .waves, .send-mode:active .waves { transform: none; transition: none; }
-	.send-mode .surge, .send-mode:active .surge { transition: none; }
-	.scroll-nav { transition: none; }
+	.send-mode .mat { display: none; }
+	.send-modes .send-mode[data-mode] .send-face { transform: none; transition: none; background: var(--solid); backdrop-filter: none; -webkit-backdrop-filter: none; }
 }
 
 /* ---- The inbox: every decision as a card in one column ---- */
@@ -1331,9 +1387,6 @@ input[type="checkbox"]:disabled { opacity: 0.5; cursor: default; }
 /* Bug 259: a tool row's Install button (a compact .text-btn as tall as the switch) sits between the info icon and the
    switch and never shrinks; the label beside it wraps, so the row fits a 360px wide screen. */
 .formal-install { flex: none; padding: 2px 8px; }
-@media (prefers-reduced-motion: reduce) {
-	.switch, .switch::before { transition: none; }
-}
 @media (max-width: 640px) {
 	.security-actions .text-btn, .security-inbox-item .text-btn, #security-check .text-btn, #formal-verification .text-btn { min-height: 44px; }
 }
@@ -1625,6 +1678,8 @@ details:not([open])::details-content { block-size: 0; overflow-y: clip; pointer-
 	.composer-mode.listening { font-size: 12px; }
 	.mic, .send, .stop { min-height: 44px; padding: 0 14px; border-radius: 13px; font-size: 13px; }
 	.tool { min-width: 44px; padding: 0 10px; }
+	/* The whole row, the stop button among them, fits a 320px page when the memo button shows its icon alone. */
+	@media (max-width: 359px) { #toggle-memo { gap: 0; font-size: 0; } }
 	.attach-menu { left: 0; width: min(300px, calc(100vw - 32px)); }
 	.security-allowed-item > .update-buttons { grid-column: 1; grid-row: auto; margin-top: 6px; }
 	.text-btn, .btn, .update-run, .access-input, .segments, .pe-input { min-height: 44px; }
@@ -1639,7 +1694,6 @@ details:not([open])::details-content { block-size: 0; overflow-y: clip; pointer-
 	/* The words stay small; a finger gets 44px around them. */
 	.link-btn { position: relative; }
 	.link-btn::after { content: ""; position: absolute; inset: -10px 0; }
-	.segment { position: relative; }
 	.segment::after { content: ""; position: absolute; inset: -3px 0; }
 	.switch::after { content: ""; position: absolute; inset: -9px 0; }
 	.page-head { margin: 0 18px; min-height: 56px; padding: 0; }

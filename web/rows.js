@@ -82,19 +82,27 @@ export function placeRows(box, rows) {
  * the name and time of the first; the own time of a later row shows on hover and focus. A new day begins a new reply.
  * `answered` makes the mark that the first row's heading carries once the reply has its answer (a row with data-answered). A row
  * that shows only the thinking is hidden without the event panel, so it never carries the heading of the others.
+ *
+ * Inside a reply the line at the left breaks behind every message that is one of its own: an answer that can be referred to (a row
+ * with data-ref-seq) and a card (data-asks). A notice and a step belong to the message behind them. The row that shows first behind
+ * the break stands apart, so a hidden row neither takes the gap away nor doubles it: without the event panel (`panel`) the thinking is
+ * hidden and so is a step with another right behind it, and without `steps` every step is.
  */
-export function groupReplies(rows, answered) {
+export function groupReplies(rows, answered, { panel = true, steps = true } = {}) {
 	const replies = [];
-	let reply = null;
+	let reply = null, over = false;
 	for (const row of rows) {
 		if (lineAbove(row)) reply = null;
-		const spoken = row.matches(".msg:not(.mine)");
-		if (spoken && row.classList.contains("thinking-only")) continue;
-		if (!spoken && !row.classList.contains("progress")) {
+		const spoken = row.matches(".msg:not(.mine)"), step = row.classList.contains("progress");
+		if (!spoken && !step) {
 			reply = null;
 			continue;
 		}
-		const follows = reply !== null;
+		const follows = reply !== null, thinking = spoken && row.classList.contains("thinking-only");
+		row.classList.toggle("apart", follows && over);
+		if (step ? steps && (panel || !row.nextElementSibling?.classList.contains("progress")) : panel || !thinking) over = false;
+		if (thinking) continue;
+		if (row.dataset.refSeq !== undefined || row.dataset.asks !== undefined) over = true;
 		row.classList.toggle("follow", follows);
 		if (spoken && !follows) replies.push(reply = { head: row.querySelector(".msg-head"), answered: false });
 		if (reply && row.dataset.answered !== undefined) reply.answered = true;

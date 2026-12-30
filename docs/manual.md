@@ -20,8 +20,8 @@ When the installation is done, the "Set up zigmini" page opens in the Mac's brow
 1. **Sign in to a model account.** zigmini answers with this account. Press **Sign in** in the Claude or ChatGPT row. The steps for each kind of account are in [2.8 under "Model accounts"](#model-accounts). Once you're signed in, press **Next**. You can press **Skip for now**, but zigmini can't answer until you sign in.
 2. **Connect your phone (optional).** To use zigmini on your phone, too, choose how the phone connects, install the app and enroll the phone. A QR code shows only after you click **Create**. With **Home Wi-Fi only**, you then allow the phone on the computer. The steps are in [2.8 under "Device enrollment"](#device-enrollment). You can also do this later in Settings. Press **Next**.
 3. **Start chatting.** Press **Start chatting**. The chat opens and the guided tour begins. It shows you the main buttons one by one.
-4. **Send your first message.** Type a question or a job in the input box at the bottom and press **Send**. Example: "Will it rain this weekend?"
-5. **Hand over big jobs as works.** Once you type, two buttons show beside the input box (on a phone, above Send). Use **Ultra send** for a job whose result has to be right. Use **Swarm send** for a big job with several parts. You'll find more in [2.2 under "Ultra send and Swarm send"](#ultra-send-and-swarm-send).
+4. **Send your first message.** Type a question or a job in the input box at the bottom and press **Send** twice in the same spot. On a computer you can press Enter once instead. Example: "Will it rain this weekend?"
+5. **Hand over big jobs as works.** Type your text and press **Send** once, and the radial skill buttons open. Press **Ultra** for a job whose result has to be right. Press **Swarm** for a big job with several parts. You'll find more in [2.2 under "Ultra send and Swarm send"](#ultra-send-and-swarm-send).
 6. **Watch the progress.** Each work shows as a slot in the work status drawing on the right. Press **Work status** in the menu to see it large. Press a slot to see that work's conversation and details.
 7. **Answer questions.** When zigmini needs an answer or your permission, a number shows on **Inbox** in the menu. Press it to answer.
 8. **Install the Aside browser (recommended).** If you want zigmini to open, read and click websites, it's a good idea to install Aside. The steps are in [5.5, "Aside browser, recommended"](#55-aside-browser-recommended).
@@ -68,7 +68,7 @@ The header of the chat has these items.
 | **…** (More) | Opens a small menu with the four items below. |
 | … > Voice | Opens the voice settings. See [2.9 Voice on the web](#29-voice-on-the-web). |
 | … > AI subscription usage | Goes to the usage panel. |
-| … > Events | Opens the event panel in place of the side column. While it's open, the chat also shows the agent's thinking and progress lines. The panel's **Clear** button clears the events shown. |
+| … > Events | Opens the event panel in place of the side column. While it's open, the chat also shows the agent's thinking and all of its tool lines. Tool lines you turned off in [Chat details](#chat-details) stay hidden in the chat, but the panel still lists them. The panel's **Clear** button clears the events shown. |
 | … > Agents | Opens the Agents window. In this version it shows only a notice that agents are coming in an update. |
 
 The input box has **Memo**, the clip, the mic and Send. The clip opens a menu: attach images, attach a file of this computer, refer to a message, or pick a skill or command. While the agent writes its answer, **Stop** shows beside Send. If the browser can't use a microphone, the mic doesn't show.
@@ -88,7 +88,7 @@ A thin line with the date in the middle stands above the first message of each d
 ### 2.2 Chat
 
 1. Type a message in the input box.
-2. Press Enter or click **Send**.
+2. Press Enter, or click **Send** twice in the same spot. The first click opens the [radial skill buttons](#ultra-send-and-swarm-send).
 
 Shift+Enter starts a new line. Enter pressed during Korean IME composition doesn't send.
 
@@ -108,7 +108,14 @@ Messages you send one after another reach the agent in that order. A message you
 
 #### Ultra send and Swarm send
 
-Once you type text, two more buttons show beside the input box, over the side column. Where the side column is folded they are two circles with an icon, and on a phone they stand above Send. Both start a new work with your text. For something simple, just press **Send**.
+Type your text and press **Send**, and the **radial skill buttons** open. The button you pressed turns into **Plain**, with **Swarm** and **Ultra** around it. Nothing shows while you type.
+
+- **Plain** sends your text to the chat as it is. Use it for something simple. Two quick presses on **Send** in the same spot are a plain send.
+- **Swarm** and **Ultra** start a new work with your text.
+- A press anywhere else, or Esc, closes the buttons and sends nothing. Your text stays.
+- While the agent is answering you can still press **Stop**, even with the buttons open.
+
+The keyboard sends at once, without opening the buttons. Enter is a plain send, and the two shortcuts in the table are Ultra send and Swarm send. Point at a button to see what it does and its shortcut.
 
 | | Ultra send | Swarm send |
 | --- | --- | --- |
@@ -118,9 +125,17 @@ Once you type text, two more buttons show beside the input box, over the side co
 | Shortcut | Cmd+Enter or Ctrl+Enter | Option+Enter or Alt+Enter |
 | Skill it uses | `ultrawork` | `mass-ulw` |
 
-A button doesn't make main run the skill. Main starts a new work with your text, and that work runs in the chosen way. Typing the skill command into the chat is different: main runs it itself. After the start, main tells you which work it started. That work's reports come like those of any other work. Both buttons use more tokens than a plain send. Your message shows the tag "Ultra" or "Swarm" with the button's icon, followed by the text you typed.
+Ultra and Swarm don't make main run the skill. Main starts a new work with your text, and that work runs in the chosen way. Typing the skill command into the chat is different: main runs it itself. After the start, main tells you which work it started. That work's reports come like those of any other work. Both use more tokens than a plain send. Your message shows the tag "Ultra" or "Swarm" with the button's icon, followed by the text you typed.
 
-Esc hides the two buttons until the input box is empty again. The two shortcuts still work while they are hidden. They also don't show when the text starts with "/", while the slash menu or the @ file menu is open, while the session is being replaced, when the chat doesn't offer the skill, or in a registered agent's conversation. On a narrow web page they also stay away while the memo is open. If you press a shortcut and the chat doesn't offer the skill, nothing is sent and the chat says why. Voice auto send is always a plain send. No setting turns them on or off.
+The buttons don't open in the cases below. If **Send** works at that moment, one press is enough to send.
+
+- The text starts with "/".
+- The slash menu or the @ file menu is open.
+- The session is being replaced, or a file is being uploaded.
+- Voice auto send is counting down.
+- The chat offers neither skill, or you're in a registered agent's conversation.
+
+If the chat offers only one of the skills, only that button shows. If you press a shortcut and the chat doesn't offer the skill, nothing is sent and the chat says why. Voice auto send is always a plain send. No setting turns the buttons on or off.
 
 The Android app has the same two buttons, without shortcuts. With an older gateway, the app shows no buttons. An older app shows such a message without a tag.
 
@@ -427,7 +442,7 @@ Press **Settings** in the menu. The list on the left has eight groups, and the c
 
 | Group | What is in it |
 | --- | --- |
-| Display and language | Theme, low-spec mode, language, guided tour, this manual |
+| Display and language | Theme, low-spec mode, chat details, language, guided tour, this manual |
 | Voice | Voice, clap detection, wake word, spoken replies, voice install |
 | Notifications and chat | Notifications, main conversation |
 | Model accounts | Sign-in and accounts of the models |
@@ -445,6 +460,19 @@ Press **Settings** in the menu. The list on the left has eight groups, and the c
 Parts that open and close, such as the side column and the menus, glide into place. With low-spec mode, or when your computer asks for less motion, they change at once. In Safari and Firefox they always change at once.
 
 Both choices belong to this browser only. The phone app has its own.
+
+#### Chat details
+
+Each time the agent uses a tool, a line such as "Run code · Done" appears in the chat. Two switches hide these lines:
+
+- **Tool lines in Chat**: the lines in the main chat.
+- **Tool lines in the chat with a work**: the lines on the screen where you [talk to a work directly](#talk-to-a-work-directly). You see this switch only when your gateway offers that screen.
+
+Both are on by default. In **Chat**, while the event panel is closed, only the newest of several tool lines in a row shows.
+
+When a switch is off, only its tool lines are hidden, also those that are running or have failed. Answers, questions, thinking and errors stay. The text you're reading stays where it is. You can still tell that the agent is working, because the **Stop** button is there. To see every step, open the event panel with **… > Events**.
+
+The choice belongs to this browser only. The phone app doesn't have these lines.
 
 #### Language
 
@@ -470,13 +498,13 @@ To look at another font, choose it in the list. To go back, choose **Pretendard 
 
 A short guided tour begins when you open the chat for the first time. It starts by itself once per browser. **Show the tour again** plays it from the start.
 
-The tour shows the input box, the Aside recommendation, Ultra send and Swarm send, Work status, your name, New session, the Inbox and Settings. Then it opens the settings and shows Model accounts, Heavy slots, Scheduled runs and the Manual button. It opens the screen of each step by itself.
+The tour shows the input box, the Aside recommendation, the radial skill buttons, Work status, your name, New session, the Inbox and Settings. Then it opens the settings and shows Model accounts, Heavy slots, Scheduled runs and the Manual button. It opens the screen of each step by itself.
 
 - When you see **Next**, press it to go on. A step without **Next** goes on when you press the highlighted button.
 - At the input box step, typing one character also goes on. Nothing is sent.
 - At the step with your name, you can double-click the name to set a nickname. Enter saves it and Esc keeps the old one.
 - Buttons that would really start something, such as Ultra send, New session and Sign in, can't be pressed during the tour.
-- While the input box is empty, the Ultra send and Swarm send buttons don't show. The tour then points at the input box and explains them there.
+- The tour opens the radial skill buttons for you, even when the input box is empty. In a chat that can't start works it points at **Send** and explains them there.
 - **Read more in the manual** ends the tour and opens that part of this manual.
 - **Skip** or Esc ends the whole tour.
 
@@ -897,7 +925,7 @@ The collaboration tools themselves need no **Tool access request**; every other 
 | Shift+Enter | Input box | New line. |
 | Cmd+Enter, Ctrl+Enter | Input box | Ultra send. |
 | Option+Enter, Alt+Enter | Input box | Swarm send. |
-| Esc | Input box with text | Hides Ultra send and Swarm send until the input box is empty. |
+| Esc | Open radial skill buttons | Closes them and sends nothing. |
 | Esc | Input box | Cancels the wake word auto send. |
 | ArrowUp | Input box, first line | Recalls an earlier sent message. |
 | ArrowDown | Input box, last line, while recalling | Goes to a newer message or back to your draft. |
@@ -907,7 +935,8 @@ The collaboration tools themselves need no **Tool access request**; every other 
 | ArrowUp / ArrowDown | @ file menu | Moves through items. |
 | Enter, Tab | @ file menu | Picks the highlighted item. |
 | Esc | @ file menu | Closes the menu. |
-| ArrowUp / ArrowDown | Send button, Ultra send and Swarm send buttons | Moves between the three buttons. |
+| Enter, Space | Send button | Opens the radial skill buttons. |
+| Arrow keys, Tab | Open radial skill buttons | Moves between Plain, Swarm and Ultra. |
 | Enter, Space | Diagram | Selects the focused item. |
 | Esc | Diagram | Clears the selection. |
 | Esc | Guided tour | Ends the tour. In the nickname field, it closes the field without changing the name. |
@@ -941,7 +970,7 @@ On a phone, the four menus are at the bottom of the screen. On an unfolded phone
 | Work | The AI subscription usage and the work status screen. |
 | More | Gateway, Model accounts, Language and notifications, Security and verification, Spoken replies, Low-spec mode, Preferred hand, Manual and App version. |
 
-- The bottom menu hides while the keyboard is open.
+- The bottom menu slides down while the keyboard is open and comes back up after it. A floating keyboard takes no room, so the menu stays then.
 - On a wide screen, the usage and the work status show beside the chat and the inbox. Tap the fold button at the end of the usage's title row to turn that column into a narrow strip with two numbers, so the chat gets wider. Tap a number to open the column at that part. The app remembers your choice on this device.
 - The connection state is at the top right of the chat. Tap it to open **More > Gateway**. Long press it to open the app version dialog.
 
@@ -1000,15 +1029,28 @@ The usage shows a percentage, a bar and the time until the limit resets for each
 
 With two or more registered gateways, a list shows at the top; tap one to switch to it. Slot states include **In progress**, **Waiting for input**, **Waiting**, **Waiting for sub-works**, **Stopped**, **Not responding**, **Broken**, **Done**, **Failed** and **Cancelled**. Section 2.7 says what **Waiting**, **Stopped** and **Not responding** mean (the web calls the last one "Unresponsive"). Long press a slot to see why.
 
-- Tap a **Done** or **Cancelled** slot to clear it. A **Broken** or **Failed** slot can't be cleared. A **Failed** slot stays until the work moves on, as on the web.
+- Tap a slot to open that work's conversation, whatever state the work is in. See [Talk to a work in the app](#talk-to-a-work-in-the-app).
+- To clear a **Done** or **Cancelled** slot, long press it and tap **Empty the slot**. The work's conversation and its details have the same button. A **Broken** or **Failed** slot can't be cleared. A **Failed** slot stays until the work moves on, as on the web.
 - When a work breaks, the gateway opens a "Broken work" card in the inbox. It shows the work, the reason, the time and the evidence. Choose Cancel, Send a new instruction (with your text) or Keep waiting. Main gets your answer and does it.
 - The gateway asks once per breakage. An unanswered card closes when the work moves again or ends. If the work breaks again after that, a new card asks.
 
-- Tap a slot that isn't finished to open the work details: the state and its reason, the assigned model, when it started, its last activity, the work ID and the newest reports. If the inbox holds a question about that work, **Handle it in the inbox** takes you to it.
+- The work details show the state and its reason, the assigned model, when the work started, its last activity, the work ID and the newest reports. If the inbox holds a question about that work, **Handle it in the inbox** takes you to it.
 - Each work slot shows the assigned model (model id and thinking level), or "No record" for a work that started before the gateway kept model records. A second line, only when there is one, shows "now" with the model the work session moved to and "sub" with the models of its running sub-tasks, as on the web.
 - The heavy command tag shows on a work slot and under Zig, as on the web. Long press it to see the slots, the command, when it started, the expected end or start and the queue position. See [Heavy slots](#heavy-slots).
 - Long press a slot to show the work's name and, under "Assigned model", the assigned model and the "now" and "sub" models.
 - **Copy ID** in that bubble copies the work ID. The work details have a copy button too.
+- An older gateway can't show a work's conversation. Then a tap opens the work details, and a tap on a **Done** or **Cancelled** slot clears it.
+
+#### Talk to a work in the app
+
+1. Tap a slot. On a phone the conversation fills the screen. On an unfolded phone or a tablet, the work's details stand at its right.
+2. Read it. Scroll up for older messages. Tap a tool line to see all that came out.
+3. Write in **Write to this work** and tap **Send**, the button with the arrow. **Picture** attaches up to four pictures.
+
+- On a phone, the button at the top right of the conversation opens the work details. **Stop the whole work** is there, and it asks once before it stops the work.
+- **Stop this answer**, **Reopen** and the questions of the work do the same as on the web. See [Talk to a work directly](#talk-to-a-work-directly).
+- Back or the arrow at the top left leads to the work status screen. Another menu closes the conversation too. A message you haven't sent stays there until you close the app.
+- The to-do list of a work (**List**) is on the web only.
 
 ### 4.5 Update and download
 
@@ -1056,7 +1098,7 @@ If you revoke a phone's registration on the Mac, that phone immediately loses li
 
 Open **More > Model accounts**. It shows the same accounts as the web. **Read again** shows when the accounts couldn't be read. When no account is signed in, "Model accounts" in **More** says **Sign in to a model account** under its name; when one needs a new sign-in it says **Sign in again: <names>**. The chat header shows no sign-in notice.
 
-On the phone you can view the accounts, sign in, sign in again, cancel your own sign-in, pin or unpin an account, and test an account.
+On the phone you can view the accounts, sign in, sign in again, cancel your own sign-in, pin or unpin an account, test an account, and remove an account.
 
 To sign in to Claude on the phone:
 
@@ -1082,9 +1124,17 @@ Test an account to see whether it answers:
 
 A test runs only when you tap the button, for one account at a time. The result goes away when you leave the screen. With a gateway that can't test from the phone yet, the button isn't there.
 
+Remove an account you no longer use:
+
+1. Find the account's row and tap **Remove**. A question opens under the buttons. Nothing is removed yet.
+2. Read the question. The sign-in leaves the engine's agent folder, so OMO in the terminal that uses the same folder loses it, too. For the last usable account it also says that zigmini can't answer until you sign in again.
+3. Tap **Remove** in the question to remove the account, or **Keep** to go back.
+
+Then you see "<name> was removed." If the account couldn't be removed, the reason stands in its place and the app reads the list again. If you're signing in to that account again on this phone at the time, the app cancels that sign-in first. Leaving the screen closes the question. An account that an environment variable defines has no **Remove**, and with a gateway that can't remove from the phone yet, the button isn't there.
+
 The limits are shown as help lines on the screen:
 
-- **Remove and order are on the Mac**.
+- **Change the order or remove an API key on the Mac**.
 - API keys are accepted from a phone over Tailscale or your own domain. With **Home Wi-Fi only**, enter the key on the Mac.
 - Methods that need the Mac's browser show **This method needs the Mac**. Device code sign-in shows **Device code sign-in is planned**.
 
@@ -1095,9 +1145,10 @@ A gateway that's older than the app has no accounts screen; the app then hides i
 - Tap the model name at the top left to change the model. **New session** next to it starts a new session.
 - **Memo** opens and closes the memo.
 - The clip button opens a menu: photos from the phone, files on the Mac, a reference to a message, and skills and commands. You can also type `@` or `/`.
-- The arrow button sends the message.
-- **Stop** shows only while the agent works, and stops the running work.
-- **Ultra send** and **Swarm send** show once you type text. Long press one to see what it does. See 2.2 for details.
+- Press the arrow button, and it turns into **Plain**, with **Swarm** and **Ultra** around it. These are the radial skill buttons. Press one of the three to send. Two quick presses on the arrow button are a plain send.
+- Press anywhere else, or go back, and the buttons close without sending. Your text and the keyboard stay.
+- **Stop** shows only while the agent works, and stops the running work. It works while the radial skill buttons are open, too.
+- **Ultra** is Ultra send and **Swarm** is Swarm send. Long press one to see what it does. When neither can be used, the arrow button sends at once. See 2.2 for details.
 - ▲ goes to your previous message and ▼ to the next one. Tap ▼ twice to go to the bottom.
 - Tap a web address in the chat to open it in the phone's browser.
 - A thin line with the date in the middle stands above the first message of each day, as on the web.
@@ -1105,7 +1156,7 @@ A gateway that's older than the app has no accounts screen; the app then hides i
 If you hold the phone in your left hand, pick **Left hand** at **Preferred hand** in **More**. The buttons move at once.
 
 - The row under the input box becomes its mirror image. From the left it holds send, stop, the microphone, the clip and the memo. The clip's menu opens from the right edge of the clip.
-- **Ultra send**, **Swarm send** and the ▲▼ buttons show at the bottom left.
+- The radial skill buttons open up and to the right from the arrow button at the bottom left. The ▲▼ buttons stand at the bottom left.
 - The text, the message bubbles and the other screens stay as they are.
 - The right hand is the default. Your choice belongs to this phone only, and it stays when you switch gateways. The web page has no such setting.
 
@@ -1113,7 +1164,7 @@ If you hold the phone in your left hand, pick **Left hand** at **Preferred hand*
 
 ### 5.1 Giving work to Zig
 
-Tell Zig the work in chat. When Zig hands work out, a slot appears in the work status screen. On the web, click the slot to talk to that work directly. When the work is completed or cancelled, clear its slot with **Empty the slot** in its details on the web, or by tapping it in the app. A failed slot stays until the work moves on.
+Tell Zig the work in chat. When Zig hands work out, a slot appears in the work status screen. Click the slot, or tap it in the app, to talk to that work directly. When the work is completed or cancelled, clear its slot with **Empty the slot** in its details. In the app you can also long press the slot to find that button. A failed slot stays until the work moves on.
 
 To start a work at set times on its own, see **Scheduled runs** under 2.8 Settings in this manual.
 

@@ -31,6 +31,7 @@ import androidx.compose.ui.test.click
 import dev.zigmini.app.ui.AppActions
 import dev.zigmini.app.ui.ZigApp
 import dev.zigmini.app.ui.ZigTheme
+import dev.zigmini.app.ui.LocalUiLanguage
 import dev.zigmini.app.ui.geometry
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.text.TextLayoutResult
@@ -1018,5 +1019,111 @@ class WorkStatusScreenTest {
         rule.onNodeWithTag("work-status-name").assertExists()
         rule.onAllNodesWithTag("work-status-item")[0].performClick()
         assertEquals("a tap still clears a finished slot", listOf("done-id"), dismissed)
+    }
+
+    /** The panel of a gateway with work chat ([talks]) or without it, with [works] in its first slots. */
+    private fun showPanel(
+        vararg works: WorkStatusItem, talks: Boolean, lang: UiLanguage = UiLanguage.EN,
+        opened: MutableList<String> = mutableListOf(), dismissed: MutableList<String> = mutableListOf(),
+    ) {
+        val slots = List(6) { works.getOrNull(it) }
+        rule.mainClock.autoAdvance = false
+        rule.setContent {
+            CompositionLocalProvider(LocalUiLanguage provides lang) {
+                ZigTheme { WorkStatusPanel(WorkStatus(1, works.toList(), slots), onDismiss = { dismissed.add(it) }, onOpen = { opened.add(it) }, talks = talks) }
+            }
+        }
+        rule.mainClock.advanceTimeBy(240)
+    }
+
+    private fun stateWork(state: WorkItemState, minutes: Long = 9) =
+        WorkStatusItem(WorkItemKind.Work, state.name, "main", "문서 번역", state, ago(minutes))
+
+    private fun settle() {
+        rule.mainClock.advanceTimeByFrame()
+        rule.waitForIdle()
+    }
+
+    @Test
+    fun withWorkChatAPressOpensTheWorkInEveryStateAndNeverEmptiesItsSlot() {
+        val states = listOf(WorkItemState.Completed, WorkItemState.Cancelled, WorkItemState.Running, WorkItemState.Failed)
+        val opened = mutableListOf<String>()
+        val dismissed = mutableListOf<String>()
+        showPanel(*states.map { stateWork(it) }.toTypedArray(), talks = true, opened = opened, dismissed = dismissed)
+        val cards = rule.onAllNodesWithTag("work-status-item")
+        for (index in states.indices) {
+            val config = cards[index].fetchSemanticsNode().config
+            assertEquals("Open conversation", config[SemanticsActions.OnClick].label)
+            assertEquals("Show name", config[SemanticsActions.OnLongClick].label)
+            cards[index].performClick()
+            settle()
+        }
+        assertEquals(states.map { it.name }, opened)
+        assertTrue("a press never empties a slot: $dismissed", dismissed.isEmpty())
+    }
+
+    @Test
+    fun theBubbleOfACompletedCardEmptiesItsSlot() = verifyClearButton(WorkItemState.Completed, UiLanguage.EN, "Empty the slot", "work-status-clear-bubble-390x844")
+
+    @Test
+    fun theBubbleOfACancelledCardEmptiesItsSlot() = verifyClearButton(WorkItemState.Cancelled, UiLanguage.KO, "칸 비우기", "work-status-clear-bubble-ko-390x844")
+
+    private fun verifyClearButton(state: WorkItemState, lang: UiLanguage, word: String, shot: String) {
+        val opened = mutableListOf<String>()
+        val dismissed = mutableListOf<String>()
+        showPanel(stateWork(state), talks = true, lang = lang, opened = opened, dismissed = dismissed)
+        rule.onNodeWithTag("work-status-clear").assertDoesNotExist()
+        rule.onAllNodesWithTag("work-status-item")[0].performTouchInput { longClick() }
+        settle()
+        val button = rule.onNodeWithTag("work-status-clear")
+        button.assertIsDisplayed().assertTextEquals(word).assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button))
+        val copy = rule.onNodeWithTag("work-status-copy-id").getBoundsInRoot()
+        val clear = button.getBoundsInRoot()
+        assertTrue("the button $clear stands beside Copy ID $copy", clear.left >= copy.right && clear.top == copy.top && clear.bottom == copy.bottom)
+        assertTrue("the button $clear stays inside the bubble", clear.right <= rule.onNodeWithTag("work-status-name").getBoundsInRoot().right)
+        shoot(shot)
+        button.performClick()
+        settle()
+        assertEquals(listOf(state.name), dismissed)
+        assertTrue("emptying a slot opens nothing: $opened", opened.isEmpty())
+        rule.onNodeWithTag("work-status-name").assertDoesNotExist()
+    }
+
+    @Test
+    fun theBubbleOfARunningOrFailedCardHasNoClearButton() {
+        showPanel(stateWork(WorkItemState.Running), stateWork(WorkItemState.Failed), talks = true)
+        for (index in 0..1) {
+            rule.onAllNodesWithTag("work-status-item")[index].performTouchInput { longClick() }
+            settle()
+            rule.onNodeWithTag("work-status-copy-id").assertExists()
+            rule.onNodeWithTag("work-status-clear").assertDoesNotExist()
+            rule.onNodeWithTag("work-status-name").performClick()
+            settle()
+        }
+    }
+
+    @Test
+    fun withoutWorkChatAPressStillEmptiesAFinishedSlotAndTheBubbleHasNoButtonForIt() {
+        val opened = mutableListOf<String>()
+        val dismissed = mutableListOf<String>()
+        showPanel(stateWork(WorkItemState.Completed), stateWork(WorkItemState.Running), talks = false, opened = opened, dismissed = dismissed)
+        val cards = rule.onAllNodesWithTag("work-status-item")
+        assertEquals("Clear slot", cards[0].fetchSemanticsNode().config[SemanticsActions.OnClick].label)
+        cards[0].performTouchInput { longClick() }
+        settle()
+        rule.onNodeWithTag("work-status-copy-id").assertExists()
+        rule.onNodeWithTag("work-status-clear").assertDoesNotExist()
+        cards[0].performClick()
+        cards[1].performClick()
+        settle()
+        assertEquals(listOf("Completed"), dismissed)
+        assertEquals(listOf("Running"), opened)
+    }
+
+    @Test
+    fun withWorkChatAFinishedCardSaysItsTimeAndNothingOfEmptyingItsSlot() {
+        showPanel(stateWork(WorkItemState.Completed), talks = true)
+        rule.onNodeWithText("9 min ago").assertExists()
+        rule.onNodeWithText("Tap to clear", substring = true).assertDoesNotExist()
     }
 }

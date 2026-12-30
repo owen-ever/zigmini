@@ -7,6 +7,7 @@ import * as decisionsModule from "../../web/decisions.js";
 import * as agentsModule from "../../web/agents.js";
 import * as i18n from "../../web/i18n.js";
 import mainStrings from "../../web/i18n/main.js";
+import { keep } from "../../web/motion.js";
 import { cssDeclared, PHONE } from "../fixtures/web-page.ts";
 import { appFunction, appFunctions } from "./settings-i18n-web.guards.ts";
 import {
@@ -302,7 +303,7 @@ test("C3: a refused client issue explains itself and sends no answer; an expired
 });
 
 const EDITOR_FUNCTIONS = [
-	"make", "peSpan", "peButton", "peSection", "renderSwitch", "renderToolPermissions", "renderToolGrantRow", "diffLine", "renderScopeEditor", "refreshToolPermissions",
+	"make", "peSpan", "peButton", "peSection", "renderSwitch", "renderToolPermissions", "drawToolPermissions", "renderToolGrantRow", "diffLine", "renderScopeEditor", "refreshToolPermissions",
 	"freshToolSearch", "renderToolSearch", "renderToolSearchResults", "renderToolSearchRow", "refreshToolSearchResults",
 ] as const;
 
@@ -349,7 +350,7 @@ function editorHarness(view: Partial<EditorView> = {}): EditorHarness {
 	const addToolGrant = spy(Promise.resolve());
 	const openInbox = spy();
 	const context = {
-		document, t, agentToolView, agentView: { editor: { kind: "agent", id: "abcdef01" } },
+		document, t, keep, agentToolView, agentView: { editor: { kind: "agent", id: "abcdef01" } },
 		revokeGrant: revokeGrant.fn, revokeAllGrants: revokeAllGrants.fn, submitScopeEdit: submitScopeEdit.fn, loadToolPermissions: loadToolPermissions.fn, openInbox: openInbox.fn,
 		loadToolCatalog: loadToolCatalog.fn, addToolGrant: addToolGrant.fn,
 		infoTipButton: (text: string) => Object.assign(new FakeNode("button"), { className: "info-tip", textContent: text }),
@@ -658,7 +659,7 @@ function flowHarness(responder: (url: string, method: string, body: unknown) => 
 	const agentToolView = { agentId: "abcdef01", status: "ready", page: null, note: null, busy: new Set<string>(), editing: new Map(), confirmAll: false, seq: 0, ...view } as EditorView & { seq: number };
 	const refreshCapabilities = spy();
 	const context = {
-		document, t, agentToolView, agentToolClientRefused: false, RELOAD_AFTER: new Set(["conflict", "stale", "gone"]), crypto,
+		document, t, keep, agentToolView, agentToolClientRefused: false, RELOAD_AFTER: new Set(["conflict", "stale", "gone"]), crypto,
 		agentToolFetch: async (url: string, init: { method: string; body?: string }) => {
 			const body = init.body === undefined ? undefined : JSON.parse(init.body) as unknown;
 			calls.push({ url, method: init.method, body });

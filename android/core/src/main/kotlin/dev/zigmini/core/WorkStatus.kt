@@ -173,7 +173,7 @@ data class WorkStatus(
 )
 
 private val SESSION_STATES = mapOf("running" to WorkItemState.Running, "idle" to WorkItemState.Idle, "unknown" to WorkItemState.Unknown)
-private val WORK_STATES = mapOf(
+internal val WORK_STATES = mapOf(
     "running" to WorkItemState.Running, "waiting_input" to WorkItemState.WaitingInput, "waiting" to WorkItemState.Waiting,
     "unknown" to WorkItemState.Unknown, "completed" to WorkItemState.Completed, "failed" to WorkItemState.Failed,
     "cancelled" to WorkItemState.Cancelled,

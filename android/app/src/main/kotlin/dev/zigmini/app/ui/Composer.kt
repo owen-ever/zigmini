@@ -83,6 +83,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupPositionProvider
 import androidx.compose.ui.window.PopupProperties
+import dev.zigmini.app.Attachment
 import dev.zigmini.app.MAX_ATTACHMENTS
 import dev.zigmini.app.UiState
 import dev.zigmini.core.MAX_REFERENCES
@@ -337,8 +338,8 @@ internal fun sendReady(state: UiState): Boolean = !state.sendingImages && !state
 private val COMPOSER_SHAPE = RoundedCornerShape(18.dp)
 
 /** A tool of the composer is a 44dp press, and two tools stand this far apart. */
-private val TOOL_SIZE = 44.dp
-private val TOOL_GAP = 8.dp
+internal val TOOL_SIZE = 44.dp
+internal val TOOL_GAP = 8.dp
 
 /** The tools under the field, by where they stand for the right hand: the memo and the clip at the start, the others at the end. */
 private enum class Tool { Memo, Clip, Mic, Stop, Send }
@@ -348,22 +349,20 @@ private enum class Tool { Memo, Clip, Mic, Stop, Send }
  * photos) above the field, then the field, then the tools: the memo with its word, the clip with its menu, and at the end
  * the microphone, 중단 while an answer is written, and send, or for the left hand the mirror image of that row (ui/Hand.kt).
  * [draft] is the chat's, so the slash menu can replace it;
- * [onKey] sees hardware keys first while that menu is open. Send goes through [onSend], the chat's one send of the draft,
- * which Ultra send and Swarm send share.
+ * [onKey] sees hardware keys first while that menu is open. A press on send goes to [onSend]: it opens the radial skill buttons or
+ * sends the draft. [radial] is told where send and 중단 stand (ui/RadialSkills.kt).
  */
 @Composable
-internal fun Composer(state: UiState, actions: AppActions, draft: TextFieldValue, onDraft: (TextFieldValue) -> Unit, onKey: (KeyEvent) -> Boolean, onSend: () -> Unit) {
+internal fun Composer(
+    state: UiState, actions: AppActions, draft: TextFieldValue, onDraft: (TextFieldValue) -> Unit, onKey: (KeyEvent) -> Boolean, radial: RadialSkills, onSend: () -> Unit,
+) {
     val pttLabel = when {
         state.recording -> sx("screens.ptt.recording")
         state.voiceBusy -> sx("screens.ptt.recognizing")
         else -> sx("screens.ptt.idle")
     }
     var clipOpen by remember { mutableStateOf(false) }
-    Column(
-        Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 8.dp)
-            .shadow(6.dp, COMPOSER_SHAPE, clip = false).background(Zig.input, COMPOSER_SHAPE).border(1.dp, Zig.neutral, COMPOSER_SHAPE)
-            .padding(start = 12.dp, end = 12.dp, bottom = 12.dp),
-    ) {
+    Column(Modifier.composerCard()) {
         val documents = state.hostDraft?.let { it.documents.isNotEmpty() || it.operations.isNotEmpty() || it.submission != null || it.error != null } == true
         if (documents || state.references.isNotEmpty() || state.attachments.isNotEmpty()) {
             Column(Modifier.padding(top = 12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -379,32 +378,11 @@ internal fun Composer(state: UiState, actions: AppActions, draft: TextFieldValue
                     }
                 }
                 if (state.attachments.isNotEmpty()) {
-                    // One row that scrolls: a second one would push the tools off a short screen. A photo that is added past its end comes into sight.
-                    val row = rememberScrollState()
-                    LaunchedEffect(row.maxValue) { row.scrollTo(row.maxValue) }
-                    Row(Modifier.fadesWhereMore(row, Zig.input).horizontalScroll(row).testTag("attachments"), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        for (a in state.attachments) {
-                            PhotoTile(a.thumb, sx("screens.photo.attached"), pending = false, removeEnabled = !state.sendingImages, onRemove = { actions.removeAttachment(a.id) }, modifier = Modifier.testTag("attachment"))
-                        }
-                    }
+                    ComposerPhotos(state.attachments, enabled = !state.sendingImages, remove = actions.removeAttachment)
                 }
             }
         }
-        BasicTextField(
-            value = draft,
-            onValueChange = onDraft,
-            textStyle = plainFieldStyle(),
-            cursorBrush = SolidColor(Zig.text),
-            maxLines = 5,
-            modifier = Modifier.fillMaxWidth().testTag("input").onPreviewKeyEvent(onKey),
-            decorationBox = { field ->
-                // The gaps above and below the words belong to the field, so a press there lands in it: 45dp for one line.
-                Box(Modifier.fillMaxWidth().padding(top = 13.dp, bottom = 10.dp)) {
-                    if (draft.text.isEmpty()) FieldHint(sx("screens.composer.placeholder"))
-                    field()
-                }
-            },
-        )
+        ComposerField(draft, onDraft, sx("screens.composer.placeholder"), Modifier.testTag("input").onPreviewKeyEvent(onKey))
         // What the tools are doing, in words: the voice while it records or is recognised, and an upload that runs.
         val status = when {
             state.voiceAvailable && (state.recording || state.voiceBusy) -> pttLabel
@@ -443,12 +421,13 @@ internal fun Composer(state: UiState, actions: AppActions, draft: TextFieldValue
                 if (state.recording) ButtonKind.Stop else ButtonKind.Plain, ZigIcons.Mic, pttLabel, "ptt", Modifier.layoutId(Tool.Mic), enabled = !state.voiceBusy,
             ) { if (state.recording) actions.pttStop() else actions.pttStart() }
             if (state.chat.running) ToolButton(
-                ButtonKind.Stop, ZigIcons.Square, sx("screens.composer.interrupt"), "interrupt", Modifier.layoutId(Tool.Stop), iconSize = 14.dp, onClick = actions.interrupt,
+                ButtonKind.Stop, ZigIcons.Square, sx("screens.composer.interrupt"), "interrupt", Modifier.layoutId(Tool.Stop).then(radial.stopButton()), iconSize = 14.dp, onClick = actions.interrupt,
             )
             val sendName = sx("screens.composer.send")
-            if (sendsText(state)) ToolButton(ButtonKind.Main, ZigIcons.ArrowUp, sendName, "send", Modifier.layoutId(Tool.Send), onClick = onSend)
+            val sendPlace = Modifier.layoutId(Tool.Send).then(radial.sendButton())
+            if (sendsText(state)) ToolButton(ButtonKind.Main, ZigIcons.ArrowUp, sendName, "send", sendPlace, onClick = onSend)
             else ToolButton(
-                ButtonKind.Main, ZigIcons.ArrowUp, if (state.sendingImages) sx("screens.photo.uploading") else sendName, "send-images", Modifier.layoutId(Tool.Send),
+                ButtonKind.Main, ZigIcons.ArrowUp, if (state.sendingImages) sx("screens.photo.uploading") else sendName, "send-images", sendPlace,
                 enabled = sendReady(state), onClick = onSend,
             )
         }
@@ -458,9 +437,48 @@ internal fun Composer(state: UiState, actions: AppActions, draft: TextFieldValue
     }
 }
 
+/** The card of a composer: that of the chat, and that of a work's conversation (ui/WorkTalkPage.kt). */
+@Composable
+internal fun Modifier.composerCard(): Modifier = fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 8.dp)
+    .shadow(6.dp, COMPOSER_SHAPE, clip = false).background(Zig.input, COMPOSER_SHAPE).border(1.dp, Zig.neutral, COMPOSER_SHAPE)
+    .padding(start = 12.dp, end = 12.dp, bottom = 12.dp)
+
+/** The photos that go out with the words. One row that scrolls: a second one would push the tools off a short screen. */
+@Composable
+internal fun ComposerPhotos(photos: List<Attachment>, enabled: Boolean, remove: (String) -> Unit, modifier: Modifier = Modifier) {
+    val row = rememberScrollState()
+    // A photo that is added past its end comes into sight.
+    LaunchedEffect(row.maxValue) { row.scrollTo(row.maxValue) }
+    Row(modifier.fadesWhereMore(row, Zig.input).horizontalScroll(row).testTag("attachments"), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        for (photo in photos) {
+            PhotoTile(photo.thumb, sx("screens.photo.attached"), pending = false, removeEnabled = enabled, onRemove = { remove(photo.id) }, modifier = Modifier.testTag("attachment"))
+        }
+    }
+}
+
+/** The field of a composer: up to five lines without a box of their own. Empty, it says [hint]. */
+@Composable
+internal fun ComposerField(value: TextFieldValue, onValue: (TextFieldValue) -> Unit, hint: String, modifier: Modifier) {
+    BasicTextField(
+        value = value,
+        onValueChange = onValue,
+        textStyle = plainFieldStyle(),
+        cursorBrush = SolidColor(Zig.text),
+        maxLines = 5,
+        modifier = modifier.fillMaxWidth(),
+        decorationBox = { field ->
+            // The gaps above and below the words belong to the field, so a press there lands in it: 45dp for one line.
+            Box(Modifier.fillMaxWidth().padding(top = 13.dp, bottom = 10.dp)) {
+                if (value.text.isEmpty()) FieldHint(hint)
+                field()
+            }
+        },
+    )
+}
+
 /** A tool that is its icon alone: a 44dp button that says its [name] to TalkBack. */
 @Composable
-private fun ToolButton(
+internal fun ToolButton(
     kind: ButtonKind, icon: ImageVector, name: String, tag: String, modifier: Modifier = Modifier, enabled: Boolean = true, iconSize: Dp = 18.dp, onClick: () -> Unit,
 ) {
     GlassButton(kind, onClick, modifier.semantics { contentDescription = name }.testTag(tag), enabled, corner = ButtonCorner.Tool, padding = PaddingValues(0.dp), height = TOOL_SIZE) {
@@ -470,7 +488,7 @@ private fun ToolButton(
 
 /** An icon and its word on a button. In a width too narrow for both, the icon stands alone: the word is never cut. */
 @Composable
-private fun IconAndWord(icon: ImageVector, word: String) {
+internal fun IconAndWord(icon: ImageVector, word: String) {
     Layout(
         content = {
             Icon(icon, contentDescription = null, tint = Zig.icon, modifier = Modifier.size(16.dp))

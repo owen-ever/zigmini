@@ -1,6 +1,8 @@
 import { deepStrictEqual, ok, strictEqual } from "node:assert/strict";
+import { join } from "node:path";
 import type * as WorkPageWeb from "../../web/workpage.js";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
+import { SwitchPage } from "../fixtures/switch-page.ts";
 import { type FakeEl, press } from "../fixtures/tour-dom.ts";
 import { ago, detailOf, facts, good, type Modules, named, names, rig, row, state, texts, trouble } from "./workpage-web.guards.ts";
 
@@ -195,15 +197,38 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		// Another key is the page's own: the tabs do not take it.
 		for (const other of ["a", "ArrowDown", "Tab", "Escape"]) deepStrictEqual([key(other), p.calls.length], [["tab:info", true, false], 6], other);
 	} },
-	{ name: "a board that changes draws the head and the lines about the work again around the pane, whose part is never taken out", run: async (m) => {
+	{ name: "the head and its tabs are the same elements through every draw, so the mark of the tabs slides from one to the other; it moves only when another tab is chosen", run: async (m) => {
+		const r = rig(m), p = paneOf(), screen = new SwitchPage(r.doc);
+		r.page.update(state(trouble()));
+		r.page.offer(p.pane);
+		const parts = () => [r.detail.children[0]!, r.detail.querySelector('[role="tablist"]')!, ...tabsOf(r.detail)];
+		const first = parts(), [, , info, other] = first;
+		const same = () => parts().every((part, at) => part === first[at]);
+		const head = () => first[0]!.children.map((el) => el.dataset.focus ?? el.getAttribute("role"));
+		screen.lay([info!, other!], [[100, 140], [140, 200]]);
+		named(r.detail, "tab:pane").click();
+		deepStrictEqual([same(), screen.slides.length, screen.mark(other!)], [true, 1, [100, 140]]);
+		screen.now += 120;
+		deepStrictEqual(screen.mark(other!), [120, 170]);
+		named(r.detail, "tab:info").click();
+		deepStrictEqual([same(), screen.slides.length, screen.mark(info!)], [true, 2, [120, 170]]);
+		// The board, an answer about the work, another work and the close button of a picked one draw the detail again: the tab stays.
+		r.page.update(state([...trouble(), row("w7", "running", 1)]));
+		strictEqual(await r.answer(good(detailOf({ reason: "a reason" }))), true);
+		r.page.select("w3");
+		deepStrictEqual(head(), ["close", "title", "tablist"]);
+		r.page.select(null);
+		deepStrictEqual([same(), screen.slides.length, head()], [true, 2, ["title", "tablist"]]);
+	} },
+	{ name: "a board that changes draws the lines about the work again around the pane, whose part is never taken out", run: async (m) => {
 		const { r, p } = opened(m);
 		const panel = panelOf(r.detail), host = p.hosts[0]!, inner = host.children[0]!, head = r.detail.children[0];
 		// What would move the pane on the screen or take the focus out of it: the whole detail drawn anew, or a part of the pane taken out.
 		const jumps: string[] = [];
-		const redraw = r.detail.replaceChildren;
-		r.detail.replaceChildren = (...nodes: FakeEl[]) => {
+		const redraw = r.detail.insertBefore;
+		r.detail.insertBefore = (node, before) => {
 			jumps.push("the detail is drawn anew");
-			redraw.call(r.detail, ...nodes);
+			redraw.call(r.detail, node, before);
 		};
 		for (const part of [panel, host, inner]) {
 			const remove = part.remove;
@@ -220,9 +245,9 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		r.page.update(moved);
 		deepStrictEqual([texts(panel, ".work-state .work-tag")[0], texts(panel, ".work-when")[0], panel.querySelectorAll(".work-chosen").length], ["is still broken", "22 ago", 1]);
 		deepStrictEqual([jumps, r.detail.children[1] === panel, panel.children[1] === host, host.children[0] === inner, r.doc.activeElement === inner, p.calls], [[], true, true, true, true, ["mount w2"]]);
-		// The head is new, with the pane's tab still chosen, and the button of a waiting decision stays with the facts.
-		deepStrictEqual([r.detail.children[0] === head, chosen(r.detail), names(r.detail)], [false, ["false", "true"], ["title", "tab:info", "tab:pane"]]);
-		// A tab that has the focus keeps it on its new element.
+		// The head stays, with the pane's tab still chosen, and the button of a waiting decision stays with the facts.
+		deepStrictEqual([r.detail.children[0] === head, chosen(r.detail), names(r.detail)], [true, ["false", "true"], ["title", "tab:info", "tab:pane"]]);
+		// A tab that has the focus keeps it.
 		named(r.detail, "tab:pane").focus();
 		r.page.update(moved);
 		deepStrictEqual([r.doc.activeElement === named(r.detail, "tab:pane"), jumps, p.calls], [true, [], ["mount w2"]]);
@@ -237,7 +262,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		} finally {
 			m.i18n.setLanguage(before);
 		}
-		r.detail.replaceChildren = redraw;
+		r.detail.insertBefore = redraw;
 		named(r.detail, "tab:info").click();
 		deepStrictEqual([r.calls.fetch, names(r.detail).includes("inbox")], [["w2", "w2"], true]);
 	} },
@@ -322,6 +347,28 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		other.page.update(state(trouble()));
 		strictEqual(own.asked.length, asked);
 	} },
+	{ name: "with a part of the page's own the note under the drawing names the button that clears a completed slot, without one it says to press the slot", run: async (m) => {
+		const { default: labels } = await import(join(import.meta.dir, "../../web/i18n/workchat.js")) as { default: Record<"en" | "ko", Record<string, string>> };
+		const { t, getLanguage, setLanguage } = m.i18n;
+		const r = rig(m), before = getLanguage();
+		const note = () => texts(r.notes, ".work-note");
+		r.page.update(state(trouble()));
+		try {
+			for (const language of ["en", "ko"] as const) {
+				setLanguage(language);
+				deepStrictEqual(note(), [t("workpage.note")]);
+				r.page.talk(talkOf(r).talk);
+				deepStrictEqual(note(), [t("workpage.note.talk")]);
+				ok(note()[0]!.includes(labels[language]["workchat.clearSlot"]!), "the button is named by its label");
+				r.page.update(state(trouble()));
+				deepStrictEqual(note(), [t("workpage.note.talk")], "also after the board changed");
+				r.page.talk(null);
+			}
+			deepStrictEqual(note(), [t("workpage.note")]);
+		} finally {
+			setLanguage(before);
+		}
+	} },
 	{ name: "the page's own controls stand right under the lines about the work: the same element after every draw, with the keyboard focus that a control of it had", run: async (m) => {
 		const r = rig(m), own = talkOf(r), p = paneOf();
 		r.page.update(state(trouble()));
@@ -335,10 +382,10 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		r.page.update(state(trouble(), { decisions: [{ id: "d7", workId: "w2" }] }));
 		deepStrictEqual(parts(r.detail).slice(0, 3), ["work-chosen", "own-controls", "work-facts"]);
 		// As in a browser, a control that leaves the page loses the keyboard focus, and every draw takes the old body out of the page.
-		const redraw = r.detail.replaceChildren;
-		r.detail.replaceChildren = (...nodes: FakeEl[]) => {
-			if (r.detail.contains(r.doc.activeElement)) r.doc.activeElement.blur();
-			redraw.call(r.detail, ...nodes);
+		const redraw = r.detail.insertBefore;
+		r.detail.insertBefore = (node, before) => {
+			if (!r.doc.activeElement.isConnected) r.doc.activeElement.blur();
+			redraw.call(r.detail, node, before);
 		};
 		own.stop.focus();
 		r.page.update(state(trouble()));
@@ -347,7 +394,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual([body().children[1] === own.box, r.doc.activeElement === own.stop], [true, true]);
 		r.page.talk(own.talk);
 		deepStrictEqual([body().children[1] === own.box, r.doc.activeElement === own.stop], [true, true]);
-		r.detail.replaceChildren = redraw;
+		r.detail.insertBefore = redraw;
 		// The controls are asked for the work on screen.
 		r.page.select("w3");
 		deepStrictEqual([own.asked.filter((line) => line.startsWith("controls")).at(-1), parts(r.detail).slice(0, 2), texts(r.detail, ".work-title")[0]], ["controls w3", ["work-chosen", "own-controls"], "title w3"]);
@@ -538,12 +585,12 @@ export const GUARDS: readonly Guard<Modules>[] = [
 /** The lines of web/workpage.js that these guards watch: the mutation run changes them one at a time and every change must fail a guard. */
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "web/workpage.js", anchor: "const unseen = () =>", lines: 1 },
-	{ file: "web/workpage.js", anchor: "if (pane !== null && onScreen !== null) row.append(tabs());", lines: 1 },
+	{ file: "web/workpage.js", anchor: "if (pane !== null && onScreen !== null) parts.push(tabs());", lines: 1 },
+	{ file: "web/workpage.js", anchor: "function tabBar(" },
 	{ file: "web/workpage.js", anchor: "function tabs(" },
 	{ file: "web/workpage.js", anchor: "function panel(" },
 	{ file: "web/workpage.js", anchor: "function enter(" },
 	{ file: "web/workpage.js", anchor: "function turn(" },
-	{ file: "web/workpage.js", anchor: "function around(" },
 	{ file: "web/workpage.js", anchor: "if (pane !== null) panel(box, \"info\");", lines: 1 },
 	{ file: "web/workpage.js", anchor: "function drawDetail(" },
 	{ file: "web/workpage.js", anchor: "offer(next) {" },
@@ -561,4 +608,5 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "web/workpage.js", anchor: "const controls = own?.controls(", lines: 2 },
 	{ file: "web/workpage.js", anchor: "function shade(" },
 	{ file: "web/workpage.js", anchor: "talk(next) {" },
+	{ file: "web/workpage.js", anchor: "t(own === null ? \"workpage.note\"", lines: 1 },
 ];

@@ -1,11 +1,12 @@
 import { expect, test } from "bun:test";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { enumerateMutants, type GuardSpec, type MutantResult, runControl, runMutant, sampleMutants, overBudget } from "../fixtures/mutation.ts";
-import { MUTATION_REGIONS } from "../unit/motion-web.guards.ts";
+import { enumerateMutants, type GuardSpec, type MutantResult, RELATIONAL_FLIP, runControl, runMutant, sampleMutants, overBudget } from "../fixtures/mutation.ts";
+import { EXTRA_OPERATORS, MUTATION_REGIONS } from "../unit/motion-web.guards.ts";
 
 // Local only (bun run test:mutation, before a dev merge); not part of test:all or CI. ZGW_MUTATION_SEED replays a run.
 // Work 52664c6d, opening and closing: a part that closes keeps what it shows until its picture is gone (web/motion.js).
+// Work 2a31df47, the switches that slide: where a mark starts and ends, what stands at once and what stays in the page.
 
 const SPEC: GuardSpec = {
 	module: join(import.meta.dir, "../unit/motion-web.guards.ts"),
@@ -19,7 +20,7 @@ test("the guards of web/motion.js kill a seeded sample of its code mutants", asy
 	const seed = process.env.ZGW_MUTATION_SEED ? Number(process.env.ZGW_MUTATION_SEED) : Math.floor(Math.random() * 2 ** 31);
 	const count = Number(process.env.ZGW_MUTATION_COUNT ?? 12);
 	const budgetMs = 120_000;
-	const all = enumerateMutants(MUTATION_REGIONS);
+	const all = enumerateMutants(MUTATION_REGIONS, [RELATIONAL_FLIP, ...EXTRA_OPERATORS]);
 	// An exclusion that matches no candidate is reported, not kept.
 	expect(Object.keys(EQUIVALENT).filter((id) => !all.some((mutant) => mutant.id === id))).toEqual([]);
 	const candidates = all.filter((mutant) => !(mutant.id in EQUIVALENT));

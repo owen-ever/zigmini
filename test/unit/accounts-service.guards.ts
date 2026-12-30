@@ -32,7 +32,7 @@ export const MUTATION_REGIONS: Readonly<Record<string, readonly MutationRegion[]
 	attention: [region("export function needsAttention("), region("function accountNeedsUser("), region("function accountServes(")],
 	status: [region("async status("), region("async statusIfOpen(")],
 	keys: [region("async setApiKey("), region("private async change<")],
-	view: [region("export function accountView("), region("async providers(")],
+	view: [region("export function accountView("), region("function accountCanRemove("), region("async providers(")],
 	test: [region("function accountCanTest("), region("async test(")],
 	handoff: [region("private handOff("), region("private async completeLogin("), region("private async giveModels("), region("private async enginePick("),
 		region("private loginHoldsSession("), region("private runDeferredPick("), region("private async release(")],
@@ -178,7 +178,8 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			const r = rig(m);
 			await r.svc.startLogin("chatgpt-subscription", { ...PHONE, slotId: "default" });
 			deepStrictEqual(params(r, "login_start"), [{ sessionId: "acc-1", provider: "chatgpt-subscription", slotId: "default" }]);
-			strictEqual(r.svc.view(PHONE)?.provider, "chatgpt-subscription");
+			// Improvement 913: the starter reads which account it signs in again, so the app can end that before it removes the account.
+			deepStrictEqual(r.svc.view(PHONE), { provider: "chatgpt-subscription", phase: "starting", slotId: "default" });
 			strictEqual(r.svc.view(PHONE2), null);
 			strictEqual(r.svc.view(MAC), null);
 			r.emit("extension_ui_request", { id: "n1", method: "input", title: NAME_PROMPT });
@@ -186,6 +187,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			deepStrictEqual(params(r, "extension_ui_response"), [{ uiRequestId: "n1", sessionId: "acc-1", value: "default" }]);
 			const plain = rig(m);
 			await plain.svc.startLogin("zgw-fake-oauth", MAC);
+			deepStrictEqual(plain.svc.view(MAC), { provider: "zgw-fake-oauth", phase: "starting" });
 			plain.emit("extension_ui_request", { id: "n2", method: "input", title: NAME_PROMPT });
 			strictEqual(plain.svc.view(MAC)?.prompt?.dialogId, "n2");
 		},
@@ -922,11 +924,12 @@ export const GUARDS: readonly Guard<Modules>[] = [
 				name: "default", source: "login", pinned: true, blocked: true, blockedReason: "auth_error", signedOut: true, signIn: "needs_sign_in",
 				store: "claude-cli", unused: true, route: "siwc", email: "person@example.com", orgName: "Example Org", displayName: "person@example.com",
 				subscriptionType: "max", check: { outcome: "failed", message: "x" },
-			}), { name: "default", source: "login", pinned: true, canTest: true, blocked: true, blockedReason: "auth_error", signedOut: true, signIn: "needs_sign_in", store: "claude-cli", unused: true, route: "siwc" });
-			deepStrictEqual(m.service.accountView("anthropic-subscription", { name: "k" }), { name: "k", pinned: false, canTest: false });
+			}), { name: "default", source: "login", pinned: true, canTest: true, canRemove: true, blocked: true, blockedReason: "auth_error", signedOut: true, signIn: "needs_sign_in", store: "claude-cli", unused: true, route: "siwc" });
+			deepStrictEqual(m.service.accountView("anthropic-subscription", { name: "k" }), { name: "k", pinned: false, canTest: false, canRemove: true });
 			const r = rig(m);
 			r.replies.set("get_provider_accounts", () => ({ accounts: [{ name: "a", email: "person@example.com", pinned: false, source: "env" }] }));
-			deepStrictEqual(await r.svc.accounts("anthropic-subscription"), [{ name: "a", pinned: false, canTest: false, source: "env" }]);
+			// Improvement 913: an account from an environment variable is the one the engine does not remove.
+			deepStrictEqual(await r.svc.accounts("anthropic-subscription"), [{ name: "a", pinned: false, canTest: false, canRemove: false, source: "env" }]);
 			r.replies.set("get_auth_providers", () => ({ providers: [...ROWS, { id: "zgw-fake-key", name: "Fake Key", authType: "oauth", status: { configured: true }, keyHint: "a91" }] }));
 			deepStrictEqual(await r.svc.providers(), [
 				{ id: "anthropic-subscription", name: "Claude", authType: "oauth", configured: false },
@@ -1324,7 +1327,8 @@ export const GUARDS: readonly Guard<Modules>[] = [
 				{ name: "team-a", route: "legacy", testable: true }, { name: "out", route: "siwc", signedOut: true, testable: true }, { name: "key", unused: true },
 			] }));
 			deepStrictEqual(await r.svc.accounts(chatgpt), [
-				{ name: "team-a", pinned: false, canTest: true, route: "legacy" }, { name: "out", pinned: false, canTest: true, route: "siwc", signedOut: true }, { name: "key", pinned: false, canTest: false, unused: true },
+				{ name: "team-a", pinned: false, canTest: true, canRemove: true, route: "legacy" }, { name: "out", pinned: false, canTest: true, canRemove: true, route: "siwc", signedOut: true },
+				{ name: "key", pinned: false, canTest: false, canRemove: true, unused: true },
 			]);
 			deepStrictEqual(await r.svc.test(MAC, chatgpt, "team-a"), check);
 			strictEqual(await code(r.svc.test(MAC, chatgpt, "key")), "409:test_unsupported");

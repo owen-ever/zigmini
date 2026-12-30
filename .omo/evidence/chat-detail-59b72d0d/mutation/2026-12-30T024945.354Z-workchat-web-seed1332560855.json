@@ -1,0 +1,231 @@
+{
+  "target": "the conversation of a work (web/workchat.js)",
+  "seed": 1332560855,
+  "count": 20,
+  "candidates": 130,
+  "excluded": {},
+  "ms": 13606,
+  "results": [
+    {
+      "id": "web/workchat.js#logical-flip#1#onTheWay = new Set(all.filter((row, at) => row.type === \"answer\" && !row.ends && all[at + 1]?.type === \"tool\" && sameDay(row.at, all[at + 1].at)).map((row) => row.id));",
+      "file": "web/workchat.js",
+      "line": 243,
+      "operator": "logical-flip",
+      "before": "\t\tonTheWay = new Set(all.filter((row, at) => row.type === \"answer\" && !row.ends && all[at + 1]?.type === \"tool\" && sameDay(row.at, all[at + 1].at)).map((row) => row.id));",
+      "after": "\t\tonTheWay = new Set(all.filter((row, at) => row.type === \"answer\" && !row.ends || all[at + 1]?.type === \"tool\" && sameDay(row.at, all[at + 1].at)).map((row) => row.id));",
+      "killedBy": "G01 a reply goes to the answer that ended a turn of the work, which carries the mark; what the work writes after it stands under a name of its own: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 100
+    },
+    {
+      "id": "web/workchat.js#logical-flip#0#return !starts || goesOn ? [row] : [{ id: `${row.id}:head`, at: row.at, type: \"head\" }, row];",
+      "file": "web/workchat.js",
+      "line": 249,
+      "operator": "logical-flip",
+      "before": "\t\t\treturn !starts || goesOn ? [row] : [{ id: `${row.id}:head`, at: row.at, type: \"head\" }, row];",
+      "after": "\t\t\treturn !starts && goesOn ? [row] : [{ id: `${row.id}:head`, at: row.at, type: \"head\" }, row];",
+      "killedBy": "R01 every kind of row is drawn by the page's own function with its speaker and its tag, in the order of the conversation: en",
+      "verdict": "killed",
+      "ms": 74
+    },
+    {
+      "id": "web/workchat.js#equality-flip#0#case \"note\": return noteRow(row.note === \"error\" && row.text ? t(\"workchat.note.errorText\", { text: row.text }) : t(`workchat.note.${row.note}`), row.note === \"error\");",
+      "file": "web/workchat.js",
+      "line": 272,
+      "operator": "equality-flip",
+      "before": "\t\t\tcase \"note\": return noteRow(row.note === \"error\" && row.text ? t(\"workchat.note.errorText\", { text: row.text }) : t(`workchat.note.${row.note}`), row.note === \"error\");",
+      "after": "\t\t\tcase \"note\": return noteRow(row.note !== \"error\" && row.text ? t(\"workchat.note.errorText\", { text: row.text }) : t(`workchat.note.${row.note}`), row.note === \"error\");",
+      "killedBy": "R01 every kind of row is drawn by the page's own function with its speaker and its tag, in the order of the conversation: en",
+      "verdict": "killed",
+      "ms": 95
+    },
+    {
+      "id": "web/workchat.js#logical-flip#1#const all = server.filter((row) => asked.length === 0 || row.type !== \"tool\" || row.status !== \"inProgress\" || !row.name.endsWith(\"ask_user_question\"));",
+      "file": "web/workchat.js",
+      "line": 241,
+      "operator": "logical-flip",
+      "before": "\t\tconst all = server.filter((row) => asked.length === 0 || row.type !== \"tool\" || row.status !== \"inProgress\" || !row.name.endsWith(\"ask_user_question\"));",
+      "after": "\t\tconst all = server.filter((row) => asked.length === 0 || row.type !== \"tool\" && row.status !== \"inProgress\" || !row.name.endsWith(\"ask_user_question\"));",
+      "killedBy": "Q02 the step that asks is not drawn beside the card of its question, and says what was asked once the card is gone: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 144
+    },
+    {
+      "id": "web/workchat.js#equality-flip#0#const at = all.findLastIndex((row) => row.type === \"user\");",
+      "file": "web/workchat.js",
+      "line": 593,
+      "operator": "equality-flip",
+      "before": "\t\t\tconst at = all.findLastIndex((row) => row.type === \"user\");",
+      "after": "\t\t\tconst at = all.findLastIndex((row) => row.type !== \"user\");",
+      "killedBy": "G03 the detail hears what happened last: of a work that goes on the user's newest text, of one that is over the answer to it, and the end of the work: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 93
+    },
+    {
+      "id": "web/workchat.js#negation-removal#0#if (!writing) return;",
+      "file": "web/workchat.js",
+      "line": 347,
+      "operator": "negation-removal",
+      "before": "\t\tif (!writing) return;",
+      "after": "\t\tif (writing) return;",
+      "killedBy": "G01 a reply goes to the answer that ended a turn of the work, which carries the mark; what the work writes after it stands under a name of its own: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 113
+    },
+    {
+      "id": "web/workchat.js#equality-flip#0#if (status === \"inProgress\") line.querySelector(\".i\")?.replaceWith(spinner());",
+      "file": "web/workchat.js",
+      "line": 214,
+      "operator": "equality-flip",
+      "before": "\t\tif (status === \"inProgress\") line.querySelector(\".i\")?.replaceWith(spinner());",
+      "after": "\t\tif (status !== \"inProgress\") line.querySelector(\".i\")?.replaceWith(spinner());",
+      "killedBy": "K01 the page's own chat functions draw a work's conversation, with its days and replies, and without a trace on the message list: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 194
+    },
+    {
+      "id": "web/workchat.js#equality-flip#1#case \"note\": return noteRow(row.note === \"error\" && row.text ? t(\"workchat.note.errorText\", { text: row.text }) : t(`workchat.note.${row.note}`), row.note === \"error\");",
+      "file": "web/workchat.js",
+      "line": 272,
+      "operator": "equality-flip",
+      "before": "\t\t\tcase \"note\": return noteRow(row.note === \"error\" && row.text ? t(\"workchat.note.errorText\", { text: row.text }) : t(`workchat.note.${row.note}`), row.note === \"error\");",
+      "after": "\t\t\tcase \"note\": return noteRow(row.note === \"error\" && row.text ? t(\"workchat.note.errorText\", { text: row.text }) : t(`workchat.note.${row.note}`), row.note !== \"error\");",
+      "killedBy": "R01 every kind of row is drawn by the page's own function with its speaker and its tag, in the order of the conversation: en",
+      "verdict": "killed",
+      "ms": 88
+    },
+    {
+      "id": "web/workchat.js#statement-deletion#0#return el;",
+      "file": "web/workchat.js",
+      "line": 257,
+      "operator": "statement-deletion",
+      "before": "\t\treturn el;",
+      "after": "",
+      "killedBy": "R01 every kind of row is drawn by the page's own function with its speaker and its tag, in the order of the conversation: undefined is not an object (evaluating 'node.remove')",
+      "verdict": "killed",
+      "ms": 83
+    },
+    {
+      "id": "web/workchat.js#literal-swap#0#case \"answer\": return messageRow(workRow(row.at), row.text);",
+      "file": "web/workchat.js",
+      "line": 264,
+      "operator": "literal-swap",
+      "before": "\t\t\tcase \"answer\": return messageRow(workRow(row.at), row.text);",
+      "after": "\t\t\tcase \"recheck\": return messageRow(workRow(row.at), row.text);",
+      "killedBy": "R01 every kind of row is drawn by the page's own function with its speaker and its tag, in the order of the conversation: work_chat_row:answer",
+      "verdict": "killed",
+      "ms": 88
+    },
+    {
+      "id": "web/workchat.js#negation-removal#0#if (!message) return;",
+      "file": "web/workchat.js",
+      "line": 473,
+      "operator": "negation-removal",
+      "before": "\t\tif (!message) return;",
+      "after": "\t\tif (message) return;",
+      "killedBy": "timeout: no verdict in 10000 ms (SIGKILL)",
+      "verdict": "timeout",
+      "ms": 10075
+    },
+    {
+      "id": "web/workchat.js#boolean-flip#0#result.setAttribute(\"aria-expanded\", \"false\");",
+      "file": "web/workchat.js",
+      "line": 222,
+      "operator": "boolean-flip",
+      "before": "\t\tresult.setAttribute(\"aria-expanded\", \"false\");",
+      "after": "\t\tresult.setAttribute(\"aria-expanded\", \"true\");",
+      "killedBy": "G02 what a tool gave stands short in its line, and a press shows all of it and hides it again: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 110
+    },
+    {
+      "id": "web/workchat.js#logical-flip#2#onTheWay = new Set(all.filter((row, at) => row.type === \"answer\" && !row.ends && all[at + 1]?.type === \"tool\" && sameDay(row.at, all[at + 1].at)).map((row) => row.id));",
+      "file": "web/workchat.js",
+      "line": 243,
+      "operator": "logical-flip",
+      "before": "\t\tonTheWay = new Set(all.filter((row, at) => row.type === \"answer\" && !row.ends && all[at + 1]?.type === \"tool\" && sameDay(row.at, all[at + 1].at)).map((row) => row.id));",
+      "after": "\t\tonTheWay = new Set(all.filter((row, at) => row.type === \"answer\" && !row.ends && all[at + 1]?.type === \"tool\" || sameDay(row.at, all[at + 1].at)).map((row) => row.id));",
+      "killedBy": "R01 every kind of row is drawn by the page's own function with its speaker and its tag, in the order of the conversation: undefined is not an object (evaluating 'all[at + 1].at')",
+      "verdict": "killed",
+      "ms": 77
+    },
+    {
+      "id": "web/workchat.js#logical-flip#0#} else if (now && now.text !== live.shown) {",
+      "file": "web/workchat.js",
+      "line": 310,
+      "operator": "logical-flip",
+      "before": "\t\t} else if (now && now.text !== live.shown) {",
+      "after": "\t\t} else if (now || now.text !== live.shown) {",
+      "killedBy": "L01 the page names the view where it takes it in and nowhere else, and a gateway that has it closed offers it nowhere: null is not an object (evaluating 'now.text')",
+      "verdict": "killed",
+      "ms": 104
+    },
+    {
+      "id": "web/workchat.js#equality-flip#0#asked = openId === null ? [] : page.questions(openId);",
+      "file": "web/workchat.js",
+      "line": 373,
+      "operator": "equality-flip",
+      "before": "\t\tasked = openId === null ? [] : page.questions(openId);",
+      "after": "\t\tasked = openId !== null ? [] : page.questions(openId);",
+      "killedBy": "R01 every kind of row is drawn by the page's own function with its speaker and its tag, in the order of the conversation: en",
+      "verdict": "killed",
+      "ms": 86
+    },
+    {
+      "id": "web/workchat.js#logical-flip#2#const all = server.filter((row) => asked.length === 0 || row.type !== \"tool\" || row.status !== \"inProgress\" || !row.name.endsWith(\"ask_user_question\"));",
+      "file": "web/workchat.js",
+      "line": 241,
+      "operator": "logical-flip",
+      "before": "\t\tconst all = server.filter((row) => asked.length === 0 || row.type !== \"tool\" || row.status !== \"inProgress\" || !row.name.endsWith(\"ask_user_question\"));",
+      "after": "\t\tconst all = server.filter((row) => asked.length === 0 || row.type !== \"tool\" || row.status !== \"inProgress\" && !row.name.endsWith(\"ask_user_question\"));",
+      "killedBy": "R03 a row that comes again is drawn in its place, and what did not change stays the element it was: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 79
+    },
+    {
+      "id": "web/workchat.js#equality-flip#0#if (openId === workId && status !== 200 && status !== 409) notice = t(\"workchat.stop.failed\");",
+      "file": "web/workchat.js",
+      "line": 491,
+      "operator": "equality-flip",
+      "before": "\t\tif (openId === workId && status !== 200 && status !== 409) notice = t(\"workchat.stop.failed\");",
+      "after": "\t\tif (openId !== workId && status !== 200 && status !== 409) notice = t(\"workchat.stop.failed\");",
+      "killedBy": "S03 a stop that did not arrive is said and offered again, and one that had nothing to stop is not said: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 102
+    },
+    {
+      "id": "web/workchat.js#negation-removal#0#const goesOn = (before?.type === \"tool\" || before?.type === \"question\" || (before?.type === \"answer\" && !before.ends)) && sameDay(before.at, row.at);",
+      "file": "web/workchat.js",
+      "line": 248,
+      "operator": "negation-removal",
+      "before": "\t\t\tconst goesOn = (before?.type === \"tool\" || before?.type === \"question\" || (before?.type === \"answer\" && !before.ends)) && sameDay(before.at, row.at);",
+      "after": "\t\t\tconst goesOn = (before?.type === \"tool\" || before?.type === \"question\" || (before?.type === \"answer\" && before.ends)) && sameDay(before.at, row.at);",
+      "killedBy": "R01 every kind of row is drawn by the page's own function with its speaker and its tag, in the order of the conversation: en",
+      "verdict": "killed",
+      "ms": 87
+    },
+    {
+      "id": "web/workchat.js#boolean-flip#0#follow.pinned = true;#copy2",
+      "file": "web/workchat.js",
+      "line": 477,
+      "operator": "boolean-flip",
+      "before": "\t\tfollow.pinned = true;",
+      "after": "\t\tfollow.pinned = false;",
+      "killedBy": "P01 the list follows its end while it is read there, and otherwise stays and offers the way to the new rows: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 96
+    },
+    {
+      "id": "web/workchat.js#equality-flip#1#const starts = row.type === \"tool\" || row.type === \"question\";",
+      "file": "web/workchat.js",
+      "line": 247,
+      "operator": "equality-flip",
+      "before": "\t\t\tconst starts = row.type === \"tool\" || row.type === \"question\";",
+      "after": "\t\t\tconst starts = row.type === \"tool\" || row.type !== \"question\";",
+      "killedBy": "R01 every kind of row is drawn by the page's own function with its speaker and its tag, in the order of the conversation: en",
+      "verdict": "killed",
+      "ms": 77
+    }
+  ],
+  "survivors": []
+}

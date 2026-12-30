@@ -5,6 +5,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -20,6 +22,10 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -35,15 +41,18 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.zigmini.app.UiState
+import dev.zigmini.app.WorkTalk
 import dev.zigmini.core.MAIN_CONV
 import dev.zigmini.core.UiLanguage
 import dev.zigmini.core.WorkDetail
 import dev.zigmini.core.WorkMark
 import dev.zigmini.core.WorkReport
 import dev.zigmini.core.WorkStatusItem
+import dev.zigmini.core.WorkStopKind
 import dev.zigmini.core.WorkTone
 import dev.zigmini.core.otherProblems
 import dev.zigmini.core.relativeTime
+import dev.zigmini.core.strings.WorkChatStrings
 import dev.zigmini.core.strings.WorkDetailStrings
 import dev.zigmini.core.strings.WorkStatusUiStrings
 import dev.zigmini.core.workActivityTime
@@ -55,9 +64,10 @@ import java.time.ZoneId
 
 /*
  * The detail of one work (work 52664c6d; improvements 564 and 373): a page over the work page, opened by a press on the
- * work's card. What the board carries shows at once; the start, the last activity, the whole reason and the newest
- * reports are the answer of `GET /api/works/<id>` (core WorkDetail.kt, the rules of web/workpage.js). A work has no
- * conversation here and nothing hints at one: the operator decided that it stays hidden.
+ * work's card, or from the head of its conversation where the gateway shows those (ui/WorkTalkPage.kt). What the board carries shows
+ * at once; the start, the last activity, the whole reason and the newest reports are the answer of `GET /api/works/<id>` (core
+ * WorkDetail.kt, the rules of web/workpage.js). While the conversation is open the detail also has what ends the work: the stop of all
+ * of it, or the button that empties its slot.
  */
 
 /**
@@ -78,13 +88,16 @@ internal fun WorkDetailView.afterAnswer(answer: WorkDetail): WorkDetailView = co
 /** The detail after a read that gave nothing; [missing]: the gateway has no detail to give, so nothing failed and nothing is asked again. */
 internal fun WorkDetailView.afterFailure(missing: Boolean): WorkDetailView = copy(loading = false, failed = !missing, supported = !missing)
 
-/** The page of [open]: its head with the way back, and under it the work as the board of [state] has it now. */
+/**
+ * The page of [open]: its head with the way [back], and under it the work as the board of [state] has it now. Without a way back it is
+ * the column beside the conversation.
+ */
 @Composable
-internal fun WorkDetailPage(state: UiState, open: WorkDetailView, actions: AppActions) {
+internal fun WorkDetailPage(state: UiState, open: WorkDetailView, actions: AppActions, back: (() -> Unit)?) {
     val now = rememberNow()
     val board = state.workStatus
     val work = board?.slots?.firstOrNull { it?.id == open.id }
-    SubPage(tr(WorkDetailStrings, "workpage.title"), "work-detail-back", { actions.openWorkDetail(null) }, Modifier.testTag("work-detail")) {
+    val body: @Composable () -> Unit = {
         Column(
             Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp, vertical = 16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
@@ -92,6 +105,20 @@ internal fun WorkDetailPage(state: UiState, open: WorkDetailView, actions: AppAc
             // Without a board (no connection, or its first frame is not here yet) the detail waits; the model closes it for a work that left the board.
             if (board == null) DetailWaits() else if (work != null) DetailBody(work, open, state, now, actions)
         }
+    }
+    val title = tr(WorkDetailStrings, "workpage.title")
+    if (back != null) {
+        SubPage(title, "work-detail-back", back, Modifier.testTag("work-detail"), content = body)
+        return
+    }
+    Column(Modifier.fillMaxSize().testTag("work-detail")) {
+        Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = 18.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                title, color = Zig.strong, fontSize = 15.sp, lineHeight = 21.sp, letterSpacing = (-0.3).sp, fontWeight = FontWeight.ExtraBold,
+                modifier = Modifier.semantics { heading() },
+            )
+        }
+        body()
     }
 }
 
@@ -126,6 +153,7 @@ private fun DetailBody(work: WorkStatusItem, open: WorkDetailView, state: UiStat
             Text(reason, color = toneInk(tone, Zig.text), fontSize = 13.sp, lineHeight = 20.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.testTag("work-detail-reason"))
         }
     }
+    if (state.talk.workId == work.id) WorkEnds(state.talk, actions)
     val question = workQuestion(state.inbox.sorted, work.id)
     if (question != null) {
         GlassButton(ButtonKind.Main, { actions.openInboxAt(question.id) }, Modifier.fillMaxWidth().testTag("work-detail-inbox"), height = 40.dp) {
@@ -136,7 +164,38 @@ private fun DetailBody(work: WorkStatusItem, open: WorkDetailView, state: UiStat
     DetailFacts(work, open, now)
     if (open.supported) DetailActivity(open, now, actions.retryWorkDetail)
     val others = otherProblems(state.workStatus?.slots.orEmpty(), work.id)
-    if (others.isNotEmpty()) OtherProblems(others, now, actions.openWorkDetail)
+    if (others.isNotEmpty()) OtherProblems(others, now, if (state.workTalks) actions.talk.open else actions.openWorkDetail)
+}
+
+/** What ends the work whose conversation is open: the stop of the whole work, which asks once more, or for an ended one the button that empties its slot. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun WorkEnds(talk: WorkTalk, actions: AppActions) {
+    val work = talk.chat.work ?: return
+    if (work.clearable) {
+        GlassButton(ButtonKind.Plain, { actions.dismissWorkSlot(work.id) }, Modifier.fillMaxWidth().testTag("work-detail-clear"), height = 40.dp) {
+            IconWithWord(ZigIcons.Eraser, tr(WorkChatStrings, "workchat.clearSlot"), 14.dp)
+        }
+    }
+    if (work.ended) return
+    var asking by remember(work.id) { mutableStateOf(false) }
+    Column(Modifier.fillMaxWidth()) {
+        GlassButton(
+            ButtonKind.Danger, { asking = true }, Modifier.fillMaxWidth().testTag("work-detail-stop"), enabled = talk.chat.canStopWork && !asking, height = 40.dp,
+        ) { IconWithWord(ZigIcons.CircleX, tr(WorkChatStrings, "workchat.stopWork"), 14.dp) }
+        Unfolding(asking, gap = 8.dp) {
+            Column(Modifier.confirmBox(danger = true).testTag("work-detail-stop-ask"), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(tr(WorkChatStrings, "workchat.stopWork.ask"), color = Zig.text, fontSize = 12.sp, lineHeight = 18.sp, style = DecisionParagraphStyle)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    PillButton(tr(WorkChatStrings, "workchat.stopWork.keep"), ButtonKind.Plain, modifier = Modifier.testTag("work-detail-stop-keep")) { asking = false }
+                    PillButton(tr(WorkChatStrings, "workchat.stopWork"), ButtonKind.Stop, modifier = Modifier.testTag("work-detail-stop-yes")) {
+                        asking = false
+                        actions.talk.stop(WorkStopKind.Work)
+                    }
+                }
+            }
+        }
+    }
 }
 
 /** A state in words on the wash of its tone: the state of a detail, and the problem counts in the head of the work page. */
@@ -303,7 +362,7 @@ private fun ReportLine(report: WorkReport, now: Long, lang: UiLanguage) {
 
 /** The other works of the board with a problem. A press on one shows its detail in the place of this one. */
 @Composable
-private fun OtherProblems(others: List<WorkStatusItem>, now: Long, open: (String?) -> Unit) {
+private fun OtherProblems(others: List<WorkStatusItem>, now: Long, open: (String) -> Unit) {
     val lang = LocalUiLanguage.current
     Section("work-detail-problems") {
         SectionTitle(if (others.size == 1) tr(WorkDetailStrings, "workpage.problems.one") else tr(WorkDetailStrings, "workpage.problems", "count" to others.size.toString()))

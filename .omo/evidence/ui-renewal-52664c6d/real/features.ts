@@ -19,6 +19,8 @@ export async function pressFeatures({ run, until, page, size, open, check, only 
 	const click = (selector: string) => run(`${q(selector)}.click()`);
 	const api = (path: string) => run(`fetch(${JSON.stringify(path)}).then((r) => r.json())`);
 	const text = (words: string) => page("Input.insertText", { text: words });
+	/** A press on the send button opens the radial skill buttons (improvement 924), and the press on Plain sends. */
+	const send = async () => { await until("the skills of the modes", `${q("#send")}.getAttribute("aria-haspopup") === "menu"`); await click("#send"); await until("the send buttons", `${q("#send-plain")}.getBoundingClientRect().width > 0 && getComputedStyle(${q("#send-plain")}).visibility === "visible"`); await click("#send-plain"); };
 	const mouse = async (points: readonly (readonly [string, number, number])[]) => { for (const [type, x, y] of points) await page("Input.dispatchMouseEvent", { type, x, y, button: "left", buttons: type === "mouseReleased" ? 0 : 1, clickCount: 1 }); };
 	const middle = (selector: string) => run(`(() => { const b = ${q(selector)}.getBoundingClientRect(); return [(b.left + b.right) / 2, (b.top + b.bottom) / 2]; })()`);
 	/** Seen by a user: drawn, and not behind the edge of the window. */
@@ -44,6 +46,27 @@ export async function pressFeatures({ run, until, page, size, open, check, only 
 	await step("W081", "the state of the engine is said", async () => (await run(`${q("#omo-status")}.textContent.trim()`)) !== "");
 	await step("W004", "the thread of the chat is in its menu", async () => { await until("the thread", `${q("#conv-thread")}.textContent.trim() !== ""`); });
 
+	await step("N922 N923", "the switches of the chat details slide, and the one of the main chat hides the lines of the steps", async () => {
+		await settings("display");
+		/** One press: which parts of the switch move, for how long, and what it says at once and at the end. */
+		const slides = (selector: string) => run(`(async () => { const b = ${q(selector)}, was = b.getAttribute("aria-checked"); b.click();
+			await new Promise((ok) => requestAnimationFrame(ok));
+			const moves = document.getAnimations().filter((a) => a.effect.target === b), says = b.getAttribute("aria-checked");
+			const times = moves.map((a) => a.effect.getTiming().duration), knob = moves.some((a) => a.effect.pseudoElement === "::before");
+			await Promise.all(moves.map((a) => a.finished));
+			return { turned: says !== was, knob, times: [...new Set(times)], on: Number(getComputedStyle(b).getPropertyValue("--on")), says }; })()`);
+		const offered = await run(`!${q("#toggle-work-steps-row")}.hidden`), wrong: unknown[] = [];
+		for (const selector of ["#toggle-steps", ...(offered ? ["#toggle-work-steps"] : [])]) for (const end of ["false", "true"]) {
+			const saw = await slides(selector);
+			if (!saw.turned || !saw.knob || saw.times.length !== 1 || saw.times[0] !== 240 || saw.says !== end || saw.on !== (end === "true" ? 1 : 0)) wrong.push({ selector, ...saw });
+			if (selector === "#toggle-steps") {
+				await click("#settings-back"); await until("the chat", `${q("#messages")}.clientHeight > 0 && ${q("#messages")}.classList.contains("no-steps") === ${end === "false"}`);
+				await settings("display");
+			}
+		}
+		await click("#settings-back");
+		return wrong.length === 0 ? true : { offered, wrong };
+	});
 	await step("W064", "a picture picked as a file stands above the field, and can be taken away", async () => {
 		await files("#attach-input", picture);
 		await until("the picture", `${q("#attach-tray")}.querySelector("img")`);
@@ -55,7 +78,7 @@ export async function pressFeatures({ run, until, page, size, open, check, only 
 		await size(1440, 470);
 		try {
 		for (const words of ["first message", "second message", "third message"]) {
-			await run(`${q("#input")}.focus()`); await text(words); await click("#send");
+			await run(`${q("#input")}.focus()`); await text(words); await send();
 			await until(words, `[...document.querySelectorAll(".msg.mine")].some((e) => e.textContent.includes(${JSON.stringify(words)}))`);
 		}
 		// The accounts are invented, so no answer comes, only its error again and again. Each new row pulls a list at its end back to the end

@@ -3,9 +3,8 @@ package dev.zigmini.app
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.luminance
-import dev.zigmini.app.ui.CORE_INSET_Y_DP
-import dev.zigmini.app.ui.SEND_MODE_CLOSE_MS
-import dev.zigmini.app.ui.SEND_MODE_OPEN_MS
+import dev.zigmini.app.ui.CORE_INSET_DP
+import dev.zigmini.app.ui.SKILL_DP
 import dev.zigmini.app.ui.WAVES_ALPHA
 import dev.zigmini.app.ui.WAVE_LAYERS
 import dev.zigmini.app.ui.WaveLayer
@@ -14,13 +13,10 @@ import dev.zigmini.app.ui.ZigSend
 import dev.zigmini.app.ui.coreAlphaAt
 import dev.zigmini.app.ui.coreInside
 import dev.zigmini.app.ui.glassSpotAlpha
-import dev.zigmini.app.ui.pillFade
-import dev.zigmini.app.ui.pillInside
-import dev.zigmini.app.ui.pillLabel
-import dev.zigmini.app.ui.pillRise
-import dev.zigmini.app.ui.pillWiden
 import dev.zigmini.app.ui.ringSoftAlpha
 import dev.zigmini.app.ui.settle
+import dev.zigmini.app.ui.skillInside
+import dev.zigmini.app.ui.skillShadeAlpha
 import dev.zigmini.app.ui.swarmGlowAlpha
 import dev.zigmini.app.ui.waveInk
 import dev.zigmini.app.ui.waveMaskAlpha
@@ -29,8 +25,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * Improvement 696: the look of the two send mode pills as numbers. Whatever message is behind a pill shows through its
- * glass, and the water over the glass moves (work 270511de); the label must still read at 4.5:1 (WCAG AA) over the
+ * Improvement 696: the look of the two skill buttons as numbers. Whatever message is behind a button shows through
+ * its glass, and the water over the glass moves (work 270511de); the label must still read at 4.5:1 (WCAG AA) over the
  * lightest and the darkest message at every moment.
  */
 class SendModeLookTest {
@@ -77,47 +73,40 @@ class SendModeLookTest {
     private fun places(from: Float, to: Float, step: Float): List<Float> = generateSequence(from) { it + step }.takeWhile { it < to }.toList() + to
 
     /**
-     * The worst contrast under the two boxes of a pill's content, from the rules the drawing itself uses: the clear glass,
-     * the dense middle with its soft edge and its corners ([coreInside]), the water as the one group it is drawn as (every
-     * layer, the fourth one too as while the pill is pressed, then the 80% and the soft edge), the glow of Swarm send, the
-     * soft ring of Ultra send in each colour that turns past ([ringSoftAlpha]) and the highlight spot. The boxes are the
-     * 18 dp icon and the name beside it, as high as the largest text makes it (10 to
-     * 36 dp) and out to the pill's inset. It looks at a short and a long pill, at every position the layers can take
-     * ([waterAt]), over each message colour: white, black, and the page, the deeper block and the accent of both themes.
+     * The worst contrast under the two boxes of a button's content, from the rules the drawing itself uses: the clear glass, the dense middle
+     * with its soft edge and its corners ([coreInside]), the water as the one group it is drawn
+     * as (every layer, the fourth one too as while the button is pressed, then the 80% and the soft edge), the glow of Swarm send, the
+     * soft ring of Ultra send in each colour that turns past ([ringSoftAlpha]) and the highlight spot. The boxes are the 20 dp icon and
+     * the name under it, as wide as the largest text makes it (44 dp). It looks at every position the layers can take ([waterAt]), over
+     * each message colour: white, black, and the page, the deeper block and the accent of both themes.
      */
     private fun worstContrast(ultra: Boolean): Float {
-        val height = 46f
-        val inset = 14f
-        val icon = 18f
-        val gap = 10f
         val text = if (ultra) ZigSend.ultraText else ZigSend.swarmText
         val mat = if (ultra) ZigSend.ultraMat else ZigSend.swarmMat
         val core = if (ultra) ZigSend.ultraCore else ZigSend.swarmCore
         val messages = listOf(Color.White, Color.Black) + listOf(ZigColors.Light, ZigColors.Dark).flatMap { listOf(it.bg, it.deep.compositeOver(it.bg), it.accent) }
         var worst = Float.MAX_VALUE
-        for (width in listOf(96f, 190f)) {
-            val iconBox = places(inset, inset + icon, 2f) to places((height - icon) / 2, (height + icon) / 2, 1f)
-            val nameBox = places(inset + icon + gap, width - inset, 2f) to places(10f, 36f, 1f)
-            for ((columns, rows) in listOf(iconBox, nameBox)) for (x in columns) for (y in rows) {
-                val glass = mat[0].mix(mat[1], y / height)
-                val dense = core[0].mix(core[1], (y - CORE_INSET_Y_DP) / (height - 2 * CORE_INSET_Y_DP))
-                val denseAlpha = coreAlphaAt(dense.alpha, coreInside(x, y, width, height))
-                val shown = WAVES_ALPHA * waveMaskAlpha(x, y, width, height)
-                val glow = if (ultra) 0f else swarmGlowAlpha(x, y, width, height)
-                // The soft ring of Ultra send turns, so each of its colours passes over every place it reaches.
-                val ring = if (ultra) ringSoftAlpha(pillInside(x, y, width, height)) else 0f
-                val ringColours = if (ultra) ZigSend.rainbowSoft else listOf(Color.Transparent)
-                val spot = glassSpotAlpha(x, y, width, height)
-                val reach = WAVE_LAYERS.map { waterAt(it, ultra, x, y) }
-                for (first in reach[0]) for (second in reach[1]) for (third in reach[2]) for (pressed in reach[3]) {
-                    var water = Color.Transparent
-                    for (ink in listOf(first, second, third, pressed)) if (ink != null) water = ink.compositeOver(water)
-                    for (message in messages) {
-                        val below = message.under(glass, glass.alpha).under(dense, denseAlpha).under(water, water.alpha * shown).under(ZigSend.swarmGlow, glow)
-                        for (ringColour in ringColours) {
-                            val seen = below.under(ringColour, ring).under(if (ultra) ZigSend.light else ZigSend.swarmSheen, spot)
-                            worst = minOf(worst, contrast(text, seen))
-                        }
+        val iconBox = places(20f, 40f, 2f) to places(12f, 32f, 1f)
+        val nameBox = places(8f, 52f, 2f) to places(35f, 49f, 1f)
+        for ((columns, rows) in listOf(iconBox, nameBox)) for (x in columns) for (y in rows) {
+            val glass = mat[0].mix(mat[1], y / SKILL_DP)
+            val dense = core[0].mix(core[1], (y - CORE_INSET_DP) / (SKILL_DP - 2 * CORE_INSET_DP))
+            val denseAlpha = coreAlphaAt(dense.alpha, coreInside(x, y))
+            val shown = WAVES_ALPHA * waveMaskAlpha(x, y)
+            val glow = if (ultra) 0f else swarmGlowAlpha(x, y)
+            // The soft ring of Ultra send turns, so each of its colours passes over every place it reaches.
+            val ring = if (ultra) ringSoftAlpha(skillInside(x, y)) else 0f
+            val ringColours = if (ultra) ZigSend.rainbowSoft else listOf(Color.Transparent)
+            val spot = glassSpotAlpha(x, y)
+            val reach = WAVE_LAYERS.map { waterAt(it, ultra, x, y) }
+            for (first in reach[0]) for (second in reach[1]) for (third in reach[2]) for (pressed in reach[3]) {
+                var water = Color.Transparent
+                for (ink in listOf(first, second, third, pressed)) if (ink != null) water = ink.compositeOver(water)
+                for (message in messages) {
+                    val below = message.under(glass, glass.alpha).under(dense, denseAlpha).under(water, water.alpha * shown).under(ZigSend.swarmGlow, glow)
+                    for (ringColour in ringColours) {
+                        val seen = below.under(ringColour, ring).under(if (ultra) ZigSend.light else ZigSend.swarmSheen, spot)
+                        worst = minOf(worst, contrast(text, seen))
                     }
                 }
             }
@@ -133,9 +122,9 @@ class SendModeLookTest {
         assertTrue("Swarm at its worst moment: $swarm", swarm >= 4.5f)
     }
 
-    /** The low-spec pill is opaque: its label only has to read on its own fill, at rest and under a finger, in both themes. */
+    /** The low-spec button is opaque: its label only has to read on its own fill, at rest and under a finger, in both themes. */
     @Test
-    fun theLabelOfALowSpecPillKeepsFourPointFiveToOneOnItsFill() {
+    fun theLabelOfALowSpecButtonKeepsFourPointFiveToOneOnItsFill() {
         for (ultra in listOf(true, false)) for (dark in listOf(false, true)) for (pressed in listOf(false, true)) {
             val found = contrast(ZigSend.plainText, ZigSend.plainFill(ultra, dark, pressed))
             assertTrue("ultra=$ultra dark=$dark pressed=$pressed: $found", found >= 4.5f)
@@ -161,7 +150,24 @@ class SendModeLookTest {
     }
 
     @Test
-    fun aPillRunsALittlePastItsRestAndSettles() {
+    fun theEdgeOfAButtonIsRoundAtItsCorners() {
+        assertEquals("the middle of a side", 0f, skillInside(30f, 0f), 1e-4f)
+        assertEquals("the middle of the button", 30f, skillInside(30f, 30f), 1e-4f)
+        assertEquals("the middle of a corner's curve", 0f, skillInside(14f - 14f * 0.70711f, 14f - 14f * 0.70711f), 1e-3f)
+        assertTrue("the corner of the square is cut off", skillInside(0f, 0f) < -5f)
+        assertEquals("the dense middle begins 5 dp further in", 0f, coreInside(30f, 5f), 1e-4f)
+    }
+
+    /** The shadow may not show through the clear glass, and is gone where its picture ends. */
+    @Test
+    fun theShadowLiesOutsideTheGlassAndEndsWithItsPicture() {
+        assertTrue("it is seen under the button", skillShadeAlpha(30f, 62f) > 0.1f)
+        for (at in listOf(30f to 30f, 30f to 57f, 10f to 10f)) assertEquals("under the glass at $at", 0f, skillShadeAlpha(at.first, at.second), 0f)
+        for (at in listOf(30f to -16f, 30f to 76f, -16f to 30f, 76f to 30f)) assertTrue("gone at $at", skillShadeAlpha(at.first, at.second) < 1f / 255f)
+    }
+
+    @Test
+    fun theWaterRunsALittlePastItsRestAndSettles() {
         assertEquals(0f, settle(0f), 0f)
         assertEquals(1f, settle(1f), 0f)
         assertEquals(0.16f, settle(0.07f), 1e-6f)
@@ -170,20 +176,5 @@ class SendModeLookTest {
         assertEquals(0f, settle(-1f), 0f)
         assertEquals(1f, settle(2f), 0f)
         assertTrue("it overshoots, by less than 3%", (1..99).maxOf { settle(it / 100f) } in 1.001f..1.03f)
-    }
-
-    @Test
-    fun oneProgressTakesAPillFromTheDropToItsRest() {
-        for (part in listOf(::pillRise, ::pillWiden, ::pillFade, ::pillLabel)) {
-            assertEquals(0f, part(0f), 0f)
-            assertEquals(1f, part(1f), 1e-4f)
-        }
-        // 90 ms in: the pill is fully there and well on its way up, but has not started to widen and shows no name yet
-        val early = 90f / SEND_MODE_OPEN_MS
-        assertEquals(1f, pillFade(early), 1e-4f)
-        assertEquals(0f, pillWiden(early), 1e-4f)
-        assertEquals(0f, pillLabel(early), 0f)
-        assertTrue(pillRise(early) > 0.5f)
-        assertTrue("the way back is faster", SEND_MODE_CLOSE_MS < SEND_MODE_OPEN_MS)
     }
 }

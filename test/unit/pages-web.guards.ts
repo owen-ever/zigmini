@@ -173,9 +173,9 @@ export const GUARDS: readonly Guard<Modules>[] = [
 	} },
 	{ name: "P07 folding the side column is kept in this browser and lays the page out at once", run(m) {
 		const p = page(m, 1100);
-		deepStrictEqual([p.looks(), p.pages.beside], [["insight-folded"], false]);
+		deepStrictEqual(p.looks(), ["insight-folded"]);
 		p.pages.fold(false);
-		deepStrictEqual([p.looks(), p.items.get(m.pages.FOLD_KEY), p.pages.beside], [["rail"], "0", true]);
+		deepStrictEqual([p.looks(), p.items.get(m.pages.FOLD_KEY)], [["rail"], "0"]);
 		p.pages.fold(true);
 		deepStrictEqual([p.looks(), p.items.get(m.pages.FOLD_KEY)], [["insight-folded"], "1"]);
 		p.resize(800);
@@ -196,11 +196,11 @@ export const GUARDS: readonly Guard<Modules>[] = [
 	} },
 	{ name: "P08 where the column lies over the chat it is only looked at: another screen or a wider page ends that, and the choice for a wider page stays", run(m) {
 		const p = page(m, 1440, { [m.pages.FOLD_KEY]: "0" });
-		deepStrictEqual([p.looks(), p.pages.beside], [[], true]);
+		deepStrictEqual(p.looks(), []);
 		p.resize(720);
-		deepStrictEqual([p.looks(), p.pages.beside], [["insight-folded", "rail"], false]);
+		deepStrictEqual(p.looks(), ["insight-folded", "rail"]);
 		p.pages.fold(false);
-		deepStrictEqual([p.looks(), p.pages.beside, p.items.get(m.pages.FOLD_KEY)], [["rail"], false, "0"]);
+		deepStrictEqual([p.looks(), p.items.get(m.pages.FOLD_KEY)], [["rail"], "0"]);
 		p.pages.fold(true);
 		deepStrictEqual([p.looks(), p.items.get(m.pages.FOLD_KEY)], [["insight-folded", "rail"], "0"]);
 		p.pages.fold(false);

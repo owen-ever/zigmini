@@ -1,11 +1,17 @@
 package dev.zigmini.app
 
+import dev.zigmini.app.ui.barRoom
 import dev.zigmini.app.ui.columnFade
+import dev.zigmini.app.ui.endOffset
 import dev.zigmini.app.ui.glideMillis
 import dev.zigmini.app.ui.glidedHeight
 import dev.zigmini.app.ui.keptOffset
+import dev.zigmini.app.ui.markCover
+import dev.zigmini.app.ui.markEdge
+import dev.zigmini.app.ui.markPlace
 import dev.zigmini.app.ui.shadowFade
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.lang.reflect.InvocationTargetException
 
@@ -16,9 +22,16 @@ internal class MotionRules(
     val height: (from: Int, to: Int, shown: Float) -> Int,
     val column: (shown: Float) -> Float,
     val shadow: (shown: Float) -> Float,
+    val place: (at: Float, step: Float) -> Int,
+    val cover: (at: Float, item: Int) -> Float,
+    val edge: (at: Float, edges: IntArray) -> Int,
+    val room: (bar: Int, keyboard: Int, tall: Int) -> Int,
+    val end: (offset: Int, lost: Int) -> Int,
 )
 
-internal val shippedMotion = MotionRules(::glideMillis, ::keptOffset, ::glidedHeight, ::columnFade, ::shadowFade)
+internal val shippedMotion =
+    MotionRules(::glideMillis, ::keptOffset, ::glidedHeight, ::columnFade, ::shadowFade, ::markPlace, ::markCover, ::markEdge, ::barRoom,
+        ::endOffset)
 
 /** Mutation guard 1: 240ms open, 180ms shut, as on the web page, and no time at all in the low-spec look. */
 internal fun guardGlide(rules: MotionRules) {
@@ -47,16 +60,92 @@ internal fun guardFades(rules: MotionRules) {
     for ((shown, whole) in way.zip(listOf(0f, 0f, 0f, 0f, 0.25f, 0.7f, 1f))) assertEquals("the shadow at $shown", whole, rules.shadow(shown), 1e-4f)
 }
 
+/** Mutation guard 5: the mark of the chosen one stands on whole pixels, on each item and on the way between two of them. */
+internal fun guardMarkPlace(rules: MotionRules) {
+    assertEquals("on the items", listOf(0, 251, 501, 752), listOf(0f, 1f, 2f, 3f).map { rules.place(it, 250.67f) })
+    assertEquals("on the way", listOf(125, 376), listOf(0.5f, 1.5f).map { rules.place(it, 250.67f) })
+}
+
+/** Mutation guard 6: the mark covers the item it stands on, two items by halves on its way between them, and none that is an item away or more. */
+internal fun guardMarkCover(rules: MotionRules) {
+    for ((at, covers) in listOf(0f to listOf(1f, 0f, 0f, 0f), 1.25f to listOf(0f, 0.75f, 0.25f, 0f), 2.5f to listOf(0f, 0f, 0.5f, 0.5f), 3f to listOf(0f, 0f, 0f, 1f))) {
+        for ((item, cover) in covers.withIndex()) assertEquals("item $item with the mark at $at", cover, rules.cover(at, item), 1e-4f)
+    }
+}
+
+/** Three words of different widths: where each of them begins, and where the last one ends. */
+private fun edges(rules: MotionRules, vararg at: Float) = at.map { rules.edge(it, intArrayOf(0, 135, 486, 621)) }
+
+/** Mutation guard 7: an edge of the mark stands where its word begins. */
+internal fun guardMarkEdge(rules: MotionRules) {
+    assertEquals("on the words", listOf(0, 135, 486), edges(rules, 0f, 1f, 2f))
+}
+
+/** Mutation guard 8: between two words an edge has gone as much of the way from the one to the next as the mark has, on whole pixels. */
+internal fun guardMarkEdgeOnTheWay(rules: MotionRules) {
+    assertEquals("on the way", listOf(34, 223, 398, 587), edges(rules, 0.25f, 1.25f, 1.75f, 2.75f))
+}
+
+/** Mutation guard 9: the mark on the last word ends where the row ends, and never past it. */
+internal fun guardMarkEdgeAtTheEnd(rules: MotionRules) {
+    assertEquals("the end of the row", listOf(621, 621), edges(rules, 3f, 3.2f))
+    assertEquals("a row of one word", listOf(0, 90), listOf(0f, 1f).map { rules.edge(it, intArrayOf(0, 90)) })
+}
+
+/** The room of a bar of 100px on the way of a keyboard that is [tall] px once it is open. */
+private fun rooms(rules: MotionRules, tall: Int, vararg keyboards: Int) = keyboards.map { rules.room(100, it, tall) }
+
+/** Mutation guard 10: the bar has all its room without a keyboard, and one that gets at least as high as the bar takes it px by px until none is left. */
+internal fun guardBarRoom(rules: MotionRules) {
+    assertEquals("no keyboard, and none seen before", listOf(100, 100, 100, 100), rooms(rules, 300, -24, 0) + rooms(rules, 0, -24, 0))
+    assertEquals("a keyboard higher than the bar", listOf(99, 60, 1, 0, 0, 0, 0), rooms(rules, 300, 1, 40, 99, 100, 150, 300, 320))
+    assertEquals("a keyboard as high as the bar", listOf(99, 60, 1, 0, 0), rooms(rules, 100, 1, 40, 99, 100, 120))
+}
+
+/** Mutation guard 11: a keyboard lower than the bar takes the room evenly, and has all of it once it is open. */
+internal fun guardBarRoomOverALowKeyboard(rules: MotionRules) {
+    assertEquals("on the way", listOf(99, 67, 50, 2), rooms(rules, 60, 1, 20, 30, 59))
+    assertEquals("open, and higher than it was before", listOf(0, 0, 0), rooms(rules, 60, 60, 80, 120))
+}
+
+/** Mutation guard 12: a list that stands at its end gets there again in less room, and stays where it is in the same room. */
+internal fun guardEndStays(rules: MotionRules) {
+    for ((offset, lost) in listOf(10 to 3, 0 to 5, 100 to 30)) assertTrue("$offset px in, $lost px less", rules.end(offset, lost) >= offset + lost)
+    assertEquals("the same room", 7, rules.end(7, 0))
+}
+
+/** Mutation guard 13: a list a little above its end goes twice as fast as its room gets lower, and no faster. */
+internal fun guardEndWithoutAJump(rules: MotionRules) {
+    assertEquals(listOf(16, 10, 160), listOf(rules.end(10, 3), rules.end(0, 5), rules.end(100, 30)))
+}
+
 internal fun motionGuards(rules: MotionRules) {
     guardGlide(rules)
     guardKeptOffset(rules)
     guardGlidedHeight(rules)
     guardFades(rules)
+    guardMarkPlace(rules)
+    guardMarkCover(rules)
+    guardMarkEdge(rules)
+    guardMarkEdgeOnTheWay(rules)
+    guardMarkEdgeAtTheEnd(rules)
+    guardBarRoom(rules)
+    guardBarRoomOverALowKeyboard(rules)
+    guardEndStays(rules)
+    guardEndWithoutAJump(rules)
 }
 
-private val MOTION_RULES = setOf("glideMillis", "keptOffset", "glidedHeight", "columnFade", "shadowFade")
+private val MOTION_RULES =
+    setOf("glideMillis", "keptOffset", "glidedHeight", "columnFade", "shadowFade", "markPlace", "markCover", "markEdge", "barRoom", "endOffset")
 
-internal object MotionMutator : CodeMutator("dev.zigmini.app.ui.MotionKt", { it in MOTION_RULES }, emptyMap()) {
+private val MOTION_EQUIVALENT = mapOf(
+    Regex("markEdge@FCMPL#.*:toFCMPG") to "FCMPL and FCMPG differ only when an operand is NaN; the place of a mark is finite",
+    Regex("barRoom@IF_ICMPGE#0:boundary") to "a keyboard as high as it gets leaves bar - bar * tall / tall = 0 under a higher bar, and the next test gives 0 for a lower one",
+    Regex("barRoom@IF_ICMPLT#0:boundary") to "a keyboard as high as the bar gets here only on its way to more, where bar - keyboard is 0 too",
+    Regex("barRoom@IF_ICMPLT#1:boundary") to "when the open keyboard is as high as the bar, bar * keyboard / tall is keyboard, so both ways give the same room",
+)
+
+internal object MotionMutator : CodeMutator("dev.zigmini.app.ui.MotionKt", { it in MOTION_RULES }, MOTION_EQUIVALENT) {
     fun rules(bytes: ByteArray): MotionRules {
         val methods = load(bytes).declaredMethods.filter { it.name in MOTION_RULES }.associateBy { it.name }
         fun call(name: String, vararg args: Any?): Any = try {
@@ -68,6 +157,10 @@ internal object MotionMutator : CodeMutator("dev.zigmini.app.ui.MotionKt", { it 
             { opens, plain -> call("glideMillis", opens, plain) as Int }, { offset, size, newSize -> call("keptOffset", offset, size, newSize) as Int },
             { from, to, shown -> call("glidedHeight", from, to, shown) as Int },
             { shown -> call("columnFade", shown) as Float }, { shown -> call("shadowFade", shown) as Float },
+            { at, step -> call("markPlace", at, step) as Int }, { at, item -> call("markCover", at, item) as Float },
+            { at, edges -> call("markEdge", at, edges) as Int },
+            { bar, keyboard, tall -> call("barRoom", bar, keyboard, tall) as Int },
+            { offset, lost -> call("endOffset", offset, lost) as Int },
         )
     }
 }
@@ -80,4 +173,22 @@ class MotionGuardTest {
     @Test fun whatUnfoldsGoesFromItsFirstHeightToItsLast() = guardGlidedHeight(shippedMotion)
 
     @Test fun theSideColumnIsNoGreyBandAndAShadowNoGreyFrame() = guardFades(shippedMotion)
+
+    @Test fun theMarkOfTheChosenOneStandsOnItsItemAndGoesEvenlyToTheNext() = guardMarkPlace(shippedMotion)
+
+    @Test fun theMarkCoversWhatItStandsOn() = guardMarkCover(shippedMotion)
+
+    @Test fun anEdgeOfTheMarkStandsWhereItsWordBegins() = guardMarkEdge(shippedMotion)
+
+    @Test fun anEdgeOfTheMarkGoesEvenlyBetweenWordsOfDifferentWidths() = guardMarkEdgeOnTheWay(shippedMotion)
+
+    @Test fun theMarkOfTheLastWordEndsWithTheRow() = guardMarkEdgeAtTheEnd(shippedMotion)
+
+    @Test fun theKeyboardTakesTheRoomOfTheBarBeforeAnyOther() = guardBarRoom(shippedMotion)
+
+    @Test fun aKeyboardLowerThanTheBarTakesAllOfItsRoomEvenly() = guardBarRoomOverALowKeyboard(shippedMotion)
+
+    @Test fun aListAtItsEndGetsThereAgainInLessRoom() = guardEndStays(shippedMotion)
+
+    @Test fun aListALittleAboveItsEndNeverJumpsThere() = guardEndWithoutAJump(shippedMotion)
 }

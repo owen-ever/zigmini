@@ -465,6 +465,10 @@ val ScreensStrings: Map<String, Pair<String, String>> = mapOf(
             "새 작업을 띄웁니다. 그 작업은 일을 나눠서 동시에 돌립니다 (mass-ulw). 그냥 전송보다 토큰을 더 씁니다."
         ),
     "screens.sendMode.showHelp" to ("Show what it does" to "설명 보기"),
+    // The radial skill buttons (ui/RadialSkills.kt): the plain send between them, and what TalkBack says when they open.
+    "screens.sendMode.plain" to ("Plain send" to "일반 전송"),
+    "screens.sendMode.plain.tag" to ("Plain" to "일반"),
+    "screens.sendMode.title" to ("Ways to send" to "보내는 방법"),
 
     "screens.voiceStatus.title" to ("Voice" to "음성"),
     "screens.voiceStatus.hint" to ("Install voice and turn it on or off in the web settings on the Mac." to "음성 설치와 켜기·끄기는 맥의 웹 설정에서 합니다."),

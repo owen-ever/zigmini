@@ -114,7 +114,17 @@ Head of the chat: the agent's icon and name, then the model, New session and "�
 voice, the subscription usage, the event log and the agents. The composer shows Send alone; while an answer is written Stop stands
 beside it. The clip opens a menu: images, a file of this computer, a message to refer to, a skill or command. The menu starts where the clip
 starts (`--button-left`, `web/menu.js`), on a phone at the edge of the composer. The replies to one
-message are one group under one thin line; a step of the work is one row with an icon and its state in words.
+message are one group under one name; a step of the work is one row with an icon and its state in words.
+
+Reply (`groupReplies` in `web/rows.js`, improvement 918): the thin line at the left (`--thread`, 2px) has one piece for each message that is
+one of its own: an answer that can be referred to (`data-ref-seq`) and a question or permission card (`data-asks`). Its paragraphs, lists,
+tables, diagrams and statistics stay on that piece. Behind it the line stops for 18px and the words stand 18px apart instead of 10px. A
+notice and a step can't be referred to, so they go with the message behind them, or with each other while it has not come yet. The gap
+belongs to the first row that shows behind the message (`.apart`): a hidden step or a hidden thinking neither takes it away nor doubles it,
+also with every step hidden (`.messages.no-steps`). It comes together with that row, so nothing that is being read moves. In a work's
+conversation an answer that ends a turn is followed by a new name, and two question cards in a row have the same 18px between their pieces.
+Inside a piece the line has no hole: above a step it is as long as the room it crosses (`--row-under` and `--step-gap`), in both chats.
+Verification: test/unit/rows-web.test.ts and day-lines-web.test.ts (guards doubling as mutation watchers).
 
 Day line (`.day-line`, `drawDays` in `web/rows.js`, improvement 901): above the first row of each day, in the main chat and in a work's
 conversation. The date stands in the middle, 12px/600 in `--ink-soft`, with a 1px `--line-strong` line at both sides and 14px above and
@@ -131,6 +141,17 @@ A question before something is removed (`.inbox-dismiss`) is one part everywhere
 other under them, the one that removes filled in the danger colour. A list of values (`.security-allowed-item`) has the value with its
 note under it, and its buttons, or the lock of a value nobody can take out, at the right. The weekdays of a scheduled run are
 checkboxes that look like buttons and are pressed while they are checked (`.schedule-day`).
+
+Chat details (Settings, Display and language, the card right under Screen; improvement 923): two `set-row` switches, one for the steps of the
+main chat and one for those of a work's conversation. Both are on by default, and each browser has its own choice (`readSteps` in
+`web/look.js`, `zgw.steps.main` and `zgw.steps.work`), which its other tabs follow at once. The second row shows only where the gateway
+offers the conversation of a work. With the steps on nothing differs: the main chat shows only the newest of several steps in a row while the
+event panel is closed, and a work's conversation shows them all. With them off every step goes, running, done or failed, with the event
+panel open too, whose list still has them. Nothing of a hidden step stays: no gap, no name without a text, no day line over a day with
+nothing to see. The text being read keeps its place (`keep` in `web/follow.js`), and a list at its end stays there. The Stop button and
+the turning mark over the composer still say that somebody works. The main chat hides by a class (`.messages.no-steps`), the
+conversation of a work leaves the rows out. Verification: test/unit/chat-steps-web.test.ts, and the guards of follow-web, look-web and
+workchat-web (all of them mutation watchers).
 
 Subscription usage (`web/usage.js`, `GET /api/usage`): one row for each limit with one cell for each account: the number of the
 account, the percent, the bar, the time left in words. "사용 / 남음" turns every value and every bar. The mark on a bar is the even
@@ -162,16 +183,17 @@ two orbit rings and faint stars, shown by motion only (see 6); without WebGL the
 SIX fixed work slots in three rows left/right of the hub, 148x92 glass cards with glowing hue frames, dotted
 curved links and coloured ports), then a caption pill (latest change: title · state · relative time) and a dashed "+N 대기" tag for
 started works waiting for a slot. The gateway owns the slots (shared with the app): a work keeps its slot
-until it has completed or been cancelled and the user clicks it (Enter/Space on focus), which empties the slot; a new work
-takes the lowest empty slot in start order. Other cards never clear: a broken card (bug 597) and a failed card (bug 624)
+until it has completed or been cancelled and the user empties it. Where the conversations of works are open, a press on such a card
+opens its conversation, and "칸 비우기" in the detail empties the slot; without them the press itself does (Enter/Space on focus,
+too). A new work takes the lowest empty slot in start order. Other cards never clear: a broken card (bug 597) and a failed card (bug 624)
 stay until the work moves on. An empty slot is a dashed box
 reading "빈 칸". A work waiting between turns on its sub-tasks (gateway `waitingFor: "children"`) reads
 "하위 작업 대기"; the gateway already holds its short running/unknown flips as that one state. A work that finished its last
 instruction and is still open (gateway `waitingFor: "instruction"`, bug 767) keeps the plain "대기 중" and starts the reason line of
 its tooltip and its spoken text with "다음 지시를 기다립니다"; a `waitingFor` value the page does not know reads as a plain "대기 중".
 An unresponsive work with
-`stopped: true` (bug 765: it stopped before it finished, and nothing of it runs) reads "멈춤" in the unresponsive color. A card shows its title on two lines, the state and the relative time (completed or cancelled: "· 눌러
-비우기"); hovering or focusing it shows the full title in a tooltip kept inside the region.
+`stopped: true` (bug 765: it stopped before it finished, and nothing of it runs) reads "멈춤" in the unresponsive color. A card shows its title on two lines, the state and the relative time (completed or cancelled, where
+a press empties the slot: "· 눌러 비우기"); hovering or focusing it shows the full title in a tooltip kept inside the region.
 Cards carry a per-work hue frame
 (#a3acff, --warn, #4fd18b, #00a8fc, --text) and a state dot + monospace state word (never colour alone).
 A card whose session holds or waits for a heavy slot (`bun run heavy <kind>`, improvement 371) carries one
@@ -188,8 +210,9 @@ reason. The main session's detail has that last line too. The same lines end the
 tag. Without a use nothing new is drawn. The tag has no motion.
 The drawing keeps its aspect ratio, so updates never resize the region or shift the page. Before this
 connection's snapshot or while disconnected the drawing dims and the caption says it is checking.
-On the work screen a press on a card opens its detail beside the drawing; in the side column it opens the work screen with that
-work. A press on a finished card still empties its slot.
+Where the conversations of works are open, a press on any card opens its conversation, a finished one too. Without them a press on the
+work screen opens the detail beside the drawing, one in the side column opens the work screen with that work, and one on a finished
+card empties its slot.
 
 The connection line stands under the logo. A menu of icons (`rail`) has room for its dot only, and a phone shows it at the right end
 of the chat's head. When the connection breaks on such a page, the same words get a line of their own at the top of the screen
@@ -219,7 +242,8 @@ before. No part repeats these exceptions.
 - A part moves only while it opens or closes. Afterwards nothing is drawn again: no running animation, no `will-change`, no
   timer. Nothing blurs.
 - A part over the page glides on `transform` and `opacity`. A fold-out, whose room opens with it, glides on its height. A
-  width never glides: the page takes its final layout at once, so no text is laid out again on every frame.
+  width never glides: the page takes its final layout at once, so no text is laid out again on every frame. The mark of a
+  choice switch is the one exception (see "Switches" below).
 - A part fades as a whole: `opacity` stands on the part itself, so its edge and its shadow fade with it and never stand
   there before it. Nothing fades over a picture of another tone: half way, a dark picture on a light page is a grey band.
   Such a part slides, or is uncovered by an edge that moves (the side column). Look at every move in both themes.
@@ -244,7 +268,8 @@ What glides, and how (style.css: "Opening and closing", and the rules of the sid
   and a change of screens hides both.
 - On a phone the detail of a work: it comes in from the right and leaves there. Beside its conversation it is a sheet, which fades
   with the shade around it and rises 8px. It keeps what it shows until it is gone
-  (`whenGone` of web/motion.js, the one script of this rule: a part that closes and then shows something else).
+  (`whenGone` of web/motion.js, the script of this rule for what a stylesheet cannot do: here a part that closes and then
+  shows something else).
 
 What does not glide: a change of screens or of a pane of the settings, a new message, a toast, a tooltip, the tour, a notice
 or a line that follows a state (the trays of the composer, a QR code), a field that a choice of its form adds, a native
@@ -252,6 +277,38 @@ or a line that follows a state (the trays of the composer, a QR code), a field t
 when it closes (the inbox's delete question, the form and the recent runs of a scheduled run, the terminal help of an
 account, the accounts of one provider in the usage panel, the editor of the agent's icon). The work status fold (220ms),
 the send buttons and the scroll buttons keep the moves they had.
+
+Switches (operator, 2026-12-30; work 2a31df47). Every switch of the page slides like the page bar of the phone app: in
+`--move-open` with `--move-ease`, both ways. With the low-spec switch and with reduced motion it changes at once, as the
+three names say. So the low-spec switch itself changes at once when it is turned on, and slides when it is turned off: the
+page takes the look before the switch is drawn.
+- An on/off switch (`.switch`): the knob slides (`transform`) and the track's colour goes with it. The colour itself does
+  not glide. `--on`, a registered number from 0 (off) to 1 (on), glides, and the track is mixed by it from the theme's own
+  two colours (`color-mix`). So a new theme recolours every switch at once, also one that is on its way. A colour that
+  glided would show the old theme's colour on the new page for the length of a move, on every switch of the page.
+- A choice switch (`.segments`): one mark, the ground of the chosen segment, slides sideways to the segment that is chosen
+  next. It is the `::before` of the chosen segment, so at rest it stands right by the layout alone: a new language, font or
+  width of the window puts it in its place at once, and nothing has to follow it. On a change `slideMark` of web/motion.js
+  reads where the mark stands on the screen, also when it is on its way, and lets the mark of the new segment go from there
+  to its place: its left and its right edge move. The segments have different widths, so the mark has to get another width
+  on the way, and `transform` alone cannot do that: `scaleX` would squash its round corners, its edge line and its shadow.
+  This is the one width that glides. The mark is an empty box out of the flow, so no text is laid out again while it moves,
+  which is what the rule about widths is for. The script starts the move (`Element.animate` on the `::before`, with the
+  page's pace) because a stylesheet cannot name the place the mark comes from: the new segment's place is known only after
+  the browser has laid the new choice out, and by then it has drawn the mark at rest, so `@starting-style` comes too late.
+  The words and the icons of the segments follow by `--on` in the theme's own colours, as the track does, so every word
+  stays readable while the theme changes under a mark that slides.
+- The state changes at once, as everywhere: `aria-checked`, `aria-selected`, the order of the Tab key, the focus. A second
+  press on the way turns the knob or the mark back from where it stands.
+- A switch slides only when its value changes on a page the user looks at. A new element does not slide, so a part that is
+  drawn again keeps its switch and changes it (`keep` of web/motion.js): the usage panel and the detail of a work keep
+  their head, the scheduled runs, the tools of the formal checks and the tool grants of an agent keep their rows, and a
+  switch in the editor of an agent stays when its own value is cleared.
+  Nothing slides when the page, the settings or a dialog opens, or when a pane of the settings changes. The first value the
+  gateway tells stands at once (`arrive`): until then the switch showed a placeholder, which is no place to come from. A
+  later value slides, also one that another device set.
+- A switch of the gateway moves when the gateway has answered, not when it is pressed.
+- At rest nothing runs: no animation, no `will-change`, no timer, no listener.
 
 A new part uses the rule like this. A part over the page that the `hidden` attribute closes joins the two lists of "Opening
 and closing" in style.css and says where it comes from; its script only sets `hidden`, as before:
@@ -271,7 +328,9 @@ part that rests beyond the page's edge is cut off by the frame, which clips and 
 
 Verification: test/unit/motion-web.test.ts (guards doubling as mutation watchers in test/mutation/motion-web.test.ts), and in
 a real browser .omo/evidence/ui-renewal-52664c6d/motion/motion-check.ts, which holds each move at its start, its middle and
-its end.
+its end. The switches: the same guards for web/motion.js, and those of each part that keeps its switch (settings-i18n-web,
+heavy-slots-web, usage-web, workpage-pane-web, scheduled-runs-web, agent-tool-blocked-web). In a real browser: .omo/evidence/switch-slide-2a31df47/ (measure.ts holds every switch at its start,
+its middle and its end; films.ts makes the films, closeups.ts the close pictures of a switch on its way).
 
 The logo (`web/logo.js`, `web/logo.css`; approved by the operator 2026-12-29) is the name in glass letters at the top left, 138px wide:
 dark red on a light page over Swarm's water, violet on a dark page over Ultra's, the dot of the last i a yellow diamond in both. The
@@ -445,55 +504,69 @@ Texts: `head.forceStatus.*` and `force.*` in web/i18n/main.js, composed by web/f
 sets them as DOM text only. Verification: test/unit/force-session-web.test.ts (guards doubling as mutation watchers in
 test/mutation/force-session-web.test.ts). Desktop, phone, light and dark browser QA belongs to the integration lane.
 
-## 13. Ultra send and Swarm send (work 013ff0d3; moving glass: work 270511de)
-Approved 2026-12-23: liquid glass with big waves, the deeper violet for Ultra, a little see-through and a bent rim; shown
-while text is typed. Two pills (`#send-modes` in the composer, 46px high, 12px corners, 8px apart, beside the composer and over the
-side column; circles of 46px where no whole column stands beside the chat; above the send button on a phone) offer a second and a third way to send the draft: main starts a new work with it, and that work
-runs with `ultrawork` or `mass-ulw`. A skill command typed into the chat is not a mode: main runs it itself. web/sendmode.js
-holds every decision and web/sendwaves.js the water; app.js only connects them.
-Place: beside the composer, so the reference, image and document rows, the text and the send button always stay free. On a phone
-they stand over the messages: the two scroll buttons move up 112px while the pills show, and where the message area is too short for
-that (a phone browser with its keyboard up) they stay away. There the memo spans the width, so the pills go while it is open.
+## 13. Radial skill buttons (work 8f3d9769; Ultra send and Swarm send: work 013ff0d3; moving glass: work 270511de)
+Approved 2026-12-30: a press on the send button turns it into Plain and opens Swarm and Ultra around it (`#send-modes`, a menu in the
+box of `#send`); the next press sends. Swarm and Ultra are a second and a third way to send the draft: main starts a new work with
+it, and that work runs with `mass-ulw` or `ultrawork`. A skill command typed into the chat is not a mode: main runs it itself.
+web/sendmode.js holds every decision and web/sendwaves.js the water; app.js only connects them.
+Why a press: the two used to stand beside the composer for as long as a text was written, over what waits in the side column, and over
+the messages on a phone. Whoever presses send has finished the text.
+Presses: two quick ones on the same spot are a plain send, also while the ring is still on its way: a button is in its place from the first
+moment, and only its face (`.send-face`) comes flying. One opening sends once. A press beside the buttons lands on `.send-outside`,
+which cannot be seen, and only closes; Escape does the same. The draft and the caret stay. The stop button lies above it and works.
+Keyboard: Enter, Cmd/Ctrl+Enter (Ultra) and Option/Alt+Enter (Swarm) send at once, without the ring. Enter or Space on the send button
+opens it with the focus on Plain; the arrows and Tab walk Plain, Swarm, Ultra, and Tab the stop button too. A held Enter sends nothing.
+Place: everything is measured from the middle of the send button, so it is the same at every width. Radius 124px, Swarm at 102 degrees
+(90 is straight above), Ultra at 138; one skill alone takes 102. Buttons of 60px, Plain 54px, all with corners of 14px. They stand on a
+band of 76px, 7% dark or light, which ends with the chat so that the side column stays free. The page behind is not dimmed.
+Layers: a side column that lies over the chat 25, the ring 28, the stop button 29, dialogs 30. `.send-outside` begins under the notice of
+a lost connection, like every layer that fills the screen (section 6).
+Low windows: `leanFor` turns both buttons down the ring, up to 42 degrees, so that Swarm keeps 8px to the top of what is on the screen,
+also over the keyboard of a phone. The two scroll buttons step up while the ring is open, and only where Swarm would lie on them;
+web/sendmode.js measures the way (`--step`), and without the room for it they are away until the ring closes (`no-room`).
 Low-spec mode: plain buttons with the same places, sizes and words; no picture is drawn and nothing blurs.
-Shown: the draft holds words and does not start with "/", no slash or @ menu is open, no session change, upload or document
-preparation blocks the send button, the gateway takes modes, no registered agent owns the conversation, and its command
-list has the skill (each mode on its own). Escape hides
-them until that conversation's draft is empty again. A shortcut for a mode the conversation lacks sends nothing and says so.
-Colours: custom properties on `.send-modes` (`--ultra-*`, `--swarm-*`, `--rainbow`). They belong to these pills only, are not
-page tokens, and none needs a dark page behind it: the words stand on the pill's own dense centre. The colours of the water
+Opens: the draft holds words and does not start with "/", no slash or @ menu is open, no session change, upload or document
+preparation blocks the send button, it counts no voice auto send, the gateway takes modes, no registered agent owns the conversation, and
+its command list has one of the skills (each mode on its own). Otherwise one press sends. The ring closes when one of these ends or
+another screen opens. A shortcut for a mode the conversation lacks sends nothing and says so.
+Tour: its step holds the ring open (`show`), with an empty composer too, and nothing it holds open can send.
+Colours: custom properties on `.send-modes` (`--ultra-*`, `--swarm-*`, `--rainbow`). They belong to these buttons only, are not
+page tokens, and none needs a dark page behind it: the words stand on the button's own dense centre. The colours of the water
 are in web/sendwaves.js, because a picture cannot read a custom property. Text is white on Ultra and #ffe6e3 on Swarm. The
 sent message's tag keeps its own colours.
 Glass: `backdrop-filter` blur everywhere; the SVG lens (`#send-lens`) bends the rim only where the browser is Chromium (class
 `refract`). Inside `.mat`, from the back: the glass tint, a soft dense centre (`.core`), for Ultra a denser plate right behind
 the words (`.dense`), the water (`.waves`), Ultra's two rainbow rings (`.ring`) or Swarm's glow (`.glow`), and the light that
 follows the pointer (`.glint`). At rest that light lies on top; while it follows the pointer it shines from below the dense
-centre, so the rim lights up and the words keep their contrast. Only `.mat` cuts to the pill's shape.
+centre, so the rim lights up and the words keep their contrast. Only `.mat` cuts to the button's shape.
 Contrast: every text keeps at least 4.5:1 on a white page at every moment of the water, measured over the whole box of the
-label, the shortcut and the icon. The plate exists for this; the rim, the rings and the see-through edge stay clear of it.
+name and the icon (2026-12-30, over the text of an answer, both looks: names 6.46, icons 5.5). The plate exists for this; the rim, the rings and the see-through edge stay clear of it.
 Motion at rest (approved exception): finished pictures only, painted once and then moved. The water, which the logo shares, is three layers, and a
 fourth under the pointer, the focus or a press; each layer slides by exactly the width of its picture and bobs. A ring is a
 painted rainbow that turns once in 7s behind a picture of the ring. Every step is on one clock of 24 a second (`steps()`),
 only `transform` and `translate` move, and the two motions of a layer use different properties. Softening and see-through are
-painted into the pictures and masks (the ring pictures by web/sendmode.js for the pill's width, the soft ring's glow in
+painted into the pictures and masks (the rim in `--rim-line` and `--rim-soft`, the soft one's glow in
 `--rainbow-bright`, the water's see-through in its mask), so the browser joins few layers on each frame (wave reuse study,
 2026-12-23). A way of making the water that paints again on every frame is not allowed here.
-Start of the water (improvement 871): the two pills never move alike. At each opening the first pill's water starts anywhere
-in a minute, and the second pill's 40 to 69 steps of the clock further (1.7 to 2.9s). In that range every slide and every bob
+Start of the water (improvement 871): the two buttons never move alike. At each opening the first one's water starts anywhere
+in a minute, and the second one's 40 to 69 steps of the clock further (1.7 to 2.9s). In that range every slide and every bob
 of every layer is at least a quarter of its round apart. web/sendwaves.js draws the two starts while the group is closed and
 sets them as `--start`, the negative `animation-delay` of both motions of a layer. A start is a whole number of steps, so all
 pictures still change in the same frames; a start between two steps would make the browser join the layers up to twice as often.
-The browser counts an animation from the frame that first draws it. The logo always moves and the pills open at any moment, so
+The browser counts an animation from the frame that first draws it. The logo always moves and the ring opens at any moment, so
 `runWater` (web/sendwaves.js) moves every start to the nearest whole step of the page's timeline, by a 48th of a second at most:
-the logo and the pills keep one clock. Half a step apart, typing costs half as much again.
-The ring starts where it always did.
-Other motion: a drop leaves the send button, rises and stretches (420ms, the lower pill first), and goes back in 180ms; a
-pill grows to 1.035 under the pointer or the focus and shrinks to 0.96 on a press, and a press pushes the water up; a message
-sent with a mode rises from the text field (420ms).
-Stops: nothing moves unless the group is open; a hidden button is not drawn; a covered page (`document.hidden`, class `away`,
-set by web/sendwaves.js) holds every picture where it is. `prefers-reduced-motion` keeps only the 120ms fade: no picture
-moves, and neither the pointer nor a press moves the water. `prefers-reduced-transparency` gives solid fills
+the logo and the buttons keep one clock. Half a step apart, typing costs half as much again.
+The rainbow starts where it always did.
+Other motion: the ring opens in 320ms, closes in 200ms, and in 340ms after a choice, when the chosen button swells once and goes last. This is the
+app's pace (`--ring-open`, `--ring-away` on `.chat`), and no time at all where the page's own pace is none (section 6). Plain grows out of
+the send button by `scale`, so nothing is laid out again. A button grows to 1.035 under the pointer or the focus and shrinks to 0.96 on a
+press, and a press pushes the water up; a message sent with a mode rises from the text field (420ms).
+Stops: nothing moves unless the ring is open; a hidden button is not drawn; a covered page (`document.hidden`, class `away`,
+set by web/sendwaves.js) holds every picture where it is. With `prefers-reduced-motion` the buttons are plain colours, there and gone at
+once: no picture is drawn, and neither the pointer nor a press moves anything. `prefers-reduced-transparency` gives solid fills
 (`--ultra-solid`, `--swarm-solid`) without `backdrop-filter`; the words stay on the dense centre.
-Help: the page tooltip, left of the pill (`data-tip-beside`), because the other pill and the text field lie above and below.
+Help: the page tooltip, with what the button does and its shortcut: above Swarm (`data-tip-above`) and left of Ultra (`data-tip-beside`),
+because the other button and the text lie at their other sides. Screen readers hear Plain send, Swarm send, Ultra send, in this order.
 The bubble tag (icon and short name) comes from the stored `mode` only, so history, a reload and other clients show the same,
 and a typed skill command stays as it was typed, without a tag.
 Verification: test/unit/sendmode-web.test.ts (guards doubling as mutation watchers in test/mutation/sendmode-web.test.ts).

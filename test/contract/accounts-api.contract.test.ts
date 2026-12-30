@@ -13,10 +13,13 @@ import { AccountsService } from "../../src/accounts/service.ts";
 import { readAppIdentity, trustOnly } from "../../src/app-tls.ts";
 import { localRequest } from "../../src/local-request.ts";
 import { OmoClient } from "../../src/omo/client.ts";
+import { DEFAULT_HOME, DEFAULT_LAUNCHD_PREFIX, DEFAULT_PORTS } from "../../src/runtime/paths.ts";
+import { tildeHome } from "../../src/security/terms.ts";
 import { Store } from "../../src/store.ts";
 import { enrollDevice } from "../fixtures/enroll-device.ts";
 import { FAKE_CODE, FAKE_KEY, FAKE_KEY_PROVIDER, FAKE_LOGIN_METHOD_PROMPT, FAKE_OAUTH_PROVIDER } from "../fixtures/fake-oauth-provider.ts";
-import { type Harness, startHarness, waitForLine, within } from "./harness.ts";
+import { accountHome } from "../fixtures/isolated-home.ts";
+import { type Harness, omoUnderTest, startHarness, waitForLine, within } from "./harness.ts";
 
 const ROOT = join(import.meta.dir, "../..");
 const FRONT = "front.example.net";
@@ -95,7 +98,13 @@ async function macLogin(step: string, name?: string): Promise<Login> {
 
 beforeAll(async () => {
 	root = realpathSync(mkdtempSync(join(tmpdir(), "zgw-contract-accounts-api-")));
-	h = await startHarness({ fakeAuth: true });
+	// Without these two the gateway and the bridge fall back to the installed gateway's launchd names and Bun folder.
+	const apart = { BUN_INSTALL: join(root, "bun"), ZIGMINI_LAUNCHD_PREFIX: "com.zigmini.accounts-api-contract" };
+	h = await startHarness({ fakeAuth: true, inheritedEnv: { ...process.env, ...apart } });
+	const engineBin = /omo bridge: using (.+)/.exec(h.processLog())?.[1] ?? "";
+	expect(realpathSync(engineBin)).toBe(realpathSync(omoUnderTest()));
+	const engine = JSON.parse(readFileSync(join(dirname(dirname(dirname(engineBin))), "engine.json"), "utf8")) as { version: string; packages: { omo: string } };
+	console.log(`ACCOUNTS_API_ENGINE version=${engine.version} omo=${engine.packages.omo} path=${tildeHome(engineBin)}`);
 	mkdirSync(h.home, { recursive: true });
 	writeFileSync(join(h.home, "access.json"), `${JSON.stringify({ choice: "domain", url: `https://${FRONT}` })}\n`);
 	const tsRoot = join(root, "no-tailscale");
@@ -111,17 +120,22 @@ beforeAll(async () => {
 	webPort = probe();
 	appPort = probe(webPort);
 	tlsPort = probe(webPort, appPort);
-	gateway = Bun.spawn(["bun", join(ROOT, "src/main.ts")], {
-		cwd: ROOT, stdin: "ignore", stdout: "pipe", stderr: "pipe",
-		env: {
-			...process.env, PATH: [dirname(process.execPath), "/usr/bin", "/bin"].join(":"), ZGW_TAILSCALE_ROOT: tsRoot, HOME: root,
-			ZIGMINI_HOME: h.home, ZGW_HOME: h.home, ZGW_HOST: "127.0.0.1", ZGW_PORT: String(webPort), ZGW_LAN_HOST: "127.0.0.1", ZGW_LAN_PORT: String(appPort), ZGW_LAN_TLS_PORT: String(tlsPort),
-			ZGW_DATA_DIR: join(root, "data"), ZGW_OMO_URL: h.url, ZGW_OMO_TOKEN_FILE: join(h.home, "secrets", "omo-ws-token"),
-			ZGW_OMO_CWD: h.workDir, ZGW_OMO_SESSION_DIR: h.sessionDir, ZGW_OMO_PERMISSION_PRESET: "read-only",
-			ZGW_TRANSCRIPT_DIR: join(root, "transcripts"), ZGW_MEDIA_DIR: join(root, "media"), ZGW_MEDIA_HOST_DIR: "",
-			ZGW_STT_TOKEN_FILE: "", ZGW_TTS_TOKEN_FILE: "",
-		},
-	});
+	const env: Record<string, string | undefined> = {
+		...process.env, ...apart, PATH: [dirname(process.execPath), "/usr/bin", "/bin"].join(":"), ZGW_TAILSCALE_ROOT: tsRoot, HOME: root,
+		ZIGMINI_HOME: h.home, ZGW_HOME: h.home, ZGW_HOST: "127.0.0.1", ZGW_PORT: String(webPort), ZGW_LAN_HOST: "127.0.0.1", ZGW_LAN_PORT: String(appPort), ZGW_LAN_TLS_PORT: String(tlsPort),
+		ZGW_DATA_DIR: join(root, "data"), ZGW_OMO_URL: h.url, ZGW_OMO_TOKEN_FILE: join(h.home, "secrets", "omo-ws-token"),
+		ZGW_OMO_CWD: h.workDir, ZGW_OMO_SESSION_DIR: h.sessionDir, ZGW_OMO_PERMISSION_PRESET: "read-only",
+		ZGW_TRANSCRIPT_DIR: join(root, "transcripts"), ZGW_MEDIA_DIR: join(root, "media"), ZGW_MEDIA_HOST_DIR: "",
+		ZGW_STT_TOKEN_FILE: "", ZGW_TTS_TOKEN_FILE: "",
+	};
+	const home = join(accountHome(), DEFAULT_HOME);
+	const installed = { ZIGMINI_HOME: home, ZGW_HOME: home, ZGW_PORT: String(DEFAULT_PORTS.web), ZIGMINI_LAUNCHD_PREFIX: DEFAULT_LAUNCHD_PREFIX, BUN_INSTALL: join(accountHome(), ".bun") };
+	for (const [key, value] of Object.entries(installed)) {
+		console.log(`ACCOUNTS_API_ENV ${key}=${tildeHome(env[key] ?? "")} installed=${tildeHome(value)}`);
+		expect(env[key]).toBeTruthy();
+		expect(env[key]).not.toBe(value);
+	}
+	gateway = Bun.spawn(["bun", join(ROOT, "src/main.ts")], { cwd: ROOT, stdin: "ignore", stdout: "pipe", stderr: "pipe", env });
 	const monitor = waitForLine(gateway, /zigmini-gateway listening/, "accounts api gateway", 30_000, (text) => { gatewayLog += text; });
 	drained = monitor.drained;
 	await monitor.ready;
@@ -255,7 +269,7 @@ test("phone: an approved phone reads and is limited; a lan link refuses keys; an
 	expect([macOnly.status, macOnly.json.error]).toEqual([409, "mac_only_method"]);
 	const device = await phone("phone device code", "POST", "/api/app/accounts/login", { provider: "xai" });
 	expect([device.status, device.json.error]).toEqual([409, "device_code_unsupported"]);
-	for (const name of ["remove", "order", "reset", "logout"]) {
+	for (const name of ["order", "reset", "logout"]) {
 		expect((await phone("phone write", "POST", `/api/app/accounts/${name}`, { provider: FAKE_OAUTH_PROVIDER, name: "default" })).status).toBe(404);
 	}
 	// Improvement 903: the phone reaches the test too. The fake account is no Claude login, so the listing says it cannot be tested and
@@ -276,6 +290,34 @@ test("phone: an approved phone reads and is limited; a lan link refuses keys; an
 	const unknown = await phone("phone pin unknown", "POST", "/api/app/accounts/pin", { provider: FAKE_OAUTH_PROVIDER, name: "nobody" });
 	expect([unknown.status, unknown.json.error, unknown.json.message]).toEqual([502, "engine_error", "account_pin: Provider account not found: nobody"]);
 	expect(storedPin()).toBeUndefined();
+	// Improvement 913: the phone removes one account through the engine's account_remove. The engine's own store then holds what it held
+	// before that account was added: the other account of the provider and every other provider are untouched. Only the provider's loginId
+	// is another one, because the engine makes a new one at each sign-in (stampLogin); the removal keeps it.
+	const stored = () => JSON.parse(readFileSync(join(h.agentDir, "auth.json"), "utf8")) as Record<string, Record<string, unknown>>;
+	const before = stored();
+	const names = () => JSON.stringify(Object.entries(stored() as Record<string, { type?: string; accounts?: { name: string }[] }>).map(([id, entry]) => [id, entry.accounts?.map((row) => row.name) ?? entry.type]));
+	for (const pinned of [false, true]) {
+		expect((await macLogin("mac login 3", "third")).phase).toBe("done");
+		const both = accountNames(await phone("phone remove", "GET", "/api/app/accounts"), FAKE_OAUTH_PROVIDER) as { name: string; canRemove?: boolean }[];
+		expect(both.map((row) => row.canRemove)).toEqual([true, true]);
+		const third = both.find((row) => row.name !== "default")!.name;
+		const strangerRemoves = await phone("unapproved remove", "POST", "/api/app/accounts/remove", { provider: FAKE_OAUTH_PROVIDER, name: third }, "dev-unknown.secret");
+		expect([strangerRemoves.status, strangerRemoves.json.error]).toEqual([401, "device_not_approved"]);
+		expect(accountNames(await phone("phone remove", "GET", "/api/app/accounts"), FAKE_OAUTH_PROVIDER).map((row) => row.name)).toEqual(["default", third]);
+		// The engine's pin on the account goes with it, so no pin is left on a name nobody has.
+		if (pinned) expect((await phone("phone pin third", "POST", "/api/app/accounts/pin", { provider: FAKE_OAUTH_PROVIDER, name: third })).json).toEqual({ ok: true });
+		expect(storedPin()).toBe(pinned ? third : undefined);
+		const held = names();
+		const { loginId } = stored()[FAKE_OAUTH_PROVIDER]!;
+		const without = { ...before, [FAKE_OAUTH_PROVIDER]: { ...before[FAKE_OAUTH_PROVIDER], loginId } };
+		expect((await phone("phone remove", "POST", "/api/app/accounts/remove", { provider: FAKE_OAUTH_PROVIDER, name: third })).json).toEqual({ ok: true });
+		expect(accountNames(await phone("phone remove", "GET", "/api/app/accounts"), FAKE_OAUTH_PROVIDER).map((row) => row.name)).toEqual(["default"]);
+		expect(stored()).toEqual(without);
+		console.log(`ACCOUNTS_API_REMOVED ${third} pinned=${pinned} store with it=${held} after=${names()}`);
+		const again = await phone("phone remove again", "POST", "/api/app/accounts/remove", { provider: FAKE_OAUTH_PROVIDER, name: third });
+		expect([again.status, again.json.error, again.json.message]).toEqual([502, "engine_error", `account_remove: Provider account not found: ${third}`]);
+		expect(stored()).toEqual(without);
+	}
 	expect((await phone("phone mac route", "GET", "/api/accounts")).status).toBe(404);
 	expect((await phone("phone status", "GET", "/api/accounts/status")).status).toBe(200);
 	const stranger = await phone("unapproved", "GET", "/api/app/accounts", undefined, "dev-unknown.secret");
@@ -286,6 +328,7 @@ test("phone: an approved phone reads and is limited; a lan link refuses keys; an
 	expect(Object.keys(secure.json).sort()).toEqual(["keyHint", "ok"]);
 	expect(gatewayLog).toMatch(new RegExp(`accounts_change \\{"surface":"device","device":"${enrolled.id}","provider":"zgw-fake-oauth","action":"pin","outcome":"ok"\\}`));
 	expect(gatewayLog).toMatch(new RegExp(`accounts_change \\{"surface":"device","device":"${enrolled.id}","provider":"zgw-fake-key","action":"key","outcome":"ok"\\}`));
+	expect(gatewayLog).toMatch(new RegExp(`accounts_change \\{"surface":"device","device":"${enrolled.id}","provider":"zgw-fake-oauth","action":"remove","outcome":"ok"\\}`));
 }, 60_000);
 
 test("phone: with home Wi-Fi a key is refused on the encrypted port too", async () => {

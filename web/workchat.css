@@ -62,6 +62,10 @@
 	--wc-gap-small: 4px;
 	--wc-gap-icon: 6px;
 	--wc-gap-wide: 12px;
+	/* With the gap under a question above it: 18px without the line, as between two messages of the page's own chat. */
+	--wc-gap-apart: 10px;
+	/* Under a name with nothing said yet: its first step follows at once, and the line at the left crosses no more room than that. */
+	--wc-under-name: 0px;
 	--wc-hairline: 1px;
 	--wc-ring: 2px;
 	--wc-radius: var(--r-control, 6px);
@@ -121,6 +125,8 @@
 .wc-btn { --i-size: var(--wc-icon-small); }
 @keyframes wc-turn { to { transform: rotate(1turn); } }
 .wc-turning { --i-size: var(--wc-icon-small); color: var(--wc-icon); animation: wc-turn 1.6s linear infinite; }
+/* In the low-spec look and with reduced motion the mark stands still: it still says that the step runs. */
+:root[data-lite] .wc-turning { animation: none; }
 @media (prefers-reduced-motion: reduce) { .wc-turning { animation: none; } }
 
 .wc-body { position: relative; flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; }
@@ -133,6 +139,9 @@
 .wc-question { position: relative; padding: 0 0 var(--wc-gap) var(--wc-indent); }
 /* It belongs to the reply above it, whose line goes on beside it. */
 .wc-question::before { content: ""; position: absolute; left: 0; top: calc(var(--wc-gap) * -2); bottom: var(--wc-gap); width: var(--wc-ring); background: var(--wc-thread); }
+/* A question is a message of its own, so the line breaks between two of them. */
+.wc-question + .wc-question { padding-top: var(--wc-gap-apart); }
+.wc-question + .wc-question::before { top: var(--wc-gap-apart); }
 /* It floats over the rows: its glass has the page behind it. */
 .workchat .wc-btn.wc-jump { --under: var(--wc-surface); }
 .wc-jump { position: absolute; left: 50%; bottom: var(--wc-gap); transform: translateX(-50%); }
@@ -145,12 +154,12 @@
 /* Every step stays on screen: the page's own chat shows only the newest one without its event panel. What a line sets apart from the one
    above it is its own margin and no gap of the row: all of what came out takes its margin along when it folds away. */
 .app .workchat .wc-scroll .progress:not([hidden]) { display: flex; }
-.workchat .progress { row-gap: 0; margin: var(--wc-gap) 0 var(--wc-gap) var(--wc-indent); }
+.workchat .progress { --step-gap: var(--wc-gap); row-gap: 0; margin-inline-start: var(--wc-indent); }
 .workchat .progress-output { margin-block-start: var(--wc-gap-small); }
 .workchat .progress.follow::before { left: calc(var(--wc-indent) * -1); }
 .workchat .progress > span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-/* A name with nothing said yet: its first step follows at once. */
-.workchat .wc-named { padding-bottom: 0; }
+.workchat .wc-named { padding-bottom: var(--wc-under-name); }
+.wc-named + .progress { --row-under: var(--wc-under-name); }
 /* The mark of a text that is being written stands behind its last word. */
 .workchat .msg-text.streaming > p:last-child { display: inline; }
 .workchat .msg-tag { padding: var(--wc-pad-tag) var(--wc-gap); border-radius: var(--wc-gap); font-weight: 600; }

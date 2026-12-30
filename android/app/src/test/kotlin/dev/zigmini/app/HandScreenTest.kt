@@ -17,9 +17,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.click
-import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
-import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
@@ -29,13 +27,15 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.Density
 import androidx.lifecycle.ViewModelStore
 import dev.zigmini.app.ui.AppActions
-import dev.zigmini.app.ui.SEND_MODE_OPEN_MS
 import dev.zigmini.app.ui.ZigApp
 import dev.zigmini.app.ui.ZigTheme
 import dev.zigmini.core.ChatItem
 import dev.zigmini.core.ChatState
 import dev.zigmini.core.GatewaySocket
 import dev.zigmini.core.SlashCommand
+import kotlin.math.max
+import kotlin.math.min
+import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
 import okhttp3.OkHttpClient
 import okhttp3.Protocol
@@ -52,9 +52,6 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
-import kotlin.math.max
-import kotlin.math.min
-import kotlin.math.roundToInt
 
 /** The app as it starts with a hand kept on the phone, on a chat where every button has its place: an answer is written, voice is on and the skills are there. */
 internal class KeptHand {
@@ -101,11 +98,9 @@ class HandScreenTest {
     @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
     private val kept = KeptHand()
 
-    /** The tools from the edge of the hand on, the scroll buttons, and what comes out over the send button. */
+    /** The tools from the edge of the hand on, and the scroll buttons. The buttons that send opens are in [SendModeScreenTest]. */
     private val tools = listOf("send", "interrupt", "ptt", "attach-open", "memo-open")
     private val scroll = listOf("nav-up", "nav-down")
-    private val pills = listOf("send-mode-ultra", "send-mode-swarm")
-    private val bubble = "send-mode-help"
 
     @After fun close() = kept.close()
 
@@ -139,13 +134,12 @@ class HandScreenTest {
         var state by mutableStateOf(right)
         show(fontScale = fontScale) { state }
         type()
-        rule.onNodeWithTag("send-mode-ultra").performTouchInput { longClick() }
-        val all = tools + scroll + pills + bubble
+        val all = tools + scroll
         val page = place("messages")
         val before = all.associateWith(::place)
         assertEquals("send ends 28dp before the edge, as before", page.right - dp(28), before.getValue("send").right, 1f)
         assertEquals("the memo begins 28dp after the edge, as before", page.left + dp(28), before.getValue("memo-open").left, 1f)
-        for (tag in scroll + pills) assertEquals("$tag ends 16dp before the edge, as before", page.right - dp(16), before.getValue(tag).right, 1f)
+        for (tag in scroll) assertEquals("$tag ends 16dp before the edge, as before", page.right - dp(16), before.getValue(tag).right, 1f)
 
         state = left
         val now = all.associateWith(::place)
@@ -158,8 +152,6 @@ class HandScreenTest {
         val row = tools.map(now::getValue)
         for ((i, pair) in row.zipWithNext().withIndex()) assertTrue("${tools[i]} stands 8dp or more before ${tools[i + 1]}: $pair", pair.first.right + dp(8) <= pair.second.left + 1f)
         for (tag in tools + scroll) assertTrue("$tag is a 44dp press: ${now[tag]}", now.getValue(tag).let { it.width >= dp(44) - 1f && it.height >= dp(44) - 1f })
-        for (tag in scroll) for (pill in pills) assertTrue("$tag stands clear above $pill", now.getValue(tag).bottom <= now.getValue(pill).top)
-        for (pill in pills) assertTrue("$pill stands clear above send", now.getValue(pill).bottom <= now.getValue("send").top)
         val menus = rule.onAllNodesWithTag("page-rail").fetchSemanticsNodes()
         assertEquals(if (rail) 1 else 0, menus.size)
         for (tag in all) for (menu in menus) assertTrue("$tag stands clear of the menu at the left", menu.boundsInRoot.right <= now.getValue(tag).left)
@@ -213,14 +205,18 @@ class HandScreenTest {
         }
         val width = place("messages").right
         // The card stands 16dp from the edge with 12dp inside it, a tool is 44dp wide, and 8dp stand between two tools.
+        // The skill buttons stand 124dp from send at 102 and 138 degrees, now to its right: 26dp and 92dp further in.
         type()
+        press(dp(50), "send")
         press(dp(50), "send")
         press(dp(102), "interrupt")
         press(dp(154), "ptt")
         type()
-        press(dp(39), "send-mode-ultra")
+        press(dp(50), "send")
+        press(dp(142), "send-mode-ultra")
         type()
-        press(dp(39), "send-mode-swarm")
+        press(dp(50), "send")
+        press(dp(76), "send-mode-swarm")
         press(width - dp(50), "memo-open")
         assertEquals(listOf("send 고쳐 줘", "stop", "talk", "ultra 고쳐 줘", "swarm 고쳐 줘", "memo true"), calls)
         press(place("memo-open").left - dp(30), "attach-open")
@@ -251,26 +247,5 @@ class HandScreenTest {
         }
         rule.runOnIdle { assertEquals("the message under the finger, once", listOf(4L), referred) }
         rule.onNodeWithTag("nav-down").assertIsNotEnabled()
-    }
-
-    @Test
-    fun aPillOfTheLeftHandGrowsFromItsLeftEdge() {
-        val ready = kept.started("left")
-        var state by mutableStateOf(ready.copy(commands = null))
-        show { state }
-        type()
-        rule.waitForIdle()
-        rule.mainClock.autoAdvance = false
-        state = ready
-        rule.mainClock.advanceTimeUntil { pills.all { rule.onAllNodesWithTag(it).fetchSemanticsNodes().isNotEmpty() } }
-        rule.mainClock.advanceTimeBy(120)
-        val early = pills.map { rule.onNodeWithTag(it).getUnclippedBoundsInRoot() }
-        rule.mainClock.advanceTimeBy(SEND_MODE_OPEN_MS + 200L)
-        val rest = pills.map { rule.onNodeWithTag(it).getUnclippedBoundsInRoot() }
-        for ((i, pill) in pills.withIndex()) {
-            assertEquals("$pill on its way", 16f, early[i].left.value, 0.5f)
-            assertEquals("$pill at rest", 16f, rest[i].left.value, 0.5f)
-            assertTrue("$pill gets wider to the right: ${early[i]}, ${rest[i]}", early[i].right.value < rest[i].right.value - 8f)
-        }
     }
 }

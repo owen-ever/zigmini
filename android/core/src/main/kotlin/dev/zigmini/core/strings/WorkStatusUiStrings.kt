@@ -28,6 +28,9 @@ val WorkStatusUiStrings: Map<String, Pair<String, String>> = mapOf(
     "ws.showName" to ("Show name" to "이름 보기"),
     "ws.showDetail" to ("Show details" to "상세 보기"),
     "ws.tapToClear" to ("Tap to clear" to "눌러 비우기"),
+    // Where the gateway offers work chat a press opens the work, and the long-press bubble empties a finished card.
+    "ws.openTalk" to ("Open conversation" to "대화 열기"),
+    "ws.emptySlot" to ("Empty the slot" to "칸 비우기"),
     "ws.idCopied" to ("ID copied" to "ID 복사함"),
     "ws.copyId" to ("Copy ID" to "ID 복사"),
     "ws.copyWorkId" to ("Copy work ID" to "작업 ID 복사"),

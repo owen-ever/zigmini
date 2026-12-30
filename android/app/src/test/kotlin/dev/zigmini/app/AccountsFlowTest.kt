@@ -213,6 +213,41 @@ class AccountsFlowTest {
         rule.onNodeWithTag("gateways-manual").assertExists()
     }
 
+    /** Improvement 913: the presses of a removal reach the model through MainActivity, the question outlives a visit to another app, and leaving the screen closes it. */
+    @Test
+    fun anAccountIsRemovedAfterItsQuestionAndTheLastOneWarns() {
+        fake.signedIn(CLAUDE_ACCOUNTS, "default")
+        fake.signedIn(CLAUDE_ACCOUNTS, "work")
+        launch()
+        tap("page-more")
+        scrollAndTap("settings-accounts")
+        fun removals() = fake.seen.filter { it.route == "POST /api/app/accounts/remove" }.map { it.body }
+        scrollAndTap("account-remove-$CLAUDE_ACCOUNTS-work")
+        rule.onNodeWithTag("account-remove-consequence").performScrollTo().assertTextEquals(text("accounts.remove.shared"))
+        savedInstanceState()
+        rule.onNodeWithTag("account-remove-consequence").assertExists()
+        scrollAndTap("account-remove-keep")
+        rule.onNodeWithTag("account-remove-consequence").assertDoesNotExist()
+        assertEquals(emptyList<String>(), removals())
+
+        scrollAndTap("account-remove-$CLAUDE_ACCOUNTS-work")
+        scrollAndTap("account-remove-confirm")
+        assertEquals(listOf("""{"provider":"$CLAUDE_ACCOUNTS","name":"work"}"""), removals())
+        rule.onNodeWithTag("account-row-$CLAUDE_ACCOUNTS-work").assertDoesNotExist()
+        rule.onNodeWithTag("account-remove-consequence").assertDoesNotExist()
+        rule.onNodeWithTag("account-removal-$CLAUDE_ACCOUNTS-work").performScrollTo().assertTextEquals(text("accounts.removed", "name" to "work"))
+
+        scrollAndTap("account-remove-$CLAUDE_ACCOUNTS-default")
+        rule.onNodeWithTag("account-remove-consequence").performScrollTo()
+            .assertTextEquals(text("accounts.remove.shared") + " " + text("accounts.remove.last"))
+        tap("accounts-close")
+        scrollAndTap("settings-accounts")
+        rule.onNodeWithTag("account-row-$CLAUDE_ACCOUNTS-default").assertExists()
+        rule.onNodeWithTag("account-remove-consequence").assertDoesNotExist()
+        rule.onNodeWithTag("account-removal-$CLAUDE_ACCOUNTS-work").assertDoesNotExist()
+        assertEquals(1, removals().size)
+    }
+
     @Test
     fun theAttentionEventNamesTheProviderOnTheSettingsEntryAndNeverInTheChat() {
         fake.signedIn(CLAUDE_ACCOUNTS, needsSignIn = true)

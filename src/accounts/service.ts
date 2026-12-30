@@ -155,9 +155,19 @@ function accountCanTest(provider: string, account: Row): boolean {
 	return provider === CLAUDE_PROVIDER ? account.store === "claude-cli" : account.testable === true;
 }
 
+/**
+ * Improvement 913: the engine removes every account it stores. One from an environment variable belongs to that variable, and the engine
+ * refuses it (removeCredentialAccount, env_account). The app draws its button from the listing's `canRemove`.
+ */
+function accountCanRemove(account: Row): boolean {
+	return account.source !== "env";
+}
+
 /** The listing fields a surface may show; e-mail, organization, display name and check messages stay in the engine. */
 export function accountView(provider: string, row: Row): AccountRow {
-	const view: Record<string, unknown> = { name: String(row.name), pinned: row.pinned === true, canTest: accountCanTest(provider, row) };
+	const view: Record<string, unknown> = {
+		name: String(row.name), pinned: row.pinned === true, canTest: accountCanTest(provider, row), canRemove: accountCanRemove(row),
+	};
 	for (const key of ["source", "blockedReason", "signIn", "store", "route"]) if (typeof row[key] === "string") view[key] = row[key];
 	for (const key of ["blocked", "signedOut", "unused"]) if (typeof row[key] === "boolean") view[key] = row[key];
 	return view as unknown as AccountRow;
@@ -743,6 +753,7 @@ export class AccountsService {
 	private snapshot(login: Login): LoginView {
 		return {
 			provider: login.provider, phase: login.phase,
+			...(login.slotId === undefined ? {} : { slotId: login.slotId }),
 			...(login.url === undefined ? {} : { url: login.url }),
 			...(login.progress === undefined ? {} : { progress: login.progress }),
 			...(login.prompt === undefined ? {} : { prompt: { ...login.prompt } }),

@@ -3,7 +3,7 @@ import { join } from "node:path";
 import type * as LookModule from "../../web/look.js";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
 
-// Work 52664c6d: the colours and the low-spec look of one browser (web/look.js).
+// Work 52664c6d: the colours and the low-spec look of one browser, and whether its chats show their steps (web/look.js).
 // They take the module as a parameter so the mutation run can execute them against a mutated copy.
 
 export type Modules = typeof LookModule;
@@ -51,10 +51,25 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		});
 		deepStrictEqual(seen, [{ "data-theme": "dark", "data-lite": "" }, { "data-theme": "light", "data-lite": "" }, { "data-theme": "light" }, { "data-lite": "" }, {}]);
 	} },
+	{ name: "L04 a chat shows its steps until the user turns them off, and each of the two chats has a choice of its own", run(m) {
+		const storage = new Storage(), shown = () => [m.readSteps(storage, "main"), m.readSteps(storage, "work")];
+		deepStrictEqual(shown(), [true, true]);
+		m.writeSteps(storage, "main", false);
+		deepStrictEqual(shown(), [false, true]);
+		m.writeSteps(storage, "work", false);
+		m.writeSteps(storage, "main", true);
+		deepStrictEqual(shown(), [true, false]);
+		// A word that this version does not know hides nothing.
+		storage.setItem(m.STEPS_KEYS.work, "some");
+		deepStrictEqual([shown(), m.readLook(storage)], [[true, true], { theme: "system", lite: false }]);
+	} },
 ];
 
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "web/look.js", anchor: "export const THEMES", lines: 1 },
+	{ file: "web/look.js", anchor: "export const STEPS_KEYS", lines: 1 },
+	{ file: "web/look.js", anchor: "export function readSteps(" },
+	{ file: "web/look.js", anchor: "export function writeSteps(" },
 	{ file: "web/look.js", anchor: "export function readLook(" },
 	{ file: "web/look.js", anchor: "export function writeTheme(" },
 	{ file: "web/look.js", anchor: "export function writeLite(" },

@@ -12,7 +12,6 @@ import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -24,16 +23,17 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
@@ -49,6 +49,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -60,13 +61,16 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.key.Key
@@ -74,17 +78,15 @@ import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.isShiftPressed
 import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreInterceptKeyBeforeSoftKeyboard
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
-import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
-import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChangeIgnoreConsumed
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.layout
-import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
@@ -103,6 +105,7 @@ import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -159,8 +162,10 @@ private val MENU_GAP = 6.dp
 /**
  * The chat page. The draft lives here so the slash menu over the chat and the composer share it: a draft that is one
  * `/word` opens the menu (web/app.js slashQuery), and picking an entry replaces the draft without sending anything.
- * [railed]: the page stands beside the rail of a wide screen, where a line divides its head from the messages.
+ * [railed]: the page stands beside the rail of a wide screen, where a line divides its head from the messages. Without it the
+ * messages fade under the head.
  */
+@OptIn(ExperimentalComposeUiApi::class)
 @Composable
 fun ChatScreen(state: UiState, actions: AppActions, railed: Boolean = false) {
     var draft by rememberSaveable(state.chat.conv, stateSaver = TextFieldValue.Saver) { mutableStateOf(TextFieldValue()) }
@@ -223,8 +228,16 @@ fun ChatScreen(state: UiState, actions: AppActions, railed: Boolean = false) {
         val text = commandInsertText(command)
         setDraft(TextFieldValue(text, TextRange(text.length)))
     }
+    val lowSpec = LocalLowSpec.current
+    val density = LocalDensity.current
+    val top = WindowInsets.safeDrawing.getTop(density)
+    val radial = remember(state.chat.conv, lowSpec, density, top) { RadialSkills(lowSpec, density, top) }
     val onKey = { event: KeyEvent ->
         if (event.nativeKeyEvent.keyCode == 229) {
+            true
+        } else if (radial.open && event.key == Key.Tab) {
+            // The field keeps the keys while the radial skill buttons are open; Tab goes on to them and not to what lies under them.
+            if (event.type == KeyEventType.KeyDown) radial.plainFocus.requestFocus()
             true
         } else if (draft.composition != null) {
             event.key == Key.Enter || event.key == Key.NumPadEnter || event.key == Key.Tab
@@ -286,13 +299,6 @@ fun ChatScreen(state: UiState, actions: AppActions, railed: Boolean = false) {
     val modes = if (state.memoOpen || !sendReady(state)) emptyList() else offeredModes(
         draft.text, state.commands, menuOpen || state.hostDraft?.open == true, state.chat.conv in state.sessionChanges, state.sendModes,
     )
-    // The pills stand over the message area only. Where it is too short for them (the keyboard under a full composer) they
-    // are left out, so they never reach the header above or the composer below.
-    var chatHeight by remember { mutableIntStateOf(0) }
-    val density = LocalDensity.current
-    val modesFit by remember(modes.size, density) { derivedStateOf { chatHeight >= with(density) { sendModeStackDp(modes.size).dp.roundToPx() } } }
-    val shownModes = if (modesFit) modes else emptyList()
-    val currentModes by rememberUpdatedState(shownModes)
     // The send button's own send. A mode goes beside the same draft (input.text `mode`) on the same ways out. A send that
     // is not taken (offline, a failed upload) keeps the draft.
     // Bug 890: the keyboard keeps the last word underlined while it may still change it, as the last syllable of a Korean text always
@@ -308,28 +314,23 @@ fun ChatScreen(state: UiState, actions: AppActions, railed: Boolean = false) {
             if (actions.send(sending.text)) setDraft(TextFieldValue())
         } else actions.sendWithImages(sending.text, sent)
     }
-    // A tap on a pill that is on its way out, or after another tap already sent the draft, sends nothing.
-    val sendMode: (SendMode) -> Unit = { mode ->
-        if (mode in currentModes && takesMode(draft.text)) send(mode)
-    }
-    // Android 13 and newer: the glass of the send mode pills shows the messages behind it (ui/SendModeGlass.kt).
+    SideEffect { radial.tell(modes, state.hand, if (state.chat.running) actions.interrupt else null, send) }
+    // Android 13 and newer: the glass of the skill buttons shows the chat behind it (ui/SendModeGlass.kt).
     val backdrop = rememberSendModeBackdrop()
+    ShowOverApp(radial, backdrop)
     state.newSessionRequest?.let { NewSessionDialog(it, actions.confirmNewSession, actions.closeNewSession) }
     val bottom = chatBottomRowsOf(state.memoOpen, state.appUpdate != null)
-    Column(Modifier.fillMaxSize()) {
+    Column(Modifier.fillMaxSize().sendModeBackdrop(backdrop, Zig.bg)) {
         ChatHeader(state, actions, railed)
         ChatNotices(state, actions, bottom.appUpdate, Modifier.padding(start = 16.dp, end = 16.dp, top = if (railed) 12.dp else 0.dp))
-        Box(Modifier.weight(1f).fillMaxWidth().onSizeChanged { chatHeight = it.height }) {
-            Box(Modifier.fillMaxSize().sendModeBackdrop(backdrop, Zig.bg)) {
-                MessageList(state.chat.items, state.outbox.entries.filter { it.conv == state.chat.conv }, state.hasOlder, state.serverUrl, actions, state.focusAction, state.inbox, state.security, online = state.connection == GatewaySocket.State.OPEN, referencesEnabled = !state.sendingImages, sentDocuments = state.sentDocuments, hostSupported = state.hostSupported, navLiftDp = sendModeStackDp(shownModes.size), corner = handCorner(state.hand))
-            }
+        Box(Modifier.weight(1f).fillMaxWidth()) {
+            MessageList(state.chat.items, state.outbox.entries.filter { it.conv == state.chat.conv }, state.hasOlder, state.serverUrl, actions, state.focusAction, state.inbox, state.security, online = state.connection == GatewaySocket.State.OPEN, referencesEnabled = !state.sendingImages, sentDocuments = state.sentDocuments, hostSupported = state.hostSupported, radial = radial, corner = handCorner(state.hand), fades = !railed)
             if (state.memoOpen) BackHandler { actions.setMemoOpen(false) }
             Floating(state.memoOpen, Modifier.matchParentSize()) { MemoPanel(state, actions, Modifier.fillMaxSize()) }
             val listed = lastWhile(menuOpen, commands)
             Floating(menuOpen, Modifier.align(Alignment.BottomCenter).padding(bottom = MENU_GAP)) {
                 SlashMenu(state, listed, active, onHighlight = { menu.index = it }, onPick = pick, retry = actions.loadCommands, modifier = Modifier)
             }
-            SendModePills(shownModes, sendMode, Modifier.align(handCorner(state.hand)), backdrop, state.hand)
         }
         state.notice?.let { NoticeBar(it, state, actions.dismissNotice, Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) }
         if (bottom.composer) Column(Modifier.onFocusChanged {
@@ -338,6 +339,11 @@ fun ChatScreen(state: UiState, actions: AppActions, railed: Boolean = false) {
                 actions.closeHostFiles()
             }
             hostFocus = it.hasFocus
+        }.onPreInterceptKeyBeforeSoftKeyboard { event ->
+            // Back closes the radial skill buttons and leaves the keyboard open, which would take the key first.
+            val closes = radial.open && event.key == Key.Back
+            if (closes && event.type == KeyEventType.KeyUp) radial.close()
+            closes
         }.focusGroup()) {
             val files = state.hostDraft?.open == true
             val sheet = lastWhile(files, state)
@@ -345,7 +351,7 @@ fun ChatScreen(state: UiState, actions: AppActions, railed: Boolean = false) {
                 HostFileSheet(sheet, actions, hostEntries.getOrNull(hostActive)?.entryToken, hostPick,
                     close = { hostDismissed = true; actions.closeHostFiles() }, modifier = Modifier.onPreviewKeyEvent(onKey))
             }
-            Composer(state, actions, draft, setDraft, onKey) { send(null) }
+            Composer(state, actions, draft, setDraft, onKey, radial, radial::press)
         }
     }
 }
@@ -354,18 +360,6 @@ fun ChatScreen(state: UiState, actions: AppActions, railed: Boolean = false) {
 internal fun Modifier.floatAbove(): Modifier = layout { measurable, constraints ->
     val placeable = measurable.measure(constraints)
     layout(placeable.width, 0) { placeable.place(0, -placeable.height) }
-}
-
-/**
- * Draws [liftDp] higher, on the way to [restDp], without changing its place in the layout. Where the room its parent gives it is too
- * short for [restDp] (the keyboard is up), it is left out until it comes back down: it never lies under what it made room for.
- */
-private fun Modifier.liftedBy(restDp: Int, liftDp: () -> Float): Modifier = layout { measurable, constraints ->
-    val placeable = measurable.measure(constraints)
-    val room = (constraints.maxHeight - placeable.height).coerceAtLeast(0)
-    layout(placeable.width, placeable.height) {
-        if (restDp == 0 || restDp.dp.roundToPx() <= room) placeable.place(0, -liftDp().dp.roundToPx().coerceAtMost(room))
-    }
 }
 
 /** The head is at least this high: the mockup's row, with room for its 44dp presses. */
@@ -564,11 +558,22 @@ private val PAGE_EDGE = 18.dp
 
 /** Between two messages, and between a reply and the message before it. */
 private val ROW_GAP = 16.dp
-/** How far below the screen the end of the chat may stand and the chat still follows it, as in the web page. */
-private val FOLLOW_SLACK = 40.dp
+
+/** Under a head without a line the messages fade into the page over this height (improvement 914), as the photos of the composer do at a side. */
+private val HEAD_FADE = 24.dp
+
+/**
+ * The chat begins this far under that head, and a message it goes to stops there. Every row leaves 8dp or more above what it shows
+ * (the least is ChatCardPlace), so nothing the chat stops at stands in the fade.
+ */
+private val HEAD_ROOM = 16.dp
+
 
 /** Between two rows of one reply. */
 private val FOLLOW_GAP = 10.dp
+
+/** The same behind a message that is one of its own, and there without the thin line: each such message has a piece of the line. */
+private val APART_GAP = 18.dp
 
 /** Under the head of a reply. */
 private val HEAD_GAP = 5.dp
@@ -582,31 +587,44 @@ private val THREAD_INDENT = 14.dp
 
 private val BUBBLE_SHAPE = RoundedCornerShape(14.dp)
 private val BUBBLE_MAX_WIDTH = 560.dp
-private val STEP_SHAPE = RoundedCornerShape(10.dp)
+
+/** The room between the line of my bubble and its words. */
+private val BUBBLE_ROOM = 16.dp
+
+/** The same on the side of the scroll buttons, whose middle that line goes to: the words end where a button begins, 2dp under its rim. */
+private val BUBBLE_NAV_ROOM = 20.dp
+
+internal val STEP_SHAPE = RoundedCornerShape(10.dp)
 
 /** From this width of the chat the agent's picture stands in the head of a reply. A phone shows none, as in the mockups. */
-private val PICTURE_MIN_WIDTH = 600.dp
+internal val PICTURE_MIN_WIDTH = 600.dp
 
-/** A scroll button is a round 44dp press in the lower corner of the messages on the side of the hand (ui/Hand.kt). */
+/** A scroll button is a round 44dp press in the lower corner of the messages on the side of the hand (ui/Hand.kt), [NAV_EDGE] from their edge. */
 private val NAV_SIZE = 44.dp
+private val NAV_EDGE = 16.dp
 
-/** The ground under the glass of a scroll button: the field colour, dense enough that no word of the message under it shows through its arrow. */
-private const val NAV_UNDER = 0.92f
+/**
+ * The ground under the glass of a scroll button: the field colour, thin on purpose, so the message shows through the button and is
+ * not cut off by it. The words of my bubble end beside the button ([BUBBLE_NAV_ROOM]); an answer still runs under it.
+ */
+private const val NAV_UNDER = 0.4f
 
 /**
  * Where a row of the chat stands among the others: [day] is its day (days since 1970) where it is the first message of that
- * day, and null else; [follows] says that it goes on under the head of the reply before it.
+ * day, and null else; [follows] says that it goes on under the head of the reply before it, and [apart] that it does so behind a
+ * message that is one of its own, where the line at the left breaks.
  */
-internal data class RowPlace(val day: Int?, val follows: Boolean)
+internal data class RowPlace(val day: Int?, val follows: Boolean, val apart: Boolean)
 
 /**
  * The place of every row. [days] holds the day of each row, or null for a row without a time; [agent] says whether the agent
  * wrote the row. A row starts a day when its day is not the day of the timed row before it. The rows of the agent that follow
  * each other are one reply under one head (the web's groupReplies): a row follows when the row before it is the agent's too and
- * no day starts between them. This function is written without inline helpers or default arguments on purpose:
- * ChatRowsMutationTest mutates its bytecode.
+ * no day starts between them. [whole] says which rows are a message of their own: an answer that can be referred to, and a card. The
+ * row behind one stands apart; a notice is none, so it belongs to the message behind it. This function is written without inline
+ * helpers or default arguments on purpose: ChatRowsMutationTest mutates its bytecode.
  */
-internal fun rowPlaces(days: List<Int?>, agent: List<Boolean>): List<RowPlace> {
+internal fun rowPlaces(days: List<Int?>, agent: List<Boolean>, whole: List<Boolean>): List<RowPlace> {
     val places = ArrayList<RowPlace>()
     var last: Int? = null
     var reply = false
@@ -616,7 +634,8 @@ internal fun rowPlaces(days: List<Int?>, agent: List<Boolean>): List<RowPlace> {
         val starts = day != null && day != last
         if (day != null) last = day
         val byAgent = agent[i]
-        places.add(RowPlace(if (starts) day else null, byAgent && reply && !starts))
+        val follows = byAgent && reply && !starts
+        places.add(RowPlace(if (starts) day else null, follows, follows && whole[i - 1]))
         reply = byAgent
         i++
     }
@@ -700,10 +719,7 @@ internal fun dayLabel(day: Int, today: Int, lang: UiLanguage): String {
 /** No day: a time stamp that cannot be read. */
 private const val NO_DAY = Int.MIN_VALUE
 
-/**
- * The day of a row in [zone], in days since 1970, or null for a row without a time. [seen] keeps the day of every time stamp
- * it has read: the list is read again with every part of a streaming answer (bug 119).
- */
+/** The day of a row in [zone], or null for a row without a time. [seen] as in [dayOf]. */
 private fun rowDay(item: ChatItem, seen: HashMap<String, Int>, zone: ZoneId): Int? {
     val ts = when (item) {
         is ChatItem.User -> item.ts
@@ -712,8 +728,15 @@ private fun rowDay(item: ChatItem, seen: HashMap<String, Int>, zone: ZoneId): In
         is ChatItem.System -> item.ts ?: return null
         is ChatItem.Held -> return null
     }
-    return seen.getOrPut(ts) { runCatching { Instant.parse(ts).atZone(zone).toLocalDate().toEpochDay().toInt() }.getOrDefault(NO_DAY) }.takeIf { it != NO_DAY }
+    return dayOf(ts, seen, zone)
 }
+
+/**
+ * The day of a time stamp in [zone], in days since 1970, or null for one that cannot be read. [seen] keeps the day of every time
+ * stamp it has read: a conversation is read again with every part of a streaming answer (bug 119).
+ */
+internal fun dayOf(ts: String, seen: HashMap<String, Int>, zone: ZoneId): Int? =
+    seen.getOrPut(ts) { runCatching { Instant.parse(ts).atZone(zone).toLocalDate().toEpochDay().toInt() }.getOrDefault(NO_DAY) }.takeIf { it != NO_DAY }
 
 /**
  * [focusKey]: a card the inbox's 원문 보기 asked for; the list scrolls to it once it is loaded. [inbox] holds the decisions
@@ -733,8 +756,9 @@ private fun MessageList(
     referencesEnabled: Boolean,
     sentDocuments: Map<String, dev.zigmini.core.SentDocumentState>,
     hostSupported: Boolean,
-    navLiftDp: Int,
+    radial: RadialSkills,
     corner: Alignment,
+    fades: Boolean,
 ) {
     val list = rememberLazyListState()
     val scope = rememberCoroutineScope()
@@ -745,35 +769,9 @@ private fun MessageList(
     var shownSize by rememberSaveable { mutableIntStateOf(-1) }
     var shownLength by rememberSaveable { mutableIntStateOf(-1) }
     val focusing by rememberUpdatedState(focusKey != null)
-    // Whether the chat follows its end: what comes new scrolls it down. Bug 894: this was guessed from the rows in view, so the next
-    // piece of an answer undid the button to the message before. Now the buttons, the user's own hand and a text the user sends
-    // decide, and what comes in changes nothing (the web's rule, web/follow.js).
-    var follows by rememberSaveable { mutableStateOf(true) }
+    val follow = rememberListFollow(list)
+    var follows by follow::on
     var waiting by rememberSaveable { mutableIntStateOf(outbox.size) }
-    val slack = with(LocalDensity.current) { FOLLOW_SLACK.roundToPx() }
-    val atEnd = {
-        val last = list.layoutInfo.visibleItemsInfo.lastOrNull()
-        last == null || standsAtEnd(last.index, list.layoutInfo.totalItemsCount, last.offset + last.size - list.layoutInfo.viewportEndOffset, slack)
-    }
-    val hand = remember(list, slack) {
-        object : NestedScrollConnection {
-            private var row = 0
-            private var offset = 0
-
-            override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
-                row = list.firstVisibleItemIndex
-                offset = list.firstVisibleItemScrollOffset
-                return Offset.Zero
-            }
-
-            override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
-                // Where the list itself went, not the finger: a diagram inside a message scrolls up and down through here too.
-                val moved = listMoved(row, offset, list.firstVisibleItemIndex, list.firstVisibleItemScrollOffset)
-                follows = followsAfterHand(follows, moved, available.y, atEnd())
-                return Offset.Zero
-            }
-        }
-    }
     LaunchedEffect(count, lastLength) {
         // The user's own text, or fewer messages than before: another chat has begun.
         if (outbox.size > waiting || count - outbox.size < shownSize - waiting) follows = true
@@ -787,7 +785,7 @@ private fun MessageList(
         val index = focusKey?.let { key -> items.indexOfFirst { it.key == key } } ?: -1
         if (index < 0) return@LaunchedEffect
         list.scrollToItem(index)
-        follows = atEnd()
+        follows = follow.atEnd()
         actions.focusHandled()
     }
     val shown = shownSize >= 0
@@ -802,7 +800,8 @@ private fun MessageList(
     val places = remember(items, outbox, zone) {
         val stored = items.map { rowDay(it, seenDays, zone) }
         val waits = waitingDays(stored, outbox.map { Instant.ofEpochMilli(it.createdAt).atZone(zone).toLocalDate().toEpochDay().toInt() })
-        rowPlaces(stored + waits, items.map { it is ChatItem.Bot || it is ChatItem.Action } + waits.map { false })
+        val none = waits.map { false }
+        rowPlaces(stored + waits, items.map { it is ChatItem.Bot || it is ChatItem.Action } + none, items.map { it is ChatItem.Action || it.reference() != null } + none)
     }
     // Asked again with every new row and when the user comes back to the app: "Today" may be yesterday by then.
     val lifecycle by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
@@ -812,10 +811,14 @@ private fun MessageList(
     val readKey = items.lastOrNull { it is ChatItem.User }?.key
     val profile = LocalProfile.current
     val lang = LocalUiLanguage.current
-    LazyColumn(Modifier.fillMaxSize().keepsPlace(list) { follows }.nestedScroll(hand).testTag("messages"), state = list, contentPadding = PaddingValues(bottom = ROW_GAP)) {
+    LazyColumn(
+        Modifier.fillMaxSize().then(if (fades) Modifier.fadesUnderHead(Zig.bg) else Modifier).keepsPlace(list, count) { follows }.nestedScroll(follow.hand).testTag("messages"),
+        state = list, contentPadding = PaddingValues(top = if (fades) HEAD_ROOM else 0.dp, bottom = ROW_GAP),
+    ) {
         itemsIndexed(items, key = { _, item -> item.key }) { index, item ->
             val place = places.getOrNull(index)
             val follows = place?.follows == true
+            val apart = place?.apart == true
             Column {
                 place?.day?.let { day -> DayLine(remember(day, today, lang) { dayLabel(day, today, lang) }) }
                 when (item) {
@@ -827,9 +830,9 @@ private fun MessageList(
                         }
                         if ((item.images.isEmpty() && item.documents.isEmpty()) || item.text.isNotBlank()) Bubble(item.text)
                     }
-                    is ChatItem.Bot -> if (item.precomment) ReplyRow(profile, clock(item.ts), null, follows, pictures, messageKey = item.key) {
+                    is ChatItem.Bot -> if (item.precomment) ReplyRow(profile, clock(item.ts), null, follows, pictures, apart, messageKey = item.key) {
                         StepRow(ZigIcons.Info, sx("screens.tag.note"), rememberTyped(item.text), "precomment-${item.key}")
-                    } else ReplyRow(profile, clock(item.ts), null, follows, pictures, messageKey = item.key, reference = item.reference(), referencesEnabled = referencesEnabled, onReference = actions.addReference) {
+                    } else ReplyRow(profile, clock(item.ts), null, follows, pictures, apart, messageKey = item.key, reference = item.reference(), referencesEnabled = referencesEnabled, onReference = actions.addReference) {
                         CopyOnSelect {
                             AnswerDiagramText(item.text, serverUrl, item.streaming)
                         }
@@ -841,7 +844,7 @@ private fun MessageList(
                         if (held != null) SecurityHoldCard(held, security.rememberSupported, online, actions)
                         else HeldCard(item, online, actions)
                     }
-                    is ChatItem.Action -> ReplyRow(profile, clock(item.ts), if (item.request.permission) sx("screens.permissionRequest") else sx("screens.question"), follows, pictures) {
+                    is ChatItem.Action -> ReplyRow(profile, clock(item.ts), if (item.request.permission) sx("screens.permissionRequest") else sx("screens.question"), follows, pictures, apart) {
                         ActionCard(item, inbox, online, actions)
                     }
                 }
@@ -851,10 +854,7 @@ private fun MessageList(
             places.getOrNull(items.size + index)?.day?.let { day -> DayLine(remember(day, today, lang) { dayLabel(day, today, lang) }) }
         }
     }
-    // Improvement 696: the two buttons move above the send mode pills that stand at this corner (240 ms as in the mockup; at
-    // once with the system's animations off and in the low-spec look, where nothing moves).
-    val navLift by animateFloatAsState(navLiftDp.toFloat(), if (LocalLowSpec.current) snap() else tween(240), label = "nav-lift")
-    Column(Modifier.align(corner).liftedBy(navLiftDp) { navLift }.padding(start = 16.dp, end = 16.dp, bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    Column(Modifier.align(corner).then(radial.scrollButtons(under = 8.dp)).padding(start = NAV_EDGE, end = NAV_EDGE, bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         NavButton("▲", "up", canUp, onClick = {
             scope.launch {
                 val first = list.firstVisibleItemIndex
@@ -869,7 +869,7 @@ private fun MessageList(
                 val first = list.firstVisibleItemIndex
                 val target = items.indices.firstOrNull { items[it] is ChatItem.User && it > first }
                 if (target != null) list.scrollToItem(target) else list.toBottom(count)
-                follows = target == null || atEnd()
+                follows = target == null || follow.atEnd()
             }
         }, onDoubleClick = {
             scope.launch {
@@ -893,10 +893,23 @@ private fun AnswerStats(key: String, stats: TurnStats) {
     )
 }
 
-private suspend fun LazyListState.toBottom(count: Int) {
-    if (count == 0) return
-    scrollToItem(count - 1)
-    scrollBy(1_000_000f)
+/** How much of the page covers the messages [at] this part of the way down the fade. It eases at both ends, so neither shows as a line. */
+internal fun fadeCover(at: Float): Float = 1f - at * at * (3f - 2f * at)
+
+/** [fadeCover] from the head to the end of the fade, in [steps] equal steps. */
+internal fun fadeSteps(steps: Int): List<Float> = List(steps + 1) { fadeCover(it / steps.toFloat()) }
+
+/**
+ * Paints the [page] over the upper edge of the messages, dense at the head and clear at the end of the fade. It reads nothing of the
+ * list, so a scroll neither draws it again nor composes anything, and it takes no press and no word of TalkBack.
+ */
+private fun Modifier.fadesUnderHead(page: Color): Modifier = drawWithCache {
+    val fade = size.copy(height = HEAD_FADE.toPx())
+    val brush = Brush.verticalGradient(fadeSteps(8).map { page.copy(alpha = it) }, endY = fade.height)
+    onDrawWithContent {
+        drawContent()
+        drawRect(brush, size = fade)
+    }
 }
 
 /**
@@ -923,7 +936,7 @@ private fun NavButton(label: String, tag: String, enabled: Boolean, onClick: () 
 
 /** The line above the first message of a day: the date in the middle of a thin line, as on the web. */
 @Composable
-private fun DayLine(label: String) {
+internal fun DayLine(label: String) {
     Row(
         Modifier.fillMaxWidth().padding(start = PAGE_EDGE, end = PAGE_EDGE, top = ROW_GAP),
         horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically,
@@ -952,8 +965,9 @@ private fun swipeFrame(messageKey: String, reference: MessageReference?, enabled
     return swipe.fillMaxWidth().offset { IntOffset(shownX.roundToInt(), 0) }
 }
 
-/** The thin line at the left of a reply. It runs the whole height of its row, so the rows of one reply join into one line. */
-private fun Modifier.threadLine(color: Color): Modifier = drawBehind { drawRect(color, size = Size(THREAD_LINE.toPx(), size.height)) }
+/** The thin line at the left of a reply. It runs [from] there to the end of its row, so rows without that gap join into one line. */
+private fun Modifier.threadLine(color: Color, from: Dp): Modifier =
+    drawBehind { drawRect(color, Offset(0f, from.toPx()), Size(THREAD_LINE.toPx(), size.height - from.toPx())) }
 
 /**
  * A tag beside the time of a message: voice, the kind of a card, the state of a text that is not confirmed. [attention]: that
@@ -969,12 +983,13 @@ private fun MessageTag(text: String, attention: Boolean = false) {
     )
 }
 
-/** The words of my message in their bubble. [waiting]: the gateway has not confirmed them yet, so they show fainter. */
+/** The words of my message in their bubble. [waiting]: the gateway has not confirmed them yet, so they show fainter. [scrolls] as in [MineRow]. */
 @Composable
-internal fun Bubble(text: String, waiting: Boolean = false) {
+internal fun Bubble(text: String, waiting: Boolean = false, scrolls: Boolean = true) {
+    val end = if (scrolls && !LocalHand.current.left) BUBBLE_NAV_ROOM else BUBBLE_ROOM
     Box(
         Modifier.widthIn(max = BUBBLE_MAX_WIDTH).alpha(if (waiting) 0.72f else 1f).clip(BUBBLE_SHAPE).background(Zig.bubble)
-            .border(1.dp, Zig.bubbleLine, BUBBLE_SHAPE).padding(horizontal = 16.dp, vertical = 11.dp),
+            .border(1.dp, Zig.bubbleLine, BUBBLE_SHAPE).padding(start = BUBBLE_ROOM, top = 11.dp, end = end, bottom = 11.dp),
     ) {
         CopyOnSelect { LinkedText(rememberTyped(text), color = Zig.strong, fontSize = 15.sp, lineHeight = 21.sp, fontWeight = FontWeight.Medium) }
     }
@@ -982,23 +997,27 @@ internal fun Bubble(text: String, waiting: Boolean = false) {
 
 /**
  * My message, at the right (work 52664c6d): what [body] draws (the references, the photos, the documents, the bubble), and
- * under it one line with the time, the tags and "Read". No name shows; TalkBack still hears [name] with that line, and its
- * reference action (improvement 33: a left swipe adds the reference, and no button does). [attention] as in [MessageTag].
+ * under it one line with the time, the tags and "Read". All of [body] ends [mineEnd] before the edge, and the line under it ends with
+ * the words of the bubble, so neither the words nor the time lie under a scroll button (improvement 919). No name shows; TalkBack
+ * still hears [name] with that line, and its reference action (improvement 33: a left swipe adds the reference, and no button does).
+ * [attention] as in [MessageTag]. [scrolls]: the list has the scroll buttons. The conversation of a work has none, so nothing leaves them room.
  */
 @Composable
 internal fun MineRow(
     name: String, time: String, tag: String?, messageKey: String = "", reference: MessageReference? = null, referencesEnabled: Boolean = true,
-    onReference: (Long) -> Unit = {}, read: Boolean = false, mode: SendMode? = null, attention: Boolean = false, body: @Composable ColumnScope.() -> Unit,
+    onReference: (Long) -> Unit = {}, read: Boolean = false, mode: SendMode? = null, attention: Boolean = false, scrolls: Boolean = true, body: @Composable ColumnScope.() -> Unit,
 ) {
+    val hand = LocalHand.current
+    val end = if (scrolls) mineEnd(hand, PAGE_EDGE.value, NAV_EDGE.value, NAV_SIZE.value).dp else PAGE_EDGE
     Column(
-        swipeFrame(messageKey, reference, referencesEnabled, onReference).padding(start = PAGE_EDGE, end = PAGE_EDGE, top = ROW_GAP),
+        swipeFrame(messageKey, reference, referencesEnabled, onReference).padding(start = PAGE_EDGE, end = end, top = ROW_GAP),
         horizontalAlignment = Alignment.End,
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         body()
         val meta = if (reference == null) Modifier else Modifier.testTag("reference-action-${reference.seq}")
         Row(
-            meta.semantics(mergeDescendants = true) {
+            Modifier.padding(end = if (scrolls && !hand.left) BUBBLE_NAV_ROOM else 0.dp).then(meta).semantics(mergeDescendants = true) {
                 text = AnnotatedString(name)
                 if (reference != null) customActions = referenceSwipeActions(reference.seq, referencesEnabled, onReference)
             },
@@ -1020,18 +1039,19 @@ internal fun MineRow(
 /**
  * A row of the agent's reply (work 52664c6d), on the thin line at the left. The first row of a reply has the head: the name,
  * the time and a tag, with the agent's picture where the chat is wide ([picture]). A later row ([follows]) has none: it goes
- * on under that head, and TalkBack still finds the agent's name and the reference action in the gap above it.
+ * on under that head, and TalkBack still finds the agent's name and the reference action in the gap above it. Behind a message
+ * that is one of its own ([apart]) that gap is wider and the line begins under it.
  */
 @Composable
-private fun ReplyRow(
-    profile: ProfileLook, time: String, tag: String?, follows: Boolean, picture: Boolean, messageKey: String = "",
+internal fun ReplyRow(
+    profile: ProfileLook, time: String, tag: String?, follows: Boolean, picture: Boolean, apart: Boolean = false, messageKey: String = "",
     reference: MessageReference? = null, referencesEnabled: Boolean = true, onReference: (Long) -> Unit = {}, body: @Composable () -> Unit,
 ) {
     val name = profile.agentName
     Column(
         swipeFrame(messageKey, reference, referencesEnabled, onReference)
             .padding(start = PAGE_EDGE, end = PAGE_EDGE, top = if (follows) 0.dp else ROW_GAP)
-            .threadLine(Zig.neutral)
+            .threadLine(Zig.neutral, from = if (apart) APART_GAP else 0.dp)
             .padding(start = THREAD_INDENT, top = if (follows) 0.dp else 2.dp, bottom = 2.dp),
     ) {
         if (follows) {
@@ -1039,7 +1059,7 @@ private fun ReplyRow(
                 text = AnnotatedString(name)
                 customActions = referenceSwipeActions(reference.seq, referencesEnabled, onReference)
             }
-            Box(named.fillMaxWidth().height(FOLLOW_GAP))
+            Box(named.fillMaxWidth().height(if (apart) APART_GAP else FOLLOW_GAP))
         } else {
             val head = if (reference == null) Modifier else Modifier.testTag("reference-action-${reference.seq}")
                 .semantics(mergeDescendants = true) { customActions = referenceSwipeActions(reference.seq, referencesEnabled, onReference) }
@@ -1073,7 +1093,7 @@ private fun StepRow(icon: ImageVector, word: String, words: AnnotatedString, tag
 
 /** A line of the gateway between the messages: its icon and what it says. An error has the danger ink, and its words say that it is one. */
 @Composable
-private fun SystemRow(words: String, error: Boolean) {
+internal fun SystemRow(words: String, error: Boolean) {
     Row(
         Modifier.fillMaxWidth().padding(start = PAGE_EDGE + THREAD_INDENT, end = PAGE_EDGE, top = FOLLOW_GAP),
         horizontalArrangement = Arrangement.spacedBy(6.dp),

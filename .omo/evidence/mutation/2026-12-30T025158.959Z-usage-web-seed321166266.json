@@ -1,0 +1,187 @@
+{
+  "target": "the AI subscription usage panel (web/usage.js)",
+  "seed": 321166266,
+  "count": 16,
+  "candidates": 152,
+  "excluded": {},
+  "ms": 1828,
+  "results": [
+    {
+      "id": "web/usage.js#return-change#0#if (weeks.length === 0) return null;",
+      "file": "web/usage.js",
+      "line": 120,
+      "operator": "return-change",
+      "before": "\tif (weeks.length === 0) return null;",
+      "after": "\tif (weeks.length === 0) return \"context_changed\";",
+      "killedBy": "the strip's number is the pinned account's week, else that of the account used last, else the average, for the model's provider: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 60
+    },
+    {
+      "id": "web/usage.js#return-change#0#if (!record(body) || !Array.isArray(body.accounts)) return null;",
+      "file": "web/usage.js",
+      "line": 44,
+      "operator": "return-change",
+      "before": "\tif (!record(body) || !Array.isArray(body.accounts)) return null;",
+      "after": "\tif (!record(body) || !Array.isArray(body.accounts)) return \"context_changed\";",
+      "killedBy": "the answer is read at its boundary: a malformed answer is none, and a malformed account or window is left out: null",
+      "verdict": "killed",
+      "ms": 58
+    },
+    {
+      "id": "web/usage.js#number-shift#2#const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[ev.key];",
+      "file": "web/usage.js",
+      "line": 189,
+      "operator": "number-shift",
+      "before": "\t\t\tconst step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[ev.key];",
+      "after": "\t\t\tconst step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -2, ArrowUp: -1 }[ev.key];",
+      "killedBy": "the arrow keys of the switch choose the other side and the keyboard focus goes with the choice: ArrowLeft",
+      "verdict": "killed",
+      "ms": 86
+    },
+    {
+      "id": "web/usage.js#equality-flip#0#radio.setAttribute(\"aria-checked\", String(name === side));",
+      "file": "web/usage.js",
+      "line": 206,
+      "operator": "equality-flip",
+      "before": "\t\t\tradio.setAttribute(\"aria-checked\", String(name === side));",
+      "after": "\t\t\tradio.setAttribute(\"aria-checked\", String(name !== side));",
+      "killedBy": "the switch turns the percent, the bar and the mark and never the time, and the choice is remembered: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 67
+    },
+    {
+      "id": "web/usage.js#number-shift#0#return Math.min(1, Math.max(0, 1 - left));",
+      "file": "web/usage.js",
+      "line": 73,
+      "operator": "number-shift",
+      "before": "\treturn Math.min(1, Math.max(0, 1 - left));",
+      "after": "\treturn Math.min(2, Math.max(0, 1 - left));",
+      "killedBy": "how much of a window has passed runs from 0 to 1, and is unknown without its end or its length: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 59
+    },
+    {
+      "id": "web/usage.js#logical-flip#0#const recent = weeks.reduce((last, week) => (week.account.lastUsedAt !== null && (last === null || Date.parse(week.account.lastUsedAt) > Date.parse(last.account.lastUsedAt)) ? week : last), null);",
+      "file": "web/usage.js",
+      "line": 122,
+      "operator": "logical-flip",
+      "before": "\tconst recent = weeks.reduce((last, week) => (week.account.lastUsedAt !== null && (last === null || Date.parse(week.account.lastUsedAt) > Date.parse(last.account.lastUsedAt)) ? week : last), null);",
+      "after": "\tconst recent = weeks.reduce((last, week) => (week.account.lastUsedAt !== null || (last === null || Date.parse(week.account.lastUsedAt) > Date.parse(last.account.lastUsedAt)) ? week : last), null);",
+      "killedBy": "the strip's number is the pinned account's week, else that of the account used last, else the average, for the model's provider: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 58
+    },
+    {
+      "id": "web/usage.js#number-shift#3#return { percent: used ? window.used : 100 - window.used, pace: passed === null ? null : Math.round((used ? passed : 1 - passed) * 1000) / 10 };",
+      "file": "web/usage.js",
+      "line": 80,
+      "operator": "number-shift",
+      "before": "\treturn { percent: used ? window.used : 100 - window.used, pace: passed === null ? null : Math.round((used ? passed : 1 - passed) * 1000) / 10 };",
+      "after": "\treturn { percent: used ? window.used : 100 - window.used, pace: passed === null ? null : Math.round((used ? passed : 1 - passed) * 1000) / 11 };",
+      "killedBy": "a bar shows what is left or what is used, with the even-pace mark where an even use would stand on that side: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 59
+    },
+    {
+      "id": "web/usage.js#equality-flip#2#if (account.state === \"failed\" || account.state === \"sign_in\" || account.state === \"not_shared\") return account.state;",
+      "file": "web/usage.js",
+      "line": 136,
+      "operator": "equality-flip",
+      "before": "\tif (account.state === \"failed\" || account.state === \"sign_in\" || account.state === \"not_shared\") return account.state;",
+      "after": "\tif (account.state === \"failed\" || account.state === \"sign_in\" || account.state !== \"not_shared\") return account.state;",
+      "killedBy": "each limit is a block with its name, the side, how many accounts and one column for each account: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 64
+    },
+    {
+      "id": "web/usage.js#statement-deletion#0#return [block(null), ...ofModels].filter(({ columns }) => columns.length > 0);",
+      "file": "web/usage.js",
+      "line": 65,
+      "operator": "statement-deletion",
+      "before": "\t\treturn [block(null), ...ofModels].filter(({ columns }) => columns.length > 0);",
+      "after": "",
+      "killedBy": "the blocks come in their order, each with a place for every account of its provider: Cannot destructure property 'provider' from null or undefined value",
+      "verdict": "killed",
+      "ms": 57
+    },
+    {
+      "id": "web/usage.js#equality-flip#0#if (!record(value) || typeof value.label !== \"string\" || !Number.isFinite(value.usedPercent)) return null;",
+      "file": "web/usage.js",
+      "line": 25,
+      "operator": "equality-flip",
+      "before": "\tif (!record(value) || typeof value.label !== \"string\" || !Number.isFinite(value.usedPercent)) return null;",
+      "after": "\tif (!record(value) || typeof value.label === \"string\" || !Number.isFinite(value.usedPercent)) return null;",
+      "killedBy": "the answer is read at its boundary: a malformed answer is none, and a malformed account or window is left out: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 58
+    },
+    {
+      "id": "web/usage.js#equality-flip#0#return { percent: used ? window.used : 100 - window.used, pace: passed === null ? null : Math.round((used ? passed : 1 - passed) * 1000) / 10 };",
+      "file": "web/usage.js",
+      "line": 80,
+      "operator": "equality-flip",
+      "before": "\treturn { percent: used ? window.used : 100 - window.used, pace: passed === null ? null : Math.round((used ? passed : 1 - passed) * 1000) / 10 };",
+      "after": "\treturn { percent: used ? window.used : 100 - window.used, pace: passed !== null ? null : Math.round((used ? passed : 1 - passed) * 1000) / 10 };",
+      "killedBy": "a bar shows what is left or what is used, with the even-pace mark where an even use would stand on that side: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 55
+    },
+    {
+      "id": "web/usage.js#logical-flip#0#if (!record(value) || !PROVIDERS.includes(value.provider) || !Number.isInteger(value.number) || value.number < 1) return null;",
+      "file": "web/usage.js",
+      "line": 36,
+      "operator": "logical-flip",
+      "before": "\tif (!record(value) || !PROVIDERS.includes(value.provider) || !Number.isInteger(value.number) || value.number < 1) return null;",
+      "after": "\tif (!record(value) && !PROVIDERS.includes(value.provider) || !Number.isInteger(value.number) || value.number < 1) return null;",
+      "killedBy": "the answer is read at its boundary: a malformed answer is none, and a malformed account or window is left out: null is not an object (evaluating 'value.provider')",
+      "verdict": "killed",
+      "ms": 56
+    },
+    {
+      "id": "web/usage.js#number-shift#0#used: Math.min(100, Math.max(0, Math.round(value.usedPercent))),",
+      "file": "web/usage.js",
+      "line": 30,
+      "operator": "number-shift",
+      "before": "\t\tused: Math.min(100, Math.max(0, Math.round(value.usedPercent))),",
+      "after": "\t\tused: Math.min(101, Math.max(0, Math.round(value.usedPercent))),",
+      "killedBy": "the answer is read at its boundary: a malformed answer is none, and a malformed account or window is left out: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 56
+    },
+    {
+      "id": "web/usage.js#number-shift#0#if (hours >= 1) return [[hours, \"hour\"], [minutes % 60, \"minute\"]];",
+      "file": "web/usage.js",
+      "line": 95,
+      "operator": "number-shift",
+      "before": "\tif (hours >= 1) return [[hours, \"hour\"], [minutes % 60, \"minute\"]];",
+      "after": "\tif (hours >= 2) return [[hours, \"hour\"], [minutes % 60, \"minute\"]];",
+      "killedBy": "the time to a reset is its two largest units, in a short form that is the same in every language: 60",
+      "verdict": "killed",
+      "ms": 59
+    },
+    {
+      "id": "web/usage.js#negation-removal#2#if (!record(value) || !PROVIDERS.includes(value.provider) || !Number.isInteger(value.number) || value.number < 1) return null;",
+      "file": "web/usage.js",
+      "line": 36,
+      "operator": "negation-removal",
+      "before": "\tif (!record(value) || !PROVIDERS.includes(value.provider) || !Number.isInteger(value.number) || value.number < 1) return null;",
+      "after": "\tif (!record(value) || !PROVIDERS.includes(value.provider) || Number.isInteger(value.number) || value.number < 1) return null;",
+      "killedBy": "the answer is read at its boundary: a malformed answer is none, and a malformed account or window is left out: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 52
+    },
+    {
+      "id": "web/usage.js#equality-flip#0#const basis = pinned !== null ? \"pinned\" : recent !== null ? \"recent\" : \"average\";",
+      "file": "web/usage.js",
+      "line": 125,
+      "operator": "equality-flip",
+      "before": "\tconst basis = pinned !== null ? \"pinned\" : recent !== null ? \"recent\" : \"average\";",
+      "after": "\tconst basis = pinned === null ? \"pinned\" : recent !== null ? \"recent\" : \"average\";",
+      "killedBy": "the strip's number is the pinned account's week, else that of the account used last, else the average, for the model's provider: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 61
+    }
+  ],
+  "survivors": []
+}

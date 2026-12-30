@@ -11,7 +11,7 @@ import type { WorkChatDelivery, WorkChatRow, WorkChatWork } from "../../web/work
 import type * as WorkId from "../../web/workid.js";
 import type * as WorkStatus from "../../web/workstatus.js";
 import type * as WorkTodo from "../../web/worktodo.js";
-import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
+import type { Guard, MutationOperator, MutationRegion } from "../fixtures/mutation.ts";
 import { FakeDocument, FakeEl, FakeEvent, press, typeText } from "../fixtures/tour-dom.ts";
 import { dictionaryProblems } from "./i18n-dictionaries.ts";
 import { cssRules, cssValue } from "./sendmode-web.guards.ts";
@@ -811,6 +811,29 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual(drawn().slice(0, 3), ["zigmini", "progress follows", "zigmini follows"]);
 		strictEqual(w.lines().filter((line) => line.includes("first")).length, 1);
 	} },
+	{ name: "G05 hidden steps leave no trace: no name over a reply that has only steps yet, the answer under a name of its own, and what was said before a step stays small", run(m) {
+		const w = world(m);
+		const step = (id: string, second: number): WorkChatRow => ({ id, itemId: id, at: at(second), type: "tool", name: "bash", status: "completed", summary: "ls", output: "out" });
+		const drawn = () => (w.scroller.children[0]!.children as El[]).filter((box) => box.tag === "div").flatMap((box) => box.children as El[]).map((item) => `${item.dataset.who?.split(" ")[0] ?? item.className.split(" ")[0]}${item.classList.contains("follow") ? " follows" : ""}`);
+		const small = () => w.shown(".msg").filter((row) => row.classList.contains("precomment")).map((row) => row.querySelector(".msg-body")!.children.at(-1)!.textContent);
+		w.view.open("a");
+		w.page([instruction(1, 1), step("t0", 2), answer("e1", 3, "first I look"), step("t1", 4), { ...answer("e2", 5, "done"), ends: true } as WorkChatRow, user(2, 6, "hi"), step("t2", 7)], { work: workOf({ answering: true }) });
+		const before = drawn();
+		deepStrictEqual(before, ["Zig", "zigmini", "progress follows", "zigmini follows", "progress follows", "zigmini follows", "Me", "zigmini", "progress follows"]);
+		w.view.steps(false);
+		deepStrictEqual([drawn(), small()], [["Zig", "zigmini", "zigmini follows", "Me"], ["first I look"]]);
+		w.view.steps(true);
+		deepStrictEqual([drawn(), small()], [before, ["first I look"]]);
+		const times = w.arranged.length;
+		w.view.steps(true);
+		strictEqual(w.arranged.length, times, "the same choice draws nothing");
+		// A step that comes while they are hidden draws no row, and what was said before it turns small all the same.
+		w.view.steps(false);
+		w.row(answer("e3", 8, "one more look"));
+		deepStrictEqual(small(), ["first I look"]);
+		w.row(step("t3", 9));
+		deepStrictEqual([drawn().length, small()], [5, ["first I look", "one more look"]]);
+	} },
 	{ name: "O01 opened again, the view follows the end of its list, has no question open and offers no way to new rows before there are any", run(m) {
 		const w = world(m);
 		w.view.open("a");
@@ -986,6 +1009,27 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		await told;
 		deepStrictEqual([first.path, second.path, w.fetches.kept()], ["/api/works/a/chat?before=c2", "/api/works/a/chat?before=c1", 0]);
 	} },
+	{ name: "P05 a page of steps that are hidden moves nothing, so the list asks for the next one by itself, and one that shows something waits for the user again", async run(m) {
+		const w = world(m);
+		const step = (id: string, second: number): WorkChatRow => ({ id, itemId: id, at: at(second), type: "tool", name: "bash", status: "completed", summary: "ls" });
+		w.view.steps(false);
+		w.view.open("a");
+		w.scroller.clientHeight = 100;
+		w.page([answer("e3", 9, "three"), answer("e4", 10, "four")], { before: "c3" });
+		w.scroller.scrollTop = 50;
+		w.fire(w.scroller, "scroll");
+		(await w.fetches.next()).answer(200, { rows: [step("t1", 5), step("t2", 6)], before: "c2" });
+		const next = await w.fetches.next();
+		strictEqual(next.path, "/api/works/a/chat?before=c2");
+		const told = w.drawn();
+		next.answer(200, { rows: [answer("e1", 1, "one")], before: "c1" });
+		await told;
+		deepStrictEqual([w.fetches.kept(), w.lines().length, w.scroller.scrollTop], [0, 3, 50 + ROW_PX]);
+		// The choice itself asks as well when it leaves the list too short to scroll.
+		w.scroller.clientHeight = 2000;
+		w.view.steps(true);
+		strictEqual((await w.fetches.next()).path, "/api/works/a/chat?before=c1");
+	} },
 	{ name: "N01 a change of the language writes every text of the view again", run(m) {
 		const w = world(m);
 		w.view.open("a");
@@ -1029,6 +1073,13 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		const both = rules.find((rule) => rule.selector === ".workchat :is(.wc-confirm, .progress-output)")!;
 		deepStrictEqual([cssValue(both, "min-block-size"), cssValue(both, "transition").startsWith("block-size var(--move-open)")], ["0", true]);
 		deepStrictEqual(["block-size", "padding-block", "border-block-width", "overflow", "visibility", "pointer-events", "interactivity"].map((property) => cssValue(folded[0]!, property)), ["0", "0", "0", "clip", "hidden", "none", "inert"]);
+	} },
+	{ name: "V03 the turning mark of a running step stands still in the low-spec look and with reduced motion, and it stays in its place", run(m) {
+		const rules = cssRules(m.web.get("workchat.css")!).filter((rule) => rule.selector.includes(".wc-turning"));
+		deepStrictEqual(rules.map((rule) => [rule.at, rule.selector]), [["", ".wc-turning"], ["", ":root[data-lite] .wc-turning"], ["@media (prefers-reduced-motion: reduce)", ".wc-turning"]]);
+		ok(cssValue(rules[0]!, "animation").endsWith(" infinite"));
+		// Still is not gone: the two exceptions say nothing but that.
+		deepStrictEqual(rules.slice(1).map((rule) => rule.body.split(";").map((declaration) => declaration.trim()).filter(Boolean)), [["animation: none"], ["animation: none"]]);
 	} },
 	{ name: "K01 the page's own chat functions draw a work's conversation, with its days and replies, and without a trace on the message list", run(m) {
 		const p = connected(m);
@@ -1232,8 +1283,13 @@ export const GUARDS: readonly Guard<Modules>[] = [
 	} },
 ];
 
-/** The lines of web/workchat.js that these guards watch: what stands where in the list, what is offered, and what a press does. */
-export const MUTATION_REGIONS: readonly MutationRegion[] = [
+/** The lines that these guards watch: in web/workchat.js what stands where in the list, what is offered, and what a press does; in its style sheet when the turning mark stands still. */
+export const MUTATION_REGIONS: readonly MutationRegion[] = [{ file: "web/workchat.css", anchor: ".wc-turning { --i-size", lines: 4 }, ...[
 	"const clearSlot = pictured(", "function toolRow(", "function placed(", "function drawRow(", "function rowOf(", "function settle(", "function drawLive(", "function arrange(", "function render(",
-	"function stick(", "async function loadOlder(", 'scroller.addEventListener("scroll"', "function submit(", "async function stop(", "events() {", "open(workId) {",
-].map((anchor) => ({ file: "web/workchat.js", anchor, ...(anchor.startsWith("const ") ? { lines: 13 } : {}) }));
+	"function stick(", "async function loadOlder(", 'scroller.addEventListener("scroll"', "function submit(", "async function stop(", "events() {", "steps(shown) {", "open(workId) {",
+].map((anchor) => ({ file: "web/workchat.js", anchor, ...(anchor.startsWith("const ") ? { lines: 13 } : {}) }))];
+
+export const EXTRA_OPERATORS: readonly MutationOperator[] = [
+	{ name: "still-drop", pattern: /animation: none;/g, replace: () => "" },
+	{ name: "look-condition-drop", pattern: /:root\[data-lite\] /g, replace: () => "" },
+];

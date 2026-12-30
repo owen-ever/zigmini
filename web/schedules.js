@@ -6,6 +6,7 @@
 import { ask } from "./accounts.js";
 import { onLanguageChange, registerStrings, sentenceOf, t } from "./i18n.js";
 import strings from "./i18n/schedules.js";
+import { keep } from "./motion.js";
 import { copyNotice } from "./workid.js";
 
 registerStrings(strings);
@@ -547,27 +548,33 @@ export function mountScheduledRuns(deps) {
 		return list;
 	}
 
-	function item(schedule) {
-		const el = make("li", "schedule-item");
+	/**
+	 * One schedule's row. `el` is the row it has on the page, when it has one: the row, its head and its switch stay, so the
+	 * switch slides to a new value (web/DESIGN.md 6), and the rest of the row is built anew.
+	 */
+	function item(schedule, el = make("li", "schedule-item")) {
 		el.setAttribute("data-schedule", schedule.id);
 		const editing = s.form?.id === schedule.id;
 		const waiting = s.pending.has(schedule.id);
-		const head = make("div", "schedule-head");
+		const head = el.querySelector(".schedule-head") ?? make("div", "schedule-head");
 		const main = make("div", "device-main");
 		main.append(make("span", "device-name", schedule.name),
 			make("span", "device-sub", `${ruleSummary(schedule.rule)} \u00b7 ${nextRunText(schedule, deps.locale(), s.listing.timeZone)}`));
-		const sw = button("toggle", "", "switch");
+		const sw = head.querySelector(".switch") ?? button("toggle", "", "switch");
 		sw.setAttribute("role", "switch");
 		sw.setAttribute("aria-checked", String(schedule.enabled));
 		sw.setAttribute("aria-label", t("schedules.toggle", { name: schedule.name }));
 		sw.disabled = waiting || editing;
 		sw.onclick = () => toggle(schedule);
-		head.append(main, sw);
-		el.append(head);
+		keep(head, [main, sw]);
+		const parts = [head];
 		const blocker = blockingWork(schedule);
-		if (blocker !== null) el.append(part(make("p", "enroll-message schedule-blocked", t("schedules.blocked", { title: deps.workTitle(blocker) ?? blocker })), "blocked"));
+		if (blocker !== null) parts.push(part(make("p", "enroll-message schedule-blocked", t("schedules.blocked", { title: deps.workTitle(blocker) ?? blocker })), "blocked"));
 		// The row being edited keeps only its head: its form, below the list, has the Save and Cancel.
-		if (editing) return el;
+		if (editing) {
+			keep(el, parts);
+			return el;
+		}
 		const actions = make("div", "update-buttons");
 		const action = (name, run) => {
 			const node = button(name, t(`schedules.action.${name}`), name === "delete" ? "text-btn danger" : "text-btn");
@@ -581,25 +588,27 @@ export function mountScheduledRuns(deps) {
 		action("run", () => runNow(schedule));
 		action("recent", () => toggleRecent(schedule.id)).setAttribute("aria-expanded", String(s.recent.has(schedule.id)));
 		action("delete", () => askDelete(schedule.id));
-		el.append(actions);
-		if (s.confirm === schedule.id) el.append(confirmBox(schedule));
+		parts.push(actions);
+		if (s.confirm === schedule.id) parts.push(confirmBox(schedule));
 		const result = s.results.get(schedule.id);
-		if (result !== undefined) el.append(resultBox(result));
+		if (result !== undefined) parts.push(resultBox(result));
 		const noted = s.notes.get(schedule.id);
 		if (noted) {
 			const line = part(make("p", noted.error ? "enroll-message error" : "enroll-message", noted.text), "item-note");
 			line.setAttribute("role", "status");
-			el.append(line);
+			parts.push(line);
 		}
-		if (s.recent.has(schedule.id)) el.append(recentList(schedule));
+		if (s.recent.has(schedule.id)) parts.push(recentList(schedule));
+		keep(el, parts);
 		return el;
 	}
 
 	function full() {
 		const { schedules, limits, timeZone } = s.listing;
-		const list = part(make("ul", "device-list"), "list");
-		if (schedules.length === 0) list.append(part(make("li", "device-empty", t("schedules.empty")), "empty"));
-		list.append(...schedules.map(item));
+		// The list and the rows of the schedules are the ones on the page, so that a switch in them can slide (item).
+		const list = view.querySelector('[data-part="list"]') ?? part(make("ul", "device-list"), "list");
+		const shown = new Map([...list.children].map((row) => [row.getAttribute("data-schedule"), row]));
+		keep(list, schedules.length === 0 ? [part(make("li", "device-empty", t("schedules.empty")), "empty")] : schedules.map((schedule) => item(schedule, shown.get(schedule.id))));
 		const atLimit = schedules.length >= limits.maxSchedules;
 		const add = button("add", t("schedules.add"), "update-run");
 		add.disabled = atLimit || s.form !== null;
@@ -630,12 +639,15 @@ export function mountScheduledRuns(deps) {
 		render();
 	}
 
-	/** A redraw replaces the list's nodes; the control at the same place gets the focus the replaced one had. */
+	/**
+	 * A redraw builds the list's nodes anew, except the list itself, the rows of the schedules and their switches (item); the
+	 * control at the same place gets the focus a replaced one had.
+	 */
 	function render() {
 		if (s.mode === "idle") return;
 		if (!view.isConnected) deps.body.replaceChildren(view, formHost);
 		const from = focusedPlace();
-		view.replaceChildren(...draw());
+		keep(view, draw());
 		// An open form stays through a list that could not be read: what was typed is still there to save.
 		const form = s.form?.node ?? null;
 		if (formHost.firstChild !== form) formHost.replaceChildren(...(form === null ? [] : [form]));

@@ -22,7 +22,6 @@ export interface Pages {
 	mark(): void;
 	fold(folded: boolean): void;
 	readonly at: Page;
-	readonly beside: boolean;
 	relayout(): void;
 }
 export function createPages(parts: PagesParts): Pages;

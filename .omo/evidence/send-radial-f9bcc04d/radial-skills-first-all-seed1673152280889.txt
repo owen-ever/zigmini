@@ -1,0 +1,274 @@
+seed=1673152280889 mutants=273 excluded=11 chosen=262
+excluded arcFits@FCMPL#0:toFCMPG: FCMPL and FCMPG differ only when an operand is NaN; a place on the screen is a finite number
+excluded menu.isPicked@ICONST_0#0:0to1: dead store to the inline marker $i$a$-let-RadialSkills$isPicked$1, never read
+excluded menu.isPicked@ICONST_0#0:0to-1: dead store to the inline marker $i$a$-let-RadialSkills$isPicked$1, never read
+excluded menu.tell@ICONST_0#0:0to1: dead store to the inline marker $i$f$filter, never read
+excluded menu.tell@ICONST_0#0:0to-1: dead store to the inline marker $i$f$filter, never read
+excluded menu.tell@ICONST_0#1:0to1: dead store to the inline marker $i$f$filterTo, never read
+excluded menu.tell@ICONST_0#1:0to-1: dead store to the inline marker $i$f$filterTo, never read
+excluded menu.tell@ICONST_0#2:0to1: dead store to the inline marker $i$a$-filter-RadialSkills$tell$1, never read
+excluded menu.tell@ICONST_0#2:0to-1: dead store to the inline marker $i$a$-filter-RadialSkills$tell$1, never read
+excluded menu.press@ICONST_1#0:1to2: 2 is stored as true
+excluded menu.press@ICONST_1#1:1to2: 2 is stored as true
+sine@LDC#0:3.1415927to0.0 killed: AssertionError: the first one, above expected:<121.29> but was:<0.0>
+sine@LDC#0:3.1415927to-3.1415927 killed: AssertionError: the first one, above expected:<121.29> but was:<-121.2903>
+sine@LDC#0:3.1415927to6.2831855 killed: AssertionError: the first one, above expected:<121.29> but was:<-50.43538>
+sine@LDC#0:3.1415927to1.5707964 killed: AssertionError: the first one, above expected:<121.29> but was:<96.36611>
+sine@FMUL#0:toFDIV killed: AssertionError: the first one, above expected:<121.29> but was:<22.245487>
+sine@LDC#1:180.0to0.0 killed: AssertionError: the first one, above expected:<121.29> but was:<NaN>
+sine@LDC#1:180.0to-180.0 killed: AssertionError: the first one, above expected:<121.29> but was:<-121.2903>
+sine@LDC#1:180.0to360.0 killed: AssertionError: the first one, above expected:<121.29> but was:<96.36611>
+sine@LDC#1:180.0to90.0 killed: AssertionError: the first one, above expected:<121.29> but was:<-50.43538>
+sine@FDIV#0:toFMUL killed: AssertionError: the first one, above expected:<121.29> but was:<0.4230055>
+arcFits@LDC#0:124.0to0.0 killed: AssertionError: a little too low
+arcFits@LDC#0:124.0to-124.0 killed: AssertionError: a little too low
+arcFits@LDC#0:124.0to248.0 killed: AssertionError: just enough room
+arcFits@LDC#0:124.0to62.0 killed: AssertionError: a little too low
+arcFits@LDC#1:102.0to0.0 killed: AssertionError: a little too low
+arcFits@LDC#1:102.0to-102.0 killed: AssertionError: a little too low
+arcFits@LDC#1:102.0to204.0 killed: AssertionError: a little too low
+arcFits@LDC#1:102.0to51.0 killed: AssertionError: a little too low
+arcFits@FMUL#0:toFDIV killed: AssertionError: just enough room
+arcFits@LDC#2:30.0to0.0 killed: AssertionError: a little too low
+arcFits@LDC#2:30.0to-30.0 killed: AssertionError: a little too low
+arcFits@LDC#2:30.0to60.0 killed: AssertionError: just enough room
+arcFits@LDC#2:30.0to15.0 killed: AssertionError: a little too low
+arcFits@FADD#0:toFSUB killed: AssertionError: a little too low
+arcFits@LDC#3:4.0to0.0 killed: AssertionError: a little too low
+arcFits@LDC#3:4.0to-4.0 killed: AssertionError: a little too low
+arcFits@LDC#3:4.0to8.0 killed: AssertionError: just enough room
+arcFits@LDC#3:4.0to2.0 killed: AssertionError: a little too low
+arcFits@FADD#1:toFSUB killed: AssertionError: a little too low
+arcFits@IFLT#0:negate killed: AssertionError: room to spare
+arcFits@IFLT#0:boundary killed: AssertionError: just enough room
+arcFits@ICONST_1#0:1to2 killed: AssertionError: room to spare
+arcFits@ICONST_1#0:1to0 killed: AssertionError: room to spare
+arcFits@ICONST_0#0:0to1 killed: AssertionError: a little too low
+arcFits@ICONST_0#0:0to-1 killed: AssertionError: a little too low
+skillAside@IFNE#0:negate killed: AssertionError: the first one, aside expected:<25.781> but was:<124.0>
+skillAside@LDC#0:124.0to0.0 killed: AssertionError: the row expected:<[124.0, 200.0]> but was:<[0.0, 76.0]>
+skillAside@LDC#0:124.0to-124.0 killed: AssertionError: the row expected:<[124.0, 200.0]> but was:<[-124.0, -48.0]>
+skillAside@LDC#0:124.0to248.0 killed: AssertionError: the row expected:<[124.0, 200.0]> but was:<[248.0, 324.0]>
+skillAside@LDC#0:124.0to62.0 killed: AssertionError: the row expected:<[124.0, 200.0]> but was:<[62.0, 138.0]>
+skillAside@LDC#1:76.0to0.0 killed: AssertionError: the row expected:<[124.0, 200.0]> but was:<[124.0, 124.0]>
+skillAside@LDC#1:76.0to-76.0 killed: AssertionError: the row expected:<[124.0, 200.0]> but was:<[124.0, 48.0]>
+skillAside@LDC#1:76.0to152.0 killed: AssertionError: the row expected:<[124.0, 200.0]> but was:<[124.0, 276.0]>
+skillAside@LDC#1:76.0to38.0 killed: AssertionError: the row expected:<[124.0, 200.0]> but was:<[124.0, 162.0]>
+skillAside@FMUL#0:toFDIV killed: AssertionError: the row expected:<[124.0, 200.0]> but was:<[124.0, 124.01316]>
+skillAside@FADD#0:toFSUB killed: AssertionError: the row expected:<[124.0, 200.0]> but was:<[124.0, 48.0]>
+skillAside@LDC#2:-124.0to0.0 killed: AssertionError: the first one, aside expected:<25.781> but was:<-0.0>
+skillAside@LDC#2:-124.0to124.0 killed: AssertionError: the first one, aside expected:<25.781> but was:<-25.781069>
+skillAside@LDC#2:-124.0to-248.0 killed: AssertionError: the first one, aside expected:<25.781> but was:<51.562138>
+skillAside@LDC#2:-124.0to-62.0 killed: AssertionError: the first one, aside expected:<25.781> but was:<12.890534>
+skillAside@LDC#3:102.0to0.0 killed: AssertionError: the first one, aside expected:<25.781> but was:<-124.0>
+skillAside@LDC#3:102.0to-102.0 killed: AssertionError: the next one, aside expected:<92.15> but was:<-50.43534>
+skillAside@LDC#3:102.0to204.0 killed: AssertionError: the first one, aside expected:<25.781> but was:<113.27962>
+skillAside@LDC#3:102.0to51.0 killed: AssertionError: the first one, aside expected:<25.781> but was:<-78.03572>
+skillAside@LDC#4:36.0to0.0 killed: AssertionError: the next one, aside expected:<92.15> but was:<25.781069>
+skillAside@LDC#4:36.0to-36.0 killed: AssertionError: the next one, aside expected:<92.15> but was:<-50.43534>
+skillAside@LDC#4:36.0to72.0 killed: AssertionError: the next one, aside expected:<92.15> but was:<123.32072>
+skillAside@LDC#4:36.0to18.0 killed: AssertionError: the next one, aside expected:<92.15> but was:<62.000008>
+skillAside@FMUL#1:toFDIV killed: AssertionError: the next one, aside expected:<92.15> but was:<25.839857>
+skillAside@FADD#1:toFSUB killed: AssertionError: the next one, aside expected:<92.15> but was:<-50.43534>
+skillAside@LDC#5:3.1415927to0.0 killed: AssertionError: the first one, aside expected:<25.781> but was:<-124.0>
+skillAside@LDC#5:3.1415927to-3.1415927 SURVIVED
+skillAside@LDC#5:3.1415927to6.2831855 killed: AssertionError: the first one, aside expected:<25.781> but was:<113.27962>
+skillAside@LDC#5:3.1415927to1.5707964 killed: AssertionError: the first one, aside expected:<25.781> but was:<-78.03572>
+skillAside@FMUL#2:toFDIV killed: AssertionError: the first one, aside expected:<25.781> but was:<-121.98827>
+skillAside@LDC#6:180.0to0.0 killed: AssertionError: the first one, aside expected:<25.781> but was:<NaN>
+skillAside@LDC#6:180.0to-180.0 SURVIVED
+skillAside@LDC#6:180.0to360.0 killed: AssertionError: the first one, aside expected:<25.781> but was:<-78.03572>
+skillAside@LDC#6:180.0to90.0 killed: AssertionError: the first one, aside expected:<25.781> but was:<113.27962>
+skillAside@FDIV#0:toFMUL killed: AssertionError: the first one, aside expected:<25.781> but was:<-123.999275>
+skillAside@FMUL#3:toFDIV killed: AssertionError: the first one, aside expected:<25.781> but was:<596.4066>
+skillAbove@IFNE#0:negate killed: AssertionError: the first one, above expected:<121.29> but was:<0.0>
+skillAbove@FCONST_0#0:0.0to1.0 killed: AssertionError: the row is level with the send button expected:<[0.0, 0.0]> but was:<[1.0, 1.0]>
+skillAbove@LDC#0:124.0to0.0 killed: AssertionError: the first one, above expected:<121.29> but was:<0.0>
+skillAbove@LDC#0:124.0to-124.0 killed: AssertionError: the first one, above expected:<121.29> but was:<-121.2903>
+skillAbove@LDC#0:124.0to248.0 killed: AssertionError: the first one, above expected:<121.29> but was:<242.5806>
+skillAbove@LDC#0:124.0to62.0 killed: AssertionError: the first one, above expected:<121.29> but was:<60.64515>
+skillAbove@LDC#1:102.0to0.0 killed: AssertionError: the first one, above expected:<121.29> but was:<0.0>
+skillAbove@LDC#1:102.0to-102.0 killed: AssertionError: the first one, above expected:<121.29> but was:<-121.2903>
+skillAbove@LDC#1:102.0to204.0 killed: AssertionError: the first one, above expected:<121.29> but was:<-50.43538>
+skillAbove@LDC#1:102.0to51.0 killed: AssertionError: the first one, above expected:<121.29> but was:<96.36611>
+skillAbove@LDC#2:36.0to0.0 killed: AssertionError: the next one, above expected:<82.972> but was:<121.2903>
+skillAbove@LDC#2:36.0to-36.0 killed: AssertionError: the next one, above expected:<82.972> but was:<113.27964>
+skillAbove@LDC#2:36.0to72.0 killed: AssertionError: the next one, above expected:<82.972> but was:<12.961505>
+skillAbove@LDC#2:36.0to18.0 killed: AssertionError: the next one, above expected:<82.972> but was:<107.387146>
+skillAbove@FMUL#0:toFDIV killed: AssertionError: the next one, above expected:<82.972> but was:<121.27779>
+skillAbove@FADD#0:toFSUB killed: AssertionError: the next one, above expected:<82.972> but was:<113.27964>
+skillAbove@FMUL#1:toFDIV killed: AssertionError: the first one, above expected:<121.29> but was:<126.77024>
+share@FCONST_0#0:0.0to1.0 killed: AssertionError: button 0 at the start expected:<0.0> but was:<1.0>
+share@FCONST_1#0:1.0to0.0 killed: AssertionError: button 0 at the end expected:<1.0> but was:<0.0>
+share@FCONST_1#0:1.0to-1.0 killed: IllegalArgumentException: Cannot coerce value to an empty range: maximum -1.0 is less than minimum 0.0.
+share@FCONST_1#0:1.0to2.0 killed: AssertionError: button 0 at the end expected:<1.0> but was:<1.15>
+share@FCONST_1#0:1.0to0.5 killed: AssertionError: button 0 at the end expected:<1.0> but was:<0.5>
+eased@FCONST_1#0:1.0to0.0 killed: AssertionError: Plain at (0.5, 0.0) expected:<0.875> but was:<0.0>
+eased@FCONST_1#0:1.0to-1.0 killed: AssertionError: Plain at (0.0, 0.0) expected:<0.0> but was:<-2.0>
+eased@FCONST_1#0:1.0to2.0 killed: AssertionError: Plain at (0.0, 0.0) expected:<0.0> but was:<-56.0>
+eased@FCONST_1#0:1.0to0.5 killed: AssertionError: Plain at (0.0, 0.0) expected:<0.0> but was:<0.109375>
+eased@FSUB#0:toFADD killed: AssertionError: Plain at (0.5, 0.0) expected:<0.875> but was:<-2.375>
+eased@FCONST_1#1:1.0to0.0 killed: AssertionError: Plain at (0.0, 0.0) expected:<0.0> but was:<-2.0>
+eased@FCONST_1#1:1.0to-1.0 killed: AssertionError: Plain at (0.0, 0.0) expected:<0.0> but was:<-6.0>
+eased@FCONST_1#1:1.0to2.0 killed: AssertionError: Plain at (0.5, 0.0) expected:<0.875> but was:<0.0>
+eased@FCONST_1#1:1.0to0.5 killed: AssertionError: Plain at (0.0, 0.0) expected:<0.0> but was:<-0.75>
+eased@FMUL#0:toFDIV killed: AssertionError: Plain at (0.5, 0.0) expected:<0.875> but was:<0.5>
+eased@FMUL#1:toFDIV killed: AssertionError: Plain at (0.5, 0.0) expected:<0.875> but was:<0.5>
+eased@FSUB#1:toFADD killed: AssertionError: Plain at (0.0, 0.0) expected:<0.0> but was:<-2.0>
+skillWay@FCONST_1#0:1.0to0.0 killed: AssertionError: button 0 at the end expected:<1.0> but was:<0.15>
+skillWay@FCONST_1#0:1.0to-1.0 killed: AssertionError: button 0 at the end expected:<1.0> but was:<0.0>
+skillWay@FCONST_1#0:1.0to2.0 killed: AssertionError: the first one half way expected:<0.575> but was:<1.0>
+skillWay@FCONST_1#0:1.0to0.5 killed: AssertionError: button 0 at the end expected:<1.0> but was:<0.65>
+skillWay@LDC#0:0.15to0.0 killed: AssertionError: button 1 at the end expected:<1.0> but was:<0.85>
+skillWay@LDC#0:0.15to-0.15 killed: AssertionError: button 0 at the end expected:<1.0> but was:<0.85>
+skillWay@LDC#0:0.15to0.3 killed: AssertionError: the first one half way expected:<0.575> but was:<0.65>
+skillWay@LDC#0:0.15to0.075 killed: AssertionError: button 1 at the end expected:<1.0> but was:<0.9250001>
+skillWay@ICONST_1#0:1to2 killed: AssertionError: button 1 at the end expected:<1.0> but was:<0.85>
+skillWay@ICONST_1#0:1to0 killed: AssertionError: the first one half way expected:<0.575> but was:<0.65>
+skillWay@ISUB#0:toIADD killed: AssertionError: the first one half way expected:<0.575> but was:<0.725>
+skillWay@FMUL#0:toFDIV killed: AssertionError: one button alone waits for nothing expected:<0.5> but was:<1.0>
+skillWay@FADD#0:toFSUB killed: AssertionError: button 0 at the end expected:<1.0> but was:<0.85>
+skillWay@FMUL#1:toFDIV killed: AssertionError: button 0 at the end expected:<1.0> but was:<0.86956525>
+skillWay@LDC#1:0.15to0.0 killed: AssertionError: the second one half way expected:<0.425> but was:<0.575>
+skillWay@LDC#1:0.15to-0.15 killed: AssertionError: button 1 at the start expected:<0.0> but was:<0.15>
+skillWay@LDC#1:0.15to0.3 killed: AssertionError: button 1 at the end expected:<1.0> but was:<0.84999996>
+skillWay@LDC#1:0.15to0.075 killed: AssertionError: the second one half way expected:<0.425> but was:<0.5>
+skillWay@FMUL#2:toFDIV killed: AssertionError: button 1 at the end expected:<1.0> but was:<0.0>
+skillWay@FSUB#0:toFADD killed: AssertionError: button 1 at the start expected:<0.0> but was:<0.15>
+skillReach@FCONST_1#0:1.0to0.0 killed: AssertionError: out of the send button expected:<0.3> but was:<1.0>
+skillReach@FCONST_1#0:1.0to-1.0 killed: AssertionError: out of the send button expected:<0.3> but was:<3.3799999>
+skillReach@FCONST_1#0:1.0to2.0 killed: AssertionError: out of the send button expected:<0.3> but was:<-7.96>
+skillReach@FCONST_1#0:1.0to0.5 killed: AssertionError: out of the send button expected:<0.3> but was:<1.0175>
+skillReach@FSUB#0:toFADD killed: AssertionError: out of the send button expected:<0.3> but was:<3.3799999>
+skillReach@LDC#0:0.3to0.0 killed: AssertionError: out of the send button expected:<0.3> but was:<0.0>
+skillReach@LDC#0:0.3to-0.3 killed: AssertionError: out of the send button expected:<0.3> but was:<-0.3>
+skillReach@LDC#0:0.3to0.6 killed: AssertionError: out of the send button expected:<0.3> but was:<0.6>
+skillReach@LDC#0:0.3to0.15 killed: AssertionError: out of the send button expected:<0.3> but was:<0.15>
+skillReach@LDC#1:0.7to0.0 killed: AssertionError: half way expected:<1.0175> but was:<0.3>
+skillReach@LDC#1:0.7to-0.7 killed: AssertionError: half way expected:<1.0175> but was:<-0.41750002>
+skillReach@LDC#1:0.7to1.4 killed: AssertionError: half way expected:<1.0175> but was:<1.7350001>
+skillReach@LDC#1:0.7to0.35 killed: AssertionError: half way expected:<1.0175> but was:<0.65875006>
+skillReach@FCONST_1#1:1.0to0.0 killed: AssertionError: out of the send button expected:<0.3> but was:<-0.39999998>
+skillReach@FCONST_1#1:1.0to-1.0 killed: AssertionError: out of the send button expected:<0.3> but was:<-1.0999999>
+skillReach@FCONST_1#1:1.0to2.0 killed: AssertionError: out of the send button expected:<0.3> but was:<1.0>
+skillReach@FCONST_1#1:1.0to0.5 killed: AssertionError: out of the send button expected:<0.3> but was:<-0.049999982>
+skillReach@LDC#2:2.2to0.0 killed: AssertionError: out of the send button expected:<0.3> but was:<1.8399999>
+skillReach@LDC#2:2.2to-2.2 killed: AssertionError: out of the send button expected:<0.3> but was:<3.3799999>
+skillReach@LDC#2:2.2to4.4 killed: AssertionError: out of the send button expected:<0.3> but was:<-1.24>
+skillReach@LDC#2:2.2to1.1 killed: AssertionError: out of the send button expected:<0.3> but was:<1.0699999>
+skillReach@FMUL#0:toFDIV killed: AssertionError: half way expected:<1.0175> but was:<0.44>
+skillReach@FMUL#1:toFDIV killed: AssertionError: half way expected:<1.0175> but was:<0.44>
+skillReach@FMUL#2:toFDIV killed: AssertionError: half way expected:<1.0175> but was:<0.44>
+skillReach@FADD#0:toFSUB killed: AssertionError: out of the send button expected:<0.3> but was:<3.3799999>
+skillReach@LDC#3:1.2to0.0 killed: AssertionError: out of the send button expected:<0.3> but was:<-0.54>
+skillReach@LDC#3:1.2to-1.2 killed: AssertionError: out of the send button expected:<0.3> but was:<-1.3800001>
+skillReach@LDC#3:1.2to2.4 killed: AssertionError: out of the send button expected:<0.3> but was:<1.1400001>
+skillReach@LDC#3:1.2to0.6 killed: AssertionError: out of the send button expected:<0.3> but was:<-0.120000005>
+skillReach@FMUL#3:toFDIV killed: AssertionError: half way expected:<1.0175> but was:<1.6475>
+skillReach@FMUL#4:toFDIV killed: AssertionError: half way expected:<1.0175> but was:<1.6475>
+skillReach@FADD#1:toFSUB killed: AssertionError: out of the send button expected:<0.3> but was:<-1.3800001>
+skillReach@FMUL#5:toFDIV killed: AssertionError: out of the send button expected:<0.3> but was:<Infinity>
+skillReach@FADD#2:toFSUB killed: AssertionError: half way expected:<1.0175> but was:<-0.41750002>
+skillScale@LDC#0:0.5to0.0 killed: AssertionError: at the start expected:<0.5> but was:<0.0>
+skillScale@LDC#0:0.5to-0.5 killed: AssertionError: at the start expected:<0.5> but was:<-0.5>
+skillScale@LDC#0:0.5to1.0 killed: AssertionError: at the start expected:<0.5> but was:<1.0>
+skillScale@LDC#0:0.5to0.25 killed: AssertionError: at the start expected:<0.5> but was:<0.25>
+skillScale@LDC#1:0.5to0.0 killed: AssertionError: half way expected:<0.75> but was:<0.5>
+skillScale@LDC#1:0.5to-0.5 killed: AssertionError: half way expected:<0.75> but was:<0.25>
+skillScale@LDC#1:0.5to1.0 killed: AssertionError: half way expected:<0.75> but was:<1.0>
+skillScale@LDC#1:0.5to0.25 killed: AssertionError: half way expected:<0.75> but was:<0.625>
+skillScale@FMUL#0:toFDIV killed: AssertionError: at the start expected:<0.5> but was:<Infinity>
+skillScale@FADD#0:toFSUB killed: AssertionError: half way expected:<0.75> but was:<0.25>
+skillScale@IFNE#0:negate killed: AssertionError: at rest expected:<1.0> but was:<1.14>
+skillScale@FCONST_1#0:1.0to0.0 killed: AssertionError: half way expected:<0.75> but was:<0.0>
+skillScale@FCONST_1#0:1.0to-1.0 killed: AssertionError: half way expected:<0.75> but was:<-0.75>
+skillScale@FCONST_1#0:1.0to2.0 killed: AssertionError: half way expected:<0.75> but was:<1.5>
+skillScale@FCONST_1#0:1.0to0.5 killed: AssertionError: half way expected:<0.75> but was:<0.375>
+skillScale@LDC#2:0.14to0.0 killed: AssertionError: picked, at its largest expected:<1.14> but was:<1.0>
+skillScale@LDC#2:0.14to-0.14 killed: AssertionError: picked, at its largest expected:<1.14> but was:<0.86>
+skillScale@LDC#2:0.14to0.28 killed: AssertionError: picked, at its largest expected:<1.14> but was:<1.28>
+skillScale@LDC#2:0.14to0.07 killed: AssertionError: picked, at its largest expected:<1.14> but was:<1.07>
+skillScale@LDC#3:3.1415927to0.0 killed: AssertionError: picked, at its largest expected:<1.14> but was:<1.0>
+skillScale@LDC#3:3.1415927to-3.1415927 killed: AssertionError: picked, at its largest expected:<1.14> but was:<0.86>
+skillScale@LDC#3:3.1415927to6.2831855 killed: AssertionError: picked, at its largest expected:<1.14> but was:<1.0>
+skillScale@LDC#3:3.1415927to1.5707964 killed: AssertionError: picked, at its largest expected:<1.14> but was:<1.098995>
+skillScale@LDC#4:1.6to0.0 killed: AssertionError: picked, at its largest expected:<1.14> but was:<1.0>
+skillScale@LDC#4:1.6to-1.6 killed: AssertionError: picked, at its largest expected:<1.14> but was:<1.0>
+skillScale@LDC#4:1.6to3.2 killed: AssertionError: picked, at its largest expected:<1.14> but was:<1.0>
+skillScale@LDC#4:1.6to0.8 killed: AssertionError: picked, at its largest expected:<1.14> but was:<1.098995>
+skillScale@FMUL#1:toFDIV killed: AssertionError: picked, at its largest expected:<1.14> but was:<1.0806131>
+skillScale@FMUL#2:toFDIV killed: AssertionError: half way expected:<0.75> but was:<NaN>
+skillScale@FMUL#3:toFDIV killed: AssertionError: half way expected:<0.75> but was:<Infinity>
+skillScale@FADD#1:toFSUB killed: AssertionError: picked, at its largest expected:<1.14> but was:<0.86>
+skillScale@FMUL#4:toFDIV killed: AssertionError: picked, at its largest expected:<1.14> but was:<0.877193>
+skillShows@LDC#0:1.8to0.0 killed: AssertionError: on its way expected:<0.45> but was:<0.0>
+skillShows@LDC#0:1.8to-1.8 killed: AssertionError: on its way expected:<0.45> but was:<0.0>
+skillShows@LDC#0:1.8to3.6 killed: AssertionError: on its way expected:<0.45> but was:<0.9>
+skillShows@LDC#0:1.8to0.9 killed: AssertionError: on its way expected:<0.45> but was:<0.225>
+skillShows@FMUL#0:toFDIV killed: AssertionError: on its way expected:<0.45> but was:<0.1388889>
+skillShows@IFEQ#0:negate killed: AssertionError: not picked, a quarter gone expected:<0.45> but was:<1.0>
+skillShows@FCONST_1#0:1.0to0.0 killed: AssertionError: picked, a third gone expected:<1.0> but was:<0.0>
+skillShows@FCONST_1#0:1.0to-1.0 killed: AssertionError: picked, a third gone expected:<1.0> but was:<-1.0>
+skillShows@FCONST_1#0:1.0to2.0 killed: AssertionError: picked, a third gone expected:<1.0> but was:<2.0>
+skillShows@FCONST_1#0:1.0to0.5 killed: AssertionError: picked, a third gone expected:<1.0> but was:<0.5>
+skillShows@LDC#1:0.45to0.0 killed: AssertionError: picked, a third gone expected:<1.0> but was:<0.36363637>
+skillShows@LDC#1:0.45to-0.45 killed: AssertionError: picked, a third gone expected:<1.0> but was:<0.0>
+skillShows@LDC#1:0.45to0.9 killed: AssertionError: picked, further expected:<0.5> but was:<1.0>
+skillShows@LDC#1:0.45to0.225 killed: AssertionError: picked, a third gone expected:<1.0> but was:<0.77272725>
+skillShows@FSUB#0:toFADD killed: AssertionError: picked, a third gone expected:<1.0> but was:<0.0>
+skillShows@LDC#2:0.55to0.0 killed: AssertionError: picked, further expected:<0.5> but was:<0.0>
+skillShows@LDC#2:0.55to-0.55 killed: AssertionError: picked, a third gone expected:<1.0> but was:<0.8181818>
+skillShows@LDC#2:0.55to1.1 killed: AssertionError: picked, further expected:<0.5> but was:<0.75>
+skillShows@LDC#2:0.55to0.275 killed: AssertionError: picked, further expected:<0.5> but was:<0.0>
+skillShows@FDIV#0:toFMUL killed: AssertionError: picked, further expected:<0.5> but was:<0.84875>
+skillShows@FSUB#1:toFADD killed: AssertionError: picked, further expected:<0.5> but was:<1.5>
+skillShows@FMUL#1:toFDIV killed: AssertionError: picked, further expected:<0.5> but was:<2.0000002>
+skillShows@FMUL#2:toFDIV killed: AssertionError: not picked, a quarter gone expected:<0.45> but was:<2.2222223>
+restShows@FCONST_1#0:1.0to0.0 killed: AssertionError: on its way expected:<0.45> but was:<0.0>
+restShows@FCONST_1#0:1.0to-1.0 killed: AssertionError: on its way expected:<0.45> but was:<-0.45>
+restShows@FCONST_1#0:1.0to2.0 killed: AssertionError: on its way expected:<0.45> but was:<0.9>
+restShows@FCONST_1#0:1.0to0.5 killed: AssertionError: on its way expected:<0.45> but was:<0.225>
+restShows@LDC#0:2.2to0.0 killed: AssertionError: not picked, a quarter gone expected:<0.45> but was:<1.0>
+restShows@LDC#0:2.2to-2.2 killed: AssertionError: not picked, a quarter gone expected:<0.45> but was:<1.0>
+restShows@LDC#0:2.2to4.4 killed: AssertionError: not picked, a quarter gone expected:<0.45> but was:<0.0>
+restShows@LDC#0:2.2to1.1 killed: AssertionError: not picked, a quarter gone expected:<0.45> but was:<0.725>
+restShows@FMUL#0:toFDIV killed: AssertionError: not picked, a quarter gone expected:<0.45> but was:<0.8863636>
+restShows@FSUB#0:toFADD killed: AssertionError: not picked, a quarter gone expected:<0.45> but was:<1.55>
+bandShows@FCONST_2#0:2.0to0.0 killed: AssertionError: the band at (0.25, 0.0) expected:<0.5> but was:<0.0>
+bandShows@FCONST_2#0:2.0to-2.0 killed: AssertionError: the band at (0.25, 0.0) expected:<0.5> but was:<0.0>
+bandShows@FCONST_2#0:2.0to4.0 killed: AssertionError: the band at (0.25, 0.0) expected:<0.5> but was:<1.0>
+bandShows@FCONST_2#0:2.0to1.0 killed: AssertionError: the band at (0.25, 0.0) expected:<0.5> but was:<0.25>
+bandShows@FMUL#0:toFDIV killed: AssertionError: the band at (0.25, 0.0) expected:<0.5> but was:<0.125>
+bandShows@FMUL#1:toFDIV killed: AssertionError: the band at (1.0, 0.25) expected:<0.45> but was:<2.2222223>
+plainShows@FCONST_1#0:1.0to0.0 killed: AssertionError: Plain at (0.5, 0.0) expected:<0.875> but was:<0.0>
+plainShows@FCONST_1#0:1.0to-1.0 killed: AssertionError: Plain at (0.5, 0.0) expected:<0.875> but was:<-0.875>
+plainShows@FCONST_1#0:1.0to2.0 killed: AssertionError: Plain at (0.5, 0.0) expected:<0.875> but was:<1.75>
+plainShows@FCONST_1#0:1.0to0.5 killed: AssertionError: Plain at (0.5, 0.0) expected:<0.875> but was:<0.4375>
+plainShows@FSUB#0:toFADD killed: AssertionError: Plain at (1.0, 0.5) expected:<0.125> but was:<1.875>
+plainShows@FMUL#0:toFDIV killed: AssertionError: Plain at (1.0, 0.5) expected:<0.125> but was:<8.0>
+menu.getPresent@IFNE#0:negate killed: AssertionError: closed at first
+menu.getPresent@IFNE#1:negate killed: AssertionError: it closes the menu
+menu.getPresent@IFEQ#0:negate killed: AssertionError: nothing to draw at first
+menu.getPresent@ICONST_1#0:1to2 killed: AssertionError: the first press opens
+menu.getPresent@ICONST_1#0:1to0 killed: AssertionError: the first press opens
+menu.getPresent@ICONST_0#0:0to1 killed: AssertionError: closed at first
+menu.getPresent@ICONST_0#0:0to-1 killed: AssertionError: closed at first
+menu.isPicked@IFNULL#0:negate killed: NullPointerException: Cannot invoke "dev.zigmini.app.ui.Pick.getMode()" because "it\1" is null
+menu.isPicked@ICONST_1#0:1to2 killed: AssertionError: expected:<[Ultra]> but was:<[]>
+menu.isPicked@ICONST_1#0:1to0 killed: AssertionError: expected:<[Ultra]> but was:<[]>
+menu.isPicked@ICONST_0#1:0to1 killed: AssertionError: nothing yet
+menu.isPicked@ICONST_0#1:0to-1 killed: AssertionError: nothing yet
+menu.tell@IFEQ#0:negate killed: AssertionError: the first press opens
+menu.tell@IFEQ#1:negate killed: AssertionError: the first press opens
+menu.tell@IFNE#0:negate killed: AssertionError: the one left takes the first place expected:<[Ultra]> but was:<[Swarm, Ultra]>
+menu.tell@IFEQ#2:negate killed: AssertionError: the one left takes the first place expected:<[Ultra]> but was:<[Swarm, Ultra]>
+menu.press@IFEQ#0:negate killed: AssertionError: the first press opens
+menu.press@IFEQ#1:negate killed: AssertionError: the first press opens
+menu.press@ICONST_1#0:1to0 killed: AssertionError: it is on its way back
+menu.press@ICONST_1#1:1to0 killed: AssertionError: the first press opens
+menu.pick@IFEQ#0:negate killed: AssertionError: the second press on the same place is the plain send expected:<[null]> but was:<[]>
+menu.pick@IFNULL#0:negate killed: AssertionError: the second press on the same place is the plain send expected:<[null]> but was:<[]>
+menu.pick@IFNE#0:negate killed: AssertionError: the next opening sends once again expected:<[null, Swarm]> but was:<[null]>
+menu.close@IFEQ#0:negate killed: AssertionError: nothing is left to pick
+menu.leave@ICONST_0#0:0to1 killed: AssertionError: it closes the menu
+menu.leave@ICONST_0#0:0to-1 killed: AssertionError: it closes the menu

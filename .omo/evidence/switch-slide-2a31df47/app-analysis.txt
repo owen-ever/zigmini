@@ -1,0 +1,134 @@
+FILM app-more-light.mp4 h264 yuv420p 1080x2340 frames=62
+  tts: 14 frames in 214 ms, 13 between, before 10..61 #7a7f8c | 0ms 14..66 #737b96 | 32ms 24..76 #696fa4 | 47ms 29..81 #6468a8 | 81ms 37..89 #5e5db5 | 114ms 44..96 #5a50bd | 147ms 50..102 #5645c5 | 163ms 52..104 #5341c9 | 197ms 55..107 #513acb | 214ms 56..108 #5237cc
+  tts: 14 frames in 209 ms, 13 between, before 56..108 #5237cc | 0ms 51..103 #5644c6 | 25ms 41..93 #5a57bc | 42ms 36..88 #5e5db4 | 76ms 28..80 #6569a9 | 109ms 21..73 #6c719e | 141ms 15..67 #717897 | 160ms 13..65 #747c93 | 192ms 10..62 #787e8c | 209ms 9..61 #7a7f8c
+  hand: 14 frames in 213 ms, 13 between, before 161..321 (161 wide) | 0ms 145..301 (157 wide) | 30ms 115..265 (151 wide) | 47ms 101..248 (148 wide) | 79ms 75..218 (144 wide) | 112ms 53..192 (140 wide) | 146ms 35..170 (136 wide) | 164ms 28..162 (135 wide) | 197ms 18..149 (132 wide) | 213ms 16..146 (131 wide)
+  hand: 14 frames in 214 ms, 13 between, before 16..146 (131 wide) | 0ms 32..166 (135 wide) | 30ms 62..202 (141 wide) | 48ms 76..219 (144 wide) | 81ms 102..249 (148 wide) | 115ms 124..276 (153 wide) | 147ms 142..299 (158 wide) | 164ms 149..307 (159 wide) | 199ms 159..318 (160 wide) | 214ms 161..321 (161 wide)
+FILM app-more-turned-light.mp4 h264 yuv420p 1080x2340 frames=80
+  tts: 15 frames in 249 ms, 14 between, before 10..61 #7a7f8c | 0ms 14..66 #737b96 | 34ms 24..76 #696fa4 | 69ms 21..73 #6c719e | 100ms 18..70 #6f769b | 117ms 16..68 #707798 | 150ms 14..66 #737b93 | 183ms 12..64 #757d92 | 216ms 10..62 #7a7f8d | 249ms 9..61 #7a7f8c
+  tts: 19 frames in 294 ms, 18 between, before 9..61 #7a7f8c | 0ms 14..66 #737b96 | 28ms 24..76 #696fa4 | 78ms 37..89 #5e5db5 | 111ms 31..83 #6565ae | 161ms 23..75 #6b70a1 | 194ms 18..70 #6e759a | 245ms 13..65 #747c93 | 278ms 10..62 #7a7f8d | 294ms 9..61 #787e8c
+  hand: 17 frames in 263 ms, 16 between, before 161..321 (161 wide) | 0ms 145..301 (157 wide) | 30ms 115..265 (151 wide) | 63ms 125..277 (153 wide) | 106ms 134..288 (155 wide) | 149ms 146..302 (157 wide) | 181ms 152..310 (159 wide) | 213ms 157..316 (160 wide) | 246ms 160..320 (161 wide) | 263ms 161..321 (161 wide)
+  hand: 20 frames in 316 ms, 19 between, before 161..321 (161 wide) | 0ms 145..301 (157 wide) | 50ms 101..248 (148 wide) | 83ms 75..218 (144 wide) | 133ms 103..251 (149 wide) | 166ms 119..270 (152 wide) | 216ms 139..294 (156 wide) | 250ms 150..307 (158 wide) | 300ms 160..319 (160 wide) | 316ms 161..321 (161 wide)
+FILM app-more-lowspec-light.mp4 h264 yuv420p 1080x2340 frames=22
+  low: 1 frames in 0 ms, 0 between, before 10..61 #7a7f8c | 0ms 56..108 #5038cc
+  low: 1 frames in 0 ms, 0 between, before 56..108 #5038cc | 0ms 56..108 #5038cc
+  low: 1 frames in 0 ms, 0 between, before 56..108 #5038cc | 0ms 56..108 #5237cc
+  low: 1 frames in 0 ms, 0 between, before 56..108 #5237cc | 0ms 56..108 #5237cc
+  low: 1 frames in 0 ms, 0 between, before 56..108 #5237cc | 0ms 56..108 #5237cc
+  low: 14 frames in 205 ms, 13 between, before 56..108 #5237cc | 0ms 51..103 #5644c6 | 21ms 41..93 #5a57bc | 37ms 36..88 #5e5db4 | 72ms 28..80 #6569a9 | 104ms 21..73 #6c719e | 138ms 15..67 #717897 | 154ms 13..65 #747c93 | 187ms 10..62 #787e8c | 205ms 9..61 #7a7f8c
+  tts: 1 frames in 0 ms, 0 between, before 10..61 #7a7f8c | 0ms 56..108 #5237cc
+  tts: 1 frames in 0 ms, 0 between, before 56..108 #5237cc | 0ms 9..61 #7a7f8c
+  tts: 1 frames in 0 ms, 0 between, before 9..61 #7a7f8c | 0ms 9..61 #7a7f8c
+  hand: 1 frames in 0 ms, 0 between, before 161..321 (161 wide) | 0ms 16..146 (131 wide)
+  hand: 1 frames in 0 ms, 0 between, before 16..146 (131 wide) | 0ms 160..321 (162 wide)
+FILM app-security-light.mp4 h264 yuv420p 1080x2340 frames=63
+  engine: 2 frames in 14 ms, 1 between, before 56..108 #5237cc | 0ms 56..108 #a598e4 | 14ms 56..108 #5237cc
+  engine: 13 frames in 215 ms, 12 between, before 56..108 #5237cc | 0ms 51..103 #5644c6 | 60ms 41..93 #5a57bc | 66ms 36..88 #5e5db4 | 100ms 25..77 #686da5 | 114ms 21..73 #6c719e | 147ms 15..67 #717897 | 165ms 13..65 #747c93 | 199ms 10..62 #787e8c | 215ms 9..61 #7a7f8c
+  engine: 14 frames in 212 ms, 13 between, before 9..61 #7a7f8c | 0ms 14..66 #737b96 | 29ms 24..76 #696fa4 | 46ms 29..81 #6468a8 | 78ms 37..89 #5e5db5 | 112ms 44..96 #5a50bd | 146ms 50..102 #5645c5 | 163ms 52..104 #5341c9 | 196ms 55..107 #513acb | 212ms 56..108 #5237cc
+  output: 1 frames in 0 ms, 0 between, before 56..108 #5237cc | 0ms 56..108 #5237cc
+  output: 2 frames in 6 ms, 1 between, before 56..108 #5237cc | 0ms 56..108 #5237cc | 6ms 56..108 #5237cc
+  output: 14 frames in 216 ms, 13 between, before 56..108 #5237cc | 0ms 51..103 #5644c6 | 33ms 41..93 #5a57bc | 49ms 36..88 #5e5db4 | 83ms 28..80 #6569a9 | 116ms 21..73 #6c719e | 151ms 15..67 #717897 | 166ms 13..65 #747c93 | 199ms 10..62 #787e8c | 216ms 9..61 #7a7f8c
+  output: 14 frames in 214 ms, 13 between, before 9..61 #7a7f8c | 0ms 14..66 #737b96 | 31ms 24..76 #696fa4 | 48ms 29..81 #6468a8 | 81ms 37..89 #5e5db5 | 115ms 44..96 #5a50bd | 148ms 50..102 #5645c5 | 164ms 52..104 #5341c9 | 199ms 55..107 #513acb | 214ms 56..108 #5237cc
+FILM app-security-turned-light.mp4 h264 yuv420p 1080x2340 frames=79
+  engine: 15 frames in 241 ms, 14 between, before 56..108 #5237cc | 0ms 51..103 #5644c9 | 24ms 41..93 #5a57bd | 58ms 44..96 #5a50bd | 91ms 47..99 #574ac1 | 108ms 49..101 #5746c3 | 142ms 51..103 #5443c8 | 174ms 53..105 #533dc9 | 207ms 55..107 #5338cb | 241ms 56..108 #5237cc
+  engine: 19 frames in 295 ms, 18 between, before 56..108 #5237cc | 0ms 51..103 #5644c6 | 31ms 41..93 #5a57bc | 79ms 28..80 #6569a9 | 112ms 34..86 #605fb2 | 162ms 42..94 #5a53bd | 195ms 47..99 #574cc2 | 245ms 52..104 #543ec8 | 279ms 55..107 #513acb | 295ms 56..108 #5237cc
+  output: 2 frames in 58 ms, 1 between, before 56..108 #5237cc | 0ms 56..108 #5237cc | 58ms 56..108 #5237cc
+  output: 15 frames in 259 ms, 14 between, before 56..108 #5237cc | 0ms 51..103 #5644c6 | 43ms 41..93 #5a57bc | 77ms 44..96 #5a50bd | 110ms 47..99 #574ac1 | 126ms 49..101 #5746c3 | 159ms 51..103 #5443c8 | 193ms 53..105 #533dc9 | 226ms 55..107 #5338cb | 259ms 56..108 #5237cc
+  output: 19 frames in 291 ms, 18 between, before 56..108 #5237cc | 0ms 51..103 #5644c6 | 27ms 41..93 #5a57bc | 75ms 28..80 #6569a9 | 110ms 34..86 #605fb2 | 158ms 42..94 #5a53bd | 192ms 47..99 #574cc2 | 241ms 52..104 #543ec8 | 275ms 55..107 #513acb | 291ms 56..108 #5237cc
+FILM app-security-lowspec-light.mp4 h264 yuv420p 1080x2340 frames=5
+  engine: 1 frames in 0 ms, 0 between, before 56..108 #5237cc | 0ms 9..61 #7b7f8a
+  engine: 1 frames in 0 ms, 0 between, before 9..61 #7b7f8a | 0ms 56..108 #5038cc
+  engine: 1 frames in 0 ms, 0 between, before 56..108 #5038cc | 0ms 56..108 #5237cc
+  engine: 1 frames in 0 ms, 0 between, before 56..108 #5237cc | 0ms 56..108 #5237cc
+  output: 1 frames in 0 ms, 0 between, before 56..108 #5237cc | 0ms 56..108 #5237cc
+  output: 1 frames in 0 ms, 0 between, before 56..108 #5237cc | 0ms 9..61 #7a7f8c
+  output: 1 frames in 0 ms, 0 between, before 9..61 #7a7f8c | 0ms 56..108 #5237cc
+FILM app-usage-light.mp4 h264 yuv420p 1080x2340 frames=60
+  side: 13 frames in 213 ms, 12 between, before 116..198 (83 wide) | 0ms 105..187 (83 wide) | 58ms 84..166 (83 wide) | 64ms 75..157 (83 wide) | 101ms 50..132 (83 wide) | 119ms 43..125 (83 wide) | 146ms 30..112 (83 wide) | 163ms 25..107 (83 wide) | 196ms 19..101 (83 wide) | 213ms 17..99 (83 wide)
+  side: 14 frames in 215 ms, 13 between, before 17..99 (83 wide) | 0ms 28..110 (83 wide) | 32ms 49..131 (83 wide) | 48ms 58..140 (83 wide) | 82ms 75..157 (83 wide) | 115ms 90..172 (83 wide) | 148ms 103..185 (83 wide) | 165ms 108..190 (83 wide) | 199ms 114..196 (83 wide) | 215ms 116..198 (83 wide)
+  side: 14 frames in 227 ms, 13 between, before 116..198 (83 wide) | 0ms 105..187 (83 wide) | 43ms 84..166 (83 wide) | 60ms 75..157 (83 wide) | 94ms 58..140 (83 wide) | 126ms 43..125 (83 wide) | 160ms 30..112 (83 wide) | 176ms 25..107 (83 wide) | 209ms 19..101 (83 wide) | 227ms 17..99 (83 wide)
+  side: 14 frames in 214 ms, 13 between, before 17..99 (83 wide) | 0ms 28..110 (83 wide) | 31ms 49..131 (83 wide) | 48ms 58..140 (83 wide) | 81ms 75..157 (83 wide) | 115ms 90..172 (83 wide) | 147ms 103..185 (83 wide) | 164ms 108..190 (83 wide) | 198ms 114..196 (83 wide) | 214ms 116..198 (83 wide)
+FILM app-usage-turned-light.mp4 h264 yuv420p 1080x2340 frames=41
+  side: 17 frames in 265 ms, 16 between, before 116..198 (83 wide) | 0ms 105..187 (83 wide) | 33ms 84..166 (83 wide) | 65ms 91..173 (83 wide) | 98ms 97..179 (83 wide) | 149ms 106..188 (83 wide) | 182ms 110..192 (83 wide) | 215ms 113..195 (83 wide) | 249ms 115..197 (83 wide) | 265ms 116..198 (83 wide)
+  side: 21 frames in 328 ms, 20 between, before 116..198 (83 wide) | 0ms 105..187 (83 wide) | 45ms 75..157 (83 wide) | 78ms 58..140 (83 wide) | 128ms 64..146 (83 wide) | 179ms 83..165 (83 wide) | 228ms 99..181 (83 wide) | 262ms 107..189 (83 wide) | 311ms 115..197 (83 wide) | 328ms 116..198 (83 wide)
+FILM app-usage-lowspec-light.mp4 h264 yuv420p 1080x2340 frames=6
+  side: 1 frames in 0 ms, 0 between, before 116..198 (83 wide) | 0ms 17..99 (83 wide)
+  side: 1 frames in 0 ms, 0 between, before 17..99 (83 wide) | 0ms 17..99 (83 wide)
+  side: 1 frames in 0 ms, 0 between, before 17..99 (83 wide) | 0ms 116..198 (83 wide)
+  side: 1 frames in 0 ms, 0 between, before 116..198 (83 wide) | 0ms 17..99 (83 wide)
+  side: 1 frames in 0 ms, 0 between, before 17..99 (83 wide) | 0ms 116..198 (83 wide)
+FILM app-more-dark.mp4 h264 yuv420p 1080x2340 frames=61
+  tts: 14 frames in 214 ms, 13 between, before 10..61 #666c76 | 0ms 15..66 #666982 | 31ms 24..76 #626597 | 48ms 29..81 #6264a4 | 80ms 37..89 #615bb4 | 115ms 44..96 #6156c1 | 147ms 50..102 #6150cf | 164ms 52..104 #624dd3 | 197ms 55..107 #6248d8 | 214ms 56..108 #6248dd
+  tts: 14 frames in 212 ms, 13 between, before 56..108 #6248dd | 0ms 51..103 #604fd1 | 30ms 41..93 #6259bd | 46ms 36..88 #615bb2 | 79ms 28..80 #6262a0 | 112ms 21..73 #646791 | 145ms 15..67 #656983 | 162ms 13..65 #65697d | 194ms 10..62 #666c78 | 212ms 9..61 #666c76
+  hand: 14 frames in 213 ms, 13 between, before 160..322 (163 wide) | 0ms 144..302 (159 wide) | 32ms 114..266 (153 wide) | 46ms 100..249 (150 wide) | 79ms 74..219 (146 wide) | 114ms 52..192 (141 wide) | 146ms 34..170 (137 wide) | 162ms 27..162 (136 wide) | 196ms 17..150 (134 wide) | 213ms 15..147 (133 wide)
+  hand: 14 frames in 216 ms, 13 between, before 15..147 (133 wide) | 0ms 31..167 (137 wide) | 32ms 61..203 (143 wide) | 49ms 75..220 (146 wide) | 83ms 101..250 (150 wide) | 115ms 123..277 (155 wide) | 149ms 141..299 (159 wide) | 168ms 148..307 (160 wide) | 200ms 158..319 (162 wide) | 216ms 160..322 (163 wide)
+FILM app-more-turned-dark.mp4 h264 yuv420p 1080x2340 frames=77
+  tts: 12 frames in 215 ms, 11 between, before 10..61 #666c76 | 0ms 15..66 #666982 | 16ms 19..71 #64678f | 48ms 17..69 #656888 | 66ms 16..68 #656985 | 98ms 14..66 #656982 | 115ms 13..65 #65697f | 166ms 11..63 #666c7a | 183ms 10..62 #676c78 | 215ms 9..61 #666c76
+  tts: 19 frames in 313 ms, 18 between, before 9..61 #666c76 | 0ms 14..66 #656982 | 49ms 24..76 #626597 | 97ms 37..89 #615bb4 | 131ms 31..83 #6161a5 | 181ms 23..75 #646696 | 215ms 18..70 #646789 | 263ms 13..65 #666b7e | 297ms 10..62 #676c78 | 313ms 9..61 #666c76
+  hand: 16 frames in 247 ms, 15 between, before 160..322 (163 wide) | 0ms 144..302 (159 wide) | 31ms 132..288 (157 wide) | 64ms 138..296 (159 wide) | 99ms 144..303 (160 wide) | 132ms 149..309 (161 wide) | 164ms 154..315 (162 wide) | 197ms 157..319 (163 wide) | 231ms 159..321 (163 wide) | 247ms 160..322 (163 wide)
+  hand: 20 frames in 313 ms, 19 between, before 160..322 (163 wide) | 0ms 144..302 (159 wide) | 48ms 100..249 (150 wide) | 80ms 74..219 (146 wide) | 130ms 102..252 (151 wide) | 164ms 118..271 (154 wide) | 213ms 138..295 (158 wide) | 247ms 149..308 (160 wide) | 297ms 159..320 (162 wide) | 313ms 160..322 (163 wide)
+FILM app-more-lowspec-dark.mp4 h264 yuv420p 1080x2340 frames=22
+  low: 1 frames in 0 ms, 0 between, before 10..61 #666c76 | 0ms 56..108 #6248dd
+  low: 1 frames in 0 ms, 0 between, before 56..108 #6248dd | 0ms 56..108 #6248dd
+  low: 1 frames in 0 ms, 0 between, before 56..108 #6248dd | 0ms 56..108 #6248dd
+  low: 1 frames in 0 ms, 0 between, before 56..108 #6248dd | 0ms 56..108 #6248dd
+  low: 1 frames in 0 ms, 0 between, before 56..108 #6248dd | 0ms 56..108 #6248dd
+  low: 14 frames in 212 ms, 13 between, before 56..108 #6248dd | 0ms 51..103 #604fd1 | 30ms 41..93 #6259bd | 46ms 36..88 #615bb2 | 79ms 28..80 #6262a0 | 112ms 21..73 #646791 | 147ms 15..67 #656983 | 162ms 13..65 #65697d | 196ms 10..62 #666c78 | 212ms 9..61 #666c76
+  tts: 1 frames in 0 ms, 0 between, before 10..61 #666c76 | 0ms 56..108 #6248dd
+  tts: 1 frames in 0 ms, 0 between, before 56..108 #6248dd | 0ms 9..61 #666c76
+  tts: 1 frames in 0 ms, 0 between, before 9..61 #666c76 | 0ms 9..61 #666c76
+  hand: 1 frames in 0 ms, 0 between, before 160..322 (163 wide) | 0ms 15..147 (133 wide)
+  hand: 1 frames in 0 ms, 0 between, before 15..147 (133 wide) | 0ms 160..322 (163 wide)
+FILM app-security-dark.mp4 h264 yuv420p 1080x2340 frames=61
+  engine: 14 frames in 213 ms, 13 between, before 56..108 #6248dd | 0ms 51..103 #604bd1 | 38ms 41..93 #6259bd | 48ms 36..88 #615bb2 | 80ms 28..80 #6262a0 | 113ms 21..73 #646791 | 146ms 15..67 #656983 | 163ms 13..65 #65697d | 196ms 10..62 #666c78 | 213ms 9..61 #666c76
+  engine: 14 frames in 210 ms, 13 between, before 9..61 #666c76 | 0ms 14..66 #656982 | 28ms 24..76 #626597 | 42ms 29..81 #6262a2 | 77ms 37..89 #615bb4 | 109ms 44..96 #6156c1 | 142ms 50..102 #6150cf | 160ms 52..104 #624dd3 | 194ms 55..107 #6248d8 | 210ms 56..108 #6248dd
+  output: 1 frames in 0 ms, 0 between, before 56..108 #6248dd | 0ms 56..108 #6248dd
+  output: 14 frames in 217 ms, 13 between, before 56..108 #6248dd | 0ms 51..103 #604fd1 | 32ms 41..93 #6259bd | 49ms 36..88 #615bb2 | 83ms 28..80 #6262a0 | 116ms 21..73 #646791 | 149ms 15..67 #656983 | 166ms 13..65 #65697d | 200ms 10..62 #666c78 | 217ms 9..61 #666c76
+  output: 14 frames in 214 ms, 13 between, before 9..61 #666c76 | 0ms 14..66 #656982 | 30ms 24..76 #626597 | 46ms 29..81 #6262a2 | 80ms 37..89 #615bb4 | 113ms 44..96 #6156c1 | 146ms 50..102 #6150cf | 164ms 52..104 #624dd3 | 196ms 55..107 #6248d8 | 214ms 56..108 #6248dd
+FILM app-security-turned-dark.mp4 h264 yuv420p 1080x2340 frames=2
+FILM app-security-lowspec-dark.mp4 h264 yuv420p 1080x2340 frames=5
+  engine: 1 frames in 0 ms, 0 between, before 56..108 #6248dd | 0ms 9..61 #676c74
+  engine: 1 frames in 0 ms, 0 between, before 9..61 #676c74 | 0ms 56..108 #6248dd
+  engine: 1 frames in 0 ms, 0 between, before 56..108 #6248dd | 0ms 56..108 #6248dd
+  engine: 1 frames in 0 ms, 0 between, before 56..108 #6248dd | 0ms 56..108 #6248dd
+  output: 1 frames in 0 ms, 0 between, before 56..108 #6248dd | 0ms 9..61 #666c76
+  output: 1 frames in 0 ms, 0 between, before 9..61 #666c76 | 0ms 56..108 #6248dd
+FILM app-usage-dark.mp4 h264 yuv420p 1080x2340 frames=60
+  side: 14 frames in 215 ms, 13 between, before 115..199 (85 wide) | 0ms ? | 32ms 83..167 (85 wide) | 48ms 74..158 (85 wide) | 81ms 57..141 (85 wide) | 115ms 42..126 (85 wide) | 148ms 29..113 (85 wide) | 165ms 24..108 (85 wide) | 198ms 18..102 (85 wide) | 215ms 16..100 (85 wide)
+  side: 13 frames in 250 ms, 12 between, before 16..100 (85 wide) | 0ms 27..111 (85 wide) | 34ms 48..132 (85 wide) | 51ms 57..141 (85 wide) | 134ms 74..158 (85 wide) | 150ms 82..166 (85 wide) | 183ms 102..186 (85 wide) | 201ms 107..191 (85 wide) | 234ms 113..197 (85 wide) | 250ms 115..199 (85 wide)
+  side: 14 frames in 216 ms, 13 between, before 115..199 (85 wide) | 0ms 104..188 (85 wide) | 32ms 83..167 (85 wide) | 48ms 74..158 (85 wide) | 83ms 57..141 (85 wide) | 115ms 42..126 (85 wide) | 149ms 29..113 (85 wide) | 166ms 24..108 (85 wide) | 198ms 18..102 (85 wide) | 216ms 16..100 (85 wide)
+  side: 14 frames in 220 ms, 13 between, before 16..100 (85 wide) | 0ms 27..111 (85 wide) | 36ms 48..132 (85 wide) | 52ms 57..141 (85 wide) | 85ms 74..158 (85 wide) | 119ms 89..173 (85 wide) | 153ms 102..186 (85 wide) | 169ms 107..191 (85 wide) | 202ms 113..197 (85 wide) | 220ms 115..199 (85 wide)
+FILM app-usage-turned-dark.mp4 h264 yuv420p 1080x2340 frames=39
+  side: 15 frames in 232 ms, 14 between, before 115..199 (85 wide) | 0ms ? | 34ms 96..179 (84 wide) | 66ms 100..184 (85 wide) | 99ms 104..188 (85 wide) | 117ms 106..190 (85 wide) | 149ms 109..193 (85 wide) | 183ms 112..196 (85 wide) | 216ms 114..198 (85 wide) | 232ms 115..199 (85 wide)
+  side: 20 frames in 314 ms, 19 between, before 115..199 (85 wide) | 0ms 104..188 (85 wide) | 47ms 74..158 (85 wide) | 81ms 57..141 (85 wide) | 131ms 75..159 (85 wide) | 165ms 86..170 (85 wide) | 214ms 100..184 (85 wide) | 248ms 107..191 (85 wide) | 297ms 114..198 (85 wide) | 314ms 115..199 (85 wide)
+FILM app-usage-lowspec-dark.mp4 h264 yuv420p 1080x2340 frames=5
+  side: 1 frames in 0 ms, 0 between, before 115..199 (85 wide) | 0ms 16..100 (85 wide)
+  side: 1 frames in 0 ms, 0 between, before 16..100 (85 wide) | 0ms 115..199 (85 wide)
+  side: 1 frames in 0 ms, 0 between, before 115..199 (85 wide) | 0ms 16..100 (85 wide)
+  side: 1 frames in 0 ms, 0 between, before 16..100 (85 wide) | 0ms 115..199 (85 wide)
+FILM app-theme-on-the-way.mp4 h264 yuv420p 1080x2340 frames=75
+  tts: 1 frames in 0 ms, 0 between, before 9..61 #7a7f8c | 0ms 9..61 #666c76
+  tts: 1 frames in 0 ms, 0 between, before 9..61 #666c76 | 0ms 9..61 #7a7f8c
+  tts: 15 frames in 249 ms, 14 between, before 9..61 #7a7f8c | 0ms 9..61 #666c76 | 49ms 19..71 #64678d | 82ms 29..81 #6262a2 | 116ms 37..89 #615bb4 | 133ms 40..92 #6259bb | 166ms 47..99 #6253c8 | 199ms 52..104 #624dd3 | 232ms 55..107 #6248d8 | 249ms 56..108 #6248dd
+  tts: 15 frames in 250 ms, 14 between, before 56..108 #6248dd | 0ms 56..108 #5237cc | 49ms 46..98 #584dc0 | 83ms 36..88 #5e5db4 | 116ms 28..80 #6569a9 | 133ms 25..77 #686da5 | 166ms 18..70 #6f769b | 200ms 13..65 #747c93 | 232ms 10..62 #787e8c | 250ms 9..61 #7a7f8c
+  hand: 8 frames in 116 ms, 7 between, before 161..321 (161 wide) | 0ms 63..205 (143 wide) | 17ms 52..192 (141 wide) | 33ms 43..181 (139 wide) | 50ms 34..170 (137 wide) | 66ms 27..162 (136 wide) | 83ms 21..155 (135 wide) | 100ms 17..150 (134 wide) | 116ms 15..147 (133 wide)
+  hand: 14 frames in 216 ms, 13 between, before 15..147 (133 wide) | 0ms 32..166 (135 wide) | 33ms 62..202 (141 wide) | 49ms 76..219 (144 wide) | 82ms 102..249 (148 wide) | 116ms 124..276 (153 wide) | 150ms 142..298 (157 wide) | 167ms 149..306 (158 wide) | 199ms 159..318 (160 wide) | 216ms 161..322 (162 wide)
+  hand: 1 frames in 0 ms, 0 between, before 161..322 (162 wide) | 0ms 160..322 (163 wide)
+  hand: 1 frames in 0 ms, 0 between, before 160..322 (163 wide) | 0ms 161..322 (162 wide)
+FILM app-animations-off.mp4 h264 yuv420p 1080x2340 frames=5
+  tts: 1 frames in 0 ms, 0 between, before 10..61 #7a7f8c | 0ms 56..108 #5038cc
+  tts: 1 frames in 0 ms, 0 between, before 56..108 #5038cc | 0ms 9..61 #7a7f8a
+  tts: 1 frames in 0 ms, 0 between, before 9..61 #7a7f8a | 0ms 9..61 #7a7f8c
+  tts: 1 frames in 0 ms, 0 between, before 9..61 #7a7f8c | 0ms 9..61 #7a7f8c
+  hand: 1 frames in 0 ms, 0 between, before 161..321 (161 wide) | 0ms 16..146 (131 wide)
+  hand: 1 frames in 0 ms, 0 between, before 16..146 (131 wide) | 0ms 161..321 (161 wide)
+FILM app-first-read.mp4 h264 yuv420p 1080x2340 frames=116
+  engine: 3 frames in 27 ms, 2 between, before ? | 0ms ? | 13ms ? | 27ms ?
+  engine: 1 frames in 0 ms, 0 between, before ? | 0ms 0..115 #f7fafa
+  engine: 1 frames in 0 ms, 0 between, before 0..115 #f7fafa | 0ms 0..115 #f7fafa
+  engine: 1 frames in 0 ms, 0 between, before 0..115 #f7fafa | 0ms 56..108 #5237cc
+  output: 1 frames in 0 ms, 0 between, before ? | 0ms ?
+  output: 1 frames in 0 ms, 0 between, before ? | 0ms 0..115 #f7fafa
+  output: 1 frames in 0 ms, 0 between, before 0..115 #f7fafa | 0ms 0..115 #f7fafa
+  output: 1 frames in 0 ms, 0 between, before 0..115 #f7fafa | 0ms 56..108 #5237cc
+  output: 1 frames in 0 ms, 0 between, before 56..108 #5237cc | 0ms 56..108 #5237cc
+ANALYZE_DONE films=21

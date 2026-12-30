@@ -2,6 +2,7 @@ import { expect, test } from "bun:test";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { enumerateMutants, type GuardSpec, type MutantResult, NUMBER_SHIFT, RELATIONAL_FLIP, runControl, runMutant, sampleMutants, overBudget } from "../fixtures/mutation.ts";
+import { MADE_ANEW } from "../fixtures/switch-page.ts";
 import { MUTATION_REGIONS } from "../unit/scheduled-runs-web.guards.ts";
 
 // Local only (bun run test:mutation, before a dev merge); not part of test:all or CI. ZGW_MUTATION_SEED replays a run.
@@ -9,7 +10,7 @@ import { MUTATION_REGIONS } from "../unit/scheduled-runs-web.guards.ts";
 // web/accounts.js and web/workid.js).
 
 const SPEC: GuardSpec = { module: join(import.meta.dir, "../unit/scheduled-runs-web.guards.ts"), copy: ["web/schedules.js"] };
-const OPERATORS = [RELATIONAL_FLIP, NUMBER_SHIFT];
+const OPERATORS = [RELATIONAL_FLIP, NUMBER_SHIFT, MADE_ANEW];
 
 const EQUIVALENT: Record<string, string> = {};
 

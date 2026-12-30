@@ -53,18 +53,21 @@ class Page extends FakeDocument {
 	}
 }
 
-/** True when [el] is drawn again; false when 50 turns of the queue pass without a draw, so a draw that never comes is told at once. */
+/**
+ * True when a part of [el] is drawn anew; false when 50 turns of the queue pass without a draw, so a draw that never comes is told at
+ * once. The head of the detail stays through every draw, and a new part is put in behind it.
+ */
 function nextDraw(el: FakeEl): Promise<boolean> {
-	const draw = el.replaceChildren;
+	const insert = el.insertBefore;
 	return new Promise((resolve) => {
-		el.replaceChildren = (...nodes: FakeEl[]) => {
-			el.replaceChildren = draw;
-			draw.call(el, ...nodes);
+		el.insertBefore = (node, before) => {
+			el.insertBefore = insert;
+			insert.call(el, node, before);
 			resolve(true);
 		};
 		void (async () => {
 			for (let turn = 0; turn < 50; turn++) await Promise.resolve();
-			el.replaceChildren = draw;
+			el.insertBefore = insert;
 			resolve(false);
 		})();
 	});

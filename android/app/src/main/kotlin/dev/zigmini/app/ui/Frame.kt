@@ -3,6 +3,7 @@ package dev.zigmini.app.ui
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.interaction.InteractionSource
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -15,17 +16,20 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.isImeVisible
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.imeAnimationTarget
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentHeight
@@ -34,14 +38,18 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
@@ -49,13 +57,21 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -63,6 +79,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.coerceAtLeast
 import androidx.compose.ui.unit.dp
@@ -76,6 +93,7 @@ import dev.zigmini.app.backClosesDetail
 import dev.zigmini.app.backFrom
 import dev.zigmini.app.badgeText
 import dev.zigmini.app.barShown
+import dev.zigmini.app.detailBeside
 import dev.zigmini.app.frameScreenOf
 import dev.zigmini.app.railShown
 import dev.zigmini.app.sideLookOf
@@ -182,6 +200,8 @@ class AppActions(
     val setSideFolded: (Boolean) -> Unit = {},
     /** A press on a work's card: opens the detail of that work over the work page (the work's id), or closes it for null. */
     val openWorkDetail: (String?) -> Unit = {},
+    /** The conversation of a work (ui/WorkTalkPage.kt), where the gateway shows them. */
+    val talk: TalkActions = TalkActions(),
     /** Reads the open detail of a work again after a read that failed. */
     val retryWorkDetail: () -> Unit = {},
     /** Opens the inbox at one question (the decision id): the button of a work's detail, and the link of a chat card. */
@@ -230,6 +250,10 @@ class AppActions(
     val pinAccount: (String, String?) -> Unit = { _, _ -> },
     /** Improvement 903: tests an account of a provider (provider, account name) with one short request. */
     val testAccount: (String, String) -> Unit = { _, _ -> },
+    /** Improvement 913: asks whether to remove an account (provider, account name); [removeAccount] does it, [keepAccount] closes the question. */
+    val askAccountRemoval: (String, String) -> Unit = { _, _ -> },
+    val removeAccount: () -> Unit = {},
+    val keepAccount: () -> Unit = {},
     /** 294: a tool card's grant from every page of its agent's grant list (decision id, proposal); null hides access management. */
     val toolGrant: (suspend (String, ToolGrantProposal) -> ToolGrantLookup)? = null,
     /** 294: revokes one grant at the revision on screen: agent id, grant id, operation id, expected revision. */
@@ -240,10 +264,10 @@ class AppActions(
  * The app. [keyboardOpen] takes the bar from under the page, so the composer keeps its room. The window knows it; a test
  * that draws the short screen an open keyboard leaves says so itself, because its device shows no keyboard.
  */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun ZigApp(state: UiState, actions: AppActions, keyboardOpen: Boolean = WindowInsets.isImeVisible) {
-    CompositionLocalProvider(LocalProfile provides profileLook(state), LocalUiLanguage provides state.uiLanguage) {
+fun ZigApp(state: UiState, actions: AppActions, keyboardOpen: Boolean = keyboardOpens()) {
+    val over = remember { OverApp() }
+    CompositionLocalProvider(LocalProfile provides profileLook(state), LocalUiLanguage provides state.uiLanguage, LocalHand provides state.hand, LocalOverApp provides over) {
         Box(Modifier.fillMaxSize().background(Zig.bg).safeDrawingPadding()) {
             when (state.screen) {
                 Screen.Loading -> Text(sx("screens.loading"), color = Zig.muted, modifier = Modifier.align(Alignment.Center))
@@ -251,6 +275,7 @@ fun ZigApp(state: UiState, actions: AppActions, keyboardOpen: Boolean = WindowIn
                 Screen.Chat, Screen.Unreachable -> AppFrame(state, actions, keyboardOpen)
             }
         }
+        OverAppPlace(over)
     }
 }
 
@@ -268,6 +293,21 @@ private fun AppFrame(state: UiState, actions: AppActions, keyboardOpen: Boolean)
     }
 }
 
+/**
+ * Whether the keyboard is open or on its way there. The place it goes to changes as soon as it turns, so on its way out it counts as shut from the
+ * first frame. A keyboard that floats takes no room at the bottom, and nothing makes way for it.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun keyboardOpens(): Boolean {
+    val density = LocalDensity.current
+    return WindowInsets.imeAnimationTarget.getBottom(density) > WindowInsets.withoutKeyboard.getBottom(density)
+}
+
+/** What the system keeps free at the edges of the screen without the keyboard: it stays as it is while that comes and goes. */
+private val WindowInsets.Companion.withoutKeyboard: WindowInsets
+    @Composable get() = systemBars.union(displayCutout)
+
 /** The rail is this wide, with its line. */
 private val RAIL_WIDTH = 76.dp
 
@@ -277,7 +317,7 @@ private val BAR_BOTTOM = 14.dp
 /**
  * The frame of the four pages (work 52664c6d): the bar under the page on a phone, the rail at its left from 600dp, and from
  * 800dp the side column beside the chat and the inbox. A page keeps its own state (the scroll position, a draft) while another
- * one shows, as the chat did under the inbox; only the screen of More that is open closes. Back closes the detail of a work for the
+ * one shows, as the chat did under the inbox; only an open screen of More and an open detail of a work close. Back closes that detail for the
  * work page, leaves a screen of More for its list and any other page for the chat; on the chat it is the system's.
  */
 @Composable
@@ -286,16 +326,20 @@ private fun PagesFrame(state: UiState, actions: AppActions, keyboardOpen: Boolea
     val inboxItem = remember { FocusRequester() }
     var wasInbox by remember { mutableStateOf(state.page == AppPage.Inbox) }
     val back = backFrom(state.page, state.morePage, state.gatewayFailure != null)
-    val closesDetail = backClosesDetail(state.page, state.workDetail != null)
+    val talking = state.talk.workId != null
+    val closesDetail = backClosesDetail(state.page, if (talking) state.talk.detail else state.workDetail != null)
+    val closesTalk = backClosesDetail(state.page, talking)
     val goBack: () -> Unit = {
         if (closesDetail) {
-            actions.openWorkDetail(null)
+            if (talking) actions.talk.showDetail(false) else actions.openWorkDetail(null)
+        } else if (closesTalk) {
+            actions.talk.close()
         } else if (back != null) {
             if (back.page != state.page) actions.openPage(back.page) else state.morePage?.let { closeMoreScreen(it, actions) }
         }
     }
     // Before the page: what a page adds for itself (the memo, the Mac file sheet) comes later and so goes first.
-    BackHandler(enabled = closesDetail || back != null, onBack = goBack)
+    BackHandler(enabled = closesDetail || closesTalk || back != null, onBack = goBack)
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val width = maxWidth.value.toInt()
         val rail = railShown(width)
@@ -305,9 +349,13 @@ private fun PagesFrame(state: UiState, actions: AppActions, keyboardOpen: Boolea
             if (rail) PageRail(state.page, state.confirmationBadge, inboxItem, actions.openPage)
             Column(Modifier.weight(1f).fillMaxHeight()) {
                 Box(Modifier.weight(1f).fillMaxWidth()) {
-                    pages.SaveableStateProvider(state.page.name) { PageBody(state, actions, rail, goBack) }
+                    pages.SaveableStateProvider(state.page.name) { PageBody(state, actions, rail, detailBeside(width), goBack) }
                 }
-                if (bar) PageBar(state.page, state.confirmationBadge, inboxItem, actions.openPage)
+                if (!rail) {
+                    Box(Modifier.makesWay(keyboardOpen).leaving(!bar).focusProperties { canFocus = bar }) {
+                        PageBar(state.page, state.confirmationBadge, inboxItem, actions.openPage)
+                    }
+                }
             }
             PageSide(side, state, actions)
         }
@@ -315,6 +363,38 @@ private fun PagesFrame(state: UiState, actions: AppActions, keyboardOpen: Boolea
         LaunchedEffect(state.page) {
             if (wasInbox && state.page != AppPage.Inbox && (rail || bar)) inboxItem.requestFocus()
             wasInbox = state.page == AppPage.Inbox
+        }
+    }
+}
+
+/**
+ * The bar makes way for the keyboard. Its room follows the height of the keyboard itself ([barRoom]), so the composer over it stands still until the
+ * keyboard reaches it and then goes with it, one way only: by a clock of its own the room would close first, and the composer would go down before it
+ * goes up. The bar in that room glides by the rule of ui/Motion.kt: down below the screen as soon as the keyboard sets out, and up again once the
+ * keyboard has left its place, for behind the keyboard nobody would see it. A frame of the way composes nothing.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun Modifier.makesWay(keyboardOpen: Boolean): Modifier {
+    val density = LocalDensity.current
+    val keyboard = WindowInsets.ime
+    val opened = WindowInsets.imeAnimationTarget
+    val system = WindowInsets.withoutKeyboard
+    val high = remember { mutableIntStateOf(0) }
+    val uncovered by remember(keyboard, system, density) { derivedStateOf { keyboard.getBottom(density) - system.getBottom(density) <= high.intValue } }
+    val glide = rememberGlide(open = !keyboardOpen && uncovered)
+    // On its way out the keyboard no longer says how tall it was.
+    val tall = remember { IntArray(1) }
+    return layout { measurable, constraints ->
+        val bar = measurable.measure(constraints)
+        high.intValue = bar.height
+        val free = system.getBottom(this)
+        val most = opened.getBottom(this) - free
+        if (most > 0) tall[0] = most
+        // Only a test says that the keyboard is open without one.
+        val room = if (keyboardOpen && most <= 0) 0 else barRoom(bar.height, keyboard.getBottom(this) - free, tall[0])
+        layout(bar.width, room) {
+            if (room > 0) bar.placeWithLayer(0, 0) { translationY = (1f - glide.shown) * (bar.height + free) }
         }
     }
 }
@@ -328,33 +408,46 @@ private fun Modifier.lineAtEnd(color: Color): Modifier = drawWithContent {
 
 /** The page that shows. */
 @Composable
-private fun PageBody(state: UiState, actions: AppActions, rail: Boolean, goBack: () -> Unit) {
+private fun PageBody(state: UiState, actions: AppActions, rail: Boolean, beside: Boolean, goBack: () -> Unit) {
     when (state.page) {
         AppPage.Chat -> ChatScreen(state, actions, rail)
         AppPage.Inbox -> InboxPanel(state, actions)
-        AppPage.Work -> WorkPage(state, actions)
+        AppPage.Work -> WorkPage(state, actions, beside)
         AppPage.More -> MoreScreen(state, actions, goBack)
     }
 }
 
 /**
- * The work page, or over it the detail of the work whose card was pressed, which glides open and shut (ui/Motion.kt). Each keeps
- * its place while the other shows, so the page is where it was when the detail closes; the detail of another work starts at its top.
+ * The work page, or over it the conversation of the work whose card was pressed, or its detail where the gateway shows no
+ * conversations, which glides open and shut (ui/Motion.kt). Each keeps its place while the other shows, so the page is where it was
+ * when they close; those of another work start anew. [beside]: the screen has room for the detail beside the conversation.
  */
 @Composable
-private fun WorkPage(state: UiState, actions: AppActions) {
+private fun WorkPage(state: UiState, actions: AppActions, beside: Boolean) {
     val screens = rememberSaveableStateHolder()
-    val detail = state.workDetail
-    val glide = rememberGlide(open = detail != null)
-    val shown = lastWhile(detail != null, detail)
+    val covered = coveringWork(state) != null
+    val glide = rememberGlide(open = covered)
+    val shown = lastWhile(covered, state)
+    val work = coveringWork(shown)
     Box(Modifier.fillMaxSize()) {
-        // The page stays under the detail until that has arrived, and is back as soon as it leaves.
-        if (!glide.arrived()) Box(Modifier.fillMaxSize().leaving(detail != null)) { screens.SaveableStateProvider("board") { WorkBoard(state, actions) } }
-        if (shown != null && glide.there()) {
-            Box(Modifier.fillMaxSize().floats(glide).background(Zig.bg)) { screens.SaveableStateProvider("detail") { key(shown.id) { WorkDetailPage(state, shown, actions) } } }
+        // The page stays under what covers it until that has arrived, and is back as soon as it leaves.
+        if (!glide.arrived()) Box(Modifier.fillMaxSize().leaving(covered)) { screens.SaveableStateProvider("board") { WorkBoard(state, actions) } }
+        if (work != null && glide.there()) {
+            Box(Modifier.fillMaxSize().floats(glide).background(Zig.bg)) {
+                screens.SaveableStateProvider("detail") {
+                    key(work, shown.talk.opening) {
+                        val detail = shown.workDetail
+                        if (shown.talk.workId != null) WorkTalkPage(shown, actions, beside)
+                        else if (detail != null) WorkDetailPage(shown, detail, actions) { actions.openWorkDetail(null) }
+                    }
+                }
+            }
         }
     }
 }
+
+/** The work whose conversation or detail covers the work page, or null. */
+private fun coveringWork(state: UiState): String? = state.talk.workId ?: state.workDetail?.id
 
 /**
  * The work page itself: its name with the counts of the works that have a problem, and under a line, in one scroll, the
@@ -408,8 +501,8 @@ private fun WorkPageHead(status: WorkStatus?) {
 internal fun GatewayWorkStatus(state: UiState, actions: AppActions) {
     key(state.activeGateway) {
         WorkStatusPanel(
-            state.workStatus, onDismiss = actions.dismissWorkSlot, onOpen = actions.openWorkDetail,
-            userMessageSignal = state.userMessageSignal, userName = state.nickname,
+            state.workStatus, onDismiss = actions.dismissWorkSlot, onOpen = if (state.workTalks) actions.talk.open else actions.openWorkDetail,
+            userMessageSignal = state.userMessageSignal, userName = state.nickname, talks = state.workTalks,
         )
     }
 }
@@ -420,19 +513,48 @@ private class ItemShape(val height: Dp, val corner: Dp, val gap: Dp)
 private val BAR_ITEM = ItemShape(52.dp, 26.dp, 2.dp)
 private val RAIL_ITEM = ItemShape(54.dp, 14.dp, 3.dp)
 
-/** The bar under the page on a phone: the four pages in one rounded bar on the field colour, the chosen one in the main button material. */
+/** The room between two items of the bar. */
+private val BAR_GAP = 2.dp
+
+/**
+ * The bar under the page on a phone: the four pages in one rounded bar on the field colour. One mark in the main button material stands
+ * under the chosen one. It glides sideways to the next one, whatever changed the page; a bar that comes anew or gets another width has it in place.
+ */
 @Composable
 private fun PageBar(page: AppPage, badge: Int, inboxItem: FocusRequester, open: (AppPage) -> Unit) {
     val shape = RoundedCornerShape(30.dp)
-    val below = (BAR_BOTTOM - WindowInsets.safeDrawing.asPaddingValues().calculateBottomPadding()).coerceAtLeast(0.dp)
-    Row(
-        Modifier.fillMaxWidth().padding(start = 14.dp, top = 2.dp, end = 14.dp, bottom = below)
+    val below = (BAR_BOTTOM - WindowInsets.withoutKeyboard.asPaddingValues().calculateBottomPadding()).coerceAtLeast(0.dp)
+    val sources = remember { AppPage.entries.map { MutableInteractionSource() } }
+    val mark = glidingMark(page.ordinal)
+    Layout(
+        content = {
+            PageMark(page, sources[page.ordinal])
+            for (item in AppPage.entries) {
+                PageItem(item, item == page, badge, BAR_ITEM, inboxItem, Modifier, sources[item.ordinal], { markCover(mark(), item.ordinal) }) { open(item) }
+            }
+        },
+        modifier = Modifier.fillMaxWidth().padding(start = 14.dp, top = 2.dp, end = 14.dp, bottom = below)
             .shadow(6.dp, shape, clip = false).background(Zig.input, shape).border(1.dp, Zig.line, shape).padding(4.dp)
             .selectableGroup().testTag("page-bar"),
-        horizontalArrangement = Arrangement.spacedBy(2.dp),
-    ) {
-        for (item in AppPage.entries) PageItem(item, item == page, badge, BAR_ITEM, inboxItem, Modifier.weight(1f)) { open(item) }
+    ) { measurables, constraints ->
+        val gaps = measurables.size - 2
+        val wide = ((constraints.maxWidth - gaps * BAR_GAP.roundToPx()) / (gaps + 1)).coerceAtLeast(0)
+        val step = (constraints.maxWidth - wide).toFloat() / gaps
+        val items = measurables.drop(1).map { it.measure(constraints.copy(minWidth = wide, maxWidth = wide)) }
+        val high = items.maxOf { it.height }
+        val glass = measurables.first().measure(Constraints.fixed(wide, high))
+        layout(constraints.maxWidth, high) {
+            glass.placeWithLayer(0, 0) { translationX = markPlace(mark(), step).toFloat() }
+            for ((at, item) in items.withIndex()) item.place(markPlace(at.toFloat(), step), 0)
+        }
     }
+}
+
+/** The mark of the bar. It shows a press on the chosen [page]; a press that chose the page is over, and the mark begins its way without it. */
+@Composable
+private fun PageMark(page: AppPage, source: InteractionSource) {
+    val pressed by key(page) { source.collectIsPressedAsState() }
+    Box(Modifier.zigGlass(zigButtonLook(ButtonKind.Main, pressed), BAR_ITEM.corner))
 }
 
 /** The rail at the left of a wide screen: the same four pages, one under the other, and a line at its right edge. */
@@ -443,7 +565,10 @@ private fun PageRail(page: AppPage, badge: Int, inboxItem: FocusRequester, open:
         verticalArrangement = Arrangement.spacedBy(12.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        for (item in AppPage.entries) PageItem(item, item == page, badge, RAIL_ITEM, inboxItem, Modifier.width(60.dp)) { open(item) }
+        for (item in AppPage.entries) {
+            val source = remember { MutableInteractionSource() }
+            PageItem(item, item == page, badge, RAIL_ITEM, inboxItem, Modifier.width(60.dp), source, cover = null) { open(item) }
+        }
     }
 }
 
@@ -465,17 +590,23 @@ private fun pageTag(page: AppPage): String = when (page) {
 /**
  * One page in the bar or in the rail: its icon over its name, the chosen one on the main button material. It is a tab for
  * TalkBack. The inbox says its count, as its button did, and shows it as a badge; the work status keeps the name of its
- * button, and its icon the tag of the Zig face it replaces.
+ * button, and its icon the tag of the Zig face it replaces. [cover] is how much of it the mark of the bar covers, which its colours
+ * follow; without one, in the rail, the chosen one draws the material itself.
  */
 @Composable
-private fun PageItem(page: AppPage, chosen: Boolean, badge: Int, shape: ItemShape, inboxItem: FocusRequester, modifier: Modifier, onClick: () -> Unit) {
-    val source = remember { MutableInteractionSource() }
+private fun PageItem(
+    page: AppPage, chosen: Boolean, badge: Int, shape: ItemShape, inboxItem: FocusRequester, modifier: Modifier,
+    source: MutableInteractionSource, cover: (() -> Float)?, onClick: () -> Unit,
+) {
     val pressed by source.collectIsPressedAsState()
     val focused by source.collectIsFocusedAsState()
     val look = zigButtonLook(ButtonKind.Main, pressed)
+    val covered = cover ?: { if (chosen) 1f else 0f }
+    val hover = Zig.hover
     val ground = when {
-        chosen -> Modifier.zigGlass(look, shape.corner)
-        pressed -> Modifier.background(Zig.hover, RoundedCornerShape(shape.corner))
+        chosen -> if (cover == null) Modifier.zigGlass(look, shape.corner) else Modifier
+        // The mark may pass under a finger: the ground of the press gives way to it.
+        pressed -> Modifier.drawBehind { drawRoundRect(hover, cornerRadius = CornerRadius(shape.corner.toPx()), alpha = 1f - covered()) }
         else -> Modifier
     }
     val name = when (page) {
@@ -490,7 +621,8 @@ private fun PageItem(page: AppPage, chosen: Boolean, badge: Int, shape: ItemShap
         AppPage.Chat, AppPage.More -> null
     }
     val count = if (page == AppPage.Inbox) badgeText(badge) else null
-    val ink = if (chosen) look.ink else Zig.muted
+    val icon = Zig.icon
+    val word = Zig.muted
     Box(
         modifier
             .then(if (page == AppPage.Inbox) Modifier.focusRequester(inboxItem) else Modifier)
@@ -504,12 +636,12 @@ private fun PageItem(page: AppPage, chosen: Boolean, badge: Int, shape: ItemShap
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(shape.gap)) {
             Icon(
-                pageIcon(page), contentDescription = null, tint = if (chosen) look.ink else Zig.icon,
+                rememberVectorPainter(pageIcon(page)), tint = { lerp(icon, look.ink, covered()) }, contentDescription = null,
                 modifier = Modifier.size(20.dp).then(if (page == AppPage.Work) Modifier.testTag("head-avatar") else Modifier),
             )
-            Text(
-                name, color = ink, fontSize = 12.sp, lineHeight = 17.sp, fontWeight = if (chosen) FontWeight.Bold else FontWeight.SemiBold,
-                maxLines = 1, overflow = TextOverflow.Ellipsis,
+            BasicText(
+                name, style = LocalTextStyle.current.merge(fontSize = 12.sp, lineHeight = 17.sp, fontWeight = if (chosen) FontWeight.Bold else FontWeight.SemiBold),
+                maxLines = 1, overflow = TextOverflow.Ellipsis, color = { lerp(word, look.ink, covered()) },
             )
         }
         if (count != null) CountBadge(count, Modifier.align(Alignment.TopCenter).offset(x = 14.dp, y = 2.dp))

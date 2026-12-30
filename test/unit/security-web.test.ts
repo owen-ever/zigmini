@@ -223,7 +223,7 @@ test("enabled-only settings leave support discovery to the actual allowed-values
 		security: { enabled: true },
 		securityInbox: { supported: (value: boolean) => { support.push(value); } },
 		allowedValues: { state: { online: true, ready: false } },
-		renderAllowedValues: () => {}, renderSecurityToggle: () => {},
+		renderAllowedValues: () => {}, renderSecurityToggle: () => {}, landFirst: () => {}, securityButton: {},
 	};
 	const functions = new Function(...Object.keys(context), `${await hook("applySecurityBody")}
 		${await hook("onAllowedValuesChanged")};return {applySecurityBody,onAllowedValuesChanged};`)(...Object.values(context));

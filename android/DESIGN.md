@@ -100,8 +100,8 @@ the caption below it are in the theme.
 ### Send mode colors (`ZigSend` object, Theme.kt)
 
 Ultra send and Swarm send (improvement 696) carry the moving glass of the approved send button mockup (work 270511de:
-big waves, the deeper violet, a little see-through, a bent rim). These tokens are for `ui/SendModes.kt` only; no other
-screen uses them. The pills and the tags keep these colours in the light and in the dark theme. The colours of the water
+big waves, the deeper violet, a little see-through, a bent rim). These tokens are for `ui/SendModes.kt` and
+`ui/RadialSkills.kt` only; no other screen uses them. The buttons and the tags keep these colours in the light and in the dark theme. The colours of the water
 are in the layer table of `ui/SendModeWaves.kt` (`WAVE_LAYERS`), the one file that owns the waves.
 
 | Token | Hex | Usage |
@@ -117,18 +117,19 @@ are in the layer table of `ui/SendModeWaves.kt` (`WAVE_LAYERS`), the one file th
 | `ZigSend.swarmText` | `#FFE6E3` | Label and icon of Swarm send |
 | `ZigSend.swarmLine`, `ZigSend.swarmSheen` | `#FF6E68` at 34%, `#FFB0A8` | Inner line; top highlight (62% to 0) and highlight spot |
 | `ZigSend.ultraTagLine`, `ultraTagIcon`, `ultraTagName` | `#8F7FD6`, `#FFC2EA`, `#FF9DB5` `#FFE08A` `#8DFFC4` `#8FDCFF` `#C9B8FF` | The Ultra tag: outline, icon, gradient of the name |
-| `ZigSend.ultraTagFill` | `#280C74` | Under the Ultra tag on a light page, where its light name would not read: the dense violet of its pill |
+| `ZigSend.ultraTagFill` | `#280C74` | Under the Ultra tag on a light page, where its light name would not read: the dense violet of its button |
 | `ZigSend.swarmTagLine`, `swarmTagFill`, `swarmTagText` | `#6D1620`, `#1A0507`, `#FF9D97` | The Swarm tag: outline, fill, icon and name |
-| `ZigSend.plainFill(ultra, dark, pressed)` | Ultra `#4326B5`, pressed `#2B1580` on a light page and `#371D9B` on a dark one. Swarm `#8F1F2D`, pressed `#62111B` and `#781824` | The one fill of a low-spec pill (`.send-mode` under `data-lite` in `web/theme.css`) |
-| `ZigSend.plainLine(ultra, dark)` | Ultra `#2F1890` on a light page, `#7E64E8` on a dark one. Swarm `#6B1420`, `#C4525E` | The 1dp line inside the edge of a low-spec pill |
-| `ZigSend.plainText` | `#FFFFFF` | Label and icon of a low-spec pill |
-| `ZigSend.shadow` | `#000000` | The mockup's two soft shadows under a pill: 14dp down with a blur of 17dp at 34% (Swarm 50%), and 2dp down with a blur of 3dp at 22% (Swarm 30%) |
+| `ZigSend.plainFill(ultra, dark, pressed)` | Ultra `#4326B5`, pressed `#2B1580` on a light page and `#371D9B` on a dark one. Swarm `#8F1F2D`, pressed `#62111B` and `#781824` | The one fill of a low-spec skill button (`.send-mode` under `data-lite` in `web/theme.css`) |
+| `ZigSend.plainLine(ultra, dark)` | Ultra `#2F1890` on a light page, `#7E64E8` on a dark one. Swarm `#6B1420`, `#C4525E` | The 1dp line inside the edge of a low-spec skill button |
+| `ZigSend.plainText` | `#FFFFFF` | Label and icon of a low-spec skill button |
+| `ZigSend.shadow` | `#000000` | The soft shadow under a skill button: 4dp down with a blur of 4dp at 24% |
+| `ZigSend.band(dark)` | `#282C3C` at 7% on a light page, `#FFFFFF` at 7% on a dark one | The band of the arc that the radial skill buttons stand on |
 | `WAVE_LAYERS` (`ui/SendModeWaves.kt`) | Ultra: `#683AE8` 62% to `#5026C4` 18%, `#14044A` 74% to `#100240` 52%, `#882ED6` 48% to `#6822C0` 12%, pressed `#8054F0` 20% to `#6E46E6` 4%. Swarm: `#BA0E20` 58% to `#8C0816` 34%, `#280208` 84% to `#180004` 64%, `#CE2628` 28% to `#B0101E` 10%, pressed `#D63C38` 10% to `#CE1426` 3% | The four layers of water, each from its surface down |
 
-The glass is clear at the rim and dense behind the words. The messages behind a pill show through the clear part, and
+The glass is clear at the rim and dense behind the words. The messages behind a button show through the clear part, and
 the water moves over the dense part, so `SendModeLookTest` computes the label's worst contrast from the drawing's own
 rules (glass, dense middle, every layer of water at every moment of the clock, glow, soft ring in each of its colours, highlight spot) over white, black,
-and `bg`, `deep` and `accent` of both themes. It must stay at 4.5:1 or more. A low-spec pill is opaque: the same test
+and `bg`, `deep` and `accent` of both themes. It must stay at 4.5:1 or more. A low-spec button is opaque: the same test
 holds its label to 4.5:1 on its fill, at rest and under a finger.
 
 ## 3. Typography (Pretendard, or the font picked on the gateway; `FontFamily.Monospace` for code, details and command names)
@@ -161,7 +162,8 @@ a font in a screen, except `FontFamily.Monospace` and the sample of the Font cho
 | Name in the head of a reply, word of a tool button, button of a notice | 13sp | Bold | 19sp |
 | Group name on a screen of More | 13sp | ExtraBold, `muted` | 19sp |
 | Name of a choice | 13sp | ExtraBold, in the ink of its button | 19sp |
-| Notice, send mode pill name, row of the clip's menu | 13sp | SemiBold (menu row Medium) | 17sp to 19sp |
+| Notice, row of the clip's menu | 13sp | SemiBold (menu row Medium) | 17sp to 19sp |
+| Name of a radial skill button | 12sp, at most 15dp and 44dp wide | Bold | 16sp |
 | Step row: its word 12sp Bold, its text 13sp | | | 19sp |
 | Button label (PillButton, push-to-talk) | 13sp | SemiBold, Bold on a Main button | 18sp |
 | Secondary text, notes, system lines, code/detail blocks | 13sp | Normal | 19sp |
@@ -193,10 +195,10 @@ and 18dp from the right, in line with the words of an answer.
 Corner radii: 4dp outline tags, 6dp message tags, 8dp code blocks, copy buttons, tables, diagrams, reference tags, document
 chips, thumbnails, state chips, the chips of the screens of More and chat images, 9dp text buttons, fields and the blocks
 inside a card, 10dp step rows, 11dp the ground
-of a pressed row, 12dp cards, notices, send mode pills, the sign-in panel and the fields of the screens of More
-(`MoreFieldShape`), 13dp tool buttons, 14dp message bubbles, the memo panel and the clip's menu, 18dp the
+of a pressed row, 12dp cards, notices, the sign-in panel and the fields of the screens of More
+(`MoreFieldShape`), 13dp tool buttons, 14dp message bubbles, the memo panel, the clip's menu and the radial skill buttons, 18dp the
 composer card, `CircleShape` badges, switches, scroll and overlay icon buttons. Borders are always `1.dp, Zig.neutral`, except a
-button, which has the rim of its material, and the send mode tags and pills, which have their own lines. Dividers are a
+button, which has the rim of its material, and the send mode tags and skill buttons, which have their own lines. Dividers are a
 1dp `Zig.line` line.
 
 Fixed sizes: the glass of a text button 36dp high in a touch height of at least 44dp (30dp in a notice), tool button and
@@ -204,8 +206,8 @@ scroll button 44dp, switch 44x26dp with a 20dp knob, thumbnail 64dp with a 22dp 
 a picture 34dp in a 44dp press, the clip's menu 280dp wide with rows of at least 44dp, the agent's picture in a head 22dp, row of
 a list 60dp, gateway row 64dp, choice row 56dp with a 22dp round mark, large button of the enrollment 48dp, info button 44dp press
 around a 16dp icon, memo text field filling the chat area, chat image max width 280dp (220dp for user photos), slash menu max height
-280dp with its command name capped at 200dp, model picker max width 200dp, table column max width 220dp, send mode pill
-46dp high in a 48dp touch row with an 18dp icon.
+280dp with its command name capped at 200dp, model picker max width 200dp, table column max width 220dp, skill button
+60dp with a 20dp icon, the send button 54dp while it says Plain.
 
 ## 5. Components (in the screen files of `ui/` unless noted)
 
@@ -217,7 +219,7 @@ around a 16dp icon, memo text field filling the chat area, chat image max width 
     lower edge), a 1dp rim inside the edge, a highlight under the upper edge, a glow inside the edge and a soft shadow
     below. A press keeps a denser tint and rim under a shade at the upper edge. Switched off, the words fade to 42% by
     their colour, the glass is fainter and the shadow goes. The material is painted once into a layer of its own (`zigGlass`),
-    so a frame of the send mode pills lays a picture down for each button and draws none of its lines again.
+    so a frame of the skill buttons lays a picture down for each button and draws none of its lines again.
   - *Low-spec*, with the device's low-spec switch on (`LocalLowSpec`, from `UiState.lowSpec`): one opaque colour with a
     1dp line inside the edge, at rest, pressed and switched off.
 
@@ -244,7 +246,13 @@ around a 16dp icon, memo text field filling the chat area, chat image max width 
   `new-session`, it opens the dialog). At the right end the connection: a 7dp dot and a 12sp SemiBold word, `ok` with
   `okInk` or `danger` with `dangerInk` (tag `connection-status`). A tap on it opens the gateway screen of More and a long
   press the app version screen. Each of the three is at least 44dp high. Beside the rail a 1dp `line` divides the head
-  from the messages. Section 7 has the rule for a narrow width.
+  from the messages. On a phone no line does: there the messages fade into `bg` over the 24dp under the head, or under the
+  notice box when one stands there (`Modifier.fadesUnderHead`, improvement 914). The page covers them fully at the head and
+  leaves slowly at both ends (`fadeCover`), so neither end shows as a line. The fade is paint over the list alone, the same in
+  both themes and in the low-spec look: it never changes with a scroll, takes no press and says nothing to TalkBack, and the
+  memo, the menus and the pills lie above it. The chat begins 16dp under the head, and so does whatever it goes to (up, down, a
+  card from the inbox). With the 8dp or more above every row nothing stands in the fade there, and at the start of the chat
+  only that free ground does. Section 7 has the rule for a narrow width.
 - **pressable** (`Modifier.pressable(corner, enabled, onClick)`, `ui/Common.kt`): a press without a box. The `hover`
   ground shows behind the element while a finger is on it, at once and without a ripple, and the 2dp `focus` line stands
   around it while it has the keyboard's focus. The model and New session of the chat's head (8dp corners), the rows of
@@ -253,7 +261,8 @@ around a 16dp icon, memo text field filling the chat area, chat image max width 
   12sp name (딸깍 / 확인함 / 작업 / 더보기). The chosen one stands on the Main button material with its ink and a Bold
   name; the others have `icon` icons and `muted` SemiBold names, and the `hover` ground while pressed. The bar is one
   rounded bar (30dp corners, `input` with a 1dp `line` and a soft shadow, 4dp inside, 14dp from each side of the screen)
-  with four equal items of at least 52dp and 26dp corners. The rail is 76dp wide with a 1dp `line` at its right edge,
+  with four equal items of at least 52dp and 26dp corners. It has one mark in the Main material (`PageMark`), which stands under
+  the chosen item and glides sideways to the next one (section 6). The rail is 76dp wide with a 1dp `line` at its right edge,
   8x18dp padding and 12dp between its 60dp-wide items of at least 54dp and 14dp corners. The inbox item shows the count
   as a CountBadge over the corner of its icon.
 - **More list and its screens** (`ui/More.kt`): the More page is a 22sp ExtraBold heading, a 1dp `line`, and a scrolling
@@ -301,11 +310,15 @@ around a 16dp icon, memo text field filling the chat area, chat image max width 
   round caps and joins), drawn in the colour the caller gives. Lucide 1.96.0, ISC (`THIRD_PARTY_NOTICES.md`).
 - **ZigSwitch** (`checked, onCheckedChange, modifier, enabled`): the mockup's switch: a 44x26dp track, `accent` while on
   and `switchOff` while off, with a 20dp `onFill` knob, in a 44dp touch height. It says on or off like any switch
-  (`Role.Switch`), jumps without sliding, fades to 50% while it cannot be used and shows the focus like a button. The
-  setting switches of the security screen and the two switches of the More list use it.
+  (`Role.Switch`), fades to 50% while it cannot be used and shows the focus like a button. The knob glides to the other end
+  and the track takes its colour on the way (section 6, Motion). A `checked` of null is a value that is not known yet: the
+  switch shows off, and the value that is read then stands at once. The setting switches of the security screen and the two
+  switches of the More list use it.
 - **WordSwitch** (`name, words, modifier, large`): one of a few words in a frame on `deep` with a `neutral` line and 9dp corners;
-  the chosen word stands on `input` with 7dp corners. Each word is a radio button for TalkBack, which hears `name` with it. The
-  small one is 28dp high with 12sp words (사용 / 남음 over the usage), the `large` one 44dp with 13sp words (왼손 / 오른손).
+  the chosen word stands on `input` with 7dp corners and a `neutral` line. That ground is one mark under the words: it glides
+  to the next chosen word and gets its width on the way (section 6, Motion). Each word is a radio button for TalkBack, which
+  hears `name` with it. The small one is 28dp high with 12sp words (사용 / 남음 over the usage), the `large` one 44dp with 13sp
+  words (왼손 / 오른손).
 - **OutlineTag**: 11sp muted text in a 1dp neutral 4dp-rounded outline: the source of a slash menu entry (스킬 / 명령 / 템플릿).
 - **ChoiceTag**: a choice that can only be read: 13sp muted label and optional 12sp description in a 1dp `neutral` outline
   with 8dp corners and 8x2dp padding. Never a button; used for 원래 선택지.
@@ -362,7 +375,11 @@ around a 16dp icon, memo text field filling the chat area, chat image max width 
   line (under it where the line has no room) 로그인 (Main) or 계정 추가 (Plain, with the `plus` icon). Each account: 계정 N in the
   provider's order at 15sp SemiBold with the chips 고정됨 and 다시 로그인 필요, its name under them at 12sp muted, then 다시 로그인 (Main
   when needed), 시험 (짧은 요청 1회 사용) on an account the gateway marks `canTest` (improvement 903; the web's own label, whatever
-  the provider) and 고정 / 고정 해제. How a test went is one 13sp line under those buttons: 시험하는 중… in `muted` while no
+  the provider), 고정 / 고정 해제 and, last, 제거 (Danger) on an account the gateway marks `canRemove` (improvement 913). 제거 opens the web's
+  question under those buttons (`RemovalConfirm`, the box of the security lists: the consequence in `warnInk` at 12sp, 제거 in the Stop
+  material, 그대로 두기, which has the focus); before the last usable account it adds the web's warning. While it runs neither button takes
+  a press. Its end is one 13sp line: 제거했습니다 in `okInk` under the provider's accounts, or the reason in `dangerInk` in the row of
+  the account (under the accounts when that row is gone too). How a test went is one 13sp line under those buttons: 시험하는 중… in `muted` while no
   button takes a press, then the outcome in `okInk` or, for a failed or refused test, in `dangerInk`. A running sign-in stays the one card of the screen (12dp corners, `card`, 12dp padding): one
   thing to answer. "다른 제공자 (N)" is a row with the line "API 키와 다른 로그인 방식" and a chevron that points down while the others
   show; they are two groups, API 키 and 다른 로그인 방식, with rows divided by lines. The two help lines stand at the end of the
@@ -370,7 +387,8 @@ around a 16dp icon, memo text field filling the chat area, chat image max width 
   is masked; a key and a pasted value use a plain `remember` (never saved state) and leave the field when sent. No dialog:
   the providers and the key field unfold in place (section 6).
   Tags: `accounts-screen`, `accounts-close`, `accounts-help-manage`, `account-provider-<id>`, `account-state-<id>`,
-  `account-row-<id>-<name>`, `account-again-<id>-<name>`, `account-test-<id>-<name>`, `account-test-state-<id>-<name>`, `account-sign-in-<id>`, `account-login`, `account-login-open`,
+  `account-row-<id>-<name>`, `account-again-<id>-<name>`, `account-test-<id>-<name>`, `account-test-state-<id>-<name>`, `account-remove-<id>-<name>`,
+  `account-remove-consequence`, `account-remove-confirm`, `account-remove-keep`, `account-removal-<id>-<name>`, `account-sign-in-<id>`, `account-login`, `account-login-open`,
   `account-login-field`, `account-login-submit`, `account-login-cancel`, `accounts-other-toggle`, `accounts-help-key-link`,
   `account-key-<id>`, `account-key-open-<id>`, `account-key-field`, `account-key-save`, `account-help-<id>`.
 - **CountBadge**: 12sp Bold `onFill` on a `danger` circle, min 20dp; `99+` cap (`badgeText`, `Pages.kt`). It stands over
@@ -385,14 +403,19 @@ around a 16dp icon, memo text field filling the chat area, chat image max width 
   waits can begin a day too; an older waiting text brings no earlier day back (`waitingDays`). The words are asked again with every
   new row and when the user comes back to the app, without a timer. It is a heading for TalkBack. Tag: `day-line`.
 - **My message** (`MineRow`, `Bubble`): at the right, no name and no picture. Its references, photos and documents stand
-  above the bubble (`bubble` with a 1dp `bubbleLine` inside its edge, 14dp corners, 16x11dp padding, at most 560dp wide). Under the bubble one line: the time, the
-  tags (voice, send mode) and, for the newest one, "· Read". TalkBack hears the user's name with that line and finds the
-  reference action there. Tags: `reference-message-<key>`, `reference-action-<seq>`, `read-<key>`.
+  above the bubble (`bubble` with a 1dp `bubbleLine` inside its edge, 14dp corners, 16x11dp padding, at most 560dp wide). They all end at
+  one line 38dp from the edge, the middle of the scroll buttons (`mineEnd`). The bubble has 20dp inside at that side, so its words
+  end where a button begins. Under the bubble one line that ends with those words: the time, the tags (voice, send mode) and, for the
+  newest one, "· Read". For the left hand, whose buttons stand at the other side, all of it ends 18dp from the edge, with 16dp inside
+  the bubble and the time at its line. TalkBack hears the user's name with that line and finds the reference action there. Tags: `reference-message-<key>`, `reference-action-<seq>`, `read-<key>`.
 - **Reply** (`ReplyRow`): the rows of the agent that follow each other (a notice, an answer, a question card) are one reply
-  on one thin `neutral` line at the left, under one head: the name (`strong`), the time and a tag. A new day, a message of
-  mine, a line of the gateway or a held message begins the next reply. A later row has no head; TalkBack still finds the
-  agent's name and the reference action in the gap above it. The agent's picture (22dp, tag `bot-avatar`) stands in the
-  head only where the chat is 600dp wide or more: a phone and the 360dp chat of the unfolded screen show none.
+  under one head: the name (`strong`), the time and a tag. A new day, a message of mine, a line of the gateway or a held
+  message begins the next reply. A later row has no head; TalkBack still finds the agent's name and the reference action in
+  the gap above it. The thin `neutral` line at the left has one piece for each message that is one of its own: an answer that
+  can be referred to (`ChatItem.reference()`) and a card. Behind it the line stops for 18dp, and the gap above the next row is
+  18dp high instead of 10dp (`RowPlace.apart`, improvement 918). A notice goes with the message behind it, as on the web. The
+  agent's picture (22dp, tag `bot-avatar`) stands in the head only where the chat is 600dp wide or more: a phone and the 360dp
+  chat of the unfolded screen show none.
 - **Step row** (`StepRow`): the notice the agent sends before longer work, as one row on `deep` with 10dp corners: the info
   icon, the word "Note" in bold, then its text. Tag: `precomment-<key>`.
 - **System line**: a line of the gateway between the messages: the info icon and 12sp text in `muted`, in `dangerInk` for
@@ -459,7 +482,8 @@ around a 16dp icon, memo text field filling the chat area, chat image max width 
 - **DropdownMenu** (model picker): Material 3 defaults with 12sp Bold muted provider headers.
 - **Scroll buttons**: two round 44dp buttons, 6dp apart, 16dp from the right edge (for the left hand from the left edge) and 8dp
   above the composer, in the plain
-  button material over a ground of `input` at 92%, so no word under it shows through; the low-spec look is opaque. Up holds the
+  button material over a ground of `input` at 40%, so the message shows through a button and is not cut off by it; the low-spec look is
+  opaque. My own words and the time under them end beside the buttons (My message above); an answer runs under them. Up holds the
   list at the message while an answer comes, down to the end follows it again, and so does sending a text (bug 894). The user's own
   hand lets go on the first step up, however near the end is, and follows again on the way down within 40dp of the end (bug 895, the
   web's rule). What counts is where the list went: a diagram that scrolls inside a message, a table pushed sideways, the keyboard
@@ -467,67 +491,67 @@ around a 16dp icon, memo text field filling the chat area, chat image max width 
 - **Chat images**: the save mark is the download icon on a 34dp scrim in a 44dp press, named "Save to Photos".
 - **Mac documents** (`ui/HostDocuments.kt`): a chip on `card` with a 1dp `neutral` edge, 8dp corners and 8dp padding, in the
   composer and in a sent message.
-- **Send mode pills** (`ui/SendModes.kt`, improvement 696, after the approved send button mockup): "Ultra send" above
-  "Swarm send", right-aligned over the bottom end of the chat area, their right edge on the right edge of the composer's card
-  (16dp from the screen edge). For the left hand they and the bubble of a long press stand at the left edge of the card instead,
-  over the send button there. Each is a 46dp-high pill with 12dp corners inside a
-  48dp touch row, 8dp apart as seen and 8dp above the composer's card: an 18dp icon (the mockup's bolt for Ultra, a
-  centre with six points for Swarm), 10dp, the name at 13sp SemiBold on one line. A phone has no shortcuts, so the
-  pills show none.
-  The inside of a pill is the approved moving glass (work 270511de), from the bottom up; 1 px of the mockup is 1 dp:
-  1. Android 13 and newer only (`ui/SendModeGlass.kt`, chosen by `sendGlassOf(sdk)`): the messages behind the pill,
+- **Radial skill buttons** (`ui/RadialSkills.kt` for their places and their way, `ui/SendModes.kt` for their material; improvement
+  924, after the approved mockup): a press on the send button doesn't send yet. The button turns into "Plain" where it stands (54dp,
+  14dp corners, the main button material, the arrow over the word), and "Swarm" and "Ultra" (60dp, 14dp corners, a 20dp icon over the
+  word) open on an arc around it. A press on one of the three sends. Two quick presses on the same place are the plain send: the
+  second one counts from the first frame on, and only one text goes out however many presses follow.
+  The arc has a radius of 124dp from the middle of the send button: Swarm at 102 degrees, Ultra at 138 (90 is straight up), on a pale
+  band 76dp wide (`ZigSend.band`). One mode alone takes Swarm's place. For the left hand the places are mirrored (`handX`). Where the
+  screen has less than 155dp over the send button (`arcFits`), as with an open keyboard on a phone on its side, the two stand in a row
+  beside it, 124dp and 200dp away, past the stop button.
+  Nothing is dimmed. The menu lies over the whole app as one layer (`ShowOverApp`), so a press anywhere else, and Back, only close it:
+  what lies there takes no press, the keyboard stays open, and the text and its caret stay. It is no window of its own, because a
+  window takes the keyboard from the field. The stop button works while the menu is open. The menu closes too when the draft is
+  emptied, another page opens or its offer ends. The two scroll buttons stand 6dp above Swarm meanwhile; where the messages are too
+  low for that they fade out until the menu closes.
+  The word on a button grows with the text size of the device up to 15dp, as far as the button has room.
+  The inside of Swarm and Ultra is the approved moving glass (work 270511de), from the bottom up; 1 px of the mockup is 1 dp:
+  1. Android 13 and newer only (`ui/SendModeGlass.kt`, chosen by `sendGlassOf(sdk)`): the chat behind the button,
      blurred by 1.5dp, with 1.7 times the colour, and bent at the rim like the web's lens (`lensMap` of
-     `web/sendmode.js`: a 6dp edge, displacement 46dp, along the pill's 12dp corners). The message area is recorded into
-     a graphics layer while a pill is present, on the page colour of the theme, `Zig.bg` (the area has no background of its
+     `web/sendmode.js`: a 6dp edge, displacement 46dp, along the button's 14dp corners). The chat is recorded into
+     a graphics layer while a button is present, on the page colour of the theme, `Zig.bg` (it has no background of its
      own, and a clear recording would show
-     the untouched messages through the bent copy), and drawn again inside the pill, in a layer of its own with a
-     `RuntimeShader` render effect. That layer is as large as the pill, without a margin, and cut to it. No library is
+     the untouched messages through the bent copy), and drawn again inside the button, in a layer of its own with a
+     `RuntimeShader` render effect. That layer is as large as the button, without a margin, and cut to it. No library is
      added. Older versions leave this part out and show the messages through the glass as they are.
-  2. The clear glass over the whole pill (`ultraMat`, `swarmMat`).
-  3. The dense middle behind the icon and the name (`ultraCore`, `swarmCore`): 7dp in from the sides and 6dp from the
-     top and the bottom, with 8dp corners and an edge blurred by 4dp like the mockup's `blur(4px)` (`coreAlphaAt`: half
-     at the edge and a smooth fall to each side, no step to see). The mockup's middle has round ends (16dp); with them
-     the corners of the name's box at the largest text size lie outside it, and under the soft ring of Ultra send the
-     name drops to 3.2:1 over a white message (4.1:1 with 12dp corners). 8dp corners keep 4.5:1. The middle is a small
-     picture painted once, pixel by pixel, from that one rule and drawn straight onto the glass, without a layer: its
-     two ends as they are and its one middle column stretched, so a pill that widens paints nothing again.
-  4. The water (`ui/SendModeWaves.kt`) as one group at 80%, full inside 66% of the pill's half size and down to 40%
-     at the rim. Each wave is one picture: its whole surface with its colours, one period wider than the pill at its
-     widest, painted once into a layer of its own and then only moved. No picture is one period that repeats, because
+  2. The clear glass over the whole button (`ultraMat`, `swarmMat`).
+  3. The dense middle behind the icon and the name (`ultraCore`, `swarmCore`): 5dp in from the edge, with 9dp corners and an edge
+     blurred by 4dp like the mockup's `blur(4px)` (`coreAlphaAt`: half at the edge and a smooth fall to each side, no step to see).
+  4. The water (`ui/SendModeWaves.kt`) as one group at 80%, full inside 66% of half the button and down to 40%
+     at the rim. Each wave is one picture: its whole surface with its colours, one period wider than the button,
+     painted once into a layer of its own and then only moved. No picture is one period that repeats, because
      the joint shows as a faint line. The 80% and the soft edge belong to the group's one layer; no single wave has a
-     clip or a mask.
-  5. The light: Ultra send has a 2dp rainbow ring and a soft ring (`ringSoftAlpha`: a band of 4dp along the rim,
+     clip or a mask. The pictures begin 3dp below the top of the button, so the surfaces stand as high in it as in the mockup's.
+  5. The light: Ultra has a 2dp rainbow ring and a soft ring (`ringSoftAlpha`: a band of 4dp along the rim,
      blurred by 4dp, at 55%, in the brighter rainbow, 40 degrees ahead). Both start at the top like the mockup's conic
      gradient; a sweep gradient starts at the right, so it is turned back by 90 degrees. The soft ring is its turning
      colours cut down to a picture of its band, inside the ring's own offscreen layer; the ring is one stroke along the
-     outline. Swarm send has a red glow from below. Both have a soft highlight spot near the top left, a light top edge
-     and a thin line along the edge, which the ring of Ultra send covers.
-  Under a pill lie the mockup's two shadows (`pillShadeAlpha`), as one picture that is drawn outside the pill only, as a
-  CSS shadow is. The picture has a layer of its own that reaches as far as the shadow does (`shadeRoom`): on
-  Android 8 it ended in a grey box at the edge of the pill's own layer. The three soft pictures (dense middle, band of the
-  soft ring, shadow) are painted once for each pill
-  from `softEdge`, one pixel for each dp (one for every 2dp of the shadow), and work on every Android version the app supports.
+     outline. Swarm has a red glow from below. Both have a soft highlight spot near the top left, a light top edge
+     and a thin line along the edge, which the ring of Ultra covers.
+  Under a button lies one soft shadow (`skillShadeAlpha`), outside the glass only, because the clear glass would show it. The soft
+  pictures (dense middle, band of the soft ring, shadow) are painted once for the whole app from `softEdge`, one pixel for each dp, and
+  work on every Android version the app supports.
   `ui/SendModeWaves.kt` is the only owner of the water: its layer table, its clock, the switch that stops it and its
   drawing. Another way to produce the waves replaces that file only.
-  They show while core `offeredModes` offers a mode and the send button itself would send: the draft holds words and
+  The menu opens while core `offeredModes` offers a mode and the send button itself would send: the draft holds words and
   does not start with "/", neither the slash menu nor the Mac file sheet is open, the memo is closed, no session change
   and no upload runs, attached documents are ready, and the conversation's commands list the skill, each mode on its
-  own. A gateway that did not answer `sendModes` in its snapshot would drop the mode, so it gets none and is not asked
-  for the commands. The commands are asked for when a draft first holds words; a list that could not be read offers
-  nothing and is asked for again with the next draft. A chat area shorter than the stack (54dp per pill) shows none, so
-  the pills never reach the header or a row of the composer block.
-  A tap sends the draft through the send button's own send, with the mode beside the unchanged text (`input.text`
+  own. Else the press sends at once, as it always did. A gateway that did not answer `sendModes` in its snapshot would drop the mode,
+  so it gets none and is not asked for the commands. The commands are asked for when a draft first holds words; a list that could not
+  be read offers nothing and is asked for again with the next draft.
+  Swarm and Ultra send the draft through the send button's own send, with the mode beside the unchanged text (`input.text`
   `mode`); main then starts a new work with it. A send that is not taken keeps the draft. A refusal of the gateway
   (`invalid_send_mode`, `send_mode_unavailable`) is an `error` event and shows like any other send error: the chat's
   error line, and a held document submission is released with its code. A long press shows the mode's help above the
-  pills in a bubble that floats (`pop`, 1dp `neutral`, 6dp corners, 10dp padding, 13sp `text`, at most 280dp
-  wide); a tap on it, the same long press or a send puts it away. Tags: `send-modes`, `send-mode-ultra`,
-  `send-mode-swarm`, `send-mode-help`.
-  With the low-spec switch on, a pill is the low-spec material of `web/theme.css` in the same shape and place: one plain
-  fill (`ZigSend.plainFill`) with a 1dp line inside its edge (`ZigSend.plainLine`) under a white icon and name. It has no
-  lens, glass, water, ring or shadow. It comes and goes at once, shows a press by its darker fill and the keyboard's
-  focus by the `focus` line, and asks for no frame (`SendModeScreenTest`).
-- **Send mode tag**: in the head of a message that was sent with a mode, after the voice tag: the pill's icon at 12dp
+  buttons in a bubble that floats (`pop`, 1dp `neutral`, 6dp corners, 10dp padding, 13sp `text`, at most 280dp
+  wide, and 440dp over the row); a tap on it, the same long press or a send puts it away. Tags: `send-modes`, `send-modes-close`,
+  `send-modes-stop`, `send-mode-plain`, `send-mode-swarm`, `send-mode-ultra`, `send-mode-help`.
+  With the low-spec switch on, Swarm and Ultra are the low-spec material of `web/theme.css` in the same shape and place: one plain
+  fill (`ZigSend.plainFill`) with a 1dp line inside its edge (`ZigSend.plainLine`) under a white icon and name. They have no
+  lens, glass, water, ring or shadow. The menu comes and goes at once, a button shows a press by its darker fill and the keyboard's
+  focus by the `focus` line, and nothing asks for a frame (`SendModeScreenTest`).
+- **Send mode tag**: in the head of a message that was sent with a mode, after the voice tag: the button's icon at 12dp
   and "Ultra" or "Swarm" at 11sp SemiBold in a 4dp-rounded 1dp outline with 4dp side padding (Ultra: `ultraTagLine`
   outline and a gradient name, on a light page over `ultraTagFill`, because the light name does not read on a light
   ground; Swarm: `swarmTagFill` with a `swarmTagLine` outline). The mode is read from the message's
@@ -615,12 +639,15 @@ around a 16dp icon, memo text field filling the chat area, chat image max width 
   A card shows a 14sp title (up to 2 lines), an 11sp state word and relative time. A waiting work with `waitingFor: "children"`
   says "하위 작업 대기" on its card and in the caption; other waiting works say "대기 중". An unresponsive work with
   `stopped: true` (bug 765: nothing of it runs any more) says "멈춤" there and keeps the unresponsive `warn` color; other
-  unresponsive works say "응답 없음". Completed and cancelled cards
-  show "눌러 비우기"; tapping them clears their slot through the gateway. A tap on any other card opens the detail of its
-  work (TalkBack: "상세 보기"); such a card cannot be cleared: a broken card (bug 597) and a failed card (bug 624) stay
-  until the work moves on.
+  unresponsive works say "응답 없음". A tap on a card opens the conversation of its
+  work, whatever its state (TalkBack: "대화 열기"; improvement 928). Only a completed and a cancelled card can be cleared, and no
+  card says so, because the words do not fit one: a broken card (bug 597) and a failed card (bug 624) stay until the work moves on.
   Empty slots have a dashed neutral outline and "빈 칸". Long-press any filled card to show its full title in an in-tree
   bubble clamped inside the drawing; tapping anywhere hides it, and another long press replaces it (same card hides it).
+  The bubble of a card that can be cleared has "칸 비우기" beside "ID 복사", both in a row of their own under the title; it
+  empties the slot through the gateway and opens nothing (`work-status-clear`). A gateway without work chat keeps the older
+  way (`WorkStatusPanel`'s `talks` is false): completed and cancelled cards show "눌러 비우기" and a tap clears them, a tap on
+  any other card opens the detail of its work (TalkBack: "상세 보기"), and the bubble has no button for it.
   Below: a caption pill (latest change: title · state · relative time,
   13sp, refreshed every 30 s) and a "+N 대기" tag from the gateway queue. Before this connection's snapshot or while offline the drawing dims and the
   caption says it is checking; an empty list says no work is running. The screen scrolls when shorter than the drawing.
@@ -646,8 +673,34 @@ around a 16dp icon, memo text field filling the chat area, chat image max width 
   Tags: `usage-panel`, `usage-title`, `usage-side-used`, `usage-side-left`, `usage-limit`, `usage-cell`,
   `usage-details-<provider>`, `usage-details`, `usage-account`, `usage-window`, `usage-back`, `usage-signin`,
   `usage-notice`, `usage-retry`, `usage-accounts`, `usage-bar`, `usage-pace-bubble`.
+- **Conversation of a work** (`ui/WorkTalkPage.kt`, the state in core `WorkChat.kt` and `WorkTalks.kt`, the web page's
+  `web/workchat.js`; improvements 883 and 928): a page over the Work page, only where `state.snapshot` has `workChat`. Head: a
+  back arrow, the title of the work (17sp / 22sp, at most two lines) over its state (an 8dp dot in the state's colour and the word) and what it waits
+  for, and at the end the button of the details (`Info`, 44dp). The rows are the chat's own parts: `ReplyRow`, `MineRow`,
+  `Bubble`, `DayLine` and the question card. The work speaks as "지그미니(작업 ID 앞 8자)" with the product's picture; main's
+  instructions carry main's name and the tag "main의 지시"; the user's own texts say how far they got ("직접 쓴 글 · 전달됨").
+  One reply holds the work's words and steps until the answer that ends its turn (`joinsReply`). A step is a box of two lines
+  (`deep`, the shape of the chat's steps): its icon, what it is and how it went, at its end what came out in `okInk` or
+  `dangerInk`, and under them its summary; a press shows all of the output. What the work says between two steps stands in such
+  a box too, 13sp / 19sp with its lists and tables. A question stands where it was asked, in the place of its own step, and
+  the line at the left breaks behind it, as behind a message of the chat.
+  Foot, above the field: while the work answers, a line with "지금 답만 멈추기"; for an ended work, a line on what a text does
+  there, with "칸 비우기" while its slot can be cleared; for a work whose folder is gone, why nothing can be written. The field is
+  the chat's composer card (`composerCard`, `ComposerField`, `ComposerPhotos`) with "사진", for an ended work "다시 열기", and
+  Send, which change sides with the preferred hand. It has no send modes, memo, voice or documents. A text that did not get there
+  says why under its bubble, with "다시 보내기" (the same id) and "지우기".
+  The list follows its end by the chat's rule (`ui/ListFollow.kt`); while it does not, new rows show "새 글 보기". Every opening
+  starts at the end (`WorkTalk.opening`); a phone that folds keeps the place. Under 800dp the detail glides over the
+  conversation, and Back leads from it to the conversation and then to the Work page. From 800dp the detail stands at the right,
+  364dp wide behind a 1dp `line`, without an arrow, and the head has no button for it.
+  Tags: `work-talk`, `work-talk-back`, `work-talk-title`, `work-talk-details`, `work-talk-rows`, `work-talk-step`,
+  `work-talk-output`, `work-talk-note`, `work-talk-new`, `work-talk-stop-answer`, `work-talk-said`, `work-talk-clear`,
+  `work-talk-input`, `work-talk-picture`, `work-talk-reopen`, `work-talk-send`, `work-talk-failed`, `work-talk-retry`,
+  `work-talk-discard`.
 - **Detail of a work** (`ui/WorkDetail.kt`, rules in core `WorkDetail.kt`, the web page's `web/workpage.js`; improvements 564
-  and 373): a page over the Work page with a back arrow and "작업 상세" in its head, as a screen of More has them. One
+  and 373): over the conversation or beside it, and over the Work page where the gateway shows no conversations, with a back arrow
+  and "작업 상세" in its head, as a screen of More has them. While the conversation is open it also has what ends the work, under
+  the reason: "작업 전체 멈추기" (Danger), which asks once in a box under it, or "칸 비우기" for a slot that can be cleared. One
   scroll with 18dp at the sides and 16dp between its parts, which lines divide: the state as a tag in its tone with
   since when, the title (18sp / 24sp, ExtraBold), and the reason in the ink of the tone; "확인함에서 조치하기" (Main, with
   the inbox icon) while the inbox holds a question about the work; the facts (담당, 맡긴 모델, 시작, 마지막 활동, 헤비슬롯
@@ -657,11 +710,12 @@ around a 16dp icon, memo text field filling the chat area, chat image max width 
   last activity and the reports come from `GET /api/works/<id>`: until the answer they say "읽는 중…", after a failed
   read "알 수 없음" with 다시 시도, and a gateway without the route leaves them out and shows what the board knows.
   Tones: failed and broken `dangerWash` / `dangerInk`, not responding and waiting for input `warnWash` / `warnInk`,
-  running `okWash` / `okInk`, any other state `chip` / `text`. A work has no conversation here and nothing hints at one.
+  running `okWash` / `okInk`, any other state `chip` / `text`.
   Tags: `work-detail`, `work-detail-back`, `work-detail-state`, `work-detail-title`, `work-detail-reason`,
   `work-detail-inbox`, `work-detail-owner`, `work-detail-model`, `work-detail-started`, `work-detail-active`,
   `work-detail-heavy`, `work-detail-id`, `work-detail-copy-id`, `work-detail-report`, `work-detail-failed`,
-  `work-detail-retry`, `work-detail-problem`, `work-detail-offline`.
+  `work-detail-retry`, `work-detail-problem`, `work-detail-offline`, `work-detail-stop`, `work-detail-stop-ask`,
+  `work-detail-stop-yes`, `work-detail-stop-keep`, `work-detail-clear`.
 
 ### Message references
 
@@ -705,14 +759,40 @@ screen. What is open when it first shows stands there without a glide.
 | How | Part | Used for |
 |---|---|---|
 | Sideways, like a curtain: only the left edge moves; column and strip stay where they are and fade into each other only in the last third before the strip | `PageSide` | The side column of the unfolded phone |
-| Floats: fades in while it rises 12dp to its place | `Floating`, `Modifier.floats` | Memo panel, slash menu, Mac file sheet, the clip's menu, the bubble of a usage bar, the detail of a work |
-| Unfolds in place: its height grows and what stands under it moves along | `Unfolding`, `Modifier.unfolds` | Other providers, key field, the conversation before a question, a long detail, the source of a diagram, the revoke confirmation of a document |
+| Floats: fades in while it rises 12dp to its place | `Floating`, `Modifier.floats` | Memo panel, slash menu, Mac file sheet, the clip's menu, the bubble of a usage bar, the conversation and the detail of a work |
+| Unfolds in place: its height grows and what stands under it moves along | `Unfolding`, `Modifier.unfolds` | Other providers, key field, the conversation before a question, a long detail, the source of a diagram, the revoke confirmation of a document, the question before an account is removed |
 | Takes the place of another: the height goes from the old one's to its own | `Swapping` | The accounts of one provider, the delete confirmation of an inbox item, a tool grant |
+| Goes sideways to its new place, in 240 ms either way | `glidingMark` | The mark of the chosen page in the bar of a phone, the knob of a switch (`ZigSwitch`), the ground of the chosen word (`WordSwitch`) |
+| Goes down below the screen in 180 ms and comes up in 240 ms | `Modifier.makesWay` | The page bar of a phone, for the keyboard |
 
 The chat takes its new width once, when the press comes, and the column glides over it or over the free ground: its lines break one
 time instead of on every frame. A chat at its end stays there, and any other one keeps the words at its top (`Modifier.keepsPlace`).
+The same holds when the chat gets lower, for the keyboard, a longer draft, a photo, a reference or the line of the voice: its last line
+goes along with the composer on the same frame, also in a page that Android builds anew after a fold (bug 917).
 Pages that change, new messages and pictures that always move are no part of this rule. The model menu keeps the motion of
 Material's own menu, and a dialog that of Android's windows.
+
+The page of a phone changes at once, and only the mark in the bar travels (improvement 912): past the items between, and from where it
+is when another page comes on the way. It moves whatever changed the page, a press, a notification or a question. A bar that comes
+anew (at the start or after a fold) and one that gets another width have it in place. The mark is under the words, the
+icons and the count. A word and an icon take the ink of the mark by as much as it covers their item (`markCover`), and the `hover` ground
+of a pressed item gives way to it by the same measure. The name of the chosen page is Bold from the first frame. The rail has no such
+motion: its chosen item draws the material itself.
+
+The bar of a phone makes way for the keyboard (improvement 915). Its room follows the height of the keyboard itself (`barRoom`), so
+the composer stands still until the keyboard reaches it and then goes with it, one way only. The bar in that room glides by this
+rule: down as soon as the keyboard sets out, and up once the keyboard has left its place. It turns around from where it is, and
+changes at once in the low-spec look and with Android's animations off. A bar on its way down takes no press and TalkBack does not
+read it. A floating keyboard takes no room, so the bar stays.
+
+A switch has the same motion. The knob of a `ZigSwitch` glides to its other end, and the track takes the colour of the new state by
+as much as the knob has come. The ground of the chosen word of a `WordSwitch` is one mark: its two edges go from those of the one word
+to those of the next (`markEdge`), so it gets its width on the way with its corners and its line unchanged, and a word takes the
+`strong` ink by as much as the mark covers it. The place is counted in items and read only where things are placed and drawn, so a new
+language, font or width has the mark in place. A change on the way turns it back from where it stands. A switch that comes anew has
+it in place, and so has a value that is read for the first time: the switches of the security screen show off until the gateway
+answers, and its first answer stands at once. They keep the gateway's value while a change is saved, so a change that fails moves
+nothing. The 50% of a switch that cannot be used comes and goes at once.
 
 ### Inline chat diagrams
 
@@ -755,8 +835,8 @@ Real emulator light/dark and 1.5 font-scale verification belongs to the parent Q
 
 Nothing moves on its own outside the exceptions below. The frame stands still: the icon of the work item took the place
 of the header's mascot, which stood still also while the gateway is connected and while Zig works (user, 2026-12-26,
-improvement 826). States switch instantly; the only timed feedback is
-복사됨 reverting after 1.5 s.
+improvement 826). A state changes at once, but for what glides by the rule of what opens and closes (also the mark of the bar and
+the switches); the only timed feedback is 복사됨 reverting after 1.5 s.
 
 Approved exception (user, 2026-10-03): the work status drawing moves for real events only: a packet travels a work link
 (900 ms) and that chip's brackets pulse when its state or time changes. Main session changes only pulse the hub ring,
@@ -771,36 +851,34 @@ reverse cubic (1000ms); an off-board work sends it straight from drawing bottom 
 The hub flashes its core ring (600ms); reports never relay to or flash the user card.
 Simultaneous reports animate together. Initial snapshots, new work ids,
 sessions, unchanged or decreased sequences do not trigger reports. Disconnect clears the baseline and active reports.
-Approved exception (improvement 696, the approved send button mockup): the send mode pills move when they come and go.
-A pill rises from behind the send button (Swarm 46dp, Ultra 98dp and 45 ms later) while it grows from a drop of 0.55 at
-its right edge (for the left hand its left edge) and fades in over its first 90 ms. 90 ms into the rise it widens from a 46dp drop to its full width,
-and its name fades in from 230 ms. The rise and the widening take 420 ms each on the mockup's settle curve, which runs a
-little past the end and comes to rest. One progress drives all of a pill, so one that turns back never jumps; the way
-back takes 180 ms. The ring of Ultra send turns once in 7 s. The two scroll buttons move above the pills in 240 ms. All
-of it follows the animator duration scale: at 0 the pills only appear, the water and the ring stand still and the
-scroll buttons jump. With the low-spec switch on, none of this exception and none of the next one applies: the pills
-are there or they are not, nothing inside them moves, the scroll buttons jump, and a pill asks for no frame.
-Approved exception (work 270511de, the approved moving glass): the water inside a pill moves while the pill is on
+Approved exception (improvement 924, the approved mockup of the radial skill buttons): the menu opens in 320 ms, 80 ms longer than the
+rule above, because its second button sets out 48 ms after the first and both run a little past their places before they rest. Each
+grows from half its size and fades in on the way. The send button grows from 44dp to 54dp in the same time, and its corners go from 13dp
+to 14dp. The menu closes in the 180 ms of the rule. After a pick the picked button swells by 14% and fades, the others leave in 155 ms, and
+the send button takes its shape again, 340 ms in all; a pick on the way goes no further out. The two scroll buttons make way together with
+the send button. All of it follows the animator duration scale: at 0 the menu only appears, and the water and the ring stand still. With
+the low-spec switch on, none of this exception and none of the next one applies: the menu is there or it is not, nothing inside it moves,
+the scroll buttons jump, and it asks for no frame. The ring of Ultra turns once in 7 s.
+Approved exception (work 270511de, the approved moving glass): the water inside a skill button moves while the button is on
 screen. Three layers slide sideways by exactly one period of their surface (118, 86 and 142dp in 5.17, 3.83 and 6.67 s;
 the middle one against the others) and ride up and down (2.6, 2.2 and 1.9dp in 5.17, 4.17 and 6.17 s). A fourth, brighter
-layer (104dp, 4.33 s) fades in while the pill is pressed (60 ms in, 260 ms out), and the press lifts the water by 6dp and
-stretches it by 22% (90 ms, back in 640 ms on the settle curve). Each opening starts the water of the two pills at two
-places, by the rule of the web page (`waveStarts`): the upper pill's anywhere in a minute, the lower pill's 40 to 69 steps
+layer (104dp, 4.33 s) fades in while the button is pressed (60 ms in, 260 ms out), and the press lifts the water by 6dp and
+stretches it by 22% (90 ms, back in 640 ms on the settle curve). Each opening starts the water of the two buttons at two
+places, by the rule of the web page (`waveStarts`): the upper button's anywhere in a minute, the lower one's 40 to 69 steps
 of 1/24 s further, so every slide and every ride of a layer is at least a quarter of its round apart. The start is added
-to the clock's time for the water only (`waterNanos`); it asks for no frame. One clock per pill moves the water and the ring
+to the clock's time for the water only (`waterNanos`); it asks for no frame. One clock per button moves the water and the ring
 (`rememberWaveClock`). It updates `WAVE_RATE` = 24 times a second, as the approved mockup does, and sleeps between two
 updates, so it asks for one frame for each update and a lower rate costs less. The due times stay on a grid of whole
 steps (`waveGridNs`): the next update is due one step after the last due time, not one step after the last frame, so 24
 a second also comes out on a 60 Hz screen (an update after three frames, then after two) and on 90 Hz. The water moves
 on by the real time between two updates, by 0.1 s at most after a pause, and a frame that came a step or more too late
-starts the grid again at that frame. The clock stops, and asks for no frame at all, when the pill is gone, when the app
+starts the grid again at that frame. The clock stops, and asks for no frame at all, when the button is gone, when the app
 is in the background (lifecycle below STARTED) or when the animator duration scale is 0; the started screen and the due
 rule are those of the work status hub (`screenStarted`, `frameDue` in `ui/ParticleHub.kt`). A debug build reads another
-rate when a pill appears: `adb shell settings put global zigmini_wave_rate 30` (1 to 120; `settings delete global
+rate when a button appears: `adb shell settings put global zigmini_wave_rate 30` (1 to 120; `settings delete global
 zigmini_wave_rate` goes back). A tick of the clock paints no wave again: it moves the layer of each picture and puts
 the group together again, and on Ultra send it redraws the ring's layer. The lens layer and the glass are not redrawn.
-The pictures are painted once for the pill's widest width (its full width and the 2.8% that the settle curve runs past
-it) and are not painted again while a pill widens.
+The pictures are painted once for a button and are not painted again on its way.
 
 An accepted LIVE `message.user` socket envelope with conv `main` increments `UiState.userMessageSignal`.
 On a new signal a light #E3E8FF V-shaped chevron (2dp stroke, small glow) descends from the user's bottom edge to the
@@ -814,7 +892,7 @@ Work (작업) and More (더보기). The width of the window decides what stands 
 
 | Width | Around the page |
 |---|---|
-| below 600dp | the page bar under the page; it is left out while the keyboard is open, so the composer keeps its room |
+| below 600dp | the page bar under the page; it makes way for the keyboard (section 6), so the composer keeps its room |
 | from 600dp (`RAIL_MIN_DP`) | the rail of 76dp at the left, and no bar |
 | from 800dp (`SIDE_MIN_DP`) | also the side column of 364dp beside the chat and the inbox, in one scroll: the usage (`UsagePanel`) above, the work status drawing below. A press on a card there opens its detail on the Work page. Folded, a strip of 72dp stands in its place |
 
@@ -853,9 +931,12 @@ Navigation. `UiState.page` is the page that shows and `UiState.morePage` the scr
 Gateway, Accounts, Language, Security, Manual, Version; null is the list). Back closes the detail of a
 work for the Work page (`backClosesDetail`), leaves a screen of More for its list and any other page for the chat; on the chat
 it is the system's (`backFrom`). Every way to another page (the bar, the rail, Back, a notification, a question's card, the
-detail of a work) closes the open screen of More, so More starts at its list the next time (`pageShown`, bug 902). An app that
-was only away, a phone that folds and a second press on More keep that screen. `UiState.workDetail` is the work whose detail
-covers the Work page; it stays open while another page shows, and it closes when its work leaves the board. A page keeps its
+detail of a work) closes what was open on the page that is left (`pageShown`): the screen of More, so More starts at its
+list the next time (bug 902), and the conversation and the detail of a work with its read, so the Work page starts without them (improvement 916). What was
+written to a work stays with that work. An app
+that was only away, a phone that folds and a second press on the page that shows keep them. `UiState.talk` is the
+conversation that covers the Work page, and `UiState.workDetail` the detail of the same work, or the detail alone where the
+gateway shows no conversations; both also close when their work leaves the board. A page keeps its
 own state while another one shows: its scroll position, the chat's draft. A tapped notification opens the inbox for a
 question and the chat otherwise. A wait for the computer and a gateway that cannot be reached take the whole screen as
 before; the failure screen gives way only to the gateway screen of More, where the phone is enrolled again
@@ -874,22 +955,21 @@ nothing. The head stays fixed above the chat's sole vertical scroller. `ScreensT
 390x460dp, the room an open keyboard leaves; such a test tells `ZigApp` that the keyboard is open, because its device
 shows none. The slash menu never pushes the composer: it is placed over the chat area with
 `Alignment.BottomCenter`. The open memo replaces the composer, so its field keeps the height above the keyboard.
-The send mode pills are an overlay at `Alignment.BottomEnd` of the chat area and take no height either. While they stand
-there the two scroll buttons sit one stack higher (54dp per pill). Where the chat area is too short for that (the keyboard is
-up) they are left out until the pills go.
+The radial skill buttons lie over the whole app and take no height either.
 
 **The two hands** (improvement 900, `ui/Hand.kt`). What a thumb reaches for in the chat stands on the side of the hand that holds the
 phone. The right hand is the default and has the places above. For the left hand they are mirrored:
 
 - the tools under the field, from the left: send, stop, the microphone, the free room, the clip, the memo (`handX`);
 - the menu of the clip (`clipMenuX`);
-- the send mode pills with their bubble, and the scroll buttons, which stand at `Alignment.BottomStart` then (`handCorner`). The
-  scroll buttons go up above the pills as on the right. They may lie over the first letters of a line, as they lie over its last
+- the radial skill buttons with their bubble (`handX`), and the scroll buttons, which stand at `Alignment.BottomStart` then
+  (`handCorner`). The scroll buttons make way for the menu as on the right. They may lie over the first letters of a line, as they lie over its last
   ones on the right.
 
-Only places change. The words, the icons, the message bubbles, the photos that wait, the memo and every other page stay as they are,
-so this is not `LayoutDirection.Rtl`, which would turn those too. The rail of a wide screen stays at the left: the buttons keep 16dp
-to the edge of the chat, not of the screen.
+Only places change. The words, the icons, the photos that wait, the memo and every other page stay as they are. My messages stay at
+the right for both hands and only leave the scroll buttons their room there for the right one (`mineEnd`). So this is not
+`LayoutDirection.Rtl`, which would turn those too. The rail of a wide screen stays at the left: the buttons keep 16dp to the edge of
+the chat, not of the screen.
 
 ## 8. Accessibility and testing hooks
 
@@ -907,8 +987,10 @@ A choice row of a screen of More is a radio button (`Role.RadioButton`, selected
 notifications. Every group name of such a screen is a heading, and the info button of a setting is named "<name> 설명".
 The inbox title takes the focus when the page opens. A row of facts of an inbox item and a fact of a tool card are read as one
 item.
-A send mode pill is a button whose `contentDescription` is its name; its `stateDescription` says what the mode does, and
-its long-click action ("Show what it does") shows the same text on screen.
+The radial skill buttons are named "Plain send", "Swarm send" and "Ultra send" (일반 전송, 스웜 전송, 울트라 전송). The `stateDescription` of
+the last two says what the mode does, and their long-click action ("Show what it does") shows the same text on screen. While the menu is
+open a screen reader finds only what is in it, in this order: Plain, Swarm, Ultra, stop, close; the clear layer under it is one large
+"Close" button that covers the page. The Tab key goes the same way, and the keys go back to the send button when the menu closes.
 
 ## 9. Accepted debt
 

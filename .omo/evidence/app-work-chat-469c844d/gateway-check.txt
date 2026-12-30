@@ -1,0 +1,103 @@
+phone.ts gateway-check, 2026-12-30 12:05 KST, on an isolated gateway, exit 0
+
+PASS state.snapshot has workChat true
+PASS the board has the six works in their states
+PASS the asking work has its open question in the inbox
+PASS work.chat.open gives work.chat.page: running
+PASS work.chat.open gives work.chat.page: question
+PASS work.chat.open gives work.chat.page: failed
+PASS work.chat.open gives work.chat.page: completed
+PASS work.chat.open gives work.chat.page: cancelled
+PASS work.chat.open gives work.chat.page: waiting
+PASS GET ?before= gives older rows, down to the first
+PASS an empty text, five pictures and a picture that is not there are refused with 400 invalid_work_message
+PASS an unknown work gets no page
+PASS phone without a credential: GET chat is refused
+PASS phone without a credential: GET chat?before= is refused
+PASS phone without a credential: POST chat/messages is refused
+PASS phone without a credential: POST chat/stop answer is refused
+PASS phone without a credential: POST chat/stop work is refused
+PASS phone without a credential: POST work-status/dismiss is refused
+PASS phone without a credential: POST upload is refused
+PASS phone without a credential: the WebSocket upgrade is refused
+PASS phone without a credential: the conversations, the states, the board and the pictures are unchanged
+PASS phone with an invented credential: GET chat is refused
+PASS phone with an invented credential: GET chat?before= is refused
+PASS phone with an invented credential: POST chat/messages is refused
+PASS phone with an invented credential: POST chat/stop answer is refused
+PASS phone with an invented credential: POST chat/stop work is refused
+PASS phone with an invented credential: POST work-status/dismiss is refused
+PASS phone with an invented credential: POST upload is refused
+PASS phone with an invented credential: the WebSocket upgrade is refused
+PASS phone with an invented credential: the conversations, the states, the board and the pictures are unchanged
+PASS removed phone, while approved: it reads the work, also over its socket
+PASS removed phone: the open socket is closed
+PASS removed phone: the old socket gets no work.chat frame and no answer to what it sends
+AFTER_REMOVAL removed phone: messages connection ended, connection ended, connection ended, connection ended
+PASS removed phone: GET chat is refused
+PASS removed phone: GET chat?before= is refused
+PASS removed phone: POST chat/messages is refused
+PASS removed phone: POST chat/stop answer is refused
+PASS removed phone: POST chat/stop work is refused
+PASS removed phone: POST work-status/dismiss is refused
+PASS removed phone: POST upload is refused
+PASS removed phone: the WebSocket upgrade is refused
+PASS removed phone: the conversations, the states, the board and the pictures are unchanged
+PASS the encrypted port asks for approval at the computer
+PASS encrypted port, phone without a credential: GET chat is refused
+PASS encrypted port, phone without a credential: POST work-status/dismiss is refused
+PASS encrypted port, phone without a credential: POST chat/stop answer is refused
+PASS encrypted port, phone without a credential: GET chat?before= is refused
+PASS encrypted port, phone without a credential: POST chat/messages is refused
+PASS encrypted port, phone without a credential: POST chat/stop work is refused
+PASS encrypted port, phone without a credential: POST upload is refused
+PASS encrypted port, phone without a credential: the WebSocket upgrade is refused
+PASS encrypted port, phone without a credential: the conversations, the states, the board and the pictures are unchanged
+PASS encrypted port, phone with an invented credential: GET chat is refused
+PASS encrypted port, phone with an invented credential: GET chat?before= is refused
+PASS encrypted port, phone with an invented credential: POST chat/messages is refused
+PASS encrypted port, phone with an invented credential: POST chat/stop answer is refused
+PASS encrypted port, phone with an invented credential: POST chat/stop work is refused
+PASS encrypted port, phone with an invented credential: POST work-status/dismiss is refused
+PASS encrypted port, phone with an invented credential: POST upload is refused
+PASS encrypted port, phone with an invented credential: the WebSocket upgrade is refused
+PASS encrypted port, phone with an invented credential: the conversations, the states, the board and the pictures are unchanged
+PASS encrypted port, phone that waits for approval: GET chat is refused
+PASS encrypted port, phone that waits for approval: GET chat?before= is refused
+PASS encrypted port, phone that waits for approval: POST chat/messages is refused
+PASS encrypted port, phone that waits for approval: POST chat/stop answer is refused
+PASS encrypted port, phone that waits for approval: POST chat/stop work is refused
+PASS encrypted port, phone that waits for approval: POST work-status/dismiss is refused
+PASS encrypted port, phone that waits for approval: POST upload is refused
+PASS encrypted port, phone that waits for approval: the WebSocket upgrade is refused
+PASS encrypted port, phone that waits for approval: the conversations, the states, the board and the pictures are unchanged
+PASS phone that waits for approval: GET chat is refused
+PASS phone that waits for approval: GET chat?before= is refused
+PASS phone that waits for approval: POST chat/messages is refused
+PASS phone that waits for approval: POST chat/stop answer is refused
+PASS phone that waits for approval: POST chat/stop work is refused
+PASS phone that waits for approval: POST work-status/dismiss is refused
+PASS phone that waits for approval: POST upload is refused
+PASS phone that waits for approval: the WebSocket upgrade is refused
+PASS phone that waits for approval: the conversations, the states, the board and the pictures are unchanged
+PASS encrypted port, removed phone, while approved: it reads the work, also over its socket
+PASS encrypted port, removed phone: the open socket is closed
+PASS encrypted port, removed phone: the old socket gets no work.chat frame and no answer to what it sends
+AFTER_REMOVAL encrypted port, removed phone: messages connection ended, connection ended, connection ended, connection ended
+PASS encrypted port, removed phone: GET chat is refused
+PASS encrypted port, removed phone: GET chat?before= is refused
+PASS encrypted port, removed phone: POST chat/messages is refused
+PASS encrypted port, removed phone: POST chat/stop answer is refused
+PASS encrypted port, removed phone: POST chat/stop work is refused
+PASS encrypted port, removed phone: POST work-status/dismiss is refused
+PASS encrypted port, removed phone: POST upload is refused
+PASS encrypted port, removed phone: the WebSocket upgrade is refused
+PASS encrypted port, removed phone: the conversations, the states, the board and the pictures are unchanged
+PASS after work.chat.close nothing of that work arrives, although it answered twice
+PASS a text to the running work: 200, its row, the delta frames and the answer row
+PASS a photo of /api/upload is accepted in images, and stop answer ends the running answer
+PASS a text to the completed work is answered and the work stays completed
+PASS POST /api/work-status/dismiss empties the slot of the completed work
+PASS reopen:true opens the completed work again
+PASS stop work on a running work makes it cancelled
+BEYOND_CONTRACT answer.ends tool.lines user.messageId

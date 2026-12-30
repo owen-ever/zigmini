@@ -4,11 +4,14 @@ import android.app.Application
 import android.os.Looper
 import androidx.lifecycle.ViewModelStore
 import dev.zigmini.core.ChatState
+import dev.zigmini.core.DecisionInfo
 import dev.zigmini.core.DecisionsPage
 import dev.zigmini.core.GatewayEntry
 import dev.zigmini.core.GatewayException
 import dev.zigmini.core.GatewayList
 import dev.zigmini.core.GatewaySocket
+import dev.zigmini.core.ITEM_QUESTION
+import dev.zigmini.core.NotifyTarget
 import dev.zigmini.core.Usage
 import dev.zigmini.core.UsageAccount
 import dev.zigmini.core.UsageFailure
@@ -17,6 +20,7 @@ import dev.zigmini.core.UsageSide
 import dev.zigmini.core.UsageState
 import dev.zigmini.core.WorkDetail
 import dev.zigmini.core.parseEnvelope
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import okhttp3.MediaType.Companion.toMediaType
@@ -196,6 +200,50 @@ class UsageWorkModelTest {
         model.onSocketState(GatewaySocket.State.OPEN); drain()
         model.handleEnvelope(snapshot(1, work("w2", "failed", 6))); drain()
         assertNull("the work is not on the new board", model.ui.value.workDetail)
+    }
+
+    @Test fun everyWayFromTheWorkPageClosesTheDetailWithItsReadAndALateAnswerDoesNotOpenItAgain() {
+        val answers = mutableListOf<CompletableDeferred<WorkDetail>>()
+        var ended = 0
+        val model = model(workDetail = {
+            try {
+                CompletableDeferred<WorkDetail>().also { answers += it }.await()
+            } catch (e: CancellationException) {
+                ended++
+                throw e
+            }
+        })
+        model.handleEnvelope(snapshot(1, work("w1", "running", 5)))
+        val ways = mutableMapOf<String, () -> Unit>()
+        for (page in AppPage.entries - AppPage.Work) ways["the page $page"] = { model.openPage(page) }
+        for (more in listOf<MorePage?>(null) + MorePage.entries) ways["the screen $more of More"] = { model.openMore(more) }
+        ways["the notification of a question"] = { model.openNotification(NotifyTarget(a.gatewayId, ITEM_QUESTION, "decision-7")) }
+        ways["the notification of a message"] = { model.openNotification(NotifyTarget(a.gatewayId, "message", null)) }
+        ways["the question of the work"] = { model.openInboxAt("decision-7") }
+        ways["the chat card of a question"] = { model.openOriginal(DecisionInfo("decision-7", 1)) }
+        for ((way, go) in ways) {
+            ended = 0
+            model.openWorkDetail("w1"); drain()
+            assertEquals("$way: the detail is being read", true, model.ui.value.workDetail?.loading)
+            go(); drain()
+            assertTrue("$way leaves the work page", model.ui.value.page != AppPage.Work)
+            assertNull("$way closes the detail", model.ui.value.workDetail)
+            assertEquals("$way ends the read", 1, ended)
+            answers.last().complete(detail); drain()
+            model.openPage(AppPage.Work); drain()
+            assertNull("$way: the work page shows its first screen, also after a late answer", model.ui.value.workDetail)
+        }
+    }
+
+    @Test fun theWorkPagePressedAgainKeepsItsDetailAndTheReadOfIt() {
+        val answer = CompletableDeferred<WorkDetail>()
+        val model = model(workDetail = { answer.await() })
+        model.handleEnvelope(snapshot(1, work("w1", "running", 5)))
+        model.openWorkDetail("w1"); drain()
+        model.openPage(AppPage.Work); drain()
+        assertEquals("w1", model.ui.value.workDetail?.id)
+        answer.complete(detail); drain()
+        assertEquals("the read went on", detail, model.ui.value.workDetail?.detail)
     }
 
     @Test fun aFailedReadCanBeTriedAgainAndAnOlderGatewayIsNotAskedTwice() {

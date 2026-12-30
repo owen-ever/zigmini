@@ -28,8 +28,8 @@ test("every target of a step, and its stand-in, is an element of index.html, exc
 	for (const step of web.TOUR_STEPS) {
 		for (const selector of [step.target, step.or ?? ""].flatMap((list) => list.split(",")).map((part) => part.trim()).filter(Boolean)) {
 			if (selector === ".send-modes.open .send-mode") {
-				expect(html).toMatch(/<div class="send-modes"[^>]*>\s*<button type="button" class="send-mode ultra"/);
-				expect(read("web/sendmode.js")).toContain('group.classList.toggle("open", offered.length > 0);');
+				expect(html).toMatch(/<div class="send-modes"[^>]*>(?:\s*<i [^>]*><\/i>)*\s*<button type="button" role="menuitem" class="send-mode plain"/);
+				expect(read("web/sendmode.js")).toContain('group.classList.add("open");');
 				continue;
 			}
 			expect(selector).toMatch(/^#[a-z-]+$/);
@@ -54,7 +54,7 @@ test("the settings hold 안내 투어 다시 보기, and app.js installs the tou
 	expect(html).toContain('<button type="button" class="text-btn" id="tour-replay" data-i18n="settings.tour.replay">');
 	expect(app).toMatch(/^import \{ autoStartWanted, installTour \} from "\.\/tour\.js";$/m);
 	expect(app.match(/installTour\(/g)).toHaveLength(1);
-	expect(app).toContain("const tour = installTour(document, window, localStorage, (screen, pane) => {\n\tif (screen === \"settings\") openSettings(pane);\n\telse pages.show(screen);\n});");
+	expect(app).toContain("const tour = installTour(document, window, localStorage, (screen, pane) => {\n\tif (screen === \"settings\") openSettings(pane);\n\telse pages.show(screen);\n}, sendModes.show);");
 	expect(app.match(/tour\.start\(\)/g)).toHaveLength(2);
 	expect(app).toContain("if (autoStartWanted(localStorage)) tour.start();");
 	const hook = app.slice(app.indexOf('$("tour-replay").onclick'), app.indexOf("if (autoStartWanted(localStorage))"));
@@ -81,7 +81,7 @@ test("the stylesheet draws the tour above every layer and below the page tooltip
 
 test("gate review T23-B1/T23-B2: the whole tour can be walked with Tab and Enter only, every step's cycle holds its real elements before 다음 and 건너뛰기, and the 새 세션 step never rotates from the keyboard", () => {
 	const page = tourPage();
-	const tour = web.installTour(page.doc as unknown as Document, page.win as unknown as Window & typeof globalThis, page.storage, page.open);
+	const tour = web.installTour(page.doc as unknown as Document, page.win as unknown as Window & typeof globalThis, page.storage, page.open, page.showModes);
 	const at = () => page.doc.body.getAttribute("data-tour-step");
 	const name = (el: { id: string; className: string; textContent: string; tag: string }) => el.id || (el.tag === "li" ? el.textContent : el.className);
 	const cycle = () => {

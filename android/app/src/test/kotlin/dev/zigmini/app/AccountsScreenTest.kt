@@ -7,7 +7,12 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.Snapshot
+import androidx.compose.ui.ExperimentalComposeUiApi
+import androidx.compose.ui.input.InputMode
+import androidx.compose.ui.input.InputModeManager
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
@@ -15,6 +20,7 @@ import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.getBoundsInRoot
@@ -36,6 +42,8 @@ import dev.zigmini.app.ui.AccountEntry
 import dev.zigmini.app.ui.AccountLogin
 import dev.zigmini.app.ui.AccountPrompt
 import dev.zigmini.app.ui.AccountProvider
+import dev.zigmini.app.ui.AccountRemoval
+import dev.zigmini.app.ui.AccountRemovalStep
 import dev.zigmini.app.ui.AccountTest
 import dev.zigmini.app.ui.AccountsListing
 import dev.zigmini.app.ui.AccountsNoticeKind
@@ -64,7 +72,7 @@ import java.io.File
 
 private val CLAUDE_ROW = AccountProvider(
     CLAUDE_ACCOUNTS, "Anthropic Subscription (Claude Pro/Max)", "oauth", true, null, false, true,
-    listOf(AccountEntry("default", false, true, false, true), AccountEntry("work", true, false, false, true, canTest = true)),
+    listOf(AccountEntry("default", false, true, false, true), AccountEntry("work", true, false, false, true, canTest = true, canRemove = true)),
 )
 private val CHATGPT_ROW = AccountProvider(CHATGPT_ACCOUNTS, "ChatGPT Subscription (Plus/Pro)", "oauth", false, null, false, true, emptyList())
 private val MAC_ONLY_ROW = AccountProvider("zgw-fake-oauth", "Fake OAuth", "oauth", false, null, false, false, emptyList())
@@ -91,8 +99,12 @@ abstract class AccountsScreenCase {
         saveAccountKey = { provider, key -> calls += "key:$provider:$key" },
         pinAccount = { provider, name -> calls += "pin:$provider:$name" },
         testAccount = { provider, name -> calls += "test:$provider:$name" },
+        askAccountRemoval = { provider, name -> calls += "ask-remove:$provider:$name" },
+        removeAccount = { calls += "remove" },
+        keepAccount = { calls += "keep" },
     )
-    private var shown by mutableStateOf<UiState?>(null)
+    protected var shown by mutableStateOf<UiState?>(null)
+    protected lateinit var inputs: InputModeManager
 
     protected fun listing(keyAllowed: Boolean = true) =
         AccountsListing(listOf(CLAUDE_ROW, CHATGPT_ROW, MAC_ONLY_ROW, DEVICE_CODE_ROW, KEY_ROW, SAVED_KEY_ROW), keyAllowed, null)
@@ -121,7 +133,8 @@ abstract class AccountsScreenCase {
         if (first) {
             rule.setContent {
                 CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale)) {
-                    ZigTheme { shown?.let { ZigApp(it, actions) } }
+                    inputs = LocalInputModeManager.current
+                    ZigTheme(lowSpec = shown?.lowSpec == true) { shown?.let { ZigApp(it, actions) } }
                 }
             }
         }
@@ -348,6 +361,133 @@ class AccountsScreenTest : AccountsScreenCase() {
         rule.onNodeWithTag("account-test-state-$CLAUDE_ACCOUNTS-file").assertDoesNotExist()
     }
 
+    private val removable = CLAUDE_ROW.copy(
+        accounts = listOf(AccountEntry("default", false, true, true, true, canTest = true, canRemove = true), AccountEntry("env-1", false, true, false, false)),
+    )
+    private val removableElsewhere = MAC_ONLY_ROW.copy(configured = true, accounts = listOf(AccountEntry("login-1", false, true, false, true, canRemove = true)))
+
+    private fun removalScreen(
+        removal: AccountRemoval? = null,
+        providers: List<AccountProvider> = listOf(removable, CHATGPT_ROW, removableElsewhere, KEY_ROW),
+        states: Map<String, String> = emptyMap(),
+        lang: UiLanguage = UiLanguage.EN,
+    ) = state(
+        AccountsState(
+            open = true, supported = true, ready = true, listing = AccountsListing(providers, true, null), states = states,
+            busy = removal?.step == AccountRemovalStep.RUNNING, removal = removal,
+        ),
+        lang,
+    )
+
+    /**
+     * Improvement 913: an account the gateway marks has Remove at the end of its buttons, whatever its provider. The web's question
+     * stands in the row of that account and warns before the last usable one; while the removal runs, no button of it takes a press.
+     */
+    @Test
+    fun aMarkedAccountOffersItsRemovalBehindTheWebsQuestion() {
+        show(removalScreen())
+        rule.onNodeWithTag("accounts-other-toggle").performScrollTo().performClick()
+        for (account in listOf("$CLAUDE_ACCOUNTS-default", "zgw-fake-oauth-login-1")) {
+            rule.onNodeWithTag("account-remove-$account").performScrollTo().assertTextEquals(text("accounts.remove")).performClick()
+            val last = rule.onNodeWithTag("account-remove-$account").getUnclippedBoundsInRoot()
+            val pin = rule.onNodeWithTag("account-pin-$account").getUnclippedBoundsInRoot()
+            assertTrue("after the other buttons: $last, $pin", last.top > pin.top || last.top == pin.top && last.left > pin.left)
+        }
+        rule.onNodeWithTag("account-row-$CLAUDE_ACCOUNTS-env-1").performScrollTo().assertIsDisplayed()
+        rule.onNodeWithTag("account-remove-$CLAUDE_ACCOUNTS-env-1").assertDoesNotExist()
+        rule.onNodeWithTag("account-remove-consequence").assertDoesNotExist()
+        val asked = arrayOf("ask-remove:$CLAUDE_ACCOUNTS:default", "ask-remove:zgw-fake-oauth:login-1")
+        assertCalls(*asked)
+
+        val question = AccountRemoval(CLAUDE_ACCOUNTS, "default")
+        show(removalScreen(question))
+        rule.onNodeWithTag("account-remove-consequence").performScrollTo().assertTextEquals(text("accounts.remove.shared"))
+            .assert(hasAnyAncestor(hasTestTag("account-row-$CLAUDE_ACCOUNTS-default")))
+        rule.onNodeWithTag("account-remove-confirm").performScrollTo().assertTextEquals(text("accounts.remove")).performClick()
+        rule.onNodeWithTag("account-remove-keep").performScrollTo().assertTextEquals(text("accounts.keep")).performClick()
+        assertCalls(*asked, "remove", "keep")
+
+        val alone = listOf(removable.copy(accounts = removable.accounts.take(1)), CHATGPT_ROW, removableElsewhere, KEY_ROW)
+        val states = mapOf(CLAUDE_ACCOUNTS to "ok", "zgw-fake-oauth" to "needs_attention")
+        show(removalScreen(question, alone, states))
+        rule.onNodeWithTag("account-remove-consequence").assertTextEquals(text("accounts.remove.shared") + " " + text("accounts.remove.last"))
+        show(removalScreen(question, alone, states, UiLanguage.KO))
+        rule.onNodeWithTag("account-remove-consequence")
+            .assertTextEquals(text("accounts.remove.shared", UiLanguage.KO) + " " + text("accounts.remove.last", UiLanguage.KO))
+        rule.onNodeWithTag("account-remove-keep").assertTextEquals(text("accounts.keep", UiLanguage.KO))
+
+        show(removalScreen(question.copy(step = AccountRemovalStep.RUNNING)))
+        for (tag in listOf("account-remove-confirm", "account-remove-keep", "account-remove-$CLAUDE_ACCOUNTS-default", "account-remove-zgw-fake-oauth-login-1")) {
+            rule.onNodeWithTag(tag).performScrollTo().assertIsNotEnabled().performClick()
+        }
+        assertCalls(*asked, "remove", "keep")
+    }
+
+    /** Improvement 913: why an account is still there stands in its row; what happened to one without a row stands under its provider, never under another. */
+    @Test
+    fun theEndOfARemovalStandsAtItsAccountOrUnderItsProvider() {
+        val refused = AccountRemoval(CLAUDE_ACCOUNTS, "default", AccountRemovalStep.REFUSED, accountErrorText("accounts_busy", null, UiLanguage.EN))
+        show(removalScreen(refused))
+        val line = "account-removal-$CLAUDE_ACCOUNTS-default"
+        rule.onNodeWithTag(line).performScrollTo().assertTextEquals(refused.error!!).assert(hasAnyAncestor(hasTestTag("account-row-$CLAUDE_ACCOUNTS-default")))
+        rule.onNodeWithTag("account-remove-consequence").assertDoesNotExist()
+        rule.onNodeWithTag("account-remove-$CLAUDE_ACCOUNTS-default").assertIsEnabled()
+
+        val gone = listOf(removable.copy(accounts = removable.accounts.drop(1)), CHATGPT_ROW, removableElsewhere, KEY_ROW)
+        fun underProvider(tag: String, words: String) {
+            rule.onNodeWithTag(tag).performScrollTo().assertTextEquals(words).assert(hasAnyAncestor(hasTestTag("account-provider-$CLAUDE_ACCOUNTS")))
+                .assert(hasAnyAncestor(hasTestTag("account-row-$CLAUDE_ACCOUNTS-env-1")).not())
+        }
+        show(removalScreen(refused, gone))
+        underProvider(line, refused.error!!)
+        show(removalScreen(refused.copy(step = AccountRemovalStep.REMOVED, error = null), gone))
+        underProvider(line, text("accounts.removed", UiLanguage.EN, "name" to "default"))
+        show(removalScreen(AccountRemoval("zgw-fake-oauth", "login-1", AccountRemovalStep.REMOVED), listOf(removable, MAC_ONLY_ROW), lang = UiLanguage.KO))
+        rule.onNodeWithTag("accounts-other-toggle").performScrollTo().performClick()
+        rule.onNodeWithTag("account-removal-zgw-fake-oauth-login-1").performScrollTo()
+            .assertTextEquals(text("accounts.removed", UiLanguage.KO, "name" to "login-1")).assert(hasAnyAncestor(hasTestTag("account-other-zgw-fake-oauth")))
+        rule.onNodeWithTag(line).assertDoesNotExist()
+    }
+
+    /** Improvement 913: as on the web, Keep has the focus, so the key that opened the question does not remove the account. */
+    @OptIn(ExperimentalComposeUiApi::class)
+    @Test
+    fun withAKeyboardTheQuestionGivesKeepTheFocus() {
+        show(removalScreen())
+        rule.runOnIdle { assertTrue(inputs.requestInputMode(InputMode.Keyboard)) }
+        for (again in 1..2) {
+            show(removalScreen(AccountRemoval(CLAUDE_ACCOUNTS, "default")))
+            rule.onNodeWithTag("account-remove-keep").assertIsFocused()
+            show(removalScreen())
+            rule.onNodeWithTag("account-remove-keep").assertDoesNotExist()
+        }
+    }
+
+    /** Improvement 913: the question unfolds and folds with the app's one motion, and at once in the low-spec look. */
+    @Test
+    fun theQuestionUnfoldsUnderItsAccountAndAtOnceInTheLowSpecLook() {
+        show(removalScreen())
+        fun heights(state: UiState): List<Float> {
+            rule.mainClock.autoAdvance = false
+            shown = state
+            return List(22) {
+                Snapshot.sendApplyNotifications()
+                rule.mainClock.advanceTimeByFrame()
+                rule.onNodeWithTag("account-row-$CLAUDE_ACCOUNTS-default").getUnclippedBoundsInRoot().let { (it.bottom - it.top).value }
+            }
+        }
+        val question = AccountRemoval(CLAUDE_ACCOUNTS, "default")
+        val opens = heights(removalScreen(question))
+        assertEquals("it only grows: $opens", opens.sorted(), opens)
+        assertTrue("it passes the heights between: $opens", opens.count { it > opens.first() && it < opens.last() } > 5)
+        val closes = heights(removalScreen())
+        assertEquals("it only shrinks: $closes", closes.sortedDescending(), closes)
+        assertTrue("it passes the heights between: $closes", closes.count { it < closes.first() && it > closes.last() } > 5)
+        assertEquals("the row is as high as before", closes.last(), heights(removalScreen().copy(lowSpec = true)).last(), 0.5f)
+        assertEquals("at once", setOf(opens.last()), heights(removalScreen(question).copy(lowSpec = true)).drop(1).toSet())
+        assertEquals("at once", setOf(closes.last()), heights(removalScreen().copy(lowSpec = true)).drop(1).toSet())
+    }
+
     @Test
     fun aKeyFieldShowsOnlyOnASecureLinkAndAPlainWifiLinkSaysWhy() {
         show(state(screen(keyAllowed = true)))
@@ -502,12 +642,14 @@ class AccountsNarrowScreenTest : AccountsScreenCase() {
         shoot("attention-large-text")
 
         val prompt = AccountPrompt("d1", "input", "Complete login in your browser, or paste the authorization code / redirect URL here:", null, null)
-        show(state(screen(AccountLogin(CHATGPT_ACCOUNTS, "prompt", SIGN_IN_PAGE, "Waiting for the sign-in to finish", prompt, null, null))))
+        val login = AccountLogin(CHATGPT_ACCOUNTS, "prompt", SIGN_IN_PAGE, "Waiting for the sign-in to finish", prompt, null, null)
+        show(state(screen(login).copy(removal = AccountRemoval(CLAUDE_ACCOUNTS, "work"))))
         val close = rule.onNodeWithTag("accounts-close").assertIsDisplayed().getBoundsInRoot()
         assertTrue("accounts-close stays inside the screen: $close", close.left >= 0.dp && close.right <= width.dp)
         val scrolled = listOf(
             "accounts-help-manage", "accounts-help-pin", "account-pin-$CLAUDE_ACCOUNTS-work", "account-again-$CLAUDE_ACCOUNTS-work",
-            "account-test-$CLAUDE_ACCOUNTS-work", "account-sign-in-$CLAUDE_ACCOUNTS", "account-login-help",
+            "account-test-$CLAUDE_ACCOUNTS-work", "account-remove-$CLAUDE_ACCOUNTS-work", "account-remove-consequence", "account-remove-confirm",
+            "account-remove-keep", "account-sign-in-$CLAUDE_ACCOUNTS", "account-login-help",
             "account-login-open", "account-login-title", "account-login-field", "account-login-submit", "account-login-cancel", "accounts-other-toggle",
         )
         for (tag in scrolled) {
@@ -517,5 +659,19 @@ class AccountsNarrowScreenTest : AccountsScreenCase() {
         rule.onNodeWithTag("account-login-help").assertTextEquals(text("accounts.login.help.$CHATGPT_ACCOUNTS"))
         rule.onNodeWithTag("account-login-field").performScrollTo()
         shoot("paste-large-text")
+    }
+
+    /** Improvement 913: a question that opens under the edge of the screen comes into view whole, as the web's focus brings it there. */
+    @Test
+    fun theQuestionOfTheLowestAccountComesIntoView() {
+        show(state(screen()), fontScale = 1.5f)
+        val button = rule.onNodeWithTag("account-remove-$CLAUDE_ACCOUNTS-work").performScrollTo().assertIsDisplayed().getUnclippedBoundsInRoot()
+        assertTrue("the button stands low: $button", button.bottom > 400.dp)
+        show(state(screen().copy(removal = AccountRemoval(CLAUDE_ACCOUNTS, "work"))))
+        for (tag in listOf("account-remove-consequence", "account-remove-confirm", "account-remove-keep")) {
+            val seen = rule.onNodeWithTag(tag).assertIsDisplayed().getBoundsInRoot()
+            assertEquals("$tag is not cut off", rule.onNodeWithTag(tag).getUnclippedBoundsInRoot(), seen)
+        }
+        shoot("removal-large-text")
     }
 }

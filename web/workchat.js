@@ -76,7 +76,9 @@ export function mountWorkChat(element, page) {
 	/** The questions of the work that wait, oldest first, as the page last said them. */
 	let asked = [];
 	let live = null;
-	/** Counts the rows that were drawn and taken away, and what it was, with whether an answer is being written and the day, when the rows were last arranged. */
+	/** Whether the lines of the steps show, and the answers with a step right behind them, shown or not. */
+	let steps = true, onTheWay = new Set();
+	/** Counts the rows that were drawn and taken away, and what it was, with those answers, whether one is being written and the day, when the rows were last arranged. */
 	let drawings = 0, arranged = "";
 	/** Why a picture of a text did not upload, by the id of the text. */
 	const uploads = new Map();
@@ -231,15 +233,17 @@ export function mountWorkChat(element, page) {
 	}
 
 	/**
-	 * What the list shows: the rows of the gateway, the questions that wait where they were asked, and a name above every step or question that starts a
-	 * reply. A work often begins with a step and says something only after it.
+	 * What the list shows: the rows of the gateway, without the steps while they are hidden, the questions that wait where they were asked, and a name
+	 * above every step or question that starts a reply. A work often begins with a step and says something only after it.
 	 */
 	function placed(server) {
 		// The card of a question says all that its step says.
 		const all = server.filter((row) => asked.length === 0 || row.type !== "tool" || row.status !== "inProgress" || !row.name.endsWith("ask_user_question"));
 		for (const { id, at } of asked) all.splice(all.findLastIndex((row) => Date.parse(row.at) <= Date.parse(at)) + 1, 0, { id: `question:${id}`, at, type: "question", question: id });
-		return all.flatMap((row, at) => {
-			const before = all[at - 1];
+		onTheWay = new Set(all.filter((row, at) => row.type === "answer" && !row.ends && all[at + 1]?.type === "tool" && sameDay(row.at, all[at + 1].at)).map((row) => row.id));
+		const shown = steps ? all : all.filter((row) => row.type !== "tool");
+		return shown.flatMap((row, at) => {
+			const before = shown[at - 1];
 			const starts = row.type === "tool" || row.type === "question";
 			const goesOn = (before?.type === "tool" || before?.type === "question" || (before?.type === "answer" && !before.ends)) && sameDay(before.at, row.at);
 			return !starts || goesOn ? [row] : [{ id: `${row.id}:head`, at: row.at, type: "head" }, row];
@@ -317,16 +321,16 @@ export function mountWorkChat(element, page) {
 	 * mark that the reply is answered, or the turning mark while the work is still writing it.
 	 */
 	function arrange(server, writing) {
-		const now = `${drawings} ${writing} ${new Date(page.now()).toDateString()}`;
+		const now = `${drawings} ${onTheWay.size} ${writing} ${new Date(page.now()).toDateString()}`;
 		if (now === arranged) return;
 		arranged = now;
-		server.forEach((row, at) => {
+		server.forEach((row) => {
 			if (row.type !== "answer") return;
 			const { el } = rows.get(row.id);
 			if (row.ends) el.dataset.answered = "";
 			else delete el.dataset.answered;
 			// What it says on the way to its answer looks as in the main chat.
-			el.classList.toggle("precomment", !row.ends && server[at + 1]?.type === "tool");
+			el.classList.toggle("precomment", onTheWay.has(row.id));
 		});
 		busy.remove();
 		// A reply goes to the answer that ended the turn. An instruction of main is no part of what the work wrote around it, though both stand
@@ -505,7 +509,10 @@ export function mountWorkChat(element, page) {
 		// The rows came in above: what is being read stays where it is on the screen.
 		if (!follow.pinned) follow.place(top + scroller.scrollHeight - height);
 		// A request that failed is not asked again by itself: the next scroll towards the start asks.
-		if (status === 200) fill();
+		if (status !== 200) return;
+		// A page of steps that are hidden moves nothing, so no scroll would ask for the next one.
+		if (scroller.scrollHeight === height) void loadOlder();
+		else fill();
 	}
 
 	/** Keeps asking for older rows while the list is too short to scroll. */
@@ -621,6 +628,12 @@ export function mountWorkChat(element, page) {
 			}
 		},
 		questions: () => render(true),
+		steps(shown) {
+			if (shown === steps) return;
+			steps = shown;
+			follow.keep([rowsBox, liveBox, localBox].flatMap(rowsOf), () => render());
+			fill();
+		},
 		/** The user comes back to the page: "Today" may be yesterday by now. */
 		days: () => render(),
 		language() {

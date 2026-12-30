@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { GUARDS, load } from "./look-web.guards.ts";
 
@@ -11,7 +11,8 @@ for (const guard of GUARDS) test(`mutation surveillance: ${guard.name}`, () => g
 
 const read = (path: string) => readFileSync(join(ROOT, path), "utf8");
 const rulesOf = (path: string) => read(path).replace(/\/\*[\s\S]*?\*\//g, "");
-const theme = rulesOf("web/theme.css"), style = ["web/logo.css", "web/style.css", "web/insight.css"].map(rulesOf).join("\n");
+// Every stylesheet of the page but the theme, so a new file is held to the same rules.
+const theme = rulesOf("web/theme.css"), style = readdirSync(join(ROOT, "web")).filter((name) => name.endsWith(".css") && name !== "theme.css").sort().map((name) => rulesOf(`web/${name}`)).join("\n");
 
 test("the marks are on the page before it is painted, and a change in another tab reaches it", () => {
 	const html = read("web/index.html");
@@ -30,7 +31,14 @@ test("only the two send buttons blur what is behind them, and only they, the log
 	const rules = [...style.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((found) => ({ selector: found[1]!.trim(), body: found[2]! }));
 	const on = (pattern: RegExp) => rules.filter((rule) => pattern.test(rule.body)).map((rule) => rule.selector);
 	expect(on(/backdrop-filter: (?!none)/).filter((selector) => !selector.includes(".send-mode"))).toEqual([]);
-	expect(on(/animation: [^;]*infinite/).filter((selector) => !/\.send-mode|\.logo |\.ws-/.test(selector))).toEqual([]);
+	// The mark of a step that runs turns too; it stands still in the low-spec look and with reduced motion.
+	const marks = on(/animation: [^;]*infinite/).filter((selector) => !/\.send-mode|\.logo |\.ws-/.test(selector));
+	expect(marks).toEqual([".wc-turning"]);
+	const calmed = [...style.matchAll(/@media \(prefers-reduced-motion: reduce\) \{((?:[^{}]|\{[^{}]*\})*)\}/g)].map((found) => found[1]!).join("\n");
+	for (const mark of marks) {
+		expect(style).toContain(`:root[data-lite] ${mark} { animation: none; }`);
+		expect(calmed).toContain(`${mark} { animation: none; }`);
+	}
 	expect(theme).not.toMatch(/backdrop-filter|animation/);
 });
 

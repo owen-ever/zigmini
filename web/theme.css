@@ -174,12 +174,10 @@
 }
 /* A list to choose from is drawn as a button; its arrow is the page's own. */
 :root select:is(.access-input, .pe-input) { --over: var(--chevron) right 12px center / 14px no-repeat; }
-/* The scroll buttons float over the messages: one more layer keeps the text behind them from showing through. */
-.nav-btn { --under: light-dark(rgb(255 255 255 / 0.702), rgb(56 58 64 / 0.702)); }
 
 /* The low-spec material: one opaque colour and a 1px line. The pointer and a press change the colour alone. */
 :root[data-lite] {
-	& :is(.glass, .nav-item[aria-current], .text-btn, .btn, .update-run, .mic, .send, .stop, .nav-btn, .send-mode, select.access-input, select.pe-input) {
+	& :is(.glass, .nav-item[aria-current], .text-btn, .btn, .update-run, .mic, .send, .stop, .nav-btn, .send-mode .send-face, select.access-input, select.pe-input) {
 		--fill: light-dark(#ffffff, #3f4149); --edge-line: light-dark(#c4c7d0, #5f626c);
 		background: var(--over, linear-gradient(#0000 0 0)), var(--fill); box-shadow: inset 0 0 0 1px var(--edge-line);
 
@@ -201,6 +199,6 @@
 		&:active { --fill: light-dark(#842e36, #8c3239); --edge-line: light-dark(#6e242b, #c4666d); }
 		&:disabled { --fill: light-dark(#f5e4e5, #4a393c); --edge-line: light-dark(#e8cbcd, #5f484c); color: light-dark(#8a4d52, #cfa3a6); }
 	}
-	& .send-mode.ultra { --fill: #4326b5; --edge-line: light-dark(#2f1890, #7e64e8); color: var(--on-fill); &:hover { --fill: light-dark(#371d9b, #5436cc); } &:active { --fill: light-dark(#2b1580, #371d9b); } }
-	& .send-mode.swarm { --fill: #8f1f2d; --edge-line: light-dark(#6b1420, #c4525e); color: var(--on-fill); &:hover { --fill: light-dark(#781824, #a52737); } &:active { --fill: light-dark(#62111b, #781824); } }
+	& .send-mode.ultra .send-face { --fill: var(--ultra-solid); --edge-line: light-dark(#2f1890, #7e64e8); color: var(--on-fill); &:hover { --fill: light-dark(#371d9b, #5436cc); } &:active { --fill: light-dark(#2b1580, #371d9b); } }
+	& .send-mode.swarm .send-face { --fill: var(--swarm-solid); --edge-line: light-dark(#6b1420, #c4525e); color: var(--on-fill); &:hover { --fill: light-dark(#781824, #a52737); } &:active { --fill: light-dark(#62111b, #781824); } }
 }

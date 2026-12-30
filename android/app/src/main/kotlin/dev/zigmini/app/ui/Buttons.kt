@@ -20,13 +20,17 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicText
 import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -49,6 +53,7 @@ import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.inset
 import androidx.compose.ui.graphics.layer.CompositingStrategy
 import androidx.compose.ui.graphics.layer.drawLayer
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
@@ -56,6 +61,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
@@ -287,11 +293,14 @@ internal fun Modifier.focusRing(color: Color, corner: Dp): Modifier = drawBehind
  * the liquid material and in the low-spec one. The shadow lies outside the element, as the stylesheet's does.
  *
  * The liquid material is some twenty lines and shapes. It is painted once into a layer of its own, and a frame only lays that picture down:
- * while the water of the send mode pills moves, the screen is drawn 24 times a second, and the lines of every button on it with it.
+ * while the water of the skill buttons moves, the screen is drawn 24 times a second, and the lines of every button on it with it.
  */
-internal fun Modifier.zigGlass(look: ButtonLook, corner: Dp = ButtonCorner.Text): Modifier = drawWithCache {
+internal fun Modifier.zigGlass(look: ButtonLook, corner: Dp = ButtonCorner.Text): Modifier = zigGlass(look) { corner }
+
+/** The same for corners on the move: another [corner] paints the material again and composes nothing. */
+internal fun Modifier.zigGlass(look: ButtonLook, corner: () -> Dp): Modifier = drawWithCache {
     val unit = 1.dp.toPx()
-    val radius = min(corner.toPx(), min(size.width, size.height) / 2)
+    val radius = min(corner().toPx(), min(size.width, size.height) / 2)
     val outline = Path().apply { addRoundRect(RoundRect(0f, 0f, size.width, size.height, CornerRadius(radius))) }
     // An inset shadow without a blur falls where the outline is and the same outline a little lower is not.
     val lowered = Path().apply { addRoundRect(RoundRect(0f, EDGE_DOWN_DP * unit, size.width, size.height + EDGE_DOWN_DP * unit, CornerRadius(radius))) }
@@ -406,59 +415,105 @@ private const val SWITCH_OFF_ALPHA = 0.5f
 
 /**
  * The mockup's switch: a track of 44 by 26dp, the accent while it is on, with a 20dp knob, in the middle of a 44dp touch
- * height. It says on or off like any switch, and it jumps: nothing slides.
+ * height. It says on or off like any switch. The knob glides to its other end ([glidingMark]) and the track takes its colour by as
+ * much as the knob has come; a change on the way turns it back from where it is. [checked] is null while the value is not known yet:
+ * the switch shows off, and the value that is read then stands at once.
  */
 @Composable
-internal fun ZigSwitch(checked: Boolean, onCheckedChange: (Boolean) -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
+internal fun ZigSwitch(checked: Boolean?, onCheckedChange: (Boolean) -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
     val source = remember { MutableInteractionSource() }
     val focused by source.collectIsFocusedAsState()
     val ring = if (focused) Modifier.focusRing(Zig.focus, SWITCH_HEIGHT / 2) else Modifier
+    val on = checked == true
+    // A value that is read for the first time is no change: its mark begins anew, in its place.
+    val mark = key(checked != null) { glidingMark(if (on) 1 else 0) }
+    val accent = Zig.accent
+    val off = Zig.switchOff
     Box(
-        modifier.toggleable(value = checked, interactionSource = source, indication = null, enabled = enabled, role = Role.Switch, onValueChange = onCheckedChange)
+        modifier.toggleable(value = on, interactionSource = source, indication = null, enabled = enabled, role = Role.Switch, onValueChange = onCheckedChange)
             .size(SWITCH_WIDTH, TOUCH_MIN).alpha(if (enabled) 1f else SWITCH_OFF_ALPHA),
         contentAlignment = Alignment.Center,
     ) {
-        Box(
-            ring.size(SWITCH_WIDTH, SWITCH_HEIGHT).clip(CircleShape).background(if (checked) Zig.accent else Zig.switchOff).padding(3.dp),
-            contentAlignment = if (checked) Alignment.CenterEnd else Alignment.CenterStart,
-        ) { Box(Modifier.size(20.dp).clip(CircleShape).background(Zig.onFill)) }
+        Layout(
+            content = { Box(Modifier.size(20.dp).clip(CircleShape).background(Zig.onFill)) },
+            modifier = ring.size(SWITCH_WIDTH, SWITCH_HEIGHT).clip(CircleShape).drawBehind { drawRect(lerp(off, accent, mark())) }.padding(3.dp),
+        ) { measurables, constraints ->
+            val knob = measurables.single().measure(constraints.copy(minWidth = 0, minHeight = 0))
+            val room = (constraints.maxWidth - knob.width).toFloat()
+            layout(constraints.maxWidth, constraints.maxHeight) {
+                knob.place(markPlace(mark(), room), Alignment.CenterVertically.align(knob.height, constraints.maxHeight))
+            }
+        }
     }
 }
 
 /** A word of a [WordSwitch]. A press on the chosen one does nothing. */
 internal class SwitchWord(val text: String, val tag: String, val chosen: Boolean, val choose: () -> Unit)
 
+/** The corners of the ground of the chosen word of a [WordSwitch], and of the line of the focus around a word. */
+private val WORD_CORNER = 7.dp
+
 /**
  * One of a few words in one frame, the chosen one on the field colour. TalkBack hears [name] with it. The small one, 28dp high, stands
  * in a line of small text; the [large] one is a control of its own, a 44dp press with the text of a button.
+ *
+ * The ground of the chosen word is one mark under the words. It glides to the next chosen one ([glidingMark]) and gets its width on
+ * the way, and a word takes the strong ink by as much as the mark covers it. The mark is counted in words and drawn where they stand,
+ * so a new language, font or width has it in place.
  */
 @Composable
 internal fun WordSwitch(name: String, words: List<SwitchWord>, modifier: Modifier = Modifier, large: Boolean = false) {
     val shape = RoundedCornerShape(9.dp)
-    Row(
-        modifier.background(Zig.deep, shape).border(1.dp, Zig.neutral, shape).padding(3.dp)
+    val mark = glidingMark(words.indexOfFirst { it.chosen })
+    // Where each word begins and where the last one ends, in px: the placing says it and the drawing reads it.
+    val edges = remember { mutableStateOf(IntArray(0)) }
+    val ground = Zig.input
+    val line = Zig.neutral
+    Layout(
+        content = { for ((at, word) in words.withIndex()) SwitchWordButton(word, large) { markCover(mark(), at) } },
+        modifier = modifier.background(Zig.deep, shape).border(1.dp, line, shape).padding(3.dp)
+            .drawBehind {
+                val at = mark()
+                val radius = WORD_CORNER.toPx()
+                // As Modifier.border draws a line: whole px wide, inside the edge.
+                val wide = ceil(1.dp.toPx())
+                inset(markEdge(at, edges.value).toFloat(), 0f, size.width - markEdge(at + 1f, edges.value), 0f) {
+                    drawRoundRect(ground, cornerRadius = CornerRadius(radius))
+                    edgeLine(line, 0.5f, radius, wide, 0f, wide)
+                }
+            }
             .selectableGroup().semantics { contentDescription = name },
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        for (word in words) SwitchWordButton(word, large)
+    ) { measurables, constraints ->
+        // As a row lays them out: each word as wide as it is, one after the other, in the middle of the height.
+        val starts = IntArray(measurables.size + 1)
+        val items = measurables.mapIndexed { at, word ->
+            val room = if (constraints.hasBoundedWidth) constraints.maxWidth - starts[at] else Constraints.Infinity
+            word.measure(Constraints(maxWidth = room, maxHeight = constraints.maxHeight)).also { starts[at + 1] = starts[at] + it.width }
+        }
+        val high = items.maxOf { it.height }.coerceIn(constraints.minHeight, constraints.maxHeight)
+        layout(starts.last().coerceIn(constraints.minWidth, constraints.maxWidth), high) {
+            edges.value = starts
+            for ((at, item) in items.withIndex()) item.place(starts[at], Alignment.CenterVertically.align(item.height, high))
+        }
     }
 }
 
+/** A word of a [WordSwitch]. Its ink is the strong one by as much as the mark has [covered] it. */
 @Composable
-private fun SwitchWordButton(word: SwitchWord, large: Boolean) {
+private fun SwitchWordButton(word: SwitchWord, large: Boolean, covered: () -> Float) {
     val source = remember { MutableInteractionSource() }
     val focused by source.collectIsFocusedAsState()
-    val shape = RoundedCornerShape(7.dp)
-    val ground = if (word.chosen) Modifier.background(Zig.input, shape).border(1.dp, Zig.neutral, shape) else Modifier
+    val strong = Zig.strong
+    val muted = Zig.muted
     Box(
-        Modifier.then(if (focused) Modifier.focusRing(Zig.focus, 7.dp) else Modifier).then(ground)
+        Modifier.then(if (focused) Modifier.focusRing(Zig.focus, WORD_CORNER) else Modifier)
             .selectable(selected = word.chosen, interactionSource = source, indication = null, role = Role.RadioButton) { if (!word.chosen) word.choose() }
             .heightIn(min = if (large) TOUCH_MIN - 6.dp else 22.dp).padding(horizontal = if (large) 16.dp else 8.dp).testTag(word.tag),
         contentAlignment = Alignment.Center,
     ) {
-        Text(
-            word.text, color = if (word.chosen) Zig.strong else Zig.muted,
-            fontSize = if (large) 13.sp else 12.sp, lineHeight = if (large) 19.sp else 17.sp, fontWeight = FontWeight.SemiBold, maxLines = 1,
+        BasicText(
+            word.text, style = LocalTextStyle.current.merge(fontSize = if (large) 13.sp else 12.sp, lineHeight = if (large) 19.sp else 17.sp, fontWeight = FontWeight.SemiBold),
+            maxLines = 1, color = { lerp(muted, strong, covered()) },
         )
     }
 }
