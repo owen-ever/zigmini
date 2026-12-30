@@ -220,7 +220,8 @@ export function createWorkPage({ counts, notes, detail, fetchDetail, copyId, ope
 			item.append(stateDot(doc, states[0]), el(doc, "span", "", states.map((state) => t(`workstatus.state.${state}`)).join(" · ")));
 			legend.append(item);
 		}
-		notes.replaceChildren(legend, el(doc, "p", "work-note", t("workpage.note")));
+		// On a page with the conversations of works a press on a completed slot opens one, so the note names the button that clears it.
+		notes.replaceChildren(legend, el(doc, "p", "work-note", t(own === null ? "workpage.note" : "workpage.note.talk")));
 	}
 
 	/** The head of the column. The button is there for a picked work only: it gives the column back to the most urgent one. */
@@ -552,6 +553,7 @@ export function createWorkPage({ counts, notes, detail, fetchDetail, copyId, ope
 		},
 		talk(next) {
 			own = next;
+			drawAround();
 			redraw();
 		},
 	};

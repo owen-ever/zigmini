@@ -1,4 +1,5 @@
 import { deepStrictEqual, ok, strictEqual } from "node:assert/strict";
+import { join } from "node:path";
 import type * as WorkPageWeb from "../../web/workpage.js";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
 import { type FakeEl, press } from "../fixtures/tour-dom.ts";
@@ -322,6 +323,28 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		other.page.update(state(trouble()));
 		strictEqual(own.asked.length, asked);
 	} },
+	{ name: "with a part of the page's own the note under the drawing names the button that clears a completed slot, without one it says to press the slot", run: async (m) => {
+		const { default: labels } = await import(join(import.meta.dir, "../../web/i18n/workchat.js")) as { default: Record<"en" | "ko", Record<string, string>> };
+		const { t, getLanguage, setLanguage } = m.i18n;
+		const r = rig(m), before = getLanguage();
+		const note = () => texts(r.notes, ".work-note");
+		r.page.update(state(trouble()));
+		try {
+			for (const language of ["en", "ko"] as const) {
+				setLanguage(language);
+				deepStrictEqual(note(), [t("workpage.note")]);
+				r.page.talk(talkOf(r).talk);
+				deepStrictEqual(note(), [t("workpage.note.talk")]);
+				ok(note()[0]!.includes(labels[language]["workchat.clearSlot"]!), "the button is named by its label");
+				r.page.update(state(trouble()));
+				deepStrictEqual(note(), [t("workpage.note.talk")], "also after the board changed");
+				r.page.talk(null);
+			}
+			deepStrictEqual(note(), [t("workpage.note")]);
+		} finally {
+			setLanguage(before);
+		}
+	} },
 	{ name: "the page's own controls stand right under the lines about the work: the same element after every draw, with the keyboard focus that a control of it had", run: async (m) => {
 		const r = rig(m), own = talkOf(r), p = paneOf();
 		r.page.update(state(trouble()));
@@ -561,4 +584,5 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "web/workpage.js", anchor: "const controls = own?.controls(", lines: 2 },
 	{ file: "web/workpage.js", anchor: "function shade(" },
 	{ file: "web/workpage.js", anchor: "talk(next) {" },
+	{ file: "web/workpage.js", anchor: "t(own === null ? \"workpage.note\"", lines: 1 },
 ];
