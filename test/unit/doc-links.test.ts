@@ -38,12 +38,23 @@ export function anchors(markdown: string): Set<string> {
 	return result;
 }
 
+/** The README names the dark pictures by their address on GitHub, because npm leaves a relative `srcset` as it is. */
+const ON_GITHUB = "https://raw.githubusercontent.com/owen-ever/zigmini/main/";
+
+/** The targets of the Markdown links and of the pictures in `<img src>` and `<source srcset>`. */
+function targetsOf(markdown: string): string[] {
+	const text = withoutCode(markdown);
+	return [...text.matchAll(/\]\(<?([^)\s>]+)>?(?:\s+"[^"]*")?\)/g), ...text.matchAll(/<(?:img|source)\b[^>]*?\ssrc(?:set)?="([^"]*)"/g)].map((match) => match[1] ?? "");
+}
+
 export function brokenLinks(root: string, files: readonly string[]): BrokenLink[] {
 	const broken: BrokenLink[] = [];
 	for (const file of files) {
-		const text = readFileSync(join(root, file), "utf8");
-		for (const match of withoutCode(text).matchAll(/\]\(<?([^)\s>]+)>?(?:\s+"[^"]*")?\)/g)) {
-			const target = match[1] ?? "";
+		for (const target of targetsOf(readFileSync(join(root, file), "utf8"))) {
+			if (target.startsWith(ON_GITHUB)) {
+				if (!existsSync(join(root, target.slice(ON_GITHUB.length)))) broken.push({ file, target, reason: "missing_file" });
+				continue;
+			}
 			if (/^[a-z][a-z0-9+.-]*:/i.test(target) || target.startsWith("#")) continue;
 			const hash = target.indexOf("#");
 			const pathPart = decodeURIComponent(hash === -1 ? target : target.slice(0, hash));
@@ -77,14 +88,18 @@ describe("doc links (Todo 31)", () => {
 		expect(brokenLinks(ROOT, files)).toEqual([]);
 	});
 
-	test("a link to a heading that does not exist is reported", () => {
+	test("a link to a heading that does not exist is reported, and so is a picture that does not exist", () => {
 		const dir = mkdtempSync(join(tmpdir(), "zgw-doc-links-"));
 		try {
-			writeFileSync(join(dir, "a.md"), "# 제목\n\n## 업데이트 절차 (PR과 CI)\n\n[ok](b.md#운영-배포) [ok2](a.md#업데이트-절차-pr과-ci) [bad](b.md#없는-절) [gone](c.md) `[code](c.md)`\n");
+			writeFileSync(join(dir, "a.md"), "# 제목\n\n## 업데이트 절차 (PR과 CI)\n\n[ok](b.md#운영-배포) [ok2](a.md#업데이트-절차-pr과-ci) [bad](b.md#없는-절) [gone](c.md) `[code](c.md)`\n"
+				+ `<source media="(prefers-color-scheme: dark)" srcset="${ON_GITHUB}b.md"><img src="b.md" alt="ok" width="100%">\n`
+				+ `<source media="(prefers-color-scheme: dark)" srcset="${ON_GITHUB}dark.svg"><img src="light.svg" alt="gone">\n`);
 			writeFileSync(join(dir, "b.md"), "## 운영 배포\n");
 			expect(brokenLinks(dir, ["a.md"])).toEqual([
 				{ file: "a.md", target: "b.md#없는-절", reason: "missing_heading" },
 				{ file: "a.md", target: "c.md", reason: "missing_file" },
+				{ file: "a.md", target: `${ON_GITHUB}dark.svg`, reason: "missing_file" },
+				{ file: "a.md", target: "light.svg", reason: "missing_file" },
 			]);
 		} finally {
 			rmSync(dir, { recursive: true, force: true });
