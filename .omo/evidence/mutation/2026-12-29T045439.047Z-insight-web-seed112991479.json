@@ -1,0 +1,187 @@
+{
+  "target": "the tickets, the folded strip and the shared drawing helpers (web/insight.js)",
+  "seed": 112991479,
+  "count": 16,
+  "candidates": 35,
+  "excluded": {},
+  "ms": 1388,
+  "results": [
+    {
+      "id": "web/insight.js#statement-deletion#0#if (daysAgo(at, now) === 0) return clockTime(at);",
+      "file": "web/insight.js",
+      "line": 97,
+      "operator": "statement-deletion",
+      "before": "\tif (daysAgo(at, now) === 0) return clockTime(at);",
+      "after": "",
+      "killedBy": "a time is in the 24-hour form in both languages, and a time of another day comes with its date: ko",
+      "verdict": "killed",
+      "ms": 46
+    },
+    {
+      "id": "web/insight.js#equality-flip#1#const basis = usage.basis === \"average\" && usage.accounts === 1 ? \"single\" : usage.basis;",
+      "file": "web/insight.js",
+      "line": 179,
+      "operator": "equality-flip",
+      "before": "\t\tconst basis = usage.basis === \"average\" && usage.accounts === 1 ? \"single\" : usage.basis;",
+      "after": "\t\tconst basis = usage.basis === \"average\" && usage.accounts !== 1 ? \"single\" : usage.basis;",
+      "killedBy": "the usage tile says in a tip whose weekly limit its number is; the other controls of the strip have no second reading: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 49
+    },
+    {
+      "id": "web/insight.js#statement-deletion#0#return node;",
+      "file": "web/insight.js",
+      "line": 173,
+      "operator": "statement-deletion",
+      "before": "\t\treturn node;",
+      "after": "",
+      "killedBy": "the folded column has the button that unfolds it and three tiles that unfold it too, each naming what it shows: undefined is not an object (evaluating 'node.parent')",
+      "verdict": "killed",
+      "ms": 47
+    },
+    {
+      "id": "web/insight.js#equality-flip#0#if (control.dataset.focus !== focus) continue;",
+      "file": "web/insight.js",
+      "line": 56,
+      "operator": "equality-flip",
+      "before": "\t\tif (control.dataset.focus !== focus) continue;",
+      "after": "\t\tif (control.dataset.focus === focus) continue;",
+      "killedBy": "a redraw of the tickets keeps the keyboard focus on the same item's button, and gives it to the title when the item is gone: Expected \"actual\" to be reference-equal to \"expected\":",
+      "verdict": "killed",
+      "ms": 49
+    },
+    {
+      "id": "web/insight.js#equality-flip#0#const node = tile(\"usage\", \"usage\", t(\"strip.usage\"), usage === null ? \"-\" : `${usage.percent}%`, value === null ? t(\"strip.usage\") : `${t(\"strip.usage\")}: ${value}`);",
+      "file": "web/insight.js",
+      "line": 169,
+      "operator": "equality-flip",
+      "before": "\t\tconst node = tile(\"usage\", \"usage\", t(\"strip.usage\"), usage === null ? \"-\" : `${usage.percent}%`, value === null ? t(\"strip.usage\") : `${t(\"strip.usage\")}: ${value}`);",
+      "after": "\t\tconst node = tile(\"usage\", \"usage\", t(\"strip.usage\"), usage !== null ? \"-\" : `${usage.percent}%`, value === null ? t(\"strip.usage\") : `${t(\"strip.usage\")}: ${value}`);",
+      "killedBy": "the folded column has the button that unfolds it and three tiles that unfold it too, each naming what it shows: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 47
+    },
+    {
+      "id": "web/insight.js#number-shift#0#return [...items].sort((a, b) => Number(a.done) - Number(b.done) || Date.parse(b.at) - Date.parse(a.at)).slice(0, TICKETS_SHOWN);",
+      "file": "web/insight.js",
+      "line": 106,
+      "operator": "number-shift",
+      "before": "\treturn [...items].sort((a, b) => Number(a.done) - Number(b.done) || Date.parse(b.at) - Date.parse(a.at)).slice(0, TICKETS_SHOWN);",
+      "after": "\treturn [...items].sort((a, b) => Number(a.done) - Number(b.done) || Date.parse(b.at) - Date.parse(a.at)).slice(1, TICKETS_SHOWN);",
+      "killedBy": "the items that wait come before the done ones, the newest first in each, and three show at most: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 43
+    },
+    {
+      "id": "web/insight.js#negation-removal#0#if (held !== undefined && !focusOn(root, held)) focusOn(root, \"title\");",
+      "file": "web/insight.js",
+      "line": 71,
+      "operator": "negation-removal",
+      "before": "\tif (held !== undefined && !focusOn(root, held)) focusOn(root, \"title\");",
+      "after": "\tif (held !== undefined && focusOn(root, held)) focusOn(root, \"title\");",
+      "killedBy": "a redraw of the tickets keeps the keyboard focus on the same item's button, and gives it to the title when the item is gone: Expected \"actual\" to be reference-equal to \"expected\":",
+      "verdict": "killed",
+      "ms": 48
+    },
+    {
+      "id": "web/insight.js#number-shift#0#if (daysAgo(at, now) === 0) return clockTime(at);",
+      "file": "web/insight.js",
+      "line": 97,
+      "operator": "number-shift",
+      "before": "\tif (daysAgo(at, now) === 0) return clockTime(at);",
+      "after": "\tif (daysAgo(at, now) === 1) return clockTime(at);",
+      "killedBy": "a time is in the 24-hour form in both languages, and a time of another day comes with its date: ko",
+      "verdict": "killed",
+      "ms": 47
+    },
+    {
+      "id": "web/insight.js#number-shift#0#const basis = usage.basis === \"average\" && usage.accounts === 1 ? \"single\" : usage.basis;",
+      "file": "web/insight.js",
+      "line": 179,
+      "operator": "number-shift",
+      "before": "\t\tconst basis = usage.basis === \"average\" && usage.accounts === 1 ? \"single\" : usage.basis;",
+      "after": "\t\tconst basis = usage.basis === \"average\" && usage.accounts === 2 ? \"single\" : usage.basis;",
+      "killedBy": "the usage tile says in a tip whose weekly limit its number is; the other controls of the strip have no second reading: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 48
+    },
+    {
+      "id": "web/insight.js#statement-deletion#0#return new Date(at).toLocaleString(locale(), { month: \"short\", day: \"numeric\", ...CLOCK });",
+      "file": "web/insight.js",
+      "line": 98,
+      "operator": "statement-deletion",
+      "before": "\treturn new Date(at).toLocaleString(locale(), { month: \"short\", day: \"numeric\", ...CLOCK });",
+      "after": "",
+      "killedBy": "a time is in the 24-hour form in both languages, and a time of another day comes with its date: undefined is not an object (evaluating 'text.endsWith')",
+      "verdict": "killed",
+      "ms": 46
+    },
+    {
+      "id": "web/insight.js#equality-flip#1#return typeof value === \"object\" && value !== null && !Array.isArray(value);",
+      "file": "web/insight.js",
+      "line": 14,
+      "operator": "equality-flip",
+      "before": "\treturn typeof value === \"object\" && value !== null && !Array.isArray(value);",
+      "after": "\treturn typeof value === \"object\" && value === null && !Array.isArray(value);",
+      "killedBy": "the drawing helpers: an icon is a picture, a button has its name and its press, a title can take the focus: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 46
+    },
+    {
+      "id": "web/insight.js#statement-deletion#0#return true;",
+      "file": "web/insight.js",
+      "line": 58,
+      "operator": "statement-deletion",
+      "before": "\t\treturn true;",
+      "after": "",
+      "killedBy": "a redraw of the tickets keeps the keyboard focus on the same item's button, and gives it to the title when the item is gone: Expected \"actual\" to be reference-equal to \"expected\":",
+      "verdict": "killed",
+      "ms": 48
+    },
+    {
+      "id": "web/insight.js#statement-deletion#0#return [...items].sort((a, b) => Number(a.done) - Number(b.done) || Date.parse(b.at) - Date.parse(a.at)).slice(0, TICKETS_SHOWN);",
+      "file": "web/insight.js",
+      "line": 106,
+      "operator": "statement-deletion",
+      "before": "\treturn [...items].sort((a, b) => Number(a.done) - Number(b.done) || Date.parse(b.at) - Date.parse(a.at)).slice(0, TICKETS_SHOWN);",
+      "after": "",
+      "killedBy": "the items that wait come before the done ones, the newest first in each, and three show at most: undefined is not an object (evaluating 'm.insight.ticketsOf(items).map')",
+      "verdict": "killed",
+      "ms": 42
+    },
+    {
+      "id": "web/insight.js#logical-flip#1#return typeof value === \"object\" && value !== null && !Array.isArray(value);",
+      "file": "web/insight.js",
+      "line": 14,
+      "operator": "logical-flip",
+      "before": "\treturn typeof value === \"object\" && value !== null && !Array.isArray(value);",
+      "after": "\treturn typeof value === \"object\" && value !== null || !Array.isArray(value);",
+      "killedBy": "the drawing helpers: an icon is a picture, a button has its name and its press, a title can take the focus: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 46
+    },
+    {
+      "id": "web/insight.js#equality-flip#0#const value = usage === null ? null : t(`usage.value.${usage.side}`, { percent: usage.percent });",
+      "file": "web/insight.js",
+      "line": 168,
+      "operator": "equality-flip",
+      "before": "\t\tconst value = usage === null ? null : t(`usage.value.${usage.side}`, { percent: usage.percent });",
+      "after": "\t\tconst value = usage !== null ? null : t(`usage.value.${usage.side}`, { percent: usage.percent });",
+      "killedBy": "the usage tile says in a tip whose weekly limit its number is; the other controls of the strip have no second reading: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 48
+    },
+    {
+      "id": "web/insight.js#statement-deletion#0#if (usage === null) return t(\"strip.usage.none\");",
+      "file": "web/insight.js",
+      "line": 178,
+      "operator": "statement-deletion",
+      "before": "\t\tif (usage === null) return t(\"strip.usage.none\");",
+      "after": "",
+      "killedBy": "the usage tile says in a tip whose weekly limit its number is; the other controls of the strip have no second reading: null is not an object (evaluating 'usage.basis')",
+      "verdict": "killed",
+      "ms": 48
+    }
+  ],
+  "survivors": []
+}

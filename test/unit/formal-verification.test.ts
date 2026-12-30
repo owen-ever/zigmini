@@ -49,8 +49,8 @@ test("bug 377: the web settings hide the formal verification group while the gat
 	const css = readFileSync(join(import.meta.dir, "../../web/style.css"), "utf8");
 	const section = html.match(/<section[^>]*id="formal-verification"[^>]*>/)?.[0] ?? "";
 	expect(section).toMatch(/ hidden(?=[ >])/);
-	// .settings-section sets display:flex, which would beat the user-agent [hidden] rule without its own rule.
-	expect(css).toContain(".settings-section[hidden] { display: none; }");
+	// .settings-section sets display:flex, which would beat the user-agent [hidden] rule without the page's own rule.
+	expect(css).toContain("[hidden] { display: none !important; }");
 	const dir = mkdtempSync(join(tmpdir(), "zgw-formal-hidden-"));
 	try {
 		const verification = new formal.FormalVerification(join(dir, "formal.json"), join(dir, "tools"), formal.defaultFormalDeps({}));

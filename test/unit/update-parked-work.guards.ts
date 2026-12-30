@@ -139,6 +139,25 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		}),
 	},
 	{
+		name: "883 an ended work that the deadline cuts while it answers the user goes on with that answer, and one that has answered does not",
+		run: (m) => rig(m, async (r) => {
+			const router = await r.start();
+			await router.onStatus("ready");
+			const cut = async (name: string, answered: boolean) => {
+				const { id, sessionId } = await bound(r, router, name);
+				r.report(id, "completed");
+				const command = r.store.addWorkCommand(id, { kind: "instruct", requestKey: `user:${name}`, sourceSessionPath: MAIN, payload: { instructions: "What came out?", author: "user", ended: "completed" } });
+				r.store.setWorkCommandDelivery(command.id, "accepted", { disposition: "guard" });
+				// The note that the last turn is over and the session held.
+				if (answered) r.store.recordWorkUpdate(id, { sourceKey: `ended-hold:${command.seq}`, kind: "observation", commandSeq: null, summary: "held", details: {} });
+				router.onEvent(cutEvent(sessionId, "host_shutdown"));
+				return r.cuts(id).map(({ payload }) => (payload as { ended?: string }).ended);
+			};
+			deepStrictEqual([await cut("answering", false), await cut("answered", true)], [["completed"], []]);
+			await flush();
+		}),
+	},
+	{
 		name: "754 a work that is quiet because its engine hands it over opens after the release, and the next engine shows whether it stopped",
 		run: (m) => rig(m, async (r) => {
 			let old = "";
@@ -308,7 +327,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/work.ts", anchor: "\tprivate goesOn(workId: string): boolean {" },
 	{ file: "src/work.ts", anchor: "\tasync reopenReleased(waiting: ReadonlySet<string>): Promise<void> {" },
-	{ file: "src/work.ts", anchor: "\t\t} else if (state.isStreaming === false && !this.options.moving?.(binding.sessionId)) {", lines: 1 },
+	{ file: "src/work.ts", anchor: "\t\t} else if (state.isStreaming === false && !moving) {", lines: 1 },
 	{ file: "src/work.ts", anchor: "\t\t\tthis.attached = false;", lines: 1 },
 	{ file: "src/work.ts", anchor: "\t\tthis.attached = true;", lines: 1 },
 	{ file: "src/work.ts", anchor: "\tprivate continueCut(workId: string): void {" },

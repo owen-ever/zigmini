@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The small icon of a question: Zig as an exclamation mark, the bolt as its dot. One colour, like ic_notify_zig. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <group android:translateX="12" android:translateY="12.866" android:scaleX="9.128" android:scaleY="9.128">
+        <path android:fillColor="#FFFFFF" android:fillType="evenOdd" android:pathData="M-0.726 -0.94A0.3 0.3 0 0 1 -0.432 -1.3L0.432 -1.3A0.3 0.3 0 0 1 0.726 -0.94L0.504 0.144A0.27 0.27 0 0 1 0.24 0.36L-0.24 0.36A0.27 0.27 0 0 1 -0.504 0.144ZM-0.561 -0.68a0.194 0.215 0 1 0 0.388 0a0.194 0.215 0 1 0 -0.388 0zM0.173 -0.68a0.194 0.215 0 1 0 0.388 0a0.194 0.215 0 1 0 -0.388 0zM-0.445 -0.68a0.078 0.078 0 1 0 0.156 0a0.078 0.078 0 1 0 -0.156 0zM0.289 -0.68a0.078 0.078 0 1 0 0.156 0a0.078 0.078 0 1 0 -0.156 0z" />
+        <group android:translateX="0" android:translateY="0.8" android:scaleX="0.47" android:scaleY="0.47">
+            <path android:fillColor="#FFFFFF" android:pathData="M0.286 -0.495A0.572 0.572 0 0 0 -0.286 -0.495L-0.286 -0.495A0.572 0.572 0 0 0 -0.572 0L-0.572 0A0.572 0.572 0 0 0 -0.286 0.495L-0.286 0.495A0.572 0.572 0 0 0 0.286 0.495L0.286 0.495A0.572 0.572 0 0 0 0.572 0L0.572 0A0.572 0.572 0 0 0 0.286 -0.495Z" />
+        </group>
+    </group>
+</vector>

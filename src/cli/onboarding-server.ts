@@ -29,7 +29,16 @@ const ASSETS: Readonly<Record<string, { readonly file: string; readonly type: st
 	"/": { file: join(PAGE_DIR, "index.html"), type: "text/html; charset=utf-8" },
 	"/app.js": { file: join(PAGE_DIR, "app.js"), type: "text/javascript; charset=utf-8" },
 	"/style.css": { file: join(PAGE_DIR, "style.css"), type: "text/css; charset=utf-8" },
+	// The page wears the web app's own colours, shapes, icons, logo and step list, so the installer and the setup steps of /setup read as one flow.
+	"/theme.css": { file: join(WEB_DIR, "theme.css"), type: "text/css; charset=utf-8" },
+	"/icons.css": { file: join(WEB_DIR, "icons.css"), type: "text/css; charset=utf-8" },
+	"/logo.css": { file: join(WEB_DIR, "logo.css"), type: "text/css; charset=utf-8" },
+	"/setup-steps.css": { file: join(WEB_DIR, "setup-steps.css"), type: "text/css; charset=utf-8" },
+	"/logo.js": { file: join(WEB_DIR, "logo.js"), type: "text/javascript; charset=utf-8" },
+	"/logo-bi.js": { file: join(WEB_DIR, "logo-bi.js"), type: "text/javascript; charset=utf-8" },
+	"/zig.js": { file: join(WEB_DIR, "zig.js"), type: "text/javascript; charset=utf-8" },
 	"/font.css": { file: join(WEB_DIR, "font.css"), type: "text/css; charset=utf-8" },
+	"/zigmini-tab.svg": { file: join(WEB_DIR, "zigmini-tab.svg"), type: "image/svg+xml" },
 	[FONT_CSS]: { file: join(WEB_DIR, FONT_CSS), type: "text/css; charset=utf-8" },
 	[FONT_FILE]: { file: join(WEB_DIR, FONT_FILE), type: "font/woff2" },
 };

@@ -7,6 +7,8 @@ import * as decisionsModule from "../../web/decisions.js";
 import * as agentsModule from "../../web/agents.js";
 import * as i18n from "../../web/i18n.js";
 import mainStrings from "../../web/i18n/main.js";
+import { keep } from "../../web/motion.js";
+import { cssDeclared, PHONE } from "../fixtures/web-page.ts";
 import { appFunction, appFunctions } from "./settings-i18n-web.guards.ts";
 import {
 	ASIDE_KEY, DIGEST, FakeDocument, FakeNode, GUARDS, READ_KEY, agentName, grant, page, plainDecision, switchState, toolDecision,
@@ -56,7 +58,7 @@ function inboxWith(...items: DecisionInfo[]): InboxContext {
 
 const INBOX_FUNCTIONS = [
 	"make", "formFor", "noteFor", "agentDisplayName", "conversationTitle", "renderAnswerFields", "renderSavedChoices", "renderReference", "renderDecisionActions",
-	"renderToolGrantFields", "renderInboxItem",
+	"renderToolGrantFields", "decisionTitle", "renderInboxItem",
 ] as const;
 
 type Rendered = (...args: unknown[]) => FakeNode | FakeNode[];
@@ -204,7 +206,7 @@ function transportHarness(responses: ((url: string, init: RequestInit) => { stat
 	};
 	const context: Record<string, unknown> = {
 		fetch: fetchFake, t, inbox, AbortSignal, devLog: () => {}, els: { messages: { querySelectorAll: () => [] } },
-		syncDecisionSurfaces: () => {}, renderInboxList: () => {}, renderInboxBadge: () => {}, showHeldCard: () => {}, setCardState: () => {}, CSS: { escape: (value: string) => value },
+		syncDecisionSurfaces: () => {}, renderInboxList: () => {}, renderInboxBadge: () => {}, tellLogo: () => {}, showHeldCard: () => {}, setCardState: () => {}, CSS: { escape: (value: string) => value },
 		noteFor: (id: string, text: string | null, error = false) => { if (text) inbox.notes.set(id, { text, error }); else inbox.notes.delete(id); },
 		...decisionsModule,
 	};
@@ -301,7 +303,7 @@ test("C3: a refused client issue explains itself and sends no answer; an expired
 });
 
 const EDITOR_FUNCTIONS = [
-	"make", "peSpan", "peButton", "peSection", "renderSwitch", "renderToolPermissions", "renderToolGrantRow", "diffLine", "renderScopeEditor", "refreshToolPermissions",
+	"make", "peSpan", "peButton", "peSection", "renderSwitch", "renderToolPermissions", "drawToolPermissions", "renderToolGrantRow", "diffLine", "renderScopeEditor", "refreshToolPermissions",
 	"freshToolSearch", "renderToolSearch", "renderToolSearchResults", "renderToolSearchRow", "refreshToolSearchResults",
 ] as const;
 
@@ -348,7 +350,7 @@ function editorHarness(view: Partial<EditorView> = {}): EditorHarness {
 	const addToolGrant = spy(Promise.resolve());
 	const openInbox = spy();
 	const context = {
-		document, t, agentToolView, agentView: { editor: { kind: "agent", id: "abcdef01" } },
+		document, t, keep, agentToolView, agentView: { editor: { kind: "agent", id: "abcdef01" } },
 		revokeGrant: revokeGrant.fn, revokeAllGrants: revokeAllGrants.fn, submitScopeEdit: submitScopeEdit.fn, loadToolPermissions: loadToolPermissions.fn, openInbox: openInbox.fn,
 		loadToolCatalog: loadToolCatalog.fn, addToolGrant: addToolGrant.fn,
 		infoTipButton: (text: string) => Object.assign(new FakeNode("button"), { className: "info-tip", textContent: text }),
@@ -572,19 +574,20 @@ function mediaBlock(source: string, query: string, after: string): string {
 
 test("desktop styles use the existing tokens: the card rows are a two-column list, the rows reuse the list row look, chips get state tints", () => {
 	expect(css).toMatch(/^\.inbox-tool \{[^\n]*display: grid;[^\n]*grid-template-columns: auto minmax\(0, 1fr\);[^\n]*\}/m);
-	expect(css).toMatch(/^\.inbox-tool dt \{[^\n]*color: var\(--muted\);/m);
+	expect(cssDeclared(css, ".inbox-tool dt", "color")).toBe("var(--ink-soft)");
 	expect(css).toMatch(/^\.inbox-tool-note, \.inbox-tool-restriction \{[^\n]*font-size: 12px;/m);
-	expect(css).toMatch(/^\.inbox-tool-target-url \{[^\n]*font-family: ui-monospace/m);
 	expect(css).toMatch(/^\.pe-tool-row \{[^\n]*flex-wrap: wrap;/m);
 	expect(css).toMatch(/^\.pe-tool-switch \{[^\n]*display: (inline-)?flex;/m);
-	expect(css).toMatch(/^\.chip-allowed \{[^\n]*var\(--ok\)/m);
-	expect(css).toMatch(/^\.chip-applying \{[^\n]*#a3acff/m);
-	expect(css).toMatch(/^\.chip-revoked, \.chip-blocked \{[^\n]*var\(--muted\)/m);
-	expect(css).toMatch(/^\.chip-suspended \{[^\n]*var\(--warn/m);
-	expect(css).toMatch(/^\.pe-tool-edit \{[^\n]*border: 1px solid #4e5058;[^\n]*border-radius: 4px;/m);
-	expect(css).toMatch(/^\.pe-tool-diff\.widen \{[^\n]*color: var\(--warn\);/m);
-	const section = css.slice(css.indexOf(".inbox-tool {"));
-	for (const literal of section.match(/#[0-9a-f]{6}\b/gi) ?? []) expect(["#4e5058", "#1e1f22", "#a3acff", "#f38b8d"]).toContain(literal.toLowerCase());
+	for (const [chip, ink] of [[".chip-allowed", "ok-ink"], [".chip-applying", "accent-ink"], [".chip-revoked", "ink-soft"], [".chip-blocked", "ink-soft"], [".chip-suspended", "warn-ink"]] as const) {
+		expect(cssDeclared(css, chip, "color"), chip).toBe(`var(--${ink})`);
+	}
+	expect(css).toMatch(/^\.pe-tool-edit \{[^\n]*border: 1px solid var\(--line-strong\);[^\n]*border-radius: \d+px;/m);
+	expect(cssDeclared(css, ".pe-tool-diff.widen", "color")).toBe("var(--warn-ink)");
+	const from = css.indexOf(".inbox-tool {"), to = css.indexOf("/* Forced new session", from);
+	expect([from > 0, to > from]).toEqual([true, true]);
+	const section = css.slice(from, to);
+	// The colours are the theme's variables, so both themes reach every part.
+	expect(section.replace(/\/\*[\s\S]*?\*\//g, "").match(/#[0-9a-f]{3,8}\b|rgba?\(/gi)).toBeNull();
 	for (const rule of section.matchAll(/(?:margin|padding|gap)(?:-[a-z]+)?: ([^;]+);/g)) {
 		for (const value of rule[1]!.match(/\d+(?=px)/g) ?? []) expect([0, 2, 4, 6, 8, 10, 12, 16, 24], rule[0]).toContain(Number(value));
 	}
@@ -594,12 +597,18 @@ test("desktop styles use the existing tokens: the card rows are a two-column lis
 test("phone styles (640px): the card list stacks, every control reaches 44px, the rows wrap and the actions take the full width", () => {
 	const block = mediaBlock(css, "@media (max-width: 640px)", ".inbox-tool {");
 	expect(block).toMatch(/\.inbox-tool \{ grid-template-columns: 1fr;/);
-	expect(block).toMatch(/\.inbox-tool-choices \.btn, \.inbox-tool-target, \.inbox-tool-targets \.text-btn \{ min-height: 44px;/);
+	expect(block).toMatch(/\.inbox-tool-choices \.btn \{ min-height: 44px;/);
 	expect(block).toMatch(/\.pe-tool-row \.text-btn, \.pe-tool-edit \.text-btn, \.pe-tool-retry, \.pe-tool-pending button \{ min-height: 44px;/);
 	expect(block).toMatch(/\.pe-tool-actions \{ width: 100%; justify-content: flex-start;/);
 	expect(block).toMatch(/\.pe-tool-switch \{ min-height: 44px;/);
-	expect(mediaBlock(css, "@media (max-width: 640px)", ".switch-row {")).toMatch(/\.switch-row \{ min-height: 44px;/);
+	// A switch stays small to the eye; what a finger hits reaches past its edge to 44px.
+	const size = (property: string) => Number.parseFloat(cssDeclared(css, ".switch", property));
+	const [above, beside] = cssDeclared(css, ".switch::after", "inset", PHONE).split(" ").map(Number.parseFloat);
+	expect(size("height") - 2 * above!).toBeGreaterThanOrEqual(44);
+	expect(size("width") - 2 * beside!).toBeGreaterThanOrEqual(44);
+	expect([cssDeclared(css, ".switch::after", "content", PHONE), cssDeclared(css, ".switch::after", "position", PHONE), cssDeclared(css, ".switch", "position")]).toEqual(['""', "absolute", "relative"]);
 });
+
 
 /** The keys of one prefix as the dictionary source names them; the values are read through the registered runtime in each language. */
 function dictionaryKeys(file: string, prefix: string): string[] {
@@ -622,9 +631,10 @@ test("every new key exists in both languages with natural polite Korean and natu
 		const keys = dictionaryKeys(file, prefix);
 		if (prefix === "toolGrant.") expect(keys.sort()).toEqual(["toolGrant.clientOffline", "toolGrant.clientUnavailable"]);
 		else expect(keys.length, prefix).toBeGreaterThan(10);
-		for (const key of keys) {
-			const ko = inLanguage("ko", () => t(key));
-			const en = inLanguage("en", () => t(key));
+		// Each change of the language redraws every page part that listens, so a language is read in one go.
+		const [korean, english] = (["ko", "en"] as const).map((lang) => inLanguage(lang, () => keys.map((key) => t(key)))) as [string[], string[]];
+		for (const [i, key] of keys.entries()) {
+			const ko = korean[i]!, en = english[i]!;
 			expect(ko, key).not.toBe(key);
 			expect(en, key).not.toBe(key);
 			expect(ko, key).not.toMatch(/[a-z]+_[a-z_]+/);
@@ -649,7 +659,7 @@ function flowHarness(responder: (url: string, method: string, body: unknown) => 
 	const agentToolView = { agentId: "abcdef01", status: "ready", page: null, note: null, busy: new Set<string>(), editing: new Map(), confirmAll: false, seq: 0, ...view } as EditorView & { seq: number };
 	const refreshCapabilities = spy();
 	const context = {
-		document, t, agentToolView, agentToolClientRefused: false, RELOAD_AFTER: new Set(["conflict", "stale", "gone"]), crypto,
+		document, t, keep, agentToolView, agentToolClientRefused: false, RELOAD_AFTER: new Set(["conflict", "stale", "gone"]), crypto,
 		agentToolFetch: async (url: string, init: { method: string; body?: string }) => {
 			const body = init.body === undefined ? undefined : JSON.parse(init.body) as unknown;
 			calls.push({ url, method: init.method, body });
@@ -891,8 +901,10 @@ test("T26 attempt 2 (N1): the editor reads GET /api/agents/:id/runtime for the s
 	expect(appFunction(app, "showAgentView")).toContain("void loadAgentRuntime(target);");
 });
 
-test("T26 attempt 2 (V1): a disabled revoke-all looks disabled: no danger fill and no pointer", () => {
-	expect(css).toMatch(/^\.pe-tool-all \.text-btn\.danger:disabled \{[^\n]*background: var\(--bg-input\);[^\n]*color: var\(--muted\);[^\n]*cursor: default;/m);
+test("T26 attempt 2 (V1): a disabled revoke-all looks disabled: its words fade like those of every disabled button, and it has no pointer", () => {
+	expect(cssDeclared(css, ".text-btn.danger", "color")).toBe("var(--danger-ink)");
+	expect(cssDeclared(css, ".text-btn.danger:disabled", "color")).toMatch(/^rgb\(from var\(--danger-ink\) r g b \/ 0\.\d+\)$/);
+	expect(cssDeclared(css, "button:disabled", "cursor")).toBe("default");
 });
 
 test("T26 attempt 3 (F1): the create screen's box draws: a new agent's tool access has a saved agent's shape", () => {

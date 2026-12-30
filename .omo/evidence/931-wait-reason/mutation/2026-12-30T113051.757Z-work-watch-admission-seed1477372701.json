@@ -1,0 +1,186 @@
+{
+  "target": "bug 791 a command whose session could not be opened (src/work-watch.ts)",
+  "seed": 1477372701,
+  "candidates": 31,
+  "excluded": {},
+  "ms": 6781,
+  "results": [
+    {
+      "id": "src/work-watch.ts#logical-flip#0#const stuck = command.delivery === \"pending\" ? commands.find((one) => one.delivery === \"pending\" && admissionFailed(one)) : undefined;",
+      "file": "src/work-watch.ts",
+      "line": 989,
+      "operator": "logical-flip",
+      "before": "\tconst stuck = command.delivery === \"pending\" ? commands.find((one) => one.delivery === \"pending\" && admissionFailed(one)) : undefined;",
+      "after": "\tconst stuck = command.delivery === \"pending\" ? commands.find((one) => one.delivery === \"pending\" || admissionFailed(one)) : undefined;",
+      "killedBy": "the ten minutes count from the first failure, not from when the command was made, and the next judgement is due then: null is not an object (evaluating 'text.replace')",
+      "verdict": "killed",
+      "ms": 302
+    },
+    {
+      "id": "src/work-watch.ts#equality-flip#0#return command.error !== null && command.error !== COMPACTION_RUNNING_REFUSAL && command.delivery !== \"unknown\";",
+      "file": "src/work-watch.ts",
+      "line": 565,
+      "operator": "equality-flip",
+      "before": "\treturn command.error !== null && command.error !== COMPACTION_RUNNING_REFUSAL && command.delivery !== \"unknown\";",
+      "after": "\treturn command.error === null && command.error !== COMPACTION_RUNNING_REFUSAL && command.delivery !== \"unknown\";",
+      "killedBy": "the card shows the failed command, whatever waits behind it: case 0",
+      "verdict": "killed",
+      "ms": 197
+    },
+    {
+      "id": "src/work-watch.ts#equality-flip#0#const known = (key: string) => this.store.workUpdateBySource(workId, key) !== null;",
+      "file": "src/work-watch.ts",
+      "line": 1630,
+      "operator": "equality-flip",
+      "before": "\t\tconst known = (key: string) => this.store.workUpdateBySource(workId, key) !== null;",
+      "after": "\t\tconst known = (key: string) => this.store.workUpdateBySource(workId, key) === null;",
+      "killedBy": "when the resend succeeds the card is normal again, main is not told, and the next failure gets its own ten minutes: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 323
+    },
+    {
+      "id": "src/work-watch.ts#equality-flip#0#if (stuck !== undefined) return known(stuckKey(workId, stuck.id)) || pending.some(asked);",
+      "file": "src/work-watch.ts",
+      "line": 1632,
+      "operator": "equality-flip",
+      "before": "\t\tif (stuck !== undefined) return known(stuckKey(workId, stuck.id)) || pending.some(asked);",
+      "after": "\t\tif (stuck === undefined) return known(stuckKey(workId, stuck.id)) || pending.some(asked);",
+      "killedBy": "when the resend succeeds the card is normal again, main is not told, and the next failure gets its own ten minutes: undefined is not an object (evaluating 'stuck.id')",
+      "verdict": "killed",
+      "ms": 316
+    },
+    {
+      "id": "src/work-watch.ts#statement-deletion#0#return command.error !== null && command.error !== COMPACTION_RUNNING_REFUSAL && command.delivery !== \"unknown\";",
+      "file": "src/work-watch.ts",
+      "line": 565,
+      "operator": "statement-deletion",
+      "before": "\treturn command.error !== null && command.error !== COMPACTION_RUNNING_REFUSAL && command.delivery !== \"unknown\";",
+      "after": "",
+      "killedBy": "the card shows the failed command, whatever waits behind it: case 0",
+      "verdict": "killed",
+      "ms": 182
+    },
+    {
+      "id": "src/work-watch.ts#statement-deletion#0#if (now < wakeAt) return failed;",
+      "file": "src/work-watch.ts",
+      "line": 997,
+      "operator": "statement-deletion",
+      "before": "\t\tif (now < wakeAt) return failed;",
+      "after": "",
+      "killedBy": "when the resend succeeds the card is normal again, main is not told, and the next failure gets its own ten minutes: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 284
+    },
+    {
+      "id": "src/work-watch.ts#equality-flip#0#const stuck = command.delivery === \"pending\" ? commands.find((one) => one.delivery === \"pending\" && admissionFailed(one)) : undefined;",
+      "file": "src/work-watch.ts",
+      "line": 989,
+      "operator": "equality-flip",
+      "before": "\tconst stuck = command.delivery === \"pending\" ? commands.find((one) => one.delivery === \"pending\" && admissionFailed(one)) : undefined;",
+      "after": "\tconst stuck = command.delivery !== \"pending\" ? commands.find((one) => one.delivery === \"pending\" && admissionFailed(one)) : undefined;",
+      "killedBy": "the card shows the failed command, whatever waits behind it: case 0",
+      "verdict": "killed",
+      "ms": 182
+    },
+    {
+      "id": "src/work-watch.ts#equality-flip#0#return judged !== undefined && this.lives.get(workId)?.streaming === null && asked(judged);",
+      "file": "src/work-watch.ts",
+      "line": 1634,
+      "operator": "equality-flip",
+      "before": "\t\treturn judged !== undefined && this.lives.get(workId)?.streaming === null && asked(judged);",
+      "after": "\t\treturn judged === undefined && this.lives.get(workId)?.streaming === null && asked(judged);",
+      "killedBy": "a work whose state was never read gets no second notice when reconcile asked main about its command: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 599
+    },
+    {
+      "id": "src/work-watch.ts#statement-deletion#0#return `watch:stall:${workId}:${commandId}`;",
+      "file": "src/work-watch.ts",
+      "line": 570,
+      "operator": "statement-deletion",
+      "before": "\treturn `watch:stall:${workId}:${commandId}`;",
+      "after": "",
+      "killedBy": "when the resend succeeds the card is normal again, main is not told, and the next failure gets its own ten minutes: NOT NULL constraint failed: work_updates.source_key",
+      "verdict": "killed",
+      "ms": 296
+    },
+    {
+      "id": "src/work-watch.ts#equality-flip#1#const stuck = command.delivery === \"pending\" ? commands.find((one) => one.delivery === \"pending\" && admissionFailed(one)) : undefined;",
+      "file": "src/work-watch.ts",
+      "line": 989,
+      "operator": "equality-flip",
+      "before": "\tconst stuck = command.delivery === \"pending\" ? commands.find((one) => one.delivery === \"pending\" && admissionFailed(one)) : undefined;",
+      "after": "\tconst stuck = command.delivery === \"pending\" ? commands.find((one) => one.delivery !== \"pending\" && admissionFailed(one)) : undefined;",
+      "killedBy": "the card shows the failed command, whatever waits behind it: case 0",
+      "verdict": "killed",
+      "ms": 194
+    },
+    {
+      "id": "src/work-watch.ts#literal-swap#0#const stuck = command.delivery === \"pending\" ? commands.find((one) => one.delivery === \"pending\" && admissionFailed(one)) : undefined;",
+      "file": "src/work-watch.ts",
+      "line": 989,
+      "operator": "literal-swap",
+      "before": "\tconst stuck = command.delivery === \"pending\" ? commands.find((one) => one.delivery === \"pending\" && admissionFailed(one)) : undefined;",
+      "after": "\tconst stuck = command.delivery === \"needs_review\" ? commands.find((one) => one.delivery === \"pending\" && admissionFailed(one)) : undefined;",
+      "killedBy": "the card shows the failed command, whatever waits behind it: case 0",
+      "verdict": "killed",
+      "ms": 187
+    },
+    {
+      "id": "src/work-watch.ts#logical-flip#1#return command.error !== null && command.error !== COMPACTION_RUNNING_REFUSAL && command.delivery !== \"unknown\";",
+      "file": "src/work-watch.ts",
+      "line": 565,
+      "operator": "logical-flip",
+      "before": "\treturn command.error !== null && command.error !== COMPACTION_RUNNING_REFUSAL && command.delivery !== \"unknown\";",
+      "after": "\treturn command.error !== null && command.error !== COMPACTION_RUNNING_REFUSAL || command.delivery !== \"unknown\";",
+      "killedBy": "the ten minutes count from the first failure, not from when the command was made, and the next judgement is due then: null is not an object (evaluating 'text.replace')",
+      "verdict": "killed",
+      "ms": 304
+    },
+    {
+      "id": "src/work-watch.ts#logical-flip#0#return command.error !== null && command.error !== COMPACTION_RUNNING_REFUSAL && command.delivery !== \"unknown\";",
+      "file": "src/work-watch.ts",
+      "line": 565,
+      "operator": "logical-flip",
+      "before": "\treturn command.error !== null && command.error !== COMPACTION_RUNNING_REFUSAL && command.delivery !== \"unknown\";",
+      "after": "\treturn command.error !== null || command.error !== COMPACTION_RUNNING_REFUSAL && command.delivery !== \"unknown\";",
+      "killedBy": "the ten minutes count from the first failure, not from when the command was made, and the next judgement is due then: null is not an object (evaluating 'text.replace')",
+      "verdict": "killed",
+      "ms": 300
+    },
+    {
+      "id": "src/work-watch.ts#equality-flip#0#const pending = commands.filter((command) => command.delivery === \"pending\");",
+      "file": "src/work-watch.ts",
+      "line": 1628,
+      "operator": "equality-flip",
+      "before": "\t\tconst pending = commands.filter((command) => command.delivery === \"pending\");",
+      "after": "\t\tconst pending = commands.filter((command) => command.delivery !== \"pending\");",
+      "killedBy": "the ten minutes count from the first failure, not from when the command was made, and the next judgement is due then: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 339
+    },
+    {
+      "id": "src/work-watch.ts#statement-deletion#0#if (stuck !== undefined) return known(stuckKey(workId, stuck.id)) || pending.some(asked);",
+      "file": "src/work-watch.ts",
+      "line": 1632,
+      "operator": "statement-deletion",
+      "before": "\t\tif (stuck !== undefined) return known(stuckKey(workId, stuck.id)) || pending.some(asked);",
+      "after": "",
+      "killedBy": "the ten minutes count from the first failure, not from when the command was made, and the next judgement is due then: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 339
+    },
+    {
+      "id": "src/work-watch.ts#literal-swap#0#return command.error !== null && command.error !== COMPACTION_RUNNING_REFUSAL && command.delivery !== \"unknown\";",
+      "file": "src/work-watch.ts",
+      "line": 565,
+      "operator": "literal-swap",
+      "before": "\treturn command.error !== null && command.error !== COMPACTION_RUNNING_REFUSAL && command.delivery !== \"unknown\";",
+      "after": "\treturn command.error !== null && command.error !== COMPACTION_RUNNING_REFUSAL && command.delivery !== \"live\";",
+      "killedBy": "a cancel that fails is told although a command whose receipt is unknown stands before it: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 654
+    }
+  ],
+  "survivors": []
+}

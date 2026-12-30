@@ -23,7 +23,7 @@ const facts: VersionModule.VersionFacts = {
 
 function rows(detail: string): UsageModule.UsageRow[] {
 	return [
-	{ provider: "xai", slot: "default", pinned: true, status: "ok", windows: [{ label: "7d", remaining: 70, resetsAt: null }] },
+	{ provider: "xai", slot: "default", pinned: true, status: "ok", windows: [{ label: "7d", remaining: 70, resetsAt: null, seconds: null, model: null }] },
 	{ provider: "google", slot: "other", pinned: false, status: "failed", detail, windows: [] },
 	{ provider: "claude", slot: "old", pinned: false, status: "expired", windows: [] },
 	{ provider: "unknown", slot: "unsupported", pinned: false, status: "unsupported", windows: [] },
@@ -101,10 +101,10 @@ export const GUARDS: readonly Guard<Modules>[] = [
 				"· unsupported (unknown): Usage API unavailable",
 			].join("\n"));
 			strictEqual(usage.formatUsageReport([]), "Account usage\nNo signed-in model accounts.");
-			strictEqual(usage.formatUsageReport([{ provider: "xai", slot: "default", pinned: false, status: "ok", windows: [{ label: "기간", remaining: 100, resetsAt: null }] }]), "Account usage\n· default (xai): Period remaining 100%");
+			strictEqual(usage.formatUsageReport([{ provider: "xai", slot: "default", pinned: false, status: "ok", windows: [{ label: "기간", remaining: 100, resetsAt: null, seconds: null, model: null }] }]), "Account usage\n· default (xai): Period remaining 100%");
 			strictEqual(usage.USAGE_COMMAND.description, "View usage for signed-in model accounts (answered by the gateway)");
 			strictEqual((await usage.collectUsage({ "anthropic-subscription": {} }, null, 0))[0]?.detail, "No token");
-			strictEqual(await usage.createUsageReport({ dir: "", inContainer: true })(), "Account usage\nUnavailable in this run mode (use after migration)");
+			strictEqual(await usage.createUsageReport(new usage.UsageReader({ dir: "", inContainer: true }))(), "Account usage\nUnavailable in this run mode (use after migration)");
 			text.setServerLanguage(() => "ko");
 			strictEqual(usage.formatUsageReport(rows("토큰 없음")), [
 				"계정 사용량",
@@ -114,11 +114,11 @@ export const GUARDS: readonly Guard<Modules>[] = [
 				"· unsupported (unknown): 사용량 API 없음",
 			].join("\n"));
 			strictEqual(usage.formatUsageReport([]), "계정 사용량\n로그인한 모델 계정이 없습니다.");
-			strictEqual(usage.formatUsageReport([{ provider: "xai", slot: "default", pinned: false, status: "ok", windows: [{ label: "기간", remaining: 100, resetsAt: null }] }]), "계정 사용량\n· default (xai): 기간 남음 100%");
+			strictEqual(usage.formatUsageReport([{ provider: "xai", slot: "default", pinned: false, status: "ok", windows: [{ label: "기간", remaining: 100, resetsAt: null, seconds: null, model: null }] }]), "계정 사용량\n· default (xai): 기간 남음 100%");
 			strictEqual(usage.USAGE_COMMAND.description, "로그인한 모델 계정 사용량 보기 (게이트웨이가 바로 답함)");
 			strictEqual(usage.USAGE_UNAVAILABLE.en, "Unavailable in this run mode (use after migration)");
 			strictEqual(usage.USAGE_UNAVAILABLE.ko, "이 실행 방식에서는 쓸 수 없습니다(이전 뒤 사용)");
-			strictEqual(await usage.createUsageReport({ dir: "", inContainer: true })(), "계정 사용량\n이 실행 방식에서는 쓸 수 없습니다(이전 뒤 사용)");
+			strictEqual(await usage.createUsageReport(new usage.UsageReader({ dir: "", inContainer: true }))(), "계정 사용량\n이 실행 방식에서는 쓸 수 없습니다(이전 뒤 사용)");
 			strictEqual((await usage.collectUsage({ "anthropic-subscription": {} }, null, 0))[0]?.detail, "토큰 없음");
 			const readUsageErrors = () => Promise.all([
 				usage.collectUsage({ xai: { access: "token" } }, null, 0, { endpoints: { claude: "x", codex: "x", xai: "x", kimi: "x" }, fetch: (async () => new Response("", { status: 503 })) as unknown as typeof fetch }),

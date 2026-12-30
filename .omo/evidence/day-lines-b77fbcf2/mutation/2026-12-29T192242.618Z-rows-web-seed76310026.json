@@ -1,0 +1,143 @@
+{
+  "target": "web/rows.js",
+  "seed": 76310026,
+  "count": 12,
+  "candidates": 46,
+  "excluded": {},
+  "ms": 1164,
+  "results": [
+    {
+      "id": "web/rows.js#statement-drop#0#line.setAttribute(\"aria-level\", \"3\");",
+      "file": "web/rows.js",
+      "line": 55,
+      "operator": "statement-drop",
+      "before": "\tline.setAttribute(\"aria-level\", \"3\");",
+      "after": "",
+      "killedBy": "R02 a line stands above the first row of each day, also over the end of a year, and a screen reader reads it as a heading: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 48
+    },
+    {
+      "id": "web/rows.js#boolean-flip#0#if (reply && row.dataset.answered !== undefined) reply.answered = true;",
+      "file": "web/rows.js",
+      "line": 100,
+      "operator": "boolean-flip",
+      "before": "\t\tif (reply && row.dataset.answered !== undefined) reply.answered = true;",
+      "after": "\t\tif (reply && row.dataset.answered !== undefined) reply.answered = false;",
+      "killedBy": "R11 a new day begins a new reply, whether the lines are among the given rows or not, and also with a step or the thinking first: bot true",
+      "verdict": "killed",
+      "ms": 49
+    },
+    {
+      "id": "web/rows.js#equality-flip#1#const near = dayOf(at) === dayOf(now) ? \"chat.today\" : dayOf(at) === dayOf(yesterday) ? \"chat.yesterday\" : null;",
+      "file": "web/rows.js",
+      "line": 21,
+      "operator": "equality-flip",
+      "before": "\tconst near = dayOf(at) === dayOf(now) ? \"chat.today\" : dayOf(at) === dayOf(yesterday) ? \"chat.yesterday\" : null;",
+      "after": "\tconst near = dayOf(at) === dayOf(now) ? \"chat.today\" : dayOf(at) !== dayOf(yesterday) ? \"chat.yesterday\" : null;",
+      "killedBy": "R01 today and yesterday are named, another day has its weekday, and a day of another year has its year: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 46
+    },
+    {
+      "id": "web/rows.js#negation-removal#0#if (!spoken && !row.classList.contains(\"progress\")) {",
+      "file": "web/rows.js",
+      "line": 93,
+      "operator": "negation-removal",
+      "before": "\t\tif (!spoken && !row.classList.contains(\"progress\")) {",
+      "after": "\t\tif (spoken && !row.classList.contains(\"progress\")) {",
+      "killedBy": "R03 the rows of one reply follow its first; the user's message and a line of the page each begin another: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 47
+    },
+    {
+      "id": "web/rows.js#statement-deletion#0#return above?.classList.contains(DAY_LINE) ? above : null;",
+      "file": "web/rows.js",
+      "line": 62,
+      "operator": "statement-deletion",
+      "before": "\treturn above?.classList.contains(DAY_LINE) ? above : null;",
+      "after": "",
+      "killedBy": "R11 a new day begins a new reply, whether the lines are among the given rows or not, and also with a step or the thinking first: bot false",
+      "verdict": "killed",
+      "ms": 51
+    },
+    {
+      "id": "web/rows.js#negation-removal#0#if (!(day > last)) continue;",
+      "file": "web/rows.js",
+      "line": 38,
+      "operator": "negation-removal",
+      "before": "\t\tif (!(day > last)) continue;",
+      "after": "\t\tif ((day > last)) continue;",
+      "killedBy": "R02 a line stands above the first row of each day, also over the end of a year, and a screen reader reads it as a heading: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 48
+    },
+    {
+      "id": "web/rows.js#logical-flip#0#if (reply && row.dataset.answered !== undefined) reply.answered = true;",
+      "file": "web/rows.js",
+      "line": 100,
+      "operator": "logical-flip",
+      "before": "\t\tif (reply && row.dataset.answered !== undefined) reply.answered = true;",
+      "after": "\t\tif (reply || row.dataset.answered !== undefined) reply.answered = true;",
+      "killedBy": "R11 a new day begins a new reply, whether the lines are among the given rows or not, and also with a step or the thinking first: bot true",
+      "verdict": "killed",
+      "ms": 50
+    },
+    {
+      "id": "web/rows.js#statement-drop#0#if (line.textContent !== label) line.textContent = label;",
+      "file": "web/rows.js",
+      "line": 43,
+      "operator": "statement-drop",
+      "before": "\t\tif (line.textContent !== label) line.textContent = label;",
+      "after": "",
+      "killedBy": "R02 a line stands above the first row of each day, also over the end of a year, and a screen reader reads it as a heading: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 46
+    },
+    {
+      "id": "web/rows.js#equality-flip#0#const near = dayOf(at) === dayOf(now) ? \"chat.today\" : dayOf(at) === dayOf(yesterday) ? \"chat.yesterday\" : null;",
+      "file": "web/rows.js",
+      "line": 21,
+      "operator": "equality-flip",
+      "before": "\tconst near = dayOf(at) === dayOf(now) ? \"chat.today\" : dayOf(at) === dayOf(yesterday) ? \"chat.yesterday\" : null;",
+      "after": "\tconst near = dayOf(at) !== dayOf(now) ? \"chat.today\" : dayOf(at) === dayOf(yesterday) ? \"chat.yesterday\" : null;",
+      "killedBy": "R01 today and yesterday are named, another day has its weekday, and a day of another year has its year: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 48
+    },
+    {
+      "id": "web/rows.js#statement-drop#0#if (row.previousElementSibling !== line) row.parentElement.insertBefore(line, row);",
+      "file": "web/rows.js",
+      "line": 44,
+      "operator": "statement-drop",
+      "before": "\t\tif (row.previousElementSibling !== line) row.parentElement.insertBefore(line, row);",
+      "after": "",
+      "killedBy": "R02 a line stands above the first row of each day, also over the end of a year, and a screen reader reads it as a heading: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 47
+    },
+    {
+      "id": "web/rows.js#statement-drop#0#row.classList.toggle(\"follow\", follows);",
+      "file": "web/rows.js",
+      "line": 98,
+      "operator": "statement-drop",
+      "before": "\t\trow.classList.toggle(\"follow\", follows);",
+      "after": "",
+      "killedBy": "R03 the rows of one reply follow its first; the user's message and a line of the page each begin another: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 49
+    },
+    {
+      "id": "web/rows.js#statement-deletion#0#return dayOf(new Date(one)) === dayOf(new Date(other));",
+      "file": "web/rows.js",
+      "line": 14,
+      "operator": "statement-deletion",
+      "before": "\treturn dayOf(new Date(one)) === dayOf(new Date(other));",
+      "after": "",
+      "killedBy": "R10 rows come into their order around the lines, and a row in its place is not touched: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 48
+    }
+  ],
+  "survivors": []
+}

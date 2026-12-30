@@ -1,0 +1,123 @@
+{
+  "suite": "test/mutation/accounts-service.test.ts",
+  "seed": 339598127,
+  "excluded": {},
+  "survivors": [],
+  "regions": {
+    "test": {
+      "candidates": 10,
+      "results": [
+        {
+          "id": "src/accounts/service.ts#statement-deletion#0#return provider === CLAUDE_PROVIDER ? account.store === \"claude-cli\" : account.testable === true;",
+          "file": "src/accounts/service.ts",
+          "line": 155,
+          "operator": "statement-deletion",
+          "before": "\treturn provider === CLAUDE_PROVIDER ? account.store === \"claude-cli\" : account.testable === true;",
+          "after": "",
+          "killedBy": "test: only a Claude CLI account is tested; any other account or provider gets 409 test_unsupported: test_unsupported",
+          "verdict": "killed",
+          "ms": 63
+        },
+        {
+          "id": "src/accounts/service.ts#negation-removal#0#if (!(await this.accountRows(sessionId, provider)).some((row) => row.name === name && accountCanTest(provider, row))) throw new AccountsError(\"test_unsupported\", 409);",
+          "file": "src/accounts/service.ts",
+          "line": 376,
+          "operator": "negation-removal",
+          "before": "\t\t\tif (!(await this.accountRows(sessionId, provider)).some((row) => row.name === name && accountCanTest(provider, row))) throw new AccountsError(\"test_unsupported\", 409);",
+          "after": "\t\t\tif ((await this.accountRows(sessionId, provider)).some((row) => row.name === name && accountCanTest(provider, row))) throw new AccountsError(\"test_unsupported\", 409);",
+          "killedBy": "test: only a Claude CLI account is tested; any other account or provider gets 409 test_unsupported: test_unsupported",
+          "verdict": "killed",
+          "ms": 65
+        },
+        {
+          "id": "src/accounts/service.ts#equality-flip#0#if (!(await this.accountRows(sessionId, provider)).some((row) => row.name === name && accountCanTest(provider, row))) throw new AccountsError(\"test_unsupported\", 409);",
+          "file": "src/accounts/service.ts",
+          "line": 376,
+          "operator": "equality-flip",
+          "before": "\t\t\tif (!(await this.accountRows(sessionId, provider)).some((row) => row.name === name && accountCanTest(provider, row))) throw new AccountsError(\"test_unsupported\", 409);",
+          "after": "\t\t\tif (!(await this.accountRows(sessionId, provider)).some((row) => row.name !== name && accountCanTest(provider, row))) throw new AccountsError(\"test_unsupported\", 409);",
+          "killedBy": "test: only a Claude CLI account is tested; any other account or provider gets 409 test_unsupported: test_unsupported",
+          "verdict": "killed",
+          "ms": 64
+        },
+        {
+          "id": "src/accounts/service.ts#equality-flip#1#return provider === CLAUDE_PROVIDER ? account.store === \"claude-cli\" : account.testable === true;",
+          "file": "src/accounts/service.ts",
+          "line": 155,
+          "operator": "equality-flip",
+          "before": "\treturn provider === CLAUDE_PROVIDER ? account.store === \"claude-cli\" : account.testable === true;",
+          "after": "\treturn provider === CLAUDE_PROVIDER ? account.store !== \"claude-cli\" : account.testable === true;",
+          "killedBy": "test: only a Claude CLI account is tested; any other account or provider gets 409 test_unsupported: test_unsupported",
+          "verdict": "killed",
+          "ms": 62
+        },
+        {
+          "id": "src/accounts/service.ts#equality-flip#0#return provider === CLAUDE_PROVIDER ? account.store === \"claude-cli\" : account.testable === true;",
+          "file": "src/accounts/service.ts",
+          "line": 155,
+          "operator": "equality-flip",
+          "before": "\treturn provider === CLAUDE_PROVIDER ? account.store === \"claude-cli\" : account.testable === true;",
+          "after": "\treturn provider !== CLAUDE_PROVIDER ? account.store === \"claude-cli\" : account.testable === true;",
+          "killedBy": "test: only a Claude CLI account is tested; any other account or provider gets 409 test_unsupported: test_unsupported",
+          "verdict": "killed",
+          "ms": 62
+        },
+        {
+          "id": "src/accounts/service.ts#logical-flip#0#if (!(await this.accountRows(sessionId, provider)).some((row) => row.name === name && accountCanTest(provider, row))) throw new AccountsError(\"test_unsupported\", 409);",
+          "file": "src/accounts/service.ts",
+          "line": 376,
+          "operator": "logical-flip",
+          "before": "\t\t\tif (!(await this.accountRows(sessionId, provider)).some((row) => row.name === name && accountCanTest(provider, row))) throw new AccountsError(\"test_unsupported\", 409);",
+          "after": "\t\t\tif (!(await this.accountRows(sessionId, provider)).some((row) => row.name === name || accountCanTest(provider, row))) throw new AccountsError(\"test_unsupported\", 409);",
+          "killedBy": "test: only a Claude CLI account is tested; any other account or provider gets 409 test_unsupported: Expected values to be strictly equal:",
+          "verdict": "killed",
+          "ms": 67
+        },
+        {
+          "id": "src/accounts/service.ts#statement-deletion#0#return (await this.deps.rpc.command<{ check?: unknown }>(\"test_provider_account\", { sessionId, provider, name })).check;",
+          "file": "src/accounts/service.ts",
+          "line": 377,
+          "operator": "statement-deletion",
+          "before": "\t\t\treturn (await this.deps.rpc.command<{ check?: unknown }>(\"test_provider_account\", { sessionId, provider, name })).check;",
+          "after": "",
+          "killedBy": "test: only a Claude CLI account is tested; any other account or provider gets 409 test_unsupported: Expected values to be strictly deep-equal:",
+          "verdict": "killed",
+          "ms": 63
+        },
+        {
+          "id": "src/accounts/service.ts#equality-flip#2#return provider === CLAUDE_PROVIDER ? account.store === \"claude-cli\" : account.testable === true;",
+          "file": "src/accounts/service.ts",
+          "line": 155,
+          "operator": "equality-flip",
+          "before": "\treturn provider === CLAUDE_PROVIDER ? account.store === \"claude-cli\" : account.testable === true;",
+          "after": "\treturn provider === CLAUDE_PROVIDER ? account.store === \"claude-cli\" : account.testable !== true;",
+          "killedBy": "test: only a Claude CLI account is tested; any other account or provider gets 409 test_unsupported: Expected values to be strictly equal:",
+          "verdict": "killed",
+          "ms": 62
+        },
+        {
+          "id": "src/accounts/service.ts#statement-deletion#0#if (!(await this.accountRows(sessionId, provider)).some((row) => row.name === name && accountCanTest(provider, row))) throw new AccountsError(\"test_unsupported\", 409);",
+          "file": "src/accounts/service.ts",
+          "line": 376,
+          "operator": "statement-deletion",
+          "before": "\t\t\tif (!(await this.accountRows(sessionId, provider)).some((row) => row.name === name && accountCanTest(provider, row))) throw new AccountsError(\"test_unsupported\", 409);",
+          "after": "",
+          "killedBy": "test: only a Claude CLI account is tested; any other account or provider gets 409 test_unsupported: Expected values to be strictly equal:",
+          "verdict": "killed",
+          "ms": 63
+        },
+        {
+          "id": "src/accounts/service.ts#boolean-flip#0#return provider === CLAUDE_PROVIDER ? account.store === \"claude-cli\" : account.testable === true;",
+          "file": "src/accounts/service.ts",
+          "line": 155,
+          "operator": "boolean-flip",
+          "before": "\treturn provider === CLAUDE_PROVIDER ? account.store === \"claude-cli\" : account.testable === true;",
+          "after": "\treturn provider === CLAUDE_PROVIDER ? account.store === \"claude-cli\" : account.testable === false;",
+          "killedBy": "test: the listing marks exactly the accounts a test accepts, for the phone as for the Mac: chatgpt-subscription",
+          "verdict": "killed",
+          "ms": 66
+        }
+      ]
+    }
+  }
+}

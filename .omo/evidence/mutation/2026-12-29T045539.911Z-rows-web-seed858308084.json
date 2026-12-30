@@ -1,0 +1,143 @@
+{
+  "target": "web/rows.js",
+  "seed": 858308084,
+  "count": 12,
+  "candidates": 24,
+  "excluded": {},
+  "ms": 1027,
+  "results": [
+    {
+      "id": "web/rows.js#boolean-flip#0#if (spoken && !follows) replies.push(reply = { head: row.querySelector(\".msg-head\"), answered: false });",
+      "file": "web/rows.js",
+      "line": 50,
+      "operator": "boolean-flip",
+      "before": "\t\tif (spoken && !follows) replies.push(reply = { head: row.querySelector(\".msg-head\"), answered: false });",
+      "after": "\t\tif (spoken && !follows) replies.push(reply = { head: row.querySelector(\".msg-head\"), answered: true });",
+      "killedBy": "R05 the first row's heading says once that the reply is answered, and the mark moves when rows come before it: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 42
+    },
+    {
+      "id": "web/rows.js#equality-flip#0#if (reply && row.dataset.answered !== undefined) reply.answered = true;",
+      "file": "web/rows.js",
+      "line": 51,
+      "operator": "equality-flip",
+      "before": "\t\tif (reply && row.dataset.answered !== undefined) reply.answered = true;",
+      "after": "\t\tif (reply && row.dataset.answered === undefined) reply.answered = true;",
+      "killedBy": "R05 the first row's heading says once that the reply is answered, and the mark moves when rows come before it: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 42
+    },
+    {
+      "id": "web/rows.js#negation-removal#0#if (spoken && !follows) replies.push(reply = { head: row.querySelector(\".msg-head\"), answered: false });",
+      "file": "web/rows.js",
+      "line": 50,
+      "operator": "negation-removal",
+      "before": "\t\tif (spoken && !follows) replies.push(reply = { head: row.querySelector(\".msg-head\"), answered: false });",
+      "after": "\t\tif (spoken && follows) replies.push(reply = { head: row.querySelector(\".msg-head\"), answered: false });",
+      "killedBy": "R03 the rows of one reply follow its first; the user's message, a line of the page and a new day each begin another: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 42
+    },
+    {
+      "id": "web/rows.js#equality-flip#0#const follows = reply !== null && row.dataset.day === undefined;",
+      "file": "web/rows.js",
+      "line": 48,
+      "operator": "equality-flip",
+      "before": "\t\tconst follows = reply !== null && row.dataset.day === undefined;",
+      "after": "\t\tconst follows = reply === null && row.dataset.day === undefined;",
+      "killedBy": "R03 the rows of one reply follow its first; the user's message, a line of the page and a new day each begin another: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 42
+    },
+    {
+      "id": "web/rows.js#logical-flip#0#if (done && !mark) head.append(answered());",
+      "file": "web/rows.js",
+      "line": 56,
+      "operator": "logical-flip",
+      "before": "\t\tif (done && !mark) head.append(answered());",
+      "after": "\t\tif (done || !mark) head.append(answered());",
+      "killedBy": "R05 the first row's heading says once that the reply is answered, and the mark moves when rows come before it: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 42
+    },
+    {
+      "id": "web/rows.js#statement-deletion#0#return near ? `${t(near)} · ${date}` : date;",
+      "file": "web/rows.js",
+      "line": 15,
+      "operator": "statement-deletion",
+      "before": "\treturn near ? `${t(near)} · ${date}` : date;",
+      "after": "",
+      "killedBy": "R01 today and yesterday are named, another day has its weekday, and a day of another year has its year: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 42
+    },
+    {
+      "id": "web/rows.js#logical-flip#0#if (spoken && !follows) replies.push(reply = { head: row.querySelector(\".msg-head\"), answered: false });",
+      "file": "web/rows.js",
+      "line": 50,
+      "operator": "logical-flip",
+      "before": "\t\tif (spoken && !follows) replies.push(reply = { head: row.querySelector(\".msg-head\"), answered: false });",
+      "after": "\t\tif (spoken || !follows) replies.push(reply = { head: row.querySelector(\".msg-head\"), answered: false });",
+      "killedBy": "R04 a step before the first words hangs under no heading, and a row that shows only the thinking neither leads nor ends a reply: null is not an object (evaluating 'head.querySelector')",
+      "verdict": "killed",
+      "ms": 41
+    },
+    {
+      "id": "web/rows.js#equality-flip#0#const label = day === last ? undefined : dayLabel(at, now, locale, t);",
+      "file": "web/rows.js",
+      "line": 24,
+      "operator": "equality-flip",
+      "before": "\t\tconst label = day === last ? undefined : dayLabel(at, now, locale, t);",
+      "after": "\t\tconst label = day !== last ? undefined : dayLabel(at, now, locale, t);",
+      "killedBy": "R02 only the first row of a day carries the day, and a row that stops being the first gives it up: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 43
+    },
+    {
+      "id": "web/rows.js#equality-flip#0#const date = at.toLocaleDateString(locale, near ? { month: \"long\", day: \"numeric\" } : { year: at.getFullYear() === now.getFullYear() ? undefined : \"numeric\", month: \"long\", day: \"numeric\", weekday: \"long\" });",
+      "file": "web/rows.js",
+      "line": 14,
+      "operator": "equality-flip",
+      "before": "\tconst date = at.toLocaleDateString(locale, near ? { month: \"long\", day: \"numeric\" } : { year: at.getFullYear() === now.getFullYear() ? undefined : \"numeric\", month: \"long\", day: \"numeric\", weekday: \"long\" });",
+      "after": "\tconst date = at.toLocaleDateString(locale, near ? { month: \"long\", day: \"numeric\" } : { year: at.getFullYear() !== now.getFullYear() ? undefined : \"numeric\", month: \"long\", day: \"numeric\", weekday: \"long\" });",
+      "killedBy": "R01 today and yesterday are named, another day has its weekday, and a day of another year has its year: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 42
+    },
+    {
+      "id": "web/rows.js#logical-flip#0#if (!spoken && !row.classList.contains(\"progress\")) {",
+      "file": "web/rows.js",
+      "line": 44,
+      "operator": "logical-flip",
+      "before": "\t\tif (!spoken && !row.classList.contains(\"progress\")) {",
+      "after": "\t\tif (!spoken || !row.classList.contains(\"progress\")) {",
+      "killedBy": "R03 the rows of one reply follow its first; the user's message, a line of the page and a new day each begin another: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 41
+    },
+    {
+      "id": "web/rows.js#negation-removal#0#else if (!done) mark?.remove();",
+      "file": "web/rows.js",
+      "line": 57,
+      "operator": "negation-removal",
+      "before": "\t\telse if (!done) mark?.remove();",
+      "after": "\t\telse if (done) mark?.remove();",
+      "killedBy": "R05 the first row's heading says once that the reply is answered, and the mark moves when rows come before it: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 41
+    },
+    {
+      "id": "web/rows.js#negation-removal#0#if (!spoken && !row.classList.contains(\"progress\")) {",
+      "file": "web/rows.js",
+      "line": 44,
+      "operator": "negation-removal",
+      "before": "\t\tif (!spoken && !row.classList.contains(\"progress\")) {",
+      "after": "\t\tif (spoken && !row.classList.contains(\"progress\")) {",
+      "killedBy": "R03 the rows of one reply follow its first; the user's message, a line of the page and a new day each begin another: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 43
+    }
+  ],
+  "survivors": []
+}

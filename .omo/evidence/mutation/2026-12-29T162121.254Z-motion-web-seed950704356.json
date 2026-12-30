@@ -1,0 +1,44 @@
+{
+  "target": "web/motion.js",
+  "seed": 950704356,
+  "count": 400,
+  "candidates": 3,
+  "excluded": {},
+  "ms": 383,
+  "results": [
+    {
+      "id": "web/motion.js#equality-flip#0#if (moves.length === 0) return after();",
+      "file": "web/motion.js",
+      "line": 13,
+      "operator": "equality-flip",
+      "before": "\tif (moves.length === 0) return after();",
+      "after": "\tif (moves.length !== 0) return after();",
+      "killedBy": "G01 a part that does not glide is gone already: what comes after it runs before the call returns: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 48
+    },
+    {
+      "id": "web/motion.js#equality-flip#0#const moves = (part.getAnimations?.() ?? []).filter((move) => move.transitionProperty !== undefined);",
+      "file": "web/motion.js",
+      "line": 12,
+      "operator": "equality-flip",
+      "before": "\tconst moves = (part.getAnimations?.() ?? []).filter((move) => move.transitionProperty !== undefined);",
+      "after": "\tconst moves = (part.getAnimations?.() ?? []).filter((move) => move.transitionProperty === undefined);",
+      "killedBy": "G02 while its picture leaves, a closed part keeps what it shows: what comes after waits for the last of its moves, and runs once: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 48
+    },
+    {
+      "id": "web/motion.js#statement-deletion#0#if (moves.length === 0) return after();",
+      "file": "web/motion.js",
+      "line": 13,
+      "operator": "statement-deletion",
+      "before": "\tif (moves.length === 0) return after();",
+      "after": "",
+      "killedBy": "G01 a part that does not glide is gone already: what comes after it runs before the call returns: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 50
+    }
+  ],
+  "survivors": []
+}

@@ -1,0 +1,32 @@
+seed=477203631843 mutants=54 excluded=11 chosen=20
+excluded have@ICONST_0#0:0to1: dead store to the inline marker $i$f$any, never read
+excluded have@ICONST_0#0:0to-1: dead store to the inline marker $i$f$any, never read
+excluded have@IFEQ#0:negate: the first branch of any() only asks whether the list is a Collection, to answer an empty one early; the loop gives the same answer
+excluded have@ICONST_0#2:0to1: dead store to the inline marker $i$a$-any-ZigCrewKt$have$1, never read
+excluded have@ICONST_0#2:0to-1: dead store to the inline marker $i$a$-any-ZigCrewKt$have$1, never read
+excluded have@ICONST_1#0:1to2: non-zero 1 and 2 take the same IFEQ branch
+excluded waitForChildren@ICONST_0#0:0to1: dead store to the inline marker $i$f$any, never read
+excluded waitForChildren@ICONST_0#0:0to-1: dead store to the inline marker $i$f$any, never read
+excluded waitForChildren@IFEQ#0:negate: the first branch of any() only asks whether the list is a Collection, to answer an empty one early; the loop gives the same answer
+excluded waitForChildren@ICONST_0#2:0to1: dead store to the inline marker $i$a$-any-ZigCrewKt$waitForChildren$1, never read
+excluded waitForChildren@ICONST_0#2:0to-1: dead store to the inline marker $i$a$-any-ZigCrewKt$waitForChildren$1, never read
+waitForChildren@ICONST_1#0:1to2 killed: AssertionError: 5 a work waits for its sub-tasks expected:<Hand> but was:<Wait>
+hubState@IFEQ#0:negate killed: AssertionError: 1 no connection expected:<Lost> but was:<Call>
+have@ICONST_1#0:1to0 killed: AssertionError: 2 a work asks expected:<Call> but was:<Rest>
+hubState@IFNULL#1:negate killed: AssertionError: 6 nothing is known of main expected:<Lost> but was:<Rest>
+have@IFEQ#1:negate killed: AssertionError: 2 a work asks expected:<Call> but was:<Rest>
+waitForChildren@ICONST_0#3:0to1 killed: AssertionError: 3 a failed work is not a broken one expected:<Wait> but was:<Hand>
+miniState@ARETURN#0:returnNull killed: AssertionError: {"state":"running","waitingFor":null,"lost":false,"pose":"work"} expected:<Work> but was:<null>
+hubState@IFEQ#1:negate killed: AssertionError: 2 a work asks expected:<Call> but was:<Rest>
+catchesBolt@IFNE#1:negate killed: AssertionError: Work fresh=true lost=false still=true expected:<false> but was:<true>
+hubState@IFNE#2:negate killed: AssertionError: 7 a work does not respond expected:<Wait> but was:<Rest>
+have@ICONST_0#4:0to-1 killed: AssertionError: 3 a work is broken expected:<Hurt> but was:<Call>
+catchesBolt@IFNE#0:negate killed: AssertionError: Work fresh=true lost=true still=false expected:<false> but was:<true>
+catchesBolt@ICONST_1#0:1to0 killed: AssertionError: Work fresh=true lost=false still=false expected:<true> but was:<false>
+hubState@IFEQ#2:negate killed: AssertionError: 3 a work is broken expected:<Hurt> but was:<Rest>
+have@ICONST_0#3:0to-1 killed: AssertionError: 3 a work is broken expected:<Hurt> but was:<Call>
+waitForChildren@IFEQ#2:negate killed: AssertionError: 5 a work waits for its sub-tasks expected:<Hand> but was:<Wait>
+waitForChildren@ICONST_0#1:0to1 killed: AssertionError: 6 nothing is known of main expected:<Lost> but was:<Hand>
+miniState@IFEQ#1:negate killed: AssertionError: {"state":"waiting","waitingFor":"children","lost":false,"pose":"hand"} expected:<Hand> but was:<Wait>
+waitForChildren@ICONST_0#3:0to-1 killed: AssertionError: 3 a failed work is not a broken one expected:<Wait> but was:<Hand>
+waitForChildren@ICONST_0#1:0to-1 killed: AssertionError: 6 nothing is known of main expected:<Lost> but was:<Hand>

@@ -1,0 +1,24 @@
+13시 38분 5초 fold: KO: Device is not foldable
+13시 38분 10초 ===== with-hinge: BOOTED api35 sdk 35 | hinge sensors: 1 | state: 3
+13시 38분 15초 [with-hinge, old] upright: with-hinge-old-1-upright: 1092x2184 | sw416dp w416dp h832dp
+13시 38분 23초 [with-hinge, old] lying while writing: with-hinge-old-2-lying: 2184x1092, text kept: true | sw416dp w832dp h416dp
+13시 38분 27초 [with-hinge, old] started on its side: with-hinge-old-3-started-lying: 2184x1092 | sw416dp w832dp h416dp
+13시 38분 38초 [with-hinge, old] QR scan, held upright: com.journeyapps.barcodescanner.CaptureActivity, with-hinge-old-4-scan: 1092x2184 | sw416dp w416dp h832dp
+13시 38분 42초 [with-hinge, new] upright: with-hinge-new-1-upright: 1092x2184 | sw416dp w416dp h832dp
+13시 38분 51초 [with-hinge, new] lying while writing: with-hinge-new-2-lying: 2184x1092, text kept: true | sw416dp w832dp h416dp
+13시 38분 55초 [with-hinge, new] started on its side: with-hinge-new-3-started-lying: 2184x1092 | sw416dp w832dp h416dp
+13시 39분 5초 [with-hinge, new] QR scan, held upright: com.journeyapps.barcodescanner.CaptureActivity, with-hinge-new-4-scan: 1092x2184 | sw416dp w416dp h832dp
+13시 39분 5초 crash lines: 0
+13시 39분 8초 closed with-hinge
+13시 39분 27초 ===== without-hinge: BOOTED api35 sdk 35 | hinge sensors: 0 | state: 0
+13시 39분 31초 [without-hinge, old] upright: without-hinge-old-1-upright: 1092x2184 | sw416dp w416dp h832dp
+13시 39분 40초 [without-hinge, old] lying while writing: without-hinge-old-2-lying: 2184x1092, text kept: true | sw416dp w832dp h416dp
+13시 39분 44초 [without-hinge, old] started on its side: without-hinge-old-3-started-lying: 2184x1092 | sw416dp w832dp h416dp
+13시 39분 54초 [without-hinge, old] QR scan, held upright: com.journeyapps.barcodescanner.CaptureActivity, without-hinge-old-4-scan: 2184x1092 | sw416dp w832dp h416dp
+13시 39분 59초 [without-hinge, new] upright: without-hinge-new-1-upright: 1092x2184 | sw416dp w416dp h832dp
+13시 40분 7초 [without-hinge, new] lying while writing: without-hinge-new-2-lying: 1092x2184, text kept: true | sw416dp w416dp h832dp
+13시 40분 11초 [without-hinge, new] started on its side: without-hinge-new-3-started-lying: 1092x2184 | sw416dp w416dp h832dp
+13시 40분 22초 [without-hinge, new] QR scan, held upright: .PhoneScanActivity, without-hinge-new-4-scan: 1092x2184 | sw416dp w416dp h832dp
+13시 40분 22초 crash lines: 0
+13시 40분 25초 closed without-hinge
+13시 40분 25초 CHECK_DONE

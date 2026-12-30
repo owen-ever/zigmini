@@ -1,14 +1,15 @@
-// The water inside the two send mode pills (mounted by web/sendmode.js; approved 2026-12-23: big waves). This file owns the
-// waves: their shapes, colours and timing, the layers inside each pill, where the water of each pill starts, and the switch that
-// stops every picture of the pills while the page is covered. The stylesheet only lays a layer out and moves it by the custom
-// properties set here, so another way to make the waves replaces this file alone.
+// The water inside the two radial skill buttons (mounted by web/sendmode.js; approved 2026-12-23: big waves). This file owns the
+// waves: their shapes, colours and timing, the layers inside each button, where the water of each button starts, and the switch that
+// stops every picture of the buttons while the page is covered. The stylesheet only lays a layer out and moves it by the custom
+// properties set here, so another way to make the waves replaces this file alone. The logo (web/logo.js) stands over the same
+// water: Swarm's colours on a light page, Ultra's on a dark one.
 // Each layer is a finished picture: it is painted once and then only moved (wave reuse study, 2026-12-23).
 
 /** Steps a second. Every step of every layer lasts whole steps of this clock, like the ring's in the stylesheet, so all pictures change in the same frames. */
 const CLOCK = 24;
 /** The stylesheet's bob (send-wave-bob) has a quarter as its shortest stretch; a layer's `bob` counts the steps of that stretch. */
 const BOB_QUARTERS = 4;
-/** The height of every picture. The water stands deeper than the pill, so neither the bob nor a press shows its lower edge. */
+/** The height of every picture, before it is fitted to its shape. The water stands deeper than a button, so neither the bob nor a press shows its lower edge. */
 const DEPTH = 60;
 
 /**
@@ -38,53 +39,92 @@ const WAVES = [
 ];
 
 /**
- * Where the water of the two pills starts at an opening (improvement 871), in steps of the clock: the first pill's anywhere in a
- * minute, and the second pill's 40 to 69 steps further (1.7 to 2.9 seconds). In that range every slide and every bob of WAVES is at
- * least a quarter of its round apart, so the two pills never move alike; one step less or one step more would bring two of them
+ * Where the water of the two buttons starts at an opening (improvement 871), in steps of the clock: the first one's anywhere in a
+ * minute, and the second one's 40 to 69 steps further (1.7 to 2.9 seconds). In that range every slide and every bob of WAVES is at
+ * least a quarter of its round apart, so the two never move alike; one step less or one step more would bring two of them
  * nearer. Whole steps keep all pictures changing in the same frames. The app has the same rule (ui/SendModeWaves.kt, waveStarts).
  */
 const FIRST_SPAN = 60 * CLOCK;
 const LEAD_LEAST = 40;
 const LEAD_SPAN = 30;
 
+/** How the water fits its shape: the width and the height of one unit of WAVES in px, and how strong each layer's colour is. A button is 60px wide and high. */
+const FACE = { across: 0.8, down: 1.3, strength: () => 1 };
+
 /** The picture of a layer in a mode's colours, as a data URI: the surface closed down to the bottom and filled from the crest. */
-function picture(wave, mode) {
-	const [top, topStrength, bottom, bottomStrength] = wave[mode];
-	const svg = `<svg xmlns='http://www.w3.org/2000/svg' width='${wave.period}' height='${DEPTH}' viewBox='0 0 ${wave.period} ${DEPTH}'><defs><linearGradient id='g' gradientUnits='userSpaceOnUse' x1='0' y1='${wave.crest}' x2='0' y2='${DEPTH}'><stop offset='0' stop-color='rgb(${top})' stop-opacity='${topStrength}'/><stop offset='1' stop-color='rgb(${bottom})' stop-opacity='${bottomStrength}'/></linearGradient></defs><path d='${wave.line}V${DEPTH}H0Z' fill='url(#g)'/></svg>`;
+function picture(wave, mode, strength) {
+	const [top, , bottom] = wave[mode], [topStrength, bottomStrength] = [1, 3].map((at) => Number(Math.min(1, wave[mode][at] * strength).toFixed(3)));
+	const svg = `<svg xmlns='http://www.w3.org/2000/svg' width='${wave.period}' height='${DEPTH}' viewBox='0 0 ${wave.period} ${DEPTH}' preserveAspectRatio='none'><defs><linearGradient id='g' gradientUnits='userSpaceOnUse' x1='0' y1='${wave.crest}' x2='0' y2='${DEPTH}'><stop offset='0' stop-color='rgb(${top})' stop-opacity='${topStrength}'/><stop offset='1' stop-color='rgb(${bottom})' stop-opacity='${bottomStrength}'/></linearGradient></defs><path d='${wave.line}V${DEPTH}H0Z' fill='url(#g)'/></svg>`;
 	return `data:image/svg+xml,${encodeURIComponent(svg)}`;
 }
 
-/** One layer of a pill: an element that carries what the stylesheet's wave rules read. */
-function layer(doc, wave, mode) {
+/** One layer of the water: an element that carries what the stylesheet's wave rules read. */
+function layer(doc, wave, mode, { across, down, strength } = FACE) {
+	const px = (value) => `${Number(value.toFixed(2))}px`;
 	const el = doc.createElement("b");
 	el.className = wave.surge ? "w surge" : "w";
 	const answers = {
-		"--picture": `url("${picture(wave, mode)}")`, "--period": `${wave.period}px`, "--depth": `${DEPTH}px`,
+		"--picture": `url("${picture(wave, mode, strength(wave))}")`, "--period": px(wave.period * across), "--depth": px(DEPTH * down),
 		"--slide": `${wave.slide / CLOCK}s`, "--slide-steps": `${wave.slide}`, "--flow": wave.back ? "reverse" : "normal",
-		"--bob": `${wave.bob * BOB_QUARTERS / CLOCK}s`, "--bob-steps": `${wave.bob}`, "--lift": `${wave.lift}px`,
+		"--bob": `${wave.bob * BOB_QUARTERS / CLOCK}s`, "--bob-steps": `${wave.bob}`, "--lift": px(wave.lift * down),
 	};
 	for (const [name, value] of Object.entries(answers)) el.style.setProperty(name, value);
 	return el;
 }
 
+/** Puts the endless animations in `el` on the page's one clock: each starts at the whole step nearest to where it started. */
+function keepTime(el) {
+	for (const animation of el.getAnimations({ subtree: true })) {
+		if (animation.effect.getComputedTiming().iterations !== Infinity) continue;
+		// The start is known once the animation runs. One that is held has none, and one that is taken away before never gets one.
+		animation.ready.then(() => { if (animation.startTime !== null) animation.startTime = Math.round(animation.startTime * CLOCK / 1000) * 1000 / CLOCK; }, () => {});
+	}
+}
+
 /**
- * Fills the wave slot of each pill of the group, and stops the pills' pictures while the page is covered (class `away`). The answer
- * is a function that gives the water of the two pills new starts. It is for a closed group: water that shows would jump.
+ * Runs the water in `el`. An animation starts at the frame that first draws it, so the buttons that open beside the logo that always moves
+ * would change in frames of their own, and the browser would join the layers of the page up to twice as often: all water keeps one clock.
+ * While the page is covered `el` is marked `away`: such a page draws nothing, yet its animations would go on. Closed, hidden and
+ * reduced motion are the stylesheet's. The answer ends it, for water that is taken away.
+ */
+export function runWater(el) {
+	const doc = el.ownerDocument;
+	const cover = () => el.classList.toggle("away", doc.hidden);
+	const turned = () => { cover(); if (!doc.hidden) keepTime(el); };
+	el.addEventListener("animationstart", ({ target }) => keepTime(target));
+	doc.addEventListener("visibilitychange", turned);
+	cover();
+	return () => doc.removeEventListener("visibilitychange", turned);
+}
+
+/** The water behind a shape that is no button, without the layer that waits for a press. It starts anywhere in a minute, all layers on one clock. */
+export function water(doc, mode, fit, random) {
+	const start = `${-Math.floor(random() * FIRST_SPAN) / CLOCK}s`;
+	return WAVES.filter((wave) => !wave.surge).map((wave) => {
+		const el = layer(doc, wave, mode, fit);
+		el.style.setProperty("--start", start);
+		return el;
+	});
+}
+
+/** The surface of the water at the back, for a picture that stands still. */
+export const SURFACE = Object.freeze({ period: WAVES[0].period, line: WAVES[0].line });
+
+/**
+ * Fills the wave slot of each button of the group, and stops their pictures while the page is covered (class `away`). The answer
+ * is a function that gives the water of the two buttons new starts. It is for a closed group: water that shows would jump.
  */
 export function mountWaves(group, random) {
 	const doc = group.ownerDocument;
-	const pills = [...group.querySelectorAll("[data-mode]")];
-	for (const pill of pills) {
-		pill.querySelector(".waves").append(...WAVES.map((wave) => layer(doc, wave, pill.dataset.mode)));
+	const buttons = [...group.querySelectorAll("[data-mode]")];
+	for (const button of buttons) {
+		button.querySelector(".waves").append(...WAVES.map((wave) => layer(doc, wave, button.dataset.mode)));
 	}
-	// A covered page draws nothing, yet its animations would go on. Closed, hidden and reduced motion are the stylesheet's.
-	const cover = () => group.classList.toggle("away", doc.hidden);
-	doc.addEventListener("visibilitychange", cover);
-	cover();
+	runWater(group);
 	return () => {
 		const first = Math.floor(random() * FIRST_SPAN);
 		const starts = [first, first + LEAD_LEAST + Math.floor(random() * LEAD_SPAN)];
-		// A delay below zero: the water is already that far under way when the pill opens.
-		for (const [i, pill] of pills.entries()) pill.style.setProperty("--start", `${-starts[i] / CLOCK}s`);
+		// A delay below zero: the water is already that far under way when the button opens.
+		for (const [i, button] of buttons.entries()) button.style.setProperty("--start", `${-starts[i] / CLOCK}s`);
 	};
 }

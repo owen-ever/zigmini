@@ -1,0 +1,187 @@
+{
+  "target": "improvement 71 web/voice.js",
+  "seed": 1300671910,
+  "count": 16,
+  "candidates": 59,
+  "excluded": {},
+  "ms": 1673,
+  "results": [
+    {
+      "id": "web/voice.js#equality-flip#1#return { clap: micAvailable && storage.getItem(CLAP_KEY) !== \"0\", tts: storage.getItem(TTS_KEY) === \"1\" };",
+      "file": "web/voice.js",
+      "line": 83,
+      "operator": "equality-flip",
+      "before": "\treturn { clap: micAvailable && storage.getItem(CLAP_KEY) !== \"0\", tts: storage.getItem(TTS_KEY) === \"1\" };",
+      "after": "\treturn { clap: micAvailable && storage.getItem(CLAP_KEY) !== \"0\", tts: storage.getItem(TTS_KEY) !== \"1\" };",
+      "killedBy": "restore-reads-the-stored-choices: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 51
+    },
+    {
+      "id": "web/voice.js#boolean-flip#0#if (open) show(false);",
+      "file": "web/voice.js",
+      "line": 140,
+      "operator": "boolean-flip",
+      "before": "\t\t\tif (open) show(false);",
+      "after": "\t\t\tif (open) show(true);",
+      "killedBy": "without-a-sentence-the-toggle-works-and-the-info-button-and-an-open-note-go-away: close() closes an open note and keeps the block",
+      "verdict": "killed",
+      "ms": 48
+    },
+    {
+      "id": "web/voice.js#equality-flip#0#return { disabled: reason !== null, reason: reason ?? \"\" };",
+      "file": "web/voice.js",
+      "line": 89,
+      "operator": "equality-flip",
+      "before": "\treturn { disabled: reason !== null, reason: reason ?? \"\" };",
+      "after": "\treturn { disabled: reason === null, reason: reason ?? \"\" };",
+      "killedBy": "the-toggle-of-a-gateway-without-voice-is-disabled-with-the-sentence-as-its-reason: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 45
+    },
+    {
+      "id": "web/voice.js#equality-flip#0#if (sentenceOf(unsupported) === null) return commands;",
+      "file": "web/voice.js",
+      "line": 61,
+      "operator": "equality-flip",
+      "before": "\tif (sentenceOf(unsupported) === null) return commands;",
+      "after": "\tif (sentenceOf(unsupported) !== null) return commands;",
+      "killedBy": "a-gateway-without-voice-offers-no-voice-setting-command: Expected \"actual\" to be reference-equal to \"expected\":",
+      "verdict": "killed",
+      "ms": 48
+    },
+    {
+      "id": "web/voice.js#boolean-flip#0#if (ev.target !== why) show(false);",
+      "file": "web/voice.js",
+      "line": 124,
+      "operator": "boolean-flip",
+      "before": "\t\tif (ev.target !== why) show(false);",
+      "after": "\t\tif (ev.target !== why) show(true);",
+      "killedBy": "the-info-button-of-a-blocked-toggle-opens-its-note-and-a-second-press-escape-or-a-press-elsewhere-closes-it: a press anywhere else closes it",
+      "verdict": "killed",
+      "ms": 49
+    },
+    {
+      "id": "web/voice.js#equality-flip#1#return command.kind === \"readFull\" || command.kind === \"set\";",
+      "file": "web/voice.js",
+      "line": 68,
+      "operator": "equality-flip",
+      "before": "\treturn command.kind === \"readFull\" || command.kind === \"set\";",
+      "after": "\treturn command.kind === \"readFull\" || command.kind !== \"set\";",
+      "killedBy": "tts-wake-clap-and-read-need-voice: tts",
+      "verdict": "killed",
+      "ms": 55
+    },
+    {
+      "id": "web/voice.js#logical-flip#0#for (const said of [body?.message, body?.error]) if (typeof said === \"string\" && said !== \"\") return said;",
+      "file": "web/voice.js",
+      "line": 152,
+      "operator": "logical-flip",
+      "before": "\tfor (const said of [body?.message, body?.error]) if (typeof said === \"string\" && said !== \"\") return said;",
+      "after": "\tfor (const said of [body?.message, body?.error]) if (typeof said === \"string\" || said !== \"\") return said;",
+      "killedBy": "a-refused-change-is-reported-with-the-gateways-sentence-else-its-code-else-the-status: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 54
+    },
+    {
+      "id": "web/voice.js#equality-flip#0#return { clap: micAvailable && storage.getItem(CLAP_KEY) !== \"0\", tts: storage.getItem(TTS_KEY) === \"1\" };",
+      "file": "web/voice.js",
+      "line": 83,
+      "operator": "equality-flip",
+      "before": "\treturn { clap: micAvailable && storage.getItem(CLAP_KEY) !== \"0\", tts: storage.getItem(TTS_KEY) === \"1\" };",
+      "after": "\treturn { clap: micAvailable && storage.getItem(CLAP_KEY) === \"0\", tts: storage.getItem(TTS_KEY) === \"1\" };",
+      "killedBy": "restore-reads-the-stored-choices: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 54
+    },
+    {
+      "id": "web/voice.js#negation-removal#0#why.hidden = !view.disabled;",
+      "file": "web/voice.js",
+      "line": 131,
+      "operator": "negation-removal",
+      "before": "\t\t\twhy.hidden = !view.disabled;",
+      "after": "\t\t\twhy.hidden = view.disabled;",
+      "killedBy": "the-info-button-of-a-blocked-toggle-opens-its-note-and-a-second-press-escape-or-a-press-elsewhere-closes-it: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 56
+    },
+    {
+      "id": "web/voice.js#negation-removal#0#if (!voiceEnabled) return VOICE_OFF_STATUS_LINE;",
+      "file": "web/voice.js",
+      "line": 175,
+      "operator": "negation-removal",
+      "before": "\tif (!voiceEnabled) return VOICE_OFF_STATUS_LINE;",
+      "after": "\tif (voiceEnabled) return VOICE_OFF_STATUS_LINE;",
+      "killedBy": "status-line-reports-voice-first: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 64
+    },
+    {
+      "id": "web/voice.js#negation-removal#0#if (!command) return null;",
+      "file": "web/voice.js",
+      "line": 77,
+      "operator": "negation-removal",
+      "before": "\tif (!command) return null;",
+      "after": "\tif (command) return null;",
+      "killedBy": "typed-voice-commands-are-answered-with-the-sentence-where-voice-cannot-run: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 50
+    },
+    {
+      "id": "web/voice.js#statement-deletion#0#if (!command) return false;",
+      "file": "web/voice.js",
+      "line": 67,
+      "operator": "statement-deletion",
+      "before": "\tif (!command) return false;",
+      "after": "",
+      "killedBy": "voice-status-devices-and-nothing-do-not-need-voice: null is not an object (evaluating 'command.kind')",
+      "verdict": "killed",
+      "ms": 50
+    },
+    {
+      "id": "web/voice.js#statement-deletion#0#return sentenceOf(body?.unsupported) === null ? null : body.unsupported;",
+      "file": "web/voice.js",
+      "line": 37,
+      "operator": "statement-deletion",
+      "before": "\treturn sentenceOf(body?.unsupported) === null ? null : body.unsupported;",
+      "after": "",
+      "killedBy": "only-a-sentence-in-both-languages-counts-as-unsupported: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 51
+    },
+    {
+      "id": "web/voice.js#equality-flip#0#for (const said of [body?.message, body?.error]) if (typeof said === \"string\" && said !== \"\") return said;",
+      "file": "web/voice.js",
+      "line": 152,
+      "operator": "equality-flip",
+      "before": "\tfor (const said of [body?.message, body?.error]) if (typeof said === \"string\" && said !== \"\") return said;",
+      "after": "\tfor (const said of [body?.message, body?.error]) if (typeof said !== \"string\" && said !== \"\") return said;",
+      "killedBy": "a-refused-change-is-reported-with-the-gateways-sentence-else-its-code-else-the-status: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 47
+    },
+    {
+      "id": "web/voice.js#return-change#0#if (!command) return null;",
+      "file": "web/voice.js",
+      "line": 77,
+      "operator": "return-change",
+      "before": "\tif (!command) return null;",
+      "after": "\tif (!command) return \"context_changed\";",
+      "killedBy": "typed-voice-commands-are-answered-with-the-sentence-where-voice-cannot-run: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 48
+    },
+    {
+      "id": "web/voice.js#boolean-flip#0#else show(false);",
+      "file": "web/voice.js",
+      "line": 136,
+      "operator": "boolean-flip",
+      "before": "\t\t\telse show(false);",
+      "after": "\t\t\telse show(true);",
+      "killedBy": "without-a-sentence-the-toggle-works-and-the-info-button-and-an-open-note-go-away: the block ends: the toggle works again and the open note is closed",
+      "verdict": "killed",
+      "ms": 47
+    }
+  ],
+  "survivors": []
+}

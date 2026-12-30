@@ -12,6 +12,7 @@ import { allowedAgentCommands } from "../../src/hub.ts";
 import { MEDIA_MAX_BYTES } from "../../src/media.ts";
 import * as profile from "../../web/profile.js";
 import { GUARDS } from "./agent-web.guards.ts";
+import { cssDeclared, PHONE } from "../fixtures/web-page.ts";
 import { fixture as apiFixture, load as loadApi } from "./agent-api.guards.ts";
 import { agentRow, FakeEl, systemRow } from "./profile-web.guards.ts";
 import { appFunction, appFunctions } from "./settings-i18n-web.guards.ts";
@@ -1070,8 +1071,8 @@ test("agent-ux todo 16: only source/ and outputs/ files can be deleted (into the
 	for (const key of ["agents.file.delete", "agents.file.delete.label", "agents.file.delete.confirm", "agents.file.deleted", "agents.file.restore", "agents.file.restore.label", "agents.file.restored", "agents.files.trash", "agents.files.trash.note", "agents.files.trash.empty", "agents.error.file_not_deletable", "agents.error.file_not_found", "agents.error.invalid_path"]) {
 		for (const language of ["ko", "en"] as const) expect(typeof agentStrings[language][key], `${language}:${key}`).toBe("string");
 	}
-	expect(agentStrings.ko["agents.file.delete.confirm"]).toBe("삭제한 파일은 30일 동안 '삭제한 파일'에서 되살릴 수 있습니다. 그 뒤에는 설정의 '정리'에서 휴지통으로 옮길 수 있습니다.");
-	expect(agentStrings.en["agents.file.delete.confirm"]).toBe("A deleted file can be restored from Deleted files for 30 days. After that, Settings › Cleanup can move it to the Trash.");
+	expect(agentStrings.ko["agents.file.delete.confirm"]).toBe("삭제한 파일은 30일 동안 '삭제한 파일'에서 되살릴 수 있습니다. 그 뒤에는 설정의 '업데이트와 정리'에서 휴지통으로 옮길 수 있습니다.");
+	expect(agentStrings.en["agents.file.delete.confirm"]).toBe("A deleted file can be restored from Deleted files for 30 days. After that, Settings › Update and cleanup can move it to the Trash.");
 	expect(agentStrings.ko["agents.files.trash"]).toBe("삭제한 파일 ({count})");
 	// app.js: a 삭제 text-btn danger on deletable rows only, the in-row confirmation (the inbox-dismiss box), the archive disclosure with 되살리기, both lists read again after each action, and no replace control anywhere.
 	const app = read("web/app.js");
@@ -1092,7 +1093,7 @@ test("agent-ux todo 16: only source/ and outputs/ files can be deleted (into the
 	expect(appFunction(app, "renderAgentFiles")).toContain("renderFileTrash(id, agentView.fileTrash)");
 	expect(app).not.toMatch(/agents\.file\.replace|pe-file-replace/);
 	const css = read("web/style.css");
-	for (const selector of [".pe-file-delete {", ".pe-file-confirm {", ".pe-file-trash {", ".pe-file-trash-row {"]) expect(css).toContain(selector);
+	for (const selector of [".pe-file-delete {", ".inbox-dismiss {", ".pe-file-trash {", ".pe-file-trash-row {"]) expect(css).toContain(selector);
 });
 
 test("agent-ux todo 17: outputs/ and source/ files carry a download link to the todo 2 route with their modified time, an empty outputs/ block tells how to get results, and the open editor reads its files again when that agent's turn ends", () => {
@@ -1797,7 +1798,7 @@ test("the page has the main row above the agent group, the header controls and t
 	expect(html).not.toContain('id="agent-edit"');
 	expect(html).toContain('id="agent-manage"');
 	expect(html).toContain('id="toggle-agents"');
-	expect(html).toContain('<aside class="settings agents" id="agents" role="dialog" aria-labelledby="agents-title" hidden>');
+	expect(html).toContain('<aside class="layer agents" id="agents" role="dialog" aria-labelledby="agents-title" hidden>');
 	for (const id of ["agents-nav-list", "agents-nav-defaults", "agents-nav-trash", "agents-close", "agents-status", "agents-body"]) expect(html).toContain(`id="${id}"`);
 	expect(html).toContain('id="rotate-session"');
 	// Improvement 262: the sidebar is the main row above the agent group; no "+" makes a general conversation.
@@ -1832,9 +1833,24 @@ test("app.js draws the screens from web/agents.js: sidebar group, header status 
 	expect(app).toContain('editorState({ registry: defaults.registry, source: draft?.source, draftId: draft?.id ?? newDraftId(), defaultsFields: defaults.fields }, "new")');
 	expect(app).toContain("const result = widgetValue(row, raw);");
 	const css = read("web/style.css");
-	for (const selector of [".agent-group {", ".agent-list li .agent-run {", ".agent-head {", ".agent-stale {", ".agents-card {", ".pe-row {", ".pe-origin {", ".pe-delete {", ".pe-files {"]) expect(css).toContain(selector);
-	expect(css).toContain("@media (max-width: 640px) {\n\t.agent-head-name { max-width: 120px; }\n\t.pe-row { grid-template-columns: 1fr; }");
+	for (const selector of [".agent-group {", ".agent-run {", ".agent-stale {", ".pe-row {", ".pe-origin {", ".inbox-dismiss {", ".pe-files {"]) expect(css).toContain(selector);
+	// The running mark of an agent's row shows only while its conversation runs.
+	expect([cssDeclared(css, ".agent-run", "display"), cssDeclared(css, ".agent-list li.running .agent-run", "display")]).toEqual(["none", "block"]);
+	expect(cssDeclared(css, ".pe-row", "grid-template-columns", PHONE)).toBe("1fr");
 	expect(css).toContain(".agents-body .text-btn, .pe-clear { min-height: 44px; }");
+});
+
+test("style.css lays the header of an agent conversation out in a row with a name that is cut, not pushed, and gives the agents dialog a width of its own", () => {
+	const css = read("web/style.css");
+	expect(cssDeclared(css, ".agent-head", "display")).toBe("flex");
+	const name = (property: string, at = "") => cssDeclared(css, ".agent-head-name", property, at);
+	expect([name("overflow"), name("text-overflow"), name("white-space")]).toEqual(["hidden", "ellipsis", "nowrap"]);
+	expect(Number.parseFloat(name("max-width", PHONE))).toBeLessThan(Number.parseFloat(name("max-width")));
+	const width = (selector: string) => Number(/, (\d+)px\)$/.exec(cssDeclared(css, selector, "width"))?.[1]);
+	expect(width(".agents-card")).toBeGreaterThan(width(".settings-card"));
+	expect(cssDeclared(css, ".pe-row", "grid-template-columns", PHONE)).toBe("1fr");
+	// "Apply now" stands out from the buttons around it.
+	expect(css).toContain(":is(#rotate-session, #agents-apply-now).attention { color: var(--warn-ink); background: var(--warn-wash);");
 });
 
 class HeaderNode {
@@ -1865,7 +1881,7 @@ test("agent-ux todo 20 (bug 283): the header's definition notice is a status tex
 	expect(html).toContain('<span class="agent-stale-icon" aria-hidden="true">⚠</span><span class="agent-stale-text" id="agent-stale-text" data-i18n="agent.stale.changed">');
 	expect(html).toContain('<span class="agent-stale-hint" data-i18n="agent.stale.hint">');
 	expect(html).toContain('<span class="agent-stale-hint short" data-i18n="agent.stale.hint.short">');
-	expect(html).toContain('<button class="text-btn" id="rotate-session" data-tip-keep data-i18n="head.newSession" data-i18n-tip="head.newSession.tip">');
+	expect(html).toContain('<button type="button" class="head-btn" id="rotate-session" data-tip-keep data-i18n="head.newSession" data-i18n-tip="head.newSession.tip">');
 	// The view model: stale -> the state text and the highlighted button with its own question; an unknown applied state names itself; false and main -> the normal button.
 	const conv = { id: "c1", title: "면접관", threadId: null, createdAt: "2026-10-30T00:00:00.000Z", agentId: "abcdef01" };
 	const agent = { id: "abcdef01", name: "면접관", description: "모의 면접", icon: null, convId: "c1", definitionSha: "sha-1", stale: false };
@@ -1908,9 +1924,10 @@ test("agent-ux todo 20 (bug 283): the header's definition notice is a status tex
 	current = { ...conv, id: "main", agentId: null };
 	fns.renderAgentHeader();
 	expect(painted()).toEqual([true, true, "정의 적용 여부를 확인할 수 없습니다", false, "새 세션", "새 세션"]);
-	// The stylesheet: the highlighted button (warning border and fill, ↻) and the explanation's phone form.
-	expect(css).toContain(".text-btn.attention { box-shadow: inset 0 0 0 1px var(--warn); background: var(--warn-soft); color: var(--warn); font-weight: 600; }");
-	expect(css).toContain('.text-btn.attention::before { content: "\\21BB"; margin-right: 4px; }');
+	// The stylesheet: the highlighted button (warning edge, fill and text, the turning arrow) and the explanation's phone form.
+	const highlighted = (property: string) => cssDeclared(css, ":is(#rotate-session, #agents-apply-now).attention", property);
+	expect([highlighted("box-shadow"), highlighted("background"), highlighted("color")]).toEqual(["inset 0 0 0 1px var(--warn-line)", "var(--warn-wash)", "var(--warn-ink)"]);
+	expect(cssDeclared(css, "#rotate-session::before", "mask")).toStartWith("var(--i-rotate-ccw)");
 	expect(css).toContain(".agent-stale-status { display: flex; flex-direction: column;");
 	expect(css).toContain(".agent-stale-hint.short { display: none; }");
 	expect(css).toMatch(/@media \(max-width: 640px\) \{[\s\S]*\n\t\.agent-stale-status \{ flex-direction: row;[^\n]*\n\t\.agent-stale-hint \{ display: none; \}\n\t\.agent-stale-hint\.short \{ display: inline; \}\n/);
@@ -2307,7 +2324,14 @@ test("agent-ux todo 19 (bug 284): an agent conversation's bubbles, reference lab
 	expect(app).toContain("iconAgentRows(document.querySelectorAll(\".msg:not(.mine)\"), null, view.icon);");
 	expect([mainStrings.en["profile.agentConversation"], mainStrings.ko["profile.agentConversation"]]).toEqual(["Agent", "에이전트"]);
 	expect([mainStrings.en["profile.editAgent.tip"], mainStrings.ko["profile.editAgent.tip"]]).toEqual(["Double-click to open this agent's settings", "더블클릭해서 이 에이전트 설정 열기"]);
-	expect(read("web/style.css")).toContain(".bot-avatar, .agent-avatar { font-size: 18px; line-height: 1; }");
+	// An agent's own text icon fits its picture, in the sidebar's profile and beside a message.
+	const css = read("web/style.css");
+	for (const picture of [".agent-avatar", ".msg:not(.mine) > .avatar"]) {
+		const [icon, box] = ["font-size", "width"].map((property) => Number.parseFloat(cssDeclared(css, picture, property)));
+		expect(icon, picture).toBeGreaterThan(0);
+		expect(icon, picture).toBeLessThan(box!);
+	}
+	expect([cssDeclared(css, ".avatar", "place-items"), cssDeclared(css, ".avatar", "overflow")]).toEqual(["center", "hidden"]);
 });
 
 test("agent-ux todo 19 fix (bug 284): agent metadata that arrives after the transcript, or changed on a reconnect refresh, repaints the open conversation's rows and reference labels", async () => {

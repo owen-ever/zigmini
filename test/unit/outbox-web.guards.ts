@@ -2,9 +2,11 @@ import { deepStrictEqual, ok, strictEqual } from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import type * as ChatOrder from "../../web/chatorder.js";
+import type * as Follow from "../../web/follow.js";
 import type * as LastSent from "../../web/lastsent.js";
 import type * as Outbox from "../../web/outbox.js";
 import type * as Reference from "../../web/reference.js";
+import type * as Rows from "../../web/rows.js";
 import type * as SendMode from "../../web/sendmode.js";
 import type { Guard, MutationOperator, MutationRegion } from "../fixtures/mutation.ts";
 import { FakeElement } from "./attachment-compose.machine.ts";
@@ -20,8 +22,10 @@ export interface Modules {
 	readonly app: string;
 	readonly outbox: typeof Outbox;
 	readonly chatorder: typeof ChatOrder;
+	readonly follow: typeof Follow;
 	readonly lastsent: typeof LastSent;
 	readonly reference: typeof Reference;
+	readonly rows: typeof Rows;
 	readonly sendmode: typeof SendMode;
 	readonly t: (key: string, vars?: Record<string, unknown>) => string;
 }
@@ -33,8 +37,10 @@ export const load = async (_src: string, root: string): Promise<Modules> => {
 		app: readFileSync(join(root, "web/app.js"), "utf8"),
 		outbox: await import(join(root, "web/outbox.js")),
 		chatorder: await import(join(root, "web/chatorder.js")),
+		follow: await import(join(root, "web/follow.js")),
 		lastsent: await import(join(root, "web/lastsent.js")),
 		reference: await import(join(root, "web/reference.js")),
+		rows: await import(join(root, "web/rows.js")),
 		sendmode: await import(join(root, "web/sendmode.js")),
 		t: i18n.t,
 	};
@@ -49,11 +55,14 @@ class El extends FakeElement {
 	/** How often the child list changed. */
 	changes = 0;
 	readonly scrollHeight = 400;
+	readonly clientHeight = 0;
 	focused = 0;
 	readonly classList = { add() {}, remove() {}, toggle() {}, contains: () => false };
 	get parentNode(): FakeElement | null { return this.parent; }
 	get lastElementChild(): El | null { return (this.children.at(-1) as El | undefined) ?? null; }
+	get firstElementChild(): El | null { return (this.children[0] as El | undefined) ?? null; }
 	get previousElementSibling(): El | null { return (this.parent?.children[this.parent.children.indexOf(this) - 1] as El | undefined) ?? null; }
+	get nextElementSibling(): El | null { return (this.parent?.children[this.parent.children.indexOf(this) + 1] as El | undefined) ?? null; }
 	private touched(): void { this.changes += 1; if (this.watch) queueMicrotask(this.watch); }
 	insertBefore(node: El, before: El | null): void {
 		node.remove();
@@ -177,11 +186,14 @@ export function page(m: Modules, gateway = new Gateway(), storage = new FakeStor
 	let socket!: Socket;
 	Socket.made = (made) => { socket = made; made.took = (frame) => gateway.take(made, frame); };
 	const attach = { items: [] as { file: { name: string }; url: string }[], busy: false };
-	const refs = { state: m.reference.createReferences() }, scroll = { pinned: true };
+	/** The rows as they stood when the page last arranged them: the lines with the date and the replies go by that. */
+	let arranged: readonly FakeElement[] = [];
+	const refs = { state: m.reference.createReferences() }, scroll = m.follow.createFollow(messages as unknown as HTMLElement, 40);
 	const context: Record<string, unknown> = {
-		...m.outbox, ...m.chatorder, ...m.lastsent, ...m.reference, ...m.sendmode, t: m.t, $: () => new El("div"),
+		...m.outbox, ...m.chatorder, ...m.lastsent, ...m.reference, ...m.sendmode, placeRows: m.rows.placeRows, t: m.t, $: () => new El("div"),
 		// These two reach for the browser's own globals, and no case looks at them.
 		markReferenceable: () => {}, riseFrom: () => {},
+		arrangeRows: () => { arranged = messages.querySelectorAll(".msg"); },
 		state: { conversations: [], current: "main", pendingByConv: new Map(), liveItems: new Map(), running: new Set(), sessionTransitions: new Set(), sessionForces: new Map(), sendModes: false, ws: null },
 		els: { messages, input, title: {}, thread: {}, conn: {} }, attach, refs, agentState: { locked: false, list: [] }, applyWaits: [], historyRequests: [], collab: { cards: new Map() },
 		hist: { conv: null, oldest: null, newest: 0, hasMore: false, loading: false, seen: new Set() }, resolvedSeen: new Map(), progressEls: new Map(), recall: { sent: [] },
@@ -214,6 +226,8 @@ export function page(m: Modules, gateway = new Gateway(), storage = new FakeStor
 		get online() { return socket.readyState === OPEN; },
 		/** The message rows as the user reads them, from top to bottom. */
 		rows: (): Row[] => messages.querySelectorAll(".msg").map(row),
+		/** Whether the page arranged its rows after the last of them came, went or moved. */
+		arranged(): boolean { const rows = messages.querySelectorAll(".msg"); return rows.length === arranged.length && rows.every((el, at) => el === arranged[at]); },
 		type(text: string, mode: string | null = null): void { input.value = text; app.sendText(mode); },
 		/** The socket opens; the gateway's snapshot is still on its way. */
 		opened(): void { socket.readyState = OPEN; socket.onopen?.(); },
@@ -445,6 +459,19 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		await p.cut();
 		await p.again();
 		deepStrictEqual(p.gateway.stored.map((s) => [s.conv, s.data.text]), [["main", "waits"], ["side", "side text"]]);
+	} },
+	{ name: "O22 the rows are arranged again when a waiting text comes, goes alone or moves below an answer that is being written, so the line with the date stands right", async run(m) {
+		const p = await started(m);
+		p.type("held one");
+		deepStrictEqual([p.rows().length, p.arranged()], [1, true], "it came");
+		await p.deliver();
+		deepStrictEqual([p.rows().length, p.arranged()], [0, true], "it went, and no message took its place");
+		p.socket.lost = true;
+		p.type("waits");
+		// Such an answer has no place of its own yet and is put behind everything, the waiting texts included.
+		p.messages.append(Object.assign(new El("div"), { className: "msg" }));
+		await settled();
+		deepStrictEqual([p.messages.lastElementChild === p.box(), p.messages.querySelectorAll(".msg").length, p.arranged()], [true, 2, true], "it moved");
 	} },
 	{ name: "O12 references, images and a mode wait and go out with the text; a document submission keeps its own way", async run(m) {
 		const p = await started(m);

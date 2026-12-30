@@ -55,7 +55,7 @@ function gcDeps(over: Partial<GcDeps> = {}) {
 	const terminated: number[] = [];
 	const sized: string[] = [];
 	const deps = {
-		now: () => NOW, list: () => null, readlink: () => null, readText: () => null, commands: () => [], openBy: () => false, rpcUnits: () => [],
+		now: () => NOW, list: () => null, readlink: () => null, readText: () => null, commands: () => [], openIn: () => new Set(), rpcUnits: () => [],
 		size: async (path: string) => { sized.push(path); return 4096; },
 		remove: (path: string, kind: string) => { removed.push([path, kind]); },
 		terminate: (pid: number) => { terminated.push(pid); },
@@ -67,9 +67,9 @@ function gcDeps(over: Partial<GcDeps> = {}) {
 const gcCandidate = (kind: GcCandidate["kind"], target: string, extra: Partial<GcCandidate> = {}): GcCandidate =>
 	({ id: `${kind}:${target}`, kind, target, reason: "old", ageMs: 9 * DAY, bytes: null, ...extra });
 
-function rule(over: Partial<GcRule> & { found: () => GcCandidate[] }): GcRule & { calls: { n: number } } {
-	const calls = { n: 0 };
-	return { kind: "db-backup", npmOnly: false, root: (r) => r.backups, ...over, candidates: () => { calls.n++; return over.found(); }, calls };
+function rule(over: Partial<GcRule> & { found: () => GcCandidate[] }): GcRule & { calls: { only: string | undefined }[] } {
+	const calls: { only: string | undefined }[] = [];
+	return { kind: "db-backup", npmOnly: false, root: (r) => r.backups, ...over, candidates: (_roots, _deps, only) => { calls.push({ only }); return over.found(); }, calls };
 }
 
 function proc(pid: number, args: string, over: Partial<OrphanProcess> = {}): OrphanProcess {
@@ -134,6 +134,7 @@ function tree(replies: Record<string, { code: number; stdout?: string }> = {}, o
 const wt = (path: string, branch: string | null, head: string | null): Candidate =>
 	({ id: `worktree:${path}`, collector: "worktree", target: path, reason: "x", ageMs: 8 * DAY, bytes: null, details: { repo: "/r", branch, head } });
 const keep = (why: string) => ({ kind: "keep", why });
+const NO_LONGER = { ok: false, method: "trash", error: "kept:no_longer_a_candidate" };
 
 // Improvement 470: a repository /r (git dir /r/.git) whose linked worktrees have branches works announced.
 const WORK_PORCELAIN = [
@@ -202,6 +203,30 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		// And the picked draft moves through deps.remove.
 		deepStrictEqual(await c.act(m.shared.toCandidate(found[0]!), ctx), { ok: true, method: "trash" });
 		deepStrictEqual(g.removed, [[`${drafts}/a.json`, "agent-drafts"]]);
+	} },
+	{ name: "bug896-act-of-one-agent-file-reads-only-that-file", run: async (m) => {
+		// Given three old drafts and old deleted knowledge files of two agents.
+		const drafts = "/h/agents/.drafts", trash = "/h/agents/.file-trash";
+		const old = new Date(NOW - 31 * DAY).toISOString();
+		const entry = (name: string, type: GcEntry["type"] = "file"): GcEntry => ({ name, type, mtimeMs: NOW });
+		const lists: Record<string, GcEntry[]> = { [drafts]: [entry("a.json"), entry("b.json"), entry("c.json")], [trash]: [entry("aaaaaaaa", "dir"), entry("bbbbbbbb", "dir")],
+			...Object.fromEntries(["aaaaaaaa", "bbbbbbbb"].map((id) => [`${trash}/${id}`, [entry(`${old}-source%2F1.txt`), entry(`${old}-source%2F2.txt`)]])) };
+		const listed: string[] = [], read: string[] = [];
+		const g = gcDeps({ list: (path) => { listed.push(path); return lists[path] ?? null; }, readText: (path) => { read.push(path); return JSON.stringify({ updatedAt: old }); } });
+		const ctx: GcContext = { roots: ROOTS, deps: g.deps };
+		const draft = (await m.drafts.agentDrafts.find(ctx))[1]!;
+		deepStrictEqual(read.splice(0), ["a", "b", "c"].map((name) => `${drafts}/${name}.json`));
+		// When one draft is acted on, then only that draft is read again.
+		deepStrictEqual(await m.drafts.agentDrafts.act(draft, ctx), { ok: true, method: "trash" });
+		deepStrictEqual(read, [`${drafts}/b.json`]);
+		// When one deleted file is acted on, then the other agent's folder is not listed again.
+		const file = (await m.fileTrash.agentFileTrash.find(ctx))[3]!;
+		listed.length = 0;
+		deepStrictEqual((await m.fileTrash.agentFileTrash.listed(ctx, file.target)).map((c) => c.id), [file.id]);
+		deepStrictEqual(listed.splice(0), [trash, `${trash}/bbbbbbbb`]);
+		deepStrictEqual(await m.fileTrash.agentFileTrash.act(file, ctx), { ok: true, method: "trash" });
+		deepStrictEqual(listed, [trash, `${trash}/bbbbbbbb`]);
+		deepStrictEqual(g.removed, [[draft.target, "agent-drafts"], [file.target, "agent-file-trash"]]);
 	} },
 	{ name: "archive-times-parse-strictly-and-impossible-ones-are-never-candidates", run: async (m) => {
 		// Given archive names and a draft whose UTC times Date.parse would roll over (Feb 30, hour 25, minute 60, leap day).
@@ -296,20 +321,28 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		]);
 		deepStrictEqual(g.sized, [inside.target]);
 		deepStrictEqual(await c.listed(ctx), [inside, presized]);
+		// Bug 896: judge repeats what find recorded and reads nothing; act is where the rule is asked again.
+		r.calls.length = 0;
 		deepStrictEqual(await c.judge(m.shared.toCandidate(inside), ctx), { kind: "act", why: "rule_holds", evidence: { rule: "db-backup", reason: "old", ageMs: 9 * DAY } });
-		deepStrictEqual(await c.judge(m.shared.toCandidate(outside), ctx), keep("no_longer_a_candidate"));
+		deepStrictEqual(r.calls, []);
+		for (const refused of [outside, protectedOne, secret]) deepStrictEqual(await c.act(m.shared.toCandidate(refused), ctx), NO_LONGER);
+		deepStrictEqual(g.removed, []);
 		const checkout = m.shared.gcCollector(rule({ found: () => [inside], npmOnly: true }));
 		deepStrictEqual(await checkout.find({ roots: { ...ROOTS, kind: "checkout" }, deps: g.deps }), []);
+		deepStrictEqual(await checkout.act(m.shared.toCandidate(inside), { roots: { ...ROOTS, kind: "checkout" }, deps: g.deps }), NO_LONGER);
 		strictEqual((await checkout.find(ctx)).length, 1);
 		strictEqual((await m.shared.gcCollector(rule({ found: () => [inside] })).find({ roots: { ...ROOTS, kind: "checkout" }, deps: g.deps })).length, 1);
 	} },
 	{ name: "gc-collector-act-moves-paths-through-remove-and-signals-daemons", run: async (m) => {
-		const file = m.shared.gcCollector(rule({ found: () => [] }));
+		const backup = gcCandidate("db-backup", "/h/data/backups/a.sqlite");
+		const r = rule({ found: () => [gcCandidate("db-backup", "/h/data/backups/b.sqlite"), backup] });
+		const file = m.shared.gcCollector(r);
 		const g = gcDeps();
 		const ctx: GcContext = { roots: ROOTS, deps: g.deps };
-		const target = m.shared.toCandidate(gcCandidate("db-backup", "/h/data/backups/a.sqlite"));
+		const target = m.shared.toCandidate(backup);
 		deepStrictEqual(await file.act(target, ctx), { ok: true, method: "trash" });
 		deepStrictEqual([g.removed, g.terminated], [[["/h/data/backups/a.sqlite", "db-backup"]], []]);
+		deepStrictEqual([r.calls, g.sized], [[{ only: backup.target }], []], "the rule is asked once, for the one target, and nothing is measured");
 		const deleted = { ok: true, method: "deleted", why: "no_macos_trash" } as const;
 		deepStrictEqual(await file.act(target, { roots: ROOTS, deps: gcDeps({ remove: () => deleted }).deps }), deleted);
 		const unit = gcCandidate("rpc-daemon", "5.1.10 pid 700", { pids: [700, 701], bytes: 1 });
@@ -323,11 +356,32 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual(await daemon.judge(found[0]!, dctx), { kind: "act", why: "rule_holds", evidence: { rule: "rpc-daemon", reason: "old", ageMs: 9 * DAY, pids: [700, 701] } });
 		deepStrictEqual(await daemon.act(found[0]!, dctx), { ok: true, method: "sigterm" });
 		deepStrictEqual([d.terminated, d.removed], [[700, 701], []]);
-		for (const details of [undefined, { pids: [] }, { pids: "700" }]) {
-			const bare: Candidate = { ...found[0]!, details };
-			deepStrictEqual(await daemon.act(bare, dctx), { ok: false, method: "sigterm", error: "no_pids" });
+	} },
+	{ name: "bug896-act-asks-the-rule-again-and-touches-nothing-when-it-no-longer-holds", run: async (m) => {
+		// Given a path and a daemon that find listed, whose rules then answer something else.
+		const backup = gcCandidate("db-backup", "/h/data/backups/a.sqlite");
+		let paths = [backup];
+		const file = m.shared.gcCollector(rule({ found: () => paths }));
+		const unit = gcCandidate("rpc-daemon", "5.1.10 pid 700,701", { id: "rpc-daemon:5.1.10:700", pids: [700, 701] });
+		let units = [unit];
+		const daemon = m.shared.gcCollector({ kind: "rpc-daemon", npmOnly: true, root: null, candidates: () => units });
+		const g = gcDeps();
+		const ctx: GcContext = { roots: ROOTS, deps: g.deps };
+		const [path] = await file.find(ctx), [process] = await daemon.find(ctx);
+		// When the item is gone, or only another one is left, then act keeps it.
+		for (const others of [[], [gcCandidate("db-backup", "/h/data/backups/b.sqlite")]]) {
+			paths = others;
+			deepStrictEqual(await file.act(path!, ctx), NO_LONGER);
 		}
-		deepStrictEqual(d.terminated, [700, 701]);
+		for (const others of [[], [{ ...unit, id: "rpc-daemon:5.1.10:900", pids: [900] }]]) {
+			units = others;
+			deepStrictEqual(await daemon.act(process!, ctx), { ...NO_LONGER, method: "sigterm" });
+		}
+		deepStrictEqual([g.removed, g.terminated], [[], []]);
+		// When the daemon still qualifies, then the pids of now get the signal: 701 may already be another process.
+		units = [{ ...unit, target: "5.1.10 pid 700,702", pids: [700, 702] }];
+		deepStrictEqual(await daemon.act(process!, ctx), { ok: true, method: "sigterm" });
+		deepStrictEqual(g.terminated, [700, 702]);
 	} },
 	{ name: "orphan-temp-paths-cover-private-prefixes-and-word-boundaries", run: ({ orphan: { tempPaths } }) => {
 		const t = "/var/folders/ab/T";

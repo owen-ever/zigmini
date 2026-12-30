@@ -10,6 +10,8 @@ import type { WorkRouterOptions } from "./work.ts";
 import { mainWait } from "./main-waits.ts";
 import { SessionActivityReader } from "./engine/session-activity.ts";
 import { reconcileWorkId } from "./housekeeping/collectors/reconcile-work.ts";
+import { STOP_MS } from "./housekeeping/reconcile/stall.ts";
+import type { StopRule } from "./work-hold.ts";
 import type { ReconcileConfirmReason } from "./housekeeping/reconcile/work.ts";
 import { HEAVY_LIMIT_MS, heavyOwned, holderDeadline, readSessionHeader, type HeavyEnd, type HeavyHolder, type HeavySnapshot, type HeavyWait } from "./heavy-slots.ts";
 
@@ -43,6 +45,12 @@ export interface WatchConfig {
 	readonly outsideSlotMs: number;
 	/** A heavy slot run this far past its deadline is overdue: the slot tool stops a run at its deadline and records its end at once. */
 	readonly slotGraceMs: number;
+	/** Bug 931: main hears a second time of a work that stopped without a reason this long ago. */
+	readonly stopRemindMs: number;
+	/** Bug 931: and such a work is closed as failed after this long (src/housekeeping/reconcile/stall.ts). */
+	readonly stopCloseMs: number;
+	/** Bug 931: main hears once of a work that reported that it waits and has waited for this long. */
+	readonly waitRemindMs: number;
 }
 
 export const DEFAULT_WATCH: WatchConfig = {
@@ -58,6 +66,10 @@ export const DEFAULT_WATCH: WatchConfig = {
 	// longest heavy slot limit (src/heavy-slots.ts HEAVY_LIMIT_MS, from the 2026-12-18 run times).
 	outsideSlotMs: Math.max(...Object.values(HEAVY_LIMIT_MS)),
 	slotGraceMs: 60_000,
+	// Bug 931, operator decision 2026-12-30: main hears of a stop after ten minutes and after an hour, and it is closed after three.
+	stopRemindMs: 60 * 60_000,
+	stopCloseMs: STOP_MS,
+	waitRemindMs: 24 * 60 * 60_000,
 };
 
 export function watchConfigFromEnv(env: Record<string, string | undefined> = process.env): WatchConfig {
@@ -80,10 +92,15 @@ export type WatchState = "running" | "waiting" | "waiting_input" | "unresponsive
 
 export interface Verdict {
 	readonly state: WatchState;
-	/** With state waiting: its sub-tasks, or (bug 767) the next instruction after a report that finished the last one. */
-	readonly waitingFor?: "children" | "instruction";
+	/**
+	 * With state waiting: its sub-tasks, or the next instruction, after a report that finished the last one (bug 767) or because main told it to
+	 * wait (bug 931), or (bug 931) another work that took over the rest.
+	 */
+	readonly waitingFor?: "children" | "instruction" | "work";
 	/** Bug 765: with state unresponsive, nothing of the work runs: it stopped before it finished. */
 	readonly stopped?: true;
+	/** Bug 931: with stopped, a work that reported stands still since `from` (ms) and nothing explains it, so main hears again and then it is closed. */
+	readonly stop?: { readonly from: number };
 	/** Machine-readable basis, e.g. no_activity, status_request_unanswered, model_error. */
 	readonly reason: string;
 	/** One short line for the card's name view, in the language it was judged in. */
@@ -92,6 +109,8 @@ export interface Verdict {
 	readonly since: number;
 	/** The earliest time this verdict can change by time alone (ms); Infinity when only a signal can change it. */
 	readonly next: number;
+	/** Bug 931: it is judged again then (ms) too, but so late that main does not rest for it (src/main-waits.ts). */
+	readonly laterAt?: number;
 	readonly action?: "request_status" | "wake_main";
 	/** Work 567c0b80: with action wake_main, the alert main gets (the basis: last record, heavy slot state, engine lifecycle). */
 	readonly alert?: string;
@@ -248,12 +267,18 @@ export interface JudgeInput {
 	readonly work: WorkItem;
 	readonly commands: readonly WorkCommand[];
 	readonly updates: readonly WorkUpdate[];
+	/** Work 5417268e: when the user stopped the answer of the work, while that stands (Store.standingAnswerStop). */
+	readonly answerStopped?: string | null;
 	/** Decisions of this work a person must act on now (pending, needs_review); an answered one waiting for its receipt is not (bug 427). */
 	readonly openDecisions: number;
 	/** Decisions are open and none of them is required: the run goes on without the answer, so they do not explain its quiet. */
 	readonly optionalOnly?: boolean;
 	/** Bug 847: the facts of those decisions (cardWait); absent, the work waits for them. */
 	readonly cards?: readonly OpenWorkCard[];
+	/** Bug 931: why the work stands still, as main said it, while that is true. */
+	readonly hold?: HoldFacts | null;
+	/** Bug 931: when such a reason ended without a new instruction (ms); null when none did. */
+	readonly holdEndedAt?: number | null;
 	/** Bug 649: when a question or permission of this work last ended (ms: answer delivered, card deleted or closed, or its wait over); null when none did. */
 	readonly decisionEndedAt?: number | null;
 	readonly live: Live;
@@ -264,6 +289,13 @@ export interface JudgeInput {
 	readonly stall?: StallFacts;
 	/** Bug 791: main already knows of the command whose session could not be opened, or that the engine refuses to read the work (WorkWatcher.told). */
 	readonly told?: boolean;
+}
+
+/** Bug 931: Store.standingHold with the work that took over the rest (null: the work waits for main). `asked`: a question of the work, or an answer on its way to it, holds back its end. */
+export interface HoldFacts {
+	readonly at: number;
+	readonly to: Pick<WorkItem, "id" | "title" | "status" | "updatedAt"> | null;
+	readonly asked: boolean;
 }
 
 /** Work 567c0b80: the last activity in the work session file and the work's heavy slot runs (src/heavy-slots.ts heavyOwned). */
@@ -315,6 +347,25 @@ const NOTE_MERGE_WAIT: Readonly<Record<MergeWait["kind"], Text>> = {
 	bundle: { en: "Finished its part. Waiting for the work it is bundled with to go into {target}: {title}", ko: "맡은 일을 마치고, 함께 묶인 작업이 {target}에 들어가기를 기다립니다: {title}" },
 	turn: { en: "Finished its part. Waiting for its turn to go into {target}, after: {title}", ko: "맡은 일을 마치고, {target}에 들어갈 차례를 기다립니다. 앞 작업: {title}" },
 };
+/** Bug 931: the card of a work whose rest another work took over, and what main is told when that work did not do it. */
+const NOTE_HANDED_OVER: Text = { en: "Another work took over the rest: {title}", ko: "남은 일을 다른 작업이 맡았습니다: {title}" };
+const NOTE_HANDOVER_LOST = {
+	failed: { en: "The work that took over the rest failed: {title}", ko: "남은 일을 맡은 작업이 실패했습니다: {title}" },
+	cancelled: { en: "The work that took over the rest was cancelled: {title}", ko: "남은 일을 맡은 작업이 취소됐습니다: {title}" },
+} as const satisfies Record<string, Text>;
+const HANDOVER_LOST_ALERT: Text = {
+	en: "Work watcher: {note} (work ID {id}). This work was not closed. If another work does the rest now, call zgw_work_hold with its ID in handed_to. " +
+		"If this work goes on, instruct it with zgw_work_send. If the goal is met, close it with zgw_work_close.",
+	ko: "작업 감시자: {note} (작업 ID {id}). 이 작업은 닫지 않았습니다. 이제 다른 작업이 남은 일을 하면 zgw_work_hold의 handed_to에 그 작업의 ID를 넣으세요. " +
+		"이 작업이 이어서 하면 zgw_work_send로 지시하세요. 목표를 이뤘으면 zgw_work_close로 닫으세요.",
+};
+const NOTE_HANDOVER_OPEN: Text = { en: "The work that took over the rest is done, but something of this work is still open: {title}", ko: "남은 일을 맡은 작업은 끝났지만, 이 작업에 끝나지 않은 것이 있습니다: {title}" };
+const HANDOVER_OPEN_ALERT: Text = {
+	en: "Work watcher: {note} (work ID {id}). A background command of this work still runs, or it did not confirm a command, so the gateway did not close it. Check it, then close it with zgw_work_close or stop it with zgw_work_cancel.",
+	ko: "작업 감시자: {note} (작업 ID {id}). 이 작업의 백그라운드 명령이 아직 돌거나, 수신을 확인하지 못한 명령이 있어서 게이트웨이가 닫지 않았습니다. 확인한 뒤 zgw_work_close로 닫거나 zgw_work_cancel로 멈추세요.",
+};
+/** Bug 931: why a handed over work is closed as completed; the store keeps it as the reason of its status. */
+const HANDOVER_DONE: Text = { en: "Another work finished the rest: {title} ({id})", ko: "다른 작업이 남은 일을 끝냈습니다: {title} ({id})" };
 const NOTE_CANCEL_STOPPED: Text = { en: "The run stopped after the cancel command", ko: "취소 명령 뒤 실행이 멈췄습니다" };
 const NOTE_CANCEL_STOP_FAILED: Text = { en: "The cancel could not stop {count} execution(s) of the work", ko: "취소가 작업의 실행 {count}개를 멈추지 못했습니다" };
 const NOTE_UNDELIVERED: Text = { en: "The command was not confirmed as received", ko: "명령 수신을 확인하지 못했습니다" };
@@ -342,12 +393,12 @@ const NOTE_AFTER_COMPACTION: Text = {
 const RECONCILE_NOTES: Readonly<Record<string, Text>> = {
 	reconcile_session_closed: { en: "Closed because the work session ended without a report", ko: "작업 세션이 보고 없이 닫혀 실패로 정리했습니다" },
 	reconcile_cancel_unreachable: { en: "Cancelled because the cancel command could not reach a work that was not running", ko: "실행 중이 아닌 작업에 취소 명령이 닿지 못해 취소로 정리했습니다" },
-	reconcile_stalled: { en: "Closed because the work session record shows it stopped for 24 hours without finishing", ko: "작업 세션 기록상 끝나지 않은 채 24시간 멈춰 실패로 정리했습니다" },
+	reconcile_stalled: { en: "Closed because the work session record shows it stopped for over 3 hours without finishing", ko: "작업 세션 기록상 끝나지 않은 채 3시간 넘게 멈춰 실패로 정리했습니다" },
 };
-/** What main is told when housekeeping closes a work that stood still for 24 hours; its other closures are recorded only. */
+/** What main is told when housekeeping closes a work that stood still for too long; its other closures are recorded only. */
 export const RECONCILE_STALLED_ALERT: Text = {
-	en: "The gateway closed this work as failed. Its session record shows that it stopped for 24 hours without finishing. If the work is still needed, send it a new instruction.",
-	ko: "게이트웨이가 이 작업을 실패로 닫았습니다. 세션 기록을 보면 작업이 끝나지 않은 채 24시간 멈춰 있었습니다. 아직 필요한 작업이면 새 지시를 보내세요.",
+	en: "The gateway closed this work as failed. Its session record shows that it stopped for over 3 hours without finishing. If the work is still needed, send it a new instruction.",
+	ko: "게이트웨이가 이 작업을 실패로 닫았습니다. 세션 기록을 보면 작업이 끝나지 않은 채 3시간 넘게 멈춰 있었습니다. 아직 필요한 작업이면 새 지시를 보내세요.",
 };
 /** Confirm alerts from housekeeping reconcile (bug 282): main reads the summary and asks the operator; the stored reason stays the key. */
 const CONFIRM_TAIL: Text = {
@@ -368,8 +419,8 @@ export const RECONCILE_CONFIRM_SUMMARIES: Readonly<Record<string, Text>> = {
 		ko: `마지막 명령이 작업 세션에 닿지 못했습니다. ${CONFIRM_TAIL.ko}`,
 	},
 	reconcile_confirm_stalled: {
-		en: `The work stopped for 24 hours, but its session record does not show clearly whether it can be closed. ${CONFIRM_TAIL.en}`,
-		ko: `작업이 24시간 멈췄지만, 세션 기록만으로는 정리해도 되는지 분명하지 않습니다. ${CONFIRM_TAIL.ko}`,
+		en: `The work stopped for over 3 hours, but its session record does not show clearly whether it can be closed. ${CONFIRM_TAIL.en}`,
+		ko: `작업이 3시간 넘게 멈췄지만, 세션 기록만으로는 정리해도 되는지 분명하지 않습니다. ${CONFIRM_TAIL.ko}`,
 	},
 };
 const CONFIRM_REASONS = Object.keys(RECONCILE_CONFIRM_SUMMARIES) as ReconcileConfirmReason[];
@@ -381,6 +432,7 @@ export const COMMAND_REFUSED: Text = {
 	en: "The work session refused command {seq} ({error}), and the gateway won't send it again by itself. Check what the work has done, and if the command is still needed, send it to the work again.",
 	ko: "작업 세션이 명령 {seq}을(를) 거절했고({error}), 게이트웨이는 이 명령을 다시 보내지 않습니다. 작업이 어디까지 했는지 확인하고, 아직 필요한 명령이면 작업에 다시 보내 주세요.",
 };
+const NOTE_ANSWER_STOPPED: Text = { en: "The user stopped the answer", ko: "사용자가 답을 멈췄습니다" };
 const NOTE_REPORT: Text = { en: "Report: {summary}", ko: "보고: {summary}" };
 const NOTE_REQUEST_UNANSWERED: Text = { en: "The status report request got no response", ko: "상태 보고 요청에 응답이 없습니다" };
 const NOTE_REQUESTED: Text = { en: "Stopped without a report, so a status report was requested", ko: "보고 없이 멈춰 상태 보고를 요청했습니다" };
@@ -411,6 +463,7 @@ const STALL_NOTES: Readonly<Record<StallReason, Text>> = {
 	stall_unconfirmed: { en: "Stopped without a report, and an unconfirmed command holds back the status request ({duration} without a record)", ko: "보고 없이 멈췄는데, 수신을 확인하지 못한 명령이 있어 상태를 물을 수 없습니다({duration} 동안 기록 없음)" },
 	stall_compaction: NOTE_AFTER_COMPACTION,
 	stall_outside_slot: NOTE_SILENT,
+	stall_long_wait: { en: "Still waiting ({duration} without a record)", ko: "아직 기다립니다({duration} 동안 기록 없음)" },
 	stall_stopped: { en: "Stopped {duration} ago. Last report: {report}", ko: "{duration} 전에 멈췄습니다. 마지막 보고: {report}" },
 };
 /** Bug 765: the stalls in which nothing of the work runs. In the others a command or the engine still holds it. */
@@ -429,6 +482,12 @@ const STALL_WHY: Readonly<Record<StallReason, Text>> = {
 	stall_unconfirmed: { en: "The work stopped without a report. It cannot be asked for its state: command {command} was not confirmed as received ({error}).", ko: "작업이 보고 없이 멈췄습니다. 명령 {command}의 수신을 확인하지 못해({error}) 작업에 상태를 물을 수 없습니다." },
 	stall_compaction: { en: "The engine is still summarizing the work's conversation, and command {command} waits for the end of the summary.", ko: "엔진이 아직 작업의 대화를 요약하고 있고, 명령 {command}은(는) 요약이 끝나기를 기다립니다." },
 	stall_outside_slot: { en: "The engine says the work goes on, but no heavy command explains the quiet for {limit}.", ko: "엔진은 작업이 계속된다고 하지만, {limit} 동안 무거운 명령 없이 기록이 없습니다." },
+	stall_long_wait: {
+		en: "The work reported that it waits, and nothing has come since. The gateway does not close it. If it has something to do, instruct it with zgw_work_send. " +
+			"If another work took over the rest, call zgw_work_hold with its ID in handed_to. If the goal is met, close it with zgw_work_close.",
+		ko: "작업이 기다린다고 보고한 뒤 아무것도 오지 않았습니다. 게이트웨이는 이 작업을 닫지 않습니다. 할 일이 있으면 zgw_work_send로 이어서 지시하세요. " +
+			"남은 일을 다른 작업이 맡았으면 zgw_work_hold의 handed_to에 그 작업의 ID를 넣으세요. 목표를 이뤘으면 zgw_work_close로 닫으세요.",
+	},
 	stall_stopped: { en: "The work reported progress, then the engine stopped (nothing runs), and no heavy command runs.", ko: "작업이 진행 중이라고 보고한 뒤 엔진이 멈췄고(실행 중인 것 없음) 무거운 명령도 없습니다." },
 };
 const STALL_ALERT: Text = {
@@ -436,6 +495,21 @@ const STALL_ALERT: Text = {
 		"The stored work status was not changed, and no automatic restart or cancel was done. Check the work; if it is stuck, send it a new instruction or a cancel.",
 	ko: "작업 감시자: 작업 세션 기록에서 마지막 활동은 {last}이고, 그 뒤 {quiet} 동안 활동이 없습니다. {why} 무거운 명령: {slot}. 엔진 상태: {lifecycle}. " +
 		"저장된 작업 상태는 바꾸지 않았고 자동 재시작·취소는 하지 않았습니다. 작업을 확인하고, 멈췄으면 새 지시나 취소를 보내세요.",
+};
+/** Bug 931: what main can do about a stop that nothing explains. The alert says all of it, so it needs no rule of an installation. */
+const STOP_WAYS: Text = {
+	en: "If the work has something left to do, instruct it with zgw_work_send. If it waits for your next instruction, call zgw_work_hold with wait: true. " +
+		"If another work took over the rest, call zgw_work_hold with its ID in handed_to. If the goal is met, close it with zgw_work_close.",
+	ko: "할 일이 남았으면 zgw_work_send로 이어서 지시하세요. 작업이 다음 지시를 기다리는 것이면 zgw_work_hold에 wait: true를 넣으세요. " +
+		"남은 일을 다른 작업이 맡았으면 zgw_work_hold의 handed_to에 그 작업의 ID를 넣으세요. 목표를 이뤘으면 zgw_work_close로 닫으세요.",
+};
+const STOP_FIRST: Text = {
+	en: "Otherwise the gateway tells you again an hour after the stop. Three hours after it, it reads the session record and closes the work as failed if nothing of it runs and none of its cards is open.",
+	ko: "아무것도 하지 않으면 게이트웨이가 멈춘 지 1시간 뒤에 다시 알립니다. 3시간 뒤에는 세션 기록을 읽고, 도는 것도 열린 카드도 없으면 실패로 닫습니다.",
+};
+const STOP_AGAIN: Text = {
+	en: "Work watcher: this work is still stopped, and nothing says why. Its last activity was at {last}. If nothing changes, the gateway reads the session record at {close} and closes the work as failed if nothing of it runs and none of its cards is open.",
+	ko: "작업 감시자: 이 작업은 아직 멈춰 있고, 까닭을 알 수 없습니다. 마지막 활동은 {last}입니다. 그대로 두면 게이트웨이가 {close}에 세션 기록을 읽고, 도는 것도 열린 카드도 없으면 실패로 닫습니다.",
 };
 /** Bug 676: a command main or the operator sent waits behind one whose receipt is unknown. */
 const NOTE_BLOCKED: Text = {
@@ -581,11 +655,11 @@ function engineWaiting({ children, lifecycle }: Live): boolean {
 }
 
 /**
- * Bugs 646, 649, 651: when the last thing that explained the stop ended, the engine's wait or a question. The work gets the full
- * window from then: it is about to wake, or it just lost what it waited for. -Infinity when nothing did.
+ * Bugs 646, 649, 651, 931: when the last thing that explained the stop ended, the engine's wait, a question or main's reason. The work gets
+ * the full window from then: it is about to wake, or it just lost what it waited for. -Infinity when nothing did.
  */
-function waitEnd({ live, decisionEndedAt }: JudgeInput): number {
-	return Math.max(live.waitEndedAt ?? -Infinity, decisionEndedAt ?? -Infinity);
+function waitEnd({ live, decisionEndedAt, holdEndedAt }: JudgeInput): number {
+	return Math.max(live.waitEndedAt ?? -Infinity, decisionEndedAt ?? -Infinity, holdEndedAt ?? -Infinity);
 }
 
 /** Bugs 646, 647: when the work's latest heavy run ended (ms), a sign of work the session record does not show; -Infinity without one. */
@@ -651,7 +725,7 @@ function slotFact(stall: StallFacts | undefined, record: number, now: number, { 
 }
 
 type StallReason = "stall_slot_ended" | "stall_slot_overdue" | "stall_slot_blocked" | "stall_slot_queued" | "stall_outside_slot" | "stall_stopped" | "stall_wait_ended" |
-	"stall_unconfirmed" | "stall_unsent" | "stall_unread" | "stall_compaction" | "stall_cancel" | "stall_retry_far" | "stall_retry_late";
+	"stall_unconfirmed" | "stall_unsent" | "stall_unread" | "stall_compaction" | "stall_cancel" | "stall_retry_far" | "stall_retry_late" | "stall_long_wait";
 
 /** What else keeps a stopped work going, or should have (stallJudge). */
 type Owes = "lifecycle" | "progress" | "unread" | "wait" | "none";
@@ -683,9 +757,9 @@ function unreadAt(live: Live, config: WatchConfig, from: number): number {
  * state was not read), `wait` (what the work reported to wait for ended) or `none` (only the heavy slot facts can wake main).
  * Bug 646: a heavy run that ended inside a wait that goes on is a step of it, so the end counts only once the wait is over.
  * Returns a verdict that wakes main once, or `held` (a heavy slot fact explains the quiet: no status request is sent) and the time
- * it can next change. Time alone never closes or cancels anything here.
+ * it can next change. Time alone never closes or cancels anything here. Bug 931: a work with a `standing` report that is stopped says since when.
  */
-function stallJudge(input: JudgeInput, config: WatchConfig, owes: Owes):
+function stallJudge(input: JudgeInput, config: WatchConfig, owes: Owes, standing?: WorkUpdate):
 	{ readonly verdict: Verdict } | { readonly held: SlotFact | null; readonly next: number } {
 	const { live, now } = input;
 	const record = lastRecord(live, input.stall?.recordAt);
@@ -693,6 +767,10 @@ function stallJudge(input: JudgeInput, config: WatchConfig, owes: Owes):
 	const quietAt = record + config.stallMs;
 	const waited = waitEnd(input);
 	const wake = (reason: StallReason) => ({ verdict: stallVerdict(input, config, reason, record, slot) });
+	// Bug 931: a reason of main that ended is a new quiet period, so main hears of the stop again although the session recorded nothing since.
+	const holdEnded = input.holdEndedAt ?? -Infinity;
+	const stop = (reason: StallReason, from: number) => ({ verdict: { ...wake(reason).verdict, ...(standing ? { stop: { from } } : {}),
+		...(holdEnded > record ? { occurrence: iso(holdEnded) } : {}) } });
 	if (slot?.state === "running" || slot?.state === "waiting") return { held: slot, next: slot.until };
 	if (slot?.state === "overdue" || slot?.state === "blocked" || slot?.state === "queued") return now >= quietAt ? wake(`stall_slot_${slot.state}`) : { held: slot, next: quietAt };
 	if (owes === "lifecycle") {
@@ -700,20 +778,23 @@ function stallJudge(input: JudgeInput, config: WatchConfig, owes: Owes):
 		return now >= at ? wake("stall_outside_slot") : { held: null, next: at };
 	}
 	if (slot?.state === "ended") {
-		const at = Math.max(Date.parse(slot.end.endedAt), waited) + config.stallMs;
-		return now >= at ? wake("stall_slot_ended") : { held: slot, next: at };
+		const from = Math.max(Date.parse(slot.end.endedAt), waited);
+		const at = from + config.stallMs;
+		return now >= at ? stop("stall_slot_ended", from) : { held: slot, next: at };
 	}
 	if (owes === "progress") {
-		const at = Math.max(record, waited) + config.stallMs;
-		return now >= at ? wake("stall_stopped") : { held: null, next: at };
+		const from = Math.max(record, waited);
+		const at = from + config.stallMs;
+		return now >= at ? stop("stall_stopped", from) : { held: null, next: at };
 	}
 	if (owes === "unread") {
 		const at = unreadAt(live, config, Math.max(record, waited));
 		return now >= at ? wake("stall_unread") : { held: null, next: at };
 	}
 	if (owes === "wait") {
-		const at = Math.max(live.ownWaitEndedAt!, waited) + config.stallMs;
-		return now >= at ? wake("stall_wait_ended") : { held: null, next: at };
+		const from = Math.max(live.ownWaitEndedAt!, waited);
+		const at = from + config.stallMs;
+		return now >= at ? stop("stall_wait_ended", from) : { held: null, next: at };
 	}
 	return { held: null, next: Infinity };
 }
@@ -811,6 +892,33 @@ function mergeJudge(input: JudgeInput, config: WatchConfig, stopped: Verdict, re
 	return now < tellAt ? waiting : longWait(waiting, stopped);
 }
 
+/**
+ * Bug 931: main said why the work stands still, so its quiet is no stop, however long it takes. A work whose rest another work took over is
+ * done with that work. It then closes once it is at rest itself; what holds back a completed report holds that back too, and main is told
+ * once when that lasts. Main is also told when the other work ended without doing the rest: only main knows who does it now.
+ */
+function heldVerdict({ live, commands, updates, now }: JudgeInput, config: WatchConfig, { at, to, asked }: HoldFacts): Verdict {
+	if (to === null) {
+		const report = workReports(updates).at(-1);
+		return { ...(report ? reportVerdict(report, Infinity) : {}), state: "waiting", waitingFor: "instruction", reason: "told_to_wait", since: at, next: Infinity };
+	}
+	const title = shorten(to.title, 60);
+	const waiting: Verdict = { state: "waiting", waitingFor: "work", reason: "handed_over", note: say(NOTE_HANDED_OVER, { title }), since: at, next: Infinity };
+	const tell = (reason: string, note: string, alert: Text) => ({ reason, note, next: Infinity, action: "wake_main" as const, alert: say(alert, { note, id: to.id }),
+		occurrence: `${reason}:${to.id}:${to.updatedAt}`, evidence: { signal: reason, handed_to: to.id, status: to.status } });
+	if (to.status === "failed" || to.status === "cancelled") {
+		return { state: "unresponsive", stopped: true, since: Date.parse(to.updatedAt), ...tell("handover_lost", say(NOTE_HANDOVER_LOST[to.status], { title }), HANDOVER_LOST_ALERT) };
+	}
+	if (to.status !== "completed") return waiting;
+	const atRest = live.streaming === false && engineActive(live) === false;
+	if (atRest && !asked && !commands.some(({ delivery }) => UNSETTLED.has(delivery))) {
+		return { state: "completed", reason: "handover_done", note: say(HANDOVER_DONE, { title: to.title, id: to.id }), since: at, next: Infinity };
+	}
+	const tellAt = Math.max(at, Date.parse(to.updatedAt)) + config.stallMs;
+	const note = say(NOTE_HANDOVER_OPEN, { title });
+	return now < tellAt ? { ...waiting, note, next: tellAt } : { ...waiting, ...tell("handover_open", note, HANDOVER_OPEN_ALERT) };
+}
+
 export function judge(input: JudgeInput, config: WatchConfig = DEFAULT_WATCH): Verdict {
 	const verdict = judgeRun(input, config);
 	const failures = input.live.compactionFailures;
@@ -828,8 +936,11 @@ function judgeRun(input: JudgeInput, config: WatchConfig): Verdict {
 		const reconciled = work.statusReason?.startsWith("reconcile_") ? RECONCILE_NOTES[work.statusReason] : undefined;
 		return { state: work.status as WatchState, reason: "reported", ...(reconciled ? { note: say(reconciled) } : {}), since: base, next: Infinity };
 	}
+	const { hold } = input;
+	const held = hold ? heldVerdict(input, config, hold) : null;
 	// While OMO is away nothing new can be observed: show the record, judge nothing.
-	if (!input.ready) return stored(input, "omo_not_ready");
+	if (!input.ready) return held ?? stored(input, "omo_not_ready");
+	if (held?.reason === "handover_done") return held;
 	// An open question explains the quiet of a stopped work. A run goes on beside its optional questions, so only a required one explains
 	// the quiet of a run; without one the running rules below judge it.
 	if ((input.openDecisions > 0 || work.status === "waiting_input") && !(input.optionalOnly && live.streaming)) {
@@ -888,7 +999,7 @@ function judgeRun(input: JudgeInput, config: WatchConfig): Verdict {
 			evidence: { signal: "command_admission_failed", command_seq: stuck.seq, error: stuck.error, since: iso(since) } };
 	}
 	// Without confirmed runtime evidence (no event, no reconciliation yet) the watcher shows the record. It tells main once when that lasts.
-	if (live.streaming === null) return unread(input, config, stored(input, "runtime_unknown"), command);
+	if (live.streaming === null) return unread(input, config, held ?? stored(input, "runtime_unknown"), command);
 
 	if (live.streaming) {
 		const runStart = live.runStartedAt;
@@ -930,6 +1041,13 @@ function judgeRun(input: JudgeInput, config: WatchConfig): Verdict {
 		return { state: "running", reason: "active", since: base, next: Math.min(unresponsiveAt, hungAt) };
 	}
 
+	// Bug 931: what main said last about the quiet work counts, not a stop, an error or a failed summary it knew of then.
+	const isNews = (at: number) => at > (hold?.at ?? -Infinity);
+	const answerStopped = input.answerStopped && isNews(Date.parse(input.answerStopped)) ? input.answerStopped : null;
+	// A model error after the stop is news all the same: the user asked something and got no answer.
+	if (answerStopped && !(live.lastError && live.lastError.at > Date.parse(answerStopped))) {
+		return { state: "waiting", waitingFor: "instruction", reason: "answer_stopped", note: say(NOTE_ANSWER_STOPPED), since: Date.parse(answerStopped), next: Infinity };
+	}
 	// Stopped. Its start can never precede what this gateway connection has observed.
 	const stoppedAt = Math.max(live.stoppedAt ?? base, live.observedSince);
 	if (children > 0) {
@@ -964,7 +1082,7 @@ function judgeRun(input: JudgeInput, config: WatchConfig): Verdict {
 		if (!live.lifecycle.quiet) return open("cancel_owned_running");
 		return { state: "cancelled", reason: "cancel_stopped", note: say(NOTE_CANCEL_STOPPED), since: after, next: Infinity };
 	}
-	const error = live.lastError;
+	const error = live.lastError && isNews(live.lastError.at) ? live.lastError : null;
 	if (typeof live.providerRetry === "number" && command.kind !== "cancel" && command.delivery === "accepted") {
 		const retryAt = iso(live.providerRetry);
 		// Bug 660: a held retry stays scheduled for good, so its time is compared with now. The gateway can start it only while it is connected.
@@ -986,7 +1104,7 @@ function judgeRun(input: JudgeInput, config: WatchConfig): Verdict {
 			evidence: { signal: error.kind, at: iso(error.at), message: shorten(error.message, 300) },
 		};
 	}
-	const failures = live.compactionFailures;
+	const failures = live.compactionFailures && isNews(live.compactionFailures.at) ? live.compactionFailures : null;
 	// A failed required compaction before a prompt stops that turn: the engine rejects the command, and nothing sends it
 	// again (no status request follows a rejected command), so that alone is broken.
 	const turnStopped = command.delivery === "rejected";
@@ -1019,19 +1137,27 @@ function judgeRun(input: JudgeInput, config: WatchConfig): Verdict {
 		if (now >= brokenAt) return { state: "broken", reason: "command_undelivered", note: say(NOTE_UNDELIVERED), since: at, next: Infinity, evidence };
 		return { state: "unknown", reason: "command_delivery_unknown", note: say(NOTE_DELIVERY_CHECKING), since: at, next: brokenAt };
 	}
+	if (held) return held;
 	if (command.delivery !== "accepted") return { state: "unknown", reason: `command_${command.delivery}`, since: base, next: Infinity };
 	// Work 567c0b80: the engine lifecycle and the work's heavy slot runs judge a quiet stopped work before any status request. While the
 	// engine says the run goes on, or a heavy slot run explains the quiet, the work is not asked for a status; the stall rules wake main.
 	// Bug 650: a question report says the work waits for an answer. Here it waits for no question any more, so it reports nothing.
 	const standing = latestReport?.kind === "question" ? undefined : latestReport;
 	const active = engineActive(live);
-	const stall = stallJudge(input, config, owed(input, active, standing));
+	const stall = stallJudge(input, config, owed(input, active, standing), standing);
 	if ("verdict" in stall) {
 		const { verdict } = stall;
 		if (!standing) return verdict;
 		return verdict.reason === "stall_stopped" ? mergeJudge(input, config, verdict, standing) : stalled(verdict, reportVerdict(standing, Infinity));
 	}
-	if (standing) return reportVerdict(standing, stall.next);
+	if (standing) {
+		const waiting = reportVerdict(standing, stall.next);
+		// Bug 931: a work that reported that it waits is never closed for that. Main hears of it once, in case nothing will come. The alert has the
+		// key of every long wait, so one main heard of in the same quiet period is not told again. After a progress report the rules above speak long before.
+		const record = lastRecord(live, input.stall?.recordAt);
+		const laterAt = record + config.waitRemindMs;
+		return now < laterAt ? { ...waiting, laterAt } : longWait(waiting, stallVerdict(input, config, "stall_long_wait", record, stall.held));
+	}
 	if (stall.held !== null) return { state: "waiting", reason: `heavy_${stall.held.state}`, note: slotNote(stall.held), since: stoppedAt, next: stall.next };
 	if (active === true) return { state: "waiting", reason: "session_active", note: say(NOTE_SESSION_ACTIVE), since: stoppedAt, next: stall.next };
 	if (isStatusRequest(command)) {
@@ -1090,6 +1216,10 @@ export interface WorkWatcherHooks {
 	heavySlots?(): HeavySnapshot;
 	/** Bug 765: what a stopped work waits for in the merge queue (src/merge/queue.ts waitOf); absent, the stall rules see no merge. */
 	mergeWait?(workId: string, since: string): Promise<MergeWait | null>;
+	/** Bug 931: closes a work whose rest another work finished; absent, it stays open. */
+	completeHandedOver?(work: WorkItem, summary: string): void;
+	/** Bug 931: the time of a work that stopped without a reason is over; its session record decides whether it is closed. */
+	stopOver?(workId: string): void;
 	/** Bug 645: the last activity in a work session file (ms), null when unknown; default: read from the file. */
 	sessionActivityAt?(path: string): number | null;
 	/**
@@ -1119,6 +1249,8 @@ export class WorkWatcher {
 	/** Bug 765: the merge queue's last answer per work, and the works whose question is on its way. */
 	private readonly mergeAnswers = new Map<string, MergeAnswer>();
 	private readonly mergeAsked = new Set<string>();
+	/** Bug 931: when the session record of a stopped work is asked for again (ms). Its first answer can be that it can't be read. */
+	private readonly closeAskAt = new Map<string, number>();
 
 	constructor(
 		private readonly store: Store,
@@ -1391,7 +1523,7 @@ export class WorkWatcher {
 	 * Bug 636: the work router hooks that feed this watcher, kept in one place so the gateway (src/main.ts) and the tests wire the
 	 * same set. `onLifecycle` carries the state read the router makes after a Stop receipt; without it an interrupt cancel never closes.
 	 */
-	routerHooks(): Required<Pick<WorkRouterOptions, "onWorkEvent" | "onEntriesRead" | "onRuntime" | "onLifecycle" | "onProviderRetry" | "children" | "onChildTasks">> {
+	routerHooks(): Required<Pick<WorkRouterOptions, "onWorkEvent" | "onEntriesRead" | "onRuntime" | "onLifecycle" | "onProviderRetry" | "children" | "onChildTasks" | "stopRule" | "onHeld">> {
 		return {
 			onWorkEvent: (workId, event) => this.observe(workId, event),
 			onEntriesRead: (workId, entries) => this.entriesRead(workId, entries),
@@ -1400,6 +1532,8 @@ export class WorkWatcher {
 			onProviderRetry: (workId, value) => this.providerRetry(workId, value),
 			children: (workId) => this.children(workId),
 			onChildTasks: (workId, tasks) => this.childTasks(workId, tasks),
+			stopRule: (workId) => this.stopRule(workId),
+			onHeld: () => this.evaluate(),
 		};
 	}
 
@@ -1465,13 +1599,18 @@ export class WorkWatcher {
 		const cards = terminal ? [] : this.store.openWorkCards(work.id);
 		const openDecisions = terminal ? 0 : this.store.awaitingWorkDecisions(work.id);
 		const waitsEnded = cards.filter((card) => card.answered || card.binding !== "live").map((card) => card.changedAt);
+		const hold = terminal ? null : this.store.standingHold(work.id);
+		const asked = () => this.store.requiredWorkDecisionIds(work.id).length > 0;
 		return judge({
 			work,
 			commands,
 			updates: this.judgedUpdates(work.id, judgedCommand(commands)),
+			answerStopped: terminal ? null : this.store.standingAnswerStop(work.id),
 			openDecisions,
-			optionalOnly: openDecisions > 0 && this.store.requiredWorkDecisionIds(work.id).length === 0,
+			optionalOnly: openDecisions > 0 && !asked(),
 			cards,
+			hold: hold && { at: Date.parse(hold.at), to: hold.toWork === null ? null : this.store.getWork(hold.toWork)!, asked: asked() },
+			holdEndedAt: terminal ? null : this.store.workHoldEndedAt(work.id),
 			decisionEndedAt: terminal ? null : Math.max(this.store.workDecisionEndedAt(work.id) ?? -Infinity, ...waitsEnded),
 			live: terminal || !this.ready ? newLive(now) : this.live(work.id),
 			ready: this.ready,
@@ -1554,7 +1693,10 @@ export class WorkWatcher {
 			waits.set(conv.id, 0);
 			for (const work of this.store.openWorks(conv.id)) {
 				seen.add(work.id);
-				if (this.ready) this.seeStuck(work.id, now);
+				if (this.ready) {
+					this.seeStuck(work.id, now);
+					next = Math.min(next, this.followWait(work, now));
+				}
 				let verdict = this.verdict(work, now);
 				let acted = verdict.beside ?? verdict;
 				// Bug 72: a cancel confirmed stopped is stored as cancelled, so it stops holding main session rotation.
@@ -1564,12 +1706,18 @@ export class WorkWatcher {
 					changed = cards = true;
 					continue;
 				}
+				// Bug 931: another work finished the rest. A work that handed its own rest over to this one is judged after it.
+				if (acted.reason === "handover_done" && this.hooks.completeHandedOver) {
+					this.hooks.completeHandedOver(work, acted.note!);
+					continue;
+				}
 				if (acted.action === "request_status") {
 					this.requestStatus(work);
 					verdict = this.verdict(this.store.getWork(work.id) ?? work, now);
 					acted = verdict.beside ?? verdict;
 				}
 				if (acted.action === "wake_main") this.wakeMain(work, acted);
+				if (acted.stop) this.followStop(work, acted, acted.stop.from, now);
 				if (acted.mergeRead) this.askMerge(work.id, acted.mergeRead);
 				if (acted.state === "broken") {
 					if (this.brokenCard(work, acted)) cards = true;
@@ -1579,7 +1727,7 @@ export class WorkWatcher {
 				}
 				const wait = mainWait({ verdict: acted, card: this.cardOpen(work, acted), booked: this.hooks.booked?.(work.id) === true, now, confirmMs: this.config.reportResponseMs });
 				if (wait.counts) waits.set(conv.id, waits.get(conv.id)! + 1);
-				next = Math.min(next, verdict.next, wait.until);
+				next = Math.min(next, verdict.next, verdict.laterAt ?? Infinity, wait.until);
 				// The card shows the running sub-tasks' models too, so a change of them alone refreshes the board.
 				// The key starts with the verdict the watcher acts on, because flagged() reads it.
 				const key = `${acted.state}|${acted.waitingFor ?? ""}|${acted.reason}|${acted.note ?? ""}|${JSON.stringify(this.childModels(work.id))}|${verdict.state}|${verdict.note ?? ""}`;
@@ -1590,6 +1738,7 @@ export class WorkWatcher {
 			}
 		}
 		for (const id of this.mergeAnswers.keys()) if (!seen.has(id)) this.mergeAnswers.delete(id);
+		for (const id of this.closeAskAt.keys()) if (!seen.has(id)) this.closeAskAt.delete(id);
 		for (const id of new Set([...this.lastKeys.keys(), ...this.lives.keys()])) {
 			if (seen.has(id)) continue;
 			const work = this.store.getWork(id);
@@ -1616,15 +1765,80 @@ export class WorkWatcher {
 	private wakeMain(work: WorkItem, verdict: Verdict): void {
 		const command = verdict.stuck ?? this.store.latestWorkCommand(work.id);
 		if (!command) return;
+		const alert = verdict.alert ?? verdict.reason;
+		this.tell(work, verdict, verdict.stuck ? stuckKey(work.id, verdict.stuck.id) : this.alertKey(work, verdict), command.seq,
+			verdict.stop ? `${alert} ${say(STOP_WAYS)} ${say(STOP_FIRST)}` : alert);
+	}
+
+	/** Bug 765: a long wait has its own key, so a stop later in the same quiet period still wakes main. */
+	private alertKey(work: WorkItem, { state, occurrence, evidence }: Verdict): string {
+		return `watch:${state === "waiting" ? "wait" : "stall"}:${work.id}:${occurrence ?? evidence?.last_record_at}`;
+	}
+
+	private tell(work: WorkItem, verdict: Verdict, sourceKey: string, commandSeq: number, summary: string): void {
 		const recorded = this.store.recordWatchAlert(work.id, {
-			// Bug 765: a long wait has its own key, so a stop later in the same quiet period still wakes main.
-			sourceKey: `watch:${verdict.state === "waiting" ? "wait" : "stall"}:${work.id}:${verdict.occurrence ?? verdict.evidence?.last_record_at}`,
-			...(verdict.stuck ? { sourceKey: stuckKey(work.id, verdict.stuck.id) } : {}),
-			commandSeq: command.seq,
-			summary: this.withCard(work, verdict.alert ?? verdict.reason),
+			sourceKey,
+			commandSeq,
+			summary: this.withCard(work, summary),
 			details: { source: "watcher", verdict: "stalled", reason: verdict.reason, judged_at: iso(this.clock()), evidence: verdict.evidence ?? null },
 		});
 		if (recorded) this.hooks.alerted(work);
+	}
+
+	/**
+	 * Bug 931: a work that stopped without a reason. Main hears of it a second time, with the time at which it is closed, and then its session
+	 * record decides. The first alert and the second both count from when main could hear them, so a work that stood still for long before an
+	 * update, or while the computer slept, is not closed before main had its time.
+	 */
+	private followStop(work: WorkItem, verdict: Verdict, from: number, now: number): void {
+		const { stallMs, stopRemindMs, stopCloseMs } = this.config;
+		const first = this.store.workUpdateBySource(work.id, this.alertKey(work, verdict))!;
+		if (now < Math.max(from, Date.parse(first.receivedAt) - stallMs) + stopRemindMs) return;
+		this.tell(work, verdict, this.secondKey(work, verdict), first.commandSeq!, `${say(STOP_AGAIN, { last: String(verdict.evidence?.last_record_at), close: iso(now + stopCloseMs - stopRemindMs) })} ${say(STOP_WAYS)}`);
+		if (now < this.closeAt(work, verdict) || now < (this.closeAskAt.get(work.id) ?? -Infinity)) return;
+		this.closeAskAt.set(work.id, now + stopRemindMs);
+		this.hooks.stopOver?.(work.id);
+	}
+
+	private secondKey(work: WorkItem, verdict: Verdict): string {
+		return `${this.alertKey(work, verdict)}:again`;
+	}
+
+	private closeAt(work: WorkItem, verdict: Verdict): number {
+		const second = this.store.workUpdateBySource(work.id, this.secondKey(work, verdict));
+		return second === null ? Infinity : Date.parse(second.receivedAt) + this.config.stopCloseMs - this.config.stopRemindMs;
+	}
+
+	/** Bug 931: when a quiet work may be closed for standing still. A work that waits has a reason, so never; null while the watcher can't tell. */
+	private stopRule(workId: string): StopRule | null {
+		const work = this.store.getWork(workId)!;
+		const verdict = this.verdict(work);
+		const acted = verdict.beside ?? verdict;
+		if (acted.state !== "waiting" && !acted.stop) return null;
+		return { closeAt: acted.stop ? this.closeAt(work, acted) : Infinity, stallMs: this.config.stopCloseMs };
+	}
+
+	/**
+	 * Bug 931: a wait main ordered is over when the work reports or does something new by itself. What it still did when main told it to wait is
+	 * not new, so it comes to rest first; a gateway notice or a no-report instruction only wakes it for a moment, and it rests again. The
+	 * session record tells, so a restart changes nothing. Returns when to look again (ms).
+	 */
+	private followWait(work: WorkItem, now: number): number {
+		const hold = this.store.standingHold(work.id);
+		const record = (hold?.kind === "wait" ? this.recordAt(work) : null) ?? Infinity;
+		const live = this.live(work.id);
+		if (live.streaming !== false || engineActive(live) !== false) return Infinity;
+		if (now < record + STALL_RECHECK_MS) return record + STALL_RECHECK_MS;
+		const command = this.store.latestWorkCommand(work.id)!;
+		const given = Date.parse(command.createdAt);
+		// The work has not taken its last command yet.
+		if (UNSETTLED.has(command.delivery) || given > record) return Infinity;
+		// Before the first rest this is no time, and no comparison with it is true.
+		const rested = Date.parse(hold!.restedAt ?? "");
+		if (Date.parse(this.store.latestWorkReport(work.id)?.receivedAt ?? "") >= rested) this.store.endWorkHold(work.id, "report", iso(now));
+		else if (record >= rested && given < rested) this.store.endWorkHold(work.id, "activity", iso(now));
+		else if (!(record < rested)) this.store.restWorkHold(work.id, iso(now));
+		return Infinity;
 	}
 
 	private withCard(work: WorkItem, alert: string): string {

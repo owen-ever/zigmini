@@ -1,0 +1,54 @@
+# Work 2a31df47, app: the run of app-film.ts in a test heavy slot (2026-12-30 KST; the times in the lines are UTC).
+# Queued 10:04:57, started 10:25:38, ended 10:35:41 with exit code 1: one step failed (the side column), 21 films were recorded.
+# The 121 lines of the wait for a slot are left out.
+$ bun host/heavy-slot.ts run test --clean-env -- bun "<tmp>/film.ts" "~/Developer/zigmini-gateway-wt/switch-slide-app-2a31df47" "<tmp>/new.apk" "<tmp>/base.apk" "<tmp>/emu/emulator.sh" "<tmp>/out" "rest,films"
+01:25:38.893 ISOLATION before the start {"ZIGMINI_HOME":"<TMPDIR>/zgw-contract-L8mwrW/gateway","ZGW_HOME":"<TMPDIR>/zgw-contract-L8mwrW/gateway","ZGW_PORT":"a free port of the fixture, printed after the start","BUN_INSTALL":"<tmp>/bun-install","ZIGMINI_LAUNCHD_PREFIX":"test.zgwfilm2a31df47"}
+01:25:43.391 ISOLATION after the start {"ZGW_PORT":52563,"lan":52561,"tls":52562}
+01:25:43.782 VOICE {"enabled":true} {"enabled":true}
+01:25:56.247  BOOTED api35 sdk 35
+01:26:14.441 ENROLLED fake-1 | 새 세션 | 연결됨 | ▲ | ▼ | 메시지 보내기 | 쪽지 | 쪽지 | 첨부와 참조 | 전송 | 눌러서 말하기 | 딸깍 | 확인함, 확인 필요 3건 | 확인함 | 3 | 작업 상태 보기 | 작업 | 더보기
+01:29:20.054 REST {"compared":36,"same":36,"differing":[]}
+01:29:33.619 FILM more-light
+01:29:40.574 FILM more-turned-light
+01:29:47.970 FILM more-lowspec-light
+01:29:48.792 STEP ok more light
+01:30:06.099 FILM security-light
+01:30:12.798 FILM security-turned-light
+01:30:12.850 STEP ok security light
+01:30:27.969 FILM security-lowspec-light
+01:30:28.053 STEP ok security light low-spec
+01:30:42.146 FILM usage-light
+01:30:47.001 FILM usage-turned-light
+01:30:47.001 STEP ok usage light
+01:31:03.660 FILM usage-lowspec-light
+01:31:03.660 STEP ok usage light low-spec
+01:31:10.427 STEP ok low-spec off again light
+01:31:23.687 FILM more-dark
+01:31:30.634 FILM more-turned-dark
+01:31:37.963 FILM more-lowspec-dark
+01:31:38.808 STEP ok more dark
+01:31:56.430 FILM security-dark
+01:32:02.942 FILM security-turned-dark
+01:32:02.990 STEP ok security dark
+01:32:17.917 FILM security-lowspec-dark
+01:32:17.972 STEP ok security dark low-spec
+01:32:31.973 FILM usage-dark
+01:32:36.810 FILM usage-turned-dark
+01:32:36.810 STEP ok usage dark
+01:32:53.243 FILM usage-lowspec-dark
+01:32:53.243 STEP ok usage dark low-spec
+01:32:59.909 STEP ok low-spec off again dark
+01:33:50.022 FRAMES {"moreAtRest5s":0,"handToLeft":15,"handToRight":15,"voiceOn":15,"voiceOff":15,"securityAtRest5s":0,"engineCheckFromTheWeb":15,"workAtRest5s":0,"usageToUsed":13,"usageToLeft":15}
+01:33:50.022 STEP ok frames at rest and on the way
+01:34:04.945 FILM theme-on-the-way
+01:34:04.945 STEP ok the theme changes on the way
+01:34:13.606 FILM animations-off
+01:34:13.657 STEP ok Android's animations are off
+01:35:16.367 STEP FAILED the usage switch in the side column of the opened phone not on the screen within 60 s: the side column; shown: 딸깍 | 확인함, 확인 필요 3건 | 확인함 | 3 | 작업 상태 보기 | 작업 | 더보기 | 더보기 | 연결 | 게이트웨이 | Zig · 사용 중 · 연결됨 | 설정 | 모델 계정 | 언어와 알림 | 한국어 · 확인함 알림만 | 보안과 검증 | 메시지 검사 켜짐 · 결과물 검사 켜짐 | 음성 답변 | 답변을 소리로 읽습니다 | 음성 답변 | 저사양 모드 | 투명한 버튼과 물결을 끄고 단순한 버튼으로 바꿉니다. 폰이 느릴 때 켜세요. | 저사양 모드 | 쓰는 손 | 왼손을 고르면 딸깍의 전송, 울트라·스웜 전송, 중단, 쪽지, 첨부, ▲▼ 버튼의 좌우 자리가 바뀝니다. | 쓰는 손 | 왼손 | 오른손 | 도움 | 매뉴얼 | 한국어 · English | 앱 버전 | 3.3.2-beta
+01:35:30.229 network delay OK
+01:35:37.626 FILM first-read
+01:35:37.654 network delay OK
+01:35:37.655 STEP ok a value that is read for the first time
+01:35:37.722 CRASHES none
+01:35:41.602 FILM_DONE films=21 failures=["the usage switch in the side column of the opened phone"]
+error: script "heavy" exited with code 1

@@ -1,0 +1,186 @@
+{
+  "target": "work 0f5a41be closed holes of the work watcher (src/work-watch.ts)",
+  "seed": 1482441017,
+  "candidates": 112,
+  "excluded": {},
+  "ms": 14834,
+  "results": [
+    {
+      "id": "src/work-watch.ts#equality-flip#0#const { id: card, ...source } = this.store.workBrokenCards(work.ownerConv, work.id).filter((each) => brokenCardRef(each)!.commandSeq === seq).at(-1)!;",
+      "file": "src/work-watch.ts",
+      "line": 1897,
+      "operator": "equality-flip",
+      "before": "\t\tconst { id: card, ...source } = this.store.workBrokenCards(work.ownerConv, work.id).filter((each) => brokenCardRef(each)!.commandSeq === seq).at(-1)!;",
+      "after": "\t\tconst { id: card, ...source } = this.store.workBrokenCards(work.ownerConv, work.id).filter((each) => brokenCardRef(each)!.commandSeq !== seq).at(-1)!;",
+      "killedBy": "a model call whose answer never comes breaks in time, although the engine redraws its status line every minute: Cannot destructure property 'id' from null or undefined value",
+      "verdict": "killed",
+      "ms": 187
+    },
+    {
+      "id": "src/work-watch.ts#logical-flip#1#if (open.some((card) => card.binding === \"live\" || (card.status === \"pending\" && card.changedAt <= askedAt))) return \"yes\";",
+      "file": "src/work-watch.ts",
+      "line": 613,
+      "operator": "logical-flip",
+      "before": "\tif (open.some((card) => card.binding === \"live\" || (card.status === \"pending\" && card.changedAt <= askedAt))) return \"yes\";",
+      "after": "\tif (open.some((card) => card.binding === \"live\" || (card.status === \"pending\" || card.changedAt <= askedAt))) return \"yes\";",
+      "killedBy": "bug 847: a work that stopped beside a card it does not wait for is told ten minutes later and once more, whether the screen still counts that card or not: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 297
+    },
+    {
+      "id": "src/work-watch.ts#equality-flip#0#if (owes === \"wait\") {",
+      "file": "src/work-watch.ts",
+      "line": 794,
+      "operator": "equality-flip",
+      "before": "\tif (owes === \"wait\") {",
+      "after": "\tif (owes !== \"wait\") {",
+      "killedBy": "bug 847 pair: a work that waits for its card stays silent, whatever ran before, and across a gateway restart: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 448
+    },
+    {
+      "id": "src/work-watch.ts#logical-flip#0#return input.optionalOnly && live.streaming === null ? unread(input, config, waiting) : waiting;",
+      "file": "src/work-watch.ts",
+      "line": 956,
+      "operator": "logical-flip",
+      "before": "\t\treturn input.optionalOnly && live.streaming === null ? unread(input, config, waiting) : waiting;",
+      "after": "\t\treturn input.optionalOnly || live.streaming === null ? unread(input, config, waiting) : waiting;",
+      "killedBy": "pair: an optional question explains a stopped work, and a required one explains a run too: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 278
+    },
+    {
+      "id": "src/work-watch.ts#literal-swap#0#const askedAt = report?.kind === \"question\" ? Date.parse(report.receivedAt) : -Infinity;",
+      "file": "src/work-watch.ts",
+      "line": 611,
+      "operator": "literal-swap",
+      "before": "\tconst askedAt = report?.kind === \"question\" ? Date.parse(report.receivedAt) : -Infinity;",
+      "after": "\tconst askedAt = report?.kind === \"select\" ? Date.parse(report.receivedAt) : -Infinity;",
+      "killedBy": "bug 847: a question report made after the wait ended says the work waits for the card; one made before it does not: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 530
+    },
+    {
+      "id": "src/work-watch.ts#logical-flip#0#const waitsEnded = cards.filter((card) => card.answered || card.binding !== \"live\").map((card) => card.changedAt);",
+      "file": "src/work-watch.ts",
+      "line": 1601,
+      "operator": "logical-flip",
+      "before": "\t\tconst waitsEnded = cards.filter((card) => card.answered || card.binding !== \"live\").map((card) => card.changedAt);",
+      "after": "\t\tconst waitsEnded = cards.filter((card) => card.answered && card.binding !== \"live\").map((card) => card.changedAt);",
+      "killedBy": "bug 847: a run gets its full time from the end of its wait, however the wait ended: answered",
+      "verdict": "killed",
+      "ms": 731
+    },
+    {
+      "id": "src/work-watch.ts#equality-flip#1#if (open.some((card) => card.binding === \"live\" || (card.status === \"pending\" && card.changedAt <= askedAt))) return \"yes\";",
+      "file": "src/work-watch.ts",
+      "line": 613,
+      "operator": "equality-flip",
+      "before": "\tif (open.some((card) => card.binding === \"live\" || (card.status === \"pending\" && card.changedAt <= askedAt))) return \"yes\";",
+      "after": "\tif (open.some((card) => card.binding === \"live\" || (card.status !== \"pending\" && card.changedAt <= askedAt))) return \"yes\";",
+      "killedBy": "bug 847: a question report made after the wait ended says the work waits for the card; one made before it does not: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 563
+    },
+    {
+      "id": "src/work-watch.ts#relational-flip#0#return now >= at ? stop(\"stall_wait_ended\", from) : { held: null, next: at };",
+      "file": "src/work-watch.ts",
+      "line": 797,
+      "operator": "relational-flip",
+      "before": "\t\treturn now >= at ? stop(\"stall_wait_ended\", from) : { held: null, next: at };",
+      "after": "\t\treturn now > at ? stop(\"stall_wait_ended\", from) : { held: null, next: at };",
+      "killedBy": "a second wait that begins and ends without a word of the work does not start the ten minutes again: minute 50: reported_waiting asks to be judged again at a time that has passed",
+      "verdict": "killed",
+      "ms": 796
+    },
+    {
+      "id": "src/work-watch.ts#statement-deletion#0#return { ...longWait(shown, stallVerdict(input, config, \"stall_unread\", record, slot)), ...(unsent ? { stuck: command } : {}) };",
+      "file": "src/work-watch.ts",
+      "line": 870,
+      "operator": "statement-deletion",
+      "before": "\treturn { ...longWait(shown, stallVerdict(input, config, \"stall_unread\", record, slot)), ...(unsent ? { stuck: command } : {}) };",
+      "after": "",
+      "killedBy": "a work whose state is never read is told once after the longest quiet wait, and its card stays as stored: undefined is not an object (evaluating 'verdict.beside')",
+      "verdict": "killed",
+      "ms": 1315
+    },
+    {
+      "id": "src/work-watch.ts#statement-deletion#0#if (now >= limit) return { state: \"queued\", kind: wait.kind, command: wait.command, until: limit, since };",
+      "file": "src/work-watch.ts",
+      "line": 720,
+      "operator": "statement-deletion",
+      "before": "\t\tif (now >= limit) return { state: \"queued\", kind: wait.kind, command: wait.command, until: limit, since };",
+      "after": "",
+      "killedBy": "a wait for a heavy slot that nobody holds is told once after the longest quiet wait, and blames no other command: minute 150: reported_progress asks to be judged again at a time that has passed",
+      "verdict": "killed",
+      "ms": 1527
+    },
+    {
+      "id": "src/work-watch.ts#literal-swap#0#const waitsEnded = cards.filter((card) => card.answered || card.binding !== \"live\").map((card) => card.changedAt);",
+      "file": "src/work-watch.ts",
+      "line": 1601,
+      "operator": "literal-swap",
+      "before": "\t\tconst waitsEnded = cards.filter((card) => card.answered || card.binding !== \"live\").map((card) => card.changedAt);",
+      "after": "\t\tconst waitsEnded = cards.filter((card) => card.answered || card.binding !== \"unknown\").map((card) => card.changedAt);",
+      "killedBy": "bug 847: a run gets its full time from the end of its wait, however the wait ended: lost",
+      "verdict": "killed",
+      "ms": 717
+    },
+    {
+      "id": "src/work-watch.ts#equality-flip#0#const waitsEnded = cards.filter((card) => card.answered || card.binding !== \"live\").map((card) => card.changedAt);",
+      "file": "src/work-watch.ts",
+      "line": 1601,
+      "operator": "equality-flip",
+      "before": "\t\tconst waitsEnded = cards.filter((card) => card.answered || card.binding !== \"live\").map((card) => card.changedAt);",
+      "after": "\t\tconst waitsEnded = cards.filter((card) => card.answered || card.binding === \"live\").map((card) => card.changedAt);",
+      "killedBy": "bug 847: a run gets its full time from the end of its wait, however the wait ended: passed",
+      "verdict": "killed",
+      "ms": 737
+    },
+    {
+      "id": "src/work-watch.ts#equality-flip#0#if (standing?.kind === \"progress\") return active === null ? \"unread\" : \"progress\";",
+      "file": "src/work-watch.ts",
+      "line": 740,
+      "operator": "equality-flip",
+      "before": "\tif (standing?.kind === \"progress\") return active === null ? \"unread\" : \"progress\";",
+      "after": "\tif (standing?.kind !== \"progress\") return active === null ? \"unread\" : \"progress\";",
+      "killedBy": "bug 847: a work that stopped beside a card it does not wait for is told ten minutes later and once more, whether the screen still counts that card or not: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 320
+    },
+    {
+      "id": "src/work-watch.ts#relational-flip#0#const far = live.providerRetry - now > config.outsideSlotMs;",
+      "file": "src/work-watch.ts",
+      "line": 1090,
+      "operator": "relational-flip",
+      "before": "\t\tconst far = live.providerRetry - now > config.outsideSlotMs;",
+      "after": "\t\tconst far = live.providerRetry - now >= config.outsideSlotMs;",
+      "killedBy": "a provider retry that did not start ten minutes after its time, or is far away, wakes main; one that is due soon does not: exactly the limit away is not far",
+      "verdict": "killed",
+      "ms": 1496
+    },
+    {
+      "id": "src/work-watch.ts#equality-flip#0#const unsent = command?.delivery === \"pending\" || command?.delivery === \"sending\";",
+      "file": "src/work-watch.ts",
+      "line": 869,
+      "operator": "equality-flip",
+      "before": "\tconst unsent = command?.delivery === \"pending\" || command?.delivery === \"sending\";",
+      "after": "\tconst unsent = command?.delivery !== \"pending\" || command?.delivery === \"sending\";",
+      "killedBy": "a state that is not read yet gets ten minutes on a new connection, however old the record is; an optional question hides it no longer: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 1427
+    },
+    {
+      "id": "src/work-watch.ts#relational-flip#0#if (now < held.next) return held;",
+      "file": "src/work-watch.ts",
+      "line": 1063,
+      "operator": "relational-flip",
+      "before": "\t\t\tif (now < held.next) return held;",
+      "after": "\t\t\tif (now <= held.next) return held;",
+      "killedBy": "a cancel that is not confirmed is told once and stays open, also when main was told of the same quiet period before: minute 30: cancel_owned_running asks to be judged again at a time that has passed",
+      "verdict": "killed",
+      "ms": 1020
+    }
+  ],
+  "survivors": []
+}

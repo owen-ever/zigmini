@@ -304,7 +304,7 @@ function printPlan(options: MigrateOptions, deps: MigrateDeps, updates: Readonly
 	deps.out(`  3. 설정: ${join(paths.home, "config.env")}\n`);
 	for (const [key, value] of Object.entries(updates)) deps.out(`     ${key}=${value}\n`);
 	deps.out(engineTarget === null
-		? `  4. 엔진: 옛 엔진이 고정 버전 ${deps.pinnedEngine}이 아니라 설치기로 설치${options.acceptLicense ? "" : " (--accept-license 필요)"}\n`
+		? `  4. 엔진: 옛 엔진이 고정 버전 ${deps.pinnedEngine} 엔진이 아니라 설치기로 설치${options.acceptLicense ? "" : " (--accept-license 필요)"}\n`
 		: `  4. 엔진: ${join(options.from, "omo", engineTarget)} 복사, current → ${engineTarget}\n`);
 	deps.out(`  5. 음성 넘겨받기: voice-setting 유지, ${paths.launchdPrefix}.stt(${paths.ports.stt})·${paths.launchdPrefix}.tts(${paths.ports.tts}) 계획 → ${voiceLayout(paths.voice).migratePlan} (mlx-serve 23244는 넘겨받지 않음)\n`);
 	deps.out(`  6. 되돌리기: ${rollbackCommands(options.checkout).join(" → ")}\n`);
@@ -328,7 +328,7 @@ export async function runMigrate(options: MigrateOptions, deps: MigrateDeps): Pr
 		return EXIT_FAILED;
 	}
 	if (engineTarget === null && !options.acceptLicense) {
-		deps.err(`옛 엔진이 고정 버전 ${deps.pinnedEngine}이 아닙니다. 설치하려면 --accept-license 를 붙이세요\n`);
+		deps.err(`옛 엔진은 고정 버전 ${deps.pinnedEngine} 엔진이 아닙니다. 설치하려면 --accept-license 를 붙이세요\n`);
 		return EXIT_FAILED;
 	}
 	const created: string[] = [];

@@ -1,0 +1,216 @@
+# The opened feature in a real browser, commit 39fb645b36350fc2d681997b70ba4fe30777945a, 2026-12-29 17:44 to 17:46 KST
+Aside, own background tabs, closed after each part. Widths 1440x900 and 390x844, light and dark. The theme is changed with the buttons of the settings, and
+"Follow the device" with the browser's own device setting. "layout" also checks that no step shows an internal word (the command envelope, a receipt, the
+JSON of a question). ISOLATED: the four values that may not be shared with an installed gateway.
+
+## With the real engine and a stand-in model
+
+ISOLATED {"home":"scratch","base":"http://127.0.0.1:60197","prefix":"com.zigmini.test-work-chat","bun":"scratch"}
+--- running work, wide
+OK   the page speaks Korean
+OK page is ready
+OK card on the board
+OK the conversation opens
+OK the menu shows the Work screen
+OK the detail of the same work stands beside it
+OK the subscription column gives way
+OK the drawing is hidden behind the conversation
+OK a work without a list says so
+OK every step shows, without the panel of events
+OK the menu entry pressed again goes back to the drawing
+OK the drawing is on screen
+OK card on the board
+OK the conversation opens again
+OK layout wide dark
+OK the picture waits in the composer
+OK the text shows as delivered
+OK the picture shows in the row
+OK layout wide light
+OK the work goes on with the message
+OK the answer is no longer being written
+OK   tab closed
+OK   the message reached the running work once 1
+OK   the stopped answer leaves the work waiting waiting
+--- question and whole stop, wide
+OK   the page speaks Korean
+OK page is ready
+OK card on the board
+OK the question card is in the conversation
+OK the work writes nothing while its question waits
+OK layout question
+OK the answered card leaves
+OK the step says what was asked
+LOG answered step: 질문 · 완료Install the fixture?Install: YesInstall: Yes ## main에 보고 · 완료Fixture result
+OK layout after the answer
+OK back to the drawing after the answer
+OK card on the board
+OK the resting work opens
+OK its detail came with it
+OK the list of the real session shows beside the conversation
+OK the conversation still shows
+OK back to the drawing
+OK the drawing shows again
+OK card on the board
+OK the other work opens
+OK it asks first
+OK the work ends as cancelled and its slot can be emptied
+OK   tab closed
+OK   the answer reached the work
+OK   the stopped work is cancelled cancelled
+--- phone width
+OK   the page speaks Korean
+OK page is ready
+OK card on the board
+OK the conversation opens on a phone width
+OK layout narrow dark
+OK the answer comes
+OK layout narrow dark after an answer
+OK layout narrow light
+OK back to the drawing on a phone width
+OK card on the board
+OK it opens again
+OK the detail opens over it
+OK the list shows on a phone width
+OK   tab closed
+OK   the message reached the resting work once 1
+--- ended work
+OK   the page speaks Korean
+OK page is ready
+OK card on the board
+OK the ended work opens and does not empty its slot
+OK the work's rows carry the product's name and the start of its id
+OK the work's rows carry the product's picture
+OK main's row keeps main's name and mark
+OK layout ended
+OK the ended work answers
+OK it is still ended
+OK reopened, it works again
+OK   tab closed
+OK   the reopened work runs running
+--- no folder, then an emptied slot
+OK   the page speaks Korean
+OK page is ready
+OK card on the board
+OK it says why nothing can be written
+OK there is no text field
+OK the slot is empty
+OK and the conversation closes with it
+OK the drawing shows in its place
+OK   tab closed
+RESULT failed=0
+
+## The seven pages of the approved mock-up and the logo, with a stand-in engine
+
+ISOLATED {"home":"scratch","port":60058,"prefix":"com.zigmini.qa-5417268e","bun":"scratch"}
+--- logo and theme, wide
+OK   the page speaks Korean
+OK page is ready
+OK logo: Light chosen in the settings -> red light light
+OK logo: Dark chosen while the page is open -> purple dark dark
+OK the page is there again
+OK logo: the page opened again with Dark chosen -> purple dark dark
+OK logo: Follow the device, a light device -> red light device
+OK logo: the device turns dark while the page is open -> purple dark device
+OK the page is there again
+OK logo: the page opened again on a dark device -> purple dark device
+OK logo: the device turns light again -> red light device
+OK   tab closed
+--- wide pages
+OK   the page speaks Korean
+OK page is ready
+OK the works are on the board
+OK page 1 opens
+OK its detail shows the stop
+OK the activity tells of the text of the user
+OK layout page-1, light
+OK layout page-1, dark
+OK the list shows
+OK layout page-6, light
+OK layout page-6, dark
+OK page 2 opens
+OK its question is there
+OK layout page-2, light
+OK layout page-2, dark
+OK page 3 opens
+OK its detail empties the slot
+OK layout page-3, light
+OK layout page-3, dark
+OK   tab closed
+--- narrow pages
+OK   the page speaks Korean
+OK page is ready
+OK the works are on the board
+OK page 4 opens
+OK layout page-4, light
+OK layout page-4, dark
+OK back to the drawing
+OK page 5 opens and says why nothing can be written
+OK layout page-5, light
+OK layout page-5, dark
+OK back to the drawing again
+OK the work of page 7 opens
+OK the detail opens over it
+OK the list shows
+OK layout page-7, light
+OK layout page-7, dark
+OK   tab closed
+RESULT failed=0
+
+## A message sent while the input method still composes its last syllable, commit c3b3ff186539c2ef36cb453d9a30fe2f01837ec3, 17:58 KST
+
+A headless Chrome of its own, without sound: Aside gives no way to start a composition. The composition is the browser's own (CDP Input.imeSetComposition).
+Before the fix the press that leaves the focus in the field failed: the composition went on and the last syllable came back into the emptied field.
+
+OK   set-up: the syllable is being composed {"sent":[],"field":"보낼 글"}
+OK   Send pressed with the mouse: the whole text goes once and the field is empty {"sent":["보낼 글"],"field":""}
+OK   Send pressed with the mouse: the next text starts clean "다음"
+OK   Send pressed while the field keeps the focus: sent whole, field empty {"sent":["보낼 글"],"field":""}
+OK   Send pressed while the field keeps the focus: the composition ended with the whole text in the field ["compositionend:글:보낼 글"]
+OK   the Enter inside the composition sends nothing {"sent":[],"field":"보낼 글"}
+OK   the Enter after it: the whole text goes once and the field is empty {"sent":["보낼 글"],"field":""}
+OK   the Enter after it: the next text starts clean "다음"
+OK   Reopen pressed with the mouse: the whole text goes once and the field is empty {"sent":["보낼 글 (reopen)"],"field":""}
+OK   Reopen pressed with the mouse: the next text starts clean "다음"
+RESULT failed=0
+
+## The renewal's own check of the page on the merged tree, commit c3b3ff186539c2ef36cb453d9a30fe2f01837ec3, 17:57 KST
+
+.omo/evidence/ui-renewal-52664c6d/real/gateway-check.ts with the real engine. Its first run stopped at the detail of a work: it waited for the whole id of 36
+characters, and the approved mock-up shows the first eight. It looks for those now, and that the button beside them copies the whole id.
+
+ISOLATED {"home":true,"port":"free, chosen by the fixture","prefix":"com.zigmini.qa-5417268e","bun":true,"engine":"<scratch>"}
+PASS a new browser follows a dark device
+PASS the page follows when the device turns light, without a reload
+PASS a pressed theme shows at once
+PASS the chosen theme is there after a reload
+PASS low-spec is off in a new browser
+PASS low-spec is there after a reload
+PASS low-spec has no blur and nothing that moves outside the work status
+PASS the gateway read the invented accounts
+PASS what is left is what the API says
+PASS the time left is the time of the API
+PASS an account that must sign in again has its button and no number
+PASS the other side is what is used
+PASS the board of the gateway holds the failed work
+PASS the detail has the title, the id and the reports of the API
+PASS the button beside the id copies the whole id
+PASS no page error
+PASS the head of the chat on a phone has room for each of its parts, and a notice for its button
+PASS the settings on a phone are a plain list, with no row filled
+TOUR 1440 ko dark: input aside sendModes workStatus profile newSession inbox settings accounts heavySlots scheduledRuns manual
+PASS the tour runs to its end at 1440 ko dark
+TOUR 1440 en light low-spec: input aside sendModes workStatus profile newSession inbox settings accounts heavySlots scheduledRuns manual
+PASS the tour runs to its end at 1440 en light low-spec
+TOUR 1024 en light: input aside sendModes workStatus profile newSession inbox settings accounts heavySlots scheduledRuns manual
+PASS the tour runs to its end at 1024 en light
+TOUR 1024 ko dark low-spec: input aside sendModes workStatus profile newSession inbox settings accounts heavySlots scheduledRuns manual
+PASS the tour runs to its end at 1024 ko dark low-spec
+TOUR 390 ko light: input aside sendModes workStatus profile newSession inbox settings accounts heavySlots scheduledRuns manual
+PASS the tour runs to its end at 390 ko light
+TOUR 390 en dark low-spec: input aside sendModes workStatus profile newSession inbox settings accounts heavySlots scheduledRuns manual
+PASS the tour runs to its end at 390 en dark low-spec
+PASS Send takes a Korean text whose last syllable is still composed
+PASS Ultra send takes a Korean text whose last syllable is still composed
+PASS Swarm send takes a Korean text whose last syllable is still composed
+PASS every page fits its width
+REAL_DONE passed=28 failed=0

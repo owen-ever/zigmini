@@ -37,7 +37,7 @@ const ENGINE_UNKNOWN: Text = {
 	ko: "이 게이트웨이 엔진이 지원하는 공유 폴더 스키마를 읽지 못해({reason}) 엔진이 공유 폴더를 읽을 수 있는지 알 수 없습니다. " +
 		"`zigmini update`로 다른 버전을 받거나, 엔진이 설치되어 있지 않으면 `zigmini setup`을 실행하세요",
 };
-const ENGINE_UNKNOWN_REFUSAL: Text = { en: "The bridge refused to start with engine {engine}. {message}", ko: "브리지가 엔진 {engine}(으)로 시작을 거부했습니다. {message}" };
+const ENGINE_UNKNOWN_REFUSAL: Text = { en: "The bridge refused to start with engine {engine}. {message}", ko: "브리지가 시작을 거부했습니다(엔진 {engine}). {message}" };
 const VERSION_UNKNOWN: Text = { en: "version unknown", ko: "버전 알 수 없음" };
 
 export type StoreReading =
@@ -271,7 +271,7 @@ export function pendingNotice(saved: SavedGuard | null, status: string, sentAt: 
 /** Doctor: a global OMO newer than the gateway's pinned engine can migrate the shared store past it. */
 export function globalEngineWarning(globalVersion: string | null, pinned: string): string | null {
 	if (globalVersion === null || compareVersions(globalVersion, pinned) <= 0) return null;
-	return `[경고] 전역 OMO ${globalVersion}가 게이트웨이 엔진 고정 버전 ${pinned}보다 새 버전입니다. ` +
+	return `[경고] 전역 OMO ${globalVersion} 버전이 게이트웨이 엔진 고정 버전 ${pinned} 버전보다 새 버전입니다. ` +
 		"같은 에이전트 폴더를 쓰면 공유 스키마를 올려 게이트웨이 브리지가 멈출 수 있습니다";
 }
 
@@ -286,8 +286,8 @@ export function updateSchemaNotice(input: UpdateSchemaInput): { readonly confirm
 	if (input.store.state !== "ok" || input.next <= input.store.version) return { confirm: false, lines: [] };
 	const lines = [`이 업데이트는 공유 스키마를 ${input.store.version}→${input.next}로 올립니다.`];
 	if (input.other !== null) {
-		const verdict = input.other.supported === null ? "지원 여부를 알 수 없습니다" : input.other.supported >= input.next ? "지원합니다" : "지원하지 않습니다";
-		lines.push(`같은 폴더를 쓰는 다른 OMO ${input.other.version}은 ${input.next}를 ${verdict}.`);
+		const verdict = input.other.supported === null ? "지원하는지 알 수 없습니다" : input.other.supported >= input.next ? "지원합니다" : "지원하지 않습니다";
+		lines.push(`같은 폴더를 쓰는 다른 OMO ${input.other.version} 버전은 ${input.next} 스키마를 ${verdict}.`);
 	}
 	return { confirm: true, lines };
 }

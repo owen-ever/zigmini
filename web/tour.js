@@ -13,11 +13,11 @@ registerStrings(strings);
 // frames the user's own name and leaves it usable: a double-click edits the nickname through the page (the tour saves
 // nothing itself) and 다음 goes on. The tour stays short: a step with more to say links to its manual section. The
 // manual cannot be read under the tour's shade, so that button ends the tour and the page opens the manual there (app.js).
-// The last step shows where the manual opens and ends with 다음, which leaves the settings dialog open with the focus on
+// The last step shows where the manual opens and ends with 다음, which leaves the settings screen open with the focus on
 // its title. Esc skips the rest.
-// A target behind a dialog, or the sidebar a phone never shows, is revealed first (dialogs closed, the sidebar opened
-// as a drawer) and the page is put back when the step ends. A step whose target the page shows only at times (the two
-// send buttons need a text in the composer) names a stand-in, and a target that does not exist is skipped. The steps about
+// A target on another screen of the menu or under a layer is revealed first: the layer closes and app.js opens the screen
+// that the step names. The step about the radial skill buttons holds them open without a press, and they send nothing then.
+// A step whose target the page shows only at times names a stand-in, and a target that does not exist is skipped. The steps about
 // registered agents are left out, and not counted, while the gateway keeps agents locked (improvement 592). While the tour
 // runs it marks the body (F3 V2), so the page draws no hover or focus tip over the bubble (web/tooltip.js).
 // The tour starts once per browser (localStorage zgw.tour.done=1, no server record) and again from the settings
@@ -41,38 +41,37 @@ const AGENTS_OPEN = `#toggle-agents:not([${TOUR_TEXT_ATTR}])`;
  * `macOnly`: the step is left out when the gateway runs on Windows (the Aside browser runs on Macs only);
  * `advance`: how the step ends - "input" (the user types in the target), "click" (a click on `hit`, by default the target,
  * after the page handled it), "edit" (the target stays usable and only 다음 goes on) or "next" (the 다음 button, the real
- * element shielded). `next`: the step also shows 다음 beside its own way on. `drawer`: a step in the sidebar, which opens the
- * sidebar as a drawer where it is hidden. `opens`: the dialog the step needs open. `within`: where app.js draws a target
+ * element shielded). `next`: the step also shows 다음 beside its own way on. `screen`: the screen of the menu that holds the
+ * target, with the settings' `pane`; `elsewhere`: the screen that holds it where the first shows none (a phone has the
+ * profiles under the settings). `opens`: the layer, or the radial skill buttons, that the step needs open. `within`: where app.js draws a target
  * that index.html does not hold. `text`: the dictionary keys of the step's lines when it shows more than its own sentence
- * `tour.step.<id>`: the first is the sentence, the others stand under it. `site`: a web page the step links to, with the
+ * `tour.step.<id>`: the first is the sentence, the others stand under it. `also`: one more line under them, only while the
+ * page holds its `needs`. `site`: a web page the step links to, with the
  * dictionary key of the link. `link`: the manual section the step links to, as the anchor of that section in the English
  * and in the Korean manual.
  */
 export const TOUR_STEPS = Object.freeze([
-	Object.freeze({ id: "input", target: "#input", advance: "input", next: true }),
-	Object.freeze({ id: "aside", macOnly: true, target: "#composer", advance: "next", text: Object.freeze(["tour.step.aside", "tour.step.aside.why", "tour.step.aside.optional"]), site: Object.freeze({ href: "https://aside.com/download", text: "tour.link.aside" }), link: Object.freeze({ en: "55-aside-browser-recommended", ko: "55-aside-브라우저-추천" }) }),
-	Object.freeze({ id: "sendModes", target: ".send-modes.open .send-mode", or: "#composer", advance: "next", text: Object.freeze(["tour.step.sendModes", "tour.step.sendModes.ultra", "tour.step.sendModes.swarm", "tour.step.sendModes.plain"]), link: Object.freeze({ en: "ultra-send-and-swarm-send", ko: "울트라-전송과-스웜-전송" }) }),
-	Object.freeze({ id: "workStatus", target: "#work-status", or: "#toggle-status", advance: "next" }),
-	Object.freeze({ id: "sidebar", target: "#conv-list, #agent-group", hit: "#conv-list li, #agent-list li[data-conv]", advance: "click", next: true, drawer: true, needs: AGENTS_OPEN }),
-	Object.freeze({ id: "profile", target: "#owner-profile", advance: "edit", drawer: true }),
-	Object.freeze({ id: "newSession", target: "#rotate-session", advance: "next" }),
+	Object.freeze({ id: "input", screen: "chat", target: "#input", advance: "input", next: true }),
+	Object.freeze({ id: "aside", macOnly: true, screen: "chat", target: "#composer", advance: "next", text: Object.freeze(["tour.step.aside", "tour.step.aside.why", "tour.step.aside.optional"]), site: Object.freeze({ href: "https://aside.com/download", text: "tour.link.aside" }), link: Object.freeze({ en: "55-aside-browser-recommended", ko: "55-aside-브라우저-추천" }) }),
+	Object.freeze({ id: "sendModes", screen: "chat", opens: "sendModes", target: ".send-modes.open .send-mode", or: "#send", advance: "next", text: Object.freeze(["tour.step.sendModes", "tour.step.sendModes.plain", "tour.step.sendModes.swarm", "tour.step.sendModes.ultra"]), link: Object.freeze({ en: "ultra-send-and-swarm-send", ko: "울트라-전송과-스웜-전송" }) }),
+	Object.freeze({ id: "workStatus", screen: "chat", target: "#work-status", or: "#toggle-status", advance: "next", also: Object.freeze({ text: "tour.step.workStatus.talk", needs: "#work-status[data-talk]" }) }),
+	Object.freeze({ id: "sidebar", target: "#conv-list, #agent-group", hit: "#conv-list .nav-item, #agent-list li[data-conv]", advance: "click", next: true, needs: AGENTS_OPEN }),
+	Object.freeze({ id: "profile", screen: "chat", elsewhere: "settings", target: "#owner-profile", advance: "edit" }),
+	Object.freeze({ id: "newSession", screen: "chat", target: "#rotate-session", advance: "next" }),
 	Object.freeze({ id: "inbox", target: "#toggle-inbox", advance: "click" }),
-	Object.freeze({ id: "agents", target: "#toggle-agents", advance: "click", needs: AGENTS_OPEN }),
+	Object.freeze({ id: "agents", screen: "chat", target: "#agent-manage", or: "#head-more", advance: "click", needs: AGENTS_OPEN }),
 	Object.freeze({ id: "agentCreate", target: "#pe-new", within: "#agents-body", advance: "click", opens: "agents", needs: AGENTS_OPEN }),
 	Object.freeze({ id: "settings", target: "#toggle-settings", advance: "click" }),
-	Object.freeze({ id: "accounts", target: "#accounts", advance: "next", opens: "settings", text: Object.freeze(["tour.step.accounts", "tour.step.accounts.claude", "tour.step.accounts.chatgpt", "tour.step.accounts.other"]), link: Object.freeze({ en: "model-accounts", ko: "모델-계정" }) }),
-	Object.freeze({ id: "heavySlots", target: "#heavy-slots-settings", advance: "next", opens: "settings", text: Object.freeze(["settings.heavySlots.explain"]), link: Object.freeze({ en: "heavy-slots", ko: "헤비슬롯" }) }),
-	Object.freeze({ id: "scheduledRuns", target: "#scheduled-runs-settings", advance: "next", opens: "settings" }),
-	Object.freeze({ id: "manual", target: "#manual-open", advance: "next", opens: "settings", text: Object.freeze(["tour.step.manual", "tour.step.manual.app"]), link: Object.freeze({ en: "11-getting-started", ko: "11-처음-시작하기" }) }),
+	Object.freeze({ id: "accounts", screen: "settings", pane: "accounts", target: "#accounts", advance: "next", text: Object.freeze(["tour.step.accounts", "tour.step.accounts.claude", "tour.step.accounts.chatgpt", "tour.step.accounts.other"]), link: Object.freeze({ en: "model-accounts", ko: "모델-계정" }) }),
+	Object.freeze({ id: "heavySlots", screen: "settings", pane: "auto", target: "#heavy-slots-settings", advance: "next", text: Object.freeze(["settings.heavySlots.explain"]), link: Object.freeze({ en: "heavy-slots", ko: "헤비슬롯" }) }),
+	Object.freeze({ id: "scheduledRuns", screen: "settings", pane: "auto", target: "#scheduled-runs-settings", advance: "next" }),
+	Object.freeze({ id: "manual", screen: "settings", target: "#manual-open", advance: "next", text: Object.freeze(["tour.step.manual", "tour.step.manual.app"]), link: Object.freeze({ en: "11-getting-started", ko: "11-처음-시작하기" }) }),
 ]);
 
-/** The dialogs the tour closes to uncover a target, outermost first, each with the control that closes it. */
+/** The layers the tour closes to uncover a target, outermost first, each with the control that closes it. */
 export const COVERS = Object.freeze([
-	Object.freeze({ id: "settings", open: "#settings:not([hidden])", close: "#settings-close" }),
 	Object.freeze({ id: "manual", open: "#manual:not([hidden])", close: "#manual-close" }),
 	Object.freeze({ id: "agents", open: "#agents:not([hidden])", close: "#agents-close" }),
-	Object.freeze({ id: "inbox", open: '#toggle-inbox[aria-expanded="true"]', close: "#inbox-close" }),
-	Object.freeze({ id: "status", open: ".app.status-open", close: "#status-back" }),
 ]);
 
 export function readTourDone(storage) {
@@ -210,7 +209,8 @@ function visibleBoxes(doc, selector) {
 
 const FOCUSABLE = "button, textarea, input, select, a[href], [tabindex]";
 
-export function installTour(doc, win, storage) {
+/** `open(screen, pane)` shows a screen of the menu, on that pane of the settings. `showModes(on)` holds the radial skill buttons open. */
+export function installTour(doc, win, storage, open, showModes) {
 	const root = doc.createElement("div");
 	root.id = TOUR_ID;
 	root.className = "tour";
@@ -269,7 +269,6 @@ export function installTour(doc, win, storage) {
 	let returnFocus = null;
 	let frame = 0;
 
-	const app = () => doc.querySelector(".app");
 	const view = () => ({ width: win.innerWidth, height: win.innerHeight });
 	const agentName = () => doc.querySelector(".agent-name")?.textContent?.trim() || "Zig";
 
@@ -294,21 +293,21 @@ export function installTour(doc, win, storage) {
 	/** What the step frames now: its target, or its stand-in while the page shows none of the target. */
 	const framed = () => (step.or && visibleBoxes(doc, step.target).length === 0 ? step.or : step.target);
 
-	/** Brings the step's target (or its stand-in) on screen: opens the dialog it needs, closes the ones over it, opens the phone's sidebar drawer. */
+	/** Brings the step's target (or its stand-in) on screen: opens the layer it needs, closes the ones over it, goes to its screen. */
 	const reveal = (current) => {
 		root.hidden = true;
+		// The ring is measured from the send button, so the chat has to be on the screen before it opens.
+		if (current.opens === "sendModes" && visibleBoxes(doc, current.or).length === 0) open(current.screen);
+		showModes(current.opens === "sendModes");
 		if (current.opens === "agents") {
 			if (!doc.querySelector("#agents:not([hidden])")) doc.querySelector("#toggle-agents")?.click();
 			if (!doc.querySelector(current.target)) doc.querySelector("#agents-nav-list")?.click();
 		}
-		// The settings button toggles, so it is pressed only while the dialog is closed.
-		if (current.opens === "settings" && !doc.querySelector("#settings:not([hidden])")) doc.querySelector("#toggle-settings")?.click();
-		// The step mark goes first: the phone's drawer shows the sidebar foot only for the profile step (style.css).
 		doc.body.setAttribute(TOUR_STEP_ATTR, current.id);
 		const shows = (selector) => {
 			const first = firstSelector(selector);
 			closeCovers(current.opens, first);
-			if (current.drawer && covered(first)) app()?.classList.add("tour-drawer");
+			for (const screen of [current.screen, current.elsewhere]) if (screen && covered(first)) open(screen, current.pane);
 			doc.querySelector(first)?.scrollIntoView?.({ block: "nearest", inline: "nearest" });
 			return !covered(first);
 		};
@@ -352,11 +351,6 @@ export function installTour(doc, win, storage) {
 			el.removeAttribute("inert");
 			el.removeAttribute("data-tour-inert");
 		}
-	};
-
-	const restore = () => {
-		app()?.classList.remove("tour-drawer");
-		releaseHits();
 	};
 
 	/**
@@ -421,7 +415,8 @@ export function installTour(doc, win, storage) {
 
 	/** The lines under the sentence, the web page link and the manual button of a step that has them; the block is hidden on any other step. */
 	const drawMore = () => {
-		const lines = lineKeys(step).slice(1).map((key) => {
+		const also = step.also && doc.querySelector(step.also.needs) ? [step.also.text] : [];
+		const lines = [...lineKeys(step).slice(1), ...also].map((key) => {
 			const line = doc.createElement("p");
 			line.textContent = t(key);
 			return line;
@@ -456,16 +451,17 @@ export function installTour(doc, win, storage) {
 		root.hidden = true;
 		doc.body.removeAttribute(TIP_QUIET_ATTR);
 		doc.body.removeAttribute(TOUR_STEP_ATTR);
+		showModes(false);
 		step = null;
 		state = null;
 		if (frame) win.cancelAnimationFrame(frame);
 		frame = 0;
 		const back = returnFocus;
 		returnFocus = null;
-		if (doc.activeElement?.closest(".settings")) return;
-		// A dialog the last step left open keeps the keyboard: its title takes the focus, not an element behind the dialog.
-		const title = doc.querySelector(".settings:not([hidden]) .settings-title");
-		if (title) title.focus({ preventScroll: true });
+		// The layer or the screen the last step left open keeps the keyboard: its title takes the focus, not an element of another.
+		const place = doc.querySelector(".layer:not([hidden])") ?? doc.querySelector(".page:not([hidden])");
+		if (place?.contains(doc.activeElement)) return;
+		if (place) place.querySelector(".page-title, .settings-title").focus({ preventScroll: true });
 		else if (back && back !== doc.body && doc.contains(back)) back.focus({ preventScroll: true });
 	};
 
@@ -474,7 +470,7 @@ export function installTour(doc, win, storage) {
 			if (state.done) return finish();
 			step = TOUR_STEPS[state.at];
 			if (offered().includes(step) && reveal(step)) break;
-			restore();
+			releaseHits();
 			state = tourTransition(state, "advance");
 		}
 		mode = hitMode();
@@ -485,14 +481,14 @@ export function installTour(doc, win, storage) {
 
 	const advance = () => {
 		if (!state || state.done) return;
-		restore();
+		releaseHits();
 		state = tourTransition(state, "advance");
 		show();
 	};
 
 	const start = () => {
 		if (!state) returnFocus = doc.activeElement;
-		restore();
+		releaseHits();
 		state = startState();
 		doc.body.setAttribute(TIP_QUIET_ATTR, "");
 		show();
@@ -501,7 +497,7 @@ export function installTour(doc, win, storage) {
 	const skipTour = () => {
 		if (!state) return;
 		state = tourTransition(state, "skip");
-		restore();
+		releaseHits();
 		finish();
 	};
 
@@ -515,7 +511,7 @@ export function installTour(doc, win, storage) {
 
 	doc.addEventListener("click", (event) => {
 		if (!state || mode !== "click" || !(event.target instanceof win.Element)) return;
-		if (!event.target.closest(step.hit ?? step.target)) return;
+		if (!event.target.closest(step.hit ?? framed())) return;
 		win.setTimeout(advance, 0);
 	}, true);
 	doc.addEventListener("input", (event) => {
@@ -550,8 +546,6 @@ export function installTour(doc, win, storage) {
 	}, true);
 	win.addEventListener("resize", schedulePaint);
 	win.addEventListener("scroll", schedulePaint, true);
-	// The send buttons grow out of the send button: the hole follows them once they stand.
-	doc.addEventListener("transitionend", schedulePaint);
 	new win.MutationObserver((records) => {
 		if (records.some((record) => !root.contains(record.target))) schedulePaint();
 	}).observe(doc.body, { subtree: true, childList: true, attributes: true });

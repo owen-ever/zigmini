@@ -52,7 +52,7 @@ test("the update helper writes its result text in the language saved in its inst
 test("the update helper reports a failed restart, a rollback and the lost records in both languages", async () => {
 	for (const [lang, expected] of [
 		["en", ["Update failed: restart broke.", "Rolled back to 1.0.0. Records made after the pre-update backup (conversations and so on) may be lost."]],
-		["ko", ["업데이트에 실패했습니다: restart broke.", "1.0.0으로 되돌렸습니다. 업데이트 전 백업 뒤에 생긴 기록(대화 등)은 없어졌을 수 있습니다."]],
+		["ko", ["업데이트에 실패했습니다: restart broke.", "1.0.0 버전으로 되돌렸습니다. 업데이트 전 백업 뒤에 생긴 기록(대화 등)은 없어졌을 수 있습니다."]],
 	] as const) {
 		const home = temp();
 		try {

@@ -1,18 +1,83 @@
-:root { color-scheme: light dark; font-family: var(--font-ui); }
-body { margin: 0; background: Canvas; color: CanvasText; }
-main { max-width: 42rem; margin: 0 auto; padding: 2rem 1.25rem 3rem; }
-h1 { font-size: 1.5rem; margin: 0 0 1rem; }
-h2 { font-size: 1.15rem; margin: 1.5rem 0 0.75rem; }
-#steps { display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; list-style: none; padding: 0; margin: 0 0 0.5rem; font-size: 0.9rem; opacity: 0.8; }
-#steps li.current, #phases li.current { font-weight: 600; opacity: 1; }
-#steps li.done::before, #phases li.done::before { content: "✓ "; }
-#phases { padding-left: 1.25rem; }
-pre { white-space: pre-wrap; word-break: break-word; max-height: 50vh; overflow: auto; padding: 0.75rem; border: 1px solid color-mix(in srgb, CanvasText 20%, transparent); border-radius: 8px; font: inherit; font-size: 0.9rem; }
-label { display: block; margin: 0.75rem 0 0.25rem; }
-input { font: inherit; padding: 0.45rem 0.6rem; border-radius: 6px; border: 1px solid color-mix(in srgb, CanvasText 30%, transparent); min-width: 12rem; }
-.row { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.75rem; }
-button { font: inherit; padding: 0.5rem 1rem; border-radius: 8px; border: 1px solid transparent; background: #0a66d8; color: #fff; cursor: pointer; }
-button.quiet { background: transparent; color: inherit; border-color: color-mix(in srgb, CanvasText 30%, transparent); }
-button:disabled { opacity: 0.5; cursor: default; }
-.error { color: #c62828; }
-@media (prefers-color-scheme: dark) { .error { color: #ff8a80; } }
+/* The installer page of `zigmini setup`. Every colour, shape and icon, the logo and the step list are the web app's own
+   (theme.css, icons.css, logo.css and setup-steps.css, which this page's server serves too), so this page and the setup steps of
+   /setup read as one flow. The page has no theme switch: theme.css follows the device. */
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: var(--page); color: var(--ink); }
+body { display: flex; font-family: var(--font-ui); font-size: 14px; line-height: 21px; word-break: keep-all; overflow-wrap: anywhere; }
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; }
+[hidden] { display: none !important; }
+:is(button, a, input):focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+/* ---- The place of the steps; their look is setup-steps.css ---- */
+.setup-steps { flex: none; width: var(--side-w); }
+
+/* ---- One step ---- */
+main { flex: 1; min-width: 0; display: flex; justify-content: center; padding: 64px 16px 48px; overflow-y: auto; }
+.step { display: flex; flex-direction: column; width: 100%; max-width: 760px; }
+.head { display: flex; flex-direction: column; gap: 8px; padding-bottom: 24px; border-bottom: 1px solid var(--line); }
+.count { margin: 0; font-size: 12px; font-weight: 700; line-height: 17px; color: var(--accent-ink); }
+.step h2 { margin: 0; font-size: 24px; font-weight: 800; line-height: 35px; letter-spacing: -0.3px; color: var(--ink-strong); outline: none; }
+.lead { margin: 0; color: var(--ink-soft); }
+.body { flex: 1; display: flex; flex-direction: column; gap: 18px; padding: 24px 0; }
+.foot { display: flex; justify-content: flex-end; gap: 10px; padding-top: 24px; border-top: 1px solid var(--line); }
+/* The quiet button stands at the left, the way on at the right. */
+.foot .text-btn { margin-right: auto; }
+#step-end .head { padding-bottom: 0; border-bottom: 0; }
+
+/* ---- Controls: sizes only; theme.css gives the buttons their material ---- */
+.text-btn, .update-run { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 16px; border-radius: var(--r-card); font-weight: 600; line-height: 20px; }
+.update-run { font-weight: 700; }
+.choices { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.choice { justify-content: flex-start; min-height: 56px; padding: 0 18px; font-size: 15px; font-weight: 700; line-height: 21px; }
+.field { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+.field label { font-size: 13px; font-weight: 600; line-height: 19px; }
+.field input { width: min(100%, 320px); min-height: 44px; padding: 0 12px; border: 0; border-radius: var(--r-control); background: var(--field); box-shadow: inset 0 0 0 1px var(--line-strong); }
+
+/* ---- What a step shows ---- */
+.card { margin: 0; padding: 16px; border-radius: var(--r-card); background: var(--card); box-shadow: inset 0 0 0 1px var(--line); }
+.notice { font: inherit; font-size: 13px; line-height: 20px; white-space: pre-wrap; }
+.license { display: flex; flex-direction: column; gap: 14px; }
+.license p { margin: 0; }
+.link { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; font-weight: 600; line-height: 19px; color: var(--accent-ink); text-decoration: none; }
+.link:hover { text-decoration: underline; }
+.link::after { content: ""; width: 14px; height: 14px; background: currentColor; mask: var(--i-arrow-up-right) center / contain no-repeat; }
+/* The engine install: its four phases with their state as a word, and under them a bar of the finished phases. */
+.phases { padding: 4px 18px; list-style: none; }
+.phases li { position: relative; box-sizing: content-box; display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 6px 0; font-weight: 600; line-height: 18px; color: var(--ink-soft); }
+.phases li + li { border-top: 1px solid var(--line); }
+.phases li::before { content: ""; flex: none; width: 24px; height: 24px; border-radius: 50%; background: var(--chip); }
+.phases li::after { content: ""; position: absolute; left: 12px; top: 50%; width: 8px; height: 8px; border-radius: 50%; translate: -50% -50%; background: var(--pace); }
+.phases li.done { color: var(--ink); }
+.phases li.done::before { background: var(--ok-fill); }
+.phases li.done::after { width: 13px; height: 13px; border-radius: 0; background: var(--on-fill); mask: var(--i-check) center / contain no-repeat; }
+.phases li.current { font-weight: 700; color: var(--ink-strong); }
+.phases li.current::before { background: var(--accent); }
+.phases li.current::after { background: var(--on-fill); }
+.phase-name { flex: 1; min-width: 0; }
+.phase-state { flex: none; font-size: 12px; font-weight: 600; line-height: 17px; color: var(--ink-soft); }
+progress { --bar: 6px; appearance: none; display: block; width: 100%; height: var(--bar); border: 0; border-radius: calc(var(--bar) / 2); background: var(--track); overflow: hidden; }
+progress::-webkit-progress-bar { background: none; }
+progress::-webkit-progress-value { border-radius: calc(var(--bar) / 2); background: var(--accent); transition: width 240ms; }
+progress::-moz-progress-bar { border-radius: calc(var(--bar) / 2); background: var(--accent); }
+.note { margin: 0; font-size: 13px; line-height: 20px; color: var(--ink-soft); }
+.error { margin: 0; padding: 12px 14px; border-radius: var(--r-control); background: var(--danger-wash); box-shadow: inset 0 0 0 1px var(--danger-line); font-size: 13px; font-weight: 600; line-height: 20px; color: var(--danger-ink); white-space: pre-wrap; }
+
+/* ---- A narrow window: the steps become one line at the top that shows the current step ---- */
+@media (max-width: 640px) {
+	body { flex-direction: column; }
+	.setup-steps { width: auto; }
+	main { padding: 24px 18px 18px; }
+	.step h2 { font-size: 22px; line-height: 29px; }
+	.choices { grid-template-columns: minmax(0, 1fr); }
+	.field, .field input { width: 100%; }
+	.foot > button { flex: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+	progress::-webkit-progress-value { transition: none; }
+}
+/* Forced colours drop every fill: a mark keeps an edge, and what is drawn in it takes the text colour. */
+@media (forced-colors: active) {
+	.phases li::before { border: 1px solid CanvasText; }
+	.phases li::after, .link::after { background: CanvasText; }
+}

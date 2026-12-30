@@ -8,7 +8,7 @@ import { clearReferences, createReferences, planSend } from "../../web/reference
 import { withMode } from "../../web/sendmode.js";
 import { held as securityHeld } from "./security-web.guards.ts";
 import {
-	actionMatchesDecision, applyDecision, applyDetail, applyPage, applyUpdate, badgeCount, beginDetailLoad, beginPageReset, beginSubmit, buildRequest,
+	actionMatchesDecision, askedWork, applyDecision, applyDetail, applyPage, applyUpdate, badgeCount, beginDetailLoad, beginPageReset, beginSubmit, buildRequest,
 	beginDetailGeneration, composeResponse, confirmLatest, createInbox, decisionById, decisionForAction, decisionForCard, dropSocketSubmissions,
 	endSocketActionSubmit, endSocketSubmit, endSubmit, failDetailLoad, finishDetailLoad, forgetDecision, interpretAnswerResponse, isReviewRequired,
 	isSubmitting, isUnresolved, noteConflict, originalActionId, ownerAnswerRequired, originalChoices, presentation,
@@ -86,10 +86,13 @@ async function renderApprovalHarness({ resolved = null as unknown } = {}) {
 	};
 	const body = {
 		appendChild: (_node: unknown) => {},
+		parentElement: { dataset: {} },
 	};
 	const loaded: string[] = [];
 	const context = {
 		t,
+		sink: null,
+		arrangeRows: () => {},
 		agentName: "지그",
 		cardRequests: new Map(),
 		decisionForCard: () => null,
@@ -256,7 +259,7 @@ async function aliasAnswerHarness(inbox = createInbox()) {
 		},
 		renderInboxItem: () => {},
 		renderInboxList: () => {},
-		renderInboxBadge: () => {},
+		renderInboxBadge: () => {}, tellLogo: () => {},
 		send: (frame: unknown) => {
 			sent.push(frame);
 		},
@@ -404,7 +407,7 @@ async function sharedControlsHarness({ inbox = createInbox(), online = true, res
 			return new Response(JSON.stringify(planned.body), { status: planned.status, headers: { "content-type": "application/json" } });
 		},
 		renderInboxList: () => {},
-		renderInboxBadge: () => {},
+		renderInboxBadge: () => {}, tellLogo: () => {},
 		setCardState: () => {},
 		syncDecisionSurfaces: (decision: DecisionInfo) => {
 			synced.push(decision.id);
@@ -586,6 +589,7 @@ test("the ordinary composer sends conversation text, never a decision answer", a
 		state: { sessionTransitions: new Set<string>(), current: "main" },
 		els: { input: { value: "  답변 아님: A  ", style: { height: "" } } },
 		attach: { items: [] },
+		documents: { composing: false },
 		refs: { state: createReferences() },
 		planSend,
 		withMode,
@@ -602,7 +606,7 @@ test("the ordinary composer sends conversation text, never a decision answer", a
 			return true;
 		},
 	};
-	const sendText = new Function(...Object.keys(context), `${await appHooks(["sendText"])}; return sendText;`)(...Object.values(context));
+	const sendText = new Function(...Object.keys(context), `${await appHooks(["endComposition", "sendText"])}; return sendText;`)(...Object.values(context));
 
 	// When: the composer submits.
 	sendText();
@@ -646,6 +650,8 @@ test("an item leaving the inbox page keeps the shared draft its mounted chat car
 		renderInboxItem: () => {
 			throw new Error("no item is listed");
 		},
+		// The side column shows the same list.
+		renderSide: () => {},
 	};
 	const renderInboxList = new Function(...Object.keys(context), `${await appHooks(["renderInboxList"])}; return renderInboxList;`)(...Object.values(context));
 
@@ -1154,4 +1160,11 @@ test("a main question kept open without pausing main takes an answer through res
 		expect(presentation(open)).toMatchObject({ kind: "resume", mode: "resume", form: true, recheck: true });
 		expect(originalChoices(open)).toEqual([{ title: "Install?", parts: { header: "", text: "Install?", hints: "" }, options: [{ label: "Yes", description: "" }] }]);
 	}
+});
+
+test("the Work screen finds the question of a work also when the gateway asks it in main's conversation about a broken work", () => {
+	const payload = { kind: "work_broken", workId: "w2", title: "Broken work" };
+	expect([
+		decision({ workId: "w1" }), decision({ payload }), decision({ workId: "w1", payload }), decision(), decision({ payload: { ...payload, kind: "work_failed" } }),
+	].map(askedWork)).toEqual(["w1", "w2", "w1", null, null]);
 });

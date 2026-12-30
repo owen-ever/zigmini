@@ -1,28 +1,26 @@
 package dev.zigmini.app.ui
 
+import android.content.res.Configuration
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.compositionLocalOf
-import androidx.compose.ui.Alignment
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.unit.dp
 import dev.zigmini.app.R
 import dev.zigmini.app.UiState
 import dev.zigmini.core.UiLanguage
 import dev.zigmini.core.agentDisplayName
-import dev.zigmini.core.avatarLetter
 import dev.zigmini.core.userDisplayName
 
 /**
@@ -37,21 +35,28 @@ internal fun profileLook(state: UiState) =
 /** Outside [ZigApp] the language is [LocalUiLanguage]'s default, English, so the default names are English too. */
 val LocalProfile = compositionLocalOf { ProfileLook(agentDisplayName(null, UiLanguage.EN), null, userDisplayName(null, UiLanguage.EN)) }
 
-/** The agent's picture: [image] when the gateway has a custom icon, else the built-in `zigmini_profile`. */
+/**
+ * The built-in Zig in the colours of the app's theme: on a light page its bolt is darker (`zig_bolt` in values and values-night).
+ * The user may choose a theme that the device does not have, so the theme is told to the resources here.
+ */
+@Composable
+private fun builtInZig(): ImageVector {
+    val context = LocalContext.current
+    val night = if (Zig.dark) Configuration.UI_MODE_NIGHT_YES else Configuration.UI_MODE_NIGHT_NO
+    return remember(context, night) {
+        val look = Configuration(context.resources.configuration).apply { uiMode = (uiMode and Configuration.UI_MODE_NIGHT_MASK.inv()) or night }
+        ImageVector.vectorResource(null, context.createConfigurationContext(look).resources, R.drawable.zigmini_profile)
+    }
+}
+
+/** The agent's picture: [image] when the gateway has a custom icon, else the built-in Zig. */
 @Composable
 internal fun AgentAvatar(image: ImageBitmap?, name: String, modifier: Modifier = Modifier, size: Int = 36) {
     Box(modifier.size(size.dp)) {
         if (image != null) {
             Image(image, contentDescription = name, contentScale = ContentScale.Crop, modifier = Modifier.matchParentSize().clip(CircleShape).testTag("agent-avatar-custom"))
         } else {
-            Image(painterResource(R.drawable.zigmini_profile), contentDescription = name, modifier = Modifier.matchParentSize().testTag("agent-avatar-default"))
+            Image(builtInZig(), contentDescription = name, modifier = Modifier.matchParentSize().testTag("agent-avatar-default"))
         }
-    }
-}
-
-@Composable
-internal fun LetterAvatar(name: String, color: Color, size: Int = 36) {
-    Box(Modifier.size(size.dp).clip(CircleShape).background(color), contentAlignment = Alignment.Center) {
-        Text(avatarLetter(name), color = Color.White, fontWeight = FontWeight.Bold)
     }
 }

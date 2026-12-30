@@ -1,0 +1,118 @@
+{
+	"passed": 28,
+	"failed": 0,
+	"checks": [
+		{
+			"name": "a new browser follows a dark device",
+			"pass": true
+		},
+		{
+			"name": "the page follows when the device turns light, without a reload",
+			"pass": true
+		},
+		{
+			"name": "a pressed theme shows at once",
+			"pass": true
+		},
+		{
+			"name": "the chosen theme is there after a reload",
+			"pass": true
+		},
+		{
+			"name": "low-spec is off in a new browser",
+			"pass": true
+		},
+		{
+			"name": "low-spec is there after a reload",
+			"pass": true
+		},
+		{
+			"name": "low-spec has no blur and nothing that moves outside the work status",
+			"pass": true
+		},
+		{
+			"name": "the gateway read the invented accounts",
+			"pass": true
+		},
+		{
+			"name": "what is left is what the API says",
+			"pass": true
+		},
+		{
+			"name": "the time left is the time of the API",
+			"pass": true
+		},
+		{
+			"name": "an account that must sign in again has its button and no number",
+			"pass": true
+		},
+		{
+			"name": "the other side is what is used",
+			"pass": true
+		},
+		{
+			"name": "the board of the gateway holds the failed work",
+			"pass": true
+		},
+		{
+			"name": "the detail has the title, the id and the reports of the API",
+			"pass": true
+		},
+		{
+			"name": "the button beside the id copies the whole id",
+			"pass": true
+		},
+		{
+			"name": "no page error",
+			"pass": true
+		},
+		{
+			"name": "the head of the chat on a phone has room for each of its parts, and a notice for its button",
+			"pass": true
+		},
+		{
+			"name": "the settings on a phone are a plain list, with no row filled",
+			"pass": true
+		},
+		{
+			"name": "the tour runs to its end at 1440 ko dark",
+			"pass": true
+		},
+		{
+			"name": "the tour runs to its end at 1440 en light low-spec",
+			"pass": true
+		},
+		{
+			"name": "the tour runs to its end at 1024 en light",
+			"pass": true
+		},
+		{
+			"name": "the tour runs to its end at 1024 ko dark low-spec",
+			"pass": true
+		},
+		{
+			"name": "the tour runs to its end at 390 ko light",
+			"pass": true
+		},
+		{
+			"name": "the tour runs to its end at 390 en dark low-spec",
+			"pass": true
+		},
+		{
+			"name": "Send takes a Korean text whose last syllable is still composed",
+			"pass": true
+		},
+		{
+			"name": "Ultra send takes a Korean text whose last syllable is still composed",
+			"pass": true
+		},
+		{
+			"name": "Swarm send takes a Korean text whose last syllable is still composed",
+			"pass": true
+		},
+		{
+			"name": "every page fits its width",
+			"pass": true
+		}
+	]
+}

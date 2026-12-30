@@ -118,7 +118,7 @@ class GatewayUpdateTest {
     fun waitingQuestionsHoldTheButtonPointToTheInboxAndAnsweringThemFreesItOnTheOpenScreen() {
         var opened = 0
         var state by androidx.compose.runtime.mutableStateOf(chat(NPM).copy(inbox = InboxState(counters = DecisionCounters(pending = 1, needsReview = 1, submitted = 3))))
-        rule.setContent { ZigTheme { ZigApp(state, AppActions(setInboxOpen = { if (it) opened++ })) } }
+        rule.setContent { ZigTheme { ZigApp(state, AppActions(openPage = { if (it == AppPage.Inbox) opened++ })) } }
         rule.onNodeWithTag("version-update").assertIsNotEnabled()
         rule.onNodeWithTag("version-update-questions")
             .assertTextEquals("2 question(s) are waiting for your answer. Answer them in the inbox first, then update.")

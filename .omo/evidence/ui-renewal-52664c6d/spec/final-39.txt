@@ -1,0 +1,68 @@
+□"최종 · 폰 설정 / 게이트웨이 / 어두운 화면" @2320,3440 390x844 col #313338
+ □"상태 표시줄" fillx44 gap6 pad[0,22]
+  text"9:41" #F2F3F5 14/700/lh20 "9:41"
+  □"사이" fillx1
+  icon"signal" 15x15 #F2F3F5
+  icon"wifi" 15x15 #F2F3F5
+  icon"battery-full" 18x18 #F2F3F5
+ □"화면 머리" fillx56 gap2 pad[0,8]
+  □"뒤로" 44x44 jc=center r13
+   icon"chevron-left" 22x22 #F2F3F5
+  text"게이트웨이" fillxauto #F2F3F5 19/800/lh25/ls-0.3 "게이트웨이"
+ rectangle"선" fillx1 #FFFFFF1C
+ □"내용" fillxfill col gap20 pad[18,18]
+  □"묶음 · 연결할 곳" fillxauto col gap4
+   text"연결할 곳" pad[0,0,4,0] #C0C5CD 13/800/lh19 "연결할 곳"
+   □"줄 모음" fillxauto col gap0
+    □"줄 · 내 Mac" fillx64 gap14
+     □"그림" 24x24 jc=center
+      icon"monitor" 20x20 #DBDEE1
+     □"글" fillxauto col gap1
+      text"내 Mac" fillxauto #F2F3F5 15/600/lh20 "내 Mac"
+      text"사용 중 · 연결됨" fillxauto #C0C5CD 12/normal/lh17 "사용 중 · 연결됨"
+     □"표시 · 사용 중" gap5 pad[4,9] r8 #62B08E26
+      text"사용 중" #A3D3BD 12/700/lh17 "사용 중"
+    rectangle"선" fillx1 #FFFFFF1C
+    □"줄 · 작업실 Mac" fillx64 gap14
+     □"그림" 24x24 jc=center
+      icon"monitor" 20x20 #DBDEE1
+     □"글" fillxauto col gap1
+      text"작업실 Mac" fillxauto #F2F3F5 15/600/lh20 "작업실 Mac"
+      text"눌러서 전환" fillxauto #C0C5CD 12/normal/lh17 "눌러서 전환"
+     □"삭제" autox44 gap7 pad[0,16] jc=center r12 [glass plain]
+      text"삭제" #F2B3B5 13/600/lh19 "삭제"
+  □"등록" fillxauto col gap10
+   text"새로 등록" #C0C5CD 13/800/lh19 "새로 등록"
+   □"QR로 등록" fillx48 gap7 pad[0,16] jc=center r12 [glass plain]
+    icon"qr-code" 16x16 #F1EDFF
+    text"QR로 등록" #F1EDFF 15/700/lh21 "QR로 등록"
+   text"또는 맥의 기기 등록 화면에 보이는 " fillxauto #C0C5CD 12/normal/lh18 "또는 맥의 기기 등록 화면에 보이는 주소와 등록 토큰을 넣으세요."
+   □"입력칸 · 게이트웨이 주소" fillx48 pad[0,12] r12 #383A40 stroke=#FFFFFF30/1
+    text"게이트웨이 주소" fillxauto #C0C5CD 16/normal/lh19 "게이트웨이 주소"
+   □"입력칸 · 등록 토큰 붙여 넣기" fillx48 pad[0,12] r12 #383A40 stroke=#FFFFFF30/1
+    text"등록 토큰 붙여 넣기" fillxauto #C0C5CD 16/normal/lh19 "등록 토큰 붙여 넣기"
+   □"등록" fillx48 gap7 pad[0,16] jc=center r12 [glass plain]
+    text"등록" #DBDEE1 15/600/lh21 "등록"
+  □"묶음 · 버전" fillxauto col gap4
+   text"버전" pad[0,0,4,0] #C0C5CD 13/800/lh19 "버전"
+   □"줄 모음" fillxauto col gap0
+    □"줄 · 게이트웨이 버전" fillx64 gap14
+     □"글" fillxauto col gap1
+      text"게이트웨이 버전" fillxauto #F2F3F5 15/600/lh20 "게이트웨이 버전"
+      text"3.0.0-beta · 새 버전 3." fillxauto #C0C5CD 12/normal/lh17 "3.0.0-beta · 새 버전 3.1.0-beta"
+     □"업데이트" autox44 gap7 pad[0,16] jc=center r12 [glass plain]
+      text"업데이트" #DBDEE1 13/600/lh19 "업데이트"
+ □"하단 탭" fillx82 pad[2,14,20,14]
+  □"탭 바" fillx60 gap2 pad4 r30 #383A40 stroke=#FFFFFF1C/1 shadow=3/12/#00000038
+   □"딸깍" fillx52 col gap2 jc=center r26
+    icon"messages-square" 20x20 #A9AEB8
+    text"딸깍" #C0C5CD 12/600/lh17 "딸깍"
+   □"확인함" fillx52 col gap2 jc=center r26
+    icon"inbox" 20x20 #A9AEB8
+    text"확인함" #C0C5CD 12/600/lh17 "확인함"
+   □"작업" fillx52 col gap2 jc=center r26
+    icon"activity" 20x20 #A9AEB8
+    text"작업" #C0C5CD 12/600/lh17 "작업"
+   □"더보기" fillx52 col gap2 jc=center r26 [glass plain]
+    icon"menu" 20x20 #F1EDFF
+    text"더보기" #F1EDFF 12/700/lh17 "더보기"

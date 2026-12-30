@@ -1,0 +1,131 @@
+{
+  "target": "the conversation of a work (web/workchat.js) and its turning mark (web/workchat.css)",
+  "seed": 1771042375,
+  "count": 20,
+  "candidates": 146,
+  "ms": 12650,
+  "note": "The quoted source lines and messages are left out: the security scan reads three of them as an internal host.",
+  "results": [
+    {
+      "file": "web/workchat.js",
+      "line": 156,
+      "operator": "boolean-flip",
+      "killed": true
+    },
+    {
+      "file": "web/workchat.js",
+      "line": 392,
+      "operator": "equality-flip",
+      "killed": true
+    },
+    {
+      "file": "web/workchat.js",
+      "line": 485,
+      "operator": "boolean-flip",
+      "killed": true
+    },
+    {
+      "file": "web/workchat.css",
+      "line": 130,
+      "operator": "still-drop",
+      "killed": true
+    },
+    {
+      "file": "web/workchat.js",
+      "line": 247,
+      "operator": "logical-flip",
+      "killed": true
+    },
+    {
+      "file": "web/workchat.js",
+      "line": 532,
+      "operator": "boolean-flip",
+      "killed": true
+    },
+    {
+      "file": "web/workchat.js",
+      "line": 245,
+      "operator": "logical-flip",
+      "killed": true
+    },
+    {
+      "file": "web/workchat.js",
+      "line": 253,
+      "operator": "literal-swap",
+      "killed": true
+    },
+    {
+      "file": "web/workchat.js",
+      "line": 611,
+      "operator": "equality-flip",
+      "killed": true
+    },
+    {
+      "file": "web/workchat.js",
+      "line": 378,
+      "operator": "equality-flip",
+      "killed": true
+    },
+    {
+      "file": "web/workchat.js",
+      "line": 382,
+      "operator": "negation-removal",
+      "killed": true
+    },
+    {
+      "file": "web/workchat.js",
+      "line": 522,
+      "operator": "equality-flip",
+      "killed": true
+    },
+    {
+      "file": "web/workchat.js",
+      "line": 247,
+      "operator": "literal-swap",
+      "killed": true
+    },
+    {
+      "file": "web/workchat.js",
+      "line": 373,
+      "operator": "negation-removal",
+      "killed": true
+    },
+    {
+      "file": "web/workchat.js",
+      "line": 336,
+      "operator": "equality-flip",
+      "killed": true
+    },
+    {
+      "file": "web/workchat.js",
+      "line": 254,
+      "operator": "logical-flip",
+      "killed": true
+    },
+    {
+      "file": "web/workchat.js",
+      "line": 356,
+      "operator": "negation-removal",
+      "killed": true
+    },
+    {
+      "file": "web/workchat.js",
+      "line": 218,
+      "operator": "statement-deletion",
+      "killed": true
+    },
+    {
+      "file": "web/workchat.js",
+      "line": 310,
+      "operator": "equality-flip",
+      "killed": true
+    },
+    {
+      "file": "web/workchat.js",
+      "line": 272,
+      "operator": "literal-swap",
+      "killed": true
+    }
+  ],
+  "survivors": 0
+}

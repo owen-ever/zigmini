@@ -1,0 +1,186 @@
+{
+  "target": "bugs 846 and 847 open card conditions (src/store.ts)",
+  "seed": 1471775945,
+  "candidates": 39,
+  "excluded": {},
+  "ms": 7232,
+  "results": [
+    {
+      "id": "src/store.ts#sql-and-to-or#0#return this.db.query<{ id: string }, [string]>(`SELECT id FROM decisions WHERE work_id = ? AND required = 1 AND ${unresolvedDecisions} AND NOT ${expiredUnansweredQuestion} ORDER BY id`)",
+      "file": "src/store.ts",
+      "line": 4218,
+      "operator": "sql-and-to-or",
+      "before": "\t\treturn this.db.query<{ id: string }, [string]>(`SELECT id FROM decisions WHERE work_id = ? AND required = 1 AND ${unresolvedDecisions} AND NOT ${expiredUnansweredQuestion} ORDER BY id`)",
+      "after": "\t\treturn this.db.query<{ id: string }, [string]>(`SELECT id FROM decisions WHERE work_id = ? OR required = 1 AND ${unresolvedDecisions} AND NOT ${expiredUnansweredQuestion} ORDER BY id`)",
+      "killedBy": "bug-846-a-timed-out-card-lets-the-work-complete-and-closes-with-it-instruction-then-timeout: required_decisions_pending",
+      "verdict": "killed",
+      "ms": 212
+    },
+    {
+      "id": "src/store.ts#sql-and-to-or#0#return this.db.query<{ n: number }, [string]>(`SELECT COUNT(*) AS n FROM decisions WHERE work_id = ? AND ${awaitedDecision}`).get(workId)?.n ?? 0;",
+      "file": "src/store.ts",
+      "line": 4197,
+      "operator": "sql-and-to-or",
+      "before": "\t\treturn this.db.query<{ n: number }, [string]>(`SELECT COUNT(*) AS n FROM decisions WHERE work_id = ? AND ${awaitedDecision}`).get(workId)?.n ?? 0;",
+      "after": "\t\treturn this.db.query<{ n: number }, [string]>(`SELECT COUNT(*) AS n FROM decisions WHERE work_id = ? OR ${awaitedDecision}`).get(workId)?.n ?? 0;",
+      "killedBy": "bug-847-an-optional-card-counts-only-while-its-wait-is-live-or-it-holds-an-answer: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 518
+    },
+    {
+      "id": "src/store.ts#sql-pending-only#0#const awaitedDecision = `(status IN ('pending','needs_review') AND (binding_state = 'live' OR submission_id IS NOT NULL OR (required = 1 AND NOT ${expiredUnansweredQuestion})))`;",
+      "file": "src/store.ts",
+      "line": 620,
+      "operator": "sql-pending-only",
+      "before": "const awaitedDecision = `(status IN ('pending','needs_review') AND (binding_state = 'live' OR submission_id IS NOT NULL OR (required = 1 AND NOT ${expiredUnansweredQuestion})))`;",
+      "after": "const awaitedDecision = `(status IN ('pending') AND (binding_state = 'live' OR submission_id IS NOT NULL OR (required = 1 AND NOT ${expiredUnansweredQuestion})))`;",
+      "killedBy": "bug-847-an-optional-card-counts-only-while-its-wait-is-live-or-it-holds-an-answer: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 464
+    },
+    {
+      "id": "src/store.ts#sql-condition#0#const awaitedDecision = `(status IN ('pending','needs_review') AND (binding_state = 'live' OR submission_id IS NOT NULL OR (required = 1 AND NOT ${expiredUnansweredQuestion})))`;",
+      "file": "src/store.ts",
+      "line": 620,
+      "operator": "sql-condition",
+      "before": "const awaitedDecision = `(status IN ('pending','needs_review') AND (binding_state = 'live' OR submission_id IS NOT NULL OR (required = 1 AND NOT ${expiredUnansweredQuestion})))`;",
+      "after": "const awaitedDecision = `(status IN ('pending','needs_review') AND (binding_state = 'unknown' OR submission_id IS NOT NULL OR (required = 1 AND NOT ${expiredUnansweredQuestion})))`;",
+      "killedBy": "bug-847-an-optional-card-counts-only-while-its-wait-is-live-or-it-holds-an-answer: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 481
+    },
+    {
+      "id": "src/store.ts#expired-to-closed#0#if (binding.state === \"expired\") this.endInputWait(d.workId, \"decision_expired\", next.updatedAt);",
+      "file": "src/store.ts",
+      "line": 5999,
+      "operator": "expired-to-closed",
+      "before": "\t\t\tif (binding.state === \"expired\") this.endInputWait(d.workId, \"decision_expired\", next.updatedAt);",
+      "after": "\t\t\tif (binding.state === \"closed\") this.endInputWait(d.workId, \"decision_expired\", next.updatedAt);",
+      "killedBy": "bug-847-the-timeout-of-the-only-awaited-card-ends-the-input-wait: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 342
+    },
+    {
+      "id": "src/store.ts#sql-and-to-or#1#return this.db.query<{ id: string }, [string]>(`SELECT id FROM decisions WHERE work_id = ? AND required = 1 AND ${unresolvedDecisions} AND NOT ${expiredUnansweredQuestion} ORDER BY id`)",
+      "file": "src/store.ts",
+      "line": 4218,
+      "operator": "sql-and-to-or",
+      "before": "\t\treturn this.db.query<{ id: string }, [string]>(`SELECT id FROM decisions WHERE work_id = ? AND required = 1 AND ${unresolvedDecisions} AND NOT ${expiredUnansweredQuestion} ORDER BY id`)",
+      "after": "\t\treturn this.db.query<{ id: string }, [string]>(`SELECT id FROM decisions WHERE work_id = ? AND required = 1 OR ${unresolvedDecisions} AND NOT ${expiredUnansweredQuestion} ORDER BY id`)",
+      "killedBy": "bug-846-a-timed-out-card-lets-the-work-complete-and-closes-with-it-instruction-then-timeout: required_decisions_pending",
+      "verdict": "killed",
+      "ms": 216
+    },
+    {
+      "id": "src/store.ts#sql-condition#3#WHERE id = ? AND status = 'waiting_input' AND NOT EXISTS (SELECT 1 FROM decisions WHERE work_id = ? AND (status = 'submitted' OR ${awaitedDecision}))`)",
+      "file": "src/store.ts",
+      "line": 6119,
+      "operator": "sql-condition",
+      "before": "\t\t\tWHERE id = ? AND status = 'waiting_input' AND NOT EXISTS (SELECT 1 FROM decisions WHERE work_id = ? AND (status = 'submitted' OR ${awaitedDecision}))`)",
+      "after": "\t\t\tWHERE id = ? AND status = 'waiting_input' AND NOT EXISTS (SELECT 1 FROM decisions WHERE work_id = ? AND (status = 'submitted' AND ${awaitedDecision}))`)",
+      "killedBy": "bug-847-answering-the-other-question-ends-the-input-wait-beside-a-timed-out-card: the other question is still open",
+      "verdict": "killed",
+      "ms": 402
+    },
+    {
+      "id": "src/store.ts#sql-condition#5#const awaitedDecision = `(status IN ('pending','needs_review') AND (binding_state = 'live' OR submission_id IS NOT NULL OR (required = 1 AND NOT ${expiredUnansweredQuestion})))`;",
+      "file": "src/store.ts",
+      "line": 620,
+      "operator": "sql-condition",
+      "before": "const awaitedDecision = `(status IN ('pending','needs_review') AND (binding_state = 'live' OR submission_id IS NOT NULL OR (required = 1 AND NOT ${expiredUnansweredQuestion})))`;",
+      "after": "const awaitedDecision = `(status IN ('pending','needs_review') AND (binding_state = 'live' OR submission_id IS NOT NULL OR (required = 1 AND ${expiredUnansweredQuestion})))`;",
+      "killedBy": "bug-847-the-timeout-of-the-only-awaited-card-ends-the-input-wait: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 329
+    },
+    {
+      "id": "src/store.ts#sql-condition#3#const awaitedDecision = `(status IN ('pending','needs_review') AND (binding_state = 'live' OR submission_id IS NOT NULL OR (required = 1 AND NOT ${expiredUnansweredQuestion})))`;",
+      "file": "src/store.ts",
+      "line": 620,
+      "operator": "sql-condition",
+      "before": "const awaitedDecision = `(status IN ('pending','needs_review') AND (binding_state = 'live' OR submission_id IS NOT NULL OR (required = 1 AND NOT ${expiredUnansweredQuestion})))`;",
+      "after": "const awaitedDecision = `(status IN ('pending','needs_review') AND (binding_state = 'live' OR submission_id IS NOT NULL AND (required = 1 AND NOT ${expiredUnansweredQuestion})))`;",
+      "killedBy": "bug-847-an-optional-card-counts-only-while-its-wait-is-live-or-it-holds-an-answer: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 435
+    },
+    {
+      "id": "src/store.ts#sql-and-to-or#1#const at = this.db.query<{ at: string | null }, [string]>(`SELECT MAX(at) AS at FROM (SELECT MAX(updated_at) AS at FROM decisions WHERE work_id = ?1 AND status = 'delivered' UNION ALL SELECT MAX(updated_at) FROM decisions WHERE work_id = ?1 AND status = 'closed' UNION ALL SELECT MAX(updated_at) FROM decisions WHERE work_id = ?1 AND ${expiredUnansweredQuestion})`).get(workId)?.at;",
+      "file": "src/store.ts",
+      "line": 4212,
+      "operator": "sql-and-to-or",
+      "before": "\t\tconst at = this.db.query<{ at: string | null }, [string]>(`SELECT MAX(at) AS at FROM (SELECT MAX(updated_at) AS at FROM decisions WHERE work_id = ?1 AND status = 'delivered' UNION ALL SELECT MAX(updated_at) FROM decisions WHERE work_id = ?1 AND status = 'closed' UNION ALL SELECT MAX(updated_at) FROM decisions WHERE work_id = ?1 AND ${expiredUnansweredQuestion})`).get(workId)?.at;",
+      "after": "\t\tconst at = this.db.query<{ at: string | null }, [string]>(`SELECT MAX(at) AS at FROM (SELECT MAX(updated_at) AS at FROM decisions WHERE work_id = ?1 AND status = 'delivered' UNION ALL SELECT MAX(updated_at) FROM decisions WHERE work_id = ?1 OR status = 'closed' UNION ALL SELECT MAX(updated_at) FROM decisions WHERE work_id = ?1 AND ${expiredUnansweredQuestion})`).get(workId)?.at;",
+      "killedBy": "bug-847-of-the-open-cards-only-a-question-that-timed-out-unanswered-is-a-wait-that-ended: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 372
+    },
+    {
+      "id": "src/store.ts#sql-condition#4#const awaitedDecision = `(status IN ('pending','needs_review') AND (binding_state = 'live' OR submission_id IS NOT NULL OR (required = 1 AND NOT ${expiredUnansweredQuestion})))`;",
+      "file": "src/store.ts",
+      "line": 620,
+      "operator": "sql-condition",
+      "before": "const awaitedDecision = `(status IN ('pending','needs_review') AND (binding_state = 'live' OR submission_id IS NOT NULL OR (required = 1 AND NOT ${expiredUnansweredQuestion})))`;",
+      "after": "const awaitedDecision = `(status IN ('pending','needs_review') AND (binding_state = 'live' OR submission_id IS NOT NULL OR (required = 0 AND NOT ${expiredUnansweredQuestion})))`;",
+      "killedBy": "bug-847-an-optional-card-counts-only-while-its-wait-is-live-or-it-holds-an-answer: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 466
+    },
+    {
+      "id": "src/store.ts#sql-condition#0#const expiredUnansweredQuestion = \"(status IN ('pending','needs_review') AND submission_id IS NULL AND permission = 0 AND binding_state = 'expired')\";",
+      "file": "src/store.ts",
+      "line": 618,
+      "operator": "sql-condition",
+      "before": "const expiredUnansweredQuestion = \"(status IN ('pending','needs_review') AND submission_id IS NULL AND permission = 0 AND binding_state = 'expired')\";",
+      "after": "const expiredUnansweredQuestion = \"(status IN ('pending','needs_review') AND submission_id IS NOT NULL AND permission = 0 AND binding_state = 'expired')\";",
+      "killedBy": "bug-846-a-timed-out-card-lets-the-work-complete-and-closes-with-it-instruction-then-timeout: required_decisions_pending",
+      "verdict": "killed",
+      "ms": 200
+    },
+    {
+      "id": "src/store.ts#statement-deletion#0#return this.db.query<{ n: number }, [string]>(`SELECT COUNT(*) AS n FROM decisions WHERE work_id = ? AND ${awaitedDecision}`).get(workId)?.n ?? 0;",
+      "file": "src/store.ts",
+      "line": 4197,
+      "operator": "statement-deletion",
+      "before": "\t\treturn this.db.query<{ n: number }, [string]>(`SELECT COUNT(*) AS n FROM decisions WHERE work_id = ? AND ${awaitedDecision}`).get(workId)?.n ?? 0;",
+      "after": "",
+      "killedBy": "bug-847-a-running-work-with-only-a-timed-out-card-is-judged-as-running: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 334
+    },
+    {
+      "id": "src/store.ts#sql-and-to-or#1#const expiredUnansweredQuestion = \"(status IN ('pending','needs_review') AND submission_id IS NULL AND permission = 0 AND binding_state = 'expired')\";",
+      "file": "src/store.ts",
+      "line": 618,
+      "operator": "sql-and-to-or",
+      "before": "const expiredUnansweredQuestion = \"(status IN ('pending','needs_review') AND submission_id IS NULL AND permission = 0 AND binding_state = 'expired')\";",
+      "after": "const expiredUnansweredQuestion = \"(status IN ('pending','needs_review') AND submission_id IS NULL OR permission = 0 AND binding_state = 'expired')\";",
+      "killedBy": "bug-846-a-timed-out-card-lets-the-work-complete-and-closes-with-it-instruction-then-timeout: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 210
+    },
+    {
+      "id": "src/store.ts#sql-pending-only#0#const expiredUnansweredQuestion = \"(status IN ('pending','needs_review') AND submission_id IS NULL AND permission = 0 AND binding_state = 'expired')\";",
+      "file": "src/store.ts",
+      "line": 618,
+      "operator": "sql-pending-only",
+      "before": "const expiredUnansweredQuestion = \"(status IN ('pending','needs_review') AND submission_id IS NULL AND permission = 0 AND binding_state = 'expired')\";",
+      "after": "const expiredUnansweredQuestion = \"(status IN ('pending') AND submission_id IS NULL AND permission = 0 AND binding_state = 'expired')\";",
+      "killedBy": "bug-846-a-timed-out-card-lets-the-work-complete-and-closes-with-it-instruction-then-timeout: required_decisions_pending",
+      "verdict": "killed",
+      "ms": 185
+    },
+    {
+      "id": "src/store.ts#sql-condition#1#WHERE id = ? AND status = 'waiting_input' AND NOT EXISTS (SELECT 1 FROM decisions WHERE work_id = ? AND (status = 'submitted' OR ${awaitedDecision}))`)",
+      "file": "src/store.ts",
+      "line": 6119,
+      "operator": "sql-condition",
+      "before": "\t\t\tWHERE id = ? AND status = 'waiting_input' AND NOT EXISTS (SELECT 1 FROM decisions WHERE work_id = ? AND (status = 'submitted' OR ${awaitedDecision}))`)",
+      "after": "\t\t\tWHERE id = ? AND status = 'waiting_input' AND EXISTS (SELECT 1 FROM decisions WHERE work_id = ? AND (status = 'submitted' OR ${awaitedDecision}))`)",
+      "killedBy": "bug-847-the-timeout-of-the-only-awaited-card-ends-the-input-wait: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 361
+    }
+  ],
+  "survivors": []
+}

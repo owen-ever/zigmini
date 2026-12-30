@@ -33,8 +33,8 @@ android {
         applicationId = "dev.zigmini.app"
         minSdk = 26
         targetSdk = 36
-        versionCode = 66
-        versionName = "3.3.2-beta"
+        versionCode = 67
+        versionName = "4.0.0-beta"
     }
 
     signingConfigs {
@@ -54,6 +54,8 @@ android {
         }
     }
 
+    // Android maps a font that lies uncompressed in the app file. A compressed one it unpacks into the app's own memory, and Pretendard is 6.7 MB.
+    androidResources { noCompress += "ttf" }
     buildFeatures {
         compose = true
         buildConfig = true

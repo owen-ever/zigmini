@@ -60,7 +60,7 @@ export const event = (target: FakeNode, type = "click"): FakeEvent => ({ type, t
 
 /**
  * A document whose focus moves as in a browser: focus() takes it unless the control is switched off or out of the page, and
- * a control that is taken out of the page loses it to the body.
+ * a control that is taken out of the page or switched off loses it to the body, and does not get it back by itself.
  */
 export class FocusDocument {
 	readonly body = new FakeNode("body");
@@ -71,6 +71,11 @@ export class FocusDocument {
 	createElement(tagName: string): FakeNode {
 		const node = new FakeNode(tagName);
 		const mark = node.focus.bind(node);
+		let off = false;
+		Object.defineProperty(node, "disabled", { get: () => off, set: (value: boolean) => {
+			off = value;
+			if (off && this.#focused === node) this.#focused = null;
+		} });
 		node.focus = () => {
 			if (node.disabled || !node.isConnected) return;
 			mark();
@@ -289,6 +294,48 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		await press(one(row(r.body, "s1"), '[data-action="toggle"]'));
 		deepStrictEqual([r.reads(), note(r.body)], [3, [[web.errorText(409, { error: "revision_conflict" }, LIMITS), true]]]);
 	} },
+	{ name: "a schedule keeps its row and its switch through every draw, so the switch slides to its new value; after a refusal the same switch still has the old one", run: async ({ web }) => {
+		const on = schedule(), other = schedule({ id: "s2", name: "Other", enabled: false });
+		const r = rig(web, {
+			[LIST]: [answer(listing([on, other])), answer(listing([{ ...on, enabled: false, revision: 4 }, other])), answer(listing([schedule({ id: "s3", name: "New" }), other])), answer(listing()), answer(listing([other]))],
+			[`PUT ${PATH}/s1`]: [answer({ schedule: {} }), answer({ error: "once_in_past" }, 400)],
+		});
+		await r.panel.start();
+		const list = one(r.body, '[data-part="list"]');
+		const parts = (id: string) => [row(r.body, id), one(row(r.body, id), ".schedule-head"), one(row(r.body, id), ".switch")];
+		const first = parts("s1"), second = parts("s2"), sw = first[2]!;
+		const same = (id: string, before: readonly FakeNode[]) => one(r.body, '[data-part="list"]') === list && parts(id).every((part, at) => part === before[at]);
+		/** What takes an element out of the page ends its move: nothing may do that to the list, to a row or to a switch that stays. */
+		const taken: string[] = [];
+		for (const box of [list.parentNode!, list, ...first.slice(0, 2)]) {
+			const remove = box.removeChild;
+			box.removeChild = (node) => {
+				if ([list, ...first].includes(node)) taken.push(node.className);
+				remove.call(box, node);
+			};
+		}
+		deepStrictEqual([sw.getAttribute("aria-checked"), sw.getAttribute("role")], ["true", "switch"]);
+		const wait = r.hold(`PUT ${PATH}/s1`), saving = press(sw);
+		// While it is saved the switch is off for a press and shows the value the gateway has.
+		deepStrictEqual([same("s1", first), sw.disabled, sw.getAttribute("aria-checked")], [true, true, "true"]);
+		wait();
+		await saving;
+		deepStrictEqual([same("s1", first), same("s2", second), sw.disabled, sw.getAttribute("aria-checked")], [true, true, false, "false"]);
+		await press(sw);
+		deepStrictEqual([same("s1", first), sw.disabled, sw.getAttribute("aria-checked"), note(row(r.body, "s1")).length], [true, false, "false", 1]);
+		// The row being edited keeps its head alone, with the switch off for a press; what stood under the head comes back with Cancel.
+		await press(one(row(r.body, "s1"), '[data-action="edit"]'));
+		deepStrictEqual([same("s1", first), sw.disabled, first[0]!.children.map((part) => part.className)], [true, true, ["schedule-head"]]);
+		await press(one(r.body, '[data-action="cancel"]'));
+		deepStrictEqual([same("s1", first), sw.disabled, first[0]!.children.length, first[1]!.children.map((part) => part.className), taken], [true, false, 3, ["device-main", "switch"], []]);
+		// Another schedule in its place has a row of its own; the one behind it stays. An empty list has no row, and the next one is new.
+		await r.panel.reload();
+		deepStrictEqual([list.children.map((item) => item.getAttribute("data-schedule")), row(r.body, "s3") === first[0], same("s2", second)], [["s3", "s2"], false, true]);
+		await r.panel.reload();
+		deepStrictEqual(list.children.map((item) => item.getAttribute("data-part")), ["empty"]);
+		await r.panel.reload();
+		deepStrictEqual([list.children.map((item) => item.getAttribute("data-schedule")), row(r.body, "s2") === second[0]], [["s2"], false]);
+	} },
 	{ name: "an invalid form sends nothing and marks its field; a new schedule is POSTed and an edit PUT with the revision it was opened from", run: async ({ web, i18n: { t } }) => {
 		const saved = schedule();
 		const r = rig(web, { [LIST]: [answer(listing()), answer(listing([saved]))], [`POST ${PATH}`]: [answer({ schedule: saved }, 201)] });
@@ -466,6 +513,9 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "web/schedules.js", anchor: "async function saveForm(" },
 	{ file: "web/schedules.js", anchor: "function confirmBox(" },
 	{ file: "web/schedules.js", anchor: "if (s.confirm === schedule.id)", lines: 1 },
+	{ file: "web/schedules.js", anchor: 'const sw = head.querySelector(".switch")', lines: 7 },
+	{ file: "web/schedules.js", anchor: 'const head = el.querySelector(".schedule-head")', lines: 1 },
+	{ file: "web/schedules.js", anchor: "const editing = s.form?.id === schedule.id;", lines: 1 },
 	{ file: "web/schedules.js", anchor: "function full(" },
 	{ file: "web/schedules.js", anchor: "const showSupport = () => {" },
 	{ file: "web/i18n.js", anchor: "export function sentenceOf(" },

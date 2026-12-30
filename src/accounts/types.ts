@@ -27,6 +27,8 @@ export interface LoginPrompt {
 export interface LoginView {
 	readonly provider: string;
 	readonly phase: LoginPhase;
+	/** The account a sign-in again is for; none on a sign-in that adds one. The app ends it before it removes that account. */
+	readonly slotId?: string;
 	readonly url?: string;
 	readonly progress?: string;
 	readonly prompt?: LoginPrompt;
@@ -51,6 +53,10 @@ export interface AuthProvider {
 export interface AccountRow {
 	readonly name: string;
 	readonly pinned: boolean;
+	/** The account test takes this account (src/accounts/service.ts accountCanTest). */
+	readonly canTest: boolean;
+	/** The engine removes this account (src/accounts/service.ts accountCanRemove). */
+	readonly canRemove: boolean;
 	readonly source?: string;
 	readonly blocked?: boolean;
 	readonly blockedReason?: string;

@@ -1,0 +1,78 @@
+seed=2248768698353 mutants=77 excluded=33 candidates=44 chosen=44
+excluded bubblePlace-6y3CWHs@ICONST_0#0:0to1: dead store to the inline marker $i$f$getWidth-impl, never read
+excluded bubblePlace-6y3CWHs@ICONST_0#0:0to-1: dead store to the inline marker $i$f$getWidth-impl, never read
+excluded bubblePlace-6y3CWHs@ICONST_0#1:0to1: dead store to the inline marker $i$f$unpackInt1, never read
+excluded bubblePlace-6y3CWHs@ICONST_0#1:0to-1: dead store to the inline marker $i$f$unpackInt1, never read
+excluded bubblePlace-6y3CWHs@ICONST_0#2:0to1: dead store to the inline marker $i$f$getWidth-impl, never read
+excluded bubblePlace-6y3CWHs@ICONST_0#2:0to-1: dead store to the inline marker $i$f$getWidth-impl, never read
+excluded bubblePlace-6y3CWHs@ICONST_0#3:0to1: dead store to the inline marker $i$f$unpackInt1, never read
+excluded bubblePlace-6y3CWHs@ICONST_0#3:0to-1: dead store to the inline marker $i$f$unpackInt1, never read
+excluded bubblePlace-6y3CWHs@ICONST_0#4:0to1: dead store to the inline marker $i$f$getWidth-impl, never read
+excluded bubblePlace-6y3CWHs@ICONST_0#4:0to-1: dead store to the inline marker $i$f$getWidth-impl, never read
+excluded bubblePlace-6y3CWHs@ICONST_0#5:0to1: dead store to the inline marker $i$f$unpackInt1, never read
+excluded bubblePlace-6y3CWHs@ICONST_0#5:0to-1: dead store to the inline marker $i$f$unpackInt1, never read
+excluded bubblePlace-6y3CWHs@ICONST_0#6:0to1: dead store to the inline marker $i$f$getHeight-impl, never read
+excluded bubblePlace-6y3CWHs@ICONST_0#6:0to-1: dead store to the inline marker $i$f$getHeight-impl, never read
+excluded bubblePlace-6y3CWHs@ICONST_0#7:0to1: dead store to the inline marker $i$f$unpackInt2, never read
+excluded bubblePlace-6y3CWHs@ICONST_0#7:0to-1: dead store to the inline marker $i$f$unpackInt2, never read
+excluded bubblePlace-6y3CWHs@ICONST_0#8:0to1: dead store to the inline marker $i$f$getHeight-impl, never read
+excluded bubblePlace-6y3CWHs@ICONST_0#8:0to-1: dead store to the inline marker $i$f$getHeight-impl, never read
+excluded bubblePlace-6y3CWHs@ICONST_0#9:0to1: dead store to the inline marker $i$f$unpackInt2, never read
+excluded bubblePlace-6y3CWHs@ICONST_0#9:0to-1: dead store to the inline marker $i$f$unpackInt2, never read
+excluded bubblePlace-6y3CWHs@ICONST_0#10:0to1: dead store to the inline marker $i$f$getHeight-impl, never read
+excluded bubblePlace-6y3CWHs@ICONST_0#10:0to-1: dead store to the inline marker $i$f$getHeight-impl, never read
+excluded bubblePlace-6y3CWHs@ICONST_0#11:0to1: dead store to the inline marker $i$f$unpackInt2, never read
+excluded bubblePlace-6y3CWHs@ICONST_0#11:0to-1: dead store to the inline marker $i$f$unpackInt2, never read
+excluded bubblePlace-6y3CWHs@ICONST_1#0:1to2: boolean above stays true (only tested against zero)
+excluded bubblePlace-6y3CWHs@ICONST_0#13:0to1: dead store to the inline marker $i$f$getHeight-impl, never read
+excluded bubblePlace-6y3CWHs@ICONST_0#13:0to-1: dead store to the inline marker $i$f$getHeight-impl, never read
+excluded bubblePlace-6y3CWHs@ICONST_0#14:0to1: dead store to the inline marker $i$f$unpackInt2, never read
+excluded bubblePlace-6y3CWHs@ICONST_0#14:0to-1: dead store to the inline marker $i$f$unpackInt2, never read
+excluded bubblePlace-6y3CWHs@ICONST_0#15:0to1: dead store to the inline marker $i$f$IntOffset, never read
+excluded bubblePlace-6y3CWHs@ICONST_0#15:0to-1: dead store to the inline marker $i$f$IntOffset, never read
+excluded bubblePlace-6y3CWHs@ICONST_0#16:0to1: dead store to the inline marker $i$f$packInts, never read
+excluded bubblePlace-6y3CWHs@ICONST_0#16:0to-1: dead store to the inline marker $i$f$packInts, never read
+markAt@FMUL#0:toFDIV killed: AssertionError: 50.0% of a bar of 200px expected:<99.0> but was:<0.0>
+markAt@LDC#0:100.0to0.0 killed: AssertionError: 50.0% of a bar of 200px expected:<99.0> but was:<198.0>
+markAt@LDC#0:100.0to-100.0 killed: AssertionError: 50.0% of a bar of 200px expected:<99.0> but was:<0.0>
+markAt@LDC#0:100.0to200.0 killed: AssertionError: 50.0% of a bar of 200px expected:<99.0> but was:<49.0>
+markAt@LDC#0:100.0to50.0 killed: AssertionError: 50.0% of a bar of 200px expected:<99.0> but was:<198.0>
+markAt@FDIV#0:toFMUL killed: AssertionError: 50.0% of a bar of 200px expected:<99.0> but was:<198.0>
+markAt@ICONST_2#0:2to3 killed: AssertionError: 50.0% of a bar of 200px expected:<99.0> but was:<99.333336>
+markAt@ICONST_2#0:2to1 killed: AssertionError: 50.0% of a bar of 200px expected:<99.0> but was:<98.0>
+markAt@FDIV#1:toFMUL killed: AssertionError: 50.0% of a bar of 200px expected:<99.0> but was:<96.0>
+markAt@FSUB#0:toFADD killed: AssertionError: 50.0% of a bar of 200px expected:<99.0> but was:<101.0>
+markAt@FCONST_0#0:0.0to1.0 killed: AssertionError: 0.5% of a bar of 200px expected:<0.0> but was:<1.0>
+markAt@FSUB#1:toFADD killed: AssertionError: 100.0% of a bar of 200px expected:<198.0> but was:<199.0>
+markAt@FCONST_0#1:0.0to1.0 killed: AssertionError: a bar thinner than the line expected:<0.0> but was:<1.0>
+bubblePlace-6y3CWHs@BIPUSH#0:32to33 killed: AssertionError: its middle on the mark expected:<BubblePlace(at=(90, 114), point=60, above=false)> but was:<BubblePlace(at=(120, 114), point=30, above=false)>
+bubblePlace-6y3CWHs@BIPUSH#0:32to31 killed: AssertionError: its middle on the mark expected:<BubblePlace(at=(90, 114), point=60, above=false)> but was:<BubblePlace(at=(30, 114), point=120, above=false)>
+bubblePlace-6y3CWHs@ICONST_2#0:2to3 killed: AssertionError: its middle on the mark expected:<BubblePlace(at=(90, 114), point=60, above=false)> but was:<BubblePlace(at=(110, 114), point=40, above=false)>
+bubblePlace-6y3CWHs@ICONST_2#0:2to1 killed: AssertionError: its middle on the mark expected:<BubblePlace(at=(90, 114), point=60, above=false)> but was:<BubblePlace(at=(30, 114), point=120, above=false)>
+bubblePlace-6y3CWHs@IDIV#0:toIMUL killed: AssertionError: its middle on the mark expected:<BubblePlace(at=(90, 114), point=60, above=false)> but was:<BubblePlace(at=(8, 114), point=142, above=false)>
+bubblePlace-6y3CWHs@ISUB#0:toIADD killed: AssertionError: its middle on the mark expected:<BubblePlace(at=(90, 114), point=60, above=false)> but was:<BubblePlace(at=(210, 114), point=-60, above=false)>
+bubblePlace-6y3CWHs@BIPUSH#1:32to33 killed: AssertionError: its middle on the mark expected:<BubblePlace(at=(90, 114), point=60, above=false)> but was:<BubblePlace(at=(72, 114), point=78, above=false)>
+bubblePlace-6y3CWHs@BIPUSH#1:32to31 killed: AssertionError: the margin at the right expected:<BubblePlace(at=(272, 114), point=118, above=false)> but was:<BubblePlace(at=(330, 114), point=60, above=false)>
+bubblePlace-6y3CWHs@ISUB#1:toIADD killed: AssertionError: the margin at the right expected:<BubblePlace(at=(272, 114), point=118, above=false)> but was:<BubblePlace(at=(288, 114), point=102, above=false)>
+bubblePlace-6y3CWHs@BIPUSH#2:32to33 killed: AssertionError: the margin at the right expected:<BubblePlace(at=(272, 114), point=118, above=false)> but was:<BubblePlace(at=(330, 114), point=60, above=false)>
+bubblePlace-6y3CWHs@BIPUSH#2:32to31 killed: AssertionError: the margin at the right expected:<BubblePlace(at=(272, 114), point=118, above=false)> but was:<BubblePlace(at=(152, 114), point=238, above=false)>
+bubblePlace-6y3CWHs@ISUB#2:toIADD killed: AssertionError: the margin at the right expected:<BubblePlace(at=(272, 114), point=118, above=false)> but was:<BubblePlace(at=(330, 114), point=60, above=false)>
+bubblePlace-6y3CWHs@IADD#0:toISUB killed: AssertionError: one pixel lower it goes above expected:<BubblePlace(at=(90, 665), point=60, above=true)> but was:<BubblePlace(at=(90, 741), point=60, above=false)>
+bubblePlace-6y3CWHs@IADD#1:toISUB killed: AssertionError: one pixel lower it goes above expected:<BubblePlace(at=(90, 665), point=60, above=true)> but was:<BubblePlace(at=(90, 741), point=60, above=false)>
+bubblePlace-6y3CWHs@IF_ICMPLE#0:negate killed: AssertionError: its middle on the mark expected:<BubblePlace(at=(90, 114), point=60, above=false)> but was:<BubblePlace(at=(90, 38), point=60, above=true)>
+bubblePlace-6y3CWHs@IF_ICMPLE#0:boundary killed: AssertionError: fits below to the pixel expected:<BubblePlace(at=(90, 740), point=60, above=false)> but was:<BubblePlace(at=(90, 664), point=60, above=true)>
+bubblePlace-6y3CWHs@ISUB#3:toIADD killed: AssertionError: fits on neither side expected:<BubblePlace(at=(90, 515), point=60, above=false)> but was:<BubblePlace(at=(90, -1), point=60, above=true)>
+bubblePlace-6y3CWHs@ISUB#4:toIADD killed: AssertionError: fits on neither side expected:<BubblePlace(at=(90, 515), point=60, above=false)> but was:<BubblePlace(at=(90, -1), point=60, above=true)>
+bubblePlace-6y3CWHs@IFLT#0:negate killed: AssertionError: one pixel lower it goes above expected:<BubblePlace(at=(90, 665), point=60, above=true)> but was:<BubblePlace(at=(90, 741), point=60, above=false)>
+bubblePlace-6y3CWHs@IFLT#0:boundary killed: AssertionError: fits above to the pixel expected:<BubblePlace(at=(90, 0), point=60, above=true)> but was:<BubblePlace(at=(90, 516), point=60, above=false)>
+bubblePlace-6y3CWHs@ICONST_1#0:1to0 killed: AssertionError: one pixel lower it goes above expected:<BubblePlace(at=(90, 665), point=60, above=true)> but was:<BubblePlace(at=(90, 741), point=60, above=false)>
+bubblePlace-6y3CWHs@ICONST_0#12:0to1 killed: AssertionError: its middle on the mark expected:<BubblePlace(at=(90, 114), point=60, above=false)> but was:<BubblePlace(at=(90, 38), point=60, above=true)>
+bubblePlace-6y3CWHs@ICONST_0#12:0to-1 killed: AssertionError: its middle on the mark expected:<BubblePlace(at=(90, 114), point=60, above=false)> but was:<BubblePlace(at=(90, 38), point=60, above=true)>
+bubblePlace-6y3CWHs@IFEQ#0:negate killed: AssertionError: its middle on the mark expected:<BubblePlace(at=(90, 114), point=60, above=false)> but was:<BubblePlace(at=(90, 38), point=60, above=false)>
+bubblePlace-6y3CWHs@ISUB#5:toIADD killed: AssertionError: one pixel lower it goes above expected:<BubblePlace(at=(90, 665), point=60, above=true)> but was:<BubblePlace(at=(90, 669), point=60, above=true)>
+bubblePlace-6y3CWHs@ISUB#6:toIADD killed: AssertionError: one pixel lower it goes above expected:<BubblePlace(at=(90, 665), point=60, above=true)> but was:<BubblePlace(at=(90, 785), point=60, above=true)>
+bubblePlace-6y3CWHs@IADD#2:toISUB killed: AssertionError: its middle on the mark expected:<BubblePlace(at=(90, 114), point=60, above=false)> but was:<BubblePlace(at=(90, 110), point=60, above=false)>
+bubblePlace-6y3CWHs@BIPUSH#3:32to33 killed: AssertionError: its middle on the mark expected:<BubblePlace(at=(90, 114), point=60, above=false)> but was:<BubblePlace(at=(180, 114), point=60, above=false)>
+bubblePlace-6y3CWHs@BIPUSH#3:32to31 killed: AssertionError: its middle on the mark expected:<BubblePlace(at=(90, 114), point=60, above=false)> but was:<BubblePlace(at=(45, 114), point=60, above=false)>
+bubblePlace-6y3CWHs@ISUB#7:toIADD killed: AssertionError: its middle on the mark expected:<BubblePlace(at=(90, 114), point=60, above=false)> but was:<BubblePlace(at=(90, 114), point=240, above=false)>
+bubblePlace-6y3CWHs@ARETURN#0:returnNull killed: NullPointerException: null cannot be cast to non-null type dev.zigmini.app.ui.BubblePlace

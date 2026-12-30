@@ -118,9 +118,38 @@ function keptRow(role, k) {
 	};
 }
 
+/** What gcView draws while the list request is under way. */
+export const GC_CHECKING = Object.freeze({ checking: true });
+
+// Bug 896: each opening of the settings sent its own list request, and a browser opens only six connections to one
+// address, so a slow scan opened six times held every other request of the page. A call while one is under way therefore
+// sends nothing and shares its end. `render` gets GC_CHECKING first, then the body, or null when no result came.
+export function gcLoader(fetchPage, render) {
+	let pending = null;
+	const load = async () => {
+		let body = null;
+		try {
+			const res = await fetchPage(HOUSEKEEPING_PATH);
+			if (res.ok) body = await res.json();
+		} catch {
+			// No result: the body stays null and reads as the failure line.
+		}
+		render(body);
+	};
+	return () => {
+		if (pending === null) {
+			render(GC_CHECKING);
+			pending = load().finally(() => { pending = null; });
+		}
+		return pending;
+	};
+}
+
 // One group per role, 상태 정리 first. `count` is the open candidates; kept items follow them as read-only rows and a group
-// with no rows at all is hidden. The summary counts both roles and shows the 회수 bytes.
+// with no rows at all is hidden. The summary counts both roles and shows the 회수 bytes. While the list is being checked
+// there are no rows, so none of the old ones can be ticked.
 export function gcView(report) {
+	if (report === GC_CHECKING) return { summary: t("gc.checking"), groups: [], error: false };
 	const roles = report?.roles;
 	if (roles === null || typeof roles !== "object" || !ROLES.every((role) => Array.isArray(roles[role]?.candidates))) return { summary: t("gc.failed"), groups: [], error: true };
 	const groups = ROLES.map((role) => {

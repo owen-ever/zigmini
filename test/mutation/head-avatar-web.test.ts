@@ -9,7 +9,7 @@ import { EXTRA_OPERATORS, MUTATION_REGIONS } from "../unit/head-avatar-web.guard
 
 const SPEC: GuardSpec = {
 	module: join(import.meta.dir, "../unit/head-avatar-web.guards.ts"),
-	copy: ["web/app.js", "web/style.css", "web/activity.js"],
+	copy: ["web/app.js", "web/style.css", "web/activity.js", "web/follow.js"],
 };
 
 /** Mutants that cannot change behavior, with the reason. A surviving mutant not listed here fails the run. */

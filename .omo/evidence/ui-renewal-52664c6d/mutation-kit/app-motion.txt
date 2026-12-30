@@ -1,0 +1,30 @@
+seed=5506618926757 mutants=29 excluded=0 chosen=29
+glideMillis@IFEQ#0:negate killed: AssertionError: open and shut expected:<[240, 180]> but was:<[0, 0]>
+glideMillis@ICONST_0#0:0to1 killed: AssertionError: the low-spec look expected:<[0, 0]> but was:<[1, 1]>
+glideMillis@ICONST_0#0:0to-1 killed: AssertionError: the low-spec look expected:<[0, 0]> but was:<[-1, -1]>
+glideMillis@IFEQ#1:negate killed: AssertionError: open and shut expected:<[240, 180]> but was:<[180, 240]>
+glideMillis@SIPUSH#0:240to241 killed: AssertionError: open and shut expected:<[240, 180]> but was:<[241, 180]>
+glideMillis@SIPUSH#0:240to239 killed: AssertionError: open and shut expected:<[240, 180]> but was:<[239, 180]>
+glideMillis@SIPUSH#1:180to181 killed: AssertionError: open and shut expected:<[240, 180]> but was:<[240, 181]>
+glideMillis@SIPUSH#1:180to179 killed: AssertionError: open and shut expected:<[240, 180]> but was:<[240, 179]>
+columnFade@ICONST_3#0:3to4 killed: AssertionError: the column at 0.1 expected:<0.3> but was:<0.4>
+columnFade@ICONST_3#0:3to2 killed: AssertionError: the column at 0.1 expected:<0.3> but was:<0.2>
+columnFade@FMUL#0:toFDIV killed: AssertionError: the column at 0.0 expected:<0.0> but was:<1.0>
+columnFade@FCONST_1#0:1.0to0.0 killed: AssertionError: the column at 0.1 expected:<0.3> but was:<0.0>
+columnFade@FCONST_1#0:1.0to-1.0 killed: AssertionError: the column at 0.0 expected:<0.0> but was:<-1.0>
+columnFade@FCONST_1#0:1.0to2.0 killed: AssertionError: the column at 0.5 expected:<1.0> but was:<1.5>
+columnFade@FCONST_1#0:1.0to0.5 killed: AssertionError: the column at 0.25 expected:<0.75> but was:<0.5>
+shadowFade@ICONST_3#0:3to4 killed: AssertionError: the shadow at 0.75 expected:<0.25> but was:<1.0>
+shadowFade@ICONST_3#0:3to2 killed: AssertionError: the shadow at 0.75 expected:<0.25> but was:<0.0>
+shadowFade@FMUL#0:toFDIV killed: AssertionError: the shadow at 0.0 expected:<0.0> but was:<Infinity>
+shadowFade@ICONST_2#0:2to3 killed: AssertionError: the shadow at 0.75 expected:<0.25> but was:<0.0>
+shadowFade@ICONST_2#0:2to1 killed: AssertionError: the shadow at 0.5 expected:<0.0> but was:<0.5>
+shadowFade@FSUB#0:toFADD killed: AssertionError: the shadow at 0.0 expected:<0.0> but was:<2.0>
+shadowFade@FCONST_0#0:0.0to1.0 killed: AssertionError: the shadow at 0.0 expected:<0.0> but was:<1.0>
+keptOffset@IFGT#0:negate killed: AssertionError: half way stays half way expected:<[150, 25, 50]> but was:<[0, 0, 0]>
+keptOffset@IFGT#0:boundary killed: ArithmeticException: / by zero
+keptOffset@ICONST_0#0:0to1 killed: AssertionError: a row without a height expected:<0> but was:<1>
+keptOffset@ICONST_0#0:0to-1 killed: AssertionError: a row without a height expected:<0> but was:<-1>
+glidedHeight@ISUB#0:toIADD killed: AssertionError: up expected:<[40, 70, 100]> but was:<[40, 110, 180]>
+glidedHeight@FMUL#0:toFDIV killed: AssertionError: up expected:<[40, 70, 100]> but was:<[-2147483609, 160, 100]>
+glidedHeight@IADD#0:toISUB killed: AssertionError: up expected:<[40, 70, 100]> but was:<[40, 10, -20]>

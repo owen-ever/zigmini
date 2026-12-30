@@ -1,0 +1,142 @@
+{
+  "target": "work todo",
+  "seed": 181081074,
+  "candidates": 82,
+  "excluded": {},
+  "ms": 1689,
+  "results": [
+    {
+      "id": "src/work-todo.ts#equality-flip#0#if (file === null) return { end: 0 };",
+      "file": "src/work-todo.ts",
+      "line": 71,
+      "operator": "equality-flip",
+      "before": "\tif (file === null) return { end: 0 };",
+      "after": "\tif (file !== null) return { end: 0 };",
+      "killedBy": "the newest whole entry of the file is the list, not one inside another entry and not one that is still being written: null is not an object (evaluating 'file.close')",
+      "verdict": "killed",
+      "ms": 70
+    },
+    {
+      "id": "src/work-todo.ts#logical-flip#2#if (role === \"toolResult\" && typeof toolName === \"string\" && listTool(toolName) && this.screens.shown(workId)) this.read(workId);",
+      "file": "src/work-todo.ts",
+      "line": 126,
+      "operator": "logical-flip",
+      "before": "\t\tif (role === \"toolResult\" && typeof toolName === \"string\" && listTool(toolName) && this.screens.shown(workId)) this.read(workId);",
+      "after": "\t\tif (role === \"toolResult\" && typeof toolName === \"string\" && listTool(toolName) || this.screens.shown(workId)) this.read(workId);",
+      "killedBy": "a screen gets the list when it opens the work and every change after that, and nothing else: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 81
+    },
+    {
+      "id": "src/work-todo.ts#logical-flip#0#if (!same || screen) this.screens.send(workId, this.d.envelope(\"work.todo\", { workId, list }, `work:${workId}`), same ? screen : undefined);",
+      "file": "src/work-todo.ts",
+      "line": 144,
+      "operator": "logical-flip",
+      "before": "\t\t\tif (!same || screen) this.screens.send(workId, this.d.envelope(\"work.todo\", { workId, list }, `work:${workId}`), same ? screen : undefined);",
+      "after": "\t\t\tif (!same && screen) this.screens.send(workId, this.d.envelope(\"work.todo\", { workId, list }, `work:${workId}`), same ? screen : undefined);",
+      "killedBy": "a screen gets the list when it opens the work and every change after that, and nothing else: a screen that comes later is no news for the first",
+      "verdict": "killed",
+      "ms": 82
+    },
+    {
+      "id": "src/work-todo.ts#logical-flip#0#const list = data !== undefined ? workTodoList(data, this.d) : before && end >= before.end ? before.list : null;",
+      "file": "src/work-todo.ts",
+      "line": 141,
+      "operator": "logical-flip",
+      "before": "\t\t\tconst list = data !== undefined ? workTodoList(data, this.d) : before && end >= before.end ? before.list : null;",
+      "after": "\t\t\tconst list = data !== undefined ? workTodoList(data, this.d) : before || end >= before.end ? before.list : null;",
+      "killedBy": "only works on a screen are read, and a change whose event was missed is found with the next change of the works: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 82
+    },
+    {
+      "id": "src/work-screens.ts#logical-flip#2#if ((workId === undefined || id === workId) && screens.delete(screen) && screens.size === 0) this.screens.delete(id);",
+      "file": "src/work-screens.ts",
+      "line": 14,
+      "operator": "logical-flip",
+      "before": "\t\t\tif ((workId === undefined || id === workId) && screens.delete(screen) && screens.size === 0) this.screens.delete(id);",
+      "after": "\t\t\tif ((workId === undefined || id === workId) && screens.delete(screen) || screens.size === 0) this.screens.delete(id);",
+      "killedBy": "a work stays shown until the last screen of it leaves, and only the screens that show it hear of it: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 82
+    },
+    {
+      "id": "src/work-todo.ts#equality-flip#0#if (type === \"work.todo.close\" || !this.d.work(workId)) return true;",
+      "file": "src/work-todo.ts",
+      "line": 112,
+      "operator": "equality-flip",
+      "before": "\t\tif (type === \"work.todo.close\" || !this.d.work(workId)) return true;",
+      "after": "\t\tif (type !== \"work.todo.close\" || !this.d.work(workId)) return true;",
+      "killedBy": "a screen gets the list when it opens the work and every change after that, and nothing else: JSON Parse error: Unexpected identifier \"undefined\"",
+      "verdict": "killed",
+      "ms": 79
+    },
+    {
+      "id": "src/work-screens.ts#equality-flip#1#if ((workId === undefined || id === workId) && screens.delete(screen) && screens.size === 0) this.screens.delete(id);",
+      "file": "src/work-screens.ts",
+      "line": 14,
+      "operator": "equality-flip",
+      "before": "\t\t\tif ((workId === undefined || id === workId) && screens.delete(screen) && screens.size === 0) this.screens.delete(id);",
+      "after": "\t\t\tif ((workId === undefined || id !== workId) && screens.delete(screen) && screens.size === 0) this.screens.delete(id);",
+      "killedBy": "a screen gets the list when it opens the work and every change after that, and nothing else: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 80
+    },
+    {
+      "id": "src/work-todo.ts#negation-removal#0#if (!work) return;",
+      "file": "src/work-todo.ts",
+      "line": 138,
+      "operator": "negation-removal",
+      "before": "\t\t\tif (!work) return;",
+      "after": "\t\t\tif (work) return;",
+      "killedBy": "a screen gets the list when it opens the work and every change after that, and nothing else: JSON Parse error: Unexpected identifier \"undefined\"",
+      "verdict": "killed",
+      "ms": 79
+    },
+    {
+      "id": "src/work-todo.ts#equality-flip#0#if (end === undefined && last >= 0) end = at + last + 1;",
+      "file": "src/work-todo.ts",
+      "line": 81,
+      "operator": "equality-flip",
+      "before": "\t\t\tif (end === undefined && last >= 0) end = at + last + 1;",
+      "after": "\t\t\tif (end !== undefined && last >= 0) end = at + last + 1;",
+      "killedBy": "the newest whole entry of the file is the list, not one inside another entry and not one that is still being written: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 72
+    },
+    {
+      "id": "src/work-todo.ts#statement-deletion#0#return null;",
+      "file": "src/work-todo.ts",
+      "line": 59,
+      "operator": "statement-deletion",
+      "before": "\treturn null;",
+      "after": "",
+      "killedBy": "the newest whole entry of the file is the list, not one inside another entry and not one that is still being written: JSON Parse error: Unexpected identifier \"undefined\"",
+      "verdict": "killed",
+      "ms": 66
+    },
+    {
+      "id": "src/work-todo.ts#statement-deletion#0#if (!record(phase) || typeof phase.name !== \"string\" || !Array.isArray(phase.tasks)) return null;",
+      "file": "src/work-todo.ts",
+      "line": 30,
+      "operator": "statement-deletion",
+      "before": "\t\tif (!record(phase) || typeof phase.name !== \"string\" || !Array.isArray(phase.tasks)) return null;",
+      "after": "",
+      "killedBy": "what is no list, or holds no task, is no list: null is not an object (evaluating 'phase.tasks')",
+      "verdict": "killed",
+      "ms": 64
+    },
+    {
+      "id": "src/work-todo.ts#statement-deletion#0#this.screens.show(workId, screen);",
+      "file": "src/work-todo.ts",
+      "line": 113,
+      "operator": "statement-deletion",
+      "before": "\t\tthis.screens.show(workId, screen);",
+      "after": "",
+      "killedBy": "a screen gets the list when it opens the work and every change after that, and nothing else: JSON Parse error: Unexpected identifier \"undefined\"",
+      "verdict": "killed",
+      "ms": 78
+    }
+  ],
+  "survivors": []
+}

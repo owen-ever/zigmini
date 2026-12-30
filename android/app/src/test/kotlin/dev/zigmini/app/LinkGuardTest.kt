@@ -7,7 +7,7 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
-import dev.zigmini.app.ui.Zig
+import dev.zigmini.app.ui.ZigColors
 import dev.zigmini.app.ui.inlineLite
 import dev.zigmini.app.ui.markdownLite
 import dev.zigmini.app.ui.typedLite
@@ -71,8 +71,11 @@ internal fun guardTypedLinks(typed: (String) -> AnnotatedString) {
     assertEquals(listOf("**글** `코드`" to GITHUB), linksOf(named))
 }
 
-/** Mutation guard 4: an answer's links next to its bold and code, one link per place, in the link color and underlined. */
-internal fun guardAnswerLinks(inline: (String) -> AnnotatedString) {
+/**
+ * Mutation guard 4: an answer's links next to its bold and code, one link per place, underlined and in the link color of
+ * [colors], the palette [inline] builds its text in. The code has that palette's colours too.
+ */
+internal fun guardAnswerLinks(inline: (String) -> AnnotatedString, colors: ZigColors) {
     val cases = listOf(
         Triple("앞 [글]($GITHUB) 뒤", "앞 글 뒤", listOf("글" to GITHUB)),
         Triple("[글](https://example.com/a_(b) \"제목\")를", "글를", listOf("글" to "https://example.com/a_(b)")),
@@ -90,10 +93,10 @@ internal fun guardAnswerLinks(inline: (String) -> AnnotatedString) {
     assertEquals(listOf("글 코드" to GITHUB, FLYWHEEL to FLYWHEEL), linksOf(styled))
     fun shownWith(style: (SpanStyle) -> Boolean) = styled.spanStyles.filter { style(it.item) }.map { styled.text.substring(it.start, it.end) }
     assertEquals(listOf("글", "굵게 `그대로` $FLYWHEEL"), shownWith { it.fontWeight == FontWeight.Bold && it.color == Color.Unspecified })
-    assertEquals(listOf("코드"), shownWith { it.fontFamily == FontFamily.Monospace })
+    assertEquals(listOf("코드"), shownWith { it.fontFamily == FontFamily.Monospace && it.color == colors.warnInk && it.background == colors.deep })
     for (link in styled.getLinkAnnotations(0, styled.length)) {
         val style = (link.item as LinkAnnotation.Url).styles!!.style!!
-        assertEquals(Zig.botName to TextDecoration.Underline, style.color to style.textDecoration)
+        assertEquals(colors.accentInk to TextDecoration.Underline, style.color to style.textDecoration)
     }
 }
 
@@ -168,19 +171,36 @@ private fun <T> CodeMutator.functionOf(bytes: ByteArray, name: String): (String)
     }
 }
 
+/** `typedLite` or `inlineLite` of [bytes]: a text builder takes the palette it writes its colours from. */
+private fun CodeMutator.textOf(bytes: ByteArray, name: String, colors: ZigColors): (String) -> AnnotatedString {
+    val method = load(bytes).getDeclaredMethod(name, String::class.java, ZigColors::class.java)
+    return { text ->
+        try {
+            method.invoke(null, text, colors) as AnnotatedString
+        } catch (e: InvocationTargetException) {
+            throw e.targetException
+        }
+    }
+}
+
 internal fun webAddressGuards(bytes: ByteArray) {
     guardWebAddress(WebAddressMutator.functionOf(bytes, "webAddress"))
     guardWebUrl(WebAddressMutator.functionOf(bytes, "webUrl"))
 }
 
+private val PALETTES = listOf(ZigColors.Light, ZigColors.Dark)
+
+/** The guards of the link text in both palettes: the text is the same in each, and only its colours follow the palette. */
 internal fun linkTextGuards(bytes: ByteArray) {
-    val typed = LinkTextMutator.functionOf<AnnotatedString>(bytes, "typedLite")
-    val inline = LinkTextMutator.functionOf<AnnotatedString>(bytes, "inlineLite")
-    guardTypedLinks(typed)
-    guardAnswerLinks(inline)
-    guardRefusedAddresses(typed)
-    guardRefusedAddresses(inline)
-    guardSectionLinks(typed, inline)
+    for (colors in PALETTES) {
+        val typed = LinkTextMutator.textOf(bytes, "typedLite", colors)
+        val inline = LinkTextMutator.textOf(bytes, "inlineLite", colors)
+        guardTypedLinks(typed)
+        guardAnswerLinks(inline, colors)
+        guardRefusedAddresses(typed)
+        guardRefusedAddresses(inline)
+        guardSectionLinks(typed, inline)
+    }
 }
 
 class LinkGuardTest {
@@ -188,21 +208,26 @@ class LinkGuardTest {
 
     @Test fun anAddressOpensWithALowerCaseWebScheme() = guardWebUrl(::webUrl)
 
-    @Test fun theUsersTextStaysAsTypedAndItsAddressesAreLinks() = guardTypedLinks(::typedLite)
+    private val dark = ZigColors.Dark
 
-    @Test fun anAnswerShowsLinksNextToItsBoldAndCode() = guardAnswerLinks(::inlineLite)
+    @Test fun theUsersTextStaysAsTypedAndItsAddressesAreLinks() = guardTypedLinks { typedLite(it, dark) }
+
+    @Test
+    fun anAnswerShowsLinksNextToItsBoldAndCodeInTheColoursOfItsPalette() {
+        for (colors in PALETTES) guardAnswerLinks({ inlineLite(it, colors) }, colors)
+    }
 
     @Test
     fun otherAddressesAndFilePathsAreNoLinks() {
-        guardRefusedAddresses(::typedLite)
-        guardRefusedAddresses(::inlineLite)
+        guardRefusedAddresses { typedLite(it, dark) }
+        guardRefusedAddresses { inlineLite(it, dark) }
     }
 
-    @Test fun aSectionLinkShowsOnlyItsWords() = guardSectionLinks(::typedLite, ::inlineLite)
+    @Test fun aSectionLinkShowsOnlyItsWords() = guardSectionLinks({ typedLite(it, dark) }, { inlineLite(it, dark) })
 
     @Test
     fun aSectionLinkShowsItsWordsInEveryKindOfLineButStaysInACodeBlock() {
-        val shown = markdownLite("# 제목 [가](#가)\n- 항목 [나](#나)\n1. [다](#다)\n> [라](#라)\n```\n[마](#마)\n```")
+        val shown = markdownLite("# 제목 [가](#가)\n- 항목 [나](#나)\n1. [다](#다)\n> [라](#라)\n```\n[마](#마)\n```", dark)
         assertEquals("제목 가\n• 항목 나\n1. 다\n라\n[마](#마)", shown.text)
         assertEquals(emptyList<Pair<String, String>>(), linksOf(shown))
     }
@@ -215,14 +240,14 @@ class LinkGuardTest {
 
     @Test
     fun anAnswerLinksItsHeadingsListsAndQuotesButNotItsCodeBlocks() {
-        val shown = markdownLite("# 제목 $GITHUB\n- 항목 $FLYWHEEL.\n> 인용 [글]($GITHUB)\n```\n$FLYWHEEL\n```")
+        val shown = markdownLite("# 제목 $GITHUB\n- 항목 $FLYWHEEL.\n> 인용 [글]($GITHUB)\n```\n$FLYWHEEL\n```", dark)
         assertEquals("제목 $GITHUB\n• 항목 $FLYWHEEL.\n인용 글\n$FLYWHEEL", shown.text)
         assertEquals(listOf(GITHUB to GITHUB, FLYWHEEL to FLYWHEEL, "글" to GITHUB), linksOf(shown))
     }
 
     @Test
     fun aLinkOnAFilledButtonKeepsTheColorOfItsText() {
-        val shown = markdownLite("설명 $GITHUB", link = Color.Unspecified)
+        val shown = markdownLite("설명 $GITHUB", dark, link = Color.Unspecified)
         val style = (shown.getLinkAnnotations(0, shown.length).single().item as LinkAnnotation.Url).styles!!.style!!
         assertEquals(Color.Unspecified to TextDecoration.Underline, style.color to style.textDecoration)
     }

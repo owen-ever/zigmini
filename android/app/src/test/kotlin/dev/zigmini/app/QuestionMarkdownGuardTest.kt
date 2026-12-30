@@ -14,7 +14,6 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.assertCountEquals
-import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.AndroidComposeTestRule
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
@@ -132,7 +131,7 @@ class QuestionMarkdownGuardTest {
         val inbox = questionInbox(questionDecision(markdownRequest(), live = false))
         rule.setContent {
             ZigTheme {
-                ZigApp(UiState(screen = Screen.Chat, connection = GatewaySocket.State.OPEN, inboxOpen = true,
+                ZigApp(UiState(screen = Screen.Chat, connection = GatewaySocket.State.OPEN, page = AppPage.Inbox,
                     inbox = inbox, uiLanguage = UiLanguage.EN), AppActions())
             }
         }

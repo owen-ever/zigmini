@@ -1,0 +1,143 @@
+{
+  "target": "the day lines of the main chat (web/app.js)",
+  "seed": 1104746690,
+  "count": 12,
+  "candidates": 34,
+  "excluded": {},
+  "ms": 1472,
+  "results": [
+    {
+      "id": "web/app.js#statement-drop#0#row.el.remove();",
+      "file": "web/app.js",
+      "line": 769,
+      "operator": "statement-drop",
+      "before": "\t\trow.el.remove();",
+      "after": "",
+      "killedBy": "D04 a text that waits to be sent begins a day like any other, and an old one brings no earlier day back: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 62
+    },
+    {
+      "id": "web/app.js#logical-flip#0#if (entries.some((entry) => entry.id === id && entry.state === row.state)) continue;",
+      "file": "web/app.js",
+      "line": 768,
+      "operator": "logical-flip",
+      "before": "\t\tif (entries.some((entry) => entry.id === id && entry.state === row.state)) continue;",
+      "after": "\t\tif (entries.some((entry) => entry.id === id || entry.state === row.state)) continue;",
+      "killedBy": "D07 a text that waits is the user's own row, is drawn anew when its state changes and goes alone, and a chat at its end goes on below a new line: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 68
+    },
+    {
+      "id": "web/app.js#statement-drop#0#rows.delete(id);",
+      "file": "web/app.js",
+      "line": 770,
+      "operator": "statement-drop",
+      "before": "\t\trows.delete(id);",
+      "after": "",
+      "killedBy": "D07 a text that waits is the user's own row, is drawn anew when its state changes and goes alone, and a chat at its end goes on below a new line: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 69
+    },
+    {
+      "id": "web/app.js#statement-drop#0#changed = true;#copy3",
+      "file": "web/app.js",
+      "line": 782,
+      "operator": "statement-drop",
+      "before": "\t\tchanged = true;",
+      "after": "",
+      "killedBy": "D04 a text that waits to be sent begins a day like any other, and an old one brings no earlier day back: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 68
+    },
+    {
+      "id": "web/app.js#negation-removal#0#if (!sink) arrangeRows();",
+      "file": "web/app.js",
+      "line": 228,
+      "operator": "negation-removal",
+      "before": "\tif (!sink) arrangeRows();",
+      "after": "\tif (sink) arrangeRows();",
+      "killedBy": "D02 older messages of the same day take its line up with them, and what the user reads stays where it is: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 57
+    },
+    {
+      "id": "web/app.js#statement-drop#0#changed = true;#copy2",
+      "file": "web/app.js",
+      "line": 776,
+      "operator": "statement-drop",
+      "before": "\t\tchanged = true;",
+      "after": "",
+      "killedBy": "D04 a text that waits to be sent begins a day like any other, and an old one brings no earlier day back: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 64
+    },
+    {
+      "id": "web/app.js#statement-drop#0#if (!sink) arrangeRows();",
+      "file": "web/app.js",
+      "line": 228,
+      "operator": "statement-drop",
+      "before": "\tif (!sink) arrangeRows();",
+      "after": "",
+      "killedBy": "D02 older messages of the same day take its line up with them, and what the user reads stays where it is: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 57
+    },
+    {
+      "id": "web/app.js#statement-drop#0#drawDays(els.messages, els.messages.querySelectorAll(\":scope > [data-at], :scope > .outbox > [data-at]\"), new Date(), uiLocale(), t);",
+      "file": "web/app.js",
+      "line": 233,
+      "operator": "statement-drop",
+      "before": "\tdrawDays(els.messages, els.messages.querySelectorAll(\":scope > [data-at], :scope > .outbox > [data-at]\"), new Date(), uiLocale(), t);",
+      "after": "",
+      "killedBy": "D01 whatever comes first on a day, its line stands right above it: the user's message",
+      "verdict": "killed",
+      "ms": 46
+    },
+    {
+      "id": "web/app.js#negation-removal#0#if (!sink) arrangeRows();#copy2",
+      "file": "web/app.js",
+      "line": 1213,
+      "operator": "negation-removal",
+      "before": "\tif (!sink) arrangeRows();",
+      "after": "\tif (sink) arrangeRows();",
+      "killedBy": "D08 the line at the left breaks as soon as the next row is there, also behind a card that comes while an answer is written, and by the rows that show now: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 73
+    },
+    {
+      "id": "web/app.js#boolean-flip#0#body = messageRow({ who: nickname, bot: false, ts: new Date(at).toISOString(), tag: OUTBOX_TAGS[delivery] });",
+      "file": "web/app.js",
+      "line": 744,
+      "operator": "boolean-flip",
+      "before": "\t\tbody = messageRow({ who: nickname, bot: false, ts: new Date(at).toISOString(), tag: OUTBOX_TAGS[delivery] });",
+      "after": "\t\tbody = messageRow({ who: nickname, bot: true, ts: new Date(at).toISOString(), tag: OUTBOX_TAGS[delivery] });",
+      "killedBy": "D07 a text that waits is the user's own row, is drawn anew when its state changes and goes alone, and a chat at its end goes on below a new line: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 70
+    },
+    {
+      "id": "web/app.js#statement-drop#0#placeRows(box, entries.map((entry) => rows.get(entry.id).el));",
+      "file": "web/app.js",
+      "line": 778,
+      "operator": "statement-drop",
+      "before": "\tplaceRows(box, entries.map((entry) => rows.get(entry.id).el));",
+      "after": "",
+      "killedBy": "D04 a text that waits to be sent begins a day like any other, and an old one brings no earlier day back: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 63
+    },
+    {
+      "id": "web/app.js#statement-drop#0#placeRow(sink ?? els.messages, node, renderSeq ?? (liveOut ? null : hist.newest));",
+      "file": "web/app.js",
+      "line": 227,
+      "operator": "statement-drop",
+      "before": "\tplaceRow(sink ?? els.messages, node, renderSeq ?? (liveOut ? null : hist.newest));",
+      "after": "",
+      "killedBy": "D01 whatever comes first on a day, its line stands right above it: the user's message",
+      "verdict": "killed",
+      "ms": 45
+    }
+  ],
+  "survivors": []
+}

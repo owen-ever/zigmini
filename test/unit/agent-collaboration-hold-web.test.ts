@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import decisionStrings from "../../web/i18n/decisions.js";
 import { dictionaryProblems } from "./i18n-dictionaries.ts";
+import { cssDeclared, PHONE } from "../fixtures/web-page.ts";
 import { GUARDS, load, MUTATION_REGIONS } from "./agent-collaboration-hold-web.guards.ts";
 import { appFunction } from "./settings-i18n-web.guards.ts";
 
@@ -67,9 +68,9 @@ test("hold UI app.js: the inbox draws the review card from the pure view, answer
 
 test("hold UI style.css: the warning uses the warn token, the outcome the text token, and phone widths keep 44px targets on the card's buttons", () => {
 	const css = read("web/style.css");
-	expect(css).toContain(".inbox-review-unscanned { color: var(--warn); }");
-	expect(css).toContain(".inbox-review-outcome { color: var(--text); }");
-	expect(css).toContain(".inbox-tool-choices .btn, .inbox-tool-target, .inbox-tool-targets .text-btn { min-height: 44px; }\n\t.inbox-review-hide { min-height: 44px; }");
+	expect(cssDeclared(css, ".inbox-review-unscanned", "color")).toBe("var(--warn-ink)");
+	expect(cssDeclared(css, ".inbox-review-outcome", "color")).toBe("var(--ink)");
+	for (const button of [".inbox-tool-choices .btn", ".inbox-review-hide"]) expect(cssDeclared(css, button, "min-height", PHONE), button).toBe("44px");
 	expect(css).not.toMatch(/\.inbox-review[^{]*\{[^}]*#[0-9a-fA-F]{3,6}/);
 });
 

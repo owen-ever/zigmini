@@ -79,5 +79,5 @@ test("the doctor command warns when the user's global OMO is newer than the pinn
 		env: { ...process.env, ZGW_HOME: home, ZIGMINI_HOME: home, ZGW_OMO_AGENT_DIR: agentDir, BUN_INSTALL: globalOmo(dir, "99.0.0") },
 	});
 	expect(result.exitCode).toBe(3);
-	expect(result.stdout.toString()).toContain("[경고] 전역 OMO 99.0.0가 게이트웨이 엔진 고정 버전 ");
+	expect(result.stdout.toString()).toContain("[경고] 전역 OMO 99.0.0 버전이 게이트웨이 엔진 고정 버전 ");
 }), 30_000);

@@ -1,0 +1,188 @@
+{
+  "target": "work 567c0b80 work watcher stall rules (src/work-watch.ts)",
+  "seed": 1908237336,
+  "candidates": 77,
+  "excluded": {},
+  "ms": 3220,
+  "results": [
+    {
+      "id": "src/work-watch.ts#negation-removal#0#return commands.filter((candidate) => !asksNoReport(candidate.payload)).at(-1);",
+      "file": "src/work-watch.ts",
+      "line": 557,
+      "operator": "negation-removal",
+      "before": "\treturn commands.filter((candidate) => !asksNoReport(candidate.payload)).at(-1);",
+      "after": "\treturn commands.filter((candidate) => asksNoReport(candidate.payload)).at(-1);",
+      "killedBy": "a heavy slot run of the work before its deadline holds the work: no status request, no wake, judged again at the deadline: lifecycle waiting_background",
+      "verdict": "killed",
+      "ms": 140
+    },
+    {
+      "id": "src/work-watch.ts#statement-deletion#0#return now >= at ? wake(\"stall_outside_slot\") : { held: null, next: at };",
+      "file": "src/work-watch.ts",
+      "line": 778,
+      "operator": "statement-deletion",
+      "before": "\t\treturn now >= at ? wake(\"stall_outside_slot\") : { held: null, next: at };",
+      "after": "",
+      "killedBy": "a run that ended with no session record after it wakes main ten minutes after its end; one before the last record does not count: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 128
+    },
+    {
+      "id": "src/work-watch.ts#relational-flip#0#return now >= at ? stop(\"stall_slot_ended\", from) : { held: slot, next: at };",
+      "file": "src/work-watch.ts",
+      "line": 783,
+      "operator": "relational-flip",
+      "before": "\t\treturn now >= at ? stop(\"stall_slot_ended\", from) : { held: slot, next: at };",
+      "after": "\t\treturn now > at ? stop(\"stall_slot_ended\", from) : { held: slot, next: at };",
+      "killedBy": "a run that ended with no session record after it wakes main ten minutes after its end; one before the last record does not count: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 119
+    },
+    {
+      "id": "src/work-watch.ts#relational-flip#0#if (now >= limit) return { state: \"queued\", kind: wait.kind, command: wait.command, until: limit, since };",
+      "file": "src/work-watch.ts",
+      "line": 720,
+      "operator": "relational-flip",
+      "before": "\t\tif (now >= limit) return { state: \"queued\", kind: wait.kind, command: wait.command, until: limit, since };",
+      "after": "\t\tif (now > limit) return { state: \"queued\", kind: wait.kind, command: wait.command, until: limit, since };",
+      "killedBy": "a stopped work waits in the line for a slot for 150 minutes at most, and then main is told of that wait: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 117
+    },
+    {
+      "id": "src/work-watch.ts#statement-deletion#0#return now >= at ? wake(\"stall_unread\") : { held: null, next: at };",
+      "file": "src/work-watch.ts",
+      "line": 792,
+      "operator": "statement-deletion",
+      "before": "\t\treturn now >= at ? wake(\"stall_unread\") : { held: null, next: at };",
+      "after": "",
+      "killedBy": "a progress report followed by an engine stop wakes main after the stall time; a waiting report never does: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 117
+    },
+    {
+      "id": "src/work-watch.ts#relational-flip#0#return now >= at ? stop(\"stall_stopped\", from) : { held: null, next: at };",
+      "file": "src/work-watch.ts",
+      "line": 788,
+      "operator": "relational-flip",
+      "before": "\t\treturn now >= at ? stop(\"stall_stopped\", from) : { held: null, next: at };",
+      "after": "\t\treturn now > at ? stop(\"stall_stopped\", from) : { held: null, next: at };",
+      "killedBy": "a progress report followed by an engine stop wakes main after the stall time; a waiting report never does: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 118
+    },
+    {
+      "id": "src/work-watch.ts#relational-flip#0#if ((live.children?.active ?? 0) > 0) return true;",
+      "file": "src/work-watch.ts",
+      "line": 648,
+      "operator": "relational-flip",
+      "before": "\tif ((live.children?.active ?? 0) > 0) return true;",
+      "after": "\tif ((live.children?.active ?? 0) >= 0) return true;",
+      "killedBy": "a run that ended with no session record after it wakes main ten minutes after its end; one before the last record does not count: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 120
+    },
+    {
+      "id": "src/work-watch.ts#statement-deletion#0#if (overdue) return { state: \"overdue\", kind: overdue.kind ?? \"total\", command: overdue.command, until: due(overdue), deadline: due(overdue) - graceMs };",
+      "file": "src/work-watch.ts",
+      "line": 711,
+      "operator": "statement-deletion",
+      "before": "\tif (overdue) return { state: \"overdue\", kind: overdue.kind ?? \"total\", command: overdue.command, until: due(overdue), deadline: due(overdue) - graceMs };",
+      "after": "",
+      "killedBy": "a run past its deadline wakes main once the session is quiet for the stall time: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 115
+    },
+    {
+      "id": "src/work-watch.ts#relational-flip#0#...(holdEnded > record ? { occurrence: iso(holdEnded) } : {}) } });",
+      "file": "src/work-watch.ts",
+      "line": 773,
+      "operator": "relational-flip",
+      "before": "\t\t...(holdEnded > record ? { occurrence: iso(holdEnded) } : {}) } });",
+      "after": "\t\t...(holdEnded >= record ? { occurrence: iso(holdEnded) } : {}) } });",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 211
+    },
+    {
+      "id": "src/work-watch.ts#logical-flip#0#stall.reason === \"stall_outside_slot\" && latestReport?.kind === \"waiting\" ? longWait(waiting, stall) : stall;",
+      "file": "src/work-watch.ts",
+      "line": 978,
+      "operator": "logical-flip",
+      "before": "\t\tstall.reason === \"stall_outside_slot\" && latestReport?.kind === \"waiting\" ? longWait(waiting, stall) : stall;",
+      "after": "\t\tstall.reason === \"stall_outside_slot\" || latestReport?.kind === \"waiting\" ? longWait(waiting, stall) : stall;",
+      "killedBy": "a run that ended with no session record after it wakes main ten minutes after its end; one before the last record does not count: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 118
+    },
+    {
+      "id": "src/work-watch.ts#relational-flip#0#if (own.length > 0) return { state: \"running\", kind: own[0]!.kind ?? \"total\", command: own[0]!.command, until: Math.min(...own.map(due)) };",
+      "file": "src/work-watch.ts",
+      "line": 712,
+      "operator": "relational-flip",
+      "before": "\tif (own.length > 0) return { state: \"running\", kind: own[0]!.kind ?? \"total\", command: own[0]!.command, until: Math.min(...own.map(due)) };",
+      "after": "\tif (own.length >= 0) return { state: \"running\", kind: own[0]!.kind ?? \"total\", command: own[0]!.command, until: Math.min(...own.map(due)) };",
+      "killedBy": "a wait for a slot is judged by the holders: waiting while they are before their deadlines, a wake once one is past: undefined is not an object (evaluating 'own[0].kind')",
+      "verdict": "killed",
+      "ms": 118
+    },
+    {
+      "id": "src/work-watch.ts#logical-flip#0#return quiet || before !== state;",
+      "file": "src/work-watch.ts",
+      "line": 1501,
+      "operator": "logical-flip",
+      "before": "\t\treturn quiet || before !== state;",
+      "after": "\t\treturn quiet && before !== state;",
+      "killedBy": "a lifecycle read that changes the state alone schedules a new judgement; an unreadable one changes nothing: changes 1 -> 1",
+      "verdict": "killed",
+      "ms": 218
+    },
+    {
+      "id": "src/work-watch.ts#statement-deletion#0#if (own.length > 0) return { state: \"running\", kind: own[0]!.kind ?? \"total\", command: own[0]!.command, until: Math.min(...own.map(due)) };",
+      "file": "src/work-watch.ts",
+      "line": 712,
+      "operator": "statement-deletion",
+      "before": "\tif (own.length > 0) return { state: \"running\", kind: own[0]!.kind ?? \"total\", command: own[0]!.command, until: Math.min(...own.map(due)) };",
+      "after": "",
+      "killedBy": "a heavy slot run of the work before its deadline holds the work: no status request, no wake, judged again at the deadline: lifecycle waiting_background",
+      "verdict": "killed",
+      "ms": 117
+    },
+    {
+      "id": "src/work-watch.ts#negation-removal#0#if (!command) return;",
+      "file": "src/work-watch.ts",
+      "line": 1767,
+      "operator": "negation-removal",
+      "before": "\t\tif (!command) return;",
+      "after": "\t\tif (command) return;",
+      "killedBy": "the watcher wakes main once per quiet period, keyed by the last record, with the basis in the alert: null is not an object (evaluating 'first.receivedAt')",
+      "verdict": "killed",
+      "ms": 138
+    },
+    {
+      "id": "src/work-watch.ts#statement-deletion#0#return now >= at ? stop(\"stall_stopped\", from) : { held: null, next: at };",
+      "file": "src/work-watch.ts",
+      "line": 788,
+      "operator": "statement-deletion",
+      "before": "\t\treturn now >= at ? stop(\"stall_stopped\", from) : { held: null, next: at };",
+      "after": "",
+      "killedBy": "a progress report followed by an engine stop wakes main after the stall time; a waiting report never does: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 118
+    },
+    {
+      "id": "src/work-watch.ts#statement-deletion#0#return verdict.reason === \"stall_stopped\" ? mergeJudge(input, config, verdict, standing) : stalled(verdict, reportVerdict(standing, Infinity));",
+      "file": "src/work-watch.ts",
+      "line": 1151,
+      "operator": "statement-deletion",
+      "before": "\t\treturn verdict.reason === \"stall_stopped\" ? mergeJudge(input, config, verdict, standing) : stalled(verdict, reportVerdict(standing, Infinity));",
+      "after": "",
+      "killedBy": "a run that ended with no session record after it wakes main ten minutes after its end; one before the last record does not count: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 120
+    }
+  ],
+  "survivors": [
+    "src/work-watch.ts#relational-flip#0#...(holdEnded > record ? { occurrence: iso(holdEnded) } : {}) } });"
+  ]
+}

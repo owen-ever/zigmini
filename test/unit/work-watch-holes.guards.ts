@@ -67,7 +67,7 @@ export const OWN_WAIT_GUARDS: readonly Guard<Modules>[] = [
 		});
 		deepStrictEqual(told(w, work), [[50, "stall_wait_ended"]]);
 	}),
-	guard("what a waiting work ran in the background ended and the work did not go on, so main is told ten minutes after the end, once", (w) => {
+	guard("what a waiting work ran in the background ended and the work did not go on, so main is told ten minutes after the end, and once more", (w) => {
 		const works = [w.work("background"), w.work("children")] as const;
 		w.turn(works[0], "waiting_background", { report: "waiting", background: TERMINAL });
 		w.turn(works[1], "waiting_children", { report: "waiting", children: 1 });
@@ -79,7 +79,7 @@ export const OWN_WAIT_GUARDS: readonly Guard<Modules>[] = [
 		for (const work of works) deepStrictEqual([told(w, work), w.verdict(work).next], [[], T0 + 50 * MIN]);
 		w.every(50, 90);
 		w.at(DAY);
-		for (const work of works) deepStrictEqual([told(w, work), w.verdict(work).stopped], [[[50, "stall_wait_ended"]], true]);
+		for (const work of works) deepStrictEqual([told(w, work), w.verdict(work).stopped], [[[50, "stall_wait_ended"], [DAY, "stall_wait_ended"]], true]);
 	}),
 	guard("pair: a waiting report is left alone when only the work's own run ended, and when it finished its instruction", (w) => {
 		const [plain, finished] = [w.work("plain"), w.work("finished")];
@@ -88,8 +88,11 @@ export const OWN_WAIT_GUARDS: readonly Guard<Modules>[] = [
 		w.turn(finished, "waiting_background", { background: TERMINAL });
 		w.store.recordWorkUpdate(finished.id, { sourceKey: "done", kind: "waiting", commandSeq: 1, summary: "step 1 is done", details: { instruction_done: true } });
 		w.every(1, 60, (minute) => { if (minute === 20) w.lifecycle(finished, "waiting_human"); });
-		w.at(DAY);
+		w.at(DAY - 1);
 		for (const work of [plain, finished]) deepStrictEqual([told(w, work), w.state(work)], [[], "waiting/reported_waiting"]);
+		// Bug 931: a wait that lasts a day is told, as a wait.
+		w.at(DAY);
+		for (const work of [plain, finished]) deepStrictEqual([told(w, work), w.state(work)], [[[DAY, "reported_waiting"]], "waiting/reported_waiting"]);
 	}),
 	guard("pair: a record at the very moment the wait ends is the work going on; the next end counts again", (w) => {
 		const work = w.work();
@@ -138,7 +141,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		for (const work of [stopped, running]) deepStrictEqual([told(w, work), w.state(work)], [[], "waiting_input/decision_pending"]);
 	}),
 
-	guard("bug 847: a work that stopped beside a card it does not wait for is told once, ten minutes later, whether the screen still counts that card or not", (w) => {
+	guard("bug 847: a work that stopped beside a card it does not wait for is told ten minutes later and once more, whether the screen still counts that card or not", (w) => {
 		const ends: Record<string, (work: Work, card: string) => void> = {
 			timeout: (_, card) => { bind(w, card, "expired", "timeout"); },
 			answered: (_, card) => { w.answer(card); review(w, card, "receipt_unknown"); },
@@ -165,7 +168,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		w.at(DAY);
 		for (const [index, { work }] of works.entries()) {
 			const { note, action } = w.verdict(work);
-			deepStrictEqual([told(w, work), w.state(work), note === undefined, action], [[[15, "stall_stopped"]], counted[index] ? ASKING : "unresponsive/stall_stopped", counted[index], "wake_main"], w.store.getWork(work.id)!.title);
+			deepStrictEqual([told(w, work), w.state(work), note === undefined, action], [[[15, "stall_stopped"], [DAY, "stall_stopped"]], counted[index] ? ASKING : "unresponsive/stall_stopped", counted[index], "wake_main"], w.store.getWork(work.id)!.title);
 			ok(w.alertText(work).endsWith("A card this work raised is still open in the operator's inbox."), w.alertText(work));
 		}
 	}),
@@ -198,7 +201,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		stop(w, answered, "question");
 		stop(w, bare, "progress");
 		w.answer(card);
-		w.every(1, 60);
+		w.every(1, 59);
 		deepStrictEqual([told(w, answered), w.state(answered), w.requests], [[], ASKING, []]);
 		deepStrictEqual(told(w, bare), [[10, "stall_stopped"]]);
 		ok(!w.alertText(bare).includes("A card"), w.alertText(bare));
@@ -228,9 +231,11 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		bind(w, card, "unknown", "owner_disconnected");
 		w.every(1, 149);
 		deepStrictEqual([told(w, work), w.state(work), w.verdict(work).next], [[], ASKING, T0 + 150 * MIN]);
-		w.every(150, 200);
+		w.every(150, 199);
+		deepStrictEqual(told(w, work), [[150, "stall_stopped"]]);
+		w.every(200, 210);
 		w.at(DAY);
-		deepStrictEqual([told(w, work), w.state(work)], [[[150, "stall_stopped"]], ASKING]);
+		deepStrictEqual([told(w, work), w.state(work)], [[[150, "stall_stopped"], [200, "stall_stopped"]], ASKING]);
 	}),
 	guard("bug 847: a run gets its full time from the end of its wait, however the wait ended", (w) => {
 		const ends: Readonly<Record<string, (card: string) => void>> = {
@@ -412,8 +417,10 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		w.every(1, 149);
 		deepStrictEqual([told(w, works[0]), w.verdict(works[0]).next], [[], T0 + 150 * MIN]);
 		w.every(150, 200);
-		w.at(DAY);
+		w.at(DAY - 1);
 		deepStrictEqual(works.map((work) => told(w, work)), [[[150, "stall_unread"]], []]);
+		w.at(DAY);
+		deepStrictEqual(works.map((work) => told(w, work)), [[[150, "stall_unread"]], [[DAY, "reported_waiting"]]]);
 	}),
 	{ name: "a state that is not read yet gets ten minutes on a new connection, however old the record is; an optional question hides it no longer", run: (m) => {
 		const live = { observedSince: T0 + 500 * MIN };
@@ -490,5 +497,5 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: WATCH, anchor: "if (now >= unsentAt) return", lines: 1 },
 	{ file: WATCH, anchor: "if (waited && (live.ownWaitEndedAt === null", lines: 1 },
 	{ file: WATCH, anchor: "private alert(work: WorkItem" },
-	{ file: WATCH, anchor: "sourceKey: `watch:${verdict.state === \"waiting\"", lines: 1 },
+	{ file: WATCH, anchor: "return `watch:${state === \"waiting\"", lines: 1 },
 ];

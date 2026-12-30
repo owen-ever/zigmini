@@ -2,8 +2,12 @@ package dev.zigmini.app
 
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextEquals
@@ -12,19 +16,24 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
-import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.toSize
 import dev.zigmini.app.ui.AppActions
 import dev.zigmini.app.ui.ZigApp
 import dev.zigmini.app.ui.ZigTheme
+import dev.zigmini.core.ActivityState
 import dev.zigmini.core.ChatState
+import dev.zigmini.core.ConversationActivity
 import dev.zigmini.core.DecisionCounters
 import dev.zigmini.core.GatewaySocket
 import dev.zigmini.core.InboxState
 import dev.zigmini.core.ModelChoice
 import dev.zigmini.core.ModelInfo
+import dev.zigmini.core.UiLanguage
+import dev.zigmini.core.newSessionLabel
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -64,19 +73,18 @@ class HeaderLayoutTest {
         return Rect(node.positionInRoot, node.size.toSize())
     }
 
-    private fun assertHeader(models: Boolean = true, voice: Boolean = true) {
+    /** The head (work 52664c6d): the model, New session and the connection in one row. The inbox and the work status are in the bar under the page. */
+    private fun assertHeader(models: Boolean = true) {
         // Unclipped layout coordinates catch controls hidden by clipping and minimum touch-target overflow.
-        val tags = listOf("status-toggle", "connection-status", "inbox-open") +
-            (if (models) listOf("model-picker") else emptyList()) + (if (voice) listOf("tts") else emptyList())
+        val tags = (if (models) listOf("model-picker") else emptyList()) + listOf("new-session", "connection-status")
         val rectangles = tags.map { it to bounds(it) }
         val width = rule.activity.resources.displayMetrics.widthPixels.toFloat()
+        val press = 44 * rule.density.density
         for ((tag, rect) in rectangles) {
             assertTrue("$tag has positive area: $rect", rect.width > 0 && rect.height > 0)
             assertTrue("$tag stays inside screen: $rect / $width", rect.left >= 0 && rect.right <= width)
-            if (tag in listOf("inbox-open", "tts", "model-picker")) {
-                assertTrue("$tag preserves its minimum control bounds: $rect",
-                    rect.width >= 40 * rule.density.density && rect.height >= 40 * rule.density.density)
-            }
+            assertTrue("$tag is high enough for a finger: $rect", rect.height >= press)
+            if (tag != "connection-status") assertTrue("$tag preserves its minimum control bounds: $rect", rect.width >= press)
         }
         for ((left, right) in rectangles.zipWithNext()) {
             assertTrue("${left.first} overlaps ${right.first}: ${left.second} / ${right.second}",
@@ -98,21 +106,61 @@ class HeaderLayoutTest {
 
     @Test fun absentVoiceAndModelKeepRemainingControlsVisible() {
         show(1.5f, voice = false, models = false)
-        assertHeader(models = false, voice = false)
+        assertHeader(models = false)
         rule.onNodeWithTag("tts").assertDoesNotExist()
         rule.onNodeWithTag("model-picker").assertDoesNotExist()
     }
 
     @Test fun absentVoiceKeepsTheModelAndItsReservedWidth() {
         show(1.5f, voice = false)
-        assertHeader(voice = false)
+        assertHeader()
         rule.onNodeWithTag("tts").assertDoesNotExist()
     }
 
-    @Test fun absentModelKeepsVoiceAndInboxVisible() {
+    // The voice switch is on the More page now (MoreScreenTest): with the voice setting on, the head still has no such control.
+    @Test fun absentModelKeepsNewSessionAndTheInboxVisible() {
         show(1.5f, models = false)
         assertHeader(models = false)
+        rule.onNodeWithTag("tts").assertDoesNotExist()
         rule.onNodeWithTag("model-picker").assertDoesNotExist()
+    }
+
+    /** Whether the one line that shows [text] ends in an ellipsis. */
+    private fun ellipsized(text: String): Boolean {
+        val layouts = mutableListOf<TextLayoutResult>()
+        checkNotNull(rule.onNodeWithText(text, useUnmergedTree = true).fetchSemanticsNode().config[SemanticsActions.GetTextLayoutResult].action).invoke(layouts)
+        return layouts.single().isLineEllipsized(0)
+    }
+
+    @Test fun theModelsNameGetsShorterBeforeAnyControl() {
+        show(1.5f)
+        val model = bounds("model-picker")
+        val session = bounds("new-session")
+        assertTrue("the model keeps its minimum: $model", model.width >= 64 * rule.density.density)
+        assertTrue("the model stops before New session: $model / $session", model.right < session.left)
+        assertTrue("the long name of the model is cut", ellipsized(choice.name))
+        assertFalse("New session shows its whole label", ellipsized(newSessionLabel(UiLanguage.EN)))
+    }
+
+    /** Work 52664c6d: on a common phone the head has room for the name of a model like this one, in both languages. */
+    @Test
+    @Config(qualifiers = "w390dp-h844dp-xxhdpi")
+    fun aConnectedPhoneShowsTheWholeNameOfAModel() {
+        val opus = ModelChoice("anthropic-subscription", "claude-opus", "Claude Opus")
+        var lang by mutableStateOf(UiLanguage.EN)
+        rule.setContent {
+            val state = UiState(
+                screen = Screen.Chat, connection = GatewaySocket.State.OPEN, chat = ChatState(omo = "ready"), uiLanguage = lang,
+                activity = ConversationActivity(main = true, works = 0, state = ActivityState.Idle, rev = 1), models = ModelInfo(current = opus, options = listOf(opus)),
+            )
+            ZigTheme { ZigApp(state, AppActions()) }
+        }
+        for ((next, connected) in listOf(UiLanguage.EN to "Connected", UiLanguage.KO to "연결됨")) {
+            lang = next
+            rule.onNodeWithTag("connection-status").assertTextEquals(connected)
+            assertFalse("$next: the name of the model is whole", ellipsized(opus.name))
+            assertFalse("$next: the connection is whole", ellipsized(connected))
+        }
     }
 
     @Test fun reconnectingStatusCannotDisplaceTheOtherControls() {
@@ -121,26 +169,27 @@ class HeaderLayoutTest {
         rule.onNodeWithTag("connection-status").assertTextEquals("Reconnecting to the gateway")
     }
 
+    // The inbox and the work status went from the head to the bar with their tags and names; the connection opens the gateway
+    // screen of More and, on a long press, the app version there. The voice switch is on the More page (MoreScreenTest).
     @Test fun largeFontControlsKeepTheirActionsAndAccessibleNames() {
-        var voice: Boolean? = null
-        var inbox = false
-        var gateways = false
-        var status = false
+        val pages = mutableListOf<AppPage>()
+        val more = mutableListOf<MorePage?>()
+        var sessions = 0
         var selected: ModelChoice? = null
         show(1.5f, actions = AppActions(
-            setTts = { voice = it }, setInboxOpen = { inbox = it }, setGatewaysOpen = { gateways = it },
-            setStatusOpen = { status = it }, setModel = { selected = it },
+            openPage = { pages += it }, openMore = { more += it }, openNewSession = { sessions++ }, setModel = { selected = it },
         ))
-        rule.onNodeWithTag("tts").assertContentDescriptionEquals("Voice answers off").performClick()
         rule.onNodeWithTag("inbox-open").assertContentDescriptionEquals("Inbox, 123 need a check").performClick()
         rule.onNodeWithTag("connection-status").assertTextEquals("Checking the work state").performClick()
-        rule.onNodeWithTag("status-toggle").performClick()
+        rule.onNodeWithTag("status-toggle").assertContentDescriptionEquals("Show the work status").performClick()
+        rule.onNodeWithTag("new-session").performClick()
         rule.onNodeWithTag("model-picker").performClick()
         rule.onNodeWithText(other.name).performClick()
-        assertEquals(true, voice)
-        assertTrue(inbox && gateways && status)
+        assertEquals(listOf(AppPage.Inbox, AppPage.Work), pages)
+        assertEquals(listOf<MorePage?>(MorePage.Gateway), more)
+        assertEquals(1, sessions)
         assertEquals(other, selected)
         rule.onNodeWithTag("connection-status").performSemanticsAction(SemanticsActions.OnLongClick) { assertTrue(it()) }
-        rule.onNodeWithTag("app-version").assertIsDisplayed()
+        assertEquals(listOf<MorePage?>(MorePage.Gateway, MorePage.Version), more)
     }
 }

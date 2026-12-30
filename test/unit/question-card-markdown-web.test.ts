@@ -4,6 +4,7 @@ import { join } from "node:path";
 import * as decisions from "../../web/decisions.js";
 import * as i18n from "../../web/i18n.js";
 import mainStrings from "../../web/i18n/main.js";
+import { cssDeclared, PHONE } from "../fixtures/web-page.ts";
 import { GUARDS } from "./question-card-markdown-web.guards.ts";
 import { appFunction } from "./settings-i18n-web.guards.ts";
 
@@ -39,8 +40,12 @@ test("every question-card surface draws the detail, the question and option desc
 test("the card keeps Markdown inside its width: a wide table scrolls in the card and the detail loses the monospace pre-wrap box", () => {
 	expect(css).toContain(".msg-text table { border-collapse: collapse; display: block; overflow-x: auto; }");
 	expect(css).toContain(".approval .msg-text table, .inbox-item .msg-text table { max-width: 100%; }");
-	expect(css).toContain(".approval-options .btn { max-width: 100%; min-width: 0; }");
-	expect(css).toContain(".approval-qtext { display: inline; font-weight: 400; }");
+	// The choices stand in columns that take their width from the card (1fr over a fixed least width), never from a long description.
+	expect(cssDeclared(css, ".approval-options", "grid-template-columns")).toMatch(/^repeat\(auto-fit, minmax\(\d+px, 1fr\)\)$/);
+	expect(cssDeclared(css, ".approval-options", "grid-template-columns", PHONE)).toBe("minmax(0, 1fr)");
+	// The question goes on in the line of its header.
+	expect(cssDeclared(css, ".approval-qtext.msg-text", "display")).toBe("inline");
 	expect(css).toContain(".approval-qtext > p:first-child, .approval-qtext > p:last-child { display: inline; }");
-	expect(css).toContain(".approval-detail.msg-text { font-family: inherit; font-size: inherit; white-space: normal; }");
+	const detail = (property: string) => cssDeclared(css, ".approval-detail.msg-text", property);
+	expect([detail("font-family"), detail("white-space")]).toEqual(["inherit", "normal"]);
 });

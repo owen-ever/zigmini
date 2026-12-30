@@ -1,0 +1,99 @@
+□"저사양 모드 · 폰 설정 · 스위치 꺼짐과 켜짐 / 밝은 화면 · 켜짐" @490,5868 390x844 col page
+ □"상태 표시줄" fillx44 gap6 pad[0,22]
+  text"9:41" ink-strong 14/700/lh20 "9:41"
+  □"사이" fillx1
+  icon"signal" 15x15 ink-strong
+  icon"wifi" 15x15 ink-strong
+  icon"battery-full" 18x18 ink-strong
+ □"화면 머리" fillx56 pad[0,18]
+  text"더보기" fillxauto ink-strong 22/800/lh29/ls-0.3 "더보기"
+ rectangle"선" fillx1 line
+ □"내용" fillxfill col gap18 pad[16,18]
+  □"묶음 · 연결" fillxauto col gap4
+   text"연결" pad[0,0,4,0] ink-soft 13/800/lh19 "연결"
+   □"줄 모음" fillxauto col gap0
+    □"줄 · 게이트웨이" fillx60 gap14
+     □"그림" 24x24 jc=center
+      icon"monitor" 20x20 ink
+     □"글" fillxauto col gap1
+      text"게이트웨이" fillxauto ink-strong 15/600/lh20 "게이트웨이"
+      text"내 Mac · 사용 중 · 연결됨" fillxauto ink-soft 12/normal/lh17 "내 Mac · 사용 중 · 연결됨"
+     icon"chevron-right" 18x18 icon
+  □"묶음 · 설정" fillxauto col gap4
+   text"설정" pad[0,0,4,0] ink-soft 13/800/lh19 "설정"
+   □"줄 모음" fillxauto col gap0
+    □"줄 · 모델 계정" fillx60 gap14
+     □"그림" 24x24 jc=center
+      icon"key-round" 20x20 ink
+     □"글" fillxauto col gap1
+      text"모델 계정" fillxauto ink-strong 15/600/lh20 "모델 계정"
+      text"Claude 2개 · ChatGPT " fillxauto ink-soft 12/normal/lh17 "Claude 2개"
+     □"표시 · 다시 로그인 필요" gap5 pad[4,9] r8 danger-wash
+      text"다시 로그인 필요" danger-ink 12/700/lh17 "다시 로그인 필요"
+     icon"chevron-right" 18x18 icon
+    rectangle"선" fillx1 line
+    □"줄 · 언어와 알림" fillx60 gap14
+     □"그림" 24x24 jc=center
+      icon"languages" 20x20 ink
+     □"글" fillxauto col gap1
+      text"언어와 알림" fillxauto ink-strong 15/600/lh20 "언어와 알림"
+      text"한국어 · 확인함 알림만" fillxauto ink-soft 12/normal/lh17 "한국어 · 확인함 알림만"
+     icon"chevron-right" 18x18 icon
+    rectangle"선" fillx1 line
+    □"줄 · 보안과 검증" fillx60 gap14
+     □"그림" 24x24 jc=center
+      icon"shield-check" 20x20 ink
+     □"글" fillxauto col gap1
+      text"보안과 검증" fillxauto ink-strong 15/600/lh20 "보안과 검증"
+      text"메시지 검사 켜짐 · 결과물 검사 켜" fillxauto ink-soft 12/normal/lh17 "메시지 검사 켜짐 · 결과물 검사 켜짐"
+     icon"chevron-right" 18x18 icon
+    rectangle"선" fillx1 line
+    □"줄 · 음성 답변" fillx60 gap14
+     □"그림" 24x24 jc=center
+      icon"volume-2" 20x20 ink
+     □"글" fillxauto col gap1
+      text"음성 답변" fillxauto ink-strong 15/600/lh20 "음성 답변"
+      text"답변을 소리로 읽습니다" fillxauto ink-soft 12/normal/lh17 "답변을 소리로 읽습니다"
+     □"스위치 · 켜짐" 44x26 pad3 jc=end r13 accent
+      ellipse"손잡이" 20x20 #FFFFFF
+    rectangle"선" fillx1 line
+    □"줄 · 저사양 모드" fillx76 gap14
+     □"그림" 24x24 jc=center
+      icon"gauge" 20x20 ink
+     □"글" fillxauto col gap1
+      text"저사양 모드" fillxauto ink-strong 15/600/lh20 "저사양 모드"
+      text"투명한 버튼과 물결을 끄고 단순한 버" fillxauto ink-soft 12/normal/lh17 "투명한 버튼과 물결을 끄고 단순한 버튼으로 바꿉니다. 폰이 느릴 때 켜세요."
+     □"스위치 · 켜짐" 44x26 pad3 jc=end r13 accent
+      ellipse"손잡이" 20x20 #FFFFFF
+  □"묶음 · 도움" fillxauto col gap4
+   text"도움" pad[0,0,4,0] ink-soft 13/800/lh19 "도움"
+   □"줄 모음" fillxauto col gap0
+    □"줄 · 매뉴얼" fillx60 gap14
+     □"그림" 24x24 jc=center
+      icon"book-open" 20x20 ink
+     □"글" fillxauto col gap1
+      text"매뉴얼" fillxauto ink-strong 15/600/lh20 "매뉴얼"
+      text"한국어 · English" fillxauto ink-soft 12/normal/lh17 "한국어 · English"
+     icon"chevron-right" 18x18 icon
+    rectangle"선" fillx1 line
+    □"줄 · 앱 버전" fillx60 gap14
+     □"그림" 24x24 jc=center
+      icon"smartphone" 20x20 ink
+     □"글" fillxauto col gap1
+      text"앱 버전" fillxauto ink-strong 15/600/lh20 "앱 버전"
+      text"3.0.0-beta" fillxauto ink-soft 12/normal/lh17 "3.0.0-beta"
+     icon"chevron-right" 18x18 icon
+ □"하단 탭" fillx82 pad[2,14,20,14]
+  □"탭 바" fillx60 gap2 pad4 r30 #FFFFFF stroke=line/1 shadow=3/12/#1F212817
+   □"딸깍" fillx52 col gap2 jc=center r26
+    icon"messages-square" 20x20 icon
+    text"딸깍" ink-soft 12/600/lh17 "딸깍"
+   □"확인함" fillx52 col gap2 jc=center r26
+    icon"inbox" 20x20 icon
+    text"확인함" ink-soft 12/600/lh17 "확인함"
+   □"작업" fillx52 col gap2 jc=center r26
+    icon"activity" 20x20 icon
+    text"작업" ink-soft 12/600/lh17 "작업"
+   □"더보기" fillx52 col gap2 jc=center r26 accent stroke=#4527B8/1
+    icon"menu" 20x20 #FFFFFF
+    text"더보기" #FFFFFF 12/700/lh17 "더보기"

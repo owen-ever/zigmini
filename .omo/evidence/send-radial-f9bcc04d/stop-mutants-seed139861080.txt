@@ -1,0 +1,6 @@
+seed=139861080 candidates=9 chosen=5
+stop-closes-the-menu RadialSkills.kt: iconSize = 14.dp, onClick = stop, -> iconSize = 14.dp, onClick = { radial.close(); stop() }, => killed: java.lang.AssertionError: Assert failed: The component with TestTag = 'send-mode-plain' is not displayed!
+stop-is-not-placed RadialSkills.kt: if (radial.stopAt != Rect.Zero) stopping?.place(radial.stopAt.left.roundToInt(), radial.stopAt.top.roundToInt(), zIndex = 1f) -> (removed) => killed: java.lang.AssertionError: the answer first: one press stops expected:<1> but was:<0>
+stop-tells-no-place RadialSkills.kt: fun stopButton(): Modifier = Modifier.onGloballyPositioned { stopAt = it.onScreen() } -> fun stopButton(): Modifier = Modifier => killed: java.lang.AssertionError: the answer first: one press stops expected:<1> but was:<0>
+dead-stop RadialSkills.kt: iconSize = 14.dp, onClick = stop, -> iconSize = 14.dp, onClick = {}, => killed: java.lang.AssertionError: the answer first: one press stops expected:<1> but was:<0>
+menu-is-not-handed-over RadialSkills.kt: over.radial = radial -> (removed) => killed: java.lang.AssertionError: the answer first: it stands where the composer has it expected:<[Rect.fromLTRB(798.0, 1986.0, 930.0, 21

@@ -1,0 +1,13 @@
+Work 2a3ac207: source mutants of the changed lines in ui/Composer.kt at 5eeaf558b, each compiled and run against ComposerPhotoScreenTest and
+MemoPhotoScreenTest in the build container (screen-mutants.ts and screen-mutants.sh, 2026-12-30 05:12-05:28 KST).
+
+seed=3163731231 candidates=12 chosen=6
+unchanged code: passed
+fade-at-the-end-reversed killed: theRowFadesOnlyWhereMorePhotosLie
+width-and-height-swapped killed: fourPhotosAreInReachOnAPhone aPressOnAPhotoRemovesNothing theRowFadesOnlyWhereMorePhotosLie fourPhotosAreInReachOnANarrowPhone fourPhotosAreAllInSightOnAnUnfoldedPhone aPressOnThePhotoSavesItAndRemovesNothing
+scroll-switched-off killed: fourPhotosAreInReachOnAPhone theRowFadesOnlyWhereMorePhotosLie fourPhotosAreInReachOnANarrowPhone
+width-104-to-84 killed: fourPhotosAreInReachOnAPhone aPressOnAPhotoRemovesNothing fourPhotosAreInReachOnANarrowPhone fourPhotosAreAllInSightOnAnUnfoldedPhone aPhotoOnItsWayIsNotSaved aSaveIsToldAfterThePhoneFolds aSaveThatFailedSaysSo aPressOnThePhotoSavesItAndRemovesNothing aPhotoThatDidNotLoadIsNotSaved aPressDuringASaveSavesNothingMore
+fade-at-the-end-negated killed: theRowFadesOnlyWhereMorePhotosLie fourPhotosAreAllInSightOnAnUnfoldedPhone
+added-photo-not-shown killed: fourPhotosAreInReachOnAPhone theRowFadesOnlyWhereMorePhotosLie fourPhotosAreInReachOnANarrowPhone
+not run: scrolls-only-once, row-does-not-scroll, width-ignored, fade-at-the-start-negated, width-104-to-64, scrolls-to-the-start
+survivors: 0

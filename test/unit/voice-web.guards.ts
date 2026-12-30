@@ -1,14 +1,21 @@
 import { deepStrictEqual, ok, strictEqual } from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import type { Dictionary } from "../../web/i18n.js";
+import type * as WebI18n from "../../web/i18n.js";
 import type * as Voice from "../../web/voice.js";
-import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
+import type { Guard, MutationOperator, MutationRegion } from "../fixtures/mutation.ts";
 import { join } from "node:path";
 import { FakeNode } from "./agent-tool-web.guards.ts";
+import { appFunctions } from "./settings-i18n-web.guards.ts";
 
 // Mutation guard tests for improvement 71 (the web client's side of the gateway voice setting). They take the module as
 // a parameter so the mutation run can execute them against a mutated copy of web/voice.js; node:assert is used so a
 // killed mutant does not fail the test.
 
-export type Modules = typeof Voice;
+/** What draws the voice switch: the text of web/app.js and the page's dictionary (web/i18n/main.js) with its runtime. */
+interface Page { readonly app: string; readonly i18n: typeof WebI18n; readonly strings: Dictionary }
+
+export type Modules = typeof Voice & { readonly page: Page };
 
 const response = (ok: boolean, body: unknown) => async () => ({ ok, json: async () => body });
 const storage = (values: Record<string, string>) => ({ getItem: (key: string) => values[key] ?? null });
@@ -43,7 +50,7 @@ export class HearingDocument {
 }
 
 /** The blocked toggle over fake nodes that start as web/index.html writes them: the info button and the note hidden, the note closed. */
-export function blockRig(m: Modules) {
+export function blockRig(m: Pick<typeof Voice, "mountVoiceBlock">) {
 	const doc = new HearingDocument();
 	const toggle = new FakeNode("button"), why = new FakeNode("button"), note = new FakeNode("span"), elsewhere = new FakeNode("div");
 	why.hidden = true;
@@ -119,9 +126,22 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(m.CLAP_KEY, "zgw.clap.enabled");
 		strictEqual(m.TTS_KEY, "zgw.tts.enabled");
 	} },
-	{ name: "toggle-view-follows-the-setting", run: (m) => {
-		deepStrictEqual(m.voiceToggleView(true), { text: "Voice on", pressed: true });
-		deepStrictEqual(m.voiceToggleView(false), { text: "Voice off", pressed: false });
+	{ name: "the-switch-shows-the-setting-as-its-position-and-in-words-in-the-ui-language", run: ({ page }) => {
+		page.i18n.registerStrings(page.strings);
+		const voiceButton = new FakeNode("button"), words = new FakeNode("span"), summary = new FakeNode("p"), voice = { enabled: true, unsupported: null };
+		voiceButton.id = "toggle-voice";
+		const { renderVoiceToggle } = appFunctions<{ renderVoiceToggle: () => void }>(page.app, ["renderStateSwitch", "renderVoiceToggle"], {
+			voiceButton, voice, voiceBlock: { render: () => {} }, t: page.i18n.t, sentenceOf: page.i18n.sentenceOf,
+			$: (id: string) => ({ "toggle-voice-state": words, "toggle-voice-summary": summary })[id] ?? null,
+		});
+		const shown = (enabled: boolean) => { voice.enabled = enabled; renderVoiceToggle(); return [voiceButton.getAttribute("aria-checked"), words.textContent]; };
+		try {
+			page.i18n.setLanguage("ko", null);
+			deepStrictEqual([shown(true), shown(false)], [["true", "켜짐"], ["false", "꺼짐"]]);
+		} finally {
+			page.i18n.setLanguage("en", null);
+		}
+		deepStrictEqual([shown(true), shown(false)], [["true", "On"], ["false", "Off"]]);
 	} },
 	{ name: "put-carries-the-json-body", run: (m) => {
 		deepStrictEqual(m.voiceSettingRequest(false), { method: "PUT", headers: { "content-type": "application/json" }, body: '{"enabled":false}' });
@@ -238,10 +258,25 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "web/voice.js", anchor: "export function mountVoiceBlock" },
 	{ file: "web/voice.js", anchor: "export function refusalText" },
 	{ file: "web/voice.js", anchor: "export function restorePlan" },
-	{ file: "web/voice.js", anchor: "export function voiceToggleView" },
+	{ file: "web/app.js", anchor: "function renderStateSwitch(" },
+	{ file: "web/app.js", anchor: "function renderVoiceToggle(" },
 	{ file: "web/voice.js", anchor: "export function voiceSettingRequest" },
 	{ file: "web/voice.js", anchor: "export function optionStatusLine" },
 ];
 
-/** Imports what the guards test from a mutant tree the suite prepared (runGuardsInChild runs it in the child process). */
-export const load = async (_src: string, root: string): Promise<Modules> => await import(join(root, "voice.js")) as Modules;
+/** The shared operators find nothing to change in the two functions of web/app.js that draw the switch. */
+export const EXTRA_OPERATORS: readonly MutationOperator[] = [
+	{ name: "state-words-swap", pattern: /\? "switch\.on" : "switch\.off"/g, replace: () => '? "switch.off" : "switch.on"' },
+	{ name: "position-flip", pattern: /String\(on\)/g, replace: () => "String(!on)" },
+	{ name: "setting-drop", pattern: /renderStateSwitch\(voiceButton, voice\.enabled\)/g, replace: () => "renderStateSwitch(voiceButton, true)" },
+];
+
+/** What the guards test in a mutant tree. The module stays the prototype, so its lines go on following the UI language. */
+export const load = async (_src: string, root: string): Promise<Modules> => {
+	const page: Page = {
+		app: readFileSync(join(root, "web/app.js"), "utf8"),
+		i18n: await import(join(root, "web/i18n.js")),
+		strings: (await import(join(root, "web/i18n/main.js"))).default as Dictionary,
+	};
+	return Object.create(await import(join(root, "web/voice.js")), { page: { value: page } }) as Modules;
+};

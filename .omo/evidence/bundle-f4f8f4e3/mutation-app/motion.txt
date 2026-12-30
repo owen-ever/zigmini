@@ -1,0 +1,69 @@
+seed=8426899580194673086 mutants=68 excluded=4 chosen=64
+excluded markEdge@FCMPL#0:toFCMPG: FCMPL and FCMPG differ only when an operand is NaN; the place of a mark is finite
+excluded barRoom@IF_ICMPGE#0:boundary: a keyboard as high as it gets leaves bar - bar * tall / tall = 0 under a higher bar, and the next test gives 0 for a lower one
+excluded barRoom@IF_ICMPLT#0:boundary: a keyboard as high as the bar gets here only on its way to more, where bar - keyboard is 0 too
+excluded barRoom@IF_ICMPLT#1:boundary: when the open keyboard is as high as the bar, bar * keyboard / tall is keyboard, so both ways give the same room
+glideMillis@IFEQ#0:negate killed: AssertionError: open and shut expected:<[240, 180]> but was:<[0, 0]>
+glideMillis@ICONST_0#0:0to1 killed: AssertionError: the low-spec look expected:<[0, 0]> but was:<[1, 1]>
+glideMillis@ICONST_0#0:0to-1 killed: AssertionError: the low-spec look expected:<[0, 0]> but was:<[-1, -1]>
+glideMillis@IFEQ#1:negate killed: AssertionError: open and shut expected:<[240, 180]> but was:<[180, 240]>
+glideMillis@SIPUSH#0:240to241 killed: AssertionError: open and shut expected:<[240, 180]> but was:<[241, 180]>
+glideMillis@SIPUSH#0:240to239 killed: AssertionError: open and shut expected:<[240, 180]> but was:<[239, 180]>
+glideMillis@SIPUSH#1:180to181 killed: AssertionError: open and shut expected:<[240, 180]> but was:<[240, 181]>
+glideMillis@SIPUSH#1:180to179 killed: AssertionError: open and shut expected:<[240, 180]> but was:<[240, 179]>
+columnFade@ICONST_3#0:3to4 killed: AssertionError: the column at 0.1 expected:<0.3> but was:<0.4>
+columnFade@ICONST_3#0:3to2 killed: AssertionError: the column at 0.1 expected:<0.3> but was:<0.2>
+columnFade@FMUL#0:toFDIV killed: AssertionError: the column at 0.0 expected:<0.0> but was:<1.0>
+columnFade@FCONST_1#0:1.0to0.0 killed: AssertionError: the column at 0.1 expected:<0.3> but was:<0.0>
+columnFade@FCONST_1#0:1.0to-1.0 killed: AssertionError: the column at 0.0 expected:<0.0> but was:<-1.0>
+columnFade@FCONST_1#0:1.0to2.0 killed: AssertionError: the column at 0.5 expected:<1.0> but was:<1.5>
+columnFade@FCONST_1#0:1.0to0.5 killed: AssertionError: the column at 0.25 expected:<0.75> but was:<0.5>
+shadowFade@ICONST_3#0:3to4 killed: AssertionError: the shadow at 0.75 expected:<0.25> but was:<1.0>
+shadowFade@ICONST_3#0:3to2 killed: AssertionError: the shadow at 0.75 expected:<0.25> but was:<0.0>
+shadowFade@FMUL#0:toFDIV killed: AssertionError: the shadow at 0.0 expected:<0.0> but was:<Infinity>
+shadowFade@ICONST_2#0:2to3 killed: AssertionError: the shadow at 0.75 expected:<0.25> but was:<0.0>
+shadowFade@ICONST_2#0:2to1 killed: AssertionError: the shadow at 0.5 expected:<0.0> but was:<0.5>
+shadowFade@FSUB#0:toFADD killed: AssertionError: the shadow at 0.0 expected:<0.0> but was:<2.0>
+shadowFade@FCONST_0#0:0.0to1.0 killed: AssertionError: the shadow at 0.0 expected:<0.0> but was:<1.0>
+markPlace@FMUL#0:toFDIV killed: AssertionError: on the items expected:<[0, 251, 501, 752]> but was:<[0, 0, 0, 0]>
+markEdge@ICONST_1#0:1to2 killed: AssertionError: on the way expected:<[34, 223, 398, 587]> but was:<[34, 223, 398, 486]>
+markEdge@ICONST_1#0:1to0 killed: ArrayIndexOutOfBoundsException: Index 4 out of bounds for length 4
+markEdge@ISUB#0:toIADD killed: ArrayIndexOutOfBoundsException: Index 4 out of bounds for length 4
+markEdge@IFLT#0:negate killed: AssertionError: on the words expected:<[0, 135, 486]> but was:<[621, 621, 621]>
+markEdge@IFLT#0:boundary killed: ArrayIndexOutOfBoundsException: Index 4 out of bounds for length 4
+markEdge@ICONST_1#1:1to2 killed: ArrayIndexOutOfBoundsException: Index 4 out of bounds for length 4
+markEdge@ICONST_1#1:1to0 killed: AssertionError: on the way expected:<[34, 223, 398, 587]> but was:<[0, 135, 135, 486]>
+markEdge@IADD#0:toISUB killed: ArrayIndexOutOfBoundsException: Index -1 out of bounds for length 4
+markEdge@ISUB#1:toIADD killed: AssertionError: on the way expected:<[34, 223, 398, 587]> but was:<[34, 290, 601, 1316]>
+markEdge@FSUB#0:toFADD killed: AssertionError: on the words expected:<[0, 135, 486]> but was:<[0, 837, 1026]>
+markEdge@FMUL#0:toFDIV killed: AssertionError: on the words expected:<[0, 135, 486]> but was:<[2147483647, -2147483514, -2147483163]>
+markEdge@IADD#1:toISUB killed: AssertionError: on the way expected:<[34, 223, 398, 587]> but was:<[-34, 47, -128, 385]>
+markCover@FCONST_1#0:1.0to0.0 killed: AssertionError: item 0 with the mark at 0.0 expected:<1.0> but was:<0.0>
+markCover@FCONST_1#0:1.0to-1.0 killed: AssertionError: item 0 with the mark at 0.0 expected:<1.0> but was:<0.0>
+markCover@FCONST_1#0:1.0to2.0 killed: AssertionError: item 0 with the mark at 0.0 expected:<1.0> but was:<2.0>
+markCover@FCONST_1#0:1.0to0.5 killed: AssertionError: item 0 with the mark at 0.0 expected:<1.0> but was:<0.5>
+markCover@FSUB#0:toFADD killed: AssertionError: item 1 with the mark at 1.25 expected:<0.75> but was:<0.0>
+markCover@FSUB#1:toFADD killed: AssertionError: item 1 with the mark at 0.0 expected:<0.0> but was:<2.0>
+markCover@FCONST_0#0:0.0to1.0 killed: AssertionError: item 1 with the mark at 0.0 expected:<0.0> but was:<1.0>
+barRoom@IFGT#0:negate killed: ArithmeticException: / by zero
+barRoom@IFGT#0:boundary killed: AssertionError: no keyboard, and none seen before expected:<[100, 100, 100, 100]> but was:<[100, 100, 100, 0]>
+barRoom@IF_ICMPGE#0:negate killed: AssertionError: a keyboard higher than the bar expected:<[99, 60, 1, 0, 0, 0, 0]> but was:<[0, 0, 0, 0, 0, 0, 0]>
+barRoom@IF_ICMPLT#0:negate killed: AssertionError: a keyboard higher than the bar expected:<[99, 60, 1, 0, 0, 0, 0]> but was:<[0, 0, 0, 0, -50, 0, 0]>
+barRoom@ICONST_0#0:0to1 killed: AssertionError: a keyboard higher than the bar expected:<[99, 60, 1, 0, 0, 0, 0]> but was:<[99, 60, 1, 1, 1, 1, 1]>
+barRoom@ICONST_0#0:0to-1 killed: AssertionError: a keyboard higher than the bar expected:<[99, 60, 1, 0, 0, 0, 0]> but was:<[99, 60, 1, -1, -1, -1, -1]>
+barRoom@IF_ICMPLT#1:negate killed: AssertionError: a keyboard higher than the bar expected:<[99, 60, 1, 0, 0, 0, 0]> but was:<[100, 87, 67, 0, 0, 0, 0]>
+barRoom@ISUB#0:toIADD killed: AssertionError: a keyboard higher than the bar expected:<[99, 60, 1, 0, 0, 0, 0]> but was:<[101, 140, 199, 0, 0, 0, 0]>
+barRoom@IMUL#0:toIDIV killed: AssertionError: on the way expected:<[99, 67, 50, 2]> but was:<[99, 100, 100, 100]>
+barRoom@IDIV#0:toIMUL killed: AssertionError: on the way expected:<[99, 67, 50, 2]> but was:<[-5900, -119900, -179900, -353900]>
+barRoom@ISUB#1:toIADD killed: AssertionError: on the way expected:<[99, 67, 50, 2]> but was:<[101, 133, 150, 198]>
+keptOffset@IFGT#0:negate killed: AssertionError: half way stays half way expected:<[150, 25, 50]> but was:<[0, 0, 0]>
+keptOffset@IFGT#0:boundary killed: ArithmeticException: / by zero
+keptOffset@ICONST_0#0:0to1 killed: AssertionError: a row without a height expected:<0> but was:<1>
+keptOffset@ICONST_0#0:0to-1 killed: AssertionError: a row without a height expected:<0> but was:<-1>
+endOffset@ICONST_2#0:2to3 killed: AssertionError: expected:<[16, 10, 160]> but was:<[19, 15, 190]>
+endOffset@ICONST_2#0:2to1 killed: AssertionError: expected:<[16, 10, 160]> but was:<[13, 5, 130]>
+endOffset@IMUL#0:toIDIV killed: AssertionError: 10 px in, 3 px less
+endOffset@IADD#0:toISUB killed: AssertionError: 10 px in, 3 px less
+glidedHeight@ISUB#0:toIADD killed: AssertionError: up expected:<[40, 70, 100]> but was:<[40, 110, 180]>
+glidedHeight@FMUL#0:toFDIV killed: AssertionError: up expected:<[40, 70, 100]> but was:<[-2147483609, 160, 100]>
+glidedHeight@IADD#0:toISUB killed: AssertionError: up expected:<[40, 70, 100]> but was:<[40, 10, -20]>

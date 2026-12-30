@@ -2,69 +2,80 @@ package dev.zigmini.app
 
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import android.os.Looper
 import androidx.activity.ComponentActivity
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
-import androidx.compose.ui.test.onNodeWithTag
-import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.onRoot
-import androidx.compose.ui.test.assertContentDescriptionEquals
-import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performScrollTo
-import androidx.compose.ui.test.performTouchInput
+import androidx.compose.material3.Typography
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.test.click
-import androidx.compose.ui.test.percentOffset
-import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.onAllNodesWithTag
-import androidx.compose.ui.test.assertCountEquals
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.ui.graphics.asImageBitmap
-import dev.zigmini.app.ui.AppActions
-import dev.zigmini.app.ui.ImageLoader
-import dev.zigmini.app.ui.LocalImageLoader
-import dev.zigmini.app.ui.ZigApp
-import dev.zigmini.app.ui.ZigProse
-import dev.zigmini.app.ui.ZigTheme
-import dev.zigmini.core.SlashCommand
-import androidx.compose.runtime.collectAsState
-import androidx.compose.ui.test.assertTextContains
-import androidx.compose.ui.test.performTextReplacement
-import dev.zigmini.core.ActionAnswer
-import dev.zigmini.core.ModelChoice
-import dev.zigmini.core.ModelInfo
-import dev.zigmini.core.ChatState
-import dev.zigmini.core.GatewaySocket
-import dev.zigmini.core.UiLanguage
-import dev.zigmini.core.GatewayEntry
-import dev.zigmini.core.parseEnvelope
 import androidx.compose.ui.ExperimentalComposeUiApi
-import androidx.compose.ui.test.ExperimentalTestApi
-import androidx.compose.ui.test.performTextInput
-import dev.zigmini.core.Envelope
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.input.InputModeManager
 import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.layout.findRootCoordinates
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalInputModeManager
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsNode
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertAll
+import androidx.compose.ui.test.assertContentDescriptionEquals
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertHeightIsAtLeast
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.assertWidthIsAtLeast
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.getBoundsInRoot
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isEnabled
 import androidx.compose.ui.test.isNotEnabled
+import androidx.compose.ui.test.isNotSelected
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.pressKey
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.style.LineBreak
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.height
+import dev.zigmini.app.ui.AppActions
+import dev.zigmini.app.ui.ImageLoader
+import dev.zigmini.app.ui.LocalImageLoader
+import dev.zigmini.app.ui.ThemeChoice
+import dev.zigmini.app.ui.ZigApp
+import dev.zigmini.app.ui.ZigProse
+import dev.zigmini.app.ui.ZigTheme
+import dev.zigmini.app.ui.clock
+import dev.zigmini.core.ActionAnswer
 import dev.zigmini.core.ActionRequest
+import dev.zigmini.core.ChatState
 import dev.zigmini.core.ClientMessages
 import dev.zigmini.core.DecisionAnswerRequest
 import dev.zigmini.core.DecisionAnswerResult
@@ -74,25 +85,30 @@ import dev.zigmini.core.DecisionResponse
 import dev.zigmini.core.DecisionUpdate
 import dev.zigmini.core.DecisionWork
 import dev.zigmini.core.DecisionsPage
+import dev.zigmini.core.Envelope
+import dev.zigmini.core.GatewayEntry
 import dev.zigmini.core.GatewayJson
+import dev.zigmini.core.GatewaySocket
 import dev.zigmini.core.InboxState
+import dev.zigmini.core.ModelChoice
+import dev.zigmini.core.ModelInfo
+import dev.zigmini.core.Outbox
+import dev.zigmini.core.OutboxEntry
+import dev.zigmini.core.OutboxState
 import dev.zigmini.core.QuestionAnswer
+import dev.zigmini.core.ServedApp
+import dev.zigmini.core.SlashCommand
 import dev.zigmini.core.SubmitVia
+import dev.zigmini.core.UiLanguage
 import dev.zigmini.core.asActionRequest
 import dev.zigmini.core.optionLabel
+import dev.zigmini.core.parseEnvelope
 import dev.zigmini.core.toJson
-import android.os.Looper
-import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.layout.findRootCoordinates
-import androidx.compose.material3.Typography
-import androidx.compose.ui.semantics.SemanticsActions
-import androidx.compose.ui.semantics.SemanticsNode
-import androidx.compose.ui.text.TextLayoutResult
-import androidx.compose.ui.text.style.LineBreak
-import androidx.compose.ui.test.SemanticsMatcher
-import androidx.compose.ui.test.SemanticsNodeInteraction
-import androidx.compose.ui.test.isEnabled
-import androidx.compose.ui.test.isNotSelected
+import java.io.File
+import java.io.IOException
+import java.time.LocalDate
+import java.time.ZoneId
+import kotlin.math.abs
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
@@ -100,23 +116,18 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
-import org.robolectric.Shadows.shadowOf
-import java.io.IOException
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
-import androidx.compose.ui.test.getUnclippedBoundsInRoot
-import androidx.compose.ui.unit.DpRect
-import androidx.compose.ui.unit.dp
-import dev.zigmini.core.ServedApp
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
-import java.io.File
+import org.robolectric.shadows.ShadowToast
 
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -160,7 +171,7 @@ class ScreensTest {
     private fun verifyWaiting(name: String) {
         var cancelled = 0
         val gateways = listOf(GatewayEntry("a", "https://192.168.0.7:8702", 1, name = "Zig"), GatewayEntry("b", "https://zig.example.com", 2, name = "Bari"))
-        val before = UiState(screen = Screen.Chat, chat = chat, gateways = gateways, activeGateway = "a", gatewaysOpen = true)
+        val before = UiState(screen = Screen.Chat, chat = chat, gateways = gateways, activeGateway = "a", page = AppPage.More, morePage = MorePage.Gateway)
         val state = mutableStateOf(before)
         rule.setContent { ZigTheme { ZigApp(state.value, AppActions(cancelEnrollment = { cancelled++ })) } }
         rule.onNodeWithTag("enroll").performScrollTo()
@@ -185,7 +196,7 @@ class ScreensTest {
         rule.onNodeWithTag("pairing-message").assertIsDisplayed()
         rule.onNodeWithTag("code").assertDoesNotExist()
         rule.onNodeWithTag("gateway-a").assertIsDisplayed()
-        state.value = before.copy(screen = Screen.Pairing, gatewaysOpen = false, enrollWait = EnrollWait("5149", 541_000))
+        state.value = before.copy(screen = Screen.Pairing, page = AppPage.Chat, morePage = null, enrollWait = EnrollWait("5149", 541_000))
         rule.onNodeWithTag("code").assertIsDisplayed()
         rule.onNodeWithTag("scan").assertDoesNotExist()
     }
@@ -202,15 +213,43 @@ class ScreensTest {
 
     @Test
     fun theReenrollNoticeLeavesTheChatUsableAndOpensTheConnectionScreen() {
-        val opened = mutableListOf<Boolean>()
+        val opened = mutableListOf<MorePage?>()
         val state = UiState(screen = Screen.Chat, connection = GatewaySocket.State.OPEN, chat = chat, reenroll = true)
-        rule.setContent { ZigTheme { ZigApp(state, AppActions(setGatewaysOpen = { opened += it })) } }
+        rule.setContent { ZigTheme { ZigApp(state, AppActions(openMore = { opened += it })) } }
         rule.onNodeWithTag("reenroll").assertIsDisplayed()
-        rule.onNodeWithText("Allow once").assertIsDisplayed()
+        rule.onNodeWithText("Allow once").performScrollTo().assertIsDisplayed()
         rule.onNodeWithTag("interrupt").assertIsDisplayed()
         shoot("chat-reenroll")
         rule.onNodeWithTag("reenroll-open").performClick()
-        assertEquals(listOf(true), opened)
+        assertEquals(listOf<MorePage?>(MorePage.Gateway), opened)
+    }
+
+    /** Work 52664c6d: what needs the user stands above the messages in one box, one notice under the other; the error line keeps its own line above the composer. */
+    @Test
+    fun theNoticesStandAboveTheMessagesOneUnderTheOther() {
+        var state by mutableStateOf(
+            UiState(
+                screen = Screen.Chat, connection = GatewaySocket.State.OPEN, chat = repliedChat(), uiLanguage = UiLanguage.KO, reenroll = true,
+                versionNotice = VersionNotice("3.0.2-beta", "3.1.0-beta", updatable = true), updateLine = "업데이트 중 (3.0.2-beta → 3.1.0-beta): 내려받는 중",
+                appUpdate = ServedApp(99, "3.1.0-beta", "0123456789abcdef".repeat(4)), notice = "보내지 못했습니다",
+            ),
+        )
+        rule.setContent { ZigTheme { ZigApp(state, AppActions()) } }
+        val rows = listOf("reenroll", "version-notice", "update-line", "app-update").map { it to rule.onNodeWithTag(it).assertIsDisplayed().getBoundsInRoot() }
+        for ((a, b) in rows.zipWithNext()) assertTrue("${a.first} ${a.second} stands above ${b.first} ${b.second}", a.second.bottom <= b.second.top)
+        val messages = rule.onNodeWithTag("messages").getBoundsInRoot()
+        assertTrue("every notice stands above the messages $messages: $rows", rows.all { it.second.bottom <= messages.top })
+        // each button is a 44dp press, and the new version is said in the language of the screen
+        for (tag in listOf("reenroll-open", "version-update", "app-update-download")) {
+            rule.onNodeWithTag(tag).assertIsDisplayed().assertHeightIsAtLeast(44.dp).assertWidthIsAtLeast(44.dp)
+        }
+        rule.onNodeWithText("새 3.1.0-beta 버전이 나왔습니다 (지금 3.0.2-beta).").assertIsDisplayed()
+        // the error line is no notice of this kind: it keeps its own line, under the messages
+        val error = rule.onNodeWithTag("notice").assertIsDisplayed().getBoundsInRoot()
+        assertTrue("the error line $error stands under the messages $messages", error.top >= messages.bottom)
+        shoot("chat-notices")
+        state = state.copy(reenroll = false, versionNotice = null, updateLine = null, appUpdate = null)
+        rule.onNodeWithTag("notices").assertDoesNotExist()
     }
 
     @Test
@@ -242,6 +281,84 @@ class ScreensTest {
         rule.onNodeWithTag("precomment-p3").assertIsDisplayed()
         rule.onNodeWithText("Note").assertIsDisplayed()
         shoot("chat-precomment")
+    }
+
+    /** Two messages of mine with their replies: the first reply is a notice and an answer, the second an answer alone. */
+    private fun repliedChat(): ChatState {
+        fun stored(seq: Int, type: String, data: String) =
+            parseEnvelope("""{"v":1,"id":"s$seq","seq":$seq,"ts":"2026-09-26T06:10:00.000Z","conv":"main","type":"$type","data":$data}""")!!
+        return ChatState(omo = "ready").withHistory(listOf(
+            stored(1, "message.user", """{"text":"로그 확인해 줘","trust":"owner"}"""),
+            stored(2, "message.precomment", """{"text":"로그를 읽는 중입니다"}"""),
+            stored(3, "message.final", """{"itemId":"m3","text":"오류는 없습니다."}"""),
+            stored(4, "message.user", """{"text":"고마워","trust":"owner"}"""),
+            stored(5, "message.final", """{"itemId":"m5","text":"또 필요하면 말씀하세요."}"""),
+        ))
+    }
+
+    /** Work 52664c6d: my message is a bubble at the right with its time and Read under it, and the rows of one reply stand under one head at the left. */
+    @Test
+    fun myMessageStandsAtTheRightAndTheRowsOfOneReplyShareOneHead() {
+        val state = UiState(screen = Screen.Chat, connection = GatewaySocket.State.OPEN, chat = repliedChat())
+        rule.setContent { ZigTheme { ZigApp(state, AppActions()) } }
+        val width = rule.onRoot().getBoundsInRoot().right
+        val mine = rule.onNodeWithText("고마워").assertIsDisplayed().getBoundsInRoot()
+        val answer = rule.onNodeWithText("오류는 없습니다.").assertIsDisplayed().getBoundsInRoot()
+        assertTrue("my message $mine stands at the right of the $width wide screen", width - mine.right < mine.left)
+        assertTrue("the answer $answer stands at the left", answer.left < width - answer.right)
+        val read = rule.onNodeWithTag("read-u4", useUnmergedTree = true).assertIsDisplayed().getBoundsInRoot()
+        assertTrue("Read $read stands under my newest message $mine", read.top >= mine.bottom)
+        // The times that show: my two messages and the two heads. The answer under its notice goes on without a head.
+        rule.onAllNodesWithText(clock("2026-09-26T06:10:00.000Z"), useUnmergedTree = true).assertCountEquals(4)
+        val notice = rule.onNodeWithTag("precomment-p2").assertIsDisplayed().getBoundsInRoot()
+        assertTrue("the answer $answer follows its notice $notice", answer.top >= notice.bottom)
+        // One day, one line above its first message; a phone shows the picture in both heads (improvement 937).
+        rule.onAllNodesWithTag("day-line").assertCountEquals(1)
+        rule.onAllNodesWithTag("bot-avatar", useUnmergedTree = true).assertCountEquals(2)
+        shoot("chat-replies")
+    }
+
+    /** Improvement 901: the date stands in the middle of a line above the first row of each day, also when that row is a line of the gateway or a text that waits. */
+    @Test
+    fun aLineWithTheDateStandsAboveTheFirstRowOfEachDay() {
+        fun noon(day: Int) = LocalDate.of(2025, 12, day).atTime(12, 0).atZone(ZoneId.systemDefault()).toInstant()
+        fun event(seq: Int, day: Int, type: String, data: String) =
+            parseEnvelope("""{"v":1,"id":"s$seq","seq":$seq,"ts":"${noon(day)}","conv":"main","type":"$type","data":$data}""")!!
+        fun waits(id: String, day: Int, text: String) = OutboxEntry(id, "main", text, emptyList(), emptyList(), null, noon(day).toEpochMilli(), OutboxState.Sending)
+        val state = UiState(
+            screen = Screen.Chat, connection = GatewaySocket.State.OPEN, uiLanguage = UiLanguage.KO,
+            chat = ChatState(omo = "ready", lang = UiLanguage.KO).withHistory(listOf(
+                event(1, 28, "message.user", """{"text":"사진을 정리해 줘요","trust":"owner"}"""),
+                event(2, 28, "message.final", """{"itemId":"b2","text":"네. 정리하겠습니다."}"""),
+                event(3, 29, "notice", """{"message":"작업을 중단했습니다.","level":"info"}"""),
+                event(4, 29, "message.final", """{"itemId":"b4","text":"사진을 모두 정리했습니다."}"""),
+            )),
+            outbox = Outbox(listOf(waits("o5", 27, "늦게 가는 글"), waits("o6", 30, "고마워요"))),
+        )
+        val theme = mutableStateOf(ThemeChoice.Light)
+        rule.setContent { ZigTheme(theme.value) { ZigApp(state, AppActions()) } }
+        val middle = rule.onRoot().getBoundsInRoot().right / 2
+        fun top(text: String) = rule.onNodeWithText(text).assertIsDisplayed().getBoundsInRoot().top
+        val lines = listOf("2025년 12월 28일 일요일", "2025년 12월 29일 월요일", "2025년 12월 30일 화요일")
+        rule.onAllNodesWithTag("day-line").assertCountEquals(lines.size)
+        val order = listOf(lines[0], "사진을 정리해 줘요", "네. 정리하겠습니다.", lines[1], "알림: 작업을 중단했습니다.", "사진을 모두 정리했습니다.", "늦게 가는 글", lines[2], "고마워요")
+        assertEquals(order, order.sortedBy { top(it) })
+        for (line in lines) {
+            val at = rule.onNodeWithText(line).getBoundsInRoot()
+            assertTrue("$line stands in the middle: $at", abs((at.left + at.right).value / 2 - middle.value) <= 1f)
+        }
+        shoot("chat-days-light")
+        theme.value = ThemeChoice.Dark
+        shoot("chat-days-dark")
+    }
+
+    @Test
+    @Config(qualifiers = "w720dp-h900dp-xxhdpi")
+    fun aWideChatShowsTheAgentsPictureInTheHeadOfEveryReply() {
+        val state = UiState(screen = Screen.Chat, connection = GatewaySocket.State.OPEN, chat = repliedChat())
+        rule.setContent { ZigTheme { ZigApp(state, AppActions()) } }
+        rule.onAllNodesWithTag("bot-avatar", useUnmergedTree = true).assertCountEquals(2)
+        shoot("chat-replies-720dp")
     }
 
     @Test
@@ -300,10 +417,11 @@ class ScreensTest {
     @Test
     fun chatImagesCanBeSavedToTheGallery() {
         val saved = mutableListOf<String>()
+        val end = CompletableDeferred<Boolean>()
         val photo = Bitmap.createBitmap(300, 200, Bitmap.Config.ARGB_8888).apply { eraseColor(android.graphics.Color.GRAY) }.asImageBitmap()
         val loader = object : ImageLoader {
             override suspend fun load(url: String) = photo
-            override suspend fun save(url: String): Boolean { saved += url; return true }
+            override suspend fun save(url: String): Boolean { saved += url; return end.await() }
         }
         val answer = ChatState(omo = "ready").withHistory(
             listOf(env("message.final", """{"itemId":"m1","text":"![캐릭터](/api/media/zig.png)"}""")),
@@ -312,7 +430,10 @@ class ScreensTest {
         rule.setContent { ZigTheme { CompositionLocalProvider(LocalImageLoader provides loader) { ZigApp(state, AppActions()) } } }
         rule.waitForIdle()
         rule.onNodeWithTag("chat-image-save").performClick()
-        rule.waitForIdle()
+        rule.onNodeWithTag("chat-image-save").assertIsNotEnabled().assertTextEquals("…")
+        end.complete(true)
+        rule.onNodeWithTag("chat-image-save").assertIsEnabled()
+        assertEquals("Saved to Photos (Pictures/zigmini)", ShadowToast.getTextOfLatestToast())
         assertEquals(listOf("http://redacted75:8701/api/media/zig.png"), saved)
     }
 
@@ -367,7 +488,7 @@ class ScreensTest {
         )
         rule.setContent { ZigTheme { ZigApp(state, actions) } }
         rule.onAllNodesWithTag("attachment").assertCountEquals(2)
-        rule.onNodeWithTag("attach").assertIsDisplayed()
+        rule.onNodeWithTag("attach-open").assertIsDisplayed()
         shoot("composer-attachments")
         rule.onAllNodesWithTag("attachment-remove")[0].performClick()
         rule.onAllNodesWithTag("attachment").assertCountEquals(1)
@@ -383,14 +504,18 @@ class ScreensTest {
             UiState(screen = Screen.Chat, connection = GatewaySocket.State.OPEN, chat = idle, ttsEnabled = true, recording = true, voiceAvailable = false),
         )
         rule.setContent { ZigTheme { ZigApp(state, AppActions()) } }
-        rule.onNodeWithTag("tts").assertDoesNotExist()
         rule.onNodeWithTag("ptt").assertDoesNotExist()
         rule.onNodeWithTag("ptt-cancel").assertDoesNotExist()
         rule.onNodeWithTag("input").assertIsDisplayed()
-        rule.onNodeWithTag("attach").assertIsDisplayed()
+        rule.onNodeWithTag("attach-open").assertIsDisplayed()
         shoot("voice-off")
+        // The voice switch is a row of the More page (work 52664c6d): it is left out there too.
+        state = state.copy(page = AppPage.More)
+        rule.onNodeWithTag("more").assertIsDisplayed()
+        rule.onNodeWithTag("tts").assertDoesNotExist()
         state = state.copy(voiceAvailable = true)
-        rule.onNodeWithTag("tts").assertIsDisplayed()
+        rule.onNodeWithTag("tts").performScrollTo().assertIsDisplayed()
+        state = state.copy(page = AppPage.Chat)
         rule.onNodeWithTag("ptt").assertIsDisplayed()
         rule.onNodeWithTag("ptt-cancel").assertIsDisplayed()
     }
@@ -403,13 +528,65 @@ class ScreensTest {
         val actions = AppActions(pttStart = { calls += "start" }, pttStop = { calls += "stop" }, pttCancel = { calls += "cancel" })
         rule.setContent { ZigTheme { ZigApp(state, actions) } }
         rule.onNodeWithTag("ptt-cancel").assertDoesNotExist()
-        rule.onNodeWithTag("ptt").performClick()
+        rule.onNodeWithTag("ptt").assertContentDescriptionEquals("Tap to talk").performClick()
         state = state.copy(recording = true)
         rule.onNodeWithTag("ptt-cancel").assertIsDisplayed()
+        // The microphone is an icon now: what it does stays in words, above the tools and as its name.
+        rule.onNodeWithTag("composer-status").assertTextEquals("Recording · tap to send")
+        rule.onNodeWithTag("ptt").assertContentDescriptionEquals("Recording · tap to send")
         shoot("recording")
         rule.onNodeWithTag("ptt-cancel").performClick()
         rule.onNodeWithTag("ptt").performClick()
         assertEquals(listOf("start", "cancel", "stop"), calls)
+    }
+
+    /** Work 52664c6d: the clip opens a menu. Its rows do what the photo button, a typed @ and a typed / do, and one says how a message is referred to. */
+    @Test
+    fun theClipOpensAMenuForPhotosMacFilesReferencesAndCommands() {
+        val calls = mutableListOf<String>()
+        val idle = chat.apply(env("turn.completed", """{"status":"completed"}"""))
+        val state = UiState(screen = Screen.Chat, connection = GatewaySocket.State.OPEN, chat = idle, hostSupported = true, commands = listOf(todo))
+        rule.setContent { ZigTheme { ZigApp(state, AppActions(pickImages = { calls += "photos" }, openHostFiles = { calls += "files:$it" })) } }
+        rule.onNodeWithTag("attach-menu").assertDoesNotExist()
+        rule.onNodeWithTag("attach-open").assertContentDescriptionEquals("Attach or refer").performClick()
+        for (tag in listOf("attach", "attach-file", "attach-ref", "attach-command")) rule.onNodeWithTag(tag).assertIsDisplayed().assertIsEnabled()
+        rule.onNodeWithText("Swipe a message to the left.").assertIsDisplayed()
+        shoot("composer-clip-menu")
+        rule.onNodeWithTag("attach").performClick()
+        rule.onNodeWithTag("attach-menu").assertDoesNotExist()
+        rule.onNodeWithTag("attach-open").performClick()
+        rule.onNodeWithTag("attach-file").performClick()
+        assertEquals(listOf("photos", "files:"), calls)
+        // a skill or command: the draft becomes the lone slash that opens the composer's own menu
+        rule.onNodeWithTag("attach-open").performClick()
+        rule.onNodeWithTag("attach-command").performClick()
+        rule.onNodeWithTag("input").assertTextEquals("/")
+        rule.onNodeWithTag("slash-menu").assertIsDisplayed()
+        // a command is a draft of its own: with words in the draft that row waits, and the reference row only closes the menu
+        rule.onNodeWithTag("input").performTextReplacement("보낼 글")
+        rule.onNodeWithTag("attach-open").performClick()
+        rule.onNodeWithTag("attach-command").assertIsNotEnabled()
+        rule.onNodeWithTag("attach-ref").performClick()
+        rule.onNodeWithTag("attach-menu").assertDoesNotExist()
+        rule.onNodeWithTag("input").assertTextEquals("보낼 글")
+    }
+
+    /** The narrowest phone with the largest text while an answer is written: every tool keeps its 44dp press inside the card, side by side. */
+    @Test
+    @Config(qualifiers = "w320dp-h640dp-xxhdpi")
+    fun everyToolOfTheComposerKeepsItsPressOnTheNarrowestPhoneWithLargeText() {
+        val state = UiState(screen = Screen.Chat, connection = GatewaySocket.State.OPEN, chat = chat)
+        rule.setContent {
+            ZigTheme { CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, 1.5f)) { ZigApp(state, AppActions()) } }
+        }
+        val width = rule.onRoot().getBoundsInRoot().right
+        val tools = listOf("memo-open", "attach-open", "ptt", "interrupt", "send").map { it to rule.onNodeWithTag(it).assertIsDisplayed().getBoundsInRoot() }
+        for ((tag, box) in tools) {
+            assertTrue("$tag $box is a 44dp press", box.right - box.left >= 44.dp && box.bottom - box.top >= 44.dp)
+            assertTrue("$tag $box stays inside the $width wide screen", box.left >= 0.dp && box.right <= width)
+        }
+        for ((a, b) in tools.zipWithNext()) assertTrue("${a.first} ${a.second} stands before ${b.first} ${b.second}", a.second.right <= b.second.left)
+        shoot("composer-320-large-text")
     }
 
     @Test
@@ -529,7 +706,7 @@ class ScreensTest {
         var reloads = 0
         var more = 0
         val actions = AppActions(
-            setInboxOpen = { state = state.copy(inboxOpen = it) },
+            openPage = { state = state.copy(page = it) },
             loadMoreDecisions = {
                 more++
                 state = state.copy(inboxLoading = true)
@@ -547,7 +724,7 @@ class ScreensTest {
             },
             openOriginal = { d ->
                 opened += d.id
-                state = state.copy(inboxOpen = false, focusAction = d.originalActionId)
+                state = state.copy(page = AppPage.Chat, focusAction = d.originalActionId)
             },
             focusHandled = { state = state.copy(focusAction = null) },
         )
@@ -649,7 +826,7 @@ class ScreensTest {
         rule.onNodeWithTag("inbox-open").performClick()
         rule.onNodeWithTag("decision-d-deploy").assertIsDisplayed()
         rule.onNodeWithTag("decision-d-scope").assertDoesNotExist()
-        rule.onNodeWithTag("inbox-back").performClick()
+        rule.onNodeWithTag("page-chat").performClick()
         rule.onNodeWithTag("inbox").assertDoesNotExist()
         assertEquals(1, inbox.sent.size)
     }
@@ -678,7 +855,7 @@ class ScreensTest {
         )
         val inbox = Inbox(
             UiState(
-                screen = Screen.Chat, connection = GatewaySocket.State.OPEN, chat = chat, inboxOpen = true,
+                screen = Screen.Chat, connection = GatewaySocket.State.OPEN, chat = chat, page = AppPage.Inbox,
                 inbox = inboxOf(resume, approval, stale, done, counters = DecisionCounters(pending = 3, needsReview = 1, unresolved = 4, required = 4)),
             ),
         )
@@ -737,7 +914,7 @@ class ScreensTest {
         )
         val inbox = Inbox(
             UiState(
-                screen = Screen.Chat, connection = GatewaySocket.State.OPEN, chat = chat, inboxOpen = true,
+                screen = Screen.Chat, connection = GatewaySocket.State.OPEN, chat = chat, page = AppPage.Inbox,
                 inbox = inboxOf(live, stale, approval, counters = DecisionCounters(pending = 2, needsReview = 1, unresolved = 3, required = 3)),
             ),
         )
@@ -792,7 +969,7 @@ class ScreensTest {
         )
         val inbox = Inbox(
             UiState(
-                screen = Screen.Chat, connection = GatewaySocket.State.OPEN, chat = chat, inboxOpen = true,
+                screen = Screen.Chat, connection = GatewaySocket.State.OPEN, chat = chat, page = AppPage.Inbox,
                 inbox = inboxOf(stale, counters = DecisionCounters(needsReview = 1, unresolved = 1, required = 1)),
             ),
         )
@@ -814,7 +991,7 @@ class ScreensTest {
         )
         val inbox = Inbox(
             UiState(
-                screen = Screen.Chat, connection = GatewaySocket.State.OPEN, chat = chat, inboxOpen = true,
+                screen = Screen.Chat, connection = GatewaySocket.State.OPEN, chat = chat, page = AppPage.Inbox,
                 inbox = inboxOf(live, counters = DecisionCounters(pending = 1, unresolved = 1, required = 1)),
             ),
         )
@@ -858,7 +1035,7 @@ class ScreensTest {
         val live = decision("d-live", 1, "2026-09-30T03:40:00.000Z", "로그 보관 기간을 90일로 늘릴까요?", method = "confirm")
         val inbox = Inbox(
             UiState(
-                screen = Screen.Chat, connection = GatewaySocket.State.CLOSED, chat = chat, inboxOpen = true,
+                screen = Screen.Chat, connection = GatewaySocket.State.CLOSED, chat = chat, page = AppPage.Inbox,
                 inbox = inboxOf(live, counters = DecisionCounters(pending = 1, unresolved = 1, required = 1)),
             ),
         )
@@ -905,11 +1082,12 @@ class ScreensTest {
         val other = decision("d-other", 1, "2026-09-30T03:30:00.000Z", "배포할까요?", options = listOf("배포", "보류"))
         val inbox = Inbox(
             UiState(
-                screen = Screen.Chat, connection = GatewaySocket.State.OPEN, chat = chat, inboxOpen = true,
+                screen = Screen.Chat, connection = GatewaySocket.State.OPEN, chat = chat, page = AppPage.Inbox,
                 inbox = inboxOf(long, other, counters = DecisionCounters(pending = 2, unresolved = 2, required = 2)),
             ),
         )
-        rule.setContent { ZigTheme { ZigApp(inbox.state, inbox.actions) } }
+        // The short screen is the room an open keyboard leaves: the bar is not there then.
+        rule.setContent { ZigTheme { ZigApp(inbox.state, inbox.actions, keyboardOpen = true) } }
         shoot("inbox-long")
         val list = rule.onNodeWithTag("inbox-list")
         list.performScrollToNode(hasTestTag("decision-detail-toggle") and inItem("d-long"))
@@ -919,7 +1097,7 @@ class ScreensTest {
         list.performScrollToNode(hasTestTag("decision-submit") and inItem("d-long"))
         rule.onNode(hasTestTag("decision-submit") and inItem("d-long")).assertIsDisplayed().performClick()
         // the panel's own header stays put while its list scrolls
-        rule.onNodeWithTag("inbox-back").assertIsDisplayed()
+        rule.onNodeWithTag("inbox-title").assertIsDisplayed()
         shoot("inbox-long-scrolled")
         assertEquals(DecisionResponse.Answers(mapOf("range" to QuestionAnswer(listOf(options[5])))), inbox.sent.single().second.response)
     }
@@ -940,8 +1118,8 @@ class ScreensTest {
         rule.setContent { ZigTheme { ZigApp(inbox.state, inbox.actions) } }
         // an id-less card bound by its exact alias answers through the shared HTTP contract: pick, then send (never input.action)
         val inA1 = hasAnyAncestor(hasTestTag("action-a1"))
-        rule.onNode(hasText(optionLabel("Allow once")) and hasClickAction() and inA1).performClick()
-        rule.onNode(hasTestTag("decision-submit") and inA1).assertIsEnabled().performClick()
+        rule.onNode(hasText(optionLabel("Allow once")) and hasClickAction() and inA1).performScrollTo().performClick()
+        rule.onNode(hasTestTag("decision-submit") and inA1).performScrollTo().assertIsEnabled().performClick()
         val (id, request) = inbox.sent.single()
         assertEquals("d-a1", id)
         assertEquals(DecisionAnswerRequest(2, request.submissionId, "answer", DecisionResponse.Value("Allow once")), request)
@@ -961,11 +1139,12 @@ class ScreensTest {
         )
         rule.onAllNodes(hasTestTag("decision-submit") and inItem("d-a1")).assertCountEquals(0)
         rule.onNode(hasTestTag("decision-status") and inItem("d-a1")).assertTextEquals("Delivering")
-        rule.onNodeWithTag("inbox-back").performClick()
+        rule.onNodeWithTag("page-chat").performClick()
         rule.onAllNodes(hasTestTag("decision-submit") and inA1).assertCountEquals(0)
         rule.onAllNodes(hasTestTag("answer-choice") and inA1).assertCountEquals(0)
         rule.onNode(hasText("My answer: Allow once") and inA1).assertIsDisplayed()
-        rule.onAllNodesWithTag("card-open-inbox").assertCountEquals(0)
+        // The decision is not resolved yet: the head of its card links to its inbox item.
+        rule.onAllNodes(hasTestTag("card-open-inbox") and inA1).assertCountEquals(1)
         assertEquals(1, inbox.sent.size)
         assertTrue(inbox.answers.isEmpty())
     }
@@ -1015,8 +1194,8 @@ class ScreensTest {
         rule.setContent { ZigTheme { ZigApp(inbox.state, inbox.actions) } }
         // the bound card's answer goes out over HTTP and holds the decision's slot until the gateway replies
         val inA1 = hasAnyAncestor(hasTestTag("action-a1"))
-        rule.onNode(hasText(optionLabel("Allow once")) and hasClickAction() and inA1).performClick()
-        rule.onNode(hasTestTag("decision-submit") and inA1).performClick()
+        rule.onNode(hasText(optionLabel("Allow once")) and hasClickAction() and inA1).performScrollTo().performClick()
+        rule.onNode(hasTestTag("decision-submit") and inA1).performScrollTo().performClick()
         val (id, request) = inbox.sent.single()
         assertEquals("d-a1", id)
         assertEquals(DecisionAnswerRequest(1, request.submissionId, "answer", DecisionResponse.Value("Allow once")), request)
@@ -1045,7 +1224,7 @@ class ScreensTest {
 
         // no reply ever came: the outcome is unknown, so the card keeps the pick and offers the very same request again
         inbox.settle("d-a1", null)
-        rule.onNodeWithTag("inbox-back").performClick()
+        rule.onNodeWithTag("page-chat").performClick()
         rule.onNodeWithTag("inbox-badge", useUnmergedTree = true).assertTextEquals("2")
         rule.onNode(hasTestTag("decision-failure") and inA1).assertIsDisplayed()
         rule.onNode(hasText(optionLabel("Allow once")) and inA1).assertIsSelected()
@@ -1061,7 +1240,7 @@ class ScreensTest {
         val page1 = DecisionsPage(listOf(newest), DecisionCounters(pending = 2, unresolved = 2, required = 2), nextCursor = "c1")
         val inbox = Inbox(
             UiState(
-                screen = Screen.Chat, connection = GatewaySocket.State.OPEN, chat = chat, inboxOpen = true,
+                screen = Screen.Chat, connection = GatewaySocket.State.OPEN, chat = chat, page = AppPage.Inbox,
                 inbox = InboxState().snapshotRequested().withPage(page1, reset = true),
             ),
         )
@@ -1092,7 +1271,7 @@ class ScreensTest {
         )
         val inbox = Inbox(
             UiState(
-                screen = Screen.Chat, connection = GatewaySocket.State.OPEN, chat = chat, inboxOpen = true,
+                screen = Screen.Chat, connection = GatewaySocket.State.OPEN, chat = chat, page = AppPage.Inbox,
                 inbox = inboxOf(old, counters = DecisionCounters(needsReview = 1, unresolved = 1, required = 1)),
             ),
         )
@@ -1130,14 +1309,14 @@ class ScreensTest {
         shoot("inbox-replacement")
 
         // the replacement card in the chat answers and continues in place with the new decision's own choices
-        rule.onNodeWithTag("inbox-back").performClick()
+        rule.onNodeWithTag("page-chat").performClick()
         rule.onAllNodesWithTag("action-work:w1::rep-7").assertCountEquals(1)
         rule.onNodeWithTag("messages").performScrollToNode(hasTestTag("action-work:w1::rep-7"))
         val inCard = hasAnyAncestor(hasTestTag("action-work:w1::rep-7"))
         rule.onNode(hasText("No deadline · Question") and inCard).assertIsDisplayed()
         rule.onAllNodes(hasTestTag("answer-choice") and inCard).assertCountEquals(3).assertAll(isEnabled())
         rule.onNode(hasTestTag("decision-submit") and hasText("Answer and continue") and inCard).assertIsNotEnabled()
-        rule.onAllNodesWithTag("card-open-inbox").assertCountEquals(0)
+        rule.onAllNodes(hasTestTag("card-open-inbox") and inCard).assertCountEquals(1)
         assertEquals(1, inbox.sent.size)
         // the inbox offers the same decision; this time it is answered there
         rule.onNodeWithTag("inbox-open").performClick()
@@ -1170,7 +1349,7 @@ class ScreensTest {
         val sending = decision("d-sent", 2, "2026-09-30T03:20:00.000Z", "테스트 DB를 비울까요?", options = listOf("예", "아니오"), status = "submitted", allowed = emptyList())
         val dismissed = mutableListOf<String>()
         val state = UiState(
-            screen = Screen.Chat, connection = GatewaySocket.State.OPEN, chat = chat, inboxOpen = true,
+            screen = Screen.Chat, connection = GatewaySocket.State.OPEN, chat = chat, page = AppPage.Inbox,
             inbox = inboxOf(waiting, answered, sending, counters = DecisionCounters(pending = 1, submitted = 1, needsReview = 1, unresolved = 3, required = 3)),
         )
         rule.setContent { ZigTheme { ZigApp(state, AppActions(dismissDecision = { dismissed += it })) } }
@@ -1209,10 +1388,9 @@ class ScreensTest {
     @Config(qualifiers = "w416dp-h657dp-xxhdpi")
     fun theHeaderKeepsEveryControlOnOneRowOnTheFoldCoverScreen() = verifyOneRowHeader("chat-header-416dp")
 
-    /** The voice toggle is a speaker / muted speaker icon named by its state, and every control shares one row. */
+    /** The head keeps the model, New session and the connection on one row; the inbox says its count in the bar under the page. */
     private fun verifyOneRowHeader(shot: String) {
         val opus = ModelChoice("anthropic-subscription", "claude-opus-5-5", "Claude Opus 5.5")
-        var tts by mutableStateOf(false)
         var connection by mutableStateOf(GatewaySocket.State.OPEN)
         rule.setContent {
             ZigTheme {
@@ -1221,25 +1399,19 @@ class ScreensTest {
                         screen = Screen.Chat,
                         connection = connection,
                         chat = ChatState(omo = "ready"),
-                        ttsEnabled = tts,
                         models = ModelInfo(current = opus, options = listOf(opus)),
                         inbox = inboxOf(counters = DecisionCounters(pending = 12, needsReview = 3, unresolved = 15, required = 15)),
                     ),
-                    AppActions(setTts = { tts = it }),
+                    AppActions(),
                 )
             }
         }
         rule.onNodeWithTag("inbox-badge", useUnmergedTree = true).assertTextEquals("15")
         rule.onNodeWithTag("inbox-open").assertContentDescriptionEquals("Inbox, 15 need a check")
-        rule.onNodeWithTag("tts").assertContentDescriptionEquals("Voice answers off")
+        // The voice switch is a row of the More page now (MoreScreenTest names it and turns it on).
+        rule.onNodeWithTag("tts").assertDoesNotExist()
         assertHeaderOnOneRow("Checking the work state")
-        shoot("$shot-tts-off")
-        rule.onNodeWithTag("tts").performClick()
-        rule.waitForIdle()
-        assertTrue(tts)
-        rule.onNodeWithTag("tts").assertContentDescriptionEquals("Voice answers on")
-        assertHeaderOnOneRow("Checking the work state")
-        shoot("$shot-tts-on")
+        shoot("$shot-checking")
         connection = GatewaySocket.State.CLOSED
         assertHeaderOnOneRow("Reconnecting to the gateway")
         shoot("$shot-reconnecting")
@@ -1247,7 +1419,8 @@ class ScreensTest {
 
     private fun assertHeaderOnOneRow(status: String) {
         val width = rule.onRoot().getBoundsInRoot().right
-        val bounds = listOf("head-avatar", "inbox-open", "model-picker", "tts").map { rule.onNodeWithTag(it).assertIsDisplayed().getBoundsInRoot() } +
+        // The connection is the node that says [status]: its dot and its word are one control.
+        val bounds = listOf("model-picker", "new-session").map { rule.onNodeWithTag(it).assertIsDisplayed().getBoundsInRoot() } +
             rule.onNodeWithText(status).assertIsDisplayed().getBoundsInRoot()
         assertTrue("every header control shares one row: $bounds", bounds.maxOf { it.top } < bounds.minOf { it.bottom })
         assertTrue("every header control stays on screen ($width): $bounds", bounds.all { it.right <= width })
@@ -1273,8 +1446,8 @@ class ScreensTest {
         }
         rule.runOnIdle { assertTrue(inputs.requestInputMode(InputMode.Keyboard)) }
         rule.onNodeWithTag("inbox-open").performClick()
-        rule.onNodeWithTag("inbox-back").assertIsFocused()
-        rule.onNodeWithTag("inbox-back").performKeyInput { pressKey(Key.Escape) }
+        rule.onNodeWithTag("inbox-title").assertIsFocused()
+        rule.onNodeWithTag("inbox-title").performKeyInput { pressKey(Key.Escape) }
         rule.onNodeWithTag("inbox").assertDoesNotExist()
         rule.onNodeWithTag("inbox-open").assertIsFocused()
     }
@@ -1316,7 +1489,7 @@ class ScreensTest {
         rule.onNodeWithTag("input").assertTextContains("/skill:frontend ")
         assertTrue(sent.isEmpty())
         // the composer's Send (the question card above has its own Send) sends the command text as an ordinary message and clears the draft
-        rule.onNodeWithTag("send").assertTextEquals("Send").performClick()
+        rule.onNodeWithTag("send").assertContentDescriptionEquals("Send").performClick()
         assertEquals(listOf("/skill:frontend "), sent)
         rule.onNodeWithTag("input").performTextInput("/zzz")
         rule.onAllNodesWithTag("slash-item").assertCountEquals(0)
@@ -1466,21 +1639,27 @@ class ScreensTest {
         ),
     )
 
-    private fun setContent(model: AppModel) = rule.setContent {
+    /** [keyboardOpen]: the short screen of a test is the room an open keyboard leaves, so the bar is not there. */
+    private fun setContent(model: AppModel, keyboardOpen: Boolean = false) = rule.setContent {
         ZigTheme {
             val state by model.ui.collectAsState()
-            ZigApp(state, AppActions())
+            ZigApp(state, AppActions(), keyboardOpen)
         }
     }
 
-    /** Zig is in the middle of his 36dp column on every 16 ms test-clock frame of one second. */
+    /**
+     * The work status icon of the bar, which took the place of Zig in the head (work 52664c6d), is in the middle of its item
+     * and stands there on every 16 ms test-clock frame of one second.
+     */
     private fun assertZigStandsStill(label: String) {
-        val column = rule.onNodeWithTag("status-toggle").getBoundsInRoot()
-        val place = DpRect(column.left + 3.dp, column.top, column.left + 33.dp, column.top + 30.dp)
+        val item = rule.onNodeWithTag("status-toggle").getBoundsInRoot()
+        val place = rule.onNodeWithTag("head-avatar", useUnmergedTree = true).getBoundsInRoot()
+        assertEquals("$label: the icon is 20dp wide", 20.dp, place.right - place.left)
+        assertEquals("$label: in the middle of its item", (item.left + item.right).value / 2, (place.left + place.right).value / 2, 0.5f)
         val end = rule.mainClock.currentTime + 1000
         while (rule.mainClock.currentTime < end) {
             rule.mainClock.advanceTimeByFrame()
-            assertEquals("$label at ${rule.mainClock.currentTime} ms", place, rule.onNodeWithTag("head-avatar").getBoundsInRoot())
+            assertEquals("$label at ${rule.mainClock.currentTime} ms", place, rule.onNodeWithTag("head-avatar", useUnmergedTree = true).getBoundsInRoot())
         }
     }
 
@@ -1538,16 +1717,16 @@ class ScreensTest {
         model.handleEnvelope(snapshot("""{"main":false,"works":0,"state":"unknown","rev":1}"""))
         rule.onNodeWithText("Checking the work state").assertIsDisplayed()
         model.handleEnvelope(activity(false, 0, "idle", 2))
-        rule.onNodeWithText("Engine connected").assertIsDisplayed()
+        rule.onNodeWithText("Connected").assertIsDisplayed()
         rule.onNodeWithText("Checking the work state").assertDoesNotExist()
         shoot("chat-header-engine-connected")
         model.handleEnvelope(activity(false, 1, "busy", 3))
-        rule.onNodeWithText("Engine connected").assertIsDisplayed()
-        assertHeaderControlsDoNotOverlap("Engine connected")
+        rule.onNodeWithText("Connected").assertIsDisplayed()
+        assertHeaderControlsDoNotOverlap("Connected")
     }
 
     private fun assertHeaderControlsDoNotOverlap(status: String) {
-        val bounds = listOf("head-avatar", "inbox-open", "model-picker", "tts").map { rule.onNodeWithTag(it).assertIsDisplayed().getBoundsInRoot() } +
+        val bounds = listOf("model-picker", "new-session").map { rule.onNodeWithTag(it).assertIsDisplayed().getBoundsInRoot() } +
             rule.onNodeWithText(status).assertIsDisplayed().getBoundsInRoot()
         for (i in bounds.indices) for (j in i + 1 until bounds.size) {
             val (a, b) = bounds[i] to bounds[j]
@@ -1561,13 +1740,13 @@ class ScreensTest {
 
     @Test
     @Config(qualifiers = "w390dp-h460dp-xxhdpi")
-    fun delegatedWorkKeepsTheHeaderReadableAboveTheKeyboard() = verifyDelegatedWorkHeader("busy-worker-keyboard")
+    fun delegatedWorkKeepsTheHeaderReadableAboveTheKeyboard() = verifyDelegatedWorkHeader("busy-worker-keyboard", keyboardOpen = true)
 
     /** Both header texts fit with the other controls, a worker-only busy shows no 중단, and the composer stays below the header. */
-    private fun verifyDelegatedWorkHeader(shot: String) {
+    private fun verifyDelegatedWorkHeader(shot: String, keyboardOpen: Boolean = false) {
         val opus = ModelChoice("anthropic-subscription", "claude-opus-5-5", "Claude Opus 5.5")
         val model = liveModel(ModelInfo(current = opus, options = listOf(opus)))
-        setContent(model)
+        setContent(model, keyboardOpen)
         model.handleEnvelope(
             latestPage(
                 stored(1, "message.user", """{"text":"릴리스 노트 초안 잡아 줘","trust":"owner"}"""),
@@ -1580,8 +1759,8 @@ class ScreensTest {
         shoot("$shot-checking")
         model.handleEnvelope(snapshot("""{"main":false,"works":1,"state":"busy","rev":7}"""))
         rule.onNodeWithTag("interrupt").assertDoesNotExist()
-        assertHeaderControlsDoNotOverlap("Engine connected")
-        val headerBottom = listOf("head-avatar", "inbox-open", "model-picker", "tts").maxOf { rule.onNodeWithTag(it).getBoundsInRoot().bottom }
+        assertHeaderControlsDoNotOverlap("Connected")
+        val headerBottom = listOf("model-picker", "new-session", "connection-status").maxOf { rule.onNodeWithTag(it).getBoundsInRoot().bottom }
         val input = rule.onNodeWithTag("input").assertIsDisplayed().getBoundsInRoot()
         assertTrue("the composer ($input) starts below the header ($headerBottom)", input.top >= headerBottom)
         shoot(shot)
@@ -1656,7 +1835,7 @@ class ScreensTest {
         val actions = AppActions(
             send = model::sendText,
             answer = model::answer,
-            setInboxOpen = model::setInboxOpen,
+            openPage = model::openPage,
             submitDecision = model::submitDecision,
             confirmLatest = model::confirmLatest,
             retryDecisionDetail = model::retryDecisionDetail,
@@ -1666,10 +1845,11 @@ class ScreensTest {
             focusHandled = model::focusHandled,
         )
 
-        fun show() = rule.setContent {
+        /** [keyboardOpen]: the short screen of a test is the room an open keyboard leaves, so the bar is not there. */
+        fun show(keyboardOpen: Boolean = false) = rule.setContent {
             ZigTheme {
                 val state by model.ui.collectAsState()
-                ZigApp(state, actions)
+                ZigApp(state, actions, keyboardOpen)
             }
         }
 
@@ -1717,10 +1897,10 @@ class ScreensTest {
         // the cards fetched their decisions by id; the unresolved page was not needed for that
         assertEquals(setOf(dLive.id, dResume.id), live.detailCalls.toSet())
         val inResume = inCard("card-d-resume")
-        // the expired question answers in place: resume and recheck, no pointer to the inbox and no 원문 보기
+        // the expired question answers in place: resume and recheck, the link to its inbox item in its head, and no 원문 보기
         chatNode(hasTestTag("decision-recheck") and inResume).assertIsDisplayed()
         chatNode(hasTestTag("decision-submit") and hasText("Answer and continue") and inResume).assertIsDisplayed().assertIsNotEnabled()
-        rule.onAllNodesWithTag("card-open-inbox").assertCountEquals(0)
+        rule.onAllNodes(hasTestTag("card-open-inbox") and inResume).assertCountEquals(1)
         rule.onAllNodesWithTag("decision-original").assertCountEquals(0)
         chatNode(hasText("A") and hasClickAction() and inResume).assertTextContains("A안: 세션 유지 방식을 그대로 둡니다").performClick()
         rule.onNode(hasText("A") and inResume).assertIsSelected()
@@ -1755,7 +1935,7 @@ class ScreensTest {
         inboxNode(hasText("My answer: A") and inItem("d-resume")).assertIsDisplayed()
         rule.onAllNodes(hasTestTag("decision-submit") and inItem("d-resume")).assertCountEquals(0)
         shoot("inbox")
-        rule.onNodeWithTag("inbox-back").performClick()
+        rule.onNodeWithTag("page-chat").performClick()
         rule.onNodeWithTag("inbox-badge", useUnmergedTree = true).assertTextEquals("2")
         rule.onNode(hasTestTag("card-state") and inResume).assertTextContains("The answer is on its way", substring = true)
         chatNode(hasText("My answer: A") and inResume).assertIsDisplayed()
@@ -1786,7 +1966,7 @@ class ScreensTest {
         assertEquals(DecisionAnswerRequest(1, liveRequest.submissionId, "answer", pickB), liveRequest)
         assertNotEquals(request.submissionId, liveRequest.submissionId)
         // the chat card holds the same slot while the inbox's request is on its way
-        rule.onNodeWithTag("inbox-back").performClick()
+        rule.onNodeWithTag("page-chat").performClick()
         val inLive = inCard("card-d-live")
         rule.onNode(hasTestTag("card-state") and inLive).assertTextEquals("Sending…")
         rule.onAllNodes(hasTestTag("answer-choice") and inLive).assertCountEquals(2).assertAll(isNotEnabled())
@@ -2086,7 +2266,7 @@ class ScreensTest {
         live.settle()
         inboxNode(hasTestTag("decision-reference") and inItem("d-merge")).assertIsDisplayed()
         rule.onAllNodes(hasTestTag("answer-choice") and inItem("d-merge")).assertCountEquals(3).assertAll(isNotEnabled())
-        rule.onNodeWithTag("inbox-back").performClick()
+        rule.onNodeWithTag("page-chat").performClick()
         // the review in the chat: no replay, nothing preselected, and the inbox is unlocked for the same decision
         chatNode(hasTestTag("decision-reconfirm") and inMerge).performClick()
         rule.onAllNodesWithTag("decision-reference").assertCountEquals(0)
@@ -2128,7 +2308,7 @@ class ScreensTest {
         live.show()
         // an answer-looking message is an ordinary message
         rule.onNodeWithTag("input").performTextInput("A")
-        rule.onNodeWithText("Send").performClick()
+        rule.onNodeWithTag("send").performClick()
         assertEquals(listOf(ClientMessages.text("main", "A")), live.frames)
         assertTrue(live.requests.isEmpty())
         val inLive = inCard("card-d-live")
@@ -2192,10 +2372,10 @@ class ScreensTest {
 
     @Test
     @Config(qualifiers = "w390dp-h460dp-xxhdpi")
-    fun theQuestionCardAndTheInboxStayUsableAboveTheKeyboard() = verifyCardAndInbox("keyboard")
+    fun theQuestionCardAndTheInboxStayUsableAboveTheKeyboard() = verifyCardAndInbox("keyboard", keyboardOpen = true)
 
     /** Every control of the card and of its inbox item is reachable, option descriptions read whole, and nothing overlaps. */
-    private fun verifyCardAndInbox(shot: String) {
+    private fun verifyCardAndInbox(shot: String, keyboardOpen: Boolean = false) {
         val canonical = mapOf(dLive.id to dLive, dResume.id to dResume)
         val live = Live(
             dialogue + card(dResume) + card(dLive),
@@ -2203,7 +2383,7 @@ class ScreensTest {
             detail = { canonical.getValue(it) },
             reply = { _, _ -> error("the layout check sends nothing") },
         )
-        live.show()
+        live.show(keyboardOpen)
         val inResume = inCard("card-d-resume")
         chatNode(hasText("A") and hasClickAction() and inResume).assertIsDisplayed().performClick()
         // The layout's own bounds, not what the (keyboard-sized) viewport happens to show: a pill the list clips away reports
@@ -2223,11 +2403,12 @@ class ScreensTest {
         for (b in controls) assertTrue("control $b stays inside the card $card", b.left >= card.left && b.right <= card.right)
         assertDisjoint("card controls", controls)
         shoot("card-$shot")
-        rule.onNodeWithTag("inbox-open").performClick()
+        // An open keyboard hides the bar, so the inbox opens there as a notification opens it; the rail of the unfolded screen stays.
+        if (keyboardOpen) live.model.openPage(AppPage.Inbox) else rule.onNodeWithTag("inbox-open").performClick()
         live.settle()
         inboxNode(hasText("A") and hasClickAction() and inItem("d-resume")).assertIsDisplayed().assertTextContains("A안: 세션 유지 방식을 그대로 둡니다")
         inboxNode(hasTestTag("decision-submit") and inItem("d-resume")).assertIsDisplayed()
-        rule.onNodeWithTag("inbox-back").assertIsDisplayed()
+        rule.onNodeWithTag("inbox-title").assertIsDisplayed()
         shoot("inbox-$shot")
         assertTrue(live.requests.isEmpty())
     }

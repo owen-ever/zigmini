@@ -34,18 +34,16 @@ test("the web and the gateway name the same path, limits and refusals", () => {
 	expect([...codes].sort()).toEqual(REFUSALS.map(([code]) => code).sort());
 });
 
-test("the Font section sits directly under Language, uses its look and has a status line, a file input for .ttf and .otf and a question before a delete", () => {
-	const start = html.indexOf('<section class="settings-section" id="font-settings" aria-labelledby="font-title">');
-	const end = html.indexOf("</section>", start);
-	const section = html.slice(start, end);
-	const before = html.slice(0, start).trimEnd();
-	expect(before.endsWith("</section>\n      <!-- The user's font: web/fonts.js fills the list, sets the font of the sample and writes the status line and the note. -->")).toBe(true);
-	expect(html.lastIndexOf("<section", start - 1)).toBe(html.indexOf('<section class="settings-section" id="language-settings"'));
-	expect(html.indexOf("<section", end)).toBe(html.indexOf('<section class="settings-section tour-settings" id="tour-settings"'));
-	expect(section).toContain('<div class="section-label"><label id="font-title" for="font-choice" data-i18n="fonts.title">Font</label></div>');
-	expect(section).toContain('<select class="access-input" id="font-choice" aria-describedby="font-note" disabled></select>');
+test("the font is one row of the Display card directly under low-spec mode, with a status line, a file input for .ttf and .otf and a question before a delete", () => {
+	const start = html.indexOf('id="look-settings"');
+	const card = html.slice(start, html.indexOf("</section>", start));
+	expect([...card.matchAll(/<div class="set-row"(?: id="([^"]+)")?>/g)].map((match) => match[1])).toEqual([undefined, "spec-row", "font-settings"]);
+	expect(html.match(/id="font-settings"/g)).toHaveLength(1);
+	const section = card.slice(card.indexOf('id="font-settings"'));
+	expect(section).toContain('<div class="set-name"><label id="font-title" for="font-choice" data-i18n="fonts.title">Font</label></div>');
+	expect(section).toContain('<select class="access-input" id="font-choice" aria-describedby="font-summary font-note" disabled></select>');
 	expect(section).toContain('<p class="font-sample" id="font-sample" data-i18n="fonts.sample"></p>');
-	expect(section).toContain('<button type="button" class="text-btn" id="font-use" data-i18n="fonts.use" disabled>');
+	expect(section).toContain('<button type="button" class="text-btn primary" id="font-use" data-i18n="fonts.use" disabled>');
 	expect(section).toContain('<button type="button" class="text-btn" id="font-upload" data-i18n="fonts.upload" disabled>');
 	expect(section).toContain('<button type="button" class="text-btn" id="font-delete" data-i18n="fonts.delete" hidden>');
 	expect(section).toContain('<input type="file" id="font-file" accept=".ttf,.otf" hidden>');
@@ -66,7 +64,7 @@ test("app.js binds every node of the section to the page's fonts, follows fonts.
 	expect(mount.startsWith("const fonts = pageFonts();\nmountFontSettings(fonts, {\n\tdocument, ")).toBe(true);
 	const bound = [...mount.matchAll(/\$\("([^"]+)"\)/g)].map((match) => match[1]!).sort();
 	const section = html.slice(html.indexOf('id="font-settings"'), html.indexOf("</section>", html.indexOf('id="font-settings"')));
-	const nodes = [...section.matchAll(/ id="([^"]+)"/g)].map((match) => match[1]!).filter((id) => id !== "font-settings" && id !== "font-title").sort();
+	const nodes = [...section.matchAll(/ id="([^"]+)"/g)].map((match) => match[1]!).filter((id) => !["font-settings", "font-title", "font-summary"].includes(id)).sort();
 	expect(bound).toEqual(nodes);
 	expect(app.indexOf("const fonts = pageFonts();")).toBeGreaterThan(app.indexOf("await readUiLanguage(true);"));
 	expect(app).toContain(`\t\tcase "${server.FONTS_EVENT}":\n\t\t\tfonts.updated(e.data);\n\t\t\treturn;\n`);
@@ -109,17 +107,17 @@ test("the event log files fonts.updated under system", () => {
 	expect(describeEvent("in", { type: server.FONTS_EVENT, data: { selected: null, fonts: [], limits: LIMITS } }).cat).toBe("system");
 });
 
-test("the rules of the section stand at the end of font.css, each above a class rule of style.css, and name no font", () => {
-	const rules = [
-		"#font-settings .font-sample { margin: 0; padding: 10px 12px; background: var(--bg-card); border: 1px solid #4e5058; border-radius: 6px; line-height: 1.5; }",
-		"#font-settings .text-btn:disabled { opacity: 0.5; cursor: default; }",
-		"#font-confirm[hidden] { display: none; }",
-		"@media (max-width: 640px) { #font-settings .text-btn { min-height: 44px; } }",
-	];
-	expect(css.endsWith(`}\n/* The "Font" settings section (web/fonts.js) keeps its own rules here, so it moves as one piece; web/fonts.js sets the sample's font. */\n${rules.join("\n")}\n`)).toBe(true);
-	// font.css comes before style.css, so a rule of the section wins only with an id in its selector.
-	for (const rule of rules) expect(rule.replace(/^@media[^{]+\{\s*/, ""), rule).toMatch(/^#font-(?:settings|confirm)\b/);
-	expect(read("web/style.css")).not.toMatch(/font-sample|#font-settings|#font-confirm/);
+test("the rules of the font row stand at the end of font.css, each above a class rule of style.css, and name no font and no colour", () => {
+	const rules = css.slice(css.indexOf("/* The font item of the settings (web/fonts.js)")).replace(/^\/\*[\s\S]*?\*\/\n/, "").trimEnd().split("\n");
+	expect(rules.length).toBeGreaterThan(0);
+	for (const rule of rules) {
+		// font.css comes before style.css, so a rule of the row wins only with an id in its selector.
+		expect(rule.replace(/^@media[^{]+\{\s*/, ""), rule).toMatch(/^#font-settings\b/);
+		expect(rule).not.toMatch(/font-family|#[0-9a-f]{3,8}\b|\b(?:rgb|hsl|oklch|light-dark)\(/);
+	}
+	const theme = read("web/theme.css");
+	for (const [, name] of rules.join("\n").matchAll(/var\((--[\w-]+)\)/g)) expect(theme, name).toContain(`\t${name}: `);
+	expect(read("web/style.css")).not.toMatch(/font-sample|font-more|#font-settings|#font-confirm/);
 });
 
 test("the fonts dictionary has the same keys and placeholders in English and Korean and uses no long dash", () => {

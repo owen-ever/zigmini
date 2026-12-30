@@ -1,3 +1,4 @@
+import { setSystemTime } from "bun:test";
 import { deepStrictEqual, ok, strictEqual } from "node:assert/strict";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -272,6 +273,26 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			strictEqual(t.store.closeByReconcile(t.workId, 9, "failed", "reconcile_session_closed", {})?.status, "failed");
 			deepStrictEqual(t.store.unreportedWorkUpdates("main").map((u) => u.sourceKey), ["report-9"]);
 		});
+	} },
+	// Bug 931: the watcher knows whether something explains the stop, so its time takes the place of the 24 hours.
+	{ name: "router-the-watchers-time-decides-to-the-millisecond-and-a-work-with-a-reason-is-never-due", run: async (m) => {
+		const cases = [
+			{ rule: { closeAt: NOW, stallMs: HOUR }, stood: HOUR, closed: true, timer: false },
+			{ rule: { closeAt: NOW + 1, stallMs: HOUR }, stood: HOUR, closed: false, timer: true },
+			{ rule: { closeAt: Infinity, stallMs: HOUR }, stood: DAY, closed: false, timer: false },
+			{ rule: null, stood: DAY, closed: true, timer: false },
+			{ rule: null, stood: DAY - 1, closed: false, timer: true },
+		];
+		try {
+			setSystemTime(new Date(NOW));
+			for (const { rule, stood, closed, timer } of cases) await withRig(m, async (t) => {
+				t.stall(NOW - stood);
+				t.world.entries = stalledEntries(t.workId, NOW - DAY - HOUR);
+				await t.ready();
+				deepStrictEqual([t.store.getWork(t.workId)?.statusReason === "reconcile_stalled", t.world.wholeReads, t.own.stallTimers.has(t.workId)], [closed, closed ? 1 : 0, timer], JSON.stringify(rule));
+				if (closed) strictEqual(t.audit[0]!.evidence!.stallMs, rule?.stallMs ?? DAY);
+			}, { stopRule: () => rule });
+		} finally { setSystemTime(); }
 	} },
 	{ name: "router-own-reports-are-activity-and-watcher-alerts-are-not", run: async (m) => {
 		await withRig(m, async (t) => {

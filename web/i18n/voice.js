@@ -2,8 +2,6 @@ export default {
 	en: {
 		"voice.disabledLine": "Voice is off",
 		"voice.offStatusLine": "Options: voice off (voice replies, wake word and clap detection are unavailable)",
-		"voice.toggle.on": "Voice on",
-		"voice.toggle.off": "Voice off",
 		"voice.install.running": "Installing voice {index}/{total}: {message}",
 		"voice.install.size": "about {gb} GB",
 		"voice.install.retry": "Retry voice install ({size})",
@@ -15,8 +13,6 @@ export default {
 	ko: {
 		"voice.disabledLine": "음성 기능이 꺼져 있습니다",
 		"voice.offStatusLine": "옵션: 음성 꺼짐 (음성 답변·호출어·박수 감지를 쓸 수 없습니다)",
-		"voice.toggle.on": "음성 켜짐",
-		"voice.toggle.off": "음성 꺼짐",
 		"voice.install.running": "음성 설치 중 {index}/{total}: {message}",
 		"voice.install.size": "약 {gb}GB",
 		"voice.install.retry": "음성 설치 다시 시도 ({size})",

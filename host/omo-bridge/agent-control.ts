@@ -585,6 +585,13 @@ export function agentPath(path: string): string {
 	}
 	return realpathSync(path);
 }
+/**
+ * Whether the file has a second name. It is asked of the path as it was given: macOS answers realpath with the name that was used last, so
+ * while another program has the file open under its other name, the canonical path can lie outside the knowledge folder.
+ */
+function linkedFile(path: string): boolean {
+	return existsSync(path) && lstatSync(path).nlink > 1;
+}
 type LockRecord = { readonly sessionId: string; readonly pid: number; readonly incarnation?: string };
 function lockRecord(text: string): LockRecord | undefined {
 	if (text === "") return undefined;
@@ -1410,11 +1417,12 @@ export default function agentControl(pi: ExtensionApi, loadSdk: () => Promise<Ag
 					if (target.includes("\0")) return blocked("agent_patch_invalid");
 					if (target.split(/[\\/]/).includes("..")) return blocked(WRITE_DOTDOT_REASON);
 					const lexical = resolve(root, target);
+					const given = pathDenial(lexical, true, false) ?? (linkedFile(lexical) ? "agent_linked_file_read_only" : undefined);
+					if (given) return blocked(given);
 					const path = agentPath(lexical);
-					const reason = pathDenial(lexical, true, false) ?? pathDenial(path, true);
+					const reason = pathDenial(path, true);
 					if (reason) return blocked(reason);
 					if (path !== lexical) return blocked(PATCH_LINK_REASON);
-					if (existsSync(path) && lstatSync(path).nlink > 1) return blocked("agent_linked_file_read_only");
 					if (path === join(root, "MEMORY.md")) return blocked(MEMORY_PATCH_REASON);
 				}
 			} catch (error) { return blocked(error instanceof Error ? error.message : "agent_path_unavailable"); }
@@ -1433,9 +1441,9 @@ export default function agentControl(pi: ExtensionApi, loadSdk: () => Promise<Ag
 			// T05: a file the applied manifest bound is read from its read-only snapshot copy, without widening the knowledge boundary.
 			const resource = write ? undefined : skillResource(lexical) ?? skillResource(path);
 			if (resource) { event.input.path = resource.snapshot; return; }
-			const reason = pathDenial(lexical, write, false) ?? pathDenial(path, write);
+			const reason = pathDenial(lexical, write, false) ?? (write && linkedFile(lexical) ? "agent_linked_file_read_only" : undefined) ?? pathDenial(path, write);
 			if (reason) return blocked(reason);
-			if (write && existsSync(path) && lstatSync(path).nlink > 1) return blocked("agent_linked_file_read_only");
+			if (write && linkedFile(path)) return blocked("agent_linked_file_read_only");
 			// Canonicalize the actual argument too; do not leave a checked symlink for the native tool to follow.
 			event.input.path = path;
 			const today = kstDate(now());

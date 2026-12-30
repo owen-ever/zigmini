@@ -24,6 +24,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.CollectionInfo
@@ -32,7 +33,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
-import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -47,6 +47,12 @@ import dev.zigmini.core.UiLanguage
 
 @Composable
 internal fun hostLabel(en: String, ko: String): String = if (LocalUiLanguage.current == UiLanguage.KO) ko else en
+
+/** A Mac document in the composer or in a sent message: a chip on the card colour with one line around it. */
+private val DOCUMENT_SHAPE = RoundedCornerShape(8.dp)
+
+@Composable
+private fun Modifier.documentChip(): Modifier = clip(DOCUMENT_SHAPE).background(Zig.card).border(1.dp, Zig.neutral, DOCUMENT_SHAPE).padding(8.dp)
 
 @Composable
 private fun hostStateLabel(value: String): String = when (value) {
@@ -97,13 +103,13 @@ internal fun HostFileSheet(
         Row(Modifier.fillMaxWidth().padding(start = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(hostLabel("Files on this gateway Mac", "현재 게이트웨이 Mac 파일"), color = Zig.muted, fontSize = 12.sp,
                 modifier = Modifier.weight(1f).semantics { heading() })
-            PillButton(hostLabel("Close", "닫기"), Zig.neutral, modifier = Modifier.testTag("host-close"), onClick = close)
+            PillButton(hostLabel("Close", "닫기"), ButtonKind.Plain, modifier = Modifier.testTag("host-close"), onClick = close)
         }
         if (draft.busy) Text(hostLabel("Loading or selecting...", "불러오거나 선택 중입니다."), color = Zig.muted,
             modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }.testTag("host-loading"))
         draft.error?.let { error ->
-            Text(error, color = Zig.errorText, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }.testTag("host-error"))
-            PillButton(hostLabel("Retry", "다시 시도"), Zig.neutral, enabled = !draft.busy) {
+            Text(error, color = Zig.dangerInk, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }.testTag("host-error"))
+            PillButton(hostLabel("Retry", "다시 시도"), ButtonKind.Plain, enabled = !draft.busy) {
                 actions.browseHostFiles(draft.query, false)
             }
         }
@@ -119,7 +125,7 @@ internal fun HostFileSheet(
         if (!draft.busy && draft.listing.entries.isEmpty()) Text(hostLabel("No items", "항목이 없습니다."),
             color = Zig.muted, modifier = Modifier.testTag("host-empty"))
         draft.listing.nextCursor?.let {
-            PillButton(hostLabel("More", "더 보기"), Zig.neutral, enabled = !draft.busy, modifier = Modifier.testTag("host-more")) {
+            PillButton(hostLabel("More", "더 보기"), ButtonKind.Plain, enabled = !draft.busy, modifier = Modifier.testTag("host-more")) {
                 actions.browseHostFiles(draft.query, true)
             }
         }
@@ -133,22 +139,22 @@ internal fun HostDocumentChips(state: UiState, actions: AppActions) {
     var encodingFor by remember(draft.draftId) { mutableStateOf<String?>(null) }
     Column(Modifier.heightIn(max = 192.dp).verticalScroll(rememberScrollState()).testTag("host-chips")) {
         draft.documents.forEach { document ->
-            Column(Modifier.fillMaxWidth().padding(4.dp).background(Zig.card).testTag("host-chip-${document.id}")) {
-                Text("${document.name} · ${document.format} · ${document.bytes} B", color = Zig.text)
+            Column(Modifier.fillMaxWidth().padding(vertical = 2.dp).documentChip().testTag("host-chip-${document.id}")) {
+                Text("${document.name} · ${document.format} · ${document.bytes} B", color = Zig.text, fontSize = 13.sp, lineHeight = 19.sp)
                 val stage = hostStateLabel(document.state)
                 val preparation = hostStateLabel(document.preparation.state)
                 val route = document.readMode?.let { hostStateLabel(it) }
                 Text(listOfNotNull(stage, preparation, route, document.error).distinct().joinToString(" · "),
-                    color = if (document.error == null) Zig.muted else Zig.errorText,
+                    color = if (document.error == null) Zig.muted else Zig.dangerInk, fontSize = 12.sp, lineHeight = 17.sp,
                     modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }.testTag("host-status-${document.id}"))
                 Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     val remove = hostLabel("Remove ${document.name}", "${document.name} 첨부 제거")
-                    PillButton(hostLabel("Remove", "제거"), Zig.neutral, enabled = !locked,
+                    PillButton(hostLabel("Remove", "제거"), ButtonKind.Plain, enabled = !locked,
                         modifier = Modifier.semantics { contentDescription = remove }.testTag("host-remove-${document.id}")) {
                         actions.removeHostDocument(document.id)
                     }
                     if (document.state !in setOf("bound", "discarded", "revoked")) {
-                        PillButton(hostLabel("Encoding", "문자 인코딩"), Zig.neutral, enabled = !locked,
+                        PillButton(hostLabel("Encoding", "문자 인코딩"), ButtonKind.Plain, enabled = !locked,
                             modifier = Modifier.testTag("host-encoding-${document.id}")) { encodingFor = if (encodingFor == document.id) null else document.id }
                     }
                     if (document.state !in setOf("bound", "discarded", "revoked") &&
@@ -158,7 +164,7 @@ internal fun HostDocumentChips(state: UiState, actions: AppActions) {
                         // Separate rows keep long encoding names usable at phone widths.
                         Column {
                             choices.forEach { encoding ->
-                                PillButton(encoding, Zig.neutral, enabled = !locked,
+                                PillButton(encoding, ButtonKind.Plain, enabled = !locked,
                                     modifier = Modifier.testTag("host-encoding-${document.id}-$encoding")) {
                                     actions.prepareHostDocument(document.id, encoding)
                                 }
@@ -170,21 +176,21 @@ internal fun HostDocumentChips(state: UiState, actions: AppActions) {
         }
         if (draft.operations.any { it.attachmentId == null }) {
             Text(hostLabel("Selection outcome pending. Retry the same file in the picker.", "선택 결과를 확인하지 못했습니다. 선택 창에서 같은 파일로 다시 시도해 주세요."),
-                color = Zig.warn, modifier = Modifier.testTag("host-selection-pending"))
+                color = Zig.warnInk, modifier = Modifier.testTag("host-selection-pending"))
             draft.operations.filter { it.attachmentId == null }.forEach { operation ->
-                PillButton(hostLabel("Retry selection", "같은 선택 다시 시도"), Zig.neutral,
+                PillButton(hostLabel("Retry selection", "같은 선택 다시 시도"), ButtonKind.Plain,
                     enabled = !locked && state.hostSupported, modifier = Modifier.testTag("host-retry-selection-${operation.operationId}")) {
                     actions.retryHostSelection(operation.entryToken)
                 }
             }
         }
         draft.submission?.let {
-            PillButton(hostLabel("Retry this exact submission", "같은 전송 다시 시도"), Zig.neutral,
+            PillButton(hostLabel("Retry this exact submission", "같은 전송 다시 시도"), ButtonKind.Plain,
                 enabled = state.hostSupported && !draft.busy, modifier = Modifier.testTag("host-retry-submission")) { actions.retryHostSubmission() }
         }
         draft.error?.let {
-            Text(it, color = Zig.errorText, modifier = Modifier.testTag("host-draft-error"))
-            if (draft.documents.isNotEmpty()) PillButton(hostLabel("Retry status", "상태 다시 확인"), Zig.neutral,
+            Text(it, color = Zig.dangerInk, modifier = Modifier.testTag("host-draft-error"))
+            if (draft.documents.isNotEmpty()) PillButton(hostLabel("Retry status", "상태 다시 확인"), ButtonKind.Plain,
                 enabled = !locked && state.hostSupported, modifier = Modifier.testTag("host-refresh-status")) { actions.refreshHostDocuments() }
         }
     }
@@ -200,8 +206,8 @@ internal fun SentHostDocument(
     val status = dev.zigmini.core.sentDisplayStatus(document, sent)
     val ended = status == SENT_REVOKED || status == SENT_UNAVAILABLE
     val id = document.id
-    Column(Modifier.fillMaxWidth().padding(vertical = 4.dp).background(Zig.card).testTag("sent-host-${document.id}")) {
-        Text("${document.name} · ${document.format} · ${document.bytes} B", color = Zig.text)
+    Column(Modifier.fillMaxWidth().padding(vertical = 2.dp).documentChip().testTag("sent-host-${document.id}")) {
+        Text("${document.name} · ${document.format} · ${document.bytes} B", color = Zig.text, fontSize = 13.sp, lineHeight = 19.sp)
         val pages = document.pageCount?.let { hostLabel("$it pages", "${it}페이지") }
         Text(listOfNotNull(hostStateLabel(document.readMode), pages).joinToString(" · "), color = Zig.muted, fontSize = 12.sp)
         when (status) {
@@ -210,33 +216,33 @@ internal fun SentHostDocument(
             SENT_REVOKING -> hostLabel("Revoking...", "회수하는 중입니다.")
             else -> null
         }?.let {
-            Text(it, color = Zig.warn, fontSize = 12.sp, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }.testTag("host-sent-status-$id"))
+            Text(it, color = Zig.warnInk, fontSize = 12.sp, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }.testTag("host-sent-status-$id"))
         }
         sent?.pendingDelivery?.let { Text(hostRevokeDelivery(it), color = Zig.muted, fontSize = 12.sp, modifier = Modifier.testTag("host-revoke-delivery-$id")) }
         sent?.error?.let {
-            Text(hostRevokeError(it), color = Zig.errorText, fontSize = 12.sp, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }.testTag("host-revoke-error-$id"))
+            Text(hostRevokeError(it), color = Zig.dangerInk, fontSize = 12.sp, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }.testTag("host-revoke-error-$id"))
         }
         if (status == SENT_REVOKED || !dev.zigmini.core.sentGrantIsLive(document)) HostRevokeCaveat(id)
         Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            PillButton(hostLabel("Save original", "원본 저장"), Zig.neutral, enabled = !ended, modifier = Modifier.testTag("host-download-${document.id}")) { download(document) }
+            PillButton(hostLabel("Save original", "원본 저장"), ButtonKind.Plain, enabled = !ended, modifier = Modifier.testTag("host-download-${document.id}")) { download(document) }
             if (status == SENT_ACTIVE && supported && !confirming) {
-                PillButton(hostLabel("Revoke", "회수"), Zig.neutral,
+                PillButton(hostLabel("Revoke", "회수"), ButtonKind.Plain,
                     description = hostLabel("Revoke ${document.name}", "${document.name} 회수"), modifier = Modifier.testTag("host-revoke-$id")) { confirming = true }
             }
         }
-        if (confirming && status == SENT_ACTIVE) Column(
-            Modifier.fillMaxWidth().border(1.dp, Zig.danger, RoundedCornerShape(4.dp)).padding(8.dp).testTag("host-revoke-confirm-$id"),
+        Unfolding(confirming && status == SENT_ACTIVE) { Column(
+            Modifier.fillMaxWidth().border(1.dp, Zig.dangerLine, DOCUMENT_SHAPE).padding(8.dp).testTag("host-revoke-confirm-$id"),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             HostRevokeCaveat(id)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                PillButton(hostLabel("Revoke access", "읽기 권한 회수"), Zig.danger, enabled = supported, modifier = Modifier.testTag("host-revoke-yes-$id")) {
+                PillButton(hostLabel("Revoke access", "읽기 권한 회수"), ButtonKind.Stop, enabled = supported, modifier = Modifier.testTag("host-revoke-yes-$id")) {
                     confirming = false
                     revoke(document)
                 }
-                PillButton(hostLabel("Keep", "유지"), Zig.neutral, modifier = Modifier.testTag("host-revoke-keep-$id")) { confirming = false }
+                PillButton(hostLabel("Keep", "유지"), ButtonKind.Plain, modifier = Modifier.testTag("host-revoke-keep-$id")) { confirming = false }
             }
-        }
+        } }
     }
 }
 

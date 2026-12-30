@@ -8,6 +8,7 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
+import android.graphics.drawable.Icon
 import android.net.Uri
 import android.util.Log
 import androidx.core.app.NotificationCompat
@@ -131,10 +132,14 @@ class ReminderNotifier(private val context: Context) {
     private fun replyReceipts(gatewayId: String) =
         context.getSharedPreferences("reply-receipts-$gatewayId", Context.MODE_PRIVATE)
 
+    /** The picture beside the text: the icon the user chose for the agent, else the built-in Zig. */
+    private fun picture(gateway: NotifyGateway): Icon =
+        gateway.icon?.let(Icon::createWithBitmap) ?: Icon.createWithResource(context, R.drawable.zigmini_profile)
+
     private fun postReply(gateway: NotifyGateway, channel: String, reply: ReplyNotification): Boolean {
         val notification = NotificationCompat.Builder(context, channel)
-            .setSmallIcon(android.R.drawable.ic_dialog_info)
-            .setLargeIcon(gateway.icon)
+            .setSmallIcon(R.drawable.ic_notify_zig)
+            .setLargeIcon(picture(gateway))
             .setContentTitle(gateway.label)
             .setContentText(reply.title)
             .setStyle(NotificationCompat.BigTextStyle().bigText("${reply.title}\n${reply.text}"))
@@ -157,8 +162,8 @@ class ReminderNotifier(private val context: Context) {
         // An on-time nudge (a routine) says what to do; an event reminder says when it starts.
         val detail = if (reminder.minutesBefore == 0 && !reminder.allDay && reminder.note.isNotBlank()) reminder.note else whenText
         val notification = NotificationCompat.Builder(context, channel)
-            .setSmallIcon(android.R.drawable.ic_popup_reminder)
-            .setLargeIcon(gateway.icon)
+            .setSmallIcon(R.drawable.ic_notify_zig)
+            .setLargeIcon(picture(gateway))
             .setContentTitle(gateway.label)
             .setContentText("${reminder.title} · $detail")
             .setStyle(NotificationCompat.BigTextStyle().bigText("${reminder.title}\n$body"))
@@ -173,8 +178,8 @@ class ReminderNotifier(private val context: Context) {
 
     private fun postQuestion(gateway: NotifyGateway, channel: String, question: QuestionNotification): Boolean {
         val notification = NotificationCompat.Builder(context, channel)
-            .setSmallIcon(android.R.drawable.ic_dialog_info)
-            .setLargeIcon(gateway.icon)
+            .setSmallIcon(R.drawable.ic_notify_zig_call)
+            .setLargeIcon(picture(gateway))
             .setContentTitle(gateway.label)
             .setContentText(question.title)
             .setStyle(NotificationCompat.BigTextStyle().bigText("${question.title}\n${question.text}"))
@@ -202,7 +207,7 @@ class ReminderNotifier(private val context: Context) {
      */
     fun connectionNotification(agentName: String? = null, summary: String? = null, lines: List<String> = emptyList()): Notification =
         NotificationCompat.Builder(context, CHANNEL_CONNECTION)
-            .setSmallIcon(android.R.drawable.stat_notify_sync_noanim)
+            .setSmallIcon(R.drawable.ic_notify_zig)
             .setContentTitle(connectionTitle(agentName, language))
             .setContentText(summary)
             .setStyle(if (lines.isEmpty()) null else NotificationCompat.InboxStyle().also { style -> lines.forEach(style::addLine) })

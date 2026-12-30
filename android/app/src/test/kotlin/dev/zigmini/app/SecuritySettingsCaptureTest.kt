@@ -7,7 +7,6 @@ import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
-import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
@@ -47,12 +46,13 @@ open class SecuritySettingsCaptureTest {
 
     private fun show(lang: UiLanguage, on: Boolean) {
         val state = UiState(
-            screen = Screen.Chat, gatewaysOpen = true, activeGateway = a.gatewayId, gateways = listOf(a),
+            screen = Screen.Chat, page = AppPage.More, morePage = MorePage.Security, activeGateway = a.gatewayId, gateways = listOf(a),
             connection = GatewaySocket.State.OPEN, uiLanguage = lang, securitySettings = settings(on),
         )
         rule.setContent { ZigTheme { ZigApp(state, AppActions()) } }
         rule.onNodeWithTag("security-settings").performScrollTo().assertIsDisplayed()
-        rule.onNodeWithTag("language-${lang.wire}").assertIsSelected()
+        // The language choice went to the language screen of More (SecuritySettingsScreenTest saves a choice there).
+        rule.onNodeWithTag("setting-language").assertDoesNotExist()
         for (tag in listOf("setting-engine-check-switch", "setting-output-check-switch")) {
             val node = rule.onNodeWithTag(tag).performScrollTo().assertIsDisplayed()
             if (on) node.assertIsOn() else node.assertIsOff()

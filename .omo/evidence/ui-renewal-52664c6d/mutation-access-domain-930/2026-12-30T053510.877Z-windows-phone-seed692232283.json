@@ -1,0 +1,185 @@
+{
+  "target": "windows-phone",
+  "seed": 692232283,
+  "count": 16,
+  "results": [
+    {
+      "id": "src/cli/firewall.ts#statement-deletion#0#if (started === \"\") return rmSync(deps.askFile);",
+      "file": "src/cli/firewall.ts",
+      "line": 197,
+      "operator": "statement-deletion",
+      "before": "\tif (started === \"\") return rmSync(deps.askFile);",
+      "after": "",
+      "killedBy": "one approval window at a time, and the note of one that is gone holds nobody back: Windows showed no window",
+      "verdict": "killed",
+      "ms": 131
+    },
+    {
+      "id": "src/cli/pair.ts#statement-deletion#0#return await answer.catch(() => null);",
+      "file": "src/cli/pair.ts",
+      "line": 259,
+      "operator": "statement-deletion",
+      "before": "\treturn await answer.catch(() => null);",
+      "after": "",
+      "killedBy": "pair asks before it makes the QR code, waits for the answer and the app port, and makes none after a no: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 184
+    },
+    {
+      "id": "src/cli/access.ts#boolean-flip#0#const saved = body?.ask === true ? readAccess(deps.home) : null;",
+      "file": "src/cli/access.ts",
+      "line": 274,
+      "operator": "boolean-flip",
+      "before": "\tconst saved = body?.ask === true ? readAccess(deps.home) : null;",
+      "after": "\tconst saved = body?.ask === false ? readAccess(deps.home) : null;",
+      "killedBy": "the web answers while the approval window is open, says what the answer led to, and asks again only on request: Windows showed no window",
+      "verdict": "killed",
+      "ms": 152
+    },
+    {
+      "id": "web/app.js#boolean-flip#0#accessEls.save.disabled = accessEls.ask.disabled = false;",
+      "file": "web/app.js",
+      "line": 6144,
+      "operator": "boolean-flip",
+      "before": "\t\taccessEls.save.disabled = accessEls.ask.disabled = false;",
+      "after": "\t\taccessEls.save.disabled = accessEls.ask.disabled = true;",
+      "killedBy": "the page says that Windows asks until the answer comes, names what it led to, and offers to ask again after a no: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 166
+    },
+    {
+      "id": "web/access-firewall.js#return-change#0#if (gone()) return null;",
+      "file": "web/access-firewall.js",
+      "line": 22,
+      "operator": "return-change",
+      "before": "\t\tif (gone()) return null;",
+      "after": "\t\tif (gone()) return \"context_changed\";",
+      "killedBy": "the page asks again only for a saved choice, and waits for an answer through a restart of the gateway: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 156
+    },
+    {
+      "id": "src/cli/access.ts#logical-flip#1#return folders.filter((dir) => dir !== \"\" && (root === \"\" || insideFolder(root, dir, \"win32\")))",
+      "file": "src/cli/access.ts",
+      "line": 334,
+      "operator": "logical-flip",
+      "before": "\treturn folders.filter((dir) => dir !== \"\" && (root === \"\" || insideFolder(root, dir, \"win32\")))",
+      "after": "\treturn folders.filter((dir) => dir !== \"\" && (root === \"\" && insideFolder(root, dir, \"win32\")))",
+      "killedBy": "Tailscale is found on PATH or in Program Files on Windows, and a test root keeps the lookup inside: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 229
+    },
+    {
+      "id": "src/cli/pair.ts#negation-removal#2#if (!answer?.access || !(answer.appPort > 0) || answer.firewall === undefined || (answer.access.choice !== \"lan\" && !answer.firewall.held)) return true;",
+      "file": "src/cli/pair.ts",
+      "line": 274,
+      "operator": "negation-removal",
+      "before": "\tif (!answer?.access || !(answer.appPort > 0) || answer.firewall === undefined || (answer.access.choice !== \"lan\" && !answer.firewall.held)) return true;",
+      "after": "\tif (!answer?.access || !(answer.appPort > 0) || answer.firewall === undefined || (answer.access.choice !== \"lan\" && answer.firewall.held)) return true;",
+      "killedBy": "pair asks before it makes the QR code, waits for the answer and the app port, and makes none after a no: tailscale",
+      "verdict": "killed",
+      "ms": 196
+    },
+    {
+      "id": "web/access-firewall.js#statement-deletion#0#if (body !== null && !firewallView(body)?.waiting) return body;",
+      "file": "web/access-firewall.js",
+      "line": 24,
+      "operator": "statement-deletion",
+      "before": "\t\tif (body !== null && !firewallView(body)?.waiting) return body;",
+      "after": "",
+      "killedBy": "timeout: no verdict in 20000 ms (SIGKILL)",
+      "verdict": "timeout",
+      "ms": 20042
+    },
+    {
+      "id": "src/cli/pair.ts#logical-flip#0#if (firewall === undefined || !isWindows(firewall.platform)) return true;",
+      "file": "src/cli/pair.ts",
+      "line": 271,
+      "operator": "logical-flip",
+      "before": "\tif (firewall === undefined || !isWindows(firewall.platform)) return true;",
+      "after": "\tif (firewall === undefined && !isWindows(firewall.platform)) return true;",
+      "killedBy": "pair asks before it makes the QR code, waits for the answer and the app port, and makes none after a no: null is not an object (evaluating 'open.command')",
+      "verdict": "killed",
+      "ms": 247
+    },
+    {
+      "id": "src/enroll.ts#equality-flip#0#if (name !== undefined) return name;",
+      "file": "src/enroll.ts",
+      "line": 82,
+      "operator": "equality-flip",
+      "before": "\t\tif (name !== undefined) return name;",
+      "after": "\t\tif (name === undefined) return name;",
+      "killedBy": "the default route's interface is the one with the lowest metric, read from numbers only: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 131
+    },
+    {
+      "id": "web/app.js#logical-flip#0#if (body.access?.choice === \"domain\" && accessEls.domain.value === \"\") accessEls.domain.value = body.access.url;",
+      "file": "web/app.js",
+      "line": 6061,
+      "operator": "logical-flip",
+      "before": "\tif (body.access?.choice === \"domain\" && accessEls.domain.value === \"\") accessEls.domain.value = body.access.url;",
+      "after": "\tif (body.access?.choice === \"domain\" || accessEls.domain.value === \"\") accessEls.domain.value = body.access.url;",
+      "killedBy": "a saved domain fills its empty field, what a person types there stays, and no other method fills it: a change of the language draws the section again while a person types",
+      "verdict": "killed",
+      "ms": 169
+    },
+    {
+      "id": "src/cli/firewall.ts#equality-flip#0#if ((await lookAtFirewall(ports, deps)).gate !== \"needed\") return;",
+      "file": "src/cli/firewall.ts",
+      "line": 251,
+      "operator": "equality-flip",
+      "before": "\tif ((await lookAtFirewall(ports, deps)).gate !== \"needed\") return;",
+      "after": "\tif ((await lookAtFirewall(ports, deps)).gate === \"needed\") return;",
+      "killedBy": "setup asks for a new --access choice once the services run, does not wait for the answer, and asks nothing while the firewall is off: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 149
+    },
+    {
+      "id": "src/cli/access.ts#statement-deletion#0#return { problem, firewall: { state, ports, held, text: message(lang, key[state], { port: ports.join(\", \") }) } };",
+      "file": "src/cli/access.ts",
+      "line": 248,
+      "operator": "statement-deletion",
+      "before": "\treturn { problem, firewall: { state, ports, held, text: message(lang, key[state], { port: ports.join(\", \") }) } };",
+      "after": "",
+      "killedBy": "while the firewall is off the web asks nobody, and a choice turns the app port on as on a Mac: the firewall was turned on later",
+      "verdict": "killed",
+      "ms": 156
+    },
+    {
+      "id": "src/cli/firewall.ts#boolean-flip#0#if (!isWindows(deps.platform)) return false;#copy2",
+      "file": "src/cli/firewall.ts",
+      "line": 170,
+      "operator": "boolean-flip",
+      "before": "\tif (!isWindows(deps.platform)) return false;",
+      "after": "\tif (!isWindows(deps.platform)) return true;",
+      "killedBy": "the firewall is read in numbers, without administrator rights, and a Mac is asked nothing: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 134
+    },
+    {
+      "id": "src/cli/firewall.ts#equality-flip#0#return (await deps.run([netsh(deps.systemRoot), \"advfirewall\", \"firewall\", \"show\", \"rule\", `name=${FIREWALL_RULE}`], CHECK_MS)).code === 0;",
+      "file": "src/cli/firewall.ts",
+      "line": 107,
+      "operator": "equality-flip",
+      "before": "\treturn (await deps.run([netsh(deps.systemRoot), \"advfirewall\", \"firewall\", \"show\", \"rule\", `name=${FIREWALL_RULE}`], CHECK_MS)).code === 0;",
+      "after": "\treturn (await deps.run([netsh(deps.systemRoot), \"advfirewall\", \"firewall\", \"show\", \"rule\", `name=${FIREWALL_RULE}`], CHECK_MS)).code !== 0;",
+      "killedBy": "uninstall removes the rule, asks nobody when there is none, waits without a limit, and reports a declined prompt: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 144
+    },
+    {
+      "id": "web/access-firewall.js#logical-flip#0#const chosen = Boolean(body.access) && body.appPort > 0;",
+      "file": "web/access-firewall.js",
+      "line": 11,
+      "operator": "logical-flip",
+      "before": "\tconst chosen = Boolean(body.access) && body.appPort > 0;",
+      "after": "\tconst chosen = Boolean(body.access) || body.appPort > 0;",
+      "killedBy": "the page asks again only for a saved choice, and waits for an answer through a restart of the gateway: before the first choice, and while the app port is off, it only explains",
+      "verdict": "killed",
+      "ms": 167
+    }
+  ],
+  "survivors": [],
+  "excluded": {}
+}

@@ -3,6 +3,7 @@ package dev.zigmini.app
 import android.app.Application
 import android.os.Looper
 import dev.zigmini.app.ui.MarkdownLiteCache
+import dev.zigmini.app.ui.ZigColors
 import dev.zigmini.app.ui.markdownBlocks
 import dev.zigmini.app.ui.markdownLite
 import dev.zigmini.core.ActionRequest
@@ -150,14 +151,14 @@ class StreamingLagTest {
                 inbox = inbox.bindDisplayedCards(chat.items.filterIsInstance<ChatItem.Action>().map { it.request })
                 val text = (chat.items.last() as ChatItem.Bot).text + " ▍"
                 markdownBlocks(text)
-                markdownLite(text)
+                markdownLite(text, ZigColors.Dark)
             }
             return System.nanoTime() - started
         }
         var appliesAfter = 0
         fun after(): Long {
             val model = model(history)
-            val cache = MarkdownLiteCache()
+            val cache = MarkdownLiteCache(ZigColors.Dark)
             val start = model.chatApplies
             val started = System.nanoTime()
             parts.forEachIndexed { i, part ->

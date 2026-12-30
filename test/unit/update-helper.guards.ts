@@ -292,7 +292,7 @@ const KO_GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual(m.request.schemaLines({ ...TARGET, engine: { omo: "9", threadSchema: null } }, { state: "ok", version: 6 }, null),
 			["새 엔진이 공유 스키마를 몇으로 올리는지 알 수 없습니다.", "되돌리면 옛 엔진이 공유 폴더를 읽지 못할 수 있습니다"]);
 		deepStrictEqual(m.request.schemaLines(TARGET, { state: "ok", version: 6 }, "5.2.0"),
-			["이 업데이트는 공유 스키마를 6→7로 올립니다.", "같은 폴더를 쓰는 다른 OMO 5.2.0은 7를 지원 여부를 알 수 없습니다.", "되돌리면 옛 엔진이 공유 폴더를 읽지 못할 수 있습니다"]);
+			["이 업데이트는 공유 스키마를 6→7로 올립니다.", "같은 폴더를 쓰는 다른 OMO 5.2.0 버전은 7 스키마를 지원하는지 알 수 없습니다.", "되돌리면 옛 엔진이 공유 폴더를 읽지 못할 수 있습니다"]);
 		strictEqual(m.request.schemaLines(TARGET, { state: "ok", version: 7 }, null), null);
 	} },
 	{ name: "a-store-newer-than-the-target-engine-is-refused-first-and-force-or-confirm-cannot-bypass-it", run: (m) => {
@@ -597,7 +597,7 @@ const KO_GUARDS: readonly Guard<Modules>[] = [
 			strictEqual(existsSync(join(b.home, "data", "gateway.sqlite-wal")), false);
 			strictEqual(readlinkSync(join(b.home, "omo", "current")), "5.1.19-zgw");
 			deepStrictEqual(b.calls.slice(-5), ["stop gateway", "stop bridge", `add -g ${join(b.home, "update", "prev-1.0.0.tgz")}`, "start bridge", "start gateway"]);
-			ok(result.message.includes("1.0.0으로 되돌렸습니다"));
+			ok(result.message.includes("1.0.0 버전으로 되돌렸습니다"));
 			ok(result.message.includes("업데이트 전 백업 뒤에 생긴 기록(대화 등)은 없어졌을 수 있습니다."));
 			ok(result.message.includes("5초 안에 준비되지 않았습니다"));
 			strictEqual(m.state.readState(b.home)?.result?.rolledBack, true);
@@ -846,7 +846,7 @@ const KO_GUARDS: readonly Guard<Modules>[] = [
 			const local = await m.target.resolveTarget("latest", { env: { ZIGMINI_UPDATE_SOURCE: "/q/n1.tgz" }, fetch: (() => { throw new Error("no fetch"); }) as never, readEntry, dir });
 			deepStrictEqual([local.version, local.source, local.notice.version], ["1.0.1", "/q/n1.tgz", 2]);
 			const mismatch = await m.target.resolveTarget("1.0.2", { env: { ZIGMINI_UPDATE_SOURCE: "/q/n1.tgz" }, fetch: (() => null) as never, readEntry, dir }).then(() => "ok", (e: Error) => e.message);
-			strictEqual(mismatch, "ZIGMINI_UPDATE_SOURCE의 버전 1.0.1이 요청 1.0.2와 다릅니다");
+			strictEqual(mismatch, "ZIGMINI_UPDATE_SOURCE의 1.0.1 버전이 요청한 1.0.2 버전과 다릅니다");
 			const bytes = new TextEncoder().encode("tgz-bytes");
 			const integrity = `sha512-${createHash("sha512").update(bytes).digest("base64")}`;
 			const doc = { "dist-tags": { latest: "1.0.1" }, versions: { "1.0.1": { dist: { tarball: "http://r/zigmini-1.0.1.tgz", integrity } } } };
@@ -860,7 +860,7 @@ const KO_GUARDS: readonly Guard<Modules>[] = [
 			const bad = await m.target.resolveTarget("1.0.1", { env: { ZIGMINI_REGISTRY_URL: "http://r" }, fetch: (async (url: string) => String(url).endsWith(".tgz") ? new Response(bytes) : Response.json(tampered)) as never, readEntry, dir }).then(() => "ok", (e: Error) => e.message);
 			strictEqual(bad, "1.0.1 패키지의 무결성 값이 맞지 않습니다");
 			const missing = await m.target.resolveTarget("2.0.0", { env: { ZIGMINI_REGISTRY_URL: "http://r" }, fetch: fetcher, readEntry, dir }).then(() => "ok", (e: Error) => e.message);
-			strictEqual(missing, "레지스트리에 2.0.0이 없습니다");
+			strictEqual(missing, "레지스트리에 2.0.0 버전이 없습니다");
 			const notVersion = await m.target.resolveTarget("../../x", { env: {}, fetch: fetcher, readEntry, dir }).then(() => "ok", (e: Error) => e.message);
 			strictEqual(notVersion, "버전 형식이 아닙니다: ../../x");
 			const down = await m.target.resolveTarget("latest", { env: { ZIGMINI_REGISTRY_URL: "http://r" }, fetch: (async () => new Response("x", { status: 500 })) as never, readEntry, dir }).then(() => "ok", (e: Error) => e.message);
@@ -871,7 +871,7 @@ const KO_GUARDS: readonly Guard<Modules>[] = [
 			strictEqual(await fail("latest", reg({ ...doc, "dist-tags": { latest: "../x" } })), "레지스트리에 latest 버전이 없습니다");
 			strictEqual(await fail("1.0.1", reg(doc, new Response("gone", { status: 404 }))), "1.0.1 패키지를 받지 못했습니다");
 			const other = (_tgz: string, entry: string) => entry === "package/package.json" ? JSON.stringify({ name: "zigmini", version: "1.0.2", zigmini: { permissionNotice: NOTICE_2 } }) : null;
-			strictEqual(await fail("1.0.1", reg(doc), other), "받은 패키지의 버전 1.0.2이 1.0.1과 다릅니다");
+			strictEqual(await fail("1.0.1", reg(doc), other), "받은 패키지의 1.0.2 버전이 요청한 1.0.1 버전과 다릅니다");
 		} finally {
 			rmSync(dir, { recursive: true, force: true });
 		}

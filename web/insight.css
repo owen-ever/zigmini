@@ -1,0 +1,268 @@
+/* The side column's parts (AI subscription usage, items to check, the folded strip) and the Work screen's parts around the
+   drawing (counts, notes, the detail of a work): web/usage.js, web/insight.js, web/workpage.js. Every colour, shape and button
+   material comes from theme.css, every icon from icons.css. Where the column and the screens stand is style.css: of the
+   containers in index.html this file sets the padding, and for the detail on a phone its place as a layer, like style.css's
+   .layer. Nothing here moves or blurs: how a part opens and closes is style.css's (Opening and closing). */
+
+/* A quiet text button: "Details", "Show all". */
+.insight-link { position: relative; flex: none; display: inline-flex; align-items: center; gap: 4px; min-height: 24px; margin: -3.5px -5px; padding: 0 5px; border: 0; border-radius: 6px; background: none; color: var(--ink-soft); font-size: 12px; font-weight: 600; line-height: 17px; white-space: nowrap; }
+.insight-link:hover { background: var(--hover); color: var(--ink-strong); }
+.insight-link:active { background: var(--press); }
+
+/* The side padding follows the room: 20px in a column of 416, 16px in one of 364 or less. A percentage of a padding is of the
+   column's width, so this holds wherever style.css gives the column its width. */
+.usage, .todo, .work-detail { --pad: clamp(16px, calc(16px + (100% - 364px) / 13), 20px); }
+
+/* ---- AI subscription usage ---- */
+.usage { container: usage / inline-size; padding: 4px var(--pad) 10px; }
+/* The title, the switch and the fold button share one line. The button stands at its right end in every language and at every size of the
+   text: the padding keeps its room. A switch that has no room beside the title goes under it. */
+.usage-head { --fold: 66px; position: relative; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 10px; padding-right: calc(var(--fold) + 10px); }
+.usage-title { min-width: 0; margin: 0; font-size: 15px; font-weight: 800; line-height: 28px; letter-spacing: -0.3px; color: var(--ink-strong); outline-offset: 3px; }
+/* The small switch: the two sides of the usage, and the two tabs of a work's detail. */
+.segments:is(.usage-side, .work-tabs) { gap: 0; width: auto; min-height: 28px; border-radius: var(--r-control); }
+/* Each side keeps the width of its word: on a phone style.css shares a switch's width evenly, which would break the longer word. */
+:is(.usage-side, .work-tabs) .segment { --ink-rest: var(--ink-soft); flex: none; min-height: 22px; padding: 0 8px; border-radius: 7px; font-weight: 600; line-height: 17px; white-space: nowrap; }
+:is(.usage-side, .work-tabs) .segment:is([aria-checked="true"], [aria-selected="true"]) { font-weight: 600; }
+.usage-fold { position: absolute; top: 0; right: 0; display: inline-flex; align-items: center; justify-content: center; gap: 5px; width: var(--fold); min-height: 28px; padding: 0; border-radius: var(--r-control); font-size: 12px; font-weight: 600; line-height: 17px; white-space: nowrap; }
+.usage-fold > .i { color: var(--icon); }
+
+.usage-limits { display: flex; flex-direction: column; gap: 6px; margin-top: 9px; }
+.usage-limit, .usage-detail { --usage: var(--claude); }
+.usage-limit[data-provider="chatgpt"], .usage-detail[data-provider="chatgpt"] { --usage: var(--chatgpt); }
+.usage-limit { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.usage-limit-head { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.usage-limit-name { min-width: 0; margin: 0; font-size: 12px; font-weight: 700; line-height: 17px; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.usage-limit-side { flex: none; font-size: 12px; font-weight: 600; line-height: 17px; color: var(--ink-soft); }
+.usage-limit-head > .insight-link { margin-left: auto; }
+/* Up to five accounts share a row; four and five stand closer, as in the design. */
+.usage-accounts { display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); gap: 6px 14px; margin: 0; padding: 0; list-style: none; }
+.usage-accounts[data-cols="1"] { --cols: 1; }
+.usage-accounts[data-cols="2"] { --cols: 2; }
+.usage-accounts[data-cols="3"] { --cols: 3; }
+.usage-accounts[data-cols="4"] { --cols: 4; column-gap: 10px; }
+.usage-accounts[data-cols="5"] { --cols: 5; column-gap: 10px; }
+.usage-account { display: flex; flex-direction: column; align-items: flex-start; min-width: 0; }
+.usage-account-top { display: flex; align-items: center; gap: 5px; min-height: 19px; }
+.usage-number { flex: none; display: grid; place-items: center; width: 16px; height: 16px; border-radius: 5px; background: var(--usage); color: var(--ink-strong); font-size: 12px; font-weight: 700; line-height: 16px; }
+.usage-percent { font-size: 13px; font-weight: 800; line-height: 19px; color: var(--ink-strong); }
+/* The bar: a track, what is left or used on it, and the even-pace mark across both. */
+.usage-bar { position: relative; align-self: stretch; height: 12px; }
+.usage-bar::before { content: ""; position: absolute; inset: 3px 0; border-radius: 3px; background: var(--track); }
+.usage-fill { position: absolute; left: 0; top: 3px; height: 6px; border-radius: 3px; background: var(--usage); }
+/* The mark of an even use, and around its line what a pointer finds of it. That stays within half the gap to the next account. web/usage.js
+   says on each mark where its line is (--at). */
+.usage-pace { position: absolute; top: 0; width: 2px; height: 12px; border-radius: 1px; background: var(--pace); translate: -1px 0; }
+.usage-mark { --at: 0%; --wide: 24px; position: absolute; top: 50%; left: clamp(-5px, var(--at) - var(--wide) / 2, 100% + 5px - var(--wide)); width: var(--wide); height: 24px; padding: 0; border: 0; border-radius: 6px; background: none; translate: 0 -50%; }
+.usage-mark:focus-visible { outline-offset: 0; }
+.usage-until { min-height: 17px; font-size: 12px; font-weight: 700; line-height: 17px; color: var(--ink-strong); }
+.usage-word, .usage-stale { font-size: 12px; line-height: 17px; color: var(--ink-soft); }
+.usage-signin, .usage-act, .usage-back { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 4px; border-radius: 7px; font-size: 12px; font-weight: 700; line-height: 17px; white-space: nowrap; }
+.usage-signin { max-width: 100%; min-height: 24px; padding: 0 8px; color: var(--accent-ink); }
+.usage-act { flex: none; min-height: 28px; padding: 0 10px; border-radius: var(--r-control); color: var(--accent-ink); }
+
+/* A line of words above the values: nothing signed in, a read that failed, a gateway that is busy. */
+.usage-note { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 9px 0 0; font-size: 12px; line-height: 18px; color: var(--ink); }
+.usage-note > span { flex: 1 1 180px; min-width: 0; }
+/* Before the first answer: still shapes where a block's title and bars will be. */
+.usage-ghost { height: 67px; background: linear-gradient(var(--track), var(--track)) 0 4px / 96px 9px no-repeat, linear-gradient(var(--track), var(--track)) 0 41px / 100% 6px no-repeat; }
+
+/* The accounts of one provider, in the place of the blocks. */
+.usage-details { display: flex; flex-direction: column; gap: 10px; margin-top: 9px; }
+.usage-details-head { display: flex; align-items: center; gap: 10px; }
+.usage-back { min-height: 28px; padding: 0 10px 0 6px; border-radius: var(--r-control); font-weight: 600; }
+.usage-back > .i { color: var(--icon); }
+.usage-details-title { min-width: 0; margin: 0; font-size: 13px; font-weight: 800; line-height: 19px; color: var(--ink-strong); }
+.usage-detail-list, .usage-windows { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
+.usage-detail-list { gap: 8px; }
+.usage-detail { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding: 10px 12px; border-radius: var(--r-card); background: var(--card); box-shadow: inset 0 0 0 1px var(--line); }
+.usage-detail-head { align-self: stretch; display: flex; align-items: center; gap: 6px; min-width: 0; }
+.usage-detail-name { min-width: 0; font-size: 13px; font-weight: 700; line-height: 19px; color: var(--ink-strong); overflow-wrap: anywhere; }
+.usage-pin { flex: none; margin-left: auto; padding: 1px 7px; border-radius: var(--r-chip); background: var(--chip); font-size: 12px; font-weight: 600; line-height: 17px; color: var(--ink); }
+.usage-detail-note { margin: 0; font-size: 12px; line-height: 18px; color: var(--ink); }
+.usage-windows { align-self: stretch; gap: 6px; }
+.usage-window { display: flex; flex-direction: column; }
+.usage-window-top { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; line-height: 17px; }
+.usage-window-name { font-weight: 700; color: var(--ink); }
+.usage-window-value { font-weight: 800; color: var(--ink-strong); }
+.usage-window-reset, .usage-read { font-size: 12px; line-height: 17px; color: var(--ink-soft); }
+
+/* The column at 364: closer rows, and the fold button keeps its icon alone. */
+@container usage (max-width: 350px) {
+	.usage-limits, .usage-details { margin-top: 4px; }
+	.usage-limits { gap: 4px; }
+	.usage-limit { gap: 1px; }
+	.usage-head { --fold: 28px; }
+	.usage-fold > span { display: none; }
+}
+
+/* ---- Items to check: tickets ---- */
+.todo { padding: 13px var(--pad) 0; }
+.todo-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.todo-title { min-width: 0; margin: 0; font-size: 15px; font-weight: 800; line-height: 21px; letter-spacing: -0.3px; color: var(--ink-strong); outline-offset: 3px; }
+.insight-link > .i { color: var(--icon); }
+.tickets { display: flex; flex-direction: column; gap: 8px; margin: 8px 0 0; padding: 0; list-style: none; }
+/* A ticket: the item at the left, a tear line with a notch at each end, and the stub with the button at the right. */
+.ticket { --edge: var(--accent-line); --stub: 97px; position: relative; display: flex; min-height: 66px; border-radius: var(--r-card); background: var(--accent-soft); box-shadow: inset 0 0 0 1px var(--edge); }
+.ticket::before, .ticket::after { content: ""; position: absolute; right: calc(var(--stub) - 6px); width: 12px; height: 10px; border-radius: 50%; background: var(--page); }
+.ticket::before { top: -5px; }
+.ticket::after { bottom: -5px; }
+.ticket-body { position: relative; flex: 1; min-width: 0; display: flex; flex-direction: column; padding: 5px 10px 7px 15px; }
+.ticket-no { font-size: 12px; font-weight: 700; line-height: 17px; color: var(--ink-soft); }
+.ticket-title { margin-bottom: 1px; font-size: 13px; font-weight: 800; line-height: 19px; color: var(--ink-strong); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ticket-meta { font-size: 12px; line-height: 17px; color: var(--ink-soft); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ticket-tear { position: absolute; top: 8px; bottom: 3px; right: var(--stub); width: 1px; background: repeating-linear-gradient(to bottom, var(--edge) 0 5px, transparent 5px 10px); }
+.ticket-stub { flex: none; display: flex; align-items: center; width: var(--stub); padding: 0 22px 0 9px; }
+.ticket-open { position: relative; display: inline-flex; align-items: center; justify-content: center; width: 66px; min-height: 38px; padding: 0 4px; border-radius: 10px; color: var(--accent-ink); font-size: 12px; font-weight: 700; line-height: 17px; }
+/* A done ticket: grey, stamped, and torn along the line, so its stub stands apart. */
+.ticket.done { --edge: var(--line); background: var(--bar); }
+.ticket.done .ticket-title { color: var(--ink-soft); }
+.ticket.done .ticket-tear { top: 0; bottom: 0; right: calc(var(--stub) - 8px); width: 15px; background: var(--page); mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 15 11' preserveAspectRatio='none'%3E%3Cpath d='M5 0h10l-5 5.5 5 5.5H5L0 5.5z'/%3E%3C/svg%3E") top / 15px 11px repeat-y; }
+.ticket.done::before, .ticket.done::after { display: none; }
+.ticket-stamp { position: absolute; right: 30px; top: 33px; padding: 2.5px 10px; border-radius: 4px; box-shadow: inset 0 0 0 1.5px var(--danger-line); color: var(--danger-ink); font-size: 12px; font-weight: 700; line-height: 17px; white-space: nowrap; rotate: -8deg; }
+.ticket.done .ticket-stub { flex-direction: column; justify-content: center; gap: 3px; padding: 0 0 0 8px; color: var(--ink-soft); font-size: 12px; font-weight: 700; line-height: 17px; }
+.ticket.done .ticket-stub > .i { color: var(--icon); }
+.todo-empty { display: grid; place-items: center; min-height: 66px; margin: 8px 0 0; padding: 0 15px; border-radius: var(--r-card); background: var(--card); box-shadow: inset 0 0 0 1px var(--line); color: var(--ink-soft); font-size: 12px; line-height: 18px; text-align: center; }
+
+/* ---- The folded column ---- */
+.strip { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 20px 10px; }
+.strip-unfold { display: grid; flex: none; place-items: center; width: 40px; height: 40px; padding: 0; border-radius: 11px; color: var(--ink); }
+.strip-tile { display: flex; flex-direction: column; align-items: center; gap: 3px; width: 52px; padding: 8px 0; border: 0; border-radius: var(--r-card); background: var(--bar); color: var(--ink); }
+.strip-tile:hover { background: var(--hover); }
+.strip-tile:active { background: var(--press); }
+.strip-label { max-width: 100%; font-size: 12px; font-weight: 600; line-height: 17px; color: var(--ink-soft); text-align: center; }
+.strip-value { font-size: 12px; font-weight: 700; line-height: 17px; color: var(--ink-strong); }
+
+/* ---- The Work screen: counts and notes ---- */
+.work-tag { display: inline-flex; align-items: center; gap: 5px; padding: 4px 9px; border-radius: var(--r-chip); background: var(--chip); color: var(--ink); font-size: 12px; font-weight: 700; line-height: 17px; white-space: nowrap; }
+.work-tag[data-tone="danger"] { background: var(--danger-wash); color: var(--danger-ink); }
+.work-tag[data-tone="warn"] { background: var(--warn-wash); color: var(--warn-ink); }
+.work-tag[data-tone="ok"] { background: var(--ok-wash); color: var(--ok-ink); }
+/* A state's dot is the drawing's own (.ws-node-dot in style.css takes its colour from the state); a report's dot is of the theme. */
+.state-dot, .work-dot { flex: none; width: 8px; height: 8px; }
+.work-dot { border-radius: 50%; background: var(--pace); }
+.work-dot[data-tone="ok"] { background: var(--ok); }
+.work-dot[data-tone="warn"] { background: var(--warn); }
+.work-dot[data-tone="danger"] { background: var(--danger); }
+.work-notes { padding: 18px 28px; }
+.work-legend { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 0; padding: 0; list-style: none; font-size: 12px; font-weight: 600; line-height: 17px; color: var(--ink); }
+.work-legend > li { display: inline-flex; align-items: center; gap: 6px; }
+.work-note { margin: 10px 0 0; font-size: 12px; line-height: 18px; color: var(--ink-soft); }
+.work-lost { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 9px; margin: 0; color: var(--danger-ink); font-size: 13px; font-weight: 700; line-height: 19px; }
+.work-lost-note { padding-left: 9px; border-left: 1px solid var(--line-strong); color: var(--ink-soft); font-size: 12px; font-weight: 400; line-height: 17px; }
+.work-reconnect, .work-inbox, .work-retry { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 36px; padding: 0 14px; border-radius: var(--r-control); font-size: 12px; font-weight: 700; line-height: 17px; }
+.work-reconnect { margin-top: 12px; }
+
+/* ---- The detail of a work ---- */
+.work-detail { padding: 24px var(--pad); }
+.work-detail-head { display: flex; align-items: center; gap: 8px; min-height: 20px; }
+/* With a pane the two tabs stand between the title and the close button. */
+.work-detail-head:has(> .work-tabs) { gap: 10px; }
+/* That space is to the x itself: the button around the x is wider than its picture by 7px on each side. */
+.work-detail-close ~ .work-tabs { margin-right: -7px; }
+.work-detail-title { flex: 1; min-width: 0; margin: 0; font-size: 15px; font-weight: 800; line-height: 20px; letter-spacing: -0.3px; color: var(--ink-strong); outline-offset: 3px; }
+.work-detail-close { order: 1; margin: -6px -7px -6px 0; }
+.work-detail-close > .phone { display: none; }
+.work-detail-body { display: flex; flex-direction: column; gap: 16px; margin-top: 16px; }
+/* The part of a pane's tab takes the keyboard focus as a whole: its ring stands off the words. */
+.work-detail-body:focus-visible { outline-offset: 6px; border-radius: var(--r-chip); }
+.work-chosen { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+.work-state { display: flex; align-items: center; gap: 8px; }
+.work-when { font-size: 12px; line-height: 17px; color: var(--ink-soft); }
+.work-title { margin: 0; font-size: 18px; font-weight: 800; line-height: 24px; letter-spacing: -0.3px; color: var(--ink-strong); overflow-wrap: anywhere; }
+.work-reason { margin: 0; font-size: 13px; font-weight: 600; line-height: 20px; color: var(--ink); overflow-wrap: anywhere; }
+.work-reason[data-tone="danger"] { color: var(--danger-ink); }
+.work-reason[data-tone="warn"] { color: var(--warn-ink); }
+.work-inbox { width: 100%; min-height: 40px; }
+/* A line divides the facts, the activity, the other problems and a pane from what stands above them. */
+.work-facts, .work-activity, .work-problems, .work-while, .work-pane { margin: 0; padding-top: 16px; border-top: 1px solid var(--line); }
+.work-facts { display: flex; flex-direction: column; gap: 2px; }
+.work-fact { display: flex; align-items: baseline; gap: 12px; min-height: 28px; padding: 5.5px 0; font-size: 12px; line-height: 17px; }
+.work-fact > dt { flex: none; color: var(--ink-soft); }
+.work-fact > dd { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-end; gap: 2px; margin: 0; font-weight: 600; color: var(--ink-strong); text-align: right; overflow-wrap: anywhere; }
+.work-fact-more, .work-copied { font-weight: 400; color: var(--ink-soft); }
+.work-id { display: inline-flex; align-items: center; gap: 4px; min-width: 0; }
+.work-copy { flex: none; min-width: 26px; min-height: 26px; margin: -5px -6px -5px 0; padding: 0; }
+/* Beside a part of the page's own the ID has a small glass button with a word. It stands in the line without making it higher. */
+.work-id:has(> .work-copy-word) { gap: 8px; }
+.work-copy-word { flex: none; min-height: 24px; margin: -3.5px 0; padding: 0 9px; border-radius: 7px; font-size: 12px; font-weight: 600; line-height: 17px; }
+/* The line that says how the copy went takes no room while it says nothing: the fact is as high as the others. */
+[data-talk] .work-copied:empty { margin-top: -2px; }
+.work-section { margin: 0; font-size: 13px; font-weight: 800; line-height: 19px; color: var(--ink-strong); }
+.work-quiet, .work-missing { margin: 11px 0 0; font-size: 12px; line-height: 18px; color: var(--ink-soft); }
+.work-missing { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; color: var(--ink); }
+.work-missing > span { flex: 1 1 160px; min-width: 0; }
+.work-retry { flex: none; min-height: 28px; padding: 0 10px; color: var(--accent-ink); }
+.work-reports, .work-problem-list, .work-while-list { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
+.work-reports { gap: 11px; margin-top: 11px; }
+.work-report { display: flex; align-items: flex-start; gap: 10px; }
+.work-report > .work-dot { margin-top: 5px; }
+/* Beside a part of the page's own the dot of a line stands at the middle of its words and its time. */
+[data-talk] .work-report { align-items: center; }
+[data-talk] .work-report > .work-dot { margin-top: 0; }
+.work-report-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.work-report-text { font-size: 12px; font-weight: 600; line-height: 18px; color: var(--ink); overflow-wrap: anywhere; }
+.work-report-when { font-size: 12px; line-height: 17px; color: var(--ink-soft); }
+/* Each other problem is a button as wide as the column; its hover runs past the text on both sides. */
+.work-problem-list { gap: 2px; margin: 8px -8px 0; }
+.work-problem { display: flex; flex-direction: column; gap: 3px; width: 100%; padding: 6px 8px; border: 0; border-radius: var(--r-chip); background: none; text-align: left; }
+.work-problem:hover { background: var(--hover); }
+.work-problem:active { background: var(--press); }
+/* In a narrow column the state goes under the title instead of cutting it short. */
+.work-problem-line { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; min-width: 0; }
+.work-problem-title { flex: 1 1 130px; min-width: 0; font-size: 13px; font-weight: 700; line-height: 17px; color: var(--ink-strong); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.work-problem-state { flex: none; margin-left: auto; font-size: 12px; font-weight: 600; line-height: 17px; color: var(--ink-soft); }
+.work-problem-state[data-tone="danger"] { color: var(--danger-ink); }
+.work-problem-state[data-tone="warn"] { color: var(--warn-ink); }
+.work-problem-note { font-size: 12px; line-height: 18px; color: var(--ink-soft); overflow-wrap: anywhere; }
+/* No work to show: an empty board, or no connection. */
+.work-blank { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; padding: 26px 0 20px; }
+.work-blank-icon { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 16px; background: var(--bar); color: var(--icon); }
+.work-blank-title { margin: 0; font-size: 15px; font-weight: 800; line-height: 21px; letter-spacing: -0.3px; color: var(--ink-strong); }
+.work-blank-text { margin: 0; font-size: 13px; line-height: 20px; color: var(--ink-soft); }
+.work-while-list { gap: 12px; margin-top: 12px; }
+.work-while-list > li { display: flex; align-items: flex-start; gap: 10px; font-size: 12px; font-weight: 500; line-height: 18px; color: var(--ink); }
+.work-while-list .i { margin-top: 1px; color: var(--icon); }
+/* The dimmed rest of the screen behind the detail as a sheet: a phone's only. */
+.work-shade { display: none; }
+
+/* ---- A page of 640px and below ----
+   The usage panel stands above the drawing on the Work screen and there is no column to fold. The detail of a work opens as a
+   layer over the screen with a back button; beside a part of the page's own that layer is a sheet. A small control keeps its look
+   and gets a touch area of 44px around it. */
+@media (max-width: 640px) {
+	.usage { padding: 12px 18px; }
+	.usage-head { padding-right: 0; }
+	.usage-fold { display: none; }
+	/* As high as the touch areas of the rows above and below it leave free. */
+	.usage-mark { --wide: 44px; height: 28px; }
+	:is(.insight-link, .usage-side .segment, .work-tabs .segment, .usage-signin, .usage-act, .usage-back, .work-retry, .work-copy, .work-copy-word)::after { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 44px; translate: 0 -50%; }
+	.work-copy, .work-copy-word, .work-retry { position: relative; }
+	.usage-side .segment { min-width: 44px; justify-content: center; }
+	.work-notes { padding: 14px 18px; }
+	.work-reconnect, .work-inbox { min-height: 44px; }
+	.work-problem { min-height: 44px; justify-content: center; }
+	/* A layer in both states: one that closes keeps its place for as long as style.css still shows it. Its shadow falls beside
+	   the screen while it stands, and shows its edge while it comes and goes. */
+	.work-detail { position: fixed; inset: var(--lost, 0px) 0 0; z-index: 30; padding: 0 18px 24px; border: 0; background: var(--page); box-shadow: var(--shadow-pop); }
+	.work-detail:not([data-picked]) { display: none; }
+	.work-detail-head { position: sticky; top: 0; z-index: 1; min-height: 56px; background: var(--page); }
+	.work-detail-close { order: 0; width: 44px; height: 44px; margin: 0 0 0 -12px; }
+	.work-detail-close > .wide { display: none; }
+	.work-detail-close > .phone { display: inline-block; }
+	/* The tabs grow to a finger's height. */
+	.segments.work-tabs { align-items: center; min-height: 44px; margin-right: 0; padding: 0 4px; border-radius: 13px; }
+	.work-tabs .segment { min-height: 36px; padding: 0 14px; border-radius: 10px; font-size: 13px; line-height: 19px; }
+	.work-detail-body { margin-top: 4px; }
+	/* A pane stands right under the lines about the work, without a line between them. */
+	.work-pane { padding-top: 0; border-top: 0; }
+	/* Beside a part of the page's own the layer is a sheet over the screen below, open or closing: it starts 68px down with round
+	   upper corners, and its button is an x at the right end of the head. What dims the rest of the screen is a shadow of the sheet's
+	   own, so both come and go as one picture; it is cut off where the line of a lost connection stands. */
+	.work-detail[data-talk] { --above: 68px; inset: calc(var(--lost, 0px) + var(--above)) 0 0; padding-bottom: 20px; border-radius: 18px 18px 0 0; box-shadow: 0 0 0 100vmax var(--shade); clip-path: inset(calc(-1 * var(--above)) 0 0); }
+	/* The part of the dimmed rest that a finger reaches: a press on it closes the sheet. */
+	.work-shade { display: block; position: fixed; inset: var(--lost, 0px) 0 auto; z-index: -1; height: var(--above); }
+	[data-talk] > .work-detail-head { min-height: 54px; padding-top: 10px; }
+	[data-talk] > .work-detail-head > .work-detail-close { order: 1; margin: 0; padding: 0; justify-items: end; }
+	[data-talk] > .work-detail-body { margin-top: 16px; }
+}

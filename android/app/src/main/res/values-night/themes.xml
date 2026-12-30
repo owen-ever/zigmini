@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The window behind the screen for a device that is set to dark: see values/themes.xml. -->
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <style name="Theme.Zigmini" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/zig_page</item>
+        <item name="android:statusBarColor">@color/zig_page</item>
+        <item name="android:navigationBarColor">@color/zig_page</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar" tools:targetApi="27">false</item>
+    </style>
+</resources>
