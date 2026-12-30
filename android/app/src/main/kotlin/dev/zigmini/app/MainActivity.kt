@@ -18,6 +18,8 @@ import androidx.activity.viewModels
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.core.view.WindowCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.journeyapps.barcodescanner.ScanContract
@@ -51,6 +53,9 @@ class MainActivity : ComponentActivity() {
     private val prefs by lazy { getSharedPreferences(PREFS, MODE_PRIVATE) }
     private val scanQr = registerForActivityResult(ScanContract()) { result -> result.contents?.let(model::enrollScanned) }
 
+    /** The system is about to start this activity again, upright. A screen drawn until then would lie on its side, so only the page's colour shows. */
+    private var turning by mutableStateOf(false)
+
     private fun askNotificationsOnce() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
             !prefs.getBoolean(ASKED_NOTIFICATIONS, false) &&
@@ -73,6 +78,9 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        val plainPhone = onPlainPhone()
+        turning = waitsForTurn(plainPhone, resources.configuration.orientation, isInMultiWindowMode)
+        requestedOrientation = orientationOf(plainPhone)
         // From Android 15 the system draws an app under its bars and tells it where the keyboard is. An older one shrinks the window instead
         // and says nothing of the keyboard, so the menu stayed above it. This way every version tells, and ZigApp keeps the room (safeDrawing).
         WindowCompat.setDecorFitsSystemWindows(window, false)
@@ -82,7 +90,8 @@ class MainActivity : ComponentActivity() {
             scanQr = {
                 scanQr.launch(
                     ScanOptions().setDesiredBarcodeFormats(ScanOptions.QR_CODE).setPrompt(I18n.t(AppStrings, "app.scanPrompt", model.ui.value.uiLanguage))
-                        .setBeepEnabled(false).setOrientationLocked(false),
+                        .setBeepEnabled(false).setOrientationLocked(false)
+                        .apply { if (plainPhone) setCaptureActivity(PhoneScanActivity::class.java) },
                 )
             },
             selectGateway = model::selectGateway,
@@ -192,6 +201,7 @@ class MainActivity : ComponentActivity() {
             revokeToolGrant = model::revokeToolGrant,
         )
         setContent {
+            if (turning) return@setContent
             val state by model.ui.collectAsStateWithLifecycle()
             LaunchedEffect(state.themeChoice) { tellSystemTheme(state.themeChoice) }
             ZigTheme(state.themeChoice, state.lowSpec, state.font?.family ?: PretendardFamily) {
@@ -199,6 +209,12 @@ class MainActivity : ComponentActivity() {
             }
         }
         if (savedInstanceState == null) openTapped(intent)
+    }
+
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        // In use and still on its side: some phones can be set to turn every app, whatever it asks for. Then the screen shows as it is.
+        if (hasFocus) turning = false
     }
 
     override fun onNewIntent(intent: Intent) {

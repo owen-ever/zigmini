@@ -67,6 +67,11 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
   - The app says when the image is saved, and when it couldn't be, even if you close the memo or fold the phone meanwhile. A second press during a save doesn't save it twice. Both hold for the ⬇ button in the chat too.
   - Saving needs Android 10 or later, as in the chat. The web page is as before: a click on an image of the memo opens it in a new tab. Nothing to do after the update.
 - Fix (bug 905, work 52664c6d): in the app, the phone's own row of buttons follows the theme when you switch from light to dark while the app is open. In the new screens it stayed pale, and its pale buttons could hardly be seen. Phones that use gestures have no such row.
+- New (improvement 927, work 3a19d263): on a plain phone the app stays upright, also when you turn the phone on its side. Why: on its side with the keyboard open there is too little height left, and **Send** can't be pressed (bug 926).
+  - The QR scan is upright there, too. Before, it lay on its side on every device.
+  - A phone that folds turns as before, closed or open. So does a tablet. The app knows a phone that folds by its hinge sensor.
+  - On Android 10 and older the app turns as before, because these versions can't tell whether a phone folds.
+  - There's nothing to set and nothing to move.
 - New (improvement 904, work 361de150): a bubble at the line across a usage bar says the suggested usage: how much would be used by now at an even pace until the limit resets. Why: the words "even pace" beside the title took room and didn't say how much that is. They are gone from the web page and the app.
   - On the web, point at the line or reach it with the Tab key. On a phone's web page, press the line. In the app, press the bar. The next press or a swipe closes the bubble.
   - "Used" shows "Suggested usage 62%" and "Left" shows "Suggested left 38%". The number is where the line stands. The bars under Details do the same. A limit whose reset time isn't known has no line and no bubble.
