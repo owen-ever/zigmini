@@ -23,7 +23,7 @@
 @media (max-width: 640px) {
 	.setup-steps { flex-direction: row; align-items: center; justify-content: space-between; gap: 12px; min-height: 56px; padding: 0 18px; border-right: 0; border-bottom: 1px solid var(--line); overflow: visible; }
 	.setup-brand { flex: none; width: 138px; padding-left: 0; }
-	.setup-brand > .logo { left: -3px; top: -5.6px; }
+	.setup-brand > .logo { left: -0.6px; top: -12.5px; }
 	.setup-groups { gap: 0; min-width: 0; }
 	/* The other rows stay in the list, for a screen reader and for the numbers. */
 	.setup-group-name, .setup-list li:not(.current) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

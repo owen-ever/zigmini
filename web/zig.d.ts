@@ -5,7 +5,7 @@ export type Gaze = readonly [x: number, y: number];
 export type Attributes = Record<string, string | number>;
 export interface PoseOptions { readonly calm?: boolean; readonly tight?: boolean; readonly loud?: boolean; readonly base?: Partial<Pose> | null }
 export interface Mini { readonly x: number; readonly hw: number; readonly top: number; readonly r?: number; readonly color: string; readonly grow?: boolean; readonly ink?: string }
-export interface ZigOptions extends PoseOptions { readonly minis?: readonly Mini[]; readonly skin?: string; readonly gold?: string; readonly ink?: string; readonly mouth?: boolean }
+export interface ZigOptions extends PoseOptions { readonly minis?: readonly Mini[]; readonly skin?: string; readonly gold?: string; readonly ink?: string; readonly mouth?: boolean; readonly follows?: boolean }
 export const C: Readonly<Record<"zig" | "bolt" | "night" | "day" | "boltDay", string>>;
 export const MINI: readonly string[];
 export const BASE: Readonly<Pose>;
@@ -42,6 +42,8 @@ export class Zig {
 	v: Pose;
 	calm: boolean;
 	blink: number;
+	readonly gaze: Gaze;
+	readonly crew: readonly { readonly awake: number }[];
 	readonly body: SVGElement;
 	readonly bolt: SVGElement;
 	readonly halves: readonly SVGElement[];

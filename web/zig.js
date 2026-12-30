@@ -113,7 +113,7 @@ const SETTLED = 9;
 /** The whole pose of a state after q seconds. */
 export function poseOf(state, q, { calm = false, tight = false, loud = false, base = null } = {}) {
 	const S = STATE[state];
-	return { ...BASE, ...base, ...S.pose(calm ? SETTLED : q, calm), ...(tight && S.tight), ...(loud && !calm && S.loud?.(q)) };
+	return { ...BASE, ...base, ...S.pose(calm ? SETTLED : q, calm), ...(tight && S.tight), ...(loud && S.loud?.(calm ? SETTLED : q)) };
 }
 
 /** Moves the pose `v` towards `to`; `speed` holds what is on a spring, `q` is the time in the state: a bolt starts gently. */
@@ -201,15 +201,22 @@ export function gazeAt(node, state) {
 
 const line = (stroke, width) => ({ fill: "none", stroke, "stroke-width": width, "stroke-linecap": "round", "stroke-linejoin": "round" });
 
+/**
+ * The longest step of a figure at once: a picture 24 or 30 times a second takes two, as the approved drawing does. A spring that takes
+ * 0.09 s or more in one step is thrown out instead of pulled in, and a quiet drawing changes every 0.1 s.
+ */
+const STEP_S = 0.025;
+
 /** The figure as a flat picture, drawn into an SVG node. */
 export class Zig {
 	/**
 	 * `minis`: the small ones beside it, which take a bolt and wake up in the state `hand`: x, hw the half width, top, r the corner,
 	 * color, and `grow` (out of the ground) or `ink` (the colour of a letter that wakes up). `skin`, `gold`, `ink`: colours. `tight`,
-	 * `loud`, `base`: see poseOf. `mouth: false`: the face of a mini. `calm`: still pictures only.
+	 * `loud`, `base`: see poseOf. `mouth: false`: the face of a mini. `follows: false`: it never looks at the pointer. `calm`: still
+	 * pictures only.
 	 */
-	constructor(into, state, { minis = [], skin = C.zig, gold = C.bolt, ink = C.night, tight = false, loud = false, base = null, mouth = true, calm = false } = {}) {
-		Object.assign(this, { into, skin, gold, tight, loud, base, calm });
+	constructor(into, state, { minis = [], skin = C.zig, gold = C.bolt, ink = C.night, tight = false, loud = false, base = null, mouth = true, follows = true, calm = false } = {}) {
+		Object.assign(this, { into, skin, gold, tight, loud, base, follows, calm });
 		const g = el("g", {}, into);
 		this.marks = TRACE.map((length, i) => ({ length, path: el("path", { ...line(gold, F(0.085 + 0.012 * i)), opacity: 0 }, g) }));
 		this.waves = [0, 1, 2].map(() => el("path", { ...line(gold, 0.055), opacity: 0 }, g));
@@ -260,10 +267,15 @@ export class Zig {
 
 	/** The pose dt seconds later, for a drawing that shows it in its own way. */
 	move(dt) {
+		const steps = Math.max(1, Math.ceil(dt / STEP_S));
+		for (let i = 0; i < steps; i++) this.#move(dt / steps);
+	}
+
+	#move(dt) {
 		this.q += dt;
 		const v = this.v;
 		approach(v, this.speed, poseOf(this.state, this.q, this), this.q, dt);
-		const [gx, gy] = gazeAt(this.into, this.state) ?? [v.gx, v.gy], turn = 1 - Math.exp(-dt * 11);
+		const [gx, gy] = (this.follows && gazeAt(this.into, this.state)) || [v.gx, v.gy], turn = 1 - Math.exp(-dt * 11);
 		this.gaze = [mix(this.gaze[0], gx, turn), mix(this.gaze[1], gy, turn)];
 		this.blink -= dt;
 		if (this.blink < 0) this.blink = nextBlink();

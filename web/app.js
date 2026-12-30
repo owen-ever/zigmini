@@ -22,11 +22,11 @@ import {
 	artifactReviewOutcome, artifactReviewRequest, artifactReviewView, isArtifactReview,
 } from "./decisions.js";
 import { chatTurnEndLine, describeEvent } from "./devlog.js";
-import { applyActivityEvent, applyActivitySnapshot, beginGeneration, createActivity, endGeneration, isBusy, isUnknown } from "./activity.js";
+import { activityFor, applyActivityEvent, applyActivitySnapshot, beginGeneration, createActivity, endGeneration, isBusy, isUnknown } from "./activity.js";
 import { commandInsertText, filterCommands, slashComposition, SOURCE_LABELS, slashQuery, WEB_COMMANDS } from "./slash.js";
 import {
 	applyWorkStatusEvent, applyWorkStatusSnapshot, beginGeneration as beginStatusGeneration, createWorkStatus,
-	endGeneration as endStatusGeneration, foldLabel, readFolded, renderWorkStatus, setHubEffects, signalUserMessage, STATE_LABELS, workStatusView, writeFolded,
+	drawnFigures, endGeneration as endStatusGeneration, foldLabel, readFolded, renderWorkStatus, setHubEffects, setHubPicture, signalUserMessage, STATE_LABELS, workStatusView, writeFolded,
 } from "./workstatus.js";
 import {
 	AGENT_NAME_WIDTH, agentNameFits, editNickname, iconAgentRows, nameAgentRows, nicknameInitial, readAgentName, readNickname, renderAgentAvatar,
@@ -43,6 +43,7 @@ import { createFollow } from "./follow.js";
 import { mountMenu } from "./menu.js";
 import { createStrip, createTodo } from "./insight.js";
 import { mountLogo } from "./logo.js";
+import { boardNews, followLogoState } from "./logo-state.js";
 import { drawDays, groupReplies, lineAbove, placeRows, rowsOf } from "./rows.js";
 import { createUsagePanel } from "./usage.js";
 import { createWorkPage } from "./workpage.js";
@@ -95,6 +96,7 @@ import { mountFontSettings, pageFonts } from "./fonts.js";
 import { getLanguage, isUiLanguage, onLanguageChange, registerStrings, sentenceOf, setLanguage, setWindows, t, UI_LANGUAGES } from "./i18n.js";
 import mainStrings from "./i18n/main.js";
 import { autoStartWanted, installTour } from "./tour.js";
+import { followPointer } from "./zig.js";
 
 installTooltips(document, window);
 registerStrings(mainStrings);
@@ -340,6 +342,7 @@ function applyAgentIcon() {
 	// The rows drawn belong to the open conversation: main's follow main's icon, an agent's keep its own text icon (bug 284).
 	if (!speaker().agent) iconAgentRows(document.querySelectorAll(".msg:not(.mine)"), bubbleIconUrl());
 	renderAgentProfile();
+	setHubPicture(url !== agentIconUrl(null));
 	hubEffects?.setIcon(url);
 }
 
@@ -476,8 +479,16 @@ function boardView() {
 	return workStatusView(workStatus, new Map(state.conversations.map((c) => [c.id, c.title])), Date.now());
 }
 
+// Zig in the logo and on the drawing looks at the pointer while it listens, speaks or asks.
+followPointer();
+/** Tells the logo what happens (web/logo-state.js). */
+const tellLogo = followLogoState(mountLogo(document.querySelector(".brand"), { win: window }));
+/** Zig's turn as the gateway tells it, also when the page opens in the middle of one or was away when it ended. */
+const tellLogoTurn = () => tellLogo({ turn: activityFor(activity, "main")?.main === true });
+
 function renderWorkStatusAll() {
 	const view = boardView();
+	tellLogo(boardNews(view.slots));
 	statusSignatures = renderWorkStatus(statusParts, view, statusSignatures, statusMotion());
 	renderSide(view);
 }
@@ -492,6 +503,7 @@ function syncStatusFold() {
 	button.title = foldLabel(statusFolded);
 	const drawing = statusParts.graph.querySelector(":scope > svg.ws-svg");
 	hubEffects?.setActive(!folded);
+	drawnFigures()?.setShown(!folded);
 	if (folded) {
 		statusParts.tip.hidden = true;
 		drawing?.pauseAnimations();
@@ -545,7 +557,7 @@ setInterval(() => {
 
 // The particle hub loads after the first drawing; without WebGL (or if its GPU context is lost) the SVG hub stays.
 import("./workstatus-gl.js")
-	.then(({ createHubEffects }) => createHubEffects(statusParts.graph, { reducedMotion, iconUrl: agentIconUrl(agentIcon), onLost: () => { hubEffects = null; setHubEffects(null); renderWorkStatusAll(); } }))
+	.then(({ createHubEffects }) => createHubEffects(statusParts.graph, { reducedMotion, figures: drawnFigures(), iconUrl: agentIconUrl(agentIcon), onLost: () => { hubEffects = null; setHubEffects(null); renderWorkStatusAll(); } }))
 	.then((effects) => {
 		if (!effects) return;
 		hubEffects = effects;
@@ -590,8 +602,6 @@ function renderSessionTransition() {
 	documents.render();
 }
 
-mountLogo(document.querySelector(".brand"), { win: window });
-
 const els = {
 	app: document.querySelector(".app"),
 	convList: $("conv-list"),
@@ -618,6 +628,7 @@ const pages = createPages({
 	events: () => !els.app.classList.contains("dev-hidden"),
 	// Another place for the drawing: a remembered fold applies there without motion, also before the first snapshot draws it.
 	moved: (at) => {
+		tellLogo({ page: at });
 		if (at !== "chat") sendModes.close();
 		statusParts.region.classList.remove("ws-animate");
 		syncStatusFold();
@@ -1989,6 +2000,7 @@ function onServerEvent(e, generation, statusGeneration) {
 			recountPending(e.data.approvals);
 			state.sessionTransitions = new Set(e.data.sessionTransitions ?? []);
 			applyActivitySnapshot(activity, generation, e.data);
+			tellLogoTurn();
 			applyWorkStatusSnapshot(workStatus, statusGeneration, e.data);
 			renderWorkStatusAll();
 			setOmo(e.data.omo);
@@ -2026,6 +2038,7 @@ function onServerEvent(e, generation, statusGeneration) {
 			return;
 		case "activity.updated":
 			if (applyActivityEvent(activity, generation, e.conv, e.data)) {
+				if (e.conv === "main") tellLogoTurn();
 				if (e.conv === state.current) renderOmo();
 				renderAgentGroup();
 			}
@@ -2154,7 +2167,16 @@ function onServerEvent(e, generation, statusGeneration) {
 		}
 		case "message.user":
 			// The user just spoke to main (Store.acceptMainUser): show it entering Zig on the status drawing.
-			if (e.conv === "main" && !decisionCommand(e)) signalUserMessage(statusParts, statusMotion());
+			if (e.conv === "main" && !decisionCommand(e)) {
+				tellLogo({ heard: true });
+				signalUserMessage(statusParts, statusMotion());
+			}
+			break;
+		case "message.delta":
+			if (e.conv === "main") tellLogo({ doing: "talk" });
+			break;
+		case "progress.update":
+			if (e.conv === "main" && e.data.status === "inProgress") tellLogo({ doing: "work" });
 			break;
 		case "message.final":
 			setLastText(e.conv, e.seq, e.data.text);
@@ -2618,6 +2640,7 @@ function connect() {
 	ws.onclose = () => {
 		if (ws !== state.ws) return;
 		endGeneration(activity, generation);
+		tellLogoTurn();
 		if (endStatusGeneration(workStatus, statusGeneration)) renderWorkStatusAll();
 		connState = "waiting";
 		outbox.disconnect();
@@ -4736,6 +4759,7 @@ async function syncInbox({ reset = false, cursor = null } = {}) {
 function renderInboxBadge() {
 	const c = inbox.state.counters;
 	const n = badgeCount(c);
+	tellLogo({ asks: n });
 	inbox.badge.hidden = n === 0;
 	inbox.badge.textContent = String(n);
 	inbox.toggle.setAttribute("aria-label", n ? t("inbox.toggle.label", { count: n }) : t("inbox.title"));
@@ -5570,6 +5594,7 @@ function settleSubmit(decision, result) {
 			inbox.state.drafts.delete(id);
 			inbox.state.reviewRequired.delete(id);
 			applyDecision(inbox.state, result.decision);
+			tellLogo({ answered: true });
 			break;
 		case "conflict":
 			inbox.forms.delete(id);
@@ -5619,7 +5644,10 @@ function settleSubmit(decision, result) {
 function onDecisionUpdated(data) {
 	const decision = data.decision;
 	if (!decision) return;
+	const before = decisionById(inbox.state, decision.id);
 	const result = applyUpdate(inbox.state, data);
+	// Answered on another device, or in the chat.
+	if (result.changed && before && isUnresolved(before) && !isUnresolved(decision) && decision.answer) tellLogo({ answered: true });
 	if (decision.security) {
 		securityInbox.merge(decision.security);
 		if (decision.security.status === "pending") void securityInbox.detail(decision.id);
