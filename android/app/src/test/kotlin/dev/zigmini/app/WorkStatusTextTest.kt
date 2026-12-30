@@ -64,6 +64,9 @@ private fun WorkStatusItem.loaded() = copy(
     heavy = HeavyWorkStatus(listOf(HeavyUse("mutation", null, null), HeavyUse("test", null, null)), emptyList()),
 )
 
+/** The reason a gateway gives such a work, with a long name in it. */
+private const val TAKEN_OVER = "남은 일을 다른 작업이 맡았습니다: 지난해 여행 사진을 날짜와 장소별로 나누고 앨범마다 이름 붙이기"
+
 /** Every state once, and the cards that say everything at the same time: long names with and without a space, in both languages. */
 internal val TEXT_BOARDS: Map<String, List<WorkStatusItem?>> = mapOf(
     "states-1" to listOf(
@@ -75,6 +78,13 @@ internal val TEXT_BOARDS: Map<String, List<WorkStatusItem?>> = mapOf(
         work("a", "Sort photos", WorkItemState.Failed), work("b", "Weekly report", WorkItemState.Cancelled),
         work("c", "Translate notes", WorkItemState.Unresponsive), work("d", "Meeting minutes", WorkItemState.Unresponsive, stopped = true),
         work("e", "Household budget", WorkItemState.Unknown), null,
+    ),
+    // Bug 931: another work took over the rest. Its words are the longest of a state, beside a short name and beside all that a card can say.
+    "waits-on-work" to listOf(
+        work("a", "Packing list", WorkItemState.Waiting, waitingFor = "work"),
+        work("b", "Sort last year's holiday photos by date and place and give every album a name", WorkItemState.Waiting, waitingFor = "work").loaded().copy(note = TAKEN_OVER),
+        work("c", "지난해 여행 사진을 날짜와 장소별로 나누고 앨범마다 이름 붙이기", WorkItemState.Waiting, waitingFor = "work").loaded().copy(note = TAKEN_OVER),
+        null, null, null,
     ),
     "full" to listOf(
         work("a", "Sort last year's holiday photos by date and place and give every album a name", WorkItemState.Waiting, waitingFor = "children").loaded(),
@@ -184,6 +194,7 @@ class WorkStatusTextTest {
             val parts = listOfNotNull("work-status-chip", "work-status-model", "work-status-model-extra".takeIf { item.childModels.isNotEmpty() }, "work-status-heavy-holding".takeIf { item.heavy != null })
             for (tag in parts) check(find(card, tag)?.size?.let { it.width > 0 && it.height > 0 } == true) { "$name: $tag is missing" }
             val state = wordsOf(find(card, "work-status-chip")!!)!!
+            if (item.waitingFor == "work") check(state.shown == state.text.length) { "$name: the state '${state.text}' is cut after ${state.shown} letters" }
             for (line in 0 until state.last) check(state.text[state.layout.getLineEnd(line) - 1] in " -") { "$name: the state '${state.text}' breaks inside a word" }
             // The figure of the mini reaches this far down in its place: the ring around the dot of one that calls.
             val mini = placeOf(find(card, "work-status-mini")!!)
@@ -229,7 +240,7 @@ class WorkStatusTextTest {
                 checkScene(scene)
             }
             check(korean == english) { "$name x$fontScale: the cards stand at $korean in Korean and at $english in English" }
-            if (name == "full") checkBubbles(scene)
+            if (name == "full" || name == "waits-on-work") checkBubbles(scene)
         }
         assertTrue(problems.size.toString() + " problems\n" + problems.joinToString("\n"), problems.isEmpty())
     }

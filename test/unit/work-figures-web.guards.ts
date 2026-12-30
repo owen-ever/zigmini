@@ -490,7 +490,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 				null,
 			];
 			// Finished works that hold a tag, with one model line and with two, and the state text of a work that waits on another one.
-			const finished = [work("f", "completed", { title: spaces, model, heavy, updatedAt: day }), work("g", "cancelled", { title: korean, model, heavy, updatedAt: day }), work("h", "completed", { title: korean, model, updatedAt: day }), work("i", "waiting", { title: path, ...extras, heavy })];
+			const finished = [work("f", "completed", { title: spaces, model, heavy, updatedAt: day }), work("g", "cancelled", { title: korean, model, heavy, updatedAt: day }), work("h", "completed", { title: korean, model, updatedAt: day }), work("i", "waiting", { title: path, waitingFor: "work", ...extras, heavy })];
 			const onWork = { ko: "다른 작업 대기", en: "Waiting on work" };
 			// Font sizes (web/style.css); a glyph is as wide as glyphWidth of web/workstatus.js counts it, in em.
 			const fonts: Record<string, number> = { "ws-node-label": 12, "ws-node-state": 10, "ws-node-model": 9, "ws-node-when": 9.5, "ws-heavy-label": 8, "ws-pub-name": 13, "ws-pub-state": 10.5, "ws-empty-label": 10.5 };
@@ -519,8 +519,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 					const graph = new FakeNode("div", page), tip = new FakeNode("div", page), region = new FakeNode("section", page);
 					const parts = { graph, tip, region, caption: new FakeNode("span", page), more: new FakeNode("span", page), list: new FakeNode("ul", page),
 						userName: "Supercalifragilistic nickname", onDismiss: () => {}, onOpen: () => {} };
-					const read = viewOf(m, [session("running"), ...slots.filter((slot): slot is Item => slot !== null)], slots, 3);
-					const view = { ...read, slots: read.slots.map((row) => (row?.id === "i" ? { ...row, stateLabel: onWork[lang] } : row)) };
+					const view = viewOf(m, [session("running"), ...slots.filter((slot): slot is Item => slot !== null)], slots, 3);
 					m.ws.renderWorkStatus(parts as never, view, new Map(), false);
 					const layout = m.ws.graphLayout(view);
 					const where = JSON.stringify(layout.slots.map(({ x, y, w, h }) => [x, y, w, h]));
@@ -537,6 +536,8 @@ export const GUARDS: readonly Guard<Modules>[] = [
 						strictEqual(card.all.filter((g) => g.classes.includes("ws-heavy")).length, node.heavy ? 1 : 0, `${what}: the heavy slot tag`);
 						shownOf(of("ws-node-label").map((box) => box.text).join(" "), node.title, `${what} title`);
 						shownOf(of("ws-node-state").map((box) => box.text).join(" "), node.stateLabel, `${what} state`);
+						// Bug 931: the words of a work that waits on another one are the longest of a state, and they stand whole.
+						if (b === 3 && node.state === "waiting") strictEqual(squeezed(of("ws-node-state").map((box) => box.text).join("")), squeezed(onWork[lang]), `${what} says what it waits for`);
 						shownOf(of("ws-node-model")[0]!.text, node.modelText!, `${what} model`);
 						if (node.modelExtra) shownOf(of("ws-node-model")[1]!.text, node.modelExtra, `${what} sub-model`);
 						// The hint goes behind the time; a tag takes that room, so it stands in the line above, or is only spoken where a second model line stands there.
