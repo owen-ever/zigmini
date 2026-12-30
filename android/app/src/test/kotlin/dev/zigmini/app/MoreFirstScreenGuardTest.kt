@@ -2,6 +2,7 @@ package dev.zigmini.app
 
 import dev.zigmini.app.ui.AccountCheck
 import dev.zigmini.app.ui.AccountLogin
+import dev.zigmini.app.ui.AccountRemoval
 import dev.zigmini.app.ui.AccountTest
 import dev.zigmini.app.ui.AccountsState
 import dev.zigmini.app.ui.FontSample
@@ -36,7 +37,7 @@ private fun held(more: MorePage?) = UiState(
     fontSample = FontSample("font-1"), allowedValues = SecurityAllowedValues(open = true, revision = 4),
     accounts = AccountsState(
         open = true, supported = true, ready = true, login = login("prompt"), error = "the last error", savedKey = "xai",
-        test = AccountTest("anthropic-subscription", "work", AccountCheck("ok", null)),
+        test = AccountTest("anthropic-subscription", "work", AccountCheck("ok", null)), removal = AccountRemoval("anthropic-subscription", "work"),
     ),
 )
 

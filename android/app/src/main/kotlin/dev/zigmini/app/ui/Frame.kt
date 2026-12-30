@@ -230,6 +230,10 @@ class AppActions(
     val pinAccount: (String, String?) -> Unit = { _, _ -> },
     /** Improvement 903: tests an account of a provider (provider, account name) with one short request. */
     val testAccount: (String, String) -> Unit = { _, _ -> },
+    /** Improvement 913: asks whether to remove an account (provider, account name); [removeAccount] does it, [keepAccount] closes the question. */
+    val askAccountRemoval: (String, String) -> Unit = { _, _ -> },
+    val removeAccount: () -> Unit = {},
+    val keepAccount: () -> Unit = {},
     /** 294: a tool card's grant from every page of its agent's grant list (decision id, proposal); null hides access management. */
     val toolGrant: (suspend (String, ToolGrantProposal) -> ToolGrantLookup)? = null,
     /** 294: revokes one grant at the revision on screen: agent id, grant id, operation id, expected revision. */

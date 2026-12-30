@@ -362,7 +362,11 @@ around a 16dp icon, memo text field filling the chat area, chat image max width 
   line (under it where the line has no room) 로그인 (Main) or 계정 추가 (Plain, with the `plus` icon). Each account: 계정 N in the
   provider's order at 15sp SemiBold with the chips 고정됨 and 다시 로그인 필요, its name under them at 12sp muted, then 다시 로그인 (Main
   when needed), 시험 (짧은 요청 1회 사용) on an account the gateway marks `canTest` (improvement 903; the web's own label, whatever
-  the provider) and 고정 / 고정 해제. How a test went is one 13sp line under those buttons: 시험하는 중… in `muted` while no
+  the provider), 고정 / 고정 해제 and, last, 제거 (Danger) on an account the gateway marks `canRemove` (improvement 913). 제거 opens the web's
+  question under those buttons (`RemovalConfirm`, the box of the security lists: the consequence in `warnInk` at 12sp, 제거 in the Stop
+  material, 그대로 두기, which has the focus); before the last usable account it adds the web's warning. While it runs neither button takes
+  a press. Its end is one 13sp line: 제거했습니다 in `okInk` under the provider's accounts, or the reason in `dangerInk` in the row of
+  the account (under the accounts when that row is gone too). How a test went is one 13sp line under those buttons: 시험하는 중… in `muted` while no
   button takes a press, then the outcome in `okInk` or, for a failed or refused test, in `dangerInk`. A running sign-in stays the one card of the screen (12dp corners, `card`, 12dp padding): one
   thing to answer. "다른 제공자 (N)" is a row with the line "API 키와 다른 로그인 방식" and a chevron that points down while the others
   show; they are two groups, API 키 and 다른 로그인 방식, with rows divided by lines. The two help lines stand at the end of the
@@ -370,7 +374,8 @@ around a 16dp icon, memo text field filling the chat area, chat image max width 
   is masked; a key and a pasted value use a plain `remember` (never saved state) and leave the field when sent. No dialog:
   the providers and the key field unfold in place (section 6).
   Tags: `accounts-screen`, `accounts-close`, `accounts-help-manage`, `account-provider-<id>`, `account-state-<id>`,
-  `account-row-<id>-<name>`, `account-again-<id>-<name>`, `account-test-<id>-<name>`, `account-test-state-<id>-<name>`, `account-sign-in-<id>`, `account-login`, `account-login-open`,
+  `account-row-<id>-<name>`, `account-again-<id>-<name>`, `account-test-<id>-<name>`, `account-test-state-<id>-<name>`, `account-remove-<id>-<name>`,
+  `account-remove-consequence`, `account-remove-confirm`, `account-remove-keep`, `account-removal-<id>-<name>`, `account-sign-in-<id>`, `account-login`, `account-login-open`,
   `account-login-field`, `account-login-submit`, `account-login-cancel`, `accounts-other-toggle`, `accounts-help-key-link`,
   `account-key-<id>`, `account-key-open-<id>`, `account-key-field`, `account-key-save`, `account-help-<id>`.
 - **CountBadge**: 12sp Bold `onFill` on a `danger` circle, min 20dp; `99+` cap (`badgeText`, `Pages.kt`). It stands over
@@ -706,7 +711,7 @@ screen. What is open when it first shows stands there without a glide.
 |---|---|---|
 | Sideways, like a curtain: only the left edge moves; column and strip stay where they are and fade into each other only in the last third before the strip | `PageSide` | The side column of the unfolded phone |
 | Floats: fades in while it rises 12dp to its place | `Floating`, `Modifier.floats` | Memo panel, slash menu, Mac file sheet, the clip's menu, the bubble of a usage bar, the detail of a work |
-| Unfolds in place: its height grows and what stands under it moves along | `Unfolding`, `Modifier.unfolds` | Other providers, key field, the conversation before a question, a long detail, the source of a diagram, the revoke confirmation of a document |
+| Unfolds in place: its height grows and what stands under it moves along | `Unfolding`, `Modifier.unfolds` | Other providers, key field, the conversation before a question, a long detail, the source of a diagram, the revoke confirmation of a document, the question before an account is removed |
 | Takes the place of another: the height goes from the old one's to its own | `Swapping` | The accounts of one provider, the delete confirmation of an inbox item, a tool grant |
 
 The chat takes its new width once, when the press comes, and the column glides over it or over the free ground: its lines break one

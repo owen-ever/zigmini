@@ -113,8 +113,9 @@ fun switchBeside(width: Int, title: Int, switch: Int, gap: Int): Boolean {
     return width - title - gap >= switch
 }
 
-/** The accounts screen as closing leaves it: a sign-in that still runs stays (the user comes back to it from the browser), an ended one and a test go. */
-internal fun AccountsState.closed(): AccountsState = copy(open = false, error = null, savedKey = null, test = null, login = login.takeIf(::accountLoginRunning))
+/** The accounts screen as closing leaves it: a sign-in that still runs stays (the user comes back to it from the browser), an ended one, a test and a removal go. */
+internal fun AccountsState.closed(): AccountsState =
+    copy(open = false, error = null, savedKey = null, test = null, removal = null, login = login.takeIf(::accountLoginRunning))
 
 /** [state] with the screen of More closed that is open: what that screen held open for itself (the accounts, the security lists, the manual) closes with it. */
 internal fun leftMoreScreen(state: UiState): UiState = state.copy(

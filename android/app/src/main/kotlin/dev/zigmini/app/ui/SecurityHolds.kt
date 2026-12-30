@@ -157,18 +157,10 @@ private fun SecurityValueRow(modifier: Modifier, removeTag: String, enabled: Boo
     }
 }
 
-/** The inline confirmation of a removal: what follows from it, the removal in the stop material, and the way out. Its tags begin with [tag]. */
-@OptIn(ExperimentalLayoutApi::class)
+/** The confirmation of a removal ([RemovalConfirm]) in the words of the security lists. */
 @Composable
-private fun SecurityRemovalConfirm(consequence: String, tag: String, enabled: Boolean, confirm: () -> Unit, keep: () -> Unit) {
-    Column(Modifier.confirmBox(danger = true), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text(consequence, color = Zig.warnInk, fontSize = 12.sp, lineHeight = 18.sp, modifier = Modifier.testTag("$tag-consequence"))
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            PillButton(tr(SecurityHoldsStrings, "sec.confirmDelete"), ButtonKind.Stop, enabled = enabled, modifier = Modifier.testTag("$tag-confirm"), onClick = confirm)
-            PillButton(tr(SecurityHoldsStrings, "sec.keep"), ButtonKind.Plain, modifier = Modifier.testTag("$tag-keep"), onClick = keep)
-        }
-    }
-}
+private fun SecurityRemovalConfirm(consequence: String, tag: String, enabled: Boolean, confirm: () -> Unit, keep: () -> Unit) =
+    RemovalConfirm(consequence, tag, tr(SecurityHoldsStrings, "sec.confirmDelete"), tr(SecurityHoldsStrings, "sec.keep"), enabled, confirm, keep)
 
 /**
  * The values the user allowed and, under them, the terms of the baseline: a part of the security screen of More

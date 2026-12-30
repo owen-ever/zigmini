@@ -1,5 +1,6 @@
 package dev.zigmini.app.ui
 
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -11,6 +12,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
@@ -18,6 +21,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -26,6 +30,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -63,12 +69,14 @@ import okhttp3.RequestBody.Companion.toRequestBody
  * Plan web-onboarding-login todo 9 (improvement 594): model account state and sign-in on the phone. The gateway owns
  * every value and every limit (src/accounts/api.ts): the app lists `GET /api/app/accounts`, reads the ready state from
  * `GET /api/accounts/status`, and signs in only with the methods the gateway finishes without a browser on the Mac
- * (Claude: a pasted code; ChatGPT: the pasted address the browser ends on). Removing and ordering accounts stay on the Mac,
- * and a key is taken only when the gateway says the link is Tailscale or https (plan D6); each limit shows its reason as a
+ * (Claude: a pasted code; ChatGPT: the pasted address the browser ends on). Ordering accounts and removing a key stay on the
+ * Mac, and a key is taken only when the gateway says the link is Tailscale or https (plan D6); each limit shows its reason as a
  * help line. Work d682191c (operator request): the phone pins and unpins an account of every provider the listing shows,
  * through the engine's own account_pin (`POST /api/app/accounts/pin`); a refusal shows the engine's reason. Improvement 903
  * (operator request): the phone tests an account with one short request (`POST /api/app/accounts/test`), only when the user
- * presses for it, on every account the gateway marks `canTest`; the app has no rule of its own for which those are.
+ * presses for it, on every account the gateway marks `canTest`; the app has no rule of its own for which those are. Improvement
+ * 913 (operator request): the phone removes an account the gateway marks `canRemove` (`POST /api/app/accounts/remove`), after the
+ * web's question under that account.
  * A gateway without these routes answers 404 and the app then shows nothing of this.
  * A key or a pasted code lives only in a plain `remember` of its field until it is sent: never in UiState, in saved
  * instance state, in preferences or in a log.
@@ -83,10 +91,12 @@ const val ACCOUNTS_STATUS_PATH = "api/accounts/status"
 /**
  * [serves]: the engine can route a request to the account now (src/accounts/service.ts accountServes). [pinned]: the engine's
  * stored pin is on this account. [canPin]: the phone offers pin and unpin (accountCanPin). [canTest]: the gateway says this account
- * can be tested; a gateway older than improvement 903 says nothing, and then the phone offers no test.
+ * can be tested; a gateway older than improvement 903 says nothing, and then the phone offers no test. [canRemove]: the same for the
+ * removal (improvement 913). [unused]: a sign-in of the kind the engine never picks, which no answer can come from.
  */
 data class AccountEntry(
     val name: String, val needsSignIn: Boolean, val serves: Boolean, val pinned: Boolean, val canPin: Boolean, val canTest: Boolean = false,
+    val canRemove: Boolean = false, val unused: Boolean = false,
 )
 
 /** One provider row of the listing: the gateway sends one row per auth type, so an id can appear as `oauth` and as `api_key`. */
@@ -111,6 +121,8 @@ data class AccountLogin(
     val prompt: AccountPrompt?,
     val error: String?,
     val message: String?,
+    /** The account this signs in again (the gateway's `slotId`); null while it adds one. */
+    val account: String? = null,
 )
 
 /** What the gateway lets out of one test (src/accounts/api.ts checkView): the engine's outcome, and for a failed one why. */
@@ -119,9 +131,17 @@ data class AccountCheck(val outcome: String, val reason: String?)
 /** The test the user pressed for on one account: it runs until it has a [check] or the [error] that stopped it. */
 data class AccountTest(val provider: String, val name: String, val check: AccountCheck? = null, val error: String? = null)
 
+enum class AccountRemovalStep { ASKING, RUNNING, REMOVED, REFUSED }
+
+/** The removal of one account: the question under it, then the request, then its end; [error] is why a refused one did not happen. */
+data class AccountRemoval(
+    val provider: String, val name: String, val step: AccountRemovalStep = AccountRemovalStep.ASKING, val error: String? = null,
+)
+
 data class AccountsListing(val providers: List<AccountProvider>, val keyAllowed: Boolean, val login: AccountLogin?)
 
-data class AccountsStatus(val ready: Boolean, val unsupported: Boolean)
+/** [states]: what the gateway calls each provider, by its id: "ok", "needs_attention" or "none". */
+data class AccountsStatus(val ready: Boolean, val unsupported: Boolean, val states: Map<String, String> = emptyMap())
 
 data class AccountAttention(val id: String, val name: String)
 
@@ -131,6 +151,8 @@ data class AccountsState(
     val listing: AccountsListing? = null,
     val ready: Boolean? = null,
     val engineUnsupported: Boolean = false,
+    /** The provider states of the last status read ([AccountsStatus.states]). */
+    val states: Map<String, String> = emptyMap(),
     val attention: List<AccountAttention> = emptyList(),
     val login: AccountLogin? = null,
     val loading: Boolean = false,
@@ -140,6 +162,8 @@ data class AccountsState(
     val savedKey: String? = null,
     /** The one test on the screen, running or done; the next request and leaving the screen clear it. */
     val test: AccountTest? = null,
+    /** The one removal on the screen, from its question to its end; the next request and leaving the screen clear it. */
+    val removal: AccountRemoval? = null,
 )
 
 enum class AccountOffer { SIGN_IN, KEY, KEY_NEEDS_SECURE_LINK, MAC_ONLY, DEVICE_CODE_PLANNED }
@@ -204,7 +228,9 @@ internal fun accountEntryOf(json: JsonElement): AccountEntry? {
     if (name.isEmpty()) return null
     val needsSignIn = accountNeedsSignIn(obj)
     val serves = !needsSignIn && !jsonFlag(obj, "blocked") && !jsonFlag(obj, "unused")
-    return AccountEntry(name, needsSignIn, serves, jsonFlag(obj, "pinned"), accountCanPin(obj), jsonFlag(obj, "canTest"))
+    return AccountEntry(
+        name, needsSignIn, serves, jsonFlag(obj, "pinned"), accountCanPin(obj), jsonFlag(obj, "canTest"), jsonFlag(obj, "canRemove"), jsonFlag(obj, "unused"),
+    )
 }
 
 /** The result of a test in the gateway's answer to it; null for an answer without one. */
@@ -260,7 +286,7 @@ internal fun accountLoginOf(json: JsonElement?): AccountLogin? {
     val phase = jsonText(obj, "phase") ?: return null
     return AccountLogin(
         provider, phase, httpsAddress(jsonText(obj, "url")), jsonText(obj, "progress"), accountPromptOf(obj["prompt"]),
-        jsonText(obj, "error"), jsonText(obj, "message"),
+        jsonText(obj, "error"), jsonText(obj, "message"), jsonText(obj, "slotId"),
     )
 }
 
@@ -280,7 +306,19 @@ internal fun accountsStatusOf(json: JsonElement?): AccountsStatus? {
     val ready = obj["ready"] as? JsonPrimitive ?: return null
     if (ready.isString) return null
     val value = ready.booleanOrNull ?: return null
-    return AccountsStatus(value, jsonFlag(obj, "unsupported"))
+    return AccountsStatus(value, jsonFlag(obj, "unsupported"), providerStatesOf(obj["providers"]))
+}
+
+private fun providerStatesOf(json: JsonElement?): Map<String, String> {
+    val states = HashMap<String, String>()
+    val rows = json as? JsonArray ?: return states
+    for (row in rows) {
+        val item = row as? JsonObject ?: continue
+        val id = jsonText(item, "id") ?: continue
+        val state = jsonText(item, "state") ?: continue
+        states[id] = state
+    }
+    return states
 }
 
 /** The data of `accounts.attention`, also `accountsAttention` of the snapshot: an empty list clears the notice; null is malformed. */
@@ -356,7 +394,7 @@ internal fun accountLoginAfter(current: AccountLogin?, incoming: AccountLogin?):
     if (incoming == null) {
         if (current == null) return null
         if (!accountLoginRunning(current)) return null
-        return AccountLogin(current.provider, "interrupted", null, null, null, "gateway_restarted", null)
+        return AccountLogin(current.provider, "interrupted", null, null, null, "gateway_restarted", null, current.account)
     }
     if (accountLoginRunning(incoming)) return incoming
     if (current == null) return null
@@ -378,6 +416,70 @@ internal fun accountProviderState(provider: AccountProvider): AccountProviderSta
         if (account.needsSignIn) return AccountProviderState.ATTENTION
     }
     return AccountProviderState.OK
+}
+
+/** The state the status gave the provider [id]; a configured one the status does not name counts as signed in (web/accounts.js providerRows). */
+private fun providerIsOk(providers: List<AccountProvider>, states: Map<String, String>, id: String): Boolean {
+    val state = states[id]
+    if (state != null) return state == "ok"
+    for (provider in providers) {
+        if (provider.id == id && provider.configured) return true
+    }
+    return false
+}
+
+/**
+ * The web's rule (web/accounts.js lastUsable): true when removing the account [name] of [provider] leaves nothing that can answer.
+ * Usable are the used accounts of every provider the status calls "ok"; such a provider without an account is usable through its key.
+ * An id with two rows (a sign-in and a key) is one provider.
+ */
+internal fun accountLastUsable(providers: List<AccountProvider>, states: Map<String, String>, provider: String, name: String): Boolean {
+    val usable = ArrayList<String>()
+    val seen = HashSet<String>()
+    for (row in providers) {
+        if (!seen.add(row.id)) continue
+        if (!providerIsOk(providers, states, row.id)) continue
+        val before = usable.size
+        for (same in providers) {
+            if (same.id != row.id) continue
+            for (account in same.accounts) {
+                if (!account.unused) usable.add(row.id + "/" + account.name)
+            }
+        }
+        if (usable.size == before) usable.add(row.id + "/")
+    }
+    if (usable.size != 1) return false
+    return usable[0] == provider + "/" + name
+}
+
+/** The removal after the list was read again: a question goes when its account is gone or can't be removed any more; the rest stays. */
+internal fun accountRemovalAfter(removal: AccountRemoval?, providers: List<AccountProvider>): AccountRemoval? {
+    if (removal == null) return null
+    if (removal.step != AccountRemovalStep.ASKING) return removal
+    for (provider in providers) {
+        if (provider.id != removal.provider) continue
+        for (account in provider.accounts) {
+            if (account.name == removal.name && account.canRemove) return removal
+        }
+    }
+    return null
+}
+
+/** Whether [login] signs the account [name] of [provider] in again right now: the removal ends it first, or it would go on for an account that is gone. */
+internal fun accountSigningIn(login: AccountLogin?, provider: String, name: String): Boolean {
+    if (login == null) return false
+    if (!accountLoginRunning(login)) return false
+    if (login.provider != provider) return false
+    return login.account == name
+}
+
+/** The sign-in to show once the account [name] of [provider] is gone: one that still runs for something else stays, that provider's other one goes. */
+internal fun accountLoginWithout(login: AccountLogin?, provider: String, name: String): AccountLogin? {
+    if (login == null) return null
+    if (login.provider != provider) return login
+    if (!accountLoginRunning(login)) return null
+    if (login.account == name) return null
+    return login
 }
 
 internal fun accountErrorKey(code: String?): String {
@@ -473,6 +575,15 @@ fun GatewayApi.testAccount(provider: String, name: String, auth: Map<String, Str
     return accountCheckOf(json) ?: throw GatewayException(status, "malformed_account_test")
 }
 
+/** `POST /api/app/accounts/remove`: the engine removes account [name] of [provider] from its own store. */
+fun GatewayApi.removeAccount(provider: String, name: String, auth: Map<String, String>) {
+    val (status, json) = accountsCall("$APP_ACCOUNTS_PATH/remove", auth, buildJsonObject {
+        put("provider", provider)
+        put("name", name)
+    })
+    if (status !in 200..299) throw accountsRefusal(status, json)
+}
+
 /** `POST /api/app/accounts/key`: the gateway checks and stores the key and answers only its hint. */
 fun GatewayApi.saveAccountKey(provider: String, key: String, auth: Map<String, String>): String? {
     val (status, json) = accountsCall("$APP_ACCOUNTS_PATH/key", auth, buildJsonObject {
@@ -520,7 +631,7 @@ internal fun AccountsPanel(state: UiState, actions: AppActions) {
             val signIn = listing.providers.filter { accountOffer(it.authType, it.phoneSignIn, it.deviceCodeOnly, listing.keyAllowed) == AccountOffer.SIGN_IN }
             val others = listing.providers.filter { accountOffer(it.authType, it.phoneSignIn, it.deviceCodeOnly, listing.keyAllowed) != AccountOffer.SIGN_IN }
             for (provider in signIn) {
-                ProviderSection(provider, accounts.login?.takeIf { it.provider == provider.id }, usable, signingIn, accounts.test, actions)
+                ProviderSection(provider, accounts, usable, signingIn, actions)
                 MoreLine()
             }
             if (others.isNotEmpty()) {
@@ -528,7 +639,7 @@ internal fun AccountsPanel(state: UiState, actions: AppActions) {
                     OtherProvidersRow(others.size, othersOpen) { othersOpen = it }
                     Unfolding(othersOpen, gap = 20.dp) {
                         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(20.dp)) {
-                            OtherProviders(others, listing.keyAllowed, usable, accounts.savedKey, keyFormFor, { keyFormFor = it }, accounts.test, actions)
+                            OtherProviders(others, listing.keyAllowed, usable, keyFormFor, { keyFormFor = it }, accounts, actions)
                         }
                     }
                 }
@@ -598,7 +709,7 @@ private fun OtherProvidersRow(count: Int, open: Boolean, setOpen: (Boolean) -> U
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun ProviderSection(provider: AccountProvider, login: AccountLogin?, usable: Boolean, signingIn: Boolean, test: AccountTest?, actions: AppActions) {
+private fun ProviderSection(provider: AccountProvider, accounts: AccountsState, usable: Boolean, signingIn: Boolean, actions: AppActions) {
     val label = PROVIDER_LABELS[provider.id] ?: provider.name
     val first = provider.accounts.isEmpty()
     Column(Modifier.fillMaxWidth().testTag("account-provider-${provider.id}"), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -626,25 +737,27 @@ private fun ProviderSection(provider: AccountProvider, login: AccountLogin?, usa
         }
         provider.accounts.forEachIndexed { index, account ->
             if (index > 0) MoreLine()
-            AccountRow(provider.id, index + 1, account, usable, test, actions) {
+            AccountRow(provider.id, index + 1, account, usable, accounts, actions) {
                 PillButton(
                     tr(AccountsStrings, "accounts.signInAgain"), if (account.needsSignIn) ButtonKind.Main else ButtonKind.Plain, enabled = usable && !signingIn,
                     modifier = Modifier.testTag("account-again-${provider.id}-${account.name}"),
                 ) { actions.startAccountLogin(provider.id, account.name) }
             }
         }
-        if (login != null) LoginPanel(login, usable, actions)
+        GoneAccountLine(provider, accounts.removal)
+        accounts.login?.let { if (it.provider == provider.id) LoginPanel(it, usable, actions) }
     }
 }
 
 /**
  * One account, as in the mockup: its number in the provider's order with what marks it (pinned, must sign in again), its
- * name under them, then its actions, which wrap on a narrow screen, then how its test went. [more] puts the provider's own
- * action first (sign in again on a provider the phone signs in to).
+ * name under them, then its actions, which wrap on a narrow screen, then the question of its removal, how its test went and why
+ * it was not removed. [more] puts the provider's own action first (sign in again on a provider the phone signs in to).
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun AccountRow(provider: String, number: Int, account: AccountEntry, usable: Boolean, test: AccountTest?, actions: AppActions, more: @Composable () -> Unit) {
+private fun AccountRow(provider: String, number: Int, account: AccountEntry, usable: Boolean, accounts: AccountsState, actions: AppActions, more: @Composable () -> Unit) {
+    val removal = accounts.removal?.takeIf { it.provider == provider && it.name == account.name }
     Column(Modifier.fillMaxWidth().padding(vertical = 10.dp).testTag("account-row-$provider-${account.name}"), verticalArrangement = Arrangement.spacedBy(9.dp)) {
         Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -662,23 +775,78 @@ private fun AccountRow(provider: String, number: Int, account: AccountEntry, usa
             }
             Text(account.name, color = Zig.muted, fontSize = 12.sp, lineHeight = 17.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            more()
-            if (account.canTest) {
-                PillButton(
-                    tr(AccountsStrings, "accounts.test"), ButtonKind.Plain, enabled = usable,
-                    modifier = Modifier.testTag("account-test-$provider-${account.name}"),
-                ) { actions.testAccount(provider, account.name) }
+        Column {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                more()
+                if (account.canTest) {
+                    PillButton(
+                        tr(AccountsStrings, "accounts.test"), ButtonKind.Plain, enabled = usable,
+                        modifier = Modifier.testTag("account-test-$provider-${account.name}"),
+                    ) { actions.testAccount(provider, account.name) }
+                }
+                if (account.canPin) {
+                    PillButton(
+                        tr(AccountsStrings, if (account.pinned) "accounts.unpin" else "accounts.pin"), ButtonKind.Plain, enabled = usable,
+                        modifier = Modifier.testTag("account-pin-$provider-${account.name}"),
+                    ) { actions.pinAccount(provider, accountPinName(account)) }
+                }
+                if (account.canRemove) {
+                    PillButton(
+                        tr(AccountsStrings, "accounts.remove"), ButtonKind.Danger, enabled = usable,
+                        modifier = Modifier.testTag("account-remove-$provider-${account.name}"),
+                    ) { actions.askAccountRemoval(provider, account.name) }
+                }
             }
-            if (account.canPin) {
-                PillButton(
-                    tr(AccountsStrings, if (account.pinned) "accounts.unpin" else "accounts.pin"), ButtonKind.Plain, enabled = usable,
-                    modifier = Modifier.testTag("account-pin-$provider-${account.name}"),
-                ) { actions.pinAccount(provider, accountPinName(account)) }
-            }
+            // It stays while the request runs, so the row moves once: the question folds with the answer.
+            val asked = removal?.step == AccountRemovalStep.ASKING || removal?.step == AccountRemovalStep.RUNNING
+            Unfolding(asked, gap = 9.dp) { AccountRemovalQuestion(provider, account.name, asked, usable, accounts, actions) }
         }
-        if (test != null && test.provider == provider && test.name == account.name) AccountTestLine(test)
+        accounts.test?.let { if (it.provider == provider && it.name == account.name) AccountTestLine(it) }
+        if (removal?.step == AccountRemovalStep.REFUSED) AccountRemovalLine(removal)
     }
+}
+
+/**
+ * The web's question before a removal (web/accounts.js confirmBox): what goes with the account, and that nothing can answer after the
+ * last usable one. Keep takes the focus, and the question comes into view as the web's focus brings it there.
+ */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun AccountRemovalQuestion(provider: String, name: String, asked: Boolean, usable: Boolean, accounts: AccountsState, actions: AppActions) {
+    val shared = tr(AccountsStrings, "accounts.remove.shared")
+    val last = accountLastUsable(accounts.listing?.providers.orEmpty(), accounts.states, provider, name)
+    val keep = remember { FocusRequester() }
+    val place = remember { BringIntoViewRequester() }
+    LaunchedEffect(asked) {
+        if (!asked) return@LaunchedEffect
+        keep.requestFocus()
+        place.bringIntoView()
+    }
+    Box(Modifier.bringIntoViewRequester(place)) {
+        RemovalConfirm(
+            if (last) shared + " " + tr(AccountsStrings, "accounts.remove.last") else shared, "account-remove",
+            tr(AccountsStrings, "accounts.remove"), tr(AccountsStrings, "accounts.keep"), usable, actions.removeAccount, actions.keepAccount,
+            Modifier.focusRequester(keep), keepEnabled = !accounts.busy,
+        )
+    }
+}
+
+/** How a removal ended: the account is gone, or why it is still there. */
+@Composable
+private fun AccountRemovalLine(removal: AccountRemoval) {
+    Text(
+        removal.error ?: tr(AccountsStrings, "accounts.removed", "name" to removal.name), color = if (removal.error == null) Zig.okInk else Zig.dangerInk,
+        fontSize = 13.sp, lineHeight = 19.sp,
+        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }.testTag("account-removal-${removal.provider}-${removal.name}"),
+    )
+}
+
+/** The end of a removal whose account has no row any more: it was removed here, or it was already gone. It stands under the provider's other accounts. */
+@Composable
+private fun GoneAccountLine(provider: AccountProvider, removal: AccountRemoval?) {
+    if (removal == null || removal.provider != provider.id) return
+    val gone = removal.step == AccountRemovalStep.REFUSED && provider.accounts.none { it.name == removal.name }
+    if (gone || removal.step == AccountRemovalStep.REMOVED) AccountRemovalLine(removal)
 }
 
 /** How the test of an account goes, under its actions: it runs, the engine's outcome, or why the test did not run. */
@@ -799,10 +967,9 @@ private fun OtherProviders(
     providers: List<AccountProvider>,
     keyAllowed: Boolean,
     usable: Boolean,
-    savedKey: String?,
     keyFormFor: String?,
     openKeyForm: (String?) -> Unit,
-    test: AccountTest?,
+    accounts: AccountsState,
     actions: AppActions,
 ) {
     val keys = providers.filter { it.authType == "api_key" }
@@ -814,20 +981,20 @@ private fun OtherProviders(
             if (!keyAllowed) MoreHint(tr(AccountsStrings, "accounts.error.key_needs_secure_link"), Modifier.padding(bottom = 4.dp).testTag("accounts-help-key-link"))
             keys.forEachIndexed { index, provider ->
                 if (index > 0) MoreLine()
-                KeyRow(provider, keyAllowed, usable, savedKey == provider.id, keyFormFor == provider.id, openKeyForm, actions.saveAccountKey)
+                KeyRow(provider, keyAllowed, usable, accounts.savedKey == provider.id, keyFormFor == provider.id, openKeyForm, actions.saveAccountKey)
             }
         }
     }
     if (signIns.isNotEmpty()) {
         MoreGroup(tr(AccountsStrings, "accounts.other.signIn")) {
-            for (provider in signIns) row { OtherSignInRow(provider, keyAllowed, usable, test, actions) }
+            for (provider in signIns) row { OtherSignInRow(provider, keyAllowed, usable, accounts, actions) }
         }
     }
 }
 
-/** A provider whose sign-in needs the Mac: its name over why, and its accounts, which the phone still pins and tests. */
+/** A provider whose sign-in needs the Mac: its name over why, and its accounts, which the phone still pins, tests and removes. */
 @Composable
-private fun OtherSignInRow(provider: AccountProvider, keyAllowed: Boolean, usable: Boolean, test: AccountTest?, actions: AppActions) {
+private fun OtherSignInRow(provider: AccountProvider, keyAllowed: Boolean, usable: Boolean, accounts: AccountsState, actions: AppActions) {
     val planned = accountOffer(provider.authType, provider.phoneSignIn, provider.deviceCodeOnly, keyAllowed) == AccountOffer.DEVICE_CODE_PLANNED
     Column(Modifier.fillMaxWidth().padding(vertical = 8.dp).testTag("account-other-${provider.id}"), verticalArrangement = Arrangement.spacedBy(1.dp)) {
         Text(provider.name, color = Zig.strong, fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.SemiBold)
@@ -835,8 +1002,9 @@ private fun OtherSignInRow(provider: AccountProvider, keyAllowed: Boolean, usabl
             tr(AccountsStrings, if (planned) "accounts.error.device_code_unsupported" else "accounts.error.mac_only_method"),
             Modifier.testTag("account-help-${provider.id}"),
         )
-        // Signing in needs the Mac here, but an account signed in there (or in the terminal) is pinned and tested from the phone too.
-        provider.accounts.forEachIndexed { index, account -> AccountRow(provider.id, index + 1, account, usable, test, actions) {} }
+        // Signing in needs the Mac here, but an account signed in there (or in the terminal) is pinned, tested and removed from the phone too.
+        provider.accounts.forEachIndexed { index, account -> AccountRow(provider.id, index + 1, account, usable, accounts, actions) {} }
+        GoneAccountLine(provider, accounts.removal)
     }
 }
 

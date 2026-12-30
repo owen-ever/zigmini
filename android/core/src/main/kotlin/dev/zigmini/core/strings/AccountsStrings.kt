@@ -19,7 +19,7 @@ val AccountsStrings: Map<String, Pair<String, String>> = mapOf(
         "The engine on this gateway cannot sign in from the app. Sign in on the Mac." to
             "이 게이트웨이의 엔진은 앱에서 로그인할 수 없습니다. 맥에서 로그인하세요."
         ),
-    "accounts.help.manage" to ("Remove and order are on the Mac" to "계정 제거와 순서 바꾸기는 맥에서 합니다"),
+    "accounts.help.manage" to ("Change the order or remove an API key on the Mac" to "순서 바꾸기와 API 키 제거는 맥에서 합니다"),
     "accounts.help.pin" to (
         "The engine uses a pinned account first. Unpin it to let the engine choose again." to
             "고정한 계정을 엔진이 먼저 씁니다. 고정을 풀면 엔진이 다시 고릅니다."
@@ -42,6 +42,18 @@ val AccountsStrings: Map<String, Pair<String, String>> = mapOf(
     "accounts.test" to ("Test (uses one short request)" to "시험 (짧은 요청 1회 사용)"),
     "accounts.test.running" to ("Testing…" to "시험하는 중…"),
     "accounts.test.result" to ("Test of {name}: {outcome}" to "{name} 시험 결과: {outcome}"),
+    // The web's own texts too: the same question before the same removal.
+    "accounts.remove" to ("Remove" to "제거"),
+    "accounts.remove.shared" to (
+        "This removes the sign-in from the engine's agent folder. OMO in the terminal that uses the same folder loses it too." to
+            "엔진 에이전트 폴더에서 이 로그인을 지웁니다. 같은 폴더를 쓰는 터미널의 OMO에서도 사라집니다."
+        ),
+    "accounts.remove.last" to (
+        "This is the last usable account. zigmini cannot answer until you sign in again." to
+            "쓸 수 있는 마지막 계정입니다. 다시 로그인할 때까지 zigmini가 답하지 못합니다."
+        ),
+    "accounts.keep" to ("Keep" to "그대로 두기"),
+    "accounts.removed" to ("{name} was removed." to "{name} 계정을 제거했습니다."),
 
     "accounts.other" to ("Other providers ({count})" to "다른 제공자 ({count})"),
     "accounts.other.hint" to ("API keys and other sign-in methods" to "API 키와 다른 로그인 방식"),
