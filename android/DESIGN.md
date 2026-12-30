@@ -250,7 +250,7 @@ around a 16dp icon, memo text field filling the chat area, chat image max width 
   notice box when one stands there (`Modifier.fadesUnderHead`, improvement 914). The page covers them fully at the head and
   leaves slowly at both ends (`fadeCover`), so neither end shows as a line. The fade is paint over the list alone, the same in
   both themes and in the low-spec look: it never changes with a scroll, takes no press and says nothing to TalkBack, and the
-  memo, the menus and the pills lie above it. The chat begins 16dp under the head, and so does whatever it goes to (up, down, a
+  memo, the menus and the radial skill buttons lie above it. The chat begins 16dp under the head, and so does whatever it goes to (up, down, a
   card from the inbox). With the 8dp or more above every row nothing stands in the fade there, and at the start of the chat
   only that free ground does. Section 7 has the rule for a narrow width.
 - **pressable** (`Modifier.pressable(corner, enabled, onClick)`, `ui/Common.kt`): a press without a box. The `hover`
@@ -677,7 +677,8 @@ around a 16dp icon, memo text field filling the chat area, chat image max width 
   `web/workchat.js`; improvements 883 and 928): a page over the Work page, only where `state.snapshot` has `workChat`. Head: a
   back arrow, the title of the work (17sp / 22sp, at most two lines) over its state (an 8dp dot in the state's colour and the word) and what it waits
   for, and at the end the button of the details (`Info`, 44dp). The rows are the chat's own parts: `ReplyRow`, `MineRow`,
-  `Bubble`, `DayLine` and the question card. The work speaks as "지그미니(작업 ID 앞 8자)" with the product's picture; main's
+  `Bubble`, `DayLine` and the question card. This list has no scroll buttons, so my messages keep the end of 18dp from the edge with
+  16dp inside the bubble for both hands (`scrolls = false`). The work speaks as "지그미니(작업 ID 앞 8자)" with the product's picture; main's
   instructions carry main's name and the tag "main의 지시"; the user's own texts say how far they got ("직접 쓴 글 · 전달됨").
   One reply holds the work's words and steps until the answer that ends its turn (`joinsReply`). A step is a box of two lines
   (`deep`, the shape of the chat's steps): its icon, what it is and how it went, at its end what came out in `okInk` or
@@ -967,7 +968,8 @@ phone. The right hand is the default and has the places above. For the left hand
   ones on the right.
 
 Only places change. The words, the icons, the photos that wait, the memo and every other page stay as they are. My messages stay at
-the right for both hands and only leave the scroll buttons their room there for the right one (`mineEnd`). So this is not
+the right for both hands and only leave the scroll buttons their room there for the right one (`mineEnd`), and only in the
+chat, the one list that has them. So this is not
 `LayoutDirection.Rtl`, which would turn those too. The rail of a wide screen stays at the left: the buttons keep 16dp to the edge of
 the chat, not of the screen.
 
