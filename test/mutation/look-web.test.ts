@@ -5,7 +5,7 @@ import { enumerateMutants, type GuardSpec, type MutantResult, runControl, runMut
 import { MUTATION_REGIONS } from "../unit/look-web.guards.ts";
 
 // Local only (bun run test:mutation, before a dev merge); not part of test:all or CI. ZGW_MUTATION_SEED replays a run.
-// Work 52664c6d: the choice of the colours and of the low-spec look.
+// Work 52664c6d: the choice of the colours and of the effects.
 
 const SPEC: GuardSpec = {
 	module: join(import.meta.dir, "../unit/look-web.guards.ts"),

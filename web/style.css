@@ -1084,10 +1084,21 @@ input[type="checkbox"]:disabled { opacity: 0.5; cursor: default; }
 .ws-graph { position: relative; flex: 0 1 auto; min-height: 0; display: flex; justify-content: center; border-radius: 8px; padding: 6px 4px; overflow: hidden;
 	background: radial-gradient(ellipse 60% 45% at 50% 55%, rgba(88, 101, 242, 0.16), transparent 70%), linear-gradient(180deg, #0e0f1a, var(--ws-canvas));
 	box-shadow: inset 0 0 0 1px rgba(120, 130, 255, 0.14), inset 0 0 40px rgba(0, 0, 0, 0.6); }
-.ws-svg { position: relative; display: block; width: 100%; height: auto; max-height: 100%; aspect-ratio: 488 / 400; overflow: hidden; }
+.ws-svg { position: relative; display: block; width: 100%; height: auto; max-height: 100%; aspect-ratio: 488 / 412; overflow: hidden; }
 /* The particle hub's canvas sits exactly under the drawing (workstatus-gl.js places it) and never takes input. */
 .ws-gl-canvas { position: absolute; display: block; pointer-events: none; }
-.ws-gl .ws-hub-ring, .ws-gl .ws-hub-core, .ws-gl .ws-hub-name, .ws-gl .ws-hub-sub { display: none; }
+/* The ring and the name are the hub only where neither the particles nor the flat Zig (web/workstatus-zig.js) stand there. */
+:is(.ws-gl, .ws-svg:has(> .ws-figures > .ws-zig:not([hidden]))) :is(.ws-hub-ring, .ws-hub-core, .ws-hub-name, .ws-hub-sub) { display: none; }
+/* Zig and the minis lie over the cards and take no press from them. */
+.ws-figures { pointer-events: none; }
+.ws-zig[hidden] { display: none; }
+.ws-bolt { filter: drop-shadow(0 0 3px rgba(255, 208, 46, 0.7)); }
+.ws-intake { fill: none; }
+/* Without a connection the last board stays, grey. */
+.ws-lost :is(.ws-node, .ws-link) { opacity: 0.55; }
+.ws-lost .ws-link { animation: none; filter: none; }
+.ws-lost .ws-node-dot { fill: #6d6f78; }
+.ws-lost .ws-node-state { fill: var(--ws-soft); }
 .ws-foot { display: flex; align-items: center; gap: 6px; min-width: 0; }
 .ws-caption { flex: 1; min-width: 0; font-size: 11px; color: #cfd3ff; background: var(--ws-canvas); border: 1px solid var(--ws-line); border-radius: 10px; padding: 2px 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ws-more { flex: none; font-family: var(--mono); font-size: 11px; font-weight: 700; color: var(--ws-soft); border: 1px dashed #4e5058; border-radius: 4px; padding: 1px 5px; }
@@ -1144,11 +1155,9 @@ input[type="checkbox"]:disabled { opacity: 0.5; cursor: default; }
 .ws-empty-label { fill: #5c6080; font: 10.5px var(--mono); letter-spacing: 0.08em; text-anchor: middle; }
 .ws-shot { fill: #fff; stroke: var(--hue); stroke-width: 0.8; filter: drop-shadow(0 0 3px var(--hue)); opacity: 0; }
 .ws-shot-tail { fill: var(--hue); stroke: none; filter: drop-shadow(0 0 2px var(--hue)); }
-.ws-report-tail { fill: #ffcf5c; filter: drop-shadow(0 0 2px #ffcf5c); }
 .ws-user-msg-tail { fill: #c9d0ff; filter: drop-shadow(0 0 2px #a3acff); }
 .ws-hit { fill: none; stroke: var(--hue); stroke-width: 1.2; opacity: 0; }
-/* A work's report coming in to Zig: a warm diamond (outgoing shots are round dots in the card's hue). */
-.ws-report { fill: #ffcf5c; stroke: #1a1b1e; stroke-width: 0.8; filter: drop-shadow(0 0 3px #ffcf5c); }
+/* A work's report reached a picture of the user's own at the hub, or the plain ring: a warm flash. */
 .ws-hub.ws-receive .ws-hub-core { animation: ws-receive 0.6s ease-out; }
 /* A message from the user coming in to Zig: a light chevron down the feed line, and a light flash. */
 .ws-user-msg { fill: none; stroke: #e3e8ff; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 0 3px #a3acff); }

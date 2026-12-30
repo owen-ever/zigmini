@@ -1,4 +1,5 @@
 import type { SessionState, WorkModelView, WorkState, WorkStatusData, WorkStatusItem } from "../src/work-status.ts";
+import type { Figures } from "./workstatus-zig.js";
 
 /**
  * Improvement 514: the heavy slots the gateway allows now, the slots in use and the reason word of the limit, as the feed
@@ -27,6 +28,8 @@ export interface WorkStatusRow {
 	readonly kindLabel: string;
 	readonly title: string;
 	readonly state: SessionState | WorkState;
+	/** What a waiting work waits for, as the gateway tells it, or null. */
+	readonly waitingFor: string | null;
 	readonly stateLabel: string;
 	readonly owner: string | null;
 	readonly updatedAt: string;
@@ -114,7 +117,7 @@ export interface EmptySlot extends SlotBox {
 export interface GraphNode extends WorkStatusRow, SlotBox {
 	readonly empty: false;
 	readonly lines: readonly string[];
-	readonly stateLine: StateLine;
+	readonly stateLine: CardState;
 	readonly heavyMark: PlacedHeavyMark | null;
 	readonly hue: string;
 	readonly anchor: { readonly x: number; readonly y: number };
@@ -171,6 +174,10 @@ export interface HubEffects {
 }
 
 export function setHubEffects(effects: HubEffects | null): void;
+/** Whether the user chose a picture for the agent; the hub then shows it, or a plain ring, instead of Zig. */
+export function setHubPicture(own: boolean): void;
+/** Zig and the minis, once the drawing stands. */
+export function drawnFigures(): Figures | null;
 export const SLOT_COUNT: number;
 export const FOLD_KEY: string;
 export function readFolded(storage: Pick<Storage, "getItem">): boolean;
@@ -178,12 +185,11 @@ export function writeFolded(storage: Pick<Storage, "setItem">, folded: boolean):
 export function foldLabel(folded: boolean): string;
 export const SHOT_PERIOD_S: number;
 export const SHOT_TRAVEL: number;
-export const REPORT_S: number;
 export const USER_MSG_S: number;
 export function signalUserMessage(parts: WorkStatusParts, motion: boolean): boolean;
 export function incomingReports(previous: ReadonlyMap<string, string>, view: WorkStatusView): { slots: number[]; offBoard: number };
 export const GRAPH: {
-	readonly width: number; readonly height: number; readonly chipW: number; readonly chipH: number; readonly rowGap: number; readonly top: number; readonly hubR: number;
+	readonly width: number; readonly height: number; readonly chipW: number; readonly chipH: number; readonly rowGap: number; readonly top: number; readonly hubR: number; readonly portR: number;
 };
 export const CHILD_WAIT_LABEL: string;
 export const STATE_LABELS: Readonly<Record<SessionState | WorkState, string>>;
@@ -198,10 +204,17 @@ export function relativeTime(iso: string, now: number): string;
 export function workStatusView(status: WorkStatusState, conversationTitles: ReadonlyMap<string, string>, now: number): WorkStatusView;
 export function captionText(view: WorkStatusView): string;
 export function fitLabel(text: string, units: number): string;
-export function fitLines(text: string, units: number, maxLines: number): string[];
+/** `lastUnits`: the width a last line is shortened to when the text is longer. */
+export function fitLines(text: string, units: number, maxLines: number, lastUnits?: number): string[];
 /** Bug 465: the card's state line, drawn at [size]px; [full] is false when [text] is the state shortened. */
 export interface StateLine {
 	readonly text: string;
+	readonly size: number;
+	readonly full: boolean;
+}
+/** The state beside the mini of a card: one line, or two at the full size; [full] is false when the last one is shortened. */
+export interface CardState {
+	readonly lines: readonly string[];
 	readonly size: number;
 	readonly full: boolean;
 }

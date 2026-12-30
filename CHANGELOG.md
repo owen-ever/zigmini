@@ -4,6 +4,16 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- New (improvement 934, work 129dc19a): Zig and its minis live in the work status drawing, on the web and in the app. Why: every work looked the same there except for a small word, and the figure in the middle never changed, so you had to read each card to know what goes on.
+  - In the middle, Zig gathers from dots and takes another shape with the state: it rests, waits, works, hands out work, becomes an exclamation mark when a work asks you something, and has a broken bolt when a work is broken. If you chose a picture of your own for the agent, that picture gathers from dots as before.
+  - Each card has a mini with the pose of its state. The colour of a card now belongs to its place, not to the work.
+  - Zig throws a bolt to a work that starts, and the bolt comes back when the work reports.
+  - When the connection is lost, the cards stay in view, in grey, and read "Checking". Before, they all disappeared.
+  - Presses, tooltips and the keyboard work as before. The drawing also moves in low-spec mode, and stands still when your device asks for less motion.
+- New (improvement 932, work 129dc19a): **Screen effects** in the web settings has three choices: **Low-spec**, **Standard** and **High-spec**. It takes the place of the low-spec switch. Why: fast computers can show more, and slow ones still need less.
+  - The logo has a new look, and the Zig in it shows what happens in the open menu: in **Chat** it listens, works and talks; in the **Inbox** it becomes an exclamation mark while a question waits for you; on **Work status** its two minis wake up while works run.
+  - **Standard** shows the plain letters of the brand. **High-spec** changes only the logo: glass letters with moving water, violet from Monday to Friday and dark red on Saturday and Sunday. **Low-spec** shows one still picture for each state.
+  - A browser that had low-spec mode on stays in **Low-spec**. The choice is kept in each browser. Nothing to do on your side. The app keeps its low-spec switch; it has no logo.
 - New (improvement 924, work 8f3d9769): send in two presses on the web page. A press on **Send** turns it into **Plain** and opens the radial skill buttons, **Swarm** and **Ultra**, around it. The next press sends. Why: the two buttons used to stand beside the input box for as long as you typed. They covered what waits in the side column, and the messages on a phone. By the time you press Send, your text is finished.
   - Two quick presses in the same spot are a plain send, and it goes out once. Enter still sends at once, and so do the shortcuts for Ultra send and Swarm send.
   - A press anywhere else, or Esc, closes the buttons and keeps your text. **Stop** works while they are open.

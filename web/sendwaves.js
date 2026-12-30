@@ -85,14 +85,16 @@ function keepTime(el) {
  * Runs the water in `el`. An animation starts at the frame that first draws it, so the buttons that open beside the logo that always moves
  * would change in frames of their own, and the browser would join the layers of the page up to twice as often: all water keeps one clock.
  * While the page is covered `el` is marked `away`: such a page draws nothing, yet its animations would go on. Closed, hidden and
- * reduced motion are the stylesheet's.
+ * reduced motion are the stylesheet's. The answer ends it, for water that is taken away.
  */
 export function runWater(el) {
 	const doc = el.ownerDocument;
 	const cover = () => el.classList.toggle("away", doc.hidden);
+	const turned = () => { cover(); if (!doc.hidden) keepTime(el); };
 	el.addEventListener("animationstart", ({ target }) => keepTime(target));
-	doc.addEventListener("visibilitychange", () => { cover(); if (!doc.hidden) keepTime(el); });
+	doc.addEventListener("visibilitychange", turned);
 	cover();
+	return () => doc.removeEventListener("visibilitychange", turned);
 }
 
 /** The water behind a shape that is no button, without the layer that waits for a press. It starts anywhere in a minute, all layers on one clock. */

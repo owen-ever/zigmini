@@ -2,7 +2,7 @@
 // and web/workstatus-gl.js, with a control panel for each state and signal. ?nogl shows the fallback without WebGL.
 import {
 	applyWorkStatusEvent, applyWorkStatusSnapshot, beginGeneration, createWorkStatus, endGeneration, foldLabel, readFolded,
-	renderWorkStatus, setHubEffects, signalUserMessage, workStatusView, writeFolded,
+	drawnFigures, renderWorkStatus, setHubEffects, signalUserMessage, workStatusView, writeFolded,
 } from "/workstatus.js";
 import { editNickname, nicknameInitial, readNickname, writeNickname } from "/profile.js";
 import { getLanguage, setLanguage } from "/i18n.js";
@@ -110,7 +110,7 @@ applyNickname();
 
 if (!params.has("nogl")) {
 	import("/workstatus-gl.js")
-		.then(({ createHubEffects }) => createHubEffects(parts.graph, { reducedMotion }))
+		.then(({ createHubEffects }) => createHubEffects(parts.graph, { reducedMotion, figures: drawnFigures(), iconUrl: "zigmini-profile.svg" }))
 		.then((fx) => {
 			if (!fx) return;
 			effects = fx;

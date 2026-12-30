@@ -1,7 +1,7 @@
 // Design preview of every web page without a gateway, OMO or bridge: serves web/ as it is and answers the page's requests with
 // invented data in English or Korean. Nothing here is a real name, account, path or conversation.
 // Run: bun test/preview/pages-server.ts [port]   (127.0.0.1 only; default port 5192)
-// Address: /?lang=ko|en &theme=light|dark|system &lite=1 &work=normal|trouble|empty &usage=ok|empty|failed|signin|mixed|many|held|down|slow
+// Address: /?lang=ko|en &theme=light|dark|system &lite=1 &high=1 &work=normal|trouble|empty &usage=ok|empty|failed|signin|mixed|many|held|down|slow
 //   &detail=fail (the detail of a work cannot be read)
 //   &days=1 (a chat over three days with an older page, the conversation of a work over two, and a text that is sent keeps waiting)
 //   &days=latest (the same without the older page)
@@ -227,7 +227,7 @@ async function page(): Promise<Response> {
 	const look = `const kept = new Map(); Object.defineProperty(window, "localStorage", { value: { getItem: (k) => kept.get(k) ?? null, setItem: (k, v) => void kept.set(k, String(v)), removeItem: (k) => void kept.delete(k) } });
 		window.__errors = []; for (const type of ["error", "unhandledrejection"]) addEventListener(type, (ev) => window.__errors.push(String(ev.reason?.stack ?? ev.error?.stack ?? ev.message)));
 		localStorage.setItem("zgw.tour.done", "1"); localStorage.setItem("zgw.clap.enabled", "0"); const c = new URLSearchParams(location.search);
-		if (c.has("theme")) localStorage.setItem("zgw.theme", c.get("theme")); localStorage.setItem("zgw.lite", c.get("lite") === "1" ? "1" : "0");
+		if (c.has("theme")) localStorage.setItem("zgw.theme", c.get("theme")); localStorage.setItem("zgw.lite", c.get("lite") === "1" ? "1" : c.get("high") === "1" ? "high" : "0");
 		const Plain = WebSocket; window.WebSocket = class extends Plain { constructor(address) { super(address + location.search); } };`;
 	const html = (await Bun.file(join(webDir, "index.html")).text()).replace(/<script src="\/vendor\/(ort|vad)[^"]*"><\/script>\n/g, "").replace("<title>", `<script>${look}</script>\n<title>`);
 	return new Response(html, { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" } });

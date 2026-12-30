@@ -239,18 +239,21 @@
               <p class="switch-summary" data-i18n="settings.theme.summary">Pick the light or the dark screen, or let it follow this device.</p>
             </div>
             <div class="segments" id="theme-choice" role="radiogroup" aria-labelledby="theme-label">
-              <button type="button" class="segment" role="radio" data-theme-choice="light" aria-checked="false"><i class="i" style="--i: var(--i-sun); --i-size: 15px" aria-hidden="true"></i><span data-i18n="settings.theme.light">Light</span></button>
-              <button type="button" class="segment" role="radio" data-theme-choice="dark" aria-checked="false"><i class="i" style="--i: var(--i-moon); --i-size: 15px" aria-hidden="true"></i><span data-i18n="settings.theme.dark">Dark</span></button>
-              <button type="button" class="segment" role="radio" data-theme-choice="system" aria-checked="true"><i class="i" style="--i: var(--i-monitor); --i-size: 15px" aria-hidden="true"></i><span data-i18n="settings.theme.system">Follow the device</span></button>
+              <button type="button" class="segment" role="radio" data-choice="light" aria-checked="false"><i class="i" style="--i: var(--i-sun); --i-size: 15px" aria-hidden="true"></i><span data-i18n="settings.theme.light">Light</span></button>
+              <button type="button" class="segment" role="radio" data-choice="dark" aria-checked="false"><i class="i" style="--i: var(--i-moon); --i-size: 15px" aria-hidden="true"></i><span data-i18n="settings.theme.dark">Dark</span></button>
+              <button type="button" class="segment" role="radio" data-choice="system" aria-checked="true"><i class="i" style="--i: var(--i-monitor); --i-size: 15px" aria-hidden="true"></i><span data-i18n="settings.theme.system">Follow the device</span></button>
             </div>
           </div>
-          <div class="set-row" id="toggle-lite-row">
+          <div class="set-row" id="spec-row">
             <div class="set-text">
-              <div class="set-name"><span class="switch-label" id="toggle-lite-label" data-i18n="settings.lite.title">Low-spec mode</span></div>
-              <p class="switch-summary" id="toggle-lite-summary" data-i18n="settings.lite.summary">Turns the see-through buttons and their waves into plain buttons. Turn it on when the computer is slow. Applies to this device only.</p>
+              <div class="set-name"><span id="spec-label" data-i18n="settings.spec.title">Screen effects</span></div>
+              <p class="switch-summary" id="spec-summary" data-i18n="settings.spec.summary">Low-spec turns the see-through buttons and their waves into plain buttons and stops the logo. Choose it when the computer is slow. High-spec changes only the logo: glass letters with moving water. The buttons and everything else stay as in Standard. Applies to this device only.</p>
             </div>
-            <span class="switch-state" id="toggle-lite-state" aria-hidden="true"></span>
-            <button type="button" class="switch" id="toggle-lite" role="switch" aria-checked="false" aria-labelledby="toggle-lite-label toggle-lite-state" aria-describedby="toggle-lite-summary"></button>
+            <div class="segments" id="spec-choice" role="radiogroup" aria-labelledby="spec-label" aria-describedby="spec-summary">
+              <button type="button" class="segment" role="radio" data-choice="low" aria-checked="false"><span data-i18n="settings.spec.low">Low-spec</span></button>
+              <button type="button" class="segment" role="radio" data-choice="basic" aria-checked="true"><span data-i18n="settings.spec.basic">Standard</span></button>
+              <button type="button" class="segment" role="radio" data-choice="high" aria-checked="false"><span data-i18n="settings.spec.high">High-spec</span></button>
+            </div>
           </div>
           <!-- The user's font: web/fonts.js fills the list, sets the font of the sample and writes the status line and the note. -->
           <div class="set-row" id="font-settings">

@@ -32,7 +32,7 @@ test("only the two send buttons blur what is behind them, and only they, the log
 	const on = (pattern: RegExp) => rules.filter((rule) => pattern.test(rule.body)).map((rule) => rule.selector);
 	expect(on(/backdrop-filter: (?!none)/).filter((selector) => !selector.includes(".send-mode"))).toEqual([]);
 	// The mark of a step that runs turns too; it stands still in the low-spec look and with reduced motion.
-	const marks = on(/animation: [^;]*infinite/).filter((selector) => !/\.send-mode|\.logo |\.ws-/.test(selector));
+	const marks = on(/animation: [^;]*infinite/).filter((selector) => !/\.send-mode|\.logo[ -]|\.ws-/.test(selector));
 	expect(marks).toEqual([".wc-turning"]);
 	const calmed = [...style.matchAll(/@media \(prefers-reduced-motion: reduce\) \{((?:[^{}]|\{[^{}]*\})*)\}/g)].map((found) => found[1]!).join("\n");
 	for (const mark of marks) {

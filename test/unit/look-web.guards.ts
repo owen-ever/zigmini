@@ -3,7 +3,7 @@ import { join } from "node:path";
 import type * as LookModule from "../../web/look.js";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
 
-// Work 52664c6d: the colours and the low-spec look of one browser, and whether its chats show their steps (web/look.js).
+// Works 52664c6d and 129dc19a: the colours and the effects of one browser, and whether its chats show their steps (web/look.js).
 // They take the module as a parameter so the mutation run can execute them against a mutated copy.
 
 export type Modules = typeof LookModule;
@@ -27,29 +27,35 @@ class Root {
 }
 
 export const GUARDS: readonly Guard<Modules>[] = [
-	{ name: "L01 a browser that chose nothing, or holds a word this version does not know, follows the device and keeps the liquid buttons", run(m) {
+	{ name: "L01 a browser that chose nothing, or holds a word this version does not know, follows the device and has the standard effects", run(m) {
 		const storage = new Storage();
-		deepStrictEqual(m.readLook(storage), { theme: "system", lite: false });
+		deepStrictEqual(m.readLook(storage), { theme: "system", spec: "basic" });
 		storage.setItem(m.THEME_KEY, "sepia");
-		storage.setItem(m.LITE_KEY, "yes");
-		deepStrictEqual(m.readLook(storage), { theme: "system", lite: false });
+		storage.setItem(m.SPEC_KEY, "yes");
+		deepStrictEqual(m.readLook(storage), { theme: "system", spec: "basic" });
 	} },
 	{ name: "L02 every choice comes back as it was written, and neither choice changes the other", run(m) {
 		const storage = new Storage();
-		for (const theme of ["light", "dark", "system"] as const) for (const lite of [true, false]) {
+		for (const theme of ["light", "dark", "system"] as const) for (const spec of ["low", "basic", "high"] as const) {
 			m.writeTheme(storage, theme);
-			m.writeLite(storage, lite);
-			deepStrictEqual(m.readLook(storage), { theme, lite });
+			m.writeSpec(storage, spec);
+			deepStrictEqual(m.readLook(storage), { theme, spec });
 		}
-		deepStrictEqual([...m.THEMES], ["light", "dark", "system"]);
+		deepStrictEqual([[...m.THEMES], Object.keys(m.SPECS)], [["light", "dark", "system"], ["low", "basic", "high"]]);
 	} },
-	{ name: "L03 the page carries the chosen colours and the low-spec mark, and carries neither once it follows the device with liquid buttons", run(m) {
+	{ name: "L03 the page carries the chosen colours and the mark of its effects, and carries neither once it follows the device with the standard effects", run(m) {
 		const root = new Root();
-		const seen = ([["dark", true], ["light", true], ["light", false], ["system", true], ["system", false]] as const).map(([theme, lite]) => {
-			m.applyLook(root, { theme, lite });
+		const seen = ([["dark", "low"], ["light", "low"], ["light", "high"], ["light", "basic"], ["system", "low"], ["system", "basic"]] as const).map(([theme, spec]) => {
+			m.applyLook(root, { theme, spec });
 			return Object.fromEntries(root.marks);
 		});
-		deepStrictEqual(seen, [{ "data-theme": "dark", "data-lite": "" }, { "data-theme": "light", "data-lite": "" }, { "data-theme": "light" }, { "data-lite": "" }, {}]);
+		deepStrictEqual(seen, [{ "data-theme": "dark", "data-lite": "" }, { "data-theme": "light", "data-lite": "" }, { "data-theme": "light", "data-high": "" }, { "data-theme": "light" }, { "data-lite": "" }, {}]);
+	} },
+	{ name: "L05 the choice of the switch that was there before holds: a browser with low-spec mode on stays in it, and an older page still reads what is written now", run(m) {
+		const storage = new Storage(), read = (word: string) => { storage.setItem("zgw.lite", word); return m.readLook(storage).spec; };
+		deepStrictEqual([read("1"), read("0")], ["low", "basic"]);
+		const older = (["low", "basic", "high"] as const).map((spec) => { m.writeSpec(storage, spec); return storage.getItem("zgw.lite") === "1"; });
+		deepStrictEqual(older, [true, false, false]);
 	} },
 	{ name: "L04 a chat shows its steps until the user turns them off, and each of the two chats has a choice of its own", run(m) {
 		const storage = new Storage(), shown = () => [m.readSteps(storage, "main"), m.readSteps(storage, "work")];
@@ -61,18 +67,19 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual(shown(), [true, false]);
 		// A word that this version does not know hides nothing.
 		storage.setItem(m.STEPS_KEYS.work, "some");
-		deepStrictEqual([shown(), m.readLook(storage)], [[true, true], { theme: "system", lite: false }]);
+		deepStrictEqual([shown(), m.readLook(storage)], [[true, true], { theme: "system", spec: "basic" }]);
 	} },
 ];
 
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "web/look.js", anchor: "export const THEMES", lines: 1 },
+	{ file: "web/look.js", anchor: "export const SPECS", lines: 1 },
 	{ file: "web/look.js", anchor: "export const STEPS_KEYS", lines: 1 },
 	{ file: "web/look.js", anchor: "export function readSteps(" },
 	{ file: "web/look.js", anchor: "export function writeSteps(" },
 	{ file: "web/look.js", anchor: "export function readLook(" },
 	{ file: "web/look.js", anchor: "export function writeTheme(" },
-	{ file: "web/look.js", anchor: "export function writeLite(" },
+	{ file: "web/look.js", anchor: "export function writeSpec(" },
 	{ file: "web/look.js", anchor: "export function applyLook(" },
 ];
 

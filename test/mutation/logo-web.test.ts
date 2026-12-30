@@ -5,17 +5,17 @@ import { enumerateMutants, type GuardSpec, type MutantResult, runControl, runMut
 import { MUTATION_REGIONS } from "../unit/logo-web.guards.ts";
 
 // Local only (bun run test:mutation, before a dev merge); not part of test:all or CI. ZGW_MUTATION_SEED replays a run.
-// Work 52664c6d: the logo and its water.
+// Work 129dc19a: the logo's frame, its clock and the brand's letters.
 
 const SPEC: GuardSpec = {
 	module: join(import.meta.dir, "../unit/logo-web.guards.ts"),
-	copy: ["web/logo.js", "web/sendwaves.js"],
+	copy: ["web/logo.js", "web/logo-bi.js", "web/logo-liquid.js", "web/sendwaves.js", "web/zig.js"],
 };
 
 /** Mutants that cannot change behavior, with the reason. A surviving mutant not listed here fails the run. */
 const EQUIVALENT: Record<string, string> = {};
 
-test("the guards of web/logo.js and the water it shares with the send buttons kill a seeded sample of its code mutants", async () => {
+test("the guards of web/logo.js and web/logo-bi.js kill a seeded sample of their code mutants", async () => {
 	const seed = process.env.ZGW_MUTATION_SEED ? Number(process.env.ZGW_MUTATION_SEED) : Math.floor(Math.random() * 2 ** 31);
 	const count = Number(process.env.ZGW_MUTATION_COUNT ?? 12);
 	const budgetMs = 120_000;
@@ -40,7 +40,7 @@ test("the guards of web/logo.js and the water it shares with the send buttons ki
 	const dir = process.env.ZGW_MUTATION_EVIDENCE_DIR ?? join(import.meta.dir, "../../.omo/evidence/mutation");
 	mkdirSync(dir, { recursive: true });
 	const file = join(dir, `${new Date().toISOString().replaceAll(":", "")}-logo-web-seed${seed}.json`);
-	writeFileSync(file, `${JSON.stringify({ target: "web/logo.js and the water it shares with the send buttons", seed, count,
+	writeFileSync(file, `${JSON.stringify({ target: "web/logo.js, web/logo-bi.js", seed, count,
 		candidates: candidates.length, excluded: EQUIVALENT, ms, results, survivors: survivors.map((survivor) => survivor.id) }, null, 2)}\n`);
 	console.log(`MUTATION_EVIDENCE ${file}`);
 	expect(survivors.map((survivor) => survivor.id)).toEqual([]);
