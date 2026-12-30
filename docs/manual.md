@@ -1056,7 +1056,7 @@ If you revoke a phone's registration on the Mac, that phone immediately loses li
 
 Open **More > Model accounts**. It shows the same accounts as the web. **Read again** shows when the accounts couldn't be read. When no account is signed in, "Model accounts" in **More** says **Sign in to a model account** under its name; when one needs a new sign-in it says **Sign in again: <names>**. The chat header shows no sign-in notice.
 
-On the phone you can view the accounts, sign in, sign in again, cancel your own sign-in, pin or unpin an account, and test an account.
+On the phone you can view the accounts, sign in, sign in again, cancel your own sign-in, pin or unpin an account, test an account, and remove an account.
 
 To sign in to Claude on the phone:
 
@@ -1082,9 +1082,17 @@ Test an account to see whether it answers:
 
 A test runs only when you tap the button, for one account at a time. The result goes away when you leave the screen. With a gateway that can't test from the phone yet, the button isn't there.
 
+Remove an account you no longer use:
+
+1. Find the account's row and tap **Remove**. A question opens under the buttons. Nothing is removed yet.
+2. Read the question. The sign-in leaves the engine's agent folder, so OMO in the terminal that uses the same folder loses it, too. For the last usable account it also says that zigmini can't answer until you sign in again.
+3. Tap **Remove** in the question to remove the account, or **Keep** to go back.
+
+Then you see "<name> was removed." If the account couldn't be removed, the reason stands in its place and the app reads the list again. If you're signing in to that account again on this phone at the time, the app cancels that sign-in first. Leaving the screen closes the question. An account that an environment variable defines has no **Remove**, and with a gateway that can't remove from the phone yet, the button isn't there.
+
 The limits are shown as help lines on the screen:
 
-- **Remove and order are on the Mac**.
+- **Change the order or remove an API key on the Mac**.
 - API keys are accepted from a phone over Tailscale or your own domain. With **Home Wi-Fi only**, enter the key on the Mac.
 - Methods that need the Mac's browser show **This method needs the Mac**. Device code sign-in shows **Device code sign-in is planned**.
 
