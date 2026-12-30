@@ -538,13 +538,15 @@ const editors = (nodes: Node[]) => nodes.filter((n) => n.cls === "android.widget
 const at = (n: Node) => `${Math.round((n.left + n.right) / 2)} ${Math.round((n.top + n.bottom) / 2)}`;
 const tap = (n: Node) => shell(`input tap ${at(n)}`);
 const BACK = "input keyevent 4";
+/** The windows of Android that were closed on the way. */
+let dialogs = 0;
 /** A phone screen has no event that adb can wait for, so this reads it again until the answer or the deadline. */
 async function until<T>(what: string, find: (nodes: Node[]) => T | undefined | false | null, seconds = 30): Promise<T> {
 	let nodes: Node[] = [];
 	for (const end = Date.now() + seconds * 1000; Date.now() < end;) {
 		nodes = await look();
 		const allow = (holds("always run in background")(nodes) ?? holds("gnore battery optimizations")(nodes)) && nodes.find((n) => /^(allow|yes)$/i.test(n.text));
-		if (allow) { await tap(allow); continue; }
+		if (allow) { dialogs++; console.log(`DIALOG of Android closed while waiting for: ${what}`); await tap(allow); continue; }
 		const found = find(nodes);
 		if (found) return found;
 	}
@@ -565,7 +567,12 @@ const start = () => shell(`am start -W -n ${PKG}/.MainActivity`);
 /** An item of the bar at the bottom, or of the rail at the left of the opened phone; the same word can stand on the page as well. */
 const barItem = (name: string): Find => (nodes) => nodes.filter((n) => n.text === name || n.said === name || n.text.startsWith(`${name}, `) || n.said.startsWith(`${name}, `))
 	.sort((a, b) => shownSize === OPENED ? a.left - b.left : b.top - a.top)[0];
-const pressBar = async (name: string) => tap(await until(`${name} in the menu`, barItem(name)));
+/** What two looks find at the same place: the menu slides away for the keyboard and up again after it, and the composer goes along. */
+const resting = (what: string, find: Find) => {
+	let seen = -1;
+	return until(`${what} at rest`, (nodes) => { const node = find(nodes), rests = node !== undefined && node.top === seen; seen = node?.top ?? -1; return rests && node; });
+};
+const pressBar = async (name: string) => tap(await resting(`${name} in the menu`, barItem(name)));
 const card = (part: Part) => holds(invented[part].title);
 const inConversation = (part: Part) => (nodes: Node[]) => named(W.back)(nodes) !== undefined && named(W.send)(nodes) !== undefined && card(part)(nodes) !== undefined;
 const onBoard = (nodes: Node[]) => card("running")(nodes) !== undefined && card("failed")(nodes) !== undefined && named(W.send)(nodes) === undefined && copyId(nodes) === undefined;
@@ -622,7 +629,14 @@ async function phone({ server, ids, web, screen, state, slotted }: Gateway): Pro
 		await keyboardAway();
 		await pressBar(W.chat);
 		await pressBar(W.work);
-		await until("the board", onBoard);
+		// Android asks once, right after the enrollment, whether the app may run in the background. Its window takes a press that comes at that
+		// moment. Only then the menu is pressed again: without that window a press that changes nothing is a failure of the app.
+		const closed = dialogs;
+		if (await until("the board", (nodes) => onBoard(nodes) ? "board" : dialogs > closed && "window") === "window") {
+			console.log("PRESSED AGAIN: a window of Android took the press on the menu");
+			await pressBar(W.work);
+			await until("the board after that window", onBoard);
+		}
 	};
 	const openWork = async (part: Part) => {
 		await tap(await until(`the card ${invented[part].title}`, card(part)));
@@ -807,8 +821,12 @@ async function phone({ server, ids, web, screen, state, slotted }: Gateway): Pro
 			await openWork("running");
 			await tap(await field());
 			await settled("the keyboard is up", keyboardUp, 15);
-			const [w, h] = shownSize[0].split("x").map(Number) as [number, number];
-			for (const [x, y] of [[0.2, 0.75], [0.45, 0.75], [0.7, 0.75], [0.3, 0.82], [0.6, 0.82]] as const) await shell(`input tap ${Math.round(w * x)} ${Math.round(h * y)}`);
+			// The composer ends 20dp under its send button, on the keyboard. That has a strip of 40dp for suggestions, which asks about contacts when it
+			// is pressed, and under it four rows of keys down to the bar of Android, 48dp high.
+			const [w, h] = shownSize[0].split("x").map(Number) as [number, number], dp = Number(shownSize[1]) / 160;
+			const keys = (await resting("the send button over the keyboard", named(W.send))).bottom + 60 * dp, row = (h - 48 * dp - keys) / 4;
+			console.log(`KEYBOARD keys from ${Math.round(keys)} of ${h}, row ${Math.round(row)}`);
+			for (const [x, line] of [[0.2, 0], [0.45, 0], [0.7, 0], [0.3, 1], [0.6, 1]] as const) await shell(`input tap ${Math.round(w * x)} ${Math.round(keys + row * (line + 0.5))}`);
 			const hint = W.write, text = await until("letters typed by finger", (nodes) => { const typed = editors(nodes).at(-1)?.text ?? ""; return typed !== hint && typed; });
 			await keyboardAway();
 			await shoot("fold-turn", "1-open");

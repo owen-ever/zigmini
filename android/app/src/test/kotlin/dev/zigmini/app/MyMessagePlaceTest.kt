@@ -114,7 +114,7 @@ class MyMessagePlaceTest {
         assertTrue("a long bubble keeps most of the chat for its words: ${words(long)} of $chat", words(long).width >= chat.width * 0.7f)
         val read = mutableListOf<TextLayoutResult>()
         rule.onNodeWithTag("read-u2", useUnmergedTree = true).shown().config[SemanticsActions.GetTextLayoutResult].action!!(read)
-        assertEquals("the last word under the message stands whole on its line", 1 to false, read.single().run { lineCount to hasVisualOverflow })
+        assertEquals("the last word under the message stands whole on its line", 1 to false, read.single().run { lineCount to isCutShort() })
     }
 
     @Test fun forTheRightHandMyMessagesEndAtTheMiddleOfTheScrollButtons() = besideTheButtons()

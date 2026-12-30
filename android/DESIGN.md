@@ -900,8 +900,8 @@ Work (작업) and More (더보기). The width of the window decides what stands 
 On a plain phone the app stays upright (`Upright.kt`, improvement 927). A plain phone has no hinge, and its display is narrower
 than 600dp at its short side. On its side with the keyboard open it has about 147dp left, and the header and the composer need
 about 190dp (bug 926). A phone that folds turns in every posture, closed too, and so does a tablet. Android 10 and older cannot
-tell of a hinge, so the app turns there. Started on its side, a plain phone shows only the page's colour until the system has
-turned the app. Its QR scan is `PhoneScanActivity`: the library's scan screen, upright.
+tell of a hinge, so the app turns there. Started on its side, a plain phone shows the system's start picture on its side for less
+than a second; the app draws nothing until the system has turned it. Its QR scan is `PhoneScanActivity`: the library's scan screen, upright.
 
 At 800dp the three stand as in the unfolded mockup: rail 76, chat 360, side column 364. The work page has that drawing
 itself and the More page needs none, so neither has a side column and the drawing is never on screen twice

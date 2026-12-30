@@ -1,0 +1,96 @@
+13시 25분 49초 emu-phone BOOTED api35 sdk 35
+13시 25분 49초 hinge features: "" | Physical size: 1080x2340 Physical density: 420
+13시 25분 50초 ===== phone, old app: Performing Streamed Install
+Success
+13시 26분 8초 [old: write, lie down, stand up] phone-old-1-upright: 1080x2340 | tapped "android.widget.EditText" | phone-old-2-lying-while-writing: 2340x1080 | text on its side: true | phone-old-3-upright-again: 1080x2340 | text after: true
+13시 26분 25초 [old: QR scan] tapped "Enroll with a QR code" | dev.zigmini.app/com.journeyapps.barcodescanner.CaptureActivity | phone-old-4-scan: 2340x1080 | phone-old-5-scan-lying: 2340x1080 | dev.zigmini.app/.MainActivity
+13시 26분 36초 [old: cold start on its side from home] Status: ok LaunchState: COLD TotalTime: 837 | 67 different frames | phone-old-6-cold-from-home: 2340x1080
+12-30 13:26:25.679   550   657 I input_focus: [Focus entering 8e18fc8 com.android.launcher3/com.android.launcher3.uioverrides.QuickstepLauncher (server),reason=Window became focusable. Previ
+12-30 13:26:26.002   550   572 I configuration_changed: 536872064
+12-30 13:26:29.514   550   657 I input_focus: [Focus leaving 8e18fc8 com.android.launcher3/com.android.launcher3.uioverrides.QuickstepLauncher (server),reason=NO_WINDOW]
+12-30 13:26:29.549   550   572 I configuration_changed: 536872064
+12-30 13:26:29.828   550  2582 I wm_restart_activity: [0,203002707,10,dev.zigmini.app/.MainActivity]
+12-30 13:26:29.934  2718  2718 I wm_on_create_called: [203002707,dev.zigmini.app.MainActivity,performCreate,79]
+12-30 13:26:29.938  2718  2718 I wm_on_resume_called: [203002707,dev.zigmini.app.MainActivity,RESUME_ACTIVITY,0]
+12-30 13:26:30.249   550   573 I input_focus: [Focus request b8aa1bd dev.zigmini.app/dev.zigmini.app.MainActivity,reason=UpdateInputWindows]
+12-30 13:26:30.321   550   569 I wm_activity_launch_time: [0,203002707,dev.zigmini.app/.MainActivity,837]
+12-30 13:26:30.346   550   657 I input_focus: [Focus entering b8aa1bd dev.zigmini.app/dev.zigmini.app.MainActivity (server),reason=Window became focusable. Previous reason: NOT_VISIBLE]
+13시 26분 47초 [old: cold start on its side from a-lying-app] Status: ok LaunchState: COLD TotalTime: 810 | 56 different frames | phone-old-6-cold-from-a-lying-app: 2340x1080
+12-30 13:26:36.285   550   573 I input_focus: [Requesting to set focus to null window,reason=UpdateInputWindows]
+12-30 13:26:36.311   550   657 I input_focus: [Focus leaving 8e18fc8 com.android.launcher3/com.android.launcher3.uioverrides.QuickstepLauncher (server),reason=Waiting for window because NO_W
+12-30 13:26:36.371   550   573 I input_focus: [Focus request 6def571 com.android.settings/com.android.settings.homepage.SettingsHomepageActivity,reason=UpdateInputWindows]
+12-30 13:26:36.430   550   657 I input_focus: [Focus entering 6def571 com.android.settings/com.android.settings.homepage.SettingsHomepageActivity (server),reason=Window became focusable. Pre
+12-30 13:26:40.196   550   657 I input_focus: [Focus leaving 6def571 com.android.settings/com.android.settings.homepage.SettingsHomepageActivity (server),reason=NO_WINDOW]
+12-30 13:26:40.459   550  2981 I wm_restart_activity: [0,96229545,12,dev.zigmini.app/.MainActivity]
+12-30 13:26:40.593  3050  3050 I wm_on_create_called: [96229545,dev.zigmini.app.MainActivity,performCreate,98]
+12-30 13:26:40.594  3050  3050 I wm_on_resume_called: [96229545,dev.zigmini.app.MainActivity,RESUME_ACTIVITY,0]
+12-30 13:26:40.898   550   573 I input_focus: [Focus request 2f4e5a7 dev.zigmini.app/dev.zigmini.app.MainActivity,reason=UpdateInputWindows]
+12-30 13:26:40.970   550   569 I wm_activity_launch_time: [0,96229545,dev.zigmini.app/.MainActivity,810]
+12-30 13:26:40.997   550   657 I input_focus: [Focus entering 2f4e5a7 dev.zigmini.app/dev.zigmini.app.MainActivity (server),reason=Window became focusable. Previous reason: NOT_VISIBLE]
+13시 27분 2초 [old: tablet size] tablet-old-lay0: 1600x2560 | tablet-old-lay1: 2560x1600
+13시 27분 7초 [old: a phone set to turn every app] phone-old-7-forced-lying: 2340x1080
+13시 27분 14초 [old: first start on its side asks for its permission] com.android.permissioncontroller/.permission.ui.GrantPermissionsActivity | phone-old-8-first-start-lying: 2340x1080
+13시 27분 14초 ===== phone, new app: Performing Streamed Install
+Success
+13시 27분 32초 [new: write, lie down, stand up] phone-new-1-upright: 1080x2340 | tapped "android.widget.EditText" | phone-new-2-lying-while-writing: 1080x2340 | text on its side: true | phone-new-3-upright-again: 1080x2340 | text after: true
+13시 27분 49초 [new: QR scan] tapped "Enroll with a QR code" | dev.zigmini.app/.PhoneScanActivity | phone-new-4-scan: 1080x2340 | phone-new-5-scan-lying: 1080x2340 | dev.zigmini.app/.MainActivity
+13시 28분 0초 [new: cold start on its side from home] Status: ok LaunchState: COLD TotalTime: 910 | 67 different frames | phone-new-6-cold-from-home: 1080x2340
+12-30 13:27:49.449   550   573 I input_focus: [Requesting to set focus to null window,reason=UpdateInputWindows]
+12-30 13:27:49.463   550   573 I input_focus: [Focus request f6b2b7e com.android.launcher3/com.android.launcher3.uioverrides.QuickstepLauncher,reason=UpdateInputWindows]
+12-30 13:27:49.478   550   657 I input_focus: [Focus leaving 267a56e com.android.settings/com.android.settings.homepage.SettingsHomepageActivity (server),reason=Waiting for window because NO
+12-30 13:27:49.513   550   657 I input_focus: [Focus entering f6b2b7e com.android.launcher3/com.android.launcher3.uioverrides.QuickstepLauncher (server),reason=Window became focusable. Previ
+12-30 13:27:53.229   550   657 I input_focus: [Focus leaving f6b2b7e com.android.launcher3/com.android.launcher3.uioverrides.QuickstepLauncher (server),reason=NO_WINDOW]
+12-30 13:27:53.498   550   572 I configuration_changed: 536872064
+12-30 13:27:53.541   550  1008 I wm_restart_activity: [0,27519878,18,dev.zigmini.app/.MainActivity]
+12-30 13:27:53.580   550  1235 I configuration_changed: 536872064
+12-30 13:27:53.591   550  1235 I wm_relaunch_resume_activity: [0,27519878,18,dev.zigmini.app/.MainActivity,480]
+12-30 13:27:53.699  4178  4178 I wm_on_create_called: [27519878,dev.zigmini.app.MainActivity,performCreate,124]
+12-30 13:27:53.702  4178  4178 I wm_on_resume_called: [27519878,dev.zigmini.app.MainActivity,RESUME_ACTIVITY,0]
+12-30 13:27:53.711  4178  4178 I wm_on_destroy_called: [27519878,dev.zigmini.app.MainActivity,performDestroy,0]
+12-30 13:27:53.720  4178  4178 I wm_on_create_called: [27519878,dev.zigmini.app.MainActivity,performCreate,5]
+12-30 13:27:53.723  4178  4178 I wm_on_resume_called: [27519878,dev.zigmini.app.MainActivity,RESUME_ACTIVITY,0]
+12-30 13:27:54.021   550   573 I input_focus: [Focus request 7a4c593 dev.zigmini.app/dev.zigmini.app.MainActivity,reason=UpdateInputWindows]
+12-30 13:27:54.099   550   569 I wm_activity_launch_time: [0,27519878,dev.zigmini.app/.MainActivity,910]
+12-30 13:27:54.166   550   657 I input_focus: [Focus entering 7a4c593 dev.zigmini.app/dev.zigmini.app.MainActivity (server),reason=Window became focusable. Previous reason: NOT_VISIBLE]
+13시 28분 10초 [new: cold start on its side from a-lying-app] Status: ok LaunchState: COLD TotalTime: 594 | 41 different frames | phone-new-6-cold-from-a-lying-app: 1080x2340
+12-30 13:27:59.912   550   657 I input_focus: [Focus entering f6b2b7e com.android.launcher3/com.android.launcher3.uioverrides.QuickstepLauncher (server),reason=setFocusedWindow]
+12-30 13:27:59.978   550   573 I input_focus: [Requesting to set focus to null window,reason=UpdateInputWindows]
+12-30 13:27:59.983   550   573 I input_focus: [Focus request 267a56e com.android.settings/com.android.settings.homepage.SettingsHomepageActivity,reason=UpdateInputWindows]
+12-30 13:27:59.994   550   657 I input_focus: [Focus leaving f6b2b7e com.android.launcher3/com.android.launcher3.uioverrides.QuickstepLauncher (server),reason=NO_WINDOW]
+12-30 13:28:00.046   550   657 I input_focus: [Focus entering 267a56e com.android.settings/com.android.settings.homepage.SettingsHomepageActivity (server),reason=Window became focusable. Pre
+12-30 13:28:00.299   550   572 I configuration_changed: 536872064
+12-30 13:28:03.779   550   657 I input_focus: [Focus leaving 267a56e com.android.settings/com.android.settings.homepage.SettingsHomepageActivity (server),reason=NO_WINDOW]
+12-30 13:28:04.051   550  3902 I wm_restart_activity: [0,185910646,19,dev.zigmini.app/.MainActivity]
+12-30 13:28:04.086   550   613 I configuration_changed: 536872064
+12-30 13:28:04.097   550   613 I wm_relaunch_resume_activity: [0,185910646,19,dev.zigmini.app/.MainActivity,480]
+12-30 13:28:04.186  4492  4492 I wm_on_create_called: [185910646,dev.zigmini.app.MainActivity,performCreate,103]
+12-30 13:28:04.189  4492  4492 I wm_on_resume_called: [185910646,dev.zigmini.app.MainActivity,RESUME_ACTIVITY,0]
+12-30 13:28:04.320   550   573 I input_focus: [Focus request 4fe2f6a dev.zigmini.app/dev.zigmini.app.MainActivity,reason=UpdateInputWindows]
+12-30 13:28:04.345   550   569 I wm_activity_launch_time: [0,185910646,dev.zigmini.app/.MainActivity,594]
+12-30 13:28:04.349  4492  4492 I wm_on_destroy_called: [185910646,dev.zigmini.app.MainActivity,performDestroy,0]
+12-30 13:28:04.353   550   573 I input_focus: [Requesting to set focus to null window,reason=UpdateInputWindows]
+12-30 13:28:04.360  4492  4492 I wm_on_create_called: [185910646,dev.zigmini.app.MainActivity,performCreate,5]
+12-30 13:28:04.362  4492  4492 I wm_on_resume_called: [185910646,dev.zigmini.app.MainActivity,RESUME_ACTIVITY,0]
+12-30 13:28:04.590   550   573 I input_focus: [Focus request cd71ad4 dev.zigmini.app/dev.zigmini.app.MainActivity,reason=UpdateInputWindows]
+12-30 13:28:04.768   550   657 I input_focus: [Focus entering cd71ad4 dev.zigmini.app/dev.zigmini.app.MainActivity (server),reason=Window became focusable. Previous reason: NOT_VISIBLE]
+13시 28분 26초 [new: tablet size] tablet-new-lay0: 1600x2560 | tablet-new-lay1: 2560x1600
+13시 28분 31초 [new: a phone set to turn every app] phone-new-7-forced-lying: 2340x1080
+13시 28분 37초 [new: first start on its side asks for its permission] com.android.permissioncontroller/.permission.ui.GrantPermissionsActivity | phone-new-8-first-start-lying: 1080x2340
+13시 28분 37초 crash lines: 0
+13시 28분 40초 closed emu-phone
+13시 28분 55초 emu-fold BOOTED api35 sdk 35
+13시 28분 55초 hinge features: "" | sensors: "0x0000000b) Goldfish hinge sensor0 (in degrees) | The Android Open Source Project | ver: 1 | type: android.sensor.hinge_angle(36) | perm: n/a | flags: 0x00000013\nGoldfish hinge sensor0 (in degrees): last 2 events\nGoldfish hinge sensor0 (in degrees) (handle=0x0000000b, connections=1)"
+13시 28분 55초 states: Supported states: [ ;   DeviceState{identifier=1, name='CLOSED', app_accessible=true, cancel_when_requester_not_on_top=false}, ;   DeviceState{identifier=2, name='HALF_OPENED', app_accessible=true, cancel_when_requester_not_on_top=false}, ;   DeviceState{identifier=3, name='OPENED', app_accessible=true, cancel_when_requester_not_on_top=false}, ; ]
+13시 28분 55초 ===== fold, old app: Performing Streamed Install
+Success
+13시 29분 10초 [old: unfold] OK | fold-old-unfold-lay0: 2016x2184 | fold-old-unfold-lay1: 2184x2016 | sw768dp w832dp h768dp
+13시 29분 24초 [old: fold] OK | fold-old-fold-lay0: 2016x2184 | fold-old-fold-lay1: 2184x2016 | sw768dp w832dp h768dp
+13시 29분 48초 [old: write, then fold and unfold] tapped "android.widget.EditText" | text when closed: true | fold-old-kept-closed: 2016x2184 | text when open: true
+13시 29분 48초 ===== fold, new app: Performing Streamed Install
+Success
+13시 30분 3초 [new: unfold] OK | fold-new-unfold-lay0: 2016x2184 | fold-new-unfold-lay1: 2184x2016 | sw768dp w832dp h768dp
+13시 30분 17초 [new: fold] OK | fold-new-fold-lay0: 2016x2184 | fold-new-fold-lay1: 2184x2016 | sw768dp w832dp h768dp
+13시 30분 41초 [new: write, then fold and unfold] tapped "android.widget.EditText" | text when closed: true | fold-new-kept-closed: 2016x2184 | text when open: true
+13시 30분 41초 crash lines: 0
+13시 30분 44초 closed emu-fold
+13시 30분 44초 CHECK_DONE

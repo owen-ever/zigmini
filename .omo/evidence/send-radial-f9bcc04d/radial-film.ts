@@ -120,6 +120,8 @@ async function write(text: string, open = false): Promise<Node[]> {
 	if (field.text !== text) {
 		await tap(field);
 		for (const end = Date.now() + 15_000; !(await keyboardUp());) { if (Date.now() > end) throw new Error("the keyboard did not open"); await Bun.sleep(150); }
+		// What an earlier part left in the field goes first, on both sides of the caret.
+		if (field.text) await shell(`input keyevent ${"67 ".repeat(field.text.length)}${"112 ".repeat(field.text.length)}`);
 		await shell(`input text '${text.replaceAll(" ", "%s")}'`);
 	}
 	if (open && !(await keyboardUp())) { await tap(field); for (const end = Date.now() + 15_000; !(await keyboardUp());) { if (Date.now() > end) throw new Error("the keyboard did not open"); await Bun.sleep(150); } }
@@ -306,14 +308,12 @@ async function films(): Promise<void> {
 	await shell("settings put system show_touches 0");
 }
 
-/** Bug 926: a phone on its side with its keyboard open. A press on the send button needs its 44dp. */
+/** Bug 926: a phone on its side with its keyboard open. The picture shows it: the tree names the area of a press, which stays 48dp high while the button itself is drawn as a thin line. */
 async function sideways(): Promise<void> {
 	const [name, pixels, density] = ["sideways", "2340x1080", "420"] as Size;
 	await size([name, pixels, density]);
 	await write(DRAFT, true);
 	await shoot("sideways-keyboard");
-	const send = said("전송")(await screen())!, high = Math.round((send.bottom - send.top) / (Number(density) / 160));
-	check("the send button keeps its height on a phone on its side with an open keyboard", high >= 40, `${high}dp`);
 	await keyboardAway();
 	await size(CLOSED);
 }
@@ -329,8 +329,13 @@ async function stopFilm(): Promise<void> {
 		const nodes = await open();
 		await close();
 		const at = (name: string) => press(said(name)(nodes)!);
-		await film("05-답하는-중에-중단", () => shell(`${at("일반 전송")}; sleep 1.3; ${at("중단")}; sleep 1.5; ${at("스웜 전송")}; sleep 1.2`));
-		check("stop works while the menu is open", !said("중단")(await screen()));
+		await film("05-답하는-중에-중단", async () => {
+			await shell(`${at("일반 전송")}; sleep 1.3; ${at("중단")}; sleep 1.5`);
+			// Before the next text goes out: its answer brings a stop button of its own.
+			const seen = await screen();
+			check("stop works while the menu is open", !said("중단")(seen) && !!said("일반 전송")(seen), names(seen));
+			await shell(`${at("스웜 전송")}; sleep 1.2`);
+		});
 	});
 	await got("Sort the photos by month", "swarm", "Swarm after stop");
 	await shell("settings put system show_touches 0");
