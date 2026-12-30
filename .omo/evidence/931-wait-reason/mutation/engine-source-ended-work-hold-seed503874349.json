@@ -1,0 +1,74 @@
+{
+  "seed": 503874349,
+  "candidates": [
+    "host/omo-check/source/senpi/ended-work-hold.patch#equality-flip#0#+\t\t\t\tif (command.intent === \"stop\" || command.background === \"hold\") {",
+    "host/omo-check/source/senpi/ended-work-hold.patch#equality-flip#1#+\t\t\t\tif (command.intent === \"stop\" || command.background === \"hold\") {",
+    "host/omo-check/source/senpi/ended-work-hold.patch#logical-flip#0#+\t\t\t\tif (command.intent === \"stop\" || command.background === \"hold\") {",
+    "host/omo-check/source/senpi/ended-work-hold.patch#other-background#0#+\t\t\t\tif (command.intent === \"stop\" || command.background === \"hold\") {",
+    "host/omo-check/source/senpi/ended-work-hold.patch#hold-not-taken#0#+\t\t\t\tif (command.intent === \"stop\" || command.background === \"hold\") {",
+    "host/omo-check/source/senpi/ended-work-hold.patch#every-interrupt-holds#0#+\t\t\t\tif (command.intent === \"stop\" || command.background === \"hold\") {",
+    "host/omo-check/source/senpi/ended-work-hold.patch#other-background#0#+\t\tbackground: Opt(literals(\"stop\", \"session\", \"hold\")),",
+    "host/omo-check/source/senpi/ended-work-hold.patch#equality-flip#0#+\tif (value.type === \"interrupt\" && value.background !== \"hold\") {",
+    "host/omo-check/source/senpi/ended-work-hold.patch#equality-flip#1#+\tif (value.type === \"interrupt\" && value.background !== \"hold\") {",
+    "host/omo-check/source/senpi/ended-work-hold.patch#logical-flip#0#+\tif (value.type === \"interrupt\" && value.background !== \"hold\") {",
+    "host/omo-check/source/senpi/ended-work-hold.patch#other-background#0#+\tif (value.type === \"interrupt\" && value.background !== \"hold\") {",
+    "host/omo-check/source/senpi/ended-work-hold.patch#hold-not-checked#0#+\tif (value.type === \"interrupt\" && value.background !== \"hold\") {"
+  ],
+  "results": [
+    {
+      "id": "host/omo-check/source/senpi/ended-work-hold.patch#hold-not-checked#0#+\tif (value.type === \"interrupt\" && value.background !== \"hold\") {",
+      "file": "host/omo-check/source/senpi/ended-work-hold.patch",
+      "line": 40,
+      "operator": "hold-not-checked",
+      "killedBy": "a hold ends the turn an active goal started by itself, no other one starts, and after the release the next instruction runs: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 2420
+    },
+    {
+      "id": "host/omo-check/source/senpi/ended-work-hold.patch#logical-flip#0#+\tif (value.type === \"interrupt\" && value.background !== \"hold\") {",
+      "file": "host/omo-check/source/senpi/ended-work-hold.patch",
+      "line": 40,
+      "operator": "logical-flip",
+      "killedBy": "a hold ends the turn an active goal started by itself, no other one starts, and after the release the next instruction runs: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 2569
+    },
+    {
+      "id": "host/omo-check/source/senpi/ended-work-hold.patch#other-background#0#+\tif (value.type === \"interrupt\" && value.background !== \"hold\") {",
+      "file": "host/omo-check/source/senpi/ended-work-hold.patch",
+      "line": 40,
+      "operator": "other-background",
+      "killedBy": "a hold ends the turn an active goal started by itself, no other one starts, and after the release the next instruction runs: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 2568
+    },
+    {
+      "id": "host/omo-check/source/senpi/ended-work-hold.patch#equality-flip#1#+\tif (value.type === \"interrupt\" && value.background !== \"hold\") {",
+      "file": "host/omo-check/source/senpi/ended-work-hold.patch",
+      "line": 40,
+      "operator": "equality-flip",
+      "killedBy": "a hold ends the turn an active goal started by itself, no other one starts, and after the release the next instruction runs: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 2673
+    },
+    {
+      "id": "host/omo-check/source/senpi/ended-work-hold.patch#equality-flip#0#+\t\t\t\tif (command.intent === \"stop\" || command.background === \"hold\") {",
+      "file": "host/omo-check/source/senpi/ended-work-hold.patch",
+      "line": 12,
+      "operator": "equality-flip",
+      "killedBy": "an interrupt with background \"stop\" or without background ends the turn and holds nothing: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 2700
+    },
+    {
+      "id": "host/omo-check/source/senpi/ended-work-hold.patch#equality-flip#0#+\tif (value.type === \"interrupt\" && value.background !== \"hold\") {",
+      "file": "host/omo-check/source/senpi/ended-work-hold.patch",
+      "line": 40,
+      "operator": "equality-flip",
+      "killedBy": "another background value is refused with the prefix the gateway reads, and the terminal endpoint takes no hold: undefined",
+      "verdict": "killed",
+      "ms": 2650
+    }
+  ],
+  "survivors": []
+}

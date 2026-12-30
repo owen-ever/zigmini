@@ -17,7 +17,7 @@ const OPERATORS: readonly MutationOperator[] = [RELATIONAL_FLIP, NUMBER_SHIFT,
 /** Mutants that cannot change behavior, with the reason. A surviving mutant not listed here fails the run. */
 const EQUIVALENT: Record<string, string> = {
 	"src/work-watch.ts#relational-flip#0#...(holdEnded > record ? { occurrence: iso(holdEnded) } : {}) } });":
-		"They differ when main takes its reason back in the very millisecond of the work's last word. Main was told nothing of a quiet period that begins then, so the alert is new under either key.",
+		"They differ only when main takes its reason back in the very millisecond of the last record. The alert's key is then iso(record) either way, and nothing else reads the occurrence.",
 	'src/work-watch.ts#return-change#0#if (acted.state !== "waiting" && !acted.stop) return null;':
 		"The router reads closeAt and stallMs of the rule only. A string has neither, so it takes the same defaults as for null.",
 };
