@@ -400,10 +400,13 @@ around a 16dp icon, memo text field filling the chat area, chat image max width 
   tags (voice, send mode) and, for the newest one, "· Read". TalkBack hears the user's name with that line and finds the
   reference action there. Tags: `reference-message-<key>`, `reference-action-<seq>`, `read-<key>`.
 - **Reply** (`ReplyRow`): the rows of the agent that follow each other (a notice, an answer, a question card) are one reply
-  on one thin `neutral` line at the left, under one head: the name (`strong`), the time and a tag. A new day, a message of
-  mine, a line of the gateway or a held message begins the next reply. A later row has no head; TalkBack still finds the
-  agent's name and the reference action in the gap above it. The agent's picture (22dp, tag `bot-avatar`) stands in the
-  head only where the chat is 600dp wide or more: a phone and the 360dp chat of the unfolded screen show none.
+  under one head: the name (`strong`), the time and a tag. A new day, a message of mine, a line of the gateway or a held
+  message begins the next reply. A later row has no head; TalkBack still finds the agent's name and the reference action in
+  the gap above it. The thin `neutral` line at the left has one piece for each message that is one of its own: an answer that
+  can be referred to (`ChatItem.reference()`) and a card. Behind it the line stops for 18dp, and the gap above the next row is
+  18dp high instead of 10dp (`RowPlace.apart`, improvement 918). A notice goes with the message behind it, as on the web. The
+  agent's picture (22dp, tag `bot-avatar`) stands in the head only where the chat is 600dp wide or more: a phone and the 360dp
+  chat of the unfolded screen show none.
 - **Step row** (`StepRow`): the notice the agent sends before longer work, as one row on `deep` with 10dp corners: the info
   icon, the word "Note" in bold, then its text. Tag: `precomment-<key>`.
 - **System line**: a line of the gateway between the messages: the info icon and 12sp text in `muted`, in `dangerInk` for

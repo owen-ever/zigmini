@@ -19,7 +19,7 @@ import java.time.LocalDate
 
 /** The rules of the chat's rows in `ChatScreen.kt` (work 52664c6d): the shipped functions or a code mutant of them. */
 internal class RowRules(
-    val places: (days: List<Int?>, agent: List<Boolean>) -> List<RowPlace>,
+    val places: (days: List<Int?>, agent: List<Boolean>, whole: List<Boolean>) -> List<RowPlace>,
     val near: (day: Int, today: Int) -> DayNear,
     val atEnd: (last: Int, count: Int, below: Int, slack: Int) -> Boolean,
     val moved: (fromRow: Int, fromOffset: Int, row: Int, offset: Int) -> Int,
@@ -36,7 +36,7 @@ private const val D = 20_000
 
 /** Mutation guard 1: a row starts a day when its day is not the day of the timed row before it; a row without a time starts none and hides none. */
 internal fun guardDayStarts(rules: RowRules) {
-    fun days(vararg days: Int?) = rules.places(days.toList(), List(days.size) { false }).map { it.day }
+    fun days(vararg days: Int?) = rules.places(days.toList(), List(days.size) { false }, List(days.size) { false }).map { it.day }
     assertEquals("the first timed row starts its day", listOf<Int?>(D), days(D))
     assertEquals("a day starts once", listOf(D, null, null), days(D, D, D))
     assertEquals("every new day starts", listOf(D, null, D + 1, null, D + 3), days(D, D, D + 1, D + 1, D + 3))
@@ -48,7 +48,7 @@ internal fun guardDayStarts(rules: RowRules) {
 
 /** Mutation guard 2: the agent's rows that follow each other are one reply; my message, a row of the gateway and a new day begin the next one. */
 internal fun guardReplies(rules: RowRules) {
-    fun follows(days: List<Int?>, agent: List<Boolean>) = rules.places(days, agent).map { it.follows }
+    fun follows(days: List<Int?>, agent: List<Boolean>) = rules.places(days, agent, agent.map { false }).map { it.follows }
     val oneDay = List<Int?>(4) { D }
     assertEquals("the first row of a reply has the head and the later ones follow", listOf(false, false, true, true), follows(oneDay, listOf(false, true, true, true)))
     assertEquals("a row between two replies gives the next one its head", listOf(false, true, false, false), follows(oneDay, listOf(true, true, false, true)))
@@ -121,6 +121,17 @@ internal fun guardFadeSteps(rules: RowRules) {
     assertEquals("four steps", listOf(1f, 0.84375f, 0.5f, 0.15625f, 0f), rules.steps(4))
 }
 
+/** Mutation guard 10 (improvement 918): the line breaks behind every message that is one of its own, and a notice goes with the message behind it. */
+internal fun guardApart(rules: RowRules) {
+    fun apart(agent: List<Boolean>, whole: List<Boolean>, days: List<Int?> = agent.map { D }) = rules.places(days, agent, whole).map { it.apart }
+    // A notice, an answer, an answer, a notice, an answer, a card, an answer.
+    val row = listOf(false, true, true, false, true, true, true)
+    assertEquals("behind each answer and the card", listOf(false, false, true, true, false, true, true), apart(row.map { true }, row))
+    assertEquals("not behind an answer that is still being written", listOf(false, false, false), apart(List(3) { true }, List(3) { false }))
+    assertEquals("the head of the next reply has the gap of a head", listOf(false, false, false, true), apart(listOf(true, false, true, true), List(4) { true }))
+    assertEquals("a new day begins with a head", listOf(false, false, true), apart(List(3) { true }, List(3) { true }, listOf(D, D + 1, D + 1)))
+}
+
 internal fun chatRowsGuards(rules: RowRules) {
     guardDayStarts(rules)
     guardReplies(rules)
@@ -131,6 +142,7 @@ internal fun chatRowsGuards(rules: RowRules) {
     guardWaitingDays(rules)
     guardFadeCover(rules)
     guardFadeSteps(rules)
+    guardApart(rules)
 }
 
 private val ROW_RULES = setOf("rowPlaces", "dayNear", "standsAtEnd", "listMoved", "followsAfterHand", "waitingDays", "fadeCover", "fadeSteps")
@@ -146,7 +158,7 @@ internal object ChatRowsMutator : CodeMutator("dev.zigmini.app.ui.ChatScreenKt",
             throw e.targetException
         }
         return RowRules(
-            { days, agent -> call("rowPlaces", days, agent) as List<RowPlace> }, { day, today -> call("dayNear", day, today) as DayNear },
+            { days, agent, whole -> call("rowPlaces", days, agent, whole) as List<RowPlace> }, { day, today -> call("dayNear", day, today) as DayNear },
             { last, count, below, slack -> call("standsAtEnd", last, count, below, slack) as Boolean },
             { fromRow, fromOffset, row, offset -> call("listMoved", fromRow, fromOffset, row, offset) as Int },
             { follows, moved, left, atEnd -> call("followsAfterHand", follows, moved, left, atEnd) as Boolean },
@@ -174,6 +186,8 @@ class ChatRowsGuardTest {
     @Test fun thePageCoversTheMessagesAtTheHeadAndLeavesThemSlowly() = guardFadeCover(shippedRowRules)
 
     @Test fun theStepsOfTheFadeAreEqualAndKeepBothEnds() = guardFadeSteps(shippedRowRules)
+
+    @Test fun theLineBreaksBehindEveryMessageThatIsOneOfItsOwn() = guardApart(shippedRowRules)
 
     @Test fun theUnmutatedClassLoadedApartPassesEveryGuard() = chatRowsGuards(ChatRowsMutator.rules(ChatRowsMutator.original))
 

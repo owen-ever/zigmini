@@ -70,3 +70,26 @@
 
 - 기본값 `panel = true`를 뒤집은 변이: 빠진 경우(숨기는 줄이 없는 목록에서 도구 실행 줄이 이어짐)를 R12에 넣어 잡습니다.
 - `over`의 첫 값을 뒤집은 변이: 동작이 달라지지 않습니다. 이어지는 줄 앞에는 같은 호출 안에 이름이 있는 줄이 있고, 그 줄은 숨지 않아 `over`를 먼저 정합니다. 제외 목록에 이 까닭을 적었습니다.
+
+## 앱
+
+바탕: 앱 수정 셋을 합친 d4770881b. 앱 코드는 `ui/ChatScreen.kt` 하나를 바꿉니다.
+
+### 확인한 것
+
+- `rowPlaces`의 첫 뮤테이션(시드 1658858237, 바탕 8735b5c40): 변이 82개 중 2개는 동작이 같아 도구가 뺐고, 80개 중 78개를 잡았습니다. 이때 앱 코드의 컴파일도 됐습니다.
+- 살아남은 2개는 앞 줄이 끝났는지를 담는 변수의 첫 값이었습니다. 첫 줄은 이어지는 줄이 될 수 없어 차이가 드러나지 않습니다. 변수를 없애고 앞 줄의 값(`whole[i - 1]`)을 직접 읽게 고쳤습니다.
+
+### 아직 안 돌린 것
+
+이 커밋의 앱 코드는 위의 고침과 바탕을 옮긴 뒤 컴파일도, 테스트도 하지 않았습니다. 앱 수정을 모두 합친 코드에서 작업 f4f8f4e3이 한 번에 돌립니다.
+
+| 할 일 | 대상 | 상태 |
+|---|---|---|
+| 규칙 테스트 | `ChatRowsGuardTest`(새 테스트 `theLineBreaksBehindEveryMessageThatIsOneOfItsOwn`) | 아직 안 돌림 |
+| 화면 테스트와 사진 | `ChatThreadScreenTest`(새 테스트 5개) | 아직 안 돌림 |
+| 고치기 전 코드에서의 실패 | `ChatThreadScreenTest`를 8735b5c40의 `android/`에서 | 아직 안 봄 |
+| 관련 테스트 | `Chat*`, `MessageReferenceScreenTest`, `ScreensTest`, `KoreanWrapTest`, `AnswerCopyTest` | 아직 안 돌림 |
+| 뮤테이션 | `ChatRowsMutationTest`, `ui/ChatScreen.kt` 628-644줄의 `rowPlaces` | 고친 뒤 아직 안 돌림 |
+
+`ChatThreadScreenTest`는 화면을 그린 뒤 픽셀에서 선의 덩어리를 찾아 그 사이를 잽니다. 폴드8을 접은 폭(416dp)과 펼친 폭(932dp), 가장 큰 글자(2배)를 라이트와 다크로 봅니다.

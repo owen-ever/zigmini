@@ -105,6 +105,7 @@ import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -583,6 +584,9 @@ private val FOLLOW_SLACK = 40.dp
 /** Between two rows of one reply. */
 private val FOLLOW_GAP = 10.dp
 
+/** The same behind a message that is one of its own, and there without the thin line: each such message has a piece of the line. */
+private val APART_GAP = 18.dp
+
 /** Under the head of a reply. */
 private val HEAD_GAP = 5.dp
 
@@ -608,18 +612,20 @@ private const val NAV_UNDER = 0.92f
 
 /**
  * Where a row of the chat stands among the others: [day] is its day (days since 1970) where it is the first message of that
- * day, and null else; [follows] says that it goes on under the head of the reply before it.
+ * day, and null else; [follows] says that it goes on under the head of the reply before it, and [apart] that it does so behind a
+ * message that is one of its own, where the line at the left breaks.
  */
-internal data class RowPlace(val day: Int?, val follows: Boolean)
+internal data class RowPlace(val day: Int?, val follows: Boolean, val apart: Boolean)
 
 /**
  * The place of every row. [days] holds the day of each row, or null for a row without a time; [agent] says whether the agent
  * wrote the row. A row starts a day when its day is not the day of the timed row before it. The rows of the agent that follow
  * each other are one reply under one head (the web's groupReplies): a row follows when the row before it is the agent's too and
- * no day starts between them. This function is written without inline helpers or default arguments on purpose:
- * ChatRowsMutationTest mutates its bytecode.
+ * no day starts between them. [whole] says which rows are a message of their own: an answer that can be referred to, and a card. The
+ * row behind one stands apart; a notice is none, so it belongs to the message behind it. This function is written without inline
+ * helpers or default arguments on purpose: ChatRowsMutationTest mutates its bytecode.
  */
-internal fun rowPlaces(days: List<Int?>, agent: List<Boolean>): List<RowPlace> {
+internal fun rowPlaces(days: List<Int?>, agent: List<Boolean>, whole: List<Boolean>): List<RowPlace> {
     val places = ArrayList<RowPlace>()
     var last: Int? = null
     var reply = false
@@ -629,7 +635,8 @@ internal fun rowPlaces(days: List<Int?>, agent: List<Boolean>): List<RowPlace> {
         val starts = day != null && day != last
         if (day != null) last = day
         val byAgent = agent[i]
-        places.add(RowPlace(if (starts) day else null, byAgent && reply && !starts))
+        val follows = byAgent && reply && !starts
+        places.add(RowPlace(if (starts) day else null, follows, follows && whole[i - 1]))
         reply = byAgent
         i++
     }
@@ -816,7 +823,8 @@ private fun MessageList(
     val places = remember(items, outbox, zone) {
         val stored = items.map { rowDay(it, seenDays, zone) }
         val waits = waitingDays(stored, outbox.map { Instant.ofEpochMilli(it.createdAt).atZone(zone).toLocalDate().toEpochDay().toInt() })
-        rowPlaces(stored + waits, items.map { it is ChatItem.Bot || it is ChatItem.Action } + waits.map { false })
+        val none = waits.map { false }
+        rowPlaces(stored + waits, items.map { it is ChatItem.Bot || it is ChatItem.Action } + none, items.map { it is ChatItem.Action || it.reference() != null } + none)
     }
     // Asked again with every new row and when the user comes back to the app: "Today" may be yesterday by then.
     val lifecycle by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
@@ -833,6 +841,7 @@ private fun MessageList(
         itemsIndexed(items, key = { _, item -> item.key }) { index, item ->
             val place = places.getOrNull(index)
             val follows = place?.follows == true
+            val apart = place?.apart == true
             Column {
                 place?.day?.let { day -> DayLine(remember(day, today, lang) { dayLabel(day, today, lang) }) }
                 when (item) {
@@ -844,9 +853,9 @@ private fun MessageList(
                         }
                         if ((item.images.isEmpty() && item.documents.isEmpty()) || item.text.isNotBlank()) Bubble(item.text)
                     }
-                    is ChatItem.Bot -> if (item.precomment) ReplyRow(profile, clock(item.ts), null, follows, pictures, messageKey = item.key) {
+                    is ChatItem.Bot -> if (item.precomment) ReplyRow(profile, clock(item.ts), null, follows, pictures, apart, messageKey = item.key) {
                         StepRow(ZigIcons.Info, sx("screens.tag.note"), rememberTyped(item.text), "precomment-${item.key}")
-                    } else ReplyRow(profile, clock(item.ts), null, follows, pictures, messageKey = item.key, reference = item.reference(), referencesEnabled = referencesEnabled, onReference = actions.addReference) {
+                    } else ReplyRow(profile, clock(item.ts), null, follows, pictures, apart, messageKey = item.key, reference = item.reference(), referencesEnabled = referencesEnabled, onReference = actions.addReference) {
                         CopyOnSelect {
                             AnswerDiagramText(item.text, serverUrl, item.streaming)
                         }
@@ -858,7 +867,7 @@ private fun MessageList(
                         if (held != null) SecurityHoldCard(held, security.rememberSupported, online, actions)
                         else HeldCard(item, online, actions)
                     }
-                    is ChatItem.Action -> ReplyRow(profile, clock(item.ts), if (item.request.permission) sx("screens.permissionRequest") else sx("screens.question"), follows, pictures) {
+                    is ChatItem.Action -> ReplyRow(profile, clock(item.ts), if (item.request.permission) sx("screens.permissionRequest") else sx("screens.question"), follows, pictures, apart) {
                         ActionCard(item, inbox, online, actions)
                     }
                 }
@@ -988,8 +997,9 @@ private fun swipeFrame(messageKey: String, reference: MessageReference?, enabled
     return swipe.fillMaxWidth().offset { IntOffset(shownX.roundToInt(), 0) }
 }
 
-/** The thin line at the left of a reply. It runs the whole height of its row, so the rows of one reply join into one line. */
-private fun Modifier.threadLine(color: Color): Modifier = drawBehind { drawRect(color, size = Size(THREAD_LINE.toPx(), size.height)) }
+/** The thin line at the left of a reply. It runs [from] there to the end of its row, so rows without that gap join into one line. */
+private fun Modifier.threadLine(color: Color, from: Dp): Modifier =
+    drawBehind { drawRect(color, Offset(0f, from.toPx()), Size(THREAD_LINE.toPx(), size.height - from.toPx())) }
 
 /**
  * A tag beside the time of a message: voice, the kind of a card, the state of a text that is not confirmed. [attention]: that
@@ -1056,18 +1066,19 @@ internal fun MineRow(
 /**
  * A row of the agent's reply (work 52664c6d), on the thin line at the left. The first row of a reply has the head: the name,
  * the time and a tag, with the agent's picture where the chat is wide ([picture]). A later row ([follows]) has none: it goes
- * on under that head, and TalkBack still finds the agent's name and the reference action in the gap above it.
+ * on under that head, and TalkBack still finds the agent's name and the reference action in the gap above it. Behind a message
+ * that is one of its own ([apart]) that gap is wider and the line begins under it.
  */
 @Composable
 private fun ReplyRow(
-    profile: ProfileLook, time: String, tag: String?, follows: Boolean, picture: Boolean, messageKey: String = "",
+    profile: ProfileLook, time: String, tag: String?, follows: Boolean, picture: Boolean, apart: Boolean = false, messageKey: String = "",
     reference: MessageReference? = null, referencesEnabled: Boolean = true, onReference: (Long) -> Unit = {}, body: @Composable () -> Unit,
 ) {
     val name = profile.agentName
     Column(
         swipeFrame(messageKey, reference, referencesEnabled, onReference)
             .padding(start = PAGE_EDGE, end = PAGE_EDGE, top = if (follows) 0.dp else ROW_GAP)
-            .threadLine(Zig.neutral)
+            .threadLine(Zig.neutral, from = if (apart) APART_GAP else 0.dp)
             .padding(start = THREAD_INDENT, top = if (follows) 0.dp else 2.dp, bottom = 2.dp),
     ) {
         if (follows) {
@@ -1075,7 +1086,7 @@ private fun ReplyRow(
                 text = AnnotatedString(name)
                 customActions = referenceSwipeActions(reference.seq, referencesEnabled, onReference)
             }
-            Box(named.fillMaxWidth().height(FOLLOW_GAP))
+            Box(named.fillMaxWidth().height(if (apart) APART_GAP else FOLLOW_GAP))
         } else {
             val head = if (reference == null) Modifier else Modifier.testTag("reference-action-${reference.seq}")
                 .semantics(mergeDescendants = true) { customActions = referenceSwipeActions(reference.seq, referencesEnabled, onReference) }
