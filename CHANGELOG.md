@@ -4,6 +4,13 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- Docs (improvement 935, work bc633e4f): the README is new, in English and Korean, with new pictures in the brand's light purple. Why: zigmini is for people who are at home on a computer and a phone but don't work in IT. The old README opened with ports and launchd and came to the installation only at the end, and its pictures showed the old character.
+  - The first screen says what zigmini does and how to start. The text to give to an AI for the installation now stands before the list of features.
+  - Every picture has a version for GitHub's light page and one for its dark page. In the big one, stars gather in space and become Zig, the first i of the name. They move once, when the page opens, and then stand still.
+  - A new picture shows how a job goes from you to Zig and the minis and back to you as a card. Another one shows what each pose of Zig means.
+  - No fact is gone. Ports, the bridge and the engine are now under "How it works".
+  - Tests only: the check of the links in the documents also checks the files of the pictures. Why: the new pictures are written in HTML, which that check didn't read.
+  - There's nothing to set and nothing to move.
 - New (improvement 924, work 8f3d9769): send in two presses on the web page. A press on **Send** turns it into **Plain** and opens the radial skill buttons, **Swarm** and **Ultra**, around it. The next press sends. Why: the two buttons used to stand beside the input box for as long as you typed. They covered what waits in the side column, and the messages on a phone. By the time you press Send, your text is finished.
   - Two quick presses in the same spot are a plain send, and it goes out once. Enter still sends at once, and so do the shortcuts for Ultra send and Swarm send.
   - A press anywhere else, or Esc, closes the buttons and keeps your text. **Stop** works while they are open.

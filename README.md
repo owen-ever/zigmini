@@ -1,115 +1,169 @@
 English | [한국어](README.ko.md)
 
-<p align="center"><img src="docs/images/zig-icon.png" alt="Zig, the agent icon of zigmini" width="96"></p>
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/owen-ever/zigmini/main/docs/images/hero-dark.svg">
+    <img src="docs/images/hero-light.svg" alt="The logo of zigmini, in space. Stars gather and become Zig, a small purple character with a yellow bolt over its head. Zig is the first i of the name." width="100%">
+  </picture>
+</p>
 
-# zigmini
+# zigmini: an AI agent on your own computer
 
-**Your Mac's AI agent, wherever you are. Chat with it, hand it long work, and answer its questions from your phone.**
+**Ask Zig the way you'd ask a person. Zig does the work and comes back to you with only what you have to decide.**
 
-![zigmini, on the Mac web screen and on an Android phone: the work status board with Zig in the middle and work slots around it, next to the chat with Zig](docs/images/hero.png)
+It's a personal AI agent for your Mac or Windows PC. It works with the files and programs on that computer. You talk with it in your browser or in the Android app. It runs on the AI subscription you already have, for example Claude or ChatGPT.
 
-zigmini: a personal AI agent gateway that runs on your own Mac. It connects an AI agent engine to a web screen on the Mac and to an Android app. The agent signs in with the model account you already have (for example a Claude or ChatGPT subscription) and works with the files and tools on that Mac. launchd starts the gateway when you log in to macOS. Docker is not necessary. It also runs on a Windows PC, without voice, file attachments and scheduled scripts for now: see the [Windows setup guide](docs/setup-windows.md).
+**[Get started](#get-started)** · [What you can do](#what-you-can-do) · [User manual](docs/manual.md)
 
-## Why zigmini
+## How it goes
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/owen-ever/zigmini/main/docs/images/flow-dark.en.svg">
+    <img src="docs/images/flow-light.en.svg" alt="Three steps. 1: you ask Zig to plan a trip to Busan and to sort old photos. 2: Zig throws a bolt to each of three small helpers, for train times, hotels and photos. 3: a card asks which hotel to note down, and you pick one." width="100%">
+  </picture>
+</p>
+
+1. **You say it.** Write to Zig in the chat, in your own words.
+2. **Zig hands it out.** A long job becomes a separate work. Several works run at the same time, and one screen shows how they're going. In our pictures, a work is a mini. It wakes up when Zig throws it a bolt.
+3. **You decide.** When a decision is yours, it comes to you as a card. You answer it on the computer or on your phone when you have a moment.
 
 > I set my standards once, every task running in parallel works by them, and only the decisions that are mine come back to me as a card. So the only thing I spend time on is direction.
 
-- **It runs on your Mac.** The gateway and the engine run on your Mac and keep their data there. The phone connects straight to the Mac over home Wi-Fi, Tailscale or your own HTTPS domain. The project runs no server of its own in between.
-- **It uses the subscription you already have.** Sign in to Claude or ChatGPT on the gateway's setup page. The engine's other providers are there too.
-- **It is made for work that takes a while.** The agent hands long tasks to background work sessions and asks you when it needs a decision. You answer when you have a moment, on the Mac or on the phone.
+## Get started
 
-## Key features
+### What you need
 
-### 1. Your Mac's agent, on your phone
+| You need | Which one |
+| --- | --- |
+| **A computer** | A Mac with Apple Silicon (M chip), or a PC with an x64 processor and Windows 10 22H2 or Windows 11 |
+| **An AI account** | For example a Claude or ChatGPT subscription. You sign in during the setup |
+| **A phone** (optional) | An Android phone, for the app |
 
-![Three Android app screens: an inbox question card that waits for an answer, the chat with the model list open, and a memo above the message box](docs/images/feature-phone.png)
+Intel Macs, ARM PCs and Linux are not supported. We haven't tried Windows 11 yet. On Windows, voice, file attachments and scheduled scripts don't work yet.
 
-- Chat on the Mac's web screen or in the Android app. Both have the chat with Zig, the inbox (확인함) and the work status board.
-- The gateway serves the app itself. In the web settings, scan one QR code to download the app and another to register the phone. With home Wi-Fi only, the connection is encrypted, the phone checks that it is your computer, and the app download comes from GitHub. You allow each new phone on the computer.
-- One app can register several gateways. It gets the notifications of all of them, and notifications only vibrate.
-- Type `@` to attach a file from the Mac: HTML, Markdown, text or PDF. See [Files on this Mac](docs/manual.md#files-on-this-mac).
+### Let an AI install it
 
-### 2. Hand off long work
+You don't have to know the technical steps. Copy the text for your computer and give it to an AI. The AI follows our setup guide step by step. The last step is yours, because it asks for your consent.
 
-![The Mac web screen: the work status board with Zig in the middle and work slots with title, state and model, next to the chat with Zig](docs/images/feature-work.png)
+> **Read this before you install.** The agent can do what your own user account can do. The gateway runs it with the permission preset `full-access`: the agent does not ask for approval each time it uses a tool, and its commands run without a sandbox, with the permissions of your macOS or Windows user account. Requests from a phone that you registered run with the same permissions. `zigmini setup` shows the full permission notice and installs only after you agree. See the [Permission notice](docs/setup.md#permission-notice).
 
-- Tell Zig, the default agent, what you need. Zig gives long work to separate work sessions. Each work shows as a slot on the work status board, with its title, state and model.
-- When Zig or a work needs a decision, the question shows as a card in the chat and in the inbox, and the phone gets a notification. Answer in either place.
-- If a work breaks, the inbox gets a "Broken work" card. You choose to cancel it, send a new instruction or keep waiting.
-- [Scheduled runs](docs/manual.md#scheduled-runs) start a work at set times: once, every day or on chosen weekdays. A script can write the instruction, and a run with no script output starts nothing.
-- Agents run full tests, builds and mutation tests through `zigmini heavy`, so heavy commands wait their turn instead of loading the computer all at once. With [Heavy slot auto-sizing](docs/manual.md#heavy-slots) on in the settings, the gateway sets how many run at once from the computer's CPU, memory and disk. It works on a Mac and on a Windows PC.
+**On a Mac**, paste this into Claude Code on that Mac:
 
-### 3. Built-in security checks
+```text
+Install zigmini (the npm package "zigmini") on this Mac.
+Follow this setup guide step by step:
+https://raw.githubusercontent.com/owen-ever/zigmini/main/docs/setup.md
+Do not run `zigmini setup` yourself, because I must give the permission consent.
+When the package is installed, tell me to run `zigmini setup` in Terminal.
+```
 
-![A security check card that holds a message with a made-up token and home folder path, next to the inbox card from the git security guard](docs/images/feature-security.png)
+**On a Windows PC**, paste this into the AI you use. A chat AI that can't run commands works too:
 
-- Before a message goes to the engine, the gateway checks it for private keys, tokens and API keys, passwords, cookies, home folder paths, internal addresses and host names, email addresses, phone numbers and device ids. The check runs in gateway memory, with no network or disk access.
-- When it finds something, the gateway holds the message and shows a "Security check result" card. You choose to send it or not. If you don't send it, the values never reach the engine, its session files, the conversation history or the logs.
-- The [git security guard](docs/manual.md#git-security-guard) checks every `git commit` and `git push` that the gateway's main and work sessions run. A finding stops git and puts a card in the inbox.
-- `zigmini scan` checks a repository for secret-like values and the terms in your security baseline, so they don't leak to GitHub.
+```text
+Install zigmini (the npm package "zigmini", an AI agent gateway) on this Windows PC.
+Follow this setup guide step by step:
+https://raw.githubusercontent.com/owen-ever/zigmini/main/docs/setup-windows.md
+If you cannot run commands on this PC, tell me one command at a time.
+I will paste it into Windows PowerShell and send you the result.
+Do not run `zigmini setup` yourself, because I must give the permission consent.
+When everything before it is done, tell me to open a new PowerShell window
+and run `zigmini setup`.
+```
 
-### 4. Talk to it
+When the AI tells you to, run `zigmini setup`. A page opens in your browser. It shows what you agree to, installs the engine and lets you sign in to your AI account. Then press **Start chatting**.
 
-<!-- IMAGE: feature-voice | The web header with the voice buttons on, the "Waiting for Hey Zig" state, and the spoken words filling the input box. A short GIF also works. | 1200x750 PNG or GIF -->
+### Install it by hand
 
-- Say "Hey Zig" and speak. Your words fill the input box and are sent after a few seconds. Clap twice to turn wake-word listening on or off.
-- Turn on spoken answers to hear the replies. On the phone, tap the mic button and speak.
-- Speech recognition and speech synthesis run on the Mac with local models (Whisper large-v3-turbo and Qwen3-TTS, on MLX). Voice is off until you install it with one button on the Mac's web screen (about 8 GB).
-
-## How it works
-
-![How zigmini's parts work: on the Mac, launchd starts the gateway and the bridge. The browser and the Android app connect to the gateway, the gateway to the bridge and the engine, and the engine to the model provider outside the Mac](docs/images/architecture.svg)
-
-- The **gateway** serves the web screen at http://127.0.0.1:8700 on the Mac and an app port (default 8701) for the phone. With home Wi-Fi only, the phone uses an encrypted port (default 8702).
-- The **bridge** starts the engine and connects it to the gateway. The main conversation with Zig and each work run as separate engine sessions.
-- The **engine** is omo-ai (oh-my-openagent) with a few changes in its source. `zigmini setup` downloads the finished build, checks it and installs it on the Mac.
-- launchd starts the gateway and the bridge when you log in to macOS.
-
-## Requirements
-
-- A Mac with Apple Silicon (M chip) and macOS, or an x64 PC with Windows 10 22H2 or Windows 11 (not tried on Windows 11 yet). Intel Macs, ARM PCs and Linux are not supported.
-- [Bun](https://bun.sh) 1.4.0 or later. Node.js and npm are not necessary.
-- On Windows, also [Git for Windows](https://git-scm.com/download/win).
-- A model account for the agent, for example a Claude or ChatGPT subscription.
-- (Optional) An Android phone for the app.
-
-## Install
-
-> **Before you install:** the gateway runs the agent with the permission preset `full-access`. The agent does not ask for approval each time it uses a tool. Shell commands run without a sandbox, with the permissions of your macOS or Windows user account. Requests that a registered phone app sends also run with the same permissions. `zigmini setup` shows the full permission notice and installs only after you agree. Read the [Permission notice](docs/setup.md#permission-notice) first.
-
-The installation steps are in the setup guides. They list every step in order, so a person or an AI agent such as Claude Code can follow them.
+The setup guides list every step in order.
 
 - Mac: **[docs/setup.md](docs/setup.md)** ([한국어](docs/setup.ko.md))
 - Windows: **[docs/setup-windows.md](docs/setup-windows.md)** ([한국어](docs/setup-windows.ko.md))
 
-To let Claude Code on the Mac prepare the installation, paste this request:
+You need [Bun](https://bun.sh) 1.4.0 or later and, on Windows, [Git for Windows](https://git-scm.com/download/win). The guides show how to install both. You don't need Node.js, npm or Docker.
 
-```text
-Install zigmini (the npm package "zigmini") on this Mac. Follow this setup guide step by step: https://raw.githubusercontent.com/owen-ever/zigmini/main/docs/setup.md
-Do not run `zigmini setup` yourself, because I must give the permission consent. When the package is installed, tell me to run `zigmini setup` in Terminal.
-```
+## What you can do
 
-On a Windows PC, paste this request into the AI you use. A chat AI that can't run commands works too:
+### Hand over long jobs
 
-```text
-Install zigmini (the npm package "zigmini", an AI agent gateway) on this Windows PC. Follow this setup guide step by step: https://raw.githubusercontent.com/owen-ever/zigmini/main/docs/setup-windows.md
-If you cannot run commands on this PC, tell me one command at a time. I will paste it into Windows PowerShell and send you the result.
-Do not run `zigmini setup` yourself, because I must give the permission consent. When everything before it is done, tell me to open a new PowerShell window and run `zigmini setup`.
-```
+<!-- IMAGE: screen-work | The Work status screen of the web: Zig, made of stars, in the middle, and the works with their minis around it | light and dark -->
 
-## Documentation
+- Each work has a slot on the **Work status** screen, with its title, its state and its model.
+- Open a slot to read the conversation of that work. You can [write to the work yourself](docs/manual.md#talk-to-a-work-directly).
+- If a work breaks, you get a card. You cancel the work, send a new instruction or keep waiting.
 
-- [Setup guide](docs/setup.md) ([한국어](docs/setup.ko.md)): installation, the phone, voice, the security check, updates, commands, troubleshooting and uninstallation.
-- [Windows setup guide](docs/setup-windows.md) ([한국어](docs/setup-windows.ko.md)): installation on a Windows PC, the phone, updates, troubleshooting and uninstallation.
-- User manual ([English](docs/manual.md), [한국어](docs/manual.ko.md)): every screen of the web and the app. It also opens from the "Manual" button at the top of the web settings dialog, and in the app from the "Manual" button on the connection screen that a short press on the header status tag opens.
-- [Security check](docs/security-check.md): the kinds of values that the security check finds.
-- [Operator guide](docs/operator.md) ([한국어](docs/operator.ko.md)): deployment, the bridge, the branch and release rules, and the tests, for the operators and developers of this repository.
-- [Android app](android/README.md) ([한국어](android/README.ko.md)): the app's features and how to build it.
-- [CHANGELOG.md](CHANGELOG.md) and [release notes](docs/releases/): the changes in each version.
+### Answer in one place
+
+<!-- IMAGE: screen-inbox | The Inbox of the web: a question card with its choices | light and dark -->
+
+- A question shows as a card in the chat and in the **Inbox**, and your phone gets a notification. Answer it in either place.
+- Your answer goes to the work that asked.
+
+### Take it with you
+
+<!-- IMAGE: screen-phone | Three screens of the Android app: the chat, a question card and the work status | light and dark -->
+
+- The Android app has the chat, the inbox and the work status, too.
+- Scan one QR code in the web settings to get the app, and another one to register the phone.
+- The phone connects to your computer over home Wi-Fi, Tailscale or your own HTTPS domain. With home Wi-Fi only, the connection is encrypted, the phone checks that it is your computer, and you allow each new phone on the computer. The app download then comes from GitHub.
+- One app can hold several computers and gets the notifications of all of them. Notifications only vibrate.
+
+### Keep private values private
+
+<!-- IMAGE: screen-security | A security check card that holds a message with a made-up token | light and dark -->
+
+- Before a message goes to the engine, the gateway checks it for private keys, tokens and API keys, passwords, cookies, home folder paths, internal addresses and host names, email addresses, phone numbers and device ids. The check runs in the gateway's memory, with no network or disk access.
+- When it finds one, it holds the message and asks you. If you don't send it, the value never reaches the engine, its session files, the conversation history or the logs.
+- The [git security guard](docs/manual.md#git-security-guard) checks every `git commit` and `git push` that Zig and the works run. A finding stops git and puts a card in the inbox.
+- `zigmini scan` checks a repository for secret-like values and for the terms in your security baseline.
+
+### And more
+
+- **Start work by the clock.** A [scheduled run](docs/manual.md#scheduled-runs) starts a work once, every day or on chosen weekdays. A script can write the instruction. If the script prints nothing, no work starts.
+- **Add a file.** Type `@` to attach an HTML, Markdown, text or PDF file from the Mac. See [Files on this Mac](docs/manual.md#files-on-this-mac).
+- **Say "Hey Zig".** On a Mac, speak instead of typing, and have the answers read aloud. Clap twice to turn wake-word listening on or off. In the app, tap the mic button and speak. The voice models (Whisper large-v3-turbo and Qwen3-TTS, on MLX) run on the Mac itself. Voice is off until you install it with one button on the web screen (about 8 GB).
+- **Keep the computer usable.** Agents run full tests, builds and other heavy commands through `zigmini heavy`, so these wait their turn. With [heavy slot auto-sizing](docs/manual.md#heavy-slots) on, the gateway sets how many run at once from the computer's CPU, memory and disk.
+
+## Read Zig at a glance
+
+Look at the bolt, and you know how things stand. Zig takes these poses on the work status screen.
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/owen-ever/zigmini/main/docs/images/states-dark.en.svg">
+    <img src="docs/images/states-light.en.svg" alt="Eight poses of Zig. Idle: the bolt lies on its head and the eyes are closed. Waiting: the bolt floats over its head. Running: the bolt darts in a zigzag. Waiting for child tasks: two minis have the bolts. Waiting for input: Zig is upside down like an exclamation mark, and the bolt is the dot. Completed: smiling eyes. Broken: the bolt is in two pieces. Not connected: Zig is gray and the bolt lies on the ground." width="100%">
+  </picture>
+</p>
+
+## How it works
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/owen-ever/zigmini/main/docs/images/works-dark.en.svg">
+    <img src="docs/images/works-light.en.svg" alt="The parts of zigmini. The browser and the Android app connect to the gateway on your computer. The gateway connects to the bridge, and the bridge to the engine, where Zig and the works run. The engine connects to the AI company outside your computer." width="100%">
+  </picture>
+</p>
+
+- The **gateway** serves the web screen at http://127.0.0.1:8700 on the computer and an app port (default 8701) for the phone. With home Wi-Fi only, the phone uses an encrypted port (default 8702).
+- The **bridge** starts the engine and connects it to the gateway.
+- The **engine** is omo-ai (oh-my-openagent) with a few changes in its source. `zigmini setup` downloads the finished build, checks it and installs it. The conversation with Zig and each work run as separate engine sessions.
+- Everything starts by itself when you log in to macOS or sign in to Windows. On a Mac, launchd starts the gateway and the bridge.
+- **Your data:** conversations and work records stay on your computer. To write an answer, the engine sends the conversation to the AI company that you signed in to. This project runs no server in between.
+
+## Guides and documents
+
+| Document | What is in it |
+| --- | --- |
+| Setup guide: [Mac](docs/setup.md) ([한국어](docs/setup.ko.md)), [Windows](docs/setup-windows.md) ([한국어](docs/setup-windows.ko.md)) | Installation, the phone, updates, troubleshooting and uninstallation. The Mac guide also has voice, the security check and the commands |
+| [User manual](docs/manual.md) ([한국어](docs/manual.ko.md)) | Every screen of the web and the app. It also opens from the **Manual** button in the web settings and in the app |
+| [Security check](docs/security-check.md) | The kinds of values that the security check finds |
+| [Android app](android/README.md) ([한국어](android/README.ko.md)) | The features of the app and how to build it |
+| [Operator guide](docs/operator.md) ([한국어](docs/operator.ko.md)) | For the operators and developers of this repository: deployment, the bridge, the branch and release rules, and the tests |
+| [CHANGELOG.md](CHANGELOG.md) and [release notes](docs/releases/) | The changes in each version |
 
 ## Project status
 
-The project is in beta. Version numbers end in `-beta`.
+This project is in beta. Version numbers end in `-beta`.
 
 ## Contributing
 
