@@ -15,8 +15,9 @@ export const UNHEARD_MS = 10_000;
  */
 export function logoState({ page, turn, heard, doing, asks, answered, running, ended, quiet }) {
 	if (page === "inbox") {
+		if (answered) return "work";
 		if (asks > 0) return "call";
-		if (answered || turn) return "work";
+		if (turn) return "work";
 	}
 	if (page === "work") {
 		if (running > 0) return "hand";
@@ -25,6 +26,12 @@ export function logoState({ page, turn, heard, doing, asks, answered, running, e
 	// The chat, and every screen that has nothing of its own to tell. A turn nobody spoke for, or one the page opened in, is work.
 	if (turn || heard) return doing ?? (heard ? "listen" : "work");
 	return quiet >= REST_MS ? "rest" : "wait";
+}
+
+/** The news of the work status: `slots` as web/workstatus.js shows them. A work between its turns that waits for its sub-tasks runs. */
+export function boardNews(slots) {
+	const count = (is) => slots.filter((slot) => slot !== null && is(slot)).length;
+	return { running: count((slot) => slot.state === "running" || slot.waitingFor === "children"), ended: count((slot) => slot.state === "completed") };
 }
 
 /** Collects the news and calls `show` with every new state. The answer takes the news: any of the fields of logoState but `quiet`. */
@@ -53,9 +60,10 @@ export function followLogoState({ show, now = () => performance.now(), later = s
 	render();
 	return (news) => {
 		if (news.heard) known.doing = null;
-		if (news.turn === false) Object.assign(known, { heard: false, doing: null }, known.turn && { answered: false });
+		const over = news.turn === false && known.turn;
+		if (over) Object.assign(known, { heard: false, answered: false, doing: null });
 		if (news.heard || news.answered) saidAt = now();
-		if (news.heard || news.doing || (news.turn === false && known.turn)) spokeAt = now();
+		if (news.heard || news.doing || over) spokeAt = now();
 		Object.assign(known, news);
 		render();
 	};

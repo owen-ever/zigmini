@@ -46,7 +46,7 @@ import { mountLogo } from "./logo.js";
 import { drawDays, groupReplies, lineAbove, placeRows, rowsOf } from "./rows.js";
 import { createUsagePanel } from "./usage.js";
 import { createWorkPage } from "./workpage.js";
-import { applyLook, readLook, readSteps, writeLite, writeSteps, writeTheme } from "./look.js";
+import { applyLook, readLook, readSteps, writeSpec, writeSteps, writeTheme } from "./look.js";
 import { arrive, keep, slideMark } from "./motion.js";
 import { decisionCommand, lastSentLabel, lastSentTooltip, nextLastSent } from "./lastsent.js";
 import { installTooltips, placeTip } from "./tooltip.js";
@@ -5763,37 +5763,36 @@ $("settings-back").onclick = () => {
 	settings.nav.querySelector('[aria-current="true"]').focus();
 };
 
-// The colours and the low-spec switch of this browser (web/look.js); nothing goes to the gateway.
+// The colours and the effects of this browser (web/look.js); nothing goes to the gateway.
 function renderLook() {
 	const look = readLook(localStorage);
 	applyLook(document.documentElement, look);
-	const choices = [...$("theme-choice").children];
-	slideMark(choices.find((choice) => choice.dataset.themeChoice === look.theme), () => {
-		for (const choice of choices) {
-			const on = choice.dataset.themeChoice === look.theme;
-			choice.setAttribute("aria-checked", String(on));
-			choice.tabIndex = on ? 0 : -1;
-		}
-	});
-	renderStateSwitch($("toggle-lite"), look.lite);
+	for (const name of ["theme", "spec"]) {
+		const choices = [...$(`${name}-choice`).children];
+		slideMark(choices.find((choice) => choice.dataset.choice === look[name]), () => {
+			for (const choice of choices) {
+				const on = choice.dataset.choice === look[name];
+				choice.setAttribute("aria-checked", String(on));
+				choice.tabIndex = on ? 0 : -1;
+			}
+		});
+	}
 }
-for (const choice of $("theme-choice").children) choice.onclick = () => {
-	writeTheme(localStorage, choice.dataset.themeChoice);
-	renderLook();
-};
-$("theme-choice").addEventListener("keydown", (ev) => {
-	const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[ev.key];
-	if (step === undefined) return;
-	ev.preventDefault();
-	const choices = [...$("theme-choice").children];
-	const next = choices[(choices.indexOf(document.activeElement) + step + choices.length) % choices.length];
-	next.click();
-	next.focus();
-});
-$("toggle-lite").onclick = () => {
-	writeLite(localStorage, !readLook(localStorage).lite);
-	renderLook();
-};
+for (const [id, write] of [["theme-choice", writeTheme], ["spec-choice", writeSpec]]) {
+	const choices = [...$(id).children];
+	for (const choice of choices) choice.onclick = () => {
+		write(localStorage, choice.dataset.choice);
+		renderLook();
+	};
+	$(id).addEventListener("keydown", (ev) => {
+		const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[ev.key];
+		if (step === undefined) return;
+		ev.preventDefault();
+		const next = choices[(choices.indexOf(document.activeElement) + step + choices.length) % choices.length];
+		next.click();
+		next.focus();
+	});
+}
 renderLook();
 window.addEventListener("storage", renderLook);
 

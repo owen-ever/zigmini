@@ -37,9 +37,11 @@ the root with `data-theme`; `web/look-boot.js` does it before the first paint, s
 choice there is no mark and the page follows the device. A stylesheet never asks `prefers-color-scheme` by itself. The work status
 drawing is dark in both themes.
 
-Low-spec mode (Settings, Display and language; off by default; each browser has its own): the root gets `data-lite`. The same
-classes at the same places and sizes get one opaque colour and a 1px line. Nothing blurs, and the send buttons and the logo stand
-still. The work status drawing moves as always (operator, 2026-12-29).
+Screen effects (Settings, Display and language; each browser has its own): low-spec, standard or high-spec, one choice switch like
+the theme's. Low-spec: the root gets `data-lite`. The same classes at the same places and sizes get one opaque colour and a 1px line.
+Nothing blurs, and the send buttons and the logo stand still. The work status drawing moves as always (operator, 2026-12-29).
+High-spec: the root gets `data-high`, and only the logo changes. The choice is kept where the switch before it kept its own
+(`zgw.lite`), so a browser that had low-spec mode on stays in it.
 
 ## 3. Layout
 Three columns, divided by lines: the menu (260px), the screen, and the side column (416px). `web/pages.js` shows one screen at a

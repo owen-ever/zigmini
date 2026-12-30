@@ -35,7 +35,7 @@ Here's where to find the things you'll look for most.
 | Give work at a set time | Settings > Automatic runs | [2.8 Scheduled runs](#scheduled-runs) |
 | Set your nickname | Double-click your name at the bottom left | [2.8 Profile](#profile) |
 | Change the screen language | Settings > Display and language | [2.8 Language](#language) |
-| Switch between the light and the dark screen | Settings > Display and language | [2.8 Theme and low-spec mode](#theme-and-low-spec-mode) |
+| Switch between the light and the dark screen | Settings > Display and language | [2.8 Theme and screen effects](#theme-and-screen-effects) |
 | Change the font of the screen | Settings > Display and language | [2.8 Font](#font) |
 | Hold the phone in your left hand | App: More > Preferred hand | [4.12 Chat screen](#412-chat-screen) |
 | Update zigmini | Settings > Update and cleanup | [5.3 How to update](#53-how-to-update) |
@@ -442,7 +442,7 @@ Press **Settings** in the menu. The list on the left has eight groups, and the c
 
 | Group | What is in it |
 | --- | --- |
-| Display and language | Theme, low-spec mode, chat details, language, guided tour, this manual |
+| Display and language | Theme, screen effects, chat details, language, guided tour, this manual |
 | Voice | Voice, clap detection, wake word, spoken replies, voice install |
 | Notifications and chat | Notifications, main conversation |
 | Model accounts | Sign-in and accounts of the models |
@@ -451,13 +451,19 @@ Press **Settings** in the menu. The list on the left has eight groups, and the c
 | Automatic runs | Scheduled runs, heavy slots |
 | Update and cleanup | Update, cleanup |
 
-#### Theme and low-spec mode
+#### Theme and screen effects
 
 **Colour theme** picks the **Light** or the **Dark** screen, or lets it **Follow the device**. Follow the device is the default.
 
-**Low-spec mode** turns the see-through buttons and their waves into plain buttons, and the logo stands still. Everything stays at its place and works the same. Turn it on when the computer is slow. The work status drawing keeps moving, because its movement tells you what the works do. Low-spec mode is off by default.
+**Screen effects** has three choices. It starts at **Standard**. The buttons keep their places and work the same with each of them.
 
-Parts that open and close, such as the side column and the menus, glide into place. With low-spec mode, or when your computer asks for less motion, they change at once. In Safari and Firefox they always change at once.
+- **Low-spec** turns the see-through buttons and their waves into plain buttons. The logo doesn't move: its picture only changes with the state. Choose it when the computer is slow. The work status drawing keeps moving, because its movement tells you what the works do.
+- **Standard** has the see-through buttons and their waves, and the Zig in the logo moves with the state.
+- **High-spec** changes only the logo: glass letters with moving water, violet from Monday to Friday and dark red on Saturday and Sunday. The buttons and everything else stay as in **Standard**.
+
+The Zig in the logo shows what happens in the open menu. In **Chat** it listens, works or talks. In the **Inbox** it becomes an exclamation mark while a question waits for your answer. On **Work status** its two minis wake up in green and blue while works run.
+
+Parts that open and close, such as the side column and the menus, glide into place. With **Low-spec**, or when your computer asks for less motion, they change at once. In Safari and Firefox they always change at once.
 
 Both choices belong to this browser only. The phone app has its own.
 

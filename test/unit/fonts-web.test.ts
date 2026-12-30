@@ -37,7 +37,7 @@ test("the web and the gateway name the same path, limits and refusals", () => {
 test("the font is one row of the Display card directly under low-spec mode, with a status line, a file input for .ttf and .otf and a question before a delete", () => {
 	const start = html.indexOf('id="look-settings"');
 	const card = html.slice(start, html.indexOf("</section>", start));
-	expect([...card.matchAll(/<div class="set-row"(?: id="([^"]+)")?>/g)].map((match) => match[1])).toEqual([undefined, "toggle-lite-row", "font-settings"]);
+	expect([...card.matchAll(/<div class="set-row"(?: id="([^"]+)")?>/g)].map((match) => match[1])).toEqual([undefined, "spec-row", "font-settings"]);
 	expect(html.match(/id="font-settings"/g)).toHaveLength(1);
 	const section = card.slice(card.indexOf('id="font-settings"'));
 	expect(section).toContain('<div class="set-name"><label id="font-title" for="font-choice" data-i18n="fonts.title">Font</label></div>');

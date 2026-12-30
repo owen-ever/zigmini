@@ -13,6 +13,7 @@ export const REST_MS: number;
 export const HOLD_MS: number;
 export const UNHEARD_MS: number;
 export function logoState(known: LogoNews & { readonly quiet: number }): LogoState;
+export function boardNews(slots: readonly ({ readonly state: string; readonly waitingFor?: string | null } | null)[]): Pick<LogoNews, "running" | "ended">;
 export function followLogoState(page: {
 	readonly show: (state: LogoState) => void; readonly now?: () => number;
 	readonly later?: (run: () => void, ms: number) => unknown; readonly drop?: (timer: unknown) => void;

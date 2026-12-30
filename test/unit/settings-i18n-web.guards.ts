@@ -279,35 +279,30 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		for (let turn = 0; turn < 10; turn++) await Promise.resolve();
 		deepStrictEqual([sent.at(-1)?.init?.body, same(0, first), sw.getAttribute("aria-checked"), list.children.length, taken], [JSON.stringify({ enabled: true }), true, "true", 1, ["formal-tool"]]);
 	} },
-	{ name: "the-mark-of-the-color-theme-slides-to-the-chosen-word-and-stands-at-once-on-the-first-drawing-and-in-low-spec-mode", run: (m) => {
+	{ name: "the-marks-of-the-color-theme-and-the-effects-slide-to-the-chosen-word-and-stand-at-once-on-the-first-drawing-and-in-low-spec-mode", run: (m) => {
 		english(m);
 		const doc = new FakeDocument(), screen = new SwitchPage(doc);
-		const group = doc.createElement("div"), lite = doc.createElement("button"), state = doc.createElement("span");
-		const themes = ["light", "dark", "system"];
-		const choices = themes.map((theme) => {
-			const choice = doc.createElement("button");
-			choice.dataset.themeChoice = theme;
-			return choice;
-		});
-		group.id = "theme-choice";
-		lite.id = "toggle-lite";
-		state.id = "toggle-lite-state";
-		group.append(...choices);
-		doc.body.append(group, lite, state);
-		screen.lay(choices, [[10, 60], [62, 120], [122, 210]]);
-		// The pace of the page when the low-spec switch gets its value: the switch is a picture of the stylesheet, which goes by it.
-		const paces: string[] = [], set = lite.setAttribute;
-		lite.setAttribute = (name, value) => {
-			if (name === "aria-checked") paces.push(screen.pace);
-			set.call(lite, name, value);
+		const row = (id: string, words: readonly string[]) => {
+			const group = doc.createElement("div");
+			group.id = id;
+			group.append(...words.map((word) => {
+				const choice = doc.createElement("button");
+				choice.dataset.choice = word;
+				return choice;
+			}));
+			doc.body.append(group);
+			return [...group.children] as ReturnType<FakeDocument["createElement"]>[];
 		};
-		const look = { theme: "light", lite: false };
-		const { renderLook } = appFunctions<{ renderLook: () => void }>(m.app, ["renderLook", "renderStateSwitch"], {
+		const themes = ["light", "dark", "system"], specs = ["low", "basic", "high"];
+		const choices = row("theme-choice", themes), effects = row("spec-choice", specs);
+		screen.lay([...choices, ...effects], [[10, 60], [62, 120], [122, 210], [10, 70], [72, 110], [112, 180]]);
+		const look = { theme: "light", spec: "basic" };
+		const { renderLook } = appFunctions<{ renderLook: () => void }>(m.app, ["renderLook"], {
 			document: doc, localStorage: null, t: m.i18n.t, slideMark, $: (id: string) => doc.querySelector(`#${id}`), readLook: () => look,
 			// As theme.css: the mark of the low-spec mode sets the pace of the page to 0s.
-			applyLook: (_root: unknown, now: typeof look) => { screen.pace = now.lite ? "0s" : "240ms"; },
+			applyLook: (_root: unknown, now: typeof look) => { screen.pace = now.spec === "low" ? "0s" : "240ms"; },
 		});
-		const shown = () => choices.map((choice) => [choice.getAttribute("aria-checked"), choice.tabIndex]);
+		const shown = (of = choices) => of.map((choice) => [choice.getAttribute("aria-checked"), choice.tabIndex]);
 		const only = (at: number) => themes.map((_, i) => (i === at ? ["true", 0] : ["false", -1]));
 		renderLook();
 		deepStrictEqual([shown(), screen.slides.length], [only(0), 0]);
@@ -316,16 +311,16 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual([shown(), screen.slides.length, screen.mark(choices[2]!)], [only(2), 1, [10, 60]]);
 		screen.now += 120;
 		deepStrictEqual(screen.mark(choices[2]!), [66, 135]);
-		// The low-spec mode is the page's before its switch is drawn: turned on it changes at once, turned off it slides. The theme stays.
-		look.lite = true;
+		// The low-spec look is the page's before its choice is drawn: chosen it stands at once, left it slides. The theme stays.
+		look.spec = "low";
 		renderLook();
-		deepStrictEqual([shown(), screen.slides.length, lite.getAttribute("aria-checked")], [only(2), 1, "true"]);
+		deepStrictEqual([shown(), shown(effects), screen.slides.length], [only(2), only(0), 1]);
 		look.theme = "dark";
 		renderLook();
 		deepStrictEqual([shown(), screen.slides.length], [only(1), 1]);
-		look.lite = false;
+		look.spec = "high";
 		renderLook();
-		deepStrictEqual([shown(), screen.slides.length, lite.getAttribute("aria-checked"), paces], [only(1), 1, "false", ["240ms", "240ms", "0s", "0s", "240ms"]]);
+		deepStrictEqual([shown(), shown(effects), screen.slides.length, screen.mark(effects[2]!)], [only(1), only(2), 2, [10, 70]]);
 	} },
 	{ name: "the-message-check-and-the-automatic-cleanup-land-on-the-first-value-the-gateway-tells-after-it-is-drawn-and-on-nothing-else", run: (m) => {
 		const seen: string[] = [];
