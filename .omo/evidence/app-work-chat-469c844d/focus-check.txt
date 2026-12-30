@@ -1,0 +1,53 @@
+# phone.ts shoot … focus= (2026-12-30 15:04~15:11 KST). fixed: 2d6cfa88…, before: 5c718894…
+FOCUS fixed 1-chat: nothing
+FOCUS fixed 2-inbox: TextView [47,79,194,156]
+FOCUS fixed 3-more: nothing
+FOCUS fixed 4-work: nothing
+FOCUS fixed 5-conversation: nothing
+PASS focus: from page to page by finger the bar has no focus 
+PASS focus: fixed: the bar is away while the keyboard is open 
+FOCUS fixed keyboard open, key down: EditText [74,1148,1006,1274]
+FOCUS fixed keyboard open, key down: EditText [74,1148,1006,1274]
+FOCUS fixed keyboard open, key right: EditText [74,1148,1006,1274]
+FOCUS fixed keyboard closed, key back tab: View [917,1489,1043,1615]
+FOCUS fixed the keyboard went away before tab
+PASS focus: fixed: no key brings the focus to the bar while the keyboard is open 
+PASS focus: fixed: the bar is back at its place after the keyboard 
+FOCUS fixed 12 tabs lead to 확인함
+PASS focus: fixed: the tab key reaches the inbox in the bar 
+FOCUS fixed arrow to the right: 작업
+PASS focus: fixed: the arrow goes on to the work 
+FOCUS fixed the inbox, opened by the enter key: TextView [47,79,194,156]
+FOCUS fixed back from the inbox by key: 확인함
+PASS focus: fixed: the focus returns to the inbox item for a keyboard 
+FOCUS_DONE fixed
+FOCUS before 1-chat: nothing
+FOCUS before 2-inbox: TextView [47,79,194,156]
+FOCUS before 3-more: 확인함
+FOCUS before 4-work: 확인함
+FOCUS before 5-conversation: 확인함
+PASS focus: the app before the repair shows the frame in the same steps 
+PASS focus: before: the bar is away while the keyboard is open 
+FOCUS before keyboard open, key down: EditText [74,1148,1006,1274]
+FOCUS before keyboard open, key down: EditText [74,1148,1006,1274]
+FOCUS before keyboard open, key right: EditText [74,1148,1006,1274]
+FOCUS before keyboard closed, key back tab: View [917,1489,1043,1615]
+FOCUS before the keyboard went away before tab
+PASS focus: before: no key brings the focus to the bar while the keyboard is open 
+PASS focus: before: the bar is back at its place after the keyboard 
+FOCUS before 12 tabs lead to 확인함
+PASS focus: before: the tab key reaches the inbox in the bar 
+FOCUS before arrow to the right: 작업
+PASS focus: before: the arrow goes on to the work 
+FOCUS before the inbox, opened by the enter key: TextView [47,79,194,156]
+FOCUS before back from the inbox by key: 확인함
+PASS focus: before: the focus returns to the inbox item for a keyboard 
+FOCUS_DONE before
+PASS the app never crashed and never hung 
+PHONE_DONE passed=15 failed=0 seconds=434
+
+# 키보드를 여닫는 영상에서 메뉴의 위쪽 끝(세로 585칸으로 줄인 값). 시각(초):자리, -는 메뉴가 보이지 않음
+fixed rest 516 | after 516 | of 585
+    0.00:516 1.11:527 1.13:- 3.33:566 3.34:559 3.36:552 3.37:546 3.39:540 3.41:535 3.43:530 3.44:526 3.46:522 3.48:520 3.49:517 3.51:516
+before rest 516 | after 516 | of 585
+    0.00:516 1.13:527 1.14:- 3.34:566 3.36:559 3.38:552 3.39:546 3.41:540 3.43:535 3.44:530 3.46:526 3.48:522 3.49:520 3.51:517 3.53:516
