@@ -1,0 +1,174 @@
+{
+ "before": [
+  {
+   "theme": "light",
+   "scene": "asleep",
+   "framesASecond": 4.5,
+   "drawnInFourSeconds": 0,
+   "changesInFourSeconds": 0
+  },
+  {
+   "theme": "light",
+   "scene": "a work runs",
+   "framesASecond": 12,
+   "drawnInFourSeconds": 0,
+   "changesInFourSeconds": 1031
+  },
+  {
+   "theme": "light",
+   "scene": "asleep again",
+   "framesASecond": 4.5,
+   "drawnInFourSeconds": 0,
+   "changesInFourSeconds": 0
+  },
+  {
+   "theme": "light",
+   "scene": "main answers",
+   "framesASecond": 33.5,
+   "drawnInFourSeconds": 168,
+   "changesInFourSeconds": 0
+  },
+  {
+   "theme": "light",
+   "scene": "standard effects",
+   "framesASecond": 4.5,
+   "drawnInFourSeconds": 0,
+   "changesInFourSeconds": 0
+  },
+  {
+   "theme": "light",
+   "scene": "low-spec again",
+   "framesASecond": 4.3,
+   "drawnInFourSeconds": 0,
+   "changesInFourSeconds": 0
+  },
+  {
+   "theme": "dark",
+   "scene": "asleep",
+   "framesASecond": 4,
+   "drawnInFourSeconds": 0,
+   "changesInFourSeconds": 0
+  },
+  {
+   "theme": "dark",
+   "scene": "a work runs",
+   "framesASecond": 12.3,
+   "drawnInFourSeconds": 0,
+   "changesInFourSeconds": 1049
+  },
+  {
+   "theme": "dark",
+   "scene": "asleep again",
+   "framesASecond": 4.3,
+   "drawnInFourSeconds": 0,
+   "changesInFourSeconds": 0
+  },
+  {
+   "theme": "dark",
+   "scene": "main answers",
+   "framesASecond": 65,
+   "drawnInFourSeconds": 231,
+   "changesInFourSeconds": 0
+  },
+  {
+   "theme": "dark",
+   "scene": "standard effects",
+   "framesASecond": 5.3,
+   "drawnInFourSeconds": 0,
+   "changesInFourSeconds": 0
+  },
+  {
+   "theme": "dark",
+   "scene": "low-spec again",
+   "framesASecond": 4.3,
+   "drawnInFourSeconds": 0,
+   "changesInFourSeconds": 0
+  }
+ ],
+ "after": [
+  {
+   "theme": "light",
+   "scene": "asleep",
+   "framesASecond": 0,
+   "drawnInFourSeconds": 0,
+   "changesInFourSeconds": 0
+  },
+  {
+   "theme": "light",
+   "scene": "a work runs",
+   "framesASecond": 30,
+   "drawnInFourSeconds": 0,
+   "changesInFourSeconds": 2717
+  },
+  {
+   "theme": "light",
+   "scene": "asleep again",
+   "framesASecond": 0,
+   "drawnInFourSeconds": 0,
+   "changesInFourSeconds": 0
+  },
+  {
+   "theme": "light",
+   "scene": "main answers",
+   "framesASecond": 22,
+   "drawnInFourSeconds": 129,
+   "changesInFourSeconds": 0
+  },
+  {
+   "theme": "light",
+   "scene": "standard effects",
+   "framesASecond": 5,
+   "drawnInFourSeconds": 0,
+   "changesInFourSeconds": 0
+  },
+  {
+   "theme": "light",
+   "scene": "low-spec again",
+   "framesASecond": 0,
+   "drawnInFourSeconds": 0,
+   "changesInFourSeconds": 0
+  },
+  {
+   "theme": "dark",
+   "scene": "asleep",
+   "framesASecond": 0,
+   "drawnInFourSeconds": 0,
+   "changesInFourSeconds": 0
+  },
+  {
+   "theme": "dark",
+   "scene": "a work runs",
+   "framesASecond": 32.8,
+   "drawnInFourSeconds": 0,
+   "changesInFourSeconds": 1684
+  },
+  {
+   "theme": "dark",
+   "scene": "asleep again",
+   "framesASecond": 0,
+   "drawnInFourSeconds": 0,
+   "changesInFourSeconds": 0
+  },
+  {
+   "theme": "dark",
+   "scene": "main answers",
+   "framesASecond": 27.5,
+   "drawnInFourSeconds": 120,
+   "changesInFourSeconds": 0
+  },
+  {
+   "theme": "dark",
+   "scene": "standard effects",
+   "framesASecond": 5.8,
+   "drawnInFourSeconds": 0,
+   "changesInFourSeconds": 0
+  },
+  {
+   "theme": "dark",
+   "scene": "low-spec again",
+   "framesASecond": 0,
+   "drawnInFourSeconds": 0,
+   "changesInFourSeconds": 0
+  }
+ ]
+}
