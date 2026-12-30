@@ -1,14 +1,21 @@
 import { deepStrictEqual, strictEqual } from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import type * as MenuModule from "../../web/menu.js";
+import type * as MotionModule from "../../web/motion.js";
 import type * as PagesModule from "../../web/pages.js";
 import type { Page, PagesParts } from "../../web/pages.js";
-import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
+import type { Guard, MutationOperator, MutationRegion } from "../fixtures/mutation.ts";
+import { type Box, SwitchPage } from "../fixtures/switch-page.ts";
+import { FakeDocument, type FakeEl } from "../fixtures/tour-dom.ts";
+import { BAR, COLUMN } from "./motion-web.guards.ts";
+import { appFunctions } from "./settings-i18n-web.guards.ts";
 
 // Work 52664c6d: the screens of the menu, where the side column and the one work status drawing stand (web/pages.js), and the
-// small menus under a button (web/menu.js).
+// small menus under a button (web/menu.js). Improvement 939: another screen lets the mark of the menu glide to its control, and
+// the chat's row is changed instead of built anew (renderConversations of web/app.js), so a mark on its way to it goes on.
 
-export interface Modules { readonly pages: typeof PagesModule; readonly menu: typeof MenuModule }
+export interface Modules { readonly pages: typeof PagesModule; readonly menu: typeof MenuModule; readonly motion: typeof MotionModule; /** The text of web/app.js. */ readonly app: string }
 
 /** A part of the page that holds others in order. */
 class Part {
@@ -54,16 +61,29 @@ function page(m: Modules, width: number, stored: Record<string, string> = {}) {
 	for (const part of [status, todo]) body.append(part);
 	body.prepend(usage);
 	workBody.append(slot);
-	const marks = { chat: new Part("chat"), inbox: new Part("inbox"), work: new Part("work"), settings: new Part("settings") };
+	// The controls of the menu on a page that knows where they lie, so the mark can be seen on its way (test/fixtures/switch-page.ts).
+	// As on the real page the chat's stands in a list of its own, so the four are no siblings.
+	const doc = new FakeDocument(), screen = new SwitchPage(doc), nav = doc.createElement("nav"), list = doc.createElement("ul"), item = doc.createElement("li");
+	const marks: Record<Page, FakeEl> = { chat: doc.createElement("button"), inbox: doc.createElement("button"), work: doc.createElement("button"), settings: doc.createElement("button") };
+	item.append(marks.chat);
+	list.append(item);
+	nav.append(list, marks.inbox, marks.work, marks.settings);
+	doc.body.append(nav);
+	screen.lay(Object.values(marks), width <= m.pages.PHONE ? BAR : COLUMN);
+	/** The chat of an agent has no row in the menu. */
+	const row = { chat: true };
 	const closed: string[] = [], moved: string[] = [];
 	const log = { open: false };
 	const pages = m.pages.createPages({
 		app, win, storage: { getItem: (key: string) => items.get(key) ?? null, setItem: (key: string, value: string) => { items.set(key, value); } },
 		close: { inbox: () => closed.push("inbox"), work: () => closed.push("work"), settings: () => closed.push("settings") },
-		marks: Object.fromEntries(Object.entries(marks).map(([name, part]) => [name, () => part])), home: { body, status, usage, todo }, work: { body: workBody, slot }, events: () => log.open, moved: (at: Page) => { moved.push(at); },
+		marks: Object.fromEntries(Object.entries(marks).map(([name, part]) => [name, () => (name === "chat" && !row.chat ? null : part)])), menu: nav,
+		home: { body, status, usage, todo }, work: { body: workBody, slot }, events: () => log.open, moved: (at: Page) => { moved.push(at); },
 	} as unknown as PagesParts);
 	return {
-		pages, history, items, closed, moved, app, body, workBody, slot, usage, log,
+		pages, history, items, closed, moved, app, body, workBody, slot, usage, log, screen, nav, row,
+		/** Where the mark of the control of [name] stands [ms] after now. */
+		markAt: (ms: number, name: Page): Box => { screen.now += ms; return screen.box(marks[name]); },
 		marked: () => Object.entries(marks).filter(([, part]) => part.attrs.get("aria-current") === "page").map(([name]) => name),
 		looks: () => [...app.names].sort(),
 		resize: (to: number) => { win.innerWidth = to; listeners.get("resize")!(); },
@@ -229,6 +249,90 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		p.pages.show("chat");
 		deepStrictEqual(p.looks(), ["insight-folded"]);
 	} },
+	{ name: "P10 another screen lets the mark of the menu glide to its control from the one it leaves, down the column and along the bar of a phone, and from where it stands when a third screen comes on the way", run(m) {
+		const p = page(m, 1440);
+		p.pages.show("work");
+		deepStrictEqual([p.marked(), p.screen.slides.length, p.screen.slides[0]?.timing.duration], [["work"], 1, 240]);
+		deepStrictEqual([p.markAt(0, "work"), p.markAt(120, "work"), p.markAt(120, "work")], [COLUMN[0], COLUMN[1], COLUMN[2]]);
+		p.pages.show("settings");
+		p.screen.now += 120;
+		p.pages.show("chat");
+		deepStrictEqual([p.marked(), p.markAt(0, "chat"), p.markAt(240, "chat")], [["chat"], [18, 242, 243.5, 285.5], COLUMN[0]]);
+		const phone = page(m, 390);
+		phone.pages.show("inbox");
+		deepStrictEqual([phone.markAt(0, "inbox"), phone.markAt(120, "inbox"), phone.markAt(120, "inbox")], [BAR[0], [62.5, 149.5, 773, 825], BAR[1]]);
+	} },
+	{ name: "P11 the mark stands at once at the first drawing, for a new layout and for a control that is drawn again, also while it is on its way: only another screen moves it", run(m) {
+		const p = page(m, 1440);
+		deepStrictEqual([p.marked(), p.screen.slides.length, p.screen.asked], [["chat"], 0, 0]);
+		p.resize(800);
+		p.pages.fold(false);
+		p.log.open = true;
+		p.pages.relayout();
+		p.pages.mark();
+		p.pages.show("chat");
+		deepStrictEqual([p.looks(), p.marked(), p.screen.slides.length, p.screen.asked], [["rail"], ["chat"], 0, 0]);
+		// On the way: the chat's row is drawn again and the page gets another layout. The one move goes on, and no second one begins.
+		p.pages.show("inbox");
+		p.screen.now += 60;
+		p.pages.mark();
+		p.resize(1440);
+		deepStrictEqual([p.marked(), p.screen.slides.length, p.markAt(60, "inbox")], [["inbox"], 1, [18, 242, 149.5, 191.5]]);
+	} },
+	{ name: "P12 nothing glides at the pace of the low-spec switch and of reduced motion, where the menu does not show, and to or from the chat of an agent, which has no row; the mark is given all the same", run(m) {
+		for (const pace of ["0s", "0ms", ""]) {
+			const still = page(m, 1440);
+			still.screen.pace = pace;
+			still.pages.show("work");
+			deepStrictEqual([still.marked(), still.screen.slides.length], [["work"], 0], `pace "${pace}"`);
+		}
+		const hidden = page(m, 390);
+		hidden.nav.hidden = true;
+		hidden.pages.show("inbox");
+		deepStrictEqual([hidden.marked(), hidden.screen.slides.length], [["inbox"], 0]);
+		const p = page(m, 1440);
+		p.pages.show("inbox");
+		p.row.chat = false;
+		p.pages.show("chat");
+		deepStrictEqual([p.marked(), p.screen.slides.length], [[], 1]);
+		p.pages.show("settings");
+		deepStrictEqual([p.marked(), p.screen.slides.length], [["settings"], 1]);
+	} },
+	{ name: "P13 the chat's row of the menu is made once and changed after that: drawn again it is the same element, so a mark on its way to it goes on; it says what waits, and a press opens the chat", run(m) {
+		const doc = new FakeDocument(), list = doc.createElement("ul");
+		const state = { conversations: [{ id: "main", title: "main" }, { id: "old", title: "an old one" }], current: "main", pendingByConv: new Map<string, number>() };
+		const calls: string[] = [], icons: string[][] = [];
+		const make = (tag: string, className?: string) => {
+			const el = doc.createElement(tag);
+			if (className) el.className = className;
+			Object.assign(el.style, { setProperty: (name: string, value: string) => { icons.push([name, value]); } });
+			return el;
+		};
+		const { renderConversations } = appFunctions<{ renderConversations(): void }>(m.app, ["renderConversations"], {
+			els: { convList: list }, state, make, keep: m.motion.keep, convRows: new Map(), t: (key: string) => `[${key}]`,
+			mainConversations: (all: readonly { readonly id: string }[]) => all.filter((c) => c.id === "main"),
+			renderAgentGroup: () => { calls.push("agents"); }, selectConversation: (id: string) => { calls.push(`select ${id}`); },
+			pages: { show: (to: string) => { calls.push(`show ${to}`); }, mark: () => { calls.push("mark"); } },
+		});
+		renderConversations();
+		const row = list.children[0]!, button = row.children[0]!;
+		deepStrictEqual([list.children.length, row.tag, row.className, button.tag, button.className, button.type, button.children.map((part) => part.className), button.textContent],
+			[1, "li", "", "button", "nav-item", "button", ["i", "nav-text", "dot"], "[nav.chat]"]);
+		deepStrictEqual([button.children[0]!.getAttribute("aria-hidden"), icons, calls], ["true", [["--i", "var(--i-messages-square)"]], ["agents", "mark"]]);
+		// Drawn again while something waits in the chat: the same row with the same button, changed.
+		state.pendingByConv.set("main", 2);
+		renderConversations();
+		deepStrictEqual([list.children.length, list.children[0] === row, row.children[0] === button, row.className, icons.length], [1, true, true, "pending", 1]);
+		state.pendingByConv.set("main", 0);
+		renderConversations();
+		deepStrictEqual([list.children[0] === row, row.className], [true, ""]);
+		// A press opens the chat, and chooses the conversation only where another one shows.
+		calls.length = 0;
+		button.onclick?.(undefined as never);
+		state.current = "agent:1";
+		button.onclick?.(undefined as never);
+		deepStrictEqual(calls, ["show chat", "show chat", "select main"]);
+	} },
 	{ name: "M01 the button opens its menu on the first item and closes it again, and says which it is", run(m) {
 		const p = menu(m);
 		p.press();
@@ -281,6 +385,16 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "web/pages.js", anchor: "export function layoutOf(" },
 	{ file: "web/pages.js", anchor: "export function createPages(" },
 	{ file: "web/menu.js", anchor: "export function mountMenu(" },
+	{ file: "web/app.js", anchor: "function renderConversations(" },
 ];
 
-export const load = async (_src: string, root: string): Promise<Modules> => ({ pages: await import(join(root, "web/pages.js")), menu: await import(join(root, "web/menu.js")) });
+/** The glide of the menu's mark is one call. Without it the mark stands at once; without the menu the row before is looked for among siblings, and the chat's row has none. */
+export const EXTRA_OPERATORS: readonly MutationOperator[] = [
+	{ name: "mark-at-once", pattern: /slideMark\(to, mark, menu\)/g, replace: () => "mark()" },
+	{ name: "menu-unnamed", pattern: /slideMark\(to, mark, menu\)/g, replace: () => "slideMark(to, mark)" },
+];
+
+export const load = async (_src: string, root: string): Promise<Modules> => ({
+	pages: await import(join(root, "web/pages.js")), menu: await import(join(root, "web/menu.js")), motion: await import(join(root, "web/motion.js")),
+	app: readFileSync(join(root, "web/app.js"), "utf8"),
+});

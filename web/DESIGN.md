@@ -46,7 +46,7 @@ High-spec: the root gets `data-high`, and only the logo changes. The choice is k
 ## 3. Layout
 Three columns, divided by lines: the menu (260px), the screen, and the side column (416px). `web/pages.js` shows one screen at a
 time: the chat (menu name 딸깍 / Chat), the inbox, the work status and the settings. The menu row of the open screen carries
-`aria-current="page"`.
+`aria-current="page"` and stands on the one mark of the menu, which glides to it when the screen changes (6).
 - Menu: the logo, the connection line, the four screens, the registered agents (locked, "업데이트 예정"), then the user's card with
   the default agent's under it.
 - Side column, beside the chat and the inbox: the subscription usage, the work status drawing, and the tickets of what waits in
@@ -308,7 +308,7 @@ What glides, and how (style.css: "Opening and closing", and the rules of the sid
   (`whenGone` of web/motion.js, the script of this rule for what a stylesheet cannot do: here a part that closes and then
   shows something else).
 
-What does not glide: a change of screens or of a pane of the settings, a new message, a toast, a tooltip, the tour, a notice
+What does not glide: a change of screens (only the mark of the menu travels, see below) or of a pane of the settings, a new message, a toast, a tooltip, the tour, a notice
 or a line that follows a state (the trays of the composer, a QR code), a field that a choice of its form adds, a native
 `<select>` (the browser draws its list), and a part that is drawn anew as a whole when it opens or is taken out of the page
 when it closes (the inbox's delete question, the form and the recent runs of a scheduled run, the terminal help of an
@@ -347,6 +347,28 @@ page takes the look before the switch is drawn.
 - A switch of the gateway moves when the gateway has answered, not when it is pressed.
 - At rest nothing runs: no animation, no `will-change`, no timer, no listener.
 
+The mark of the menu (operator, 2026-12-30; improvement 939). The screen changes at once and only the mark of the menu
+travels, as in the page bar and the rail of the phone app: from the row it leaves to the row of the new screen, down or up
+the column and the icons, and sideways in the bar of a phone. It is the mark of a choice switch again: the `::before` of the
+row that carries `aria-current="page"`, under the words of all rows (`.side-nav` isolates, the mark has `z-index: -1`), in
+the main button material. theme.css gives what a material draws two names, `--material` and `--material-edge`, so the mark
+wears the material of its row with every state of it (the pointer, a press, the low-spec look), and the row itself draws no
+ground. The words and the icons take `--ink-main` by `--on`, as those of a segment take their ink.
+- `slideMark` moves all four edges of the mark, so one code serves the column, the icons and the bar: in a row the upper and
+  the lower edge stand, in a column the sides. The rows of the menu are no siblings, because the chat's stands in its list,
+  so web/pages.js names the menu as the group in which the row before is looked for.
+- Only another screen moves the mark (web/pages.js): `slideMark` gets the control of the screen that shows, and where that is
+  the one that has the mark already nothing is measured. So the first drawing, a new layout (another width of the window,
+  the menu as icons, the bar of a phone), a new language and a row that is drawn again leave the mark in its place, where
+  the layout alone puts it. A change of screens that narrows the menu as well, as the work screen does below 1280px, lets
+  the mark glide inside the new layout, from where the row it leaves stands now.
+- The chat's row is made once and changed after that (`renderConversations` of web/app.js, with `keep`): a row that is built
+  anew would lose the mark on its way to it.
+- With the low-spec switch and with reduced motion the pace is 0, and the mark changes at once. The chat of an agent has no
+  row, so the mark leaves the menu and comes back at once.
+- The row of the open screen shows the pointer on its mark, in the material's own way. Until this work the flat `--hover`
+  ground took the place of the material there.
+
 A new part uses the rule like this. A part over the page that the `hidden` attribute closes joins the two lists of "Opening
 and closing" in style.css and says where it comes from; its script only sets `hidden`, as before:
 
@@ -368,6 +390,8 @@ a real browser .omo/evidence/ui-renewal-52664c6d/motion/motion-check.ts, which h
 its end. The switches: the same guards for web/motion.js, and those of each part that keeps its switch (settings-i18n-web,
 heavy-slots-web, usage-web, workpage-pane-web, scheduled-runs-web, agent-tool-blocked-web). In a real browser: .omo/evidence/switch-slide-2a31df47/ (measure.ts holds every switch at its start,
 its middle and its end; films.ts makes the films, closeups.ts the close pictures of a switch on its way).
+The mark of the menu: the guards G11 to G14 of web/motion.js and P10 to P13 of web/pages.js (test/unit/pages-web.test.ts, with
+test/mutation/pages-web.test.ts, which also watches `renderConversations`). In a real browser: .omo/evidence/last-four-4e3c382b/nav.md.
 
 The logo (`web/logo.js`, `web/logo.css`; the letters of the brand and their states approved by the operator 2026-12-30) is the word
 zigmini at the top left, 138px wide: its first i is Zig, its other two are minis. There are three drawings of it, and the screen

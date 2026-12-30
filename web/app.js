@@ -623,6 +623,7 @@ const pages = createPages({
 		chat: () => (state.current === "main" ? els.convList.querySelector("button") : null),
 		inbox: () => $("toggle-inbox"), work: () => $("toggle-status"), settings: () => $("toggle-settings"),
 	},
+	menu: document.querySelector(".side-nav"),
 	home: { body: $("insight-body"), status: statusParts.region, usage: $("usage"), todo: $("todo") },
 	work: { body: document.querySelector(".work-page-body"), slot: $("work-slot") },
 	events: () => !els.app.classList.contains("dev-hidden"),
@@ -1748,24 +1749,36 @@ function renderEvent(e, fromHistory = false) {
 	if (!sink && !(e.type === "progress.update" && els.messages.classList.contains("no-steps"))) scrollToBottom();
 }
 
+/**
+ * The rows of the chats in the menu, by conversation. A row is made once and only changed after that: one that is built anew
+ * would lose the mark that is on its way to it (web/motion.js).
+ */
+const convRows = new Map();
 function renderConversations() {
-	els.convList.innerHTML = "";
+	const rows = [];
 	renderAgentGroup();
 	for (const c of mainConversations(state.conversations)) {
-		const li = make("li", state.pendingByConv.get(c.id) ? "pending" : "");
-		const button = make("button", "nav-item");
-		button.type = "button";
-		const icon = make("i", "i");
-		icon.style.setProperty("--i", "var(--i-messages-square)");
-		icon.setAttribute("aria-hidden", "true");
-		button.append(icon, make("span", "nav-text", c.id === "main" ? t("nav.chat") : c.title), make("span", "dot"));
-		button.onclick = () => {
-			pages.show("chat");
-			if (c.id !== state.current) selectConversation(c.id);
-		};
-		li.append(button);
-		els.convList.appendChild(li);
+		let row = convRows.get(c.id);
+		if (!row) {
+			const button = make("button", "nav-item");
+			button.type = "button";
+			const icon = make("i", "i");
+			icon.style.setProperty("--i", "var(--i-messages-square)");
+			icon.setAttribute("aria-hidden", "true");
+			row = { li: make("li"), name: make("span", "nav-text") };
+			button.append(icon, row.name, make("span", "dot"));
+			button.onclick = () => {
+				pages.show("chat");
+				if (c.id !== state.current) selectConversation(c.id);
+			};
+			row.li.append(button);
+			convRows.set(c.id, row);
+		}
+		row.li.classList.toggle("pending", Boolean(state.pendingByConv.get(c.id)));
+		row.name.textContent = c.id === "main" ? t("nav.chat") : c.title;
+		rows.push(row.li);
 	}
+	keep(els.convList, rows);
 	pages.mark();
 }
 
