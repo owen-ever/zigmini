@@ -403,11 +403,13 @@ around a 16dp icon, memo text field filling the chat area, chat image max width 
   waits can begin a day too; an older waiting text brings no earlier day back (`waitingDays`). The words are asked again with every
   new row and when the user comes back to the app, without a timer. It is a heading for TalkBack. Tag: `day-line`.
 - **My message** (`MineRow`, `Bubble`): at the right, no name and no picture. Its references, photos and documents stand
-  above the bubble (`bubble` with a 1dp `bubbleLine` inside its edge, 14dp corners, 16x11dp padding, at most 560dp wide). They all end at
-  one line 38dp from the edge, the middle of the scroll buttons (`mineEnd`). The bubble has 20dp inside at that side, so its words
-  end where a button begins. Under the bubble one line that ends with those words: the time, the tags (voice, send mode) and, for the
-  newest one, "· Read". For the left hand, whose buttons stand at the other side, all of it ends 18dp from the edge, with 16dp inside
-  the bubble and the time at its line. TalkBack hears the user's name with that line and finds the reference action there. Tags: `reference-message-<key>`, `reference-action-<seq>`, `read-<key>`.
+  above the bubble (`bubble` with a 1dp `bubbleLine` inside its edge, 14dp corners, 16x11dp padding, at most 560dp wide). On the side
+  of the hand they all keep 38dp from the edge, the middle of the scroll buttons, and at the other side 18dp (`mineRoom`). The bubble
+  has 20dp inside at the side of the hand, so its words keep beside a button. So for the right hand everything of mine ends at that
+  line, and for the left hand it still ends 18dp from the right edge and a long one begins at the line. Under the bubble one line: the
+  time, the tags (voice, send mode) and, for the newest one, "· Read". It ends with the words for the right hand and with the bubble
+  for the left one, and keeps beside a button like the words. TalkBack hears the user's name with that line and finds the reference
+  action there. Tags: `reference-message-<key>`, `reference-action-<seq>`, `read-<key>`.
 - **Reply** (`ReplyRow`): the rows of the agent that follow each other (a notice, an answer, a question card) are one reply
   under one head: the name (`strong`), the time and a tag. A new day, a message of mine, a line of the gateway or a held
   message begins the next reply. A later row has no head; TalkBack still finds the agent's name and the reference action in
@@ -965,14 +967,13 @@ phone. The right hand is the default and has the places above. For the left hand
 - the tools under the field, from the left: send, stop, the microphone, the free room, the clip, the memo (`handX`);
 - the menu of the clip (`clipMenuX`);
 - the radial skill buttons with their bubble (`handX`), and the scroll buttons, which stand at `Alignment.BottomStart` then
-  (`handCorner`). The scroll buttons make way for the menu as on the right. They may lie over the first letters of a line, as they lie over its last
-  ones on the right.
+  (`handCorner`). The scroll buttons make way for the menu as on the right. They may lie over the first letters of an
+  answer, as they lie over its last ones on the right; my own words keep beside them for both hands.
 
 Only places change. The words, the icons, the photos that wait, the memo and every other page stay as they are. My messages stay at
-the right for both hands and only leave the scroll buttons their room there for the right one (`mineEnd`), and only in the
-chat, the one list that has them. So this is not
-`LayoutDirection.Rtl`, which would turn those too. The rail of a wide screen stays at the left: the buttons keep 16dp to the edge of
-the chat, not of the screen.
+the right for both hands and only leave the scroll buttons their room on the side of the hand (`mineRoom`), and only in the chat, the
+one list that has them. So this is not `LayoutDirection.Rtl`, which would turn those too. The rail of a wide screen stays at the
+left: the buttons keep 16dp to the edge of the chat, not of the screen.
 
 ## 8. Accessibility and testing hooks
 
