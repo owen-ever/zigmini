@@ -11,10 +11,14 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeDown
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.height
@@ -41,7 +45,7 @@ import kotlin.math.abs
 /** The thin line at the left of a reply (work b71092bc): every message that is one of its own has a piece of it, 18dp from the next. */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(sdk = [35], qualifiers = "w416dp-h1300dp-xhdpi")
+@Config(sdk = [35], qualifiers = "w416dp-h1600dp-xhdpi")
 class ChatThreadScreenTest {
     @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
 
@@ -85,18 +89,19 @@ class ChatThreadScreenTest {
     /** The gaps in the line from its first piece to its last, in dp, as the pixels of the screen say. */
     private fun gaps(picture: Bitmap): List<Float> {
         val list = rule.onNodeWithTag("messages").fetchSemanticsNode().boundsInWindow
+        // From under my message on: in the largest text it is as wide as the chat, so its bubble stands where the line would.
+        val top = rule.onNodeWithTag("reference-action-1").fetchSemanticsNode().boundsInWindow.bottom
         val density = rule.density.density
         val line = (list.left + 19 * density).toInt()
         val ground = (list.left + 9 * density).toInt()
         fun drawn(y: Int) = listOf(16, 8, 0).sumOf { abs((picture.getPixel(line, y) shr it and 255) - (picture.getPixel(ground, y) shr it and 255)) } > 12
         val pieces = mutableListOf<IntRange>()
         var from = -1
-        for (y in list.top.toInt()..list.bottom.toInt()) {
+        for (y in top.toInt()..list.bottom.toInt()) {
             val on = y < list.bottom.toInt() && drawn(y)
             if (on && from < 0) from = y
-            // The line of the day is 1dp high.
             if (!on && from >= 0) {
-                if (y - from > 4 * density) pieces += from until y
+                pieces += from until y
                 from = -1
             }
         }
@@ -139,9 +144,13 @@ class ChatThreadScreenTest {
         }
     }
 
+    private fun tops(answers: List<Int>) = answers.map { rule.onNodeWithTag("reference-message-b$it").getUnclippedBoundsInRoot().top }
+
+    /** On a screen that holds the whole chat: where it does not, a list at its end goes on with it, and every row moves. */
     @Test fun nothingThatIsBeingReadMovesWhileTheNextAnswerIsWritten() {
         show()
-        fun written() = (3..7).filter { it != 4 }.map { rule.onNodeWithTag("reference-message-b$it").getUnclippedBoundsInRoot().top }
+        for (button in listOf("nav-up", "nav-down")) rule.onNodeWithTag(button).assertIsNotEnabled()
+        fun written() = tops(listOf(3, 5, 6, 7))
         fun next() = rule.onNodeWithText(writing.text, substring = true).getUnclippedBoundsInRoot().top
         state = chat(stored)
         rule.waitForIdle()
@@ -153,5 +162,23 @@ class ChatThreadScreenTest {
         state = chat(stored.copy(items = stored.items + writing.copy(streaming = false, sourceSeq = 9)))
         rule.waitForIdle()
         assertEquals("the answer is finished", before + whileWriting, written() + next())
+    }
+
+    /** On a screen that the chat is longer than, for whoever pulled the list up from its end. */
+    @Test @Config(qualifiers = "w416dp-h900dp-xhdpi")
+    fun nothingMovesForAReaderFurtherUpWhenTheNextAnswerBegins() {
+        show()
+        state = chat(stored)
+        rule.waitForIdle()
+        rule.onNodeWithTag("nav-down").assertIsNotEnabled()
+        rule.onNodeWithTag("messages").performTouchInput { swipeDown(startY = 100f, endY = 500f) }
+        rule.waitForIdle()
+        rule.onNodeWithTag("nav-down").assertIsEnabled()
+        val before = tops(listOf(5, 6, 7))
+        for (answer in listOf(writing, writing.copy(streaming = false, sourceSeq = 9))) {
+            state = chat(stored.copy(items = stored.items + answer))
+            rule.waitForIdle()
+            assertEquals("streaming=${answer.streaming}", before, tops(listOf(5, 6, 7)))
+        }
     }
 }
