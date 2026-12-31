@@ -1,0 +1,7 @@
+// old files in memory, then the package is replaced, then a late import (bug 970)
+import { rmSync, cpSync } from "node:fs";
+const [dir, next, late, ...memory] = process.argv.slice(2);
+for (const m of memory) await import(dir + "/" + m);
+for (const d of ["src", "host"]) { rmSync(dir + "/" + d, { recursive: true }); cpSync(next + "/" + d, dir + "/" + d, { recursive: true }); }
+try { await import(dir + "/" + late); console.log("loaded"); } catch (e) { console.log("FAILED " + String(e.message).replaceAll(dir, "<pkg>")); }
+process.exit(0);
