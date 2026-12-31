@@ -1,0 +1,398 @@
+diff --git a/packages/coding-agent/src/core/agent-session.ts b/packages/coding-agent/src/core/agent-session.ts
+index e760d37..012c8a4 100644
+--- a/packages/coding-agent/src/core/agent-session.ts
++++ b/packages/coding-agent/src/core/agent-session.ts
+@@ -10010,7 +10010,8 @@ export class AgentSession {
+ 				finishSessionWork = this._beginSessionWork("custom_message");
+ 			}
+ 
+-			if (options?.deliverAs === "nextTurn") {
++			// zigmini monitor-handover: this list is only in memory, so a closing session records the message instead.
++			if (options?.deliverAs === "nextTurn" && !this._closing) {
+ 				this._pendingNextTurnMessages.push(appMessage);
+ 			} else if (this.isStreaming && options?.triggerTurn !== false) {
+ 				if (releasedWake) return;
+@@ -10751,6 +10752,7 @@ export class AgentSession {
+ 		this._closing = true;
+ 		const ended = this._stepHandoffEnded;
+ 		if (ended !== undefined || this._closeBegunAt === undefined) this._closeBegunAt = Date.now();
++		this._recordWaitingNotices();
+ 		if (ended === undefined) return;
+ 		this._stepHandoffEnded = undefined;
+ 		this.sendCustomMessage(
+@@ -10759,6 +10761,30 @@ export class AgentSession {
+ 		).catch((error: unknown) => this._sessionLogger.warn("step_handoff_notice_failed", { error: String(error) }));
+ 	}
+ 
++	/**
++	 * zigmini monitor-handover: the end of a watch or a command is told once, and three places keep it in memory only: the queue of a turn
++	 * that an abort ended first, the window of the agent_settled handlers, and the list that goes with a person's next message. The
++	 * closing session records it, so the next open tells it.
++	 */
++	private _recordWaitingNotices(): void {
++		const isNotice = (message: object): message is CustomMessage =>
++			"customType" in message && /^senpi-(?:monitor|terminal):notification$/.test(String(message.customType));
++		const kept = new Set(this.workObligations.active.map(({ ticketId }) => ticketId));
++		const queued = this.agent
++			.peekQueuedMessages({ all: true })
++			.filter(isNotice)
++			.filter((message) => !kept.has(messageTicket(message)));
++		for (const message of queued) this.agent.removeQueuedMessage(message);
++		const asides = this._pendingNextTurnMessages.filter(isNotice);
++		this._pendingNextTurnMessages = this._pendingNextTurnMessages.filter((message) => !isNotice(message));
++		const record = (message: CustomMessage, options: { triggerTurn?: boolean; deliverAs?: "nextTurn" }) =>
++			this.sendCustomMessage(message, options).catch((error: unknown) =>
++				this._sessionLogger.warn("waiting_notice_record_failed", { error: String(error) }),
++			);
++		for (const message of [...queued, ...this._agentSettledDelivery.take(isNotice)]) void record(message, { triggerTurn: true });
++		for (const message of asides) void record(message, { deliverAs: "nextTurn" });
++	}
++
+ 	/**
+ 	 * zigmini update-background: a turn that the open itself starts (custody it delivers) asks the model only after the host
+ 	 * answered the open: until then the client has no session, and the turn's own calls back to it were refused. The answer
+@@ -16149,16 +16175,18 @@ export class AgentSession {
+ 							...extensionFailureFields(err),
+ 						});
+ 					};
++					const send = () => this.sendCustomMessage(message, options).catch(reportError);
++					// zigmini monitor-handover: a closing session starts no turn, so nothing waits for the end of this one: it is recorded now.
++					if (this._closing) return void send();
+ 					if (options?.triggerTurn === true) {
+ 						if (
+ 							this._agentSettledDelivery.deferTriggerTurn((claim) => {
+ 								this.sendCustomMessage(message, options, claim).catch(reportError);
+-							})
++							}, message)
+ 						) {
+ 							return;
+ 						}
+ 					}
+-					const send = () => this.sendCustomMessage(message, options).catch(reportError);
+ 					if (this._agentSettledDelivery.defer(send)) return;
+ 					send();
+ 				},
+diff --git a/packages/coding-agent/src/core/agent-settled-delivery.ts b/packages/coding-agent/src/core/agent-settled-delivery.ts
+index 2cd8486..372d77b 100644
+--- a/packages/coding-agent/src/core/agent-settled-delivery.ts
++++ b/packages/coding-agent/src/core/agent-settled-delivery.ts
+@@ -27,7 +27,7 @@ export interface DeferredAgentSettledBatch {
+ 
+ export class AgentSettledDelivery {
+ 	#generation: number | undefined;
+-	#actions: DeferredAgentSettledAction[] = [];
++	#actions: { readonly run: DeferredAgentSettledAction; readonly message?: object; readonly claim?: DeferredTurnClaim }[] = [];
+ 	#turnClaims: DeferredTurnClaim[] = [];
+ 
+ 	/** True while `agent_settled` handlers run: a turn they trigger is deferred until the window closes. */
+@@ -43,22 +43,34 @@ export class AgentSettledDelivery {
+ 
+ 	defer(action: DeferredAgentSettledAction): boolean {
+ 		if (this.#generation === undefined) return false;
+-		this.#actions.push(action);
++		this.#actions.push({ run: action });
+ 		return true;
+ 	}
+ 
+-	deferTriggerTurn(action: (claim: DeferredTurnClaim) => void): boolean {
++	deferTriggerTurn(action: (claim: DeferredTurnClaim) => void, message?: object): boolean {
+ 		if (this.#generation === undefined) return false;
+ 		const claim = new DeferredTurnClaim();
+ 		this.#turnClaims.push(claim);
+-		this.#actions.push(() => action(claim));
++		this.#actions.push({ run: () => action(claim), message, claim });
+ 		return true;
+ 	}
+ 
++	/** zigmini monitor-handover: takes back the deferred messages that `wanted` accepts; their session closes inside this window. */
++	take<T extends object>(wanted: (message: object) => message is T): T[] {
++		const taken: T[] = [];
++		this.#actions = this.#actions.filter(({ message, claim }) => {
++			if (message === undefined || !wanted(message)) return true;
++			taken.push(message);
++			claim?.resolve("finished-without-start");
++			return false;
++		});
++		return taken;
++	}
++
+ 	finish(userAbortGeneration: number): DeferredAgentSettledBatch {
+ 		const batch =
+ 			this.#generation === userAbortGeneration
+-				? { actions: this.#actions, turnClaims: this.#turnClaims }
++				? { actions: this.#actions.map(({ run }) => run), turnClaims: this.#turnClaims }
+ 				: { actions: [], turnClaims: [] };
+ 		this.#generation = undefined;
+ 		this.#actions = [];
+diff --git a/packages/coding-agent/src/core/engine-turn-hold-notices.ts b/packages/coding-agent/src/core/engine-turn-hold-notices.ts
+index 7fb4940..014c001 100644
+--- a/packages/coding-agent/src/core/engine-turn-hold-notices.ts
++++ b/packages/coding-agent/src/core/engine-turn-hold-notices.ts
+@@ -1,4 +1,5 @@
+ import type { CustomMessage } from "./messages.ts";
++import type { MonitorNotificationDetail } from "./extensions/builtin/monitor-state-event.ts";
+ import { isSessionControlDeliveryDetails, SESSION_CONTROL_DELIVERY_TYPE } from "./extensions/session-control-types.ts";
+ import { GATEWAY_CONTINUATION_SOURCE } from "./host-restart-continuation.ts";
+ import type { SessionEntry } from "./session-manager.ts";
+@@ -206,7 +207,7 @@ export class EngineTurnHoldNotices {
+ 				? undefined
+ 				: [...wake.items].find(([, message]) => peerMessageDeliveryId(message) === deliveryId)?.[0];
+ 		if (repeated !== undefined) wake.duplicates.set(notice.noticeId, repeated);
+-		else if ((notice.itemId !== undefined || deliveryId !== undefined) && notice.message)
++		else if ((notice.itemId !== undefined || deliveryId !== undefined || tellsEnd(notice)) && notice.message)
+ 			wake.items.set(notice.noticeId, notice.message);
+ 		else if (notice.message) wake.message = notice.message;
+ 		this.wakes[notice.producer] = wake;
+@@ -226,6 +227,12 @@ export class EngineTurnHoldNotices {
+ 	}
+ }
+ 
++/** zigmini monitor-handover: a watch tells its end once, so no later wake of the monitors may take the place of this one. */
++function tellsEnd(notice: HeldNotice): boolean {
++	const details = notice.message?.details as { readonly monitors?: readonly MonitorNotificationDetail[] } | undefined;
++	return notice.producer === "monitor" && details?.monitors?.some(({ kinds }) => kinds.includes("summary")) === true;
++}
++
+ /** Notices of a plain wake: neither an itemized payload nor a repeat of one. */
+ function plainNoticeIds(wake: HeldWake): string[] {
+ 	return wake.noticeIds.filter((id) => !wake.items.has(id) && !wake.duplicates.has(id));
+diff --git a/packages/coding-agent/src/core/extensions/builtin/terminal/extension.ts b/packages/coding-agent/src/core/extensions/builtin/terminal/extension.ts
+index ccec04f..61b2555 100644
+--- a/packages/coding-agent/src/core/extensions/builtin/terminal/extension.ts
++++ b/packages/coding-agent/src/core/extensions/builtin/terminal/extension.ts
+@@ -364,11 +364,15 @@ export function registerTerminalExtension(pi: ExtensionAPI): void {
+ 		ownedStop = undefined;
+ 		stopReplay?.();
+ 		stopReplay = undefined;
+-		state.monitorNotifier?.dispose();
+-		state.monitorNotifier = null;
+-		state.notifier = null;
++		const dropNotifiers = () => {
++			state.monitorNotifier?.dispose();
++			state.monitorNotifier = null;
++			state.notifier = null;
++		};
+ 		state.statusTicker.stop();
+ 		const sessionKey = sessionKeyOf(ctx) ?? sessionKeyOf(state.ctx);
++		// zigmini monitor-handover: a close on request ends the watches for good. Any other end takes along what is not told yet.
++		if (event.closed === true || sessionKey === undefined) dropNotifiers();
+ 		if (event.reason === "reload" && state.bundle && sessionKey !== undefined) {
+ 			// Keep state.bundle referenced: exit listeners captured by this instance's tool
+ 			// context still route through the shared bundle after the new owner claims it.
+@@ -376,12 +380,18 @@ export function registerTerminalExtension(pi: ExtensionAPI): void {
+ 			state.keeper?.stop();
+ 			state.keeper = null;
+ 			detachPersistence(state, sessionKey);
+-			state.bundle.park();
++			state.bundle.park(state.monitorNotifier?.takePending());
++			dropNotifiers();
+ 			await parkBundle(sessionKey, state.bundle);
+ 			return;
+ 		}
+ 		const inheritedLease = state.lease === null;
+-		if (sessionKey !== undefined) await stopPersistence(state, sessionKey, event.closed === true);
++		if (sessionKey !== undefined)
++			await stopPersistence(state, sessionKey, event.closed === true, (saved) => {
++				const untold = state.monitorNotifier?.handOver(saved);
++				dropNotifiers();
++				return untold;
++			});
+ 		if (inheritedLease && sessionKey !== undefined) {
+ 			const dir = terminalStateDir(ctx) ?? terminalStateDir(state.ctx);
+ 			// A reload generation inherits the pre-reload lease without re-acquiring it;
+diff --git a/packages/coding-agent/src/core/extensions/builtin/terminal/monitor-notify.ts b/packages/coding-agent/src/core/extensions/builtin/terminal/monitor-notify.ts
+index c240279..b495df8 100644
+--- a/packages/coding-agent/src/core/extensions/builtin/terminal/monitor-notify.ts
++++ b/packages/coding-agent/src/core/extensions/builtin/terminal/monitor-notify.ts
+@@ -129,6 +129,43 @@ export class MonitorNotifier {
+ 		this.resume([id]);
+ 	}
+ 
++	/** zigmini monitor-handover: ends this notifier and gives what it has not told yet. Lines beyond its limits come as their notice. */
++	takePending(): MonitorEvent[] {
++		for (const id of this.#overflow.ids()) {
++			this.#overflow.flush(id);
++			const description = this.#overflow.get(id)?.description ?? id;
++			this.#events.unshift({ type: "line", id, description, line: this.#overflow.notice(id) });
++		}
++		const events = this.#events;
++		this.dispose();
++		return events;
++	}
++
++	/**
++	 * zigmini monitor-handover: the session closes here and may open again. The end of a watch goes out now: the closing session
++	 * records it for the next open, and nothing else would tell it, because the watch is off the saved list. A watch in `saved`
++	 * (runtime id to monitor id) starts again with the next open and takes its lines along: they come back by monitor id.
++	 */
++	handOver(saved: ReadonlyMap<string, string>): Map<string, string[]> {
++		const untold = new Map<string, string[]>();
++		for (const event of this.takePending()) {
++			const monitorId = event.type === "line" ? saved.get(event.id) : undefined;
++			if (event.type !== "line" || monitorId === undefined) this.#events.push(event);
++			else untold.set(monitorId, [...(untold.get(monitorId) ?? []), event.line]);
++		}
++		withTerminalContext(
++			() => {
++				for (let before = Number.POSITIVE_INFINITY; this.#events.length < before; ) {
++					before = this.#events.length;
++					this.#flush();
++				}
++			},
++			() => {},
++		);
++		this.dispose();
++		return untold;
++	}
++
+ 	dispose(): void {
+ 		if (this.#timer !== undefined) this.#scheduler.clearTimeout(this.#timer);
+ 		this.#timer = undefined;
+diff --git a/packages/coding-agent/src/core/extensions/builtin/terminal/restore-session.ts b/packages/coding-agent/src/core/extensions/builtin/terminal/restore-session.ts
+index 445bc9b..1175385 100644
+--- a/packages/coding-agent/src/core/extensions/builtin/terminal/restore-session.ts
++++ b/packages/coding-agent/src/core/extensions/builtin/terminal/restore-session.ts
+@@ -21,8 +21,10 @@ import {
+ 	releaseTerminalLease,
+ 	retireLeaseToken,
+ } from "./manifest-lease.ts";
++import { MonitorLineBuffer } from "./monitor-line-buffer.ts";
+ import { sweepMonitorOverflowFiles } from "./monitor-overflow-file.ts";
+ import { removeMonitorStateDir, terminalStateDir } from "./monitor-state-dir.ts";
++import type { MonitorEvent } from "./monitor-types.ts";
+ import { ownProcessStartedAtMs, processBootAtMs } from "./process-identity.ts";
+ import { type RestoreDigest, restoreTerminalState } from "./restore.ts";
+ import { buildRestoreDigest, createDigestSlot, type DigestSlot, deliverRestoreDigest } from "./restore-digest.ts";
+@@ -52,6 +54,7 @@ export const restoreSessionTestHooks: {
+ export interface PersistenceState {
+ 	ctx: ExtensionContext | undefined;
+ 	readonly settings: { readonly notify: string };
++	readonly monitorNotifier?: { notifyEvent(event: MonitorEvent): void } | null;
+ 	bundle: TerminalSessionBundle | null;
+ 	lease: { path: string; pid: number; token: string } | null;
+ 	manifestWriter: TerminalManifestWriter | null;
+@@ -192,6 +195,7 @@ export async function startPersistence({ pi, state, toolCtx, sessionKey }: Start
+ 		let restoredFromReadableManifest = false;
+ 		if (bundle !== null && existsSync(writer.store.filePath)) {
+ 			let digest: RestoreDigest;
++			const saved = await writer.store.read().catch(() => null);
+ 			const commands: (() => void)[] = [];
+ 			try {
+ 				digest = await restoreTerminalState({
+@@ -236,6 +240,14 @@ export async function startPersistence({ pi, state, toolCtx, sessionKey }: Start
+ 					.map((result) => removeMonitorStateDir(dir, result.monitorId)),
+ 			);
+ 			if (generation !== state.generation) return decided();
++			// zigmini monitor-handover: a command that started again may have printed the same line by now, and that one is told anyway.
++			for (const { monitorId, description, humanInput, untold = [] } of saved?.monitors ?? []) {
++				const id = bundle.manager.resolveId(monitorId) ?? monitorId;
++				const printed = new MonitorLineBuffer().append(bundle.manager.get(id)?.fullOutput() ?? "");
++				for (const line of untold)
++					if (!printed.includes(line))
++						state.monitorNotifier?.notifyEvent({ type: "line", id, description, line, ...(humanInput ? { humanInput } : {}) });
++			}
+ 			restoredFromReadableManifest = !digest.storeError;
+ 			if (digest.storeError || digest.results.length > 0 || digest.backgroundSessions.length > 0) {
+ 				state.digestSlot.set(buildRestoreDigest(digest, { generation, outcome: "decided" }));
+@@ -328,7 +340,12 @@ export async function startPersistence({ pi, state, toolCtx, sessionKey }: Start
+  * session_shutdown (not reload): stop waiting, finish any restore, suspend and flush, release. A graceful close
+  * (`closed`, oh-my-openagent#14313) records nothing to restore instead of suspending.
+  */
+-export async function stopPersistence(state: PersistenceState, sessionKey: string, closed = false): Promise<void> {
++export async function stopPersistence(
++	state: PersistenceState,
++	sessionKey: string,
++	closed = false,
++	handOver: (saved: ReadonlyMap<string, string>) => ReadonlyMap<string, readonly string[]> | undefined = () => undefined,
++): Promise<void> {
+ 	state.restoreAbort?.abort();
+ 	state.restoreAbort = undefined;
+ 	state.finishDecision?.();
+@@ -343,8 +360,12 @@ export async function stopPersistence(state: PersistenceState, sessionKey: strin
+ 	await state.restoreInFlight;
+ 	const writer = state.manifestWriter;
+ 	if (writer && state.bundle) await writer.observeMonitorState(state.bundle.monitors.snapshot());
++	// zigmini monitor-handover: in one step with the end of the saved list, so what ends while the session closes is told by this
++	// engine or runs again in the next one, never both and never neither.
++	const saved = writer ? (state.bundle?.monitors.snapshot() ?? []) : [];
++	const untold = handOver(new Map(saved.flatMap(({ id, monitorId }) => (monitorId === undefined ? [] : [[id, monitorId]]))));
+ 	detachPersistence(state, sessionKey);
+-	if (writer) await (closed ? writer.recordClosed() : writer.recordShutdown());
++	if (writer) await (closed ? writer.recordClosed() : writer.recordShutdown(untold));
+ 	if (lease !== null) await releaseTerminalLease(lease);
+ }
+ 
+diff --git a/packages/coding-agent/src/core/extensions/builtin/terminal/session-bundle.ts b/packages/coding-agent/src/core/extensions/builtin/terminal/session-bundle.ts
+index 655dced..5c6411e 100644
+--- a/packages/coding-agent/src/core/extensions/builtin/terminal/session-bundle.ts
++++ b/packages/coding-agent/src/core/extensions/builtin/terminal/session-bundle.ts
+@@ -88,8 +88,10 @@ export class TerminalSessionBundle {
+ 		for (const event of parkedAges) sinks.onBackgroundAge(event);
+ 	}
+ 
+-	park(): void {
++	/** `pending` (zigmini monitor-handover): monitor events this owner had not delivered yet; the next owner gets them first. */
++	park(pending: readonly MonitorEvent[] = []): void {
+ 		this.#sinks = null;
++		this.#parkedMonitorEvents.push(...pending);
+ 	}
+ 
+ 	backgroundSnapshot(): readonly WakeSourceStateItem[] {
+diff --git a/packages/coding-agent/src/core/extensions/builtin/terminal/terminal-manifest-model.ts b/packages/coding-agent/src/core/extensions/builtin/terminal/terminal-manifest-model.ts
+index 7a86822..277be95 100644
+--- a/packages/coding-agent/src/core/extensions/builtin/terminal/terminal-manifest-model.ts
++++ b/packages/coding-agent/src/core/extensions/builtin/terminal/terminal-manifest-model.ts
+@@ -75,6 +75,8 @@ export interface ManifestMonitor {
+ 	readonly runtime?: ChildProcessIdentity;
+ 	/** Absolute runtime deadline of an ephemeral watch, so a restore can hand back the time left. */
+ 	readonly deadlineMs?: number;
++	/** zigmini monitor-handover: lines this watch had printed and nobody had been told when its session closed. */
++	readonly untold?: readonly string[];
+ }
+ 
+ export interface ManifestBackgroundSession {
+diff --git a/packages/coding-agent/src/core/extensions/builtin/terminal/terminal-manifest-parse.ts b/packages/coding-agent/src/core/extensions/builtin/terminal/terminal-manifest-parse.ts
+index 4b90e46..4ee4250 100644
+--- a/packages/coding-agent/src/core/extensions/builtin/terminal/terminal-manifest-parse.ts
++++ b/packages/coding-agent/src/core/extensions/builtin/terminal/terminal-manifest-parse.ts
+@@ -190,6 +190,7 @@ function parseMonitor(entry: unknown): ManifestMonitor {
+ 		fireWindow: fireWindow(entry.fireWindow),
+ 		...(entry.runtime === undefined ? {} : { runtime: runtimeIdentity(entry, "runtime") }),
+ 		...(entry.deadlineMs === undefined ? {} : { deadlineMs: num(entry, "deadlineMs") }),
++		...(entry.untold === undefined ? {} : { untold: strings(entry, "untold") }),
+ 	};
+ }
+ 
+diff --git a/packages/coding-agent/src/core/extensions/builtin/terminal/terminal-manifest.ts b/packages/coding-agent/src/core/extensions/builtin/terminal/terminal-manifest.ts
+index ddd323c..d42fad0 100644
+--- a/packages/coding-agent/src/core/extensions/builtin/terminal/terminal-manifest.ts
++++ b/packages/coding-agent/src/core/extensions/builtin/terminal/terminal-manifest.ts
+@@ -100,7 +100,7 @@ export class TerminalManifestWriter {
+ 	 * restart costs zero extra writes and the write-on-transition invariant holds.
+ 	 */
+ 	adoptRestored(entry: ManifestMonitor): void {
+-		this.#entries.set(entry.monitorId, { ...entry, suspended: false });
++		this.#entries.set(entry.monitorId, { ...entry, suspended: false, untold: undefined });
+ 	}
+ 
+ 	/**
+@@ -210,13 +210,17 @@ export class TerminalManifestWriter {
+ 			await this.#persist();
+ 		}
+ 	}
+-	/** Shutdown transition: flush checkpoints and mark every live monitor suspended in one write. */
+-	async recordShutdown(): Promise<void> {
++	/** Shutdown transition: flush checkpoints and mark every live monitor suspended in one write, with its `untold` lines. */
++	async recordShutdown(untold?: ReadonlyMap<string, readonly string[]>): Promise<void> {
+ 		if (this.#timer !== undefined) {
+ 			clearTimeout(this.#timer);
+ 			this.#timer = undefined;
+ 		}
+ 		this.#absorbPending();
++		for (const [monitorId, lines] of untold ?? []) {
++			const entry = this.#entries.get(monitorId);
++			if (entry) this.#entries.set(monitorId, { ...entry, untold: lines });
++		}
+ 		for (const [monitorId, entry] of this.#entries) this.#entries.set(monitorId, { ...entry, suspended: true });
+ 		await this.#persist();
+ 	}
