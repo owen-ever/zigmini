@@ -25,7 +25,7 @@ const STARTS = /(?:^|(?<!>)[;&|(]\s*|\s-\w*c\s+)['"]?$/;
  * The text before a file that a program runs: a shell or a language with its options, or a program that starts another one. An option may
  * have a word of its own (`-eo pipefail`). After `-c` comes a command and no file, and `python3 -` reads no file either.
  */
-const RUNS = new RegExp(String.raw`(?:^|[\s;&|(/\\'"])(?:(?:ba|z|da|k|fi)?sh|bun|node|deno|python[\d.]*|ruby|perl|osascript|pwsh|powershell|cmd|nohup|exec|time|nice|caffeinate|setsid|env)`
+const RUNS = new RegExp(String.raw`(?:^|[\s;&|(/\\'"])(?:(?:ba|z|da|k|fi)?sh|bun|node|deno|python[\d.]*|ruby|perl|pwsh|powershell|cmd|nohup|exec|time|nice|caffeinate|setsid|env)`
 	+ String.raw`(?:\.exe)?['"]?\s+(?:-(?!\w*c\s)\S+\s+(?:\w+\s+)?|/[a-z]\s+|\w+=\S*\s+|(?:run|test)\s+)*['"]?$`, "i");
 /** `--smol a.ts` runs the file and `--reporter-outfile a.xml` writes it: behind a long option only a script name is a script. */
 const LONG_OPTION = /\s--\S+\s+['"]?$/;
