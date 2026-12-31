@@ -99,6 +99,7 @@ let shuttingDown = false;
 let restartDelayMs = 1000;
 let nativeGeneration = randomUUID();
 let nativeBinary = "";
+let omoStartedAt = 0;
 let maintenance: BridgeMaintenance | undefined;
 // Set by /internal/generation drain or terminate: the OMO child is not restarted after it exits.
 let draining = false;
@@ -155,12 +156,12 @@ function spawnOmo(): Subprocess {
 		request: async () => requestDrain(drainFolder.request),
 		endTree, sleep: Bun.sleep, log: logBridgeError,
 	});
-	const startedAt = Date.now();
+	omoStartedAt = Date.now();
 	void child.exited.then(async (code) => {
 		if (drainFolder !== null) removeDrainFolder(drainFolder.dir, logBridgeError);
 		if (draining) logBridgeError(`omo rpc host exited with ${code} after a generation drain; not restarting`);
 		if (shuttingDown || maintenance?.held || draining) return;
-		if (Date.now() - startedAt > 60_000) restartDelayMs = 1000;
+		if (Date.now() - omoStartedAt > 60_000) restartDelayMs = 1000;
 		logBridgeError(`omo rpc host exited with ${code}; restarting in ${restartDelayMs}ms`);
 		await Bun.sleep(restartDelayMs);
 		restartDelayMs = Math.min(restartDelayMs * 2, 60_000);
@@ -763,7 +764,7 @@ const server = Bun.serve<Link>({
 });
 
 function generationStatus(): Record<string, unknown> {
-	return { slot: paths.slot, slotMode, pid: process.pid, omoPid: omo.pid, omo: omo.exitCode === null ? "running" : "exited",
+	return { slot: paths.slot, slotMode, pid: process.pid, omoPid: omo.pid, omoStartedAt, omo: omo.exitCode === null ? "running" : "exited",
 		exitCode: omo.exitCode, draining, binary: nativeBinary, engineRoot: engineRoot ?? null, links: links.size };
 }
 
