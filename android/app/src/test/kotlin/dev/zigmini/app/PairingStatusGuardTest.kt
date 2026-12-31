@@ -31,7 +31,7 @@ private fun PairingRule.rejects(code: Int, body: String, why: String): GatewayEx
 /** Mutation guard 1: only a 2xx JSON object with a string `state` is a pairing answer; everything else throws. */
 internal fun guardStatusParsing(rule: PairingRule) {
     assertEquals("2xx none", "none", rule.parse(200, """{"state":"none"}""").state)
-    assertTrue("2xx with the enroll again flag", rule.parse(200, """{"state":"approved","reenroll":true}""").reenroll)
+    assertEquals("2xx with a key the app no longer reads", "approved", rule.parse(200, """{"state":"approved","reenroll":true}""").state)
     assertEquals("2xx approved", "approved", rule.parse(200, """{"state":"approved"}""").state)
     assertEquals("299 is 2xx", "pending", rule.parse(299, """{"state":"pending"}""").state)
     rule.rejects(502, "<html>Bad gateway</html>", "proxy HTML 502")

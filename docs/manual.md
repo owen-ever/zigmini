@@ -719,7 +719,7 @@ With **Home Wi-Fi only**, you set nothing extra. Keep these points in mind.
 
 - If the app says "This is not a Zigmini device enrollment QR code.", it is an older version. Update the app first, then scan the QR again.
 - If the computer cannot open the encrypted connection, no QR is made. This section shows why.
-- A phone that you registered before the connection was encrypted must be registered once more. The steps are in [4.2 Device registration](#42-device-registration).
+- A phone that you registered with Tailscale or your own domain, or before the connection was encrypted, can't connect with this method. Register it again. The steps are in [4.2 Device registration](#42-device-registration).
 
 #### Download the app
 
@@ -1031,13 +1031,22 @@ Like the QR, the text works once, for 10 minutes. In an older app, the field is 
 
 **Waiting for the computer (Home Wi-Fi only).** After the scan or the text, the app shows a number and the time left. Look at the computer. If it shows the same number, click **Allow** there. The chat then opens. **Cancel** or the Back button ends the waiting. A phone that is connected to a gateway stays connected to it. If the request is denied or ends, the app says so.
 
-**Register again after the update.** With **Home Wi-Fi only**, a phone registered before the connection was encrypted shows a notice with an **Enroll again** button. The web list marks it **Enroll again**.
+**Register again for Home Wi-Fi only.** With **Home Wi-Fi only**, the computer takes encrypted connections only. Two kinds of phones can't connect until you register them again:
 
-1. Update the app on the phone first.
-2. Click **Create** under **Device enrollment** in web settings.
-3. Scan the new QR with the app.
+- Phones that you registered with **Home Wi-Fi only** before version 3.3.0-beta.
+- Phones that you registered with Tailscale or your own domain, if you change to **Home Wi-Fi only** later.
 
-The new registration replaces the old one. The old one is removed when the phone first uses the new one. The old connection keeps working for one more version only. With Tailscale or your own domain, you do nothing.
+The web list marks such a phone **Enroll again**. The app on the phone says "Cannot connect to this gateway".
+
+1. Update the app. Click **Create** under **Download the app** in web settings and scan the QR with the phone camera.
+2. Open the app and tap **Enroll this device again**.
+3. Click **Create** under **Device enrollment** in web settings. In the app, tap **Enroll with a QR code** and scan that QR.
+
+The old registration stays until the new one is complete. It is removed when the phone first uses the new one. The app's settings and its other gateways stay.
+
+The app shows this button whenever it can't reach the gateway, also when the computer is only switched off. In that case go back and tap **Try again** later. Nothing is deleted.
+
+As long as you use Tailscale or your own domain, you do nothing.
 
 ### 4.3 Inbox
 
@@ -1242,7 +1251,7 @@ A new version can replace something that main's memories or your rule files stil
 | The connection dropped. | On the Mac, check with `zigmini status`. Run `zigmini doctor`, and `zigmini doctor --fix` to restart only what's broken. |
 | The update button is disabled. | Inbox questions are waiting. Click **Open the inbox** and answer them first. |
 | The gateway won't start and says consent is missing. | Run `zigmini consent` in the Mac terminal. |
-| The app can't connect. | Check **External access** in web settings. Without a choice, the phone can't connect. If the app shows "authentication refused, enroll again", register the phone again. |
+| The app can't connect. | Check **External access** in web settings. Without a choice, the phone can't connect. If the app shows "authentication refused, enroll again", or the web list marks the phone **Enroll again**, register the phone again (4.2). |
 | The app says the computer is not the one the phone was enrolled with. | If you installed zigmini anew on that computer, register the phone again. |
 | The app says "This is not a Zigmini device enrollment QR code." | Update the app, then scan the QR again. |
 | The app says the enrollment request was denied or has ended. | Make a new QR code on the computer, scan it and click **Allow** on the computer. |

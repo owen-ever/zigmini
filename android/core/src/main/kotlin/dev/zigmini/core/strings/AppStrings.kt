@@ -16,6 +16,10 @@ val AppStrings: Map<String, Pair<String, String>> = mapOf(
         ),
     "app.notEnrollQr" to ("This is not a Zigmini device enrollment QR code." to "지그미니 기기 등록 QR이 아닙니다."),
     "app.newerEnrollQr" to ("This QR code needs a newer app. Update the app." to "이 QR 코드는 더 새로운 앱이 필요합니다. 앱을 업데이트하세요."),
+    "app.homeWifiQr" to (
+        "This QR code uses the old, unencrypted home Wi-Fi connection, which the app no longer accepts. Update zigmini on the computer, make a new QR code and scan it." to
+            "이 QR 코드는 암호화하지 않는 예전 집 Wi-Fi 연결을 씁니다. 앱은 이제 이 연결을 받지 않습니다. 컴퓨터의 zigmini를 업데이트한 뒤 QR 코드를 새로 만들어 찍으세요."
+        ),
     "app.enroll.token_used" to (
         "This QR code was used already. If it was not you, deny the request on the computer." to
             "이미 사용한 QR 코드입니다. 직접 등록한 것이 아니면 컴퓨터에서 요청을 거절하세요."

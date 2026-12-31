@@ -211,36 +211,23 @@ class ScreensTest {
         rule.onNodeWithText("Enroll this device").assertIsDisplayed()
     }
 
-    @Test
-    fun theReenrollNoticeLeavesTheChatUsableAndOpensTheConnectionScreen() {
-        val opened = mutableListOf<MorePage?>()
-        val state = UiState(screen = Screen.Chat, connection = GatewaySocket.State.OPEN, chat = chat, reenroll = true)
-        rule.setContent { ZigTheme { ZigApp(state, AppActions(openMore = { opened += it })) } }
-        rule.onNodeWithTag("reenroll").assertIsDisplayed()
-        rule.onNodeWithText("Allow once").performScrollTo().assertIsDisplayed()
-        rule.onNodeWithTag("interrupt").assertIsDisplayed()
-        shoot("chat-reenroll")
-        rule.onNodeWithTag("reenroll-open").performClick()
-        assertEquals(listOf<MorePage?>(MorePage.Gateway), opened)
-    }
-
     /** Work 52664c6d: what needs the user stands above the messages in one box, one notice under the other; the error line keeps its own line above the composer. */
     @Test
     fun theNoticesStandAboveTheMessagesOneUnderTheOther() {
         var state by mutableStateOf(
             UiState(
-                screen = Screen.Chat, connection = GatewaySocket.State.OPEN, chat = repliedChat(), uiLanguage = UiLanguage.KO, reenroll = true,
+                screen = Screen.Chat, connection = GatewaySocket.State.OPEN, chat = repliedChat(), uiLanguage = UiLanguage.KO,
                 versionNotice = VersionNotice("3.0.2-beta", "3.1.0-beta", updatable = true), updateLine = "업데이트 중 (3.0.2-beta → 3.1.0-beta): 내려받는 중",
                 appUpdate = ServedApp(99, "3.1.0-beta", "0123456789abcdef".repeat(4)), notice = "보내지 못했습니다",
             ),
         )
         rule.setContent { ZigTheme { ZigApp(state, AppActions()) } }
-        val rows = listOf("reenroll", "version-notice", "update-line", "app-update").map { it to rule.onNodeWithTag(it).assertIsDisplayed().getBoundsInRoot() }
+        val rows = listOf("version-notice", "update-line", "app-update").map { it to rule.onNodeWithTag(it).assertIsDisplayed().getBoundsInRoot() }
         for ((a, b) in rows.zipWithNext()) assertTrue("${a.first} ${a.second} stands above ${b.first} ${b.second}", a.second.bottom <= b.second.top)
         val messages = rule.onNodeWithTag("messages").getBoundsInRoot()
         assertTrue("every notice stands above the messages $messages: $rows", rows.all { it.second.bottom <= messages.top })
         // each button is a 44dp press, and the new version is said in the language of the screen
-        for (tag in listOf("reenroll-open", "version-update", "app-update-download")) {
+        for (tag in listOf("version-update", "app-update-download")) {
             rule.onNodeWithTag(tag).assertIsDisplayed().assertHeightIsAtLeast(44.dp).assertWidthIsAtLeast(44.dp)
         }
         rule.onNodeWithText("새 3.1.0-beta 버전이 나왔습니다 (지금 3.0.2-beta).").assertIsDisplayed()
@@ -248,7 +235,7 @@ class ScreensTest {
         val error = rule.onNodeWithTag("notice").assertIsDisplayed().getBoundsInRoot()
         assertTrue("the error line $error stands under the messages $messages", error.top >= messages.bottom)
         shoot("chat-notices")
-        state = state.copy(reenroll = false, versionNotice = null, updateLine = null, appUpdate = null)
+        state = state.copy(versionNotice = null, updateLine = null, appUpdate = null)
         rule.onNodeWithTag("notices").assertDoesNotExist()
     }
 

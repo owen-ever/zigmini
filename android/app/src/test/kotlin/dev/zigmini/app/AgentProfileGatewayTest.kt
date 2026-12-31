@@ -73,8 +73,8 @@ class AgentProfileGatewayTest {
         fun iconCalls() = seen.filter { it.path == "/api/profile/icon" }
     }
 
-    private val a = FakeGateway("gw-a.local", "a".repeat(32), "a1.secretA", "A".repeat(43), "바리", "va1", 0xFFAA2222.toInt())
-    private val b = FakeGateway("gw-b.local", "b".repeat(32), "b1.secretB", "B".repeat(43), "도리", "vb1", 0xFF2222AA.toInt())
+    private val a = FakeGateway("zig.tail1234.ts.net", "a".repeat(32), "a1.secretA", "A".repeat(43), "바리", "va1", 0xFFAA2222.toInt())
+    private val b = FakeGateway("mac.tail1234.ts.net", "b".repeat(32), "b1.secretB", "B".repeat(43), "도리", "vb1", 0xFF2222AA.toInt())
     private val http = OkHttpClient.Builder()
         .addInterceptor { chain ->
             val request = chain.request()

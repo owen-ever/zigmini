@@ -5,6 +5,7 @@ import dev.zigmini.core.GatewayEntry
 import dev.zigmini.core.isAllowedGatewayUrl
 import dev.zigmini.core.isEnrollToken
 import dev.zigmini.core.isGatewayId
+import dev.zigmini.core.isHomeWifiEnrollPayload
 import dev.zigmini.core.isNewerEnrollPayload
 import dev.zigmini.core.legacyGatewayEntry
 import dev.zigmini.core.parseEnrollPayload
@@ -25,9 +26,10 @@ internal class EnrollRule(
     val isId: (String) -> Boolean,
     val isToken: (String) -> Boolean,
     val isNewer: (String) -> Boolean,
+    val isHomeWifi: (String) -> Boolean,
 )
 
-internal val shippedEnrollment = EnrollRule(::parseEnrollPayload, ::isAllowedGatewayUrl, ::provisionalGatewayId, ::legacyGatewayEntry, ::isGatewayId, ::isEnrollToken, ::isNewerEnrollPayload)
+internal val shippedEnrollment = EnrollRule(::parseEnrollPayload, ::isAllowedGatewayUrl, ::provisionalGatewayId, ::legacyGatewayEntry, ::isGatewayId, ::isEnrollToken, ::isNewerEnrollPayload, ::isHomeWifiEnrollPayload)
 
 private const val TOKEN = "Abc_-0123456789abcdefghijklmnopqrstuvwxyzAB"
 private const val ID = "0123456789abcdef0123456789abcdef"
@@ -37,9 +39,9 @@ private fun enrollText(vararg fields: Pair<String, String>) =
 
 /** Mutation guard 1: the payload fields, their decoding and every reason to refuse a payload. */
 internal fun guardPayload(rule: EnrollRule) {
-    val ok = enrollText("v" to "1", "u" to "http://192.168.0.7:8701/", "t" to TOKEN, "g" to ID, "n" to "지그 미니")
-    assertEquals(EnrollPayload("http://192.168.0.7:8701", TOKEN, ID, "지그 미니"), rule.parse(ok))
-    assertEquals("surrounding blanks are ignored", "http://192.168.0.7:8701", rule.parse("  $ok\n")?.baseUrl)
+    val ok = enrollText("v" to "1", "u" to "http://100.101.102.103:8701/", "t" to TOKEN, "g" to ID, "n" to "지그 미니")
+    assertEquals(EnrollPayload("http://100.101.102.103:8701", TOKEN, ID, "지그 미니"), rule.parse(ok))
+    assertEquals("surrounding blanks are ignored", "http://100.101.102.103:8701", rule.parse("  $ok\n")?.baseUrl)
     assertNull("a blank name is no name", rule.parse(enrollText("v" to "1", "u" to "https://a.example", "t" to TOKEN, "g" to ID, "n" to " "))?.agentName)
     assertEquals("x", rule.parse(enrollText("v" to "1", "u" to "https://a.example", "t" to TOKEN, "g" to ID, "n" to "x"))?.agentName)
     assertEquals("one-letter field values are kept whole", "a", rule.parse(enrollText("v" to "1", "u" to "https://a.example", "t" to TOKEN, "g" to "a"))?.gatewayId)
@@ -99,6 +101,32 @@ internal fun guardAddressRule(rule: EnrollRule) {
     for (url in refused) assertFalse("must refuse $url", rule.allowed(url))
 }
 
+/** Mutation guard 7: a version 1 text needs https or a Tailscale address, and exactly one refused for its home address is told apart. */
+internal fun guardHomeWifi(rule: EnrollRule) {
+    fun text(u: String, token: String = TOKEN) = enrollText("v" to "1", "u" to u, "t" to token, "g" to ID)
+    fun tailscale(third: String, rest: String) = "http://[${listOf("fd7a", "115c", third).joinToString(":")}:$rest]"
+    val home = listOf(64, 127).map { "http://10.$it.0.1" } + listOf(
+        "http://10.0.0.1:8701", "http://172.16.0.1", "http://172.31.0.1", "http://192.168.0.7:8701", "http://mac.local",
+        "http://[fc00::1]", "http://[fd12:3456::1]:8701", tailscale("a1df", ":1"), tailscale("a1e1", ":1"),
+    )
+    for (url in home) {
+        assertNull("must refuse a text with $url", rule.parse(text(url)))
+        assertTrue("must tell why $url is refused", rule.isHomeWifi(text(url)))
+        assertTrue("an enrolled phone keeps $url", rule.allowed(url))
+    }
+    val accepted = listOf(
+        "https://a.example", "https://192.168.0.7:8702", "http://zig.tail.ts.net:8701", "http://100.64.0.1", "http://100.127.255.254:8701",
+        tailscale("a1e0", ":1") + ":8701", tailscale("a1e0", "ffff:1:2:3:4"),
+    )
+    for (url in accepted) {
+        assertEquals(url, rule.parse(text(url))?.baseUrl)
+        assertFalse(url, rule.isHomeWifi(text(url)))
+    }
+    for (url in listOf("http://8.8.8.8", "http://100.63.0.1", "http://127.0.0.1", "nonsense")) assertFalse("refused for another reason: $url", rule.isHomeWifi(text(url)))
+    val pinned = enrollText("v" to "2", "u" to home.first(), "f" to "A".repeat(43), "t" to TOKEN, "g" to ID)
+    for (other in listOf(text(home.first(), token = "short"), pinned, pinned.replace("v=2", "v=3"), "")) assertFalse("refused for another reason: $other", rule.isHomeWifi(other))
+}
+
 /** Mutation guard 3: the provisional id is the first 16 lowercase hex digits of SHA-256 of the trimmed address. */
 internal fun guardProvisionalId(rule: EnrollRule) {
     assertEquals("b3f2446dd7295c3c", rule.provisional("http://192.168.0.7:8701"))
@@ -132,9 +160,10 @@ internal fun enrollmentGuards(rule: EnrollRule) {
     guardLegacyEntry(rule)
     guardIdsAndTokens(rule)
     guardVersions(rule)
+    guardHomeWifi(rule)
 }
 
-private val ENROLL_TARGETS = setOf("decodeEnrollValue", "enrollFields", "isNewerEnrollPayload", "parseEnrollPayload", "isAllowedGatewayUrl", "isPrivateIPv6", "provisionalGatewayId", "legacyGatewayEntry", "isGatewayId", "isEnrollToken")
+private val ENROLL_TARGETS = setOf("decodeEnrollValue", "enrollFields", "isNewerEnrollPayload", "isHomeWifiEnrollPayload", "parseEnrollPayload", "readEnrollPayload", "isAllowedGatewayUrl", "isHomeWifiUrl", "isTailscaleHost", "ipv4Octets", "isPrivateIPv6", "provisionalGatewayId", "legacyGatewayEntry", "isGatewayId", "isEnrollToken")
 
 private const val ENROLL_TARGET = "dev.zigmini.core.EnrollmentKt"
 
@@ -149,17 +178,19 @@ private const val MASK = "a default-argument mask: the changed bit is either a p
  */
 private val ENROLL_EQUIVALENT = mapOf(
     Regex("enrollFields@ICONST_0#[02345]:.*") to PLACEHOLDER,
-    Regex("isAllowedGatewayUrl@ICONST_0#[12356]:.*") to PLACEHOLDER,
-    Regex("(enrollFields|isAllowedGatewayUrl)@ICONST_2#\\d+:.*") to MASK,
+    Regex("isAllowedGatewayUrl@ICONST_0#[12]:.*") to PLACEHOLDER,
+    Regex("isTailscaleHost@ICONST_0#[01]:.*") to PLACEHOLDER,
+    Regex("ipv4Octets@ICONST_0#[12]:.*") to PLACEHOLDER,
+    Regex("(enrollFields|isAllowedGatewayUrl|isTailscaleHost)@ICONST_2#\\d+:.*") to MASK,
     Regex("isPrivateIPv6@ICONST_2#0:2to3") to MASK,
-    Regex("(enrollFields|isAllowedGatewayUrl)@BIPUSH#[24]:6to.*") to MASK,
-    Regex("parseEnrollPayload@ICONST_0#2:.*") to "unreachable: isAllowedGatewayUrl refused every address that does not parse just before",
-    Regex("isAllowedGatewayUrl@BIPUSH#2:6to.*") to MASK,
+    Regex("enrollFields@BIPUSH#[24]:6to.*") to MASK,
+    Regex("readEnrollPayload@ICONST_0#2:.*") to "unreachable: isAllowedGatewayUrl refused every address that does not parse just before",
+    Regex("ipv4Octets@BIPUSH#1:6to.*") to MASK,
     Regex("provisionalGatewayId@ICONST_0#1:.*") to "the joinToString limit placeholder, never read (its mask bit selects the default)",
     Regex(Regex.escape("provisionalGatewayId\$lambda\$0@ICONST_1#0:1to2")) to "String.format ignores the extra (null) argument",
-    Regex("(parseEnrollPayload@ICONST_1#3|legacyGatewayEntry@ICONST_1#1):1to2") to "a boolean that stays non-zero; it is only tested against zero (the IFEQ after a NOP)",
-    Regex("isAllowedGatewayUrl@ICONST_1#2:1to2") to "the host split also splits at U+0000, which an OkHttp host never contains",
-    Regex("isAllowedGatewayUrl@BIPUSH#3:.*") to "the initial capacity hint of the octet list",
+    Regex("(readEnrollPayload@ICONST_1#3|legacyGatewayEntry@ICONST_1#1):1to2") to "a boolean that stays non-zero; it is only tested against zero (the IFEQ after a NOP)",
+    Regex("ipv4Octets@ICONST_1#0:1to2") to "the host split also splits at U+0000, which an OkHttp host never contains",
+    Regex("ipv4Octets@BIPUSH#2:.*") to "the initial capacity hint of the octet list",
     Regex("isPrivateIPv6@ICONST_0#1:.*") to "unreachable: OkHttp writes IPv6 groups in hex, so a 4-character group always parses",
 ) + nullReturns(ENROLL_TARGET, ::isEnrollTarget) + defaultMasks(ENROLL_TARGET, ::isEnrollTarget)
 
@@ -284,6 +315,7 @@ internal fun enrollRuleOf(bytes: ByteArray): EnrollRule {
         { invoke(m("isGatewayId"), it) as Boolean },
         { invoke(m("isEnrollToken"), it) as Boolean },
         { invoke(m("isNewerEnrollPayload"), it) as Boolean },
+        { invoke(m("isHomeWifiEnrollPayload"), it) as Boolean },
     )
 }
 
@@ -293,6 +325,8 @@ class EnrollmentGuardTest {
     @Test fun versionTwoNeedsAFingerprintAndHttpsAndOnlyALaterVersionIsNewer() = guardVersions(shippedEnrollment)
 
     @Test fun plainHttpIsOnlyForPrivateTailscaleAndLocalAddresses() = guardAddressRule(shippedEnrollment)
+
+    @Test fun aVersionOneTextOnAnUnencryptedHomeAddressIsRefusedAndToldApart() = guardHomeWifi(shippedEnrollment)
 
     @Test fun provisionalIdsAreTheAddressHashPrefix() = guardProvisionalId(shippedEnrollment)
 

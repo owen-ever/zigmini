@@ -18,4 +18,8 @@ val GatewayFailureStrings: Map<String, Pair<String, String>> = mapOf(
     "gateway.failure.Disconnected" to ("The connection to the gateway was lost." to "게이트웨이와 연결이 끊겼어요."),
     "gateway.failure.Http" to ("The server returned an error (HTTP {status})." to "서버가 오류를 반환했어요(HTTP {status})."),
     "gateway.failure.enrollAgain" to ("Enroll this device again" to "이 기기 다시 등록하기"),
+    "gateway.failure.enrollHint" to (
+        "If the computer is on and this keeps happening, enroll this device again. Your current enrollment stays until the new one is complete." to
+            "컴퓨터가 켜져 있는데도 계속 연결되지 않으면 이 기기를 다시 등록하세요. 새 등록이 끝날 때까지 지금 등록은 그대로 남아요."
+        ),
 )

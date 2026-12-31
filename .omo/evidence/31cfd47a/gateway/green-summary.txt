@@ -111,3 +111,5 @@ tests exit 0
 {"before":"home Wi-Fi","hostThatTheProxyPasses":"the address of the computer","theProxyGot":[[200,"{\"ok\":true}"]],"choosingTheDomain":[200,"saved"]}
 domain-host exit 0
 typecheck exit 0
+
+The last run of the gateway side, on the final tree with the app and the manuals: 1257 tests in 45 files that read the changed files, 0 failed.

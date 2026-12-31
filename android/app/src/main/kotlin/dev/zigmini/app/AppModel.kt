@@ -99,6 +99,7 @@ import dev.zigmini.core.NotifyTarget
 import dev.zigmini.core.isAllowedGatewayUrl
 import dev.zigmini.core.isEnrollToken
 import dev.zigmini.core.decodeEnrollValue
+import dev.zigmini.core.isHomeWifiEnrollPayload
 import dev.zigmini.core.isNewerEnrollPayload
 import dev.zigmini.core.isPinMismatch
 import dev.zigmini.core.isServerUrl
@@ -275,8 +276,6 @@ data class UiState(
     val pairingMessage: String? = null,
     /** Shown alone while it waits; the state below it stays as it was, and so does the connection to the active gateway. */
     val enrollWait: EnrollWait? = null,
-    /** The active gateway wants this phone enrolled again (`reenroll` of `/api/device/status`); the notice stays until it is. */
-    val reenroll: Boolean = false,
     val busy: Boolean = false,
     val connection: GatewaySocket.State = GatewaySocket.State.CLOSED,
     val chat: ChatState = ChatState(),
@@ -791,6 +790,7 @@ class AppModel internal constructor(
             val external = address?.toHttpUrlOrNull() != null && !isAllowedGatewayUrl(address)
             val notice = when {
                 isNewerEnrollPayload(text) -> "app.newerEnrollQr"
+                isHomeWifiEnrollPayload(text) -> "app.homeWifiQr"
                 external -> "app.externalHttp"
                 else -> "app.notEnrollQr"
             }
@@ -1068,10 +1068,7 @@ class AppModel internal constructor(
 
     private fun onPairingStatus(status: PairingStatus) {
         when (status.state) {
-            "approved" -> {
-                _ui.update { it.copy(reenroll = status.reenroll) }
-                startChat()
-            }
+            "approved" -> startChat()
             "pending" -> {
                 _ui.update { it.copy(screen = Screen.Pairing, busy = false, gatewayFailure = null, pairingMessage = null) }
                 checkStatus(firstDelay = true)
