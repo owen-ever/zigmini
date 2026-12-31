@@ -1,0 +1,78 @@
+{
+  "seed": 838430442,
+  "candidates": [
+    "host/omo-check/source/senpi/glob-windows-fd.patch#equality-flip#0#+\tif (process.platform === \"win32\") pattern = pattern.replaceAll(\"\\\\\", \"/\");",
+    "host/omo-check/source/senpi/glob-windows-fd.patch#equality-flip#0#+\t\t\tfullPath && process.platform === \"win32\" ? globSource(fdStars(effectivePattern), EITHER_SEPARATOR) : undefined;",
+    "host/omo-check/source/senpi/glob-windows-fd.patch#logical-flip#0#+\t\t\tfullPath && process.platform === \"win32\" ? globSource(fdStars(effectivePattern), EITHER_SEPARATOR) : undefined;",
+    "host/omo-check/source/senpi/glob-windows-fd.patch#stars-as-they-are#0#+\t\t\tfullPath && process.platform === \"win32\" ? globSource(fdStars(effectivePattern), EITHER_SEPARATOR) : undefined;",
+    "host/omo-check/source/senpi/glob-windows-fd.patch#glob-flag-dropped#0#+\t\telse args.push(\"--glob\");",
+    "host/omo-check/source/senpi/glob-windows-fd.patch#equality-flip#0#+\tif (glob === \"**/\") return \"**\";",
+    "host/omo-check/source/senpi/glob-windows-fd.patch#equality-flip#0#+\treturn glob.replace(/(^|[/{,])\\*\\*(?=[/},]|$)|\\*{2,}/g, (stars, before) => (before === undefined ? \"*\" : stars));",
+    "host/omo-check/source/senpi/glob-windows-fd.patch#star-kept#0#+\treturn glob.replace(/(^|[/{,])\\*\\*(?=[/},]|$)|\\*{2,}/g, (stars, before) => (before === undefined ? \"*\" : stars));",
+    "host/omo-check/source/senpi/glob-windows-fd.patch#boolean-flip#0#+\t\t\t\tclosed = false;",
+    "host/omo-check/source/senpi/glob-windows-fd.patch#equality-flip#0#+\t\t\tif (char === \"}\") closed = false;",
+    "host/omo-check/source/senpi/glob-windows-fd.patch#boolean-flip#0#+\t\t\tif (char === \"}\") closed = false;",
+    "host/omo-check/source/senpi/glob-windows-fd.patch#equality-flip#0#+\treturn { source, closed: closed && braceDepth === 0 };",
+    "host/omo-check/source/senpi/glob-windows-fd.patch#logical-flip#0#+\treturn { source, closed: closed && braceDepth === 0 };",
+    "host/omo-check/source/senpi/glob-windows-fd.patch#one-separator#0#+const EITHER_SEPARATOR: Separators = { one: String.raw`[\\\\/]`, none: String.raw`[^\\\\/]` };",
+    "host/omo-check/source/senpi/glob-windows-fd.patch#one-separator#1#+const EITHER_SEPARATOR: Separators = { one: String.raw`[\\\\/]`, none: String.raw`[^\\\\/]` };",
+    "host/omo-check/source/senpi/glob-windows-fd.patch#part-swap#0#+\t\t\t\tsource += slashFollows ? `(?:.*${one})?` : \".*\";",
+    "host/omo-check/source/senpi/glob-windows-fd.patch#part-swap#0#+\t\t\t} else source += `${none}*`;",
+    "host/omo-check/source/senpi/glob-windows-fd.patch#equality-flip#0#+\t\t} else if (char === \"?\") source += none;",
+    "host/omo-check/source/senpi/glob-windows-fd.patch#part-swap#0#+\t\t} else if (char === \"?\") source += none;",
+    "host/omo-check/source/senpi/glob-windows-fd.patch#equality-flip#0#+\t\telse if (char === \"/\") source += one;",
+    "host/omo-check/source/senpi/glob-windows-fd.patch#part-swap#0#+\t\telse if (char === \"/\") source += one;",
+    "host/omo-check/source/senpi/glob-windows-fd.patch#class-unescaped#0#+\t\t\t\t\t.replace(/[\\\\[&~]/g, \"\\\\$&\")}]`;",
+    "host/omo-check/source/senpi/glob-windows-fd.patch#logical-flip#0#+\tif (config.pinned && !pinned) throw new Error(`Unsupported platform: ${plat}/${architecture}`);",
+    "host/omo-check/source/senpi/glob-windows-fd.patch#negation-removal#0#+\tif (config.pinned && !pinned) throw new Error(`Unsupported platform: ${plat}/${architecture}`);",
+    "host/omo-check/source/senpi/glob-windows-fd.patch#newest-release#0#+\tconst version = pinned?.version ?? (await getLatestVersion(config.repo));",
+    "host/omo-check/source/senpi/glob-windows-fd.patch#equality-flip#0#+\t\t\tif (sha256 !== pinned.sha256)",
+    "host/omo-check/source/senpi/glob-windows-fd.patch#negation-removal#0#+\t\t\t\tif (!existsSync(binaryPath)) throw error;",
+    "host/omo-check/source/senpi/glob-windows-fd.patch#equality-flip#0#+\t\tif (status.type === \"warning\") reason = status.message;",
+    "host/omo-check/source/senpi/glob-windows-fd.patch#reason-dropped#0#+\t\tif (status.type === \"warning\") reason = status.message;",
+    "host/omo-check/source/senpi/glob-windows-fd.patch#equality-flip#0#+\tif (path === undefined) throw new MachineOpError(\"io_error\", reason);"
+  ],
+  "results": [
+    {
+      "id": "host/omo-check/source/senpi/glob-windows-fd.patch#equality-flip#0#+\t\t\tfullPath && process.platform === \"win32\" ? globSource(fdStars(effectivePattern), EITHER_SEPARATOR) : undefined;",
+      "file": "host/omo-check/source/senpi/glob-windows-fd.patch",
+      "line": 209,
+      "operator": "equality-flip",
+      "killedBy": "bug 1003: on Windows fd gets a pattern with a folder as one regular expression, and it finds what fd finds on a Mac: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 1795,
+      "peakBytes": 187121664
+    },
+    {
+      "id": "host/omo-check/source/senpi/glob-windows-fd.patch#boolean-flip#0#+\t\t\t\tclosed = false;",
+      "file": "host/omo-check/source/senpi/glob-windows-fd.patch",
+      "line": 267,
+      "operator": "boolean-flip",
+      "killedBy": "bug 1003: on Windows a pattern with an open bracket goes to fd as it is, so the search ends with fd's error and not with no files: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 14206,
+      "peakBytes": 195018752
+    },
+    {
+      "id": "host/omo-check/source/senpi/glob-windows-fd.patch#equality-flip#0#+\tif (path === undefined) throw new MachineOpError(\"io_error\", reason);",
+      "file": "host/omo-check/source/senpi/glob-windows-fd.patch",
+      "line": 21,
+      "operator": "equality-flip",
+      "killedBy": "bug 1003: an fd with another SHA-256 is not put in place, and the search says why: The input did not match the regular expression /fd-v[^ ]+ .*SHA-256.*81bf98a16d3d7230e4a9123fcede243d71ea31a577113476ed43f1cdf4773162/. Input:",
+      "verdict": "killed",
+      "ms": 14635,
+      "peakBytes": 194887680
+    },
+    {
+      "id": "host/omo-check/source/senpi/glob-windows-fd.patch#class-unescaped#0#+\t\t\t\t\t.replace(/[\\\\[&~]/g, \"\\\\$&\")}]`;",
+      "file": "host/omo-check/source/senpi/glob-windows-fd.patch",
+      "line": 273,
+      "operator": "class-unescaped",
+      "killedBy": "bug 1003: on Windows fd gets a pattern with a folder as one regular expression, and it finds what fd finds on a Mac: The input was expected to not match the regular expression /[[&~]/. Input:",
+      "verdict": "killed",
+      "ms": 4233,
+      "peakBytes": 191135744
+    }
+  ],
+  "survivors": []
+}

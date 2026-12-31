@@ -1,0 +1,4 @@
+$ bun host/heavy-slot.ts run test --clean-env -- sh -c "tsc --noEmit && bun test test/unit/message-line.test.ts test/unit/mutation-runner.test.ts"
+ 106 pass
+ 0 fail
+Ran 106 tests across 2 files. [33.27s]

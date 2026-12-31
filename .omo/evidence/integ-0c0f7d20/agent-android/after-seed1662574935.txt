@@ -1,0 +1,12 @@
+$ bun host/heavy-slot.ts run mutation --clean-env -- env "ZGW_MUTATION_SEED=1662574935" "ZGW_MUTATION_EVIDENCE_DIR=/tmp/zgw-0c0f7d20/agent-android" bun test test/mutation/agent-android.test.ts
+bun test v1.4.2 (744846f84)
+
+test/mutation/agent-android.test.ts:
+MUTATION_SEED seed=1662574935
+MUTATION_RESULT seed=1662574935 killed=12/12 survived=0
+(pass) Android agent guards kill a seeded sample of real ChatState code mutants [38806.29ms]
+
+ 1 pass
+ 0 fail
+ 6 expect() calls
+Ran 1 test across 1 file. [38.86s]

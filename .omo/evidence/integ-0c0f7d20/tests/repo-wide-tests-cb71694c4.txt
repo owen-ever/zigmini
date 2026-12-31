@@ -1,0 +1,4 @@
+$ bun host/heavy-slot.ts run test --clean-env -- bun test test/unit/security-check.test.ts test/unit/security-check.backend.test.ts test/unit/agent-web.test.ts test/unit/diagram-format.test.ts test/unit/doc-links.test.ts test/unit/fresh-install-check.test.ts test/unit/introduction.test.ts test/unit/manual.test.ts test/unit/manual-layout.test.ts test/unit/package-shape.test.ts test/unit/doc-tests.test.ts test/unit/no-real-trash.test.ts test/unit/look-web.test.ts test/unit/windows-hide.test.ts test/unit/private-strings.test.ts test/unit/private-git-scope.test.ts test/unit/mutation-leaf.test.ts test/unit/mutation-runner.test.ts test/unit/mutation-select.test.ts test/unit/merge-check.test.ts test/unit/engine-revision.test.ts test/unit/engine-build.test.ts test/unit/engine-pack.test.ts test/unit/mirrors.test.ts test/unit/version-particle.test.ts
+ 542 pass
+ 0 fail
+Ran 542 tests across 25 files. [105.88s]
