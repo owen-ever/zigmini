@@ -6,6 +6,7 @@ import * as doctor from "../../src/cli/doctor.ts";
 import * as launchd from "../../src/cli/launchd.ts";
 import * as setup from "../../src/cli/setup.ts";
 import { firewallView } from "../../web/access-firewall.js";
+import { APP_UA, phoneGateway } from "../fixtures/phone-gateway.ts";
 import { GUARDS } from "./cli-access.guards.ts";
 import { doctorSystem } from "./cli-doctor.guards.ts";
 import { context } from "./cli-launchd.guards.ts";
@@ -51,7 +52,7 @@ test("bug 761: each read of the external access tells both phone QR codes the ad
 	let answer: () => unknown = () => ({});
 	const accessEls = { body: null, current: { textContent: "" }, problem: { textContent: "", hidden: true }, choice: { value: "lan" }, domain: { hidden: true }, note: { hidden: true }, ask: { hidden: true } };
 	const { loadAccess } = appFunctions<{ loadAccess: () => Promise<void> }>(app, ["setPhoneAddress", "renderAccessChoice", "renderAccess", "loadAccess"], {
-		accessEls, firewallView, ACCESS_CHOICES: access.ACCESS_CHOICES, t: (key: string) => key, enrollment: area("enroll"), appDownload: area("download"), fetch: async () => ({ json: async () => answer() }),
+		accessEls, firewallView, publicNetwork: { render: () => {} }, ACCESS_CHOICES: access.ACCESS_CHOICES, t: (key: string) => key, enrollment: area("enroll"), appDownload: area("download"), fetch: async () => ({ json: async () => answer() }),
 	});
 	const after = async (body: () => unknown) => {
 		answer = body;
@@ -82,6 +83,23 @@ test("a cross-site form post to /api/access is refused before the body is read",
 		(await import("node:fs")).rmSync(home, { recursive: true, force: true });
 	}
 });
+
+test("improvement 820: a phone cannot turn the switch for public networks, because its port has no /api/access and the web port takes a change only from this computer", async () => {
+	const gateway = phoneGateway({ choice: "domain", url: "https://gw.example.com" });
+	const turn = (base: string, headers: Record<string, string>) => fetch(`${base}/api/access`, {
+		method: "POST", headers: { "content-type": "application/json", ...headers }, body: '{"publicNetwork":true}', signal: AbortSignal.timeout(10_000),
+	});
+	try {
+		await gateway.start();
+		const app = `http://127.0.0.1:${gateway.plainPort}`, phone = { "user-agent": APP_UA, authorization: `Bearer ${gateway.oldPhone}` };
+		expect((await fetch(`${app}/api/device/status`, { headers: phone, signal: AbortSignal.timeout(10_000) })).status).toBe(200);
+		expect((await turn(app, phone)).status).toBe(404);
+		const proxied = await turn(gateway.web, { "x-forwarded-for": "192.0.2.7" });
+		expect([proxied.status, (await proxied.json() as { error: string }).error]).toEqual([403, "mac_only"]);
+	} finally {
+		await gateway.remove();
+	}
+}, 30_000);
 
 test("the gateway serves /api/access only on the trusted web port", () => {
 	const main = read("src/main.ts");

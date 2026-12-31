@@ -4,7 +4,7 @@ import { activeRecord, readRegistry } from "../runtime/slots.ts";
 import { commandFolder } from "../supervisor/account.ts";
 import { accountState, commandStep, inspectServices, loginStep, reviveServices, type ServicesView } from "../supervisor/commands.ts";
 import type { DoctorDeps, DoctorItem, DoctorReport, Service, WindowsChecks } from "./doctor.ts";
-import { lookAtFirewall, readFirewall } from "./firewall.ts";
+import { firewallState, judgeFirewall } from "./firewall.ts";
 import { type LaunchdContext, waitReady } from "./launchd.ts";
 import { type MessageKey, message, resolveLanguage } from "./messages.ts";
 
@@ -92,12 +92,14 @@ async function firewallItems(deps: DoctorDeps, ctx: LaunchdContext, checks: Wind
 	const ports = portNumbers(phonePorts({ appPort: Number(ctx.env.ZGW_LAN_PORT), access, encryptedPhone: false, platform: "win32" }), app, appTls);
 	if (ports.length === 0) return [];
 	const item = (status: "ok" | "warn", detail: string): DoctorItem[] => [{ id: "firewall", label: say("doctorFirewallLabel"), status, detail }];
-	const { gate } = await lookAtFirewall(ports, checks.firewall, access === "invalid" ? null : access?.choice);
-	if (gate === "public") return item("warn", say("firewallPublic"));
-	if (gate !== null) return item("warn", say("doctorFirewallMissing", { port: ports.join(", ") }));
-	const view = await readFirewall(checks.firewall);
-	if (view === null) return item("warn", say("doctorFirewallUnread"));
-	return item("ok", view.on === 0 ? say("doctorFirewallOff") : `TCP ${ports.join(", ")}`);
+	const state = await firewallState(checks.firewall), port = ports.join(", ");
+	const { gate, allowed } = judgeFirewall(ports, state, access === "invalid" ? null : access?.choice);
+	if (gate === "public") return item("warn", say("firewallPublic", { where: say("publicSwitchInSettings") }));
+	if (allowed.length < ports.length) return item("warn", say("doctorFirewallMissing", { port }));
+	if (state.view === null) return item("warn", say("doctorFirewallUnread"));
+	const { on, publicPorts } = state.view;
+	if (on === 0) return item("ok", say("doctorFirewallOff"));
+	return item("ok", publicPorts.length === 0 ? `TCP ${port}` : say("doctorFirewallPublic", { port, open: publicPorts.join(", ") }));
 }
 
 export interface WindowsView {

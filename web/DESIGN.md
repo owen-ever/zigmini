@@ -354,7 +354,8 @@ page takes the look before the switch is drawn.
   Nothing slides when the page, the settings or a dialog opens, or when a pane of the settings changes. The first value the
   gateway tells stands at once (`arrive`): until then the switch showed a placeholder, which is no place to come from. A
   later value slides, also one that another device set.
-- A switch of the gateway moves when the gateway has answered, not when it is pressed.
+- A switch of the gateway moves when the gateway has answered, not when it is pressed. The switch for public networks (External access
+  on Windows) shows a rule of Windows, so it moves only after a yes in the approval window, and the line under it says when it was a no.
 - At rest nothing runs: no animation, no `will-change`, no timer, no listener.
 
 The mark of the menu (operator, 2026-12-30; improvement 939). The screen changes at once and only the mark of the menu

@@ -1,0 +1,232 @@
+{
+  "target": "web onboarding todo 12 app port restart (src/cli/access.ts handleAccessApi, src/cli/launchd.ts restarter)",
+  "seed": 429124718,
+  "slice": null,
+  "count": 20,
+  "candidates": 72,
+  "excluded": {},
+  "ms": 4208,
+  "results": [
+    {
+      "id": "src/cli/access.ts#negation-removal#0#if (!isAccessChoice(body?.choice)) return Response.json({ error: \"bad_choice\", message: message(lang, \"apiChoice\", { choices: ACCESS_CHOICES.join(\", \") }) }, { status: 400 });",
+      "file": "src/cli/access.ts",
+      "line": 321,
+      "operator": "negation-removal",
+      "before": "\tif (!isAccessChoice(body?.choice)) return Response.json({ error: \"bad_choice\", message: message(lang, \"apiChoice\", { choices: ACCESS_CHOICES.join(\", \") }) }, { status: 400 });",
+      "after": "\tif (isAccessChoice(body?.choice)) return Response.json({ error: \"bad_choice\", message: message(lang, \"apiChoice\", { choices: ACCESS_CHOICES.join(\", \") }) }, { status: 400 });",
+      "killedBy": "with the app port off a choice writes the app port into config.env, saves the address on that port, answers 202 and restarts once: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 95
+    },
+    {
+      "id": "src/cli/launchd.ts#return-change#0#if (name === \"watch\" && loaded && deps.readText(path) === plist) return null;",
+      "file": "src/cli/launchd.ts",
+      "line": 734,
+      "operator": "return-change",
+      "before": "\tif (name === \"watch\" && loaded && deps.readText(path) === plist) return null;",
+      "after": "\tif (name === \"watch\" && loaded && deps.readText(path) === plist) return \"context_changed\";",
+      "killedBy": "the gateway starts the restarter only when its own plist belongs to this package; an old run is booted out first: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 125
+    },
+    {
+      "id": "src/cli/access.ts#equality-flip#0#if (deps.firewall !== undefined && typeof body?.publicNetwork === \"boolean\") return await switchPublicNetwork(body.publicNetwork, lang, deps, deps.firewall);",
+      "file": "src/cli/access.ts",
+      "line": 318,
+      "operator": "equality-flip",
+      "before": "\tif (deps.firewall !== undefined && typeof body?.publicNetwork === \"boolean\") return await switchPublicNetwork(body.publicNetwork, lang, deps, deps.firewall);",
+      "after": "\tif (deps.firewall === undefined && typeof body?.publicNetwork === \"boolean\") return await switchPublicNetwork(body.publicNetwork, lang, deps, deps.firewall);",
+      "killedBy": "borrowed: improvement 820: the switch for public networks shows the rule that Windows has: it moves only after a yes, in both directions, and opens the encrypted port alone: home_wifi_only",
+      "verdict": "killed",
+      "ms": 175
+    },
+    {
+      "id": "src/cli/launchd.ts#equality-flip#1#if (name === \"updater\" && pid !== null) return message(resolveLanguage(ctx.paths.home, ctx.env, deps.readText), \"updaterRunning\", { pid });",
+      "file": "src/cli/launchd.ts",
+      "line": 731,
+      "operator": "equality-flip",
+      "before": "\tif (name === \"updater\" && pid !== null) return message(resolveLanguage(ctx.paths.home, ctx.env, deps.readText), \"updaterRunning\", { pid });",
+      "after": "\tif (name === \"updater\" && pid === null) return message(resolveLanguage(ctx.paths.home, ctx.env, deps.readText), \"updaterRunning\", { pid });",
+      "killedBy": "an update helper that still has a process is not booted out by a new one: undefined == true",
+      "verdict": "killed",
+      "ms": 131
+    },
+    {
+      "id": "src/cli/launchd.ts#statement-deletion#0#if (ownership(deps.readAgent(path), ctx, name) === \"foreign\") return `${LEGACY_REFUSAL} (${path})`;",
+      "file": "src/cli/launchd.ts",
+      "line": 726,
+      "operator": "statement-deletion",
+      "before": "\tif (ownership(deps.readAgent(path), ctx, name) === \"foreign\") return `${LEGACY_REFUSAL} (${path})`;",
+      "after": "",
+      "killedBy": "the gateway starts the restarter only when its own plist belongs to this package; an old run is booted out first: null",
+      "verdict": "killed",
+      "ms": 120
+    },
+    {
+      "id": "src/cli/access.ts#statement-deletion#0#if (foreignOrigin(req.headers, deps.webPort)) return Response.json({ error: \"forbidden_origin\" }, { status: 403 });",
+      "file": "src/cli/access.ts",
+      "line": 316,
+      "operator": "statement-deletion",
+      "before": "\tif (foreignOrigin(req.headers, deps.webPort)) return Response.json({ error: \"forbidden_origin\" }, { status: 403 });",
+      "after": "",
+      "killedBy": "a refused request while the port is off writes nothing and restarts nothing: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 132
+    },
+    {
+      "id": "src/cli/access.ts#statement-deletion#0#if (req.method !== \"POST\") return Response.json({ error: \"method_not_allowed\" }, { status: 405 });",
+      "file": "src/cli/access.ts",
+      "line": 315,
+      "operator": "statement-deletion",
+      "before": "\tif (req.method !== \"POST\") return Response.json({ error: \"method_not_allowed\" }, { status: 405 });",
+      "after": "",
+      "killedBy": "a refused request while the port is off writes nothing and restarts nothing: PUT",
+      "verdict": "killed",
+      "ms": 126
+    },
+    {
+      "id": "src/cli/access.ts#statement-deletion#0#if (!isAccessChoice(body?.choice)) return Response.json({ error: \"bad_choice\", message: message(lang, \"apiChoice\", { choices: ACCESS_CHOICES.join(\", \") }) }, { status: 400 });",
+      "file": "src/cli/access.ts",
+      "line": 321,
+      "operator": "statement-deletion",
+      "before": "\tif (!isAccessChoice(body?.choice)) return Response.json({ error: \"bad_choice\", message: message(lang, \"apiChoice\", { choices: ACCESS_CHOICES.join(\", \") }) }, { status: 400 });",
+      "after": "",
+      "killedBy": "a refused request while the port is off writes nothing and restarts nothing: {\"choice\":\"wifi\"}",
+      "verdict": "killed",
+      "ms": 123
+    },
+    {
+      "id": "src/cli/access.ts#equality-flip#0#const saved = body?.ask === true ? readAccess(deps.home) : null;",
+      "file": "src/cli/access.ts",
+      "line": 319,
+      "operator": "equality-flip",
+      "before": "\tconst saved = body?.ask === true ? readAccess(deps.home) : null;",
+      "after": "\tconst saved = body?.ask !== true ? readAccess(deps.home) : null;",
+      "killedBy": "the address uses the port config.env already names, and a domain is saved without a ping while the port is off: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 129
+    },
+    {
+      "id": "src/cli/access.ts#logical-flip#0#return Number.isInteger(app) && app >= 1 && app <= 65535 ? app : DEFAULT_PORTS.app;",
+      "file": "src/cli/access.ts",
+      "line": 128,
+      "operator": "logical-flip",
+      "before": "\treturn Number.isInteger(app) && app >= 1 && app <= 65535 ? app : DEFAULT_PORTS.app;",
+      "after": "\treturn Number.isInteger(app) || app >= 1 && app <= 65535 ? app : DEFAULT_PORTS.app;",
+      "killedBy": "the app port to turn on is the configured one when it is a port, else the install default: 0",
+      "verdict": "killed",
+      "ms": 103
+    },
+    {
+      "id": "src/cli/launchd.ts#number-shift#0#return booted.code === 0 ? null : booted.stderr.trim() || `launchctl 종료 코드 ${booted.code}`;",
+      "file": "src/cli/launchd.ts",
+      "line": 740,
+      "operator": "number-shift",
+      "before": "\treturn booted.code === 0 ? null : booted.stderr.trim() || `launchctl 종료 코드 ${booted.code}`;",
+      "after": "\treturn booted.code === 1 ? null : booted.stderr.trim() || `launchctl 종료 코드 ${booted.code}`;",
+      "killedBy": "the gateway starts the restarter only when its own plist belongs to this package; an old run is booted out first: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 130
+    },
+    {
+      "id": "src/cli/access.ts#boolean-flip#0#const saved = body?.ask === true ? readAccess(deps.home) : null;",
+      "file": "src/cli/access.ts",
+      "line": 319,
+      "operator": "boolean-flip",
+      "before": "\tconst saved = body?.ask === true ? readAccess(deps.home) : null;",
+      "after": "\tconst saved = body?.ask === false ? readAccess(deps.home) : null;",
+      "killedBy": "borrowed: the web answers while the approval window is open, says what the answer led to, and asks again only on request: Windows showed no window",
+      "verdict": "killed",
+      "ms": 166
+    },
+    {
+      "id": "src/cli/access.ts#equality-flip#1#if (saved !== null && saved !== \"invalid\") return await applyAccess(saved, lang, deps, platform);",
+      "file": "src/cli/access.ts",
+      "line": 320,
+      "operator": "equality-flip",
+      "before": "\tif (saved !== null && saved !== \"invalid\") return await applyAccess(saved, lang, deps, platform);",
+      "after": "\tif (saved !== null && saved === \"invalid\") return await applyAccess(saved, lang, deps, platform);",
+      "killedBy": "borrowed: the web answers while the approval window is open, says what the answer led to, and asks again only on request: wanted is not an Object. (evaluating '\"url\" in wanted')",
+      "verdict": "killed",
+      "ms": 166
+    },
+    {
+      "id": "src/cli/access.ts#logical-flip#0#if (deps.firewall !== undefined && typeof body?.publicNetwork === \"boolean\") return await switchPublicNetwork(body.publicNetwork, lang, deps, deps.firewall);",
+      "file": "src/cli/access.ts",
+      "line": 318,
+      "operator": "logical-flip",
+      "before": "\tif (deps.firewall !== undefined && typeof body?.publicNetwork === \"boolean\") return await switchPublicNetwork(body.publicNetwork, lang, deps, deps.firewall);",
+      "after": "\tif (deps.firewall !== undefined || typeof body?.publicNetwork === \"boolean\") return await switchPublicNetwork(body.publicNetwork, lang, deps, deps.firewall);",
+      "killedBy": "borrowed: while the firewall is off the web asks nobody, and a choice turns the app port on as on a Mac: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 171
+    },
+    {
+      "id": "src/cli/launchd.ts#equality-flip#1#if (name === \"watch\" && loaded && deps.readText(path) === plist) return null;",
+      "file": "src/cli/launchd.ts",
+      "line": 734,
+      "operator": "equality-flip",
+      "before": "\tif (name === \"watch\" && loaded && deps.readText(path) === plist) return null;",
+      "after": "\tif (name === \"watch\" && loaded && deps.readText(path) !== plist) return null;",
+      "killedBy": "the gateway starts the restarter only when its own plist belongs to this package; an old run is booted out first: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 126
+    },
+    {
+      "id": "src/cli/access.ts#statement-deletion#0#if (saved !== null && saved !== \"invalid\") return await applyAccess(saved, lang, deps, platform);",
+      "file": "src/cli/access.ts",
+      "line": 320,
+      "operator": "statement-deletion",
+      "before": "\tif (saved !== null && saved !== \"invalid\") return await applyAccess(saved, lang, deps, platform);",
+      "after": "",
+      "killedBy": "borrowed: the web answers while the approval window is open, says what the answer led to, and asks again only on request: Windows showed no window",
+      "verdict": "killed",
+      "ms": 168
+    },
+    {
+      "id": "src/cli/launchd.ts#statement-deletion#0#if (elsewhere !== null) return elsewhere;",
+      "file": "src/cli/launchd.ts",
+      "line": 728,
+      "operator": "statement-deletion",
+      "before": "\tif (elsewhere !== null) return elsewhere;",
+      "after": "",
+      "killedBy": "the gateway starts the restarter only when its own plist belongs to this package; an old run is booted out first: undefined == true",
+      "verdict": "killed",
+      "ms": 123
+    },
+    {
+      "id": "src/cli/launchd.ts#logical-flip#1#if (name === \"watch\" && loaded && deps.readText(path) === plist) return null;",
+      "file": "src/cli/launchd.ts",
+      "line": 734,
+      "operator": "logical-flip",
+      "before": "\tif (name === \"watch\" && loaded && deps.readText(path) === plist) return null;",
+      "after": "\tif (name === \"watch\" && loaded || deps.readText(path) === plist) return null;",
+      "killedBy": "the gateway starts the restarter only when its own plist belongs to this package; an old run is booted out first: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 129
+    },
+    {
+      "id": "src/cli/launchd.ts#boolean-flip#0#oneShot: true,",
+      "file": "src/cli/launchd.ts",
+      "line": 222,
+      "operator": "boolean-flip",
+      "before": "\t\toneShot: true,",
+      "after": "\t\toneShot: false,",
+      "killedBy": "the restarter job is a one-shot run of launchd.ts restart-gateway with the service environment and its own log: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 131
+    },
+    {
+      "id": "src/cli/access.ts#number-shift#0#return Number.isInteger(app) && app >= 1 && app <= 65535 ? app : DEFAULT_PORTS.app;",
+      "file": "src/cli/access.ts",
+      "line": 128,
+      "operator": "number-shift",
+      "before": "\treturn Number.isInteger(app) && app >= 1 && app <= 65535 ? app : DEFAULT_PORTS.app;",
+      "after": "\treturn Number.isInteger(app) && app >= 2 && app <= 65535 ? app : DEFAULT_PORTS.app;",
+      "killedBy": "the app port to turn on is the configured one when it is a port, else the install default: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 102
+    }
+  ],
+  "survivors": []
+}

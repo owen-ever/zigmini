@@ -304,6 +304,9 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			for (const [firewall, access, want, detail] of [
 				["2", LAN, "warn", "TCP port 8702"], ["2 3 8701", LAN, "warn", "Ask again"], ["4 3 8702", LAN, "warn", "Private"], ["6/6 3 8702", LAN, "warn", "Private"], ["6/2 3 8702", LAN, "ok", "TCP 8702"], ["4 3 8701", TAILSCALE, "ok", "TCP 8701"], ["2 3 8702", TAILSCALE, "warn", "TCP port 8701"],
 				["", LAN, "warn", "did not say"], ["0", LAN, "ok", "off"], ["2 3 8702", LAN, "ok", "TCP 8702"], ["2 3 8702", null, "ok", "TCP 8702"], ["2 3 8701", "invalid", "ok", "TCP 8701"],
+				// Improvement 820: the switch for public networks. The warning names it, and what is open there shows with every method.
+				["4 3 8702", LAN, "warn", "Allow phones on public networks"], ["4 3 8702 public 8702", LAN, "ok", "on public networks, too: TCP 8702"], ["6 3 8702 public 9702", LAN, "warn", "Private"],
+				["2 3 8701 public 8702", TAILSCALE, "ok", "TCP 8701 (on public networks, too: TCP 8702)"], ["0 3 8702 public 8702", LAN, "ok", "off"], ["4 public 8702", LAN, "warn", "TCP port 8702"],
 			] as const) {
 				const seen = await collect(m, await installed(m, { config: "ZGW_LAN_PORT=8701\n" }), { firewall, checks: { access: () => access } });
 				deepStrictEqual([status(seen, "firewall"), seen.ok], [[want], true], `${firewall} ${JSON.stringify(access)}`);

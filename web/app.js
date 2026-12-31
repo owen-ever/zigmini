@@ -1,7 +1,7 @@
 import { ClapDetector } from "./clap.js";
 import { hostFileRequest, mountHostFiles, replaceAttachmentQuery, sentDocumentBlock, validDocument, visibleOwnerText } from "./attachments.js";
 import { renderDiagramMarkdown } from "./diagram.js";
-import { firewallView, untilAnswered } from "./access-firewall.js";
+import { firewallView, mountPublicNetwork, untilAnswered } from "./access-firewall.js";
 import { setupMemo } from "./memo.js";
 import { setupAutoCopy } from "./autocopy.js";
 import { setupWorkIdCopy } from "./workid.js";
@@ -6086,6 +6086,14 @@ const enrollment = createEnrollment({
 // todo 12: while the app port is off, a choice turns it on; the server answers 202 {restarting:true} and restarts the gateway alone.
 const accessEls = { current: $("access-current"), problem: $("access-problem"), form: $("access-form"), choice: $("access-choice"), domain: $("access-domain"), save: $("access-save"), note: $("access-note"), message: $("access-message"), ask: $("access-ask"), body: null };
 const ACCESS_CHOICES = ["lan", "tailscale", "domain"];
+const publicNetwork = mountPublicNetwork({
+	row: $("access-public"), button: $("toggle-public-network"), status: $("access-public-status"), t,
+	draw: (button, on, locked) => {
+		renderSwitch(button, on, locked);
+		landFirst(button);
+	},
+	submit: (payload) => submitAccess(payload, ""),
+});
 
 function showAccessMessage(text, error) {
 	accessEls.message.textContent = text;
@@ -6098,10 +6106,11 @@ function setPhoneAddress(address) {
 	appDownload.setAddress(address);
 }
 
-/** What follows from the method in the field alone: the domain box, and the line that says what Home Wi-Fi only does. */
+/** What follows from the method in the field: the domain box, the line that says what Home Wi-Fi only does, and what the switch for public networks says. */
 function renderAccessChoice() {
 	accessEls.domain.hidden = accessEls.choice.value !== "domain";
 	accessEls.note.hidden = accessEls.choice.value !== "lan";
+	publicNetwork.render(accessEls.body, accessEls.choice.value);
 }
 
 /** The last GET /api/access answer, drawn again in a new language. */
@@ -6177,20 +6186,25 @@ function accessSettled() {
 
 let approvalWait = 0;
 
-/** Improvement 700: shows what the answer to the Windows approval window led to. After a yes the gateway opens the port when it is asked. */
+/**
+ * Improvement 700: shows what the answer to the Windows approval window led to. After a yes the gateway opens the port when it is asked.
+ * The switch for public networks says itself what became of it.
+ */
 async function followApproval() {
 	const wait = ++approvalWait;
+	const { switching } = firewallView(accessEls.body);
 	const body = await untilAnswered({
 		read: async () => await (await fetch("/api/access", { cache: "no-store" })).json(),
 		sleep: () => new Promise((resolve) => setTimeout(resolve, 2 * ACCESS_POLL_MS)), gone: () => wait !== approvalWait,
 	});
 	if (body === null) return;
 	renderAccess(body);
-	accessSettled();
+	if (!switching) accessSettled();
 }
 
 accessEls.choice.onchange = renderAccessChoice;
-async function submitAccess(payload) {
+/** Sends a change and draws what the gateway says then; `done` is said when nothing is left to wait for. False when the gateway did not take it. */
+async function submitAccess(payload, done = t("settings.access.changed")) {
 	accessEls.save.disabled = accessEls.ask.disabled = true;
 	showAccessMessage(t("settings.access.checking"), false);
 	try {
@@ -6198,13 +6212,17 @@ async function submitAccess(payload) {
 		const body = await res.json();
 		if (!res.ok) {
 			showAccessMessage(body.message ?? t("settings.access.failedHttp", { status: res.status }), true);
-			return;
+			return false;
 		}
-		if (res.status === 202 && body.restarting === true) return await appPortOpens();
-		await loadAccess();
-		if (!firewallView(accessEls.body)) showAccessMessage(t("settings.access.changed"), false);
+		if (res.status === 202 && body.restarting === true) await appPortOpens();
+		else {
+			await loadAccess();
+			if (!firewallView(accessEls.body)) showAccessMessage(done, false);
+		}
+		return true;
 	} catch (err) {
 		showAccessMessage(t("settings.access.failed", { error: err.message }), true);
+		return false;
 	} finally {
 		accessEls.save.disabled = accessEls.ask.disabled = false;
 	}
@@ -9291,7 +9309,7 @@ function rerenderLanguage() {
 	renderUpdate(updateStatus);
 	// The gateway wrote the update's step and the firewall's sentence, so they are read again in the new language.
 	if (!$("update-progress").hidden) loadUpdateStatus();
-	if (accessEls.body?.firewall) void loadAccess();
+	if (accessEls.body?.firewall || accessEls.body?.publicNetwork) void loadAccess();
 	else if (accessEls.body) renderAccess(accessEls.body);
 	if (settings.open) {
 		enrollment.paint();
