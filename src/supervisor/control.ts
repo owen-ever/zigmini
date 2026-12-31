@@ -12,7 +12,14 @@ import { parseSpec, type ServiceSpec, type Supervisor, SupervisorError, type Sup
 
 export const SUPERVISOR_PROTOCOL = 1;
 
-export interface ControlRecord { readonly pid: number; readonly port: number; readonly token: string; readonly protocol: number }
+export interface ControlRecord {
+	readonly pid: number;
+	readonly port: number;
+	readonly token: string;
+	readonly protocol: number;
+	/** The package version the supervisor runs; supervisors up to 4.0.0-beta do not write it. */
+	readonly version?: string;
+}
 
 export type ControlRequest =
 	| { readonly action: "status" | "stopAll" | "handover" }
@@ -93,7 +100,8 @@ export function readControl(file: string): ControlRecord | null {
 	if (!existsSync(file)) return null;
 	const record = JSON.parse(readFileSync(file, "utf8")) as Partial<ControlRecord>;
 	return typeof record.pid === "number" && typeof record.port === "number" && typeof record.token === "string" && typeof record.protocol === "number"
-		? { pid: record.pid, port: record.port, token: record.token, protocol: record.protocol } : null;
+		? { pid: record.pid, port: record.port, token: record.token, protocol: record.protocol,
+			...typeof record.version === "string" ? { version: record.version } : {} } : null;
 }
 
 export class SupervisorRequestError extends Error {
