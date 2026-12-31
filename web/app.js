@@ -2126,6 +2126,10 @@ function onServerEvent(e, generation, statusGeneration) {
 		case "heavy-slots.updated":
 			heavySlots.apply(e.data);
 			return;
+		case "accounts.updated":
+			refreshUsage(true);
+			if (settings.open) void accountsPanel.reload();
+			return;
 		case "scheduled-runs.updated":
 			if (settings.open) void scheduledRuns.reload();
 			return;
@@ -4840,11 +4844,16 @@ let mainProvider = null;
 const USAGE_EVERY_MS = 600_000;
 let usageAskedAt = 0;
 
-/** `now`: something changed what the last answer says (an account, the connection), so the ten minutes do not count. */
+/**
+ * `now`: something changed what the last answer says (an account, the connection), so the ten minutes do not count. A hidden page asks
+ * then as soon as someone looks at it.
+ */
 function refreshUsage(now = false) {
-	if (!side || document.hidden || (!now && Date.now() - usageAskedAt < USAGE_EVERY_MS)) return;
+	if (now) usageAskedAt = 0;
+	if (!side || document.hidden || Date.now() - usageAskedAt < USAGE_EVERY_MS) return;
 	usageAskedAt = Date.now();
-	void side.usage.refresh().then(() => renderSide());
+	// Ten minutes apart no read still runs, so one that does is from before a change.
+	void side.usage.refresh(true).then(() => renderSide());
 }
 document.addEventListener("visibilitychange", () => refreshUsage());
 

@@ -170,6 +170,7 @@ export interface AccountsDeps<E extends AccountsElement<E>> {
 export interface AccountsPanel {
 	/** The settings were opened: reads the list. */
 	start(): Promise<void>;
+	/** The accounts changed on the gateway: reads the list, unless a change of this page runs, which reads it itself. */
 	reload(): Promise<void>;
 }
 export function mountAccounts<E extends AccountsElement<E>>(deps: AccountsDeps<E>): AccountsPanel;

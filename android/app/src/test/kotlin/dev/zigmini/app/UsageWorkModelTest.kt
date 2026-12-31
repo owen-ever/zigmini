@@ -3,6 +3,7 @@ package dev.zigmini.app
 import android.app.Application
 import android.os.Looper
 import androidx.lifecycle.ViewModelStore
+import dev.zigmini.app.ui.AccountsListing
 import dev.zigmini.core.ChatState
 import dev.zigmini.core.DecisionInfo
 import dev.zigmini.core.DecisionsPage
@@ -61,12 +62,14 @@ class UsageWorkModelTest {
 
     private fun drain() = shadowOf(Looper.getMainLooper()).idle()
 
-    private fun model(usage: suspend () -> Usage? = { null }, workDetail: suspend (String) -> WorkDetail = { throw GatewayException(404, "http_404") }): AppModel =
+    private fun model(
+        usage: suspend () -> Usage? = { null }, workDetail: suspend (String) -> WorkDetail = { throw GatewayException(404, "http_404") }, accounts: suspend () -> AccountsListing? = { null },
+    ): AppModel =
         AppModel(app, AppModelTestHooks(
             initialState = UiState(serverUrl = a.baseUrl, activeGateway = a.gatewayId, gateways = listOf(a, b), screen = Screen.Chat,
                 connection = GatewaySocket.State.OPEN, chat = ChatState()),
             decisions = { _, _ -> DecisionsPage() }, answerDecision = { _, _ -> null },
-            usage = usage, workDetail = workDetail,
+            usage = usage, workDetail = workDetail, accounts = accounts,
         ), store, http, Dispatchers.Unconfined).also { models.put("model", it) }
 
     @After fun close() { models.clear(); http.dispatcher.executorService.shutdownNow(); http.connectionPool.evictAll() }
@@ -100,6 +103,26 @@ class UsageWorkModelTest {
         model.onSocketState(GatewaySocket.State.OPEN); drain()
         model.readUsage(false); drain()
         assertEquals("a new connection is asked at the next look", 3, reads)
+    }
+
+    @Test fun aChangeOfTheAccountsIsReadAtTheNextLookAndTheAnswerOfAReadFromBeforeItIsDropped() {
+        fun of(vararg names: String) = Usage(names.mapIndexed { index, name -> UsageAccount(UsageProvider.Claude, index + 1, name, false, UsageState.Ok, emptyList(), null) }, null)
+        val answers = mutableListOf<CompletableDeferred<Usage?>>()
+        var listings = 0
+        val model = model(usage = { CompletableDeferred<Usage?>().also { answers += it }.await() }, accounts = { listings++; null })
+        val changed = parseEnvelope("""{"v":1,"id":"c","ts":"2026-12-31T02:00:00.000Z","conv":"*","type":"accounts.updated","data":{}}""")!!
+        model.readUsage(false); drain()
+        answers[0].complete(of("a", "b")); drain()
+        model.readUsage(true); drain()
+        model.handleEnvelope(changed); drain()
+        assertFalse(model.ui.value.usage.loading)
+        assertEquals("a panel nobody looks at asks nothing", 2, answers.size)
+        model.readUsage(false); drain()
+        assertEquals("the next look does not wait for the ten minutes", 3, answers.size)
+        answers[2].complete(of("b", "a")); drain()
+        answers[1].complete(of("a", "b")); drain()
+        assertEquals(of("b", "a"), model.ui.value.usage.usage)
+        assertEquals("accounts nobody looks at are not read", 0, listings)
     }
 
     @Test fun aFailedReadKeepsTheLastValuesAndARefusalThatPassesIsAskedAgainAtTheNextLook() {

@@ -175,6 +175,7 @@ import dev.zigmini.core.strings.WorkChatStrings
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.distinctUntilChanged
 import dev.zigmini.app.ui.afterAnswer
+import dev.zigmini.app.ui.afterChange
 import dev.zigmini.app.ui.afterFailure
 import dev.zigmini.app.ui.askedFor
 import dev.zigmini.app.ui.formalSettings
@@ -1357,6 +1358,13 @@ class AppModel internal constructor(
                 _ui.update { it.copy(versionNotice = notice, gatewayVersion = notice.current) }
             }
             "accounts.attention" -> accountsAttentionOf(e.data)?.let(::applyAccountsAttention)
+            "accounts.updated" -> {
+                // Bug 966: an account came, went or changed its place, and its number with it. The seen usage panel asks at once.
+                usageLoad?.cancel()
+                usageAskedAt = null
+                _ui.update { it.copy(usage = it.usage.afterChange()) }
+                if (_ui.value.accounts.open) loadAccounts()
+            }
             "conversation.force.preview" -> {
                 val preview = forcePreviewOf(e.data)
                 val afterRefusal = heldRotate == e.conv

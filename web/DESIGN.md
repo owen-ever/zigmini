@@ -181,7 +181,8 @@ workchat-web (all of them mutation watchers).
 Subscription usage (`web/usage.js`, `GET /api/usage`): one row for each limit with one cell for each account: the number of the
 account, the percent, the bar, the time left in words. "사용 / 남음" turns every value and every bar. The mark on a bar is the even
 pace: the share of the time that has passed. Each other state has its own words: reading, no account, a read that failed, a value
-kept from an earlier read, a sign-in that ended. The gateway keeps what it read for 10 minutes; a page nobody looks at does not ask.
+kept from an earlier read, a sign-in that ended. The gateway gives the numbers, which are the places of the accounts in the settings.
+It keeps what it read for 10 minutes; a page nobody looks at does not ask. After `accounts.updated` a page that is looked at asks at once.
 
 Detail of a work (`web/workpage.js`, `GET /api/works/<id>`): the state and since when, the title, the reason, who and which model
 does it, the start, the last activity, the id with a copy button, the newest reports, and the other works with a problem. While the
