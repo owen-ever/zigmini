@@ -70,6 +70,10 @@ const READ: ReadonlySet<string> = new Set([
 	"https://github.com/code-yeongyu/oh-my-openagent/blob/dev/docs/legal/privacy-policy.md", "https://github.com/code-yeongyu/omowright",
 	"https://github.com/code-yeongyu/omowright/issues", "https://github.com/code-yeongyu/senpi/blob", "https://github.com/code-yeongyu/senpi/releases/latest",
 	"git+https://github.com/code-yeongyu/oh-my-openagent.git", "git+https://github.com/code-yeongyu/omowright.git",
+	// The README.md of the bundled ast-grep skill: related tools, thanks, and how a person installs the skill in another program. The skill
+	// itself does not send an agent there.
+	"https://github.com/code-yeongyu/web-fetch", "https://github.com/code-yeongyu/web-search", "https://github.com/code-yeongyu/pi-extensions",
+	"https://github.com/code-yeongyu/oh-my-opencode",
 	// Written into a config file for the editor of a person. The engine doesn't load it.
 	"https://raw.githubusercontent.com/code-yeongyu/oh-my-openagent/dev/assets/omo.schema.json",
 	// Asked for a version number, and only by an engine that is one standalone program (senpi version-check.ts); ours never is.
