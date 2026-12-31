@@ -4378,7 +4378,7 @@
   - 원래 OMO의 시험은 이것을 잡지 못합니다. 시험이 "거절할 수 있음"이라는 답을 직접 넣어 주기 때문입니다(`delegated-provider-gate.test.ts:79` 등).
 - **영향:**
   - 확인됨(코드): `omo.json`에 `task.allowedProviders`를 적은 설치에서만 생깁니다. 목록이 없으면 검사가 바로 끝납니다(`provider-request-gate.ts:69`). 기본 설정에서는 생기지 않습니다.
-  - 확인됨(코드): 데몬이나 따로 뜬 프로세스에서 도는 하위 작업이 대상입니다. 부모와 같은 프로세스에서 도는 하위 작업은 시작할 때 모듈을 불러오므로 생기지 않습니다(`in-process.ts:230`, `provider-request-gate.ts:49`).
+  - 확인됨(코드): 데몬이나 따로 뜬 프로세스에서 도는 하위 작업이 대상입니다. 맥의 기본은 데몬입니다(`execution-mode.ts:37-44`). 부모와 같은 프로세스에서 도는 하위 작업은 시작할 때 모듈을 불러오므로 생기지 않습니다(`in-process.ts:230`, `provider-request-gate.ts:49`). 윈도우의 기본이 이 방식입니다.
   - 확인됨: 지그미니의 `src/`, `web/`, `assets/`, `host/omo-bridge/`와 사용자 문서는 이 설정을 쓰거나 권하지 않습니다. 운영자의 맥 설정에도 없습니다.
   - 추정: 같은 데몬에서 다른 세션이 먼저 모듈을 불러왔으면 생기지 않을 수 있습니다. 불러온 모듈을 프로세스 전체가 함께 쓰기 때문입니다(`senpi-barrel.ts:30-36`).
 - **고치는 방향(제안):** 엔진 패치입니다. 엔진을 다시 묶어야 합니다.
@@ -4391,7 +4391,7 @@
   - 권장은 "나"입니다. `delegated-provider-gate.ts`의 두 처리기(`:36`의 요청, `:41`의 요약)가 `loadSenpiBarrel()`을 기다린 뒤에 묻게 합니다. 엔진은 요청 처리기를 기다립니다(senpi `runner.ts:3127`). 요약 처리기도 기다리는지는 확인하지 않았습니다.
   - 시험은 답을 직접 넣지 않고 새 프로세스에서 돌려야 합니다. 목록에 있는 제공자의 요청은 나가고, 목록에 없는 제공자의 요청은 거절되는지 봅니다.
 - **담당 / 예정 버전 / 상태:** 미배정 / 정하지 않음 / 미착수. 급하지 않습니다. 코드는 바꾸지 않았습니다(작업 4b9fc668은 기록만 함).
-- **근거:** 위의 파일과 줄입니다. 원래 OMO `v5.1.188`(`c51872786`)의 `packages/senpi-task/src/`(`provider-request-gate.ts`, `lazy/senpi-barrel.ts`, `runners/in-process.ts`)와 `packages/omo-senpi/src/components/task/`(`delegated-provider-gate.ts`)에 있습니다. `runner.ts`는 senpi `v2026.12.23-4`(`7f6a3391`)의 `packages/coding-agent/src/core/extensions/`에 있습니다. dev `696b4b53c`의 OMO 쪽 패치는 이 검사 함수들을 고치지 않습니다.
+- **근거:** 위의 파일과 줄입니다. 원래 OMO `v5.1.188`(`c51872786`)의 `packages/senpi-task/src/`(`provider-request-gate.ts`, `lazy/senpi-barrel.ts`, `manager/execution-mode.ts`, `runners/in-process.ts`)와 `packages/omo-senpi/src/components/task/`(`delegated-provider-gate.ts`)에 있습니다. `runner.ts`는 senpi `v2026.12.23-4`(`7f6a3391`)의 `packages/coding-agent/src/core/extensions/`에 있습니다. dev `696b4b53c`의 OMO 쪽 패치는 이 검사 함수들을 고치지 않습니다.
 
 ### 974. 홈 폴더를 바꾼 설치에서 하위 작업의 무거운 명령이 게이트웨이의 헤비슬롯을 쓰지 않음
 
@@ -4410,7 +4410,7 @@
 - **원인(확인됨, 코드):**
   1. 게이트웨이와 브리지는 `ZIGMINI_HOME`을 늘 받습니다(`src/cli/launchd.ts:172`). 엔진도 브리지에서 이 값을 물려받습니다(`host/omo-bridge/bridge.ts:120`).
   2. 엔진은 데몬을 띄울 때 목록에 있는 이름의 환경 변수만 넘깁니다(senpi `host-daemon-env.ts:30-38, 152-172`). `ZIGMINI_HOME`과 `ZGW_HOME`은 목록에 없습니다.
-  3. 하위 작업은 기본으로 데몬에서 돕니다(원래 OMO의 `task.process_runner` 기본값 `host`).
+  3. 맥의 하위 작업은 기본으로 데몬에서 돕니다(`execution-mode.ts:37-44`). 데몬이 하위 작업을 맡을 수 없을 때만 엔진과 같은 프로세스에서 돕니다.
   4. 헤비슬롯의 폴더는 `ZIGMINI_HOME`, `ZGW_HOME`, `~/.zigmini` 순서로 정합니다(`src/heavy-slots.ts:72-74`, `src/runtime/paths.ts:97-99`). 데몬에는 앞의 두 값이 없으므로 `~/.zigmini`가 됩니다.
   - 브리지는 맞는 폴더를 `ZGW_HEAVY_SLOTS_DIR`로 이미 넘깁니다(`host/omo-bridge/bridge.ts:122`). 엔진 0.0.5-beta의 데몬도 이 값을 받습니다(패치 `slow-command-reminder`). 그런데 이 값은 느린 명령 안내문만 읽고, 무거운 명령은 읽지 않습니다. 그래서 안내문은 `zigmini heavy`를 쓰라고 하는데, 그 명령은 다른 폴더로 갑니다.
 - **영향:**
@@ -4418,7 +4418,7 @@
   - 확인됨(코드): 작업과 하위 작업이 서로를 세지 않습니다. 함께 도는 명령의 수와 메모리 한도를 지키지 못합니다. 컴퓨터가 느려지거나 메모리가 모자랄 수 있습니다.
   - 확인됨(코드): 게이트웨이는 자기 홈의 폴더만 읽습니다(`src/main.ts:415, 423, 430`). 하위 작업의 명령은 작업 카드에 나오지 않고, 순서 바꾸기도 듣지 않습니다. 작업이 부른 `zigmini heavy cancel`도 자기 폴더만 봅니다(`src/heavy-slot.ts:1379`).
   - 확인됨(코드): 헤비슬롯만의 일이 아닙니다. 하위 작업이 부르는 다른 `zigmini` 명령도 홈을 같은 순서로 정하므로 `~/.zigmini`를 봅니다(`src/cli/launchd.ts:961-964`). 예외는 Git 보안검사 훅입니다. 훅은 따로 받은 값으로 홈을 찾습니다(`src/security/git-guard.ts:1339-1342, 1380-1383`).
-  - 확인하지 않음: 윈도우입니다. 윈도우의 하위 작업은 데몬이 아니라 따로 뜬 프로세스에서 돕니다. 이 프로세스가 `ZIGMINI_HOME`을 받는지는 보지 않았습니다.
+  - 추정: 윈도우의 기본 설정에서는 생기지 않습니다. 하위 작업이 엔진과 같은 프로세스에서 돌아(`execution-mode.ts:38`) 엔진의 `ZIGMINI_HOME`을 함께 쓰기 때문입니다. 따로 뜬 프로세스에서 돌리도록 정한 하위 작업이 이 값을 받는지는 확인하지 않았습니다.
 - **고치는 방향(제안):**
 
   | 방법 | 좋은 점 | 모자란 점 |
@@ -4431,7 +4431,7 @@
   - "나"를 쓰면 `ZIGMINI_HOME`과 `ZGW_HOME`이 없을 때만 `ZGW_HEAVY_SLOTS_DIR`를 읽습니다. 순서를 바꾸면 임시 홈으로 도는 시험이 운영 헤비슬롯을 씁니다.
   - 시험은 기본이 아닌 홈으로 데몬의 환경을 만들고, 거기서 부른 무거운 명령이 바꾼 홈의 줄에 서는지 봅니다.
 - **담당 / 예정 버전 / 상태:** 미배정 / 정하지 않음 / 미착수. 급하지 않습니다. 코드는 바꾸지 않았습니다(작업 4b9fc668은 기록만 함).
-- **근거:** 위의 파일과 줄입니다. 게이트웨이 파일은 dev `696b4b53c` 기준입니다. `host-daemon-env.ts`는 senpi `v2026.12.23-4`(`7f6a3391`)의 `packages/coding-agent/src/modes/rpc/`에 있습니다. 설치된 엔진 0.0.5-beta의 묶음 파일에서도 목록에 `ZGW_HEAVY_SLOTS_DIR`가 있는 것을 봤습니다. `task.process_runner`의 기본값은 원래 OMO `v5.1.188`의 `packages/omo-config-core/src/schema/task.ts:98`에 있습니다.
+- **근거:** 위의 파일과 줄입니다. 게이트웨이 파일은 dev `696b4b53c` 기준입니다. `host-daemon-env.ts`는 senpi `v2026.12.23-4`(`7f6a3391`)의 `packages/coding-agent/src/modes/rpc/`에 있습니다. 설치된 엔진 0.0.5-beta의 묶음 파일에서도 목록에 `ZGW_HEAVY_SLOTS_DIR`가 있는 것을 봤습니다. `execution-mode.ts`는 원래 OMO `v5.1.188`(`c51872786`)의 `packages/senpi-task/src/manager/`에 있습니다. 실행 방식의 기본값(`auto`, `host`)은 같은 OMO의 `packages/omo-config-core/src/schema/task.ts:94, 98`에 있습니다.
 
 ## 버그: 0.9.0-beta.1 업데이트 실패 조사
 
