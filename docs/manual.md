@@ -1036,7 +1036,9 @@ Open it from **Work** in the bottom menu. The AI subscription usage is at the to
 
 The usage shows a percentage, a bar and the time until the limit resets for each signed-in account. **Used** and **Left** switch what the numbers mean. The mark on a bar shows where it would stand now if you used the limit evenly. **Details** shows every limit of each account. An older gateway doesn't send this, and then the usage isn't there.
 
-With two or more registered gateways, a list shows at the top; tap one to switch to it. Slot states include **In progress**, **Waiting for input**, **Waiting**, **Waiting for child tasks**, **Waiting on work**, **Stopped**, **Not responding**, **Broken**, **Done**, **Failed** and **Cancelled**. Section 2.7 says what **Waiting**, **Waiting on work**, **Stopped** and **Not responding** mean. Long press a slot to see why.
+With two or more registered gateways, a one-line picker shows right below the usage. It names the gateway you're using and its connection: "Connected", "Connecting…" or "Disconnected". Tap it to open the list of your gateways, then tap another one to switch to it. A long list scrolls on its own. To keep the gateway you have, tap outside the list or go back. The screen that says a gateway can't be reached has the same picker.
+
+Slot states include **In progress**, **Waiting for input**, **Waiting**, **Waiting for child tasks**, **Waiting on work**, **Stopped**, **Not responding**, **Broken**, **Done**, **Failed** and **Cancelled**. Section 2.7 says what **Waiting**, **Waiting on work**, **Stopped** and **Not responding** mean. Long press a slot to see why.
 
 - Tap a slot to open that work's conversation, whatever state the work is in. See [Talk to a work in the app](#talk-to-a-work-in-the-app).
 - To clear a **Done** or **Cancelled** slot, long press it and tap **Empty the slot**. The work's conversation and its details have the same button. A **Broken** or **Failed** slot can't be cleared. A **Failed** slot stays until the work moves on, as on the web.

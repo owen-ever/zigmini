@@ -242,8 +242,8 @@ around a 16dp icon, memo text field filling the chat area, chat image max width 
   one line with an ellipsis. An optional description stands under the label in the ink of the button (a question
   option's explanation), and `trailing` after it. A screen writes `PillButton(label, ButtonKind.Main) { ... }`.
 - **Chat head** (`ChatHeader`, `HeaderLayout`, `ui/ChatScreen.kt`, work 52664c6d): one row of at least 56dp with 16dp at
-  each side and no box around anything. From the left: the model (a 7dp `ok` dot, `icon` grey while a switch runs, its
-  name in 13sp SemiBold and a 14dp chevron; tag `model-picker`, its menu lists the models by provider), a 1x18dp
+  each side and no box around anything. From the left: the model (a `Picker` with an `ok` dot, `icon` grey while a switch
+  runs; tag `model-picker`, its list shows the models by provider), a 1x18dp
   `neutral` line with 14dp at each side, and New session (a 15dp rotate icon and its 13sp SemiBold label; tag
   `new-session`, it opens the dialog). At the right end the connection: a 7dp dot and a 12sp SemiBold word, `ok` with
   `okInk` or `danger` with `dangerInk` (tag `connection-status`). A tap on it opens the gateway screen of More and a long
@@ -359,11 +359,15 @@ around a 16dp icon, memo text field filling the chat area, chat image max width 
   arrow).
 - **Waiting and unreachable screens**: the wait for the computer is centred on the flat page: the hint (15sp), the number
   (44sp ExtraBold `strong`, the largest thing on the screen), the time left (12sp muted), 취소. The screen of a gateway that
-  cannot be reached has a 22sp ExtraBold title, the reason (15sp muted), the gateways to switch to, 다시 시도 (Main) and, for a
+  cannot be reached has a 22sp ExtraBold title, the reason (15sp muted), the gateway picker below, 다시 시도 (Main) and, for a
   refused device, 이 기기 다시 등록하기 (tag `gateway-unreachable-enroll`).
-- **Gateway list to switch** (`StatusGatewayList`, the work page and the unreachable screen): rows of at least 56dp divided
-  by lines, each a `GatewayLabel` with the chip 사용 중 for the gateway in use; the whole row is the press and says "selected".
-  Tags `status-gateways`, `status-gateway-<id>`.
+- **Gateway picker** (`StatusGatewayPicker`, the work page and the unreachable screen, improvement 959): a `Picker` with the
+  gateway in use, so ten gateways take the room of two. The dot is `ok` with 연결됨, `icon` with 연결하는 중… (also right after a
+  switch) and `danger` with 연결 끊김. Its list is 320dp wide and at most 305dp high, five rows and a half, so a longer list
+  scrolls in itself. On the unreachable screen the row stands in the middle of a place as wide as the list, and the list
+  opens in the middle of the page. Each of its rows is a `GatewayLabel` with the chip 사용 중 for the gateway in use
+  and says "selected"; what comes for each gateway later (improvement 953) goes under its connection line. Neither the row nor
+  the list takes a press while the app is `busy`. Tags `status-gateways` (the row), `status-gateway-<id>` (in the list).
 - **Accounts notice** (`ui/AccountsSettings.kt`, plan web-onboarding-login todo 9): the `dangerInk` line under the "Model
   accounts" row of the More page, never a row in the chat header (work c9818246 removed that row: it took screen
   space while chat still worked). An account that must sign in again shows "Sign in again: <names>" (known providers by their
@@ -492,7 +496,10 @@ around a 16dp icon, memo text field filling the chat area, chat image max width 
   In the memo (improvement 897) the whole photo is a press that saves it, named "Save photo", under the press of the ✕. The
   download icon on the same 22dp scrim stands at the bottom start, away from the ✕; it is "…" while the photo is saved. A photo
   that is being uploaded or is not loaded has no such mark and saves nothing. Tag: `memo-image-save`.
-- **DropdownMenu** (model picker): Material 3 defaults with 12sp Bold muted provider headers.
+- **Picker** (`ui/Picker.kt`, the model of the chat head and the gateway of the work page): what is in use in one row without
+  a box, at least 44dp high: a 7dp dot, the name in 13sp SemiBold, an optional state in 12sp muted and a 14dp chevron, 8dp
+  apart. A long name is cut, the state never is. A press opens a Material 3 `DropdownMenu` in its defaults on `pop`; a press
+  beside it and Back close it. A screen reader hears a drop-down list. The models have 12sp Bold muted provider headers.
 - **Scroll buttons**: two round 44dp buttons, 6dp apart, 16dp from the right edge (for the left hand from the left edge) and 8dp
   above the composer, in the plain
   button material over a ground of `input` at 40%, so the message shows through a button and is not cut off by it; the low-spec look is
@@ -637,7 +644,7 @@ around a 16dp icon, memo text field filling the chat area, chat image max width 
   the chat keeps its scroll. The head is one row of 56dp: the name "작업 현황" (22sp / 29sp, ExtraBold, `strong`) and at its
   end one tag for each state that is a problem with its count, in the order failed, broken, not responding ("실패 2");
   a state without a work has no tag, and on a narrow screen the tags go under the name. Under a 1dp `line` the page is one
-  scroll: the subscription usage, the gateways to switch to (two or more), the drawing, and its legend (an 8dp dot in the
+  scroll: the subscription usage, the gateway picker (with two or more), the drawing, and its legend (an 8dp dot in the
   card's own state colour with the states it stands for, 12sp SemiBold, 18dp between items). The drawing has its own
   height; the page around it scrolls. From 800dp the same drawing also stands in the side column beside the chat and the
   inbox, under the usage and in one scroll with it, never in two places at once.

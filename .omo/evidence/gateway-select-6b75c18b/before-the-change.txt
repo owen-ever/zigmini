@@ -1,0 +1,25 @@
+StatusGatewaysScreenTest > tenGatewaysLeaveTryAgainOnTheScreenOfAGatewayThatCannotBeReached FAILED
+    java.lang.AssertionError at StatusGatewaysScreenTest.kt:248
+StatusGatewaysScreenTest > aPressBesideTheListAndBackCloseItAndPickNothing FAILED
+    java.util.NoSuchElementException at StatusGatewaysScreenTest.kt:344
+StatusGatewaysScreenTest > theRowAndTheListTellTheConnection FAILED
+    java.lang.AssertionError at StatusGatewaysScreenTest.kt:190
+StatusGatewaysScreenTest > aLongNameIsCutAndTheStateIsNotWithLargeText FAILED
+    java.lang.AssertionError at StatusGatewaysScreenTest.kt:260
+StatusGatewaysScreenTest > tenGatewaysTakeTheRoomOfTwoAndTheListScrollsInItself FAILED
+    java.lang.AssertionError at StatusGatewaysScreenTest.kt:233
+StatusGatewaysScreenTest > theDotHasTheColourOfTheConnection FAILED
+    java.lang.AssertionError at StatusGatewaysScreenTest.kt:202
+StatusGatewaysScreenTest > aPressInTheListSwitchesOnceAndOnTheGatewayInUseChangesNothing FAILED
+    java.lang.AssertionError at StatusGatewaysScreenTest.kt:186
+StatusGatewaysScreenTest > aScreenReaderHearsTheNameTheStateAndThatTheRowOpensAList FAILED
+    java.lang.AssertionError at StatusGatewaysScreenTest.kt:282
+StatusGatewaysScreenTest > aLongNameIsCutAndTheStateIsNot FAILED
+    java.lang.AssertionError at StatusGatewaysScreenTest.kt:260
+StatusGatewaysScreenTest > theGatewayInUseStandsInOneRowThatOpensTheList FAILED
+    java.lang.AssertionError at StatusGatewaysScreenTest.kt:184
+StatusGatewaysScreenTest > aBusyAppTakesNoPressOnTheRowAndInItsList FAILED
+    java.lang.AssertionError at StatusGatewaysScreenTest.kt:188
+24 tests completed, 11 failed
+> Task :app:testDebugUnitTest FAILED
+BUILD FAILED in 4m 24s

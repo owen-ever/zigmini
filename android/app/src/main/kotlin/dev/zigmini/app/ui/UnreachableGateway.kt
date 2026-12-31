@@ -3,9 +3,8 @@ package dev.zigmini.app.ui
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
@@ -27,8 +26,9 @@ import dev.zigmini.core.strings.GatewayFailureStrings
 import dev.zigmini.core.strings.ScreensStrings
 
 /**
- * The whole screen while the gateway in use cannot be reached: what happened as its title, why, the other gateways to
- * switch to, and the ways on. It is the flat page of the other screens, with the title of a page.
+ * The whole screen while the gateway in use cannot be reached: what happened as its title, why, the row that names this
+ * gateway and opens the list of the others, and the ways on, which stay on the screen however many gateways there are. It is
+ * the flat page of the other screens, with the title of a page.
  */
 @Composable
 internal fun UnreachableGateway(state: UiState, actions: AppActions, failure: GatewayFailure) {
@@ -48,7 +48,8 @@ internal fun UnreachableGateway(state: UiState, actions: AppActions, failure: Ga
             modifier = Modifier.semantics { heading() },
         )
         Text(reason, color = Zig.muted, fontSize = 15.sp, lineHeight = 22.sp, textAlign = TextAlign.Center)
-        StatusGatewayList(state, actions.selectGateway, Modifier.widthIn(max = 520.dp).fillMaxWidth())
+        // A place as wide as the list: the list opens in the middle of the page, under the row.
+        StatusGatewayPicker(state, actions.selectGateway, Modifier.width(GATEWAY_LIST_WIDTH))
         PillButton(
             I18n.t(ScreensStrings, "screens.retry", language), ButtonKind.Main,
             modifier = Modifier.testTag("gateway-unreachable-retry"), onClick = actions.refresh,
