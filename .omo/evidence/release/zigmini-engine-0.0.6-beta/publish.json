@@ -1,0 +1,17 @@
+{
+  "package": "zigmini-engine",
+  "version": "0.0.6-beta",
+  "createdAt": "2026-12-31T09:42:09.764Z",
+  "tarballSha256": "47a2819d4b06bd6e5c3b634dce3933c869015f36b35938cceb18385590bdd82f",
+  "capture": {
+    "problems": []
+  },
+  "published": true,
+  "registry": {
+    "state": "pending",
+    "tries": 80,
+    "waitedMs": 1202221,
+    "lastStatus": 404,
+    "problems": []
+  }
+}
