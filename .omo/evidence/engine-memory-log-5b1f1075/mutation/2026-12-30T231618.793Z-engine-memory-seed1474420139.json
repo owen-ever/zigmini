@@ -1,0 +1,252 @@
+{
+  "seed": 1474420139,
+  "candidates": 22,
+  "ms": 4398,
+  "results": [
+    {
+      "id": "src/engine-memory.ts#number-shift#0#export const KEEP_LINES = 7 * 288;",
+      "file": "src/engine-memory.ts",
+      "line": 75,
+      "operator": "number-shift",
+      "before": "export const KEEP_LINES = 7 * 288;",
+      "after": "export const KEEP_LINES = 8 * 288;",
+      "killedBy": "the file keeps the newest seven days and stays under its limit: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 89
+    },
+    {
+      "id": "src/engine-memory.ts#return-change#0#if (engine.info === null) return null;",
+      "file": "src/engine-memory.ts",
+      "line": 46,
+      "operator": "return-change",
+      "before": "\tif (engine.info === null) return null;",
+      "after": "\tif (engine.info === null) return \"context_changed\";",
+      "killedBy": "an engine that is not connected is not asked: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 88
+    },
+    {
+      "id": "src/engine-memory.ts#boolean-flip#0#mkdirSync(dirname(deps.file), { recursive: true });",
+      "file": "src/engine-memory.ts",
+      "line": 97,
+      "operator": "boolean-flip",
+      "before": "\t\tmkdirSync(dirname(deps.file), { recursive: true });",
+      "after": "\t\tmkdirSync(dirname(deps.file), { recursive: false });",
+      "killedBy": "a record adds one line per engine with sizes and numbers only: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 78
+    },
+    {
+      "id": "src/engine-memory.ts#number-shift#1#const megabytes = (bytes: number | null) => bytes === null ? null : Math.round(bytes / 1024 ** 2);",
+      "file": "src/engine-memory.ts",
+      "line": 85,
+      "operator": "number-shift",
+      "before": "const megabytes = (bytes: number | null) => bytes === null ? null : Math.round(bytes / 1024 ** 2);",
+      "after": "const megabytes = (bytes: number | null) => bytes === null ? null : Math.round(bytes / 1024 ** 3);",
+      "killedBy": "a record adds one line per engine with sizes and numbers only: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 81
+    },
+    {
+      "id": "src/engine-memory.ts#return-change#0#return null;",
+      "file": "src/engine-memory.ts",
+      "line": 51,
+      "operator": "return-change",
+      "before": "\t\treturn null;",
+      "after": "\t\treturn \"context_changed\";",
+      "killedBy": "a value that cannot be read is null and takes no other value with it: the engine refuses",
+      "verdict": "killed",
+      "ms": 279
+    },
+    {
+      "id": "src/engine-memory.ts#equality-flip#0#const megabytes = (bytes: number | null) => bytes === null ? null : Math.round(bytes / 1024 ** 2);",
+      "file": "src/engine-memory.ts",
+      "line": 85,
+      "operator": "equality-flip",
+      "before": "const megabytes = (bytes: number | null) => bytes === null ? null : Math.round(bytes / 1024 ** 2);",
+      "after": "const megabytes = (bytes: number | null) => bytes !== null ? null : Math.round(bytes / 1024 ** 2);",
+      "killedBy": "a record adds one line per engine with sizes and numbers only: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 308
+    },
+    {
+      "id": "src/engine-memory.ts#number-shift#0#export const SAMPLE_MS = 5 * 60_000;",
+      "file": "src/engine-memory.ts",
+      "line": 72,
+      "operator": "number-shift",
+      "before": "export const SAMPLE_MS = 5 * 60_000;",
+      "after": "export const SAMPLE_MS = 6 * 60_000;",
+      "killedBy": "the file keeps the newest seven days and stays under its limit: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 409
+    },
+    {
+      "id": "src/engine-memory.ts#statement-deletion#0#return sessions.flatMap(({ memory }) => memory ?? []);",
+      "file": "src/engine-memory.ts",
+      "line": 49,
+      "operator": "statement-deletion",
+      "before": "\t\treturn sessions.flatMap(({ memory }) => memory ?? []);",
+      "after": "",
+      "killedBy": "an engine is read from its bridge, the kernel and one session list; a parked session does not count: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 88
+    },
+    {
+      "id": "src/engine-memory.ts#equality-flip#0#const running = bridge?.omo === \"running\" ? bridge : null;",
+      "file": "src/engine-memory.ts",
+      "line": 59,
+      "operator": "equality-flip",
+      "before": "\t\tconst running = bridge?.omo === \"running\" ? bridge : null;",
+      "after": "\t\tconst running = bridge?.omo !== \"running\" ? bridge : null;",
+      "killedBy": "an engine is read from its bridge, the kernel and one session list; a parked session does not count: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 76
+    },
+    {
+      "id": "src/engine-memory.ts#statement-deletion#0#return null;",
+      "file": "src/engine-memory.ts",
+      "line": 51,
+      "operator": "statement-deletion",
+      "before": "\t\treturn null;",
+      "after": "",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 79
+    },
+    {
+      "id": "src/engine-memory.ts#logical-flip#0#heapBytes: loaded?.[0]?.main_heap_bytes || null,",
+      "file": "src/engine-memory.ts",
+      "line": 63,
+      "operator": "logical-flip",
+      "before": "\t\t\theapBytes: loaded?.[0]?.main_heap_bytes || null,",
+      "after": "\t\t\theapBytes: loaded?.[0]?.main_heap_bytes && null,",
+      "killedBy": "an engine is read from its bridge, the kernel and one session list; a parked session does not count: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 87
+    },
+    {
+      "id": "src/engine-memory.ts#equality-flip#0#footprintBytes: pid === null ? null : reads.reader()?.use(pid)?.bytes ?? null,",
+      "file": "src/engine-memory.ts",
+      "line": 64,
+      "operator": "equality-flip",
+      "before": "\t\t\tfootprintBytes: pid === null ? null : reads.reader()?.use(pid)?.bytes ?? null,",
+      "after": "\t\t\tfootprintBytes: pid !== null ? null : reads.reader()?.use(pid)?.bytes ?? null,",
+      "killedBy": "an engine is read from its bridge, the kernel and one session list; a parked session does not count: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 147
+    },
+    {
+      "id": "src/engine-memory.ts#equality-flip#0#at: new Date(now).toISOString(), engine, pid, upSeconds: startedAt === null ? null : Math.round((now - startedAt) / 1000),",
+      "file": "src/engine-memory.ts",
+      "line": 94,
+      "operator": "equality-flip",
+      "before": "\t\t\tat: new Date(now).toISOString(), engine, pid, upSeconds: startedAt === null ? null : Math.round((now - startedAt) / 1000),",
+      "after": "\t\t\tat: new Date(now).toISOString(), engine, pid, upSeconds: startedAt !== null ? null : Math.round((now - startedAt) / 1000),",
+      "killedBy": "a record adds one line per engine with sizes and numbers only: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 75
+    },
+    {
+      "id": "src/engine-memory.ts#number-shift#1#export const KEEP_LINES = 7 * 288;",
+      "file": "src/engine-memory.ts",
+      "line": 75,
+      "operator": "number-shift",
+      "before": "export const KEEP_LINES = 7 * 288;",
+      "after": "export const KEEP_LINES = 7 * 289;",
+      "killedBy": "the file keeps the newest seven days and stays under its limit: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 88
+    },
+    {
+      "id": "src/engine-memory.ts#number-shift#0#heapBytes: loaded?.[0]?.main_heap_bytes || null,",
+      "file": "src/engine-memory.ts",
+      "line": 63,
+      "operator": "number-shift",
+      "before": "\t\t\theapBytes: loaded?.[0]?.main_heap_bytes || null,",
+      "after": "\t\t\theapBytes: loaded?.[1]?.main_heap_bytes || null,",
+      "killedBy": "a value that cannot be read is null and takes no other value with it: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 79
+    },
+    {
+      "id": "src/engine-memory.ts#statement-deletion#0#if (engine.info === null) return null;",
+      "file": "src/engine-memory.ts",
+      "line": 46,
+      "operator": "statement-deletion",
+      "before": "\tif (engine.info === null) return null;",
+      "after": "",
+      "killedBy": "an engine that is not connected is not asked: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 78
+    },
+    {
+      "id": "src/engine-memory.ts#boolean-flip#0#const { sessions } = await answered(engine.ask<{ sessions: readonly { readonly memory?: SessionMemory }[] }>(\"list_sessions\", { include_workers: true }), \"list_sessions\", answerMs);",
+      "file": "src/engine-memory.ts",
+      "line": 48,
+      "operator": "boolean-flip",
+      "before": "\t\tconst { sessions } = await answered(engine.ask<{ sessions: readonly { readonly memory?: SessionMemory }[] }>(\"list_sessions\", { include_workers: true }), \"list_sessions\", answerMs);",
+      "after": "\t\tconst { sessions } = await answered(engine.ask<{ sessions: readonly { readonly memory?: SessionMemory }[] }>(\"list_sessions\", { include_workers: false }), \"list_sessions\", answerMs);",
+      "killedBy": "an engine is read from its bridge, the kernel and one session list; a parked session does not count: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 78
+    },
+    {
+      "id": "src/engine-memory.ts#number-shift#1#export const MAX_BYTES = 512 * 1024;",
+      "file": "src/engine-memory.ts",
+      "line": 73,
+      "operator": "number-shift",
+      "before": "export const MAX_BYTES = 512 * 1024;",
+      "after": "export const MAX_BYTES = 512 * 1025;",
+      "killedBy": "the file keeps the newest seven days and stays under its limit: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 86
+    },
+    {
+      "id": "src/engine-memory.ts#equality-flip#0#if (engine.info === null) return null;",
+      "file": "src/engine-memory.ts",
+      "line": 46,
+      "operator": "equality-flip",
+      "before": "\tif (engine.info === null) return null;",
+      "after": "\tif (engine.info !== null) return null;",
+      "killedBy": "an engine is read from its bridge, the kernel and one session list; a parked session does not count: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 77
+    },
+    {
+      "id": "src/engine-memory.ts#number-shift#0#at: new Date(now).toISOString(), engine, pid, upSeconds: startedAt === null ? null : Math.round((now - startedAt) / 1000),",
+      "file": "src/engine-memory.ts",
+      "line": 94,
+      "operator": "number-shift",
+      "before": "\t\t\tat: new Date(now).toISOString(), engine, pid, upSeconds: startedAt === null ? null : Math.round((now - startedAt) / 1000),",
+      "after": "\t\t\tat: new Date(now).toISOString(), engine, pid, upSeconds: startedAt === null ? null : Math.round((now - startedAt) / 1001),",
+      "killedBy": "a record adds one line per engine with sizes and numbers only: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 81
+    },
+    {
+      "id": "src/engine-memory.ts#number-shift#0#const megabytes = (bytes: number | null) => bytes === null ? null : Math.round(bytes / 1024 ** 2);",
+      "file": "src/engine-memory.ts",
+      "line": 85,
+      "operator": "number-shift",
+      "before": "const megabytes = (bytes: number | null) => bytes === null ? null : Math.round(bytes / 1024 ** 2);",
+      "after": "const megabytes = (bytes: number | null) => bytes === null ? null : Math.round(bytes / 1025 ** 2);",
+      "killedBy": "a record adds one line per engine with sizes and numbers only: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 83
+    },
+    {
+      "id": "src/engine-memory.ts#number-shift#0#export const MAX_BYTES = 512 * 1024;",
+      "file": "src/engine-memory.ts",
+      "line": 73,
+      "operator": "number-shift",
+      "before": "export const MAX_BYTES = 512 * 1024;",
+      "after": "export const MAX_BYTES = 513 * 1024;",
+      "killedBy": "the file keeps the newest seven days and stays under its limit: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 88
+    }
+  ],
+  "survivors": [
+    "src/engine-memory.ts#statement-deletion#0#return null;"
+  ]
+}

@@ -1,9 +1,9 @@
 import { createHash } from "node:crypto";
-import { appendFileSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { appendFileSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { type HeavyWait, isoTime } from "./heavy-slots.ts";
 import { USE_TRUST_MS, useLoad } from "./heavy-use.ts";
-import { replaceFile } from "./runtime/replace-file.ts";
+import { capLines, replaceFile } from "./runtime/replace-file.ts";
 
 /**
  * Improvement 514 (with 596): the order in which waiting heavy commands get a free slot, and when each is expected to
@@ -305,12 +305,8 @@ function measuredRuns(lines: readonly string[], now: number): string[] {
  * gateway calls it, and `zigmini heavy` where the switch is off; a line added meanwhile may be lost.
  */
 export function compactDurations(dir: string, now: number = Date.now()): void {
-	const file = join(dir, DURATIONS_FILE);
-	if ((statSync(file, { throwIfNoEntry: false })?.size ?? 0) <= HISTORY_MAX_BYTES) return;
-	const temp = join(dir, ".durations.tmp");
-	const lines = readFileSync(file, "utf8").trimEnd().split("\n");
-	writeFileSync(temp, [...measuredRuns(lines.slice(0, -HISTORY_KEEP), now), ...lines.slice(-HISTORY_KEEP)].map((text) => `${text}\n`).join(""));
-	replaceFile(temp, file);
+	capLines(join(dir, DURATIONS_FILE), join(dir, ".durations.tmp"), HISTORY_MAX_BYTES,
+		(lines) => [...measuredRuns(lines.slice(0, -HISTORY_KEEP), now), ...lines.slice(-HISTORY_KEEP)]);
 }
 
 export function runOrderName(pid: number): string {

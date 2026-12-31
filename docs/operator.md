@@ -429,6 +429,21 @@ If main uses a Claude (`anthropic-subscription`) model and the context is large,
 - `check.ts` installs a new version in `omo/<버전>`. If that version has a manifest with patches, it builds `omo/<버전>-zgw` (`host/omo-check/patches/README.md`); if the manifest names an engine file, it installs that engine instead. Then it runs the contract tests and the unit tests.
 - The normal run `./check-omo.sh <고정 버전>` (pinned version) only validates. The trial changes `ZIGMINI_HOME` to a temporary folder to separate it from the production home. `check-omo.sh` and `host/omo-check/check.ts` are developer commands for the checkout only (not in `bin`, and the package has no `test/`). Do not use `--accept` and `--nightly` to change the production installation. If a test set fails, the check JSON keeps `processes` (a summary of the bun and omo processes) and `slots` (the slot state).
 
+### Engine memory log
+
+The gateway writes down how much memory the engine uses, in `~/.zigmini/logs/engine-memory.jsonl` (bug 949). It adds a line as soon as an engine is ready and then every five minutes, and after an update it goes on with the new engine. While an update hands the sessions over, two engines run and each gets a line of its own.
+
+| Field | What it means |
+| --- | --- |
+| `at` | The time, in UTC |
+| `engine`, `pid`, `upSeconds` | The engine's version, its process number and how long the process has been running |
+| `heapMb` | The JavaScript data of the engine's main thread, as the engine estimates it. The engine sends it along with its open sessions, so it's `null` while none is open |
+| `footprintMb` | The memory the system counts for the process: the footprint on a Mac, the private memory ("Commit size" in Task Manager) on Windows. Both include memory that was compressed or moved to the disk |
+| `sessions` | The sessions the engine has open |
+| `works` | The works that are going on, in the whole gateway |
+
+`null` means the gateway couldn't read the value. It doesn't wait for a busy engine: after five seconds it writes the line without `heapMb` and `sessions`, and the footprint is still there. The file holds sizes and counts only, no conversations, names or paths. A day takes about 40 KB. When the file passes 512 KB, the gateway keeps the newest 2,016 lines, which is seven days of one engine.
+
 ### Automatic start at login (launchd)
 
 `zigmini start` (and `zigmini setup`) registers LaunchAgents of this macOS user. The gateway and the bridge start at login, and launchd starts them again if they crash or another program kills them. To stop them, use `zigmini stop`; `kill` alone doesn't.
