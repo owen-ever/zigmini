@@ -26,7 +26,7 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
   - While the number isn't known, the value is empty and the app shows "-". That's also so for the short time an update keeps an older bridge running on Windows.
   - Lines that 4.0.1-beta wrote to `~/.zigmini/logs/engine-memory.jsonl` on Windows hold the values of that other program. Don't use them. Mac values were right and don't change.
   - Processes that the engine starts, such as sub tasks that run on their own, still don't count, the same on both systems. There's nothing to set and nothing to move.
-  - Tests: a real engine runs behind a waiting launcher on a Mac, the way it does on Windows. That test fails without the fix. It hasn't been checked on a real Windows PC yet.
+  - Tests: a real engine runs behind a waiting launcher on a Mac, the way it does on Windows. That test fails without the fix. On a real Windows PC, the gateway's value and the engine's own were both 215.8 MB after the fix.
 - Added (improvement 953, work e13ebb5c): the app shows how busy each computer is. Why: the operator wants to see it at a glance, and later the same values will help pick a computer for a task.
   - On the **Work** screen, CPU, RAM, disk and the engine's memory stand under the gateway you're using, each with a bar that shows how full it is. Tap the gateway to see the same for all your gateways. The row now shows with a single gateway too.
   - "-" means that a value couldn't be read. A gateway from before this version says "Update it to see these", and one that doesn't answer says "Can't connect". A screen reader hears the values in sentences.
