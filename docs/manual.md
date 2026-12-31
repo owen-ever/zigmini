@@ -346,7 +346,7 @@ Right-click a message to attach it as a reference tag above the input box. The m
 
 The **Memo** button opens and closes the memo. Keep frequent prompts or notes there. It saves on its own. **Keep an image** keeps up to 2 images in it. **Copy** copies the words of the memo, not its images. You can't press it while the memo has no words. A click outside the memo closes it too.
 
-In the phone app the open memo takes the whole chat area and hides the chat input and the **New app version** row. Close it with its **Close** button or Back. Press an image in the memo to save it to the phone's photos (`Pictures/zigmini`). Only the ✕ on the image removes it from the memo.
+In the phone app the open memo takes the whole chat area and hides the chat input and the **New app version** row. Close it with its **Close** button or Back. Press an image in the memo to save it to the phone's photos (`Pictures/zigmini`). Only the ✕ on the image removes it from the memo. What you write without a connection stays on the phone, and the app saves it once it's connected again. If another device changed the memo meanwhile, both texts stay and yours goes below.
 
 #### Auto copy
 
