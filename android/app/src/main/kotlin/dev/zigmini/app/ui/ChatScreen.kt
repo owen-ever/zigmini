@@ -40,7 +40,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
@@ -374,7 +373,7 @@ private val CONNECTION_GAP = 8.dp
 private val MODEL_MIN_WIDTH = 64.dp
 
 /** The corners of the ground that a press shows behind a word of the head. */
-private val HEADER_PRESS_CORNER = 8.dp
+internal val HEADER_PRESS_CORNER = 8.dp
 
 /**
  * The head of the chat, one row without boxes (work 52664c6d): the model with its dot and its arrow, a thin line, New
@@ -470,40 +469,30 @@ internal fun headerConnectionMaxWidth(width: Int, session: Int, model: Boolean, 
  */
 @Composable
 private fun ModelPicker(info: ModelInfo, switching: Boolean, pick: (ModelChoice) -> Unit) {
-    var open by remember { mutableStateOf(false) }
-    Box {
-        Row(
-            Modifier.widthIn(max = 200.dp).heightIn(min = 44.dp).pressable(HEADER_PRESS_CORNER, enabled = !switching) { open = true }.testTag("model-picker"),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            Box(Modifier.size(7.dp).clip(CircleShape).background(if (switching) Zig.icon else Zig.ok))
-            Text(
-                when {
-                    switching -> sx("screens.model.switching")
-                    // Held until the next message compacts the context; the current model still answers.
-                    info.pending != null -> sx("screens.model.pending", "current" to (info.current?.name ?: sx("screens.model")), "pending" to info.pending?.name.orEmpty())
-                    else -> info.current?.name ?: sx("screens.model")
-                },
-                color = Zig.text, fontSize = 13.sp, lineHeight = 19.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f, fill = false),
-            )
-            Icon(ZigIcons.ChevronDown, contentDescription = null, tint = Zig.icon, modifier = Modifier.size(14.dp))
-        }
-        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-            for ((provider, models) in info.options.groupBy { it.provider }) {
-                Text(PROVIDER_LABELS[provider] ?: provider, color = Zig.muted, fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp))
-                for (m in models) {
-                    val selected = info.current?.let { it.provider == m.provider && it.id == m.id } == true
-                    DropdownMenuItem(
-                        text = { Text(if (selected) "✓ ${m.name}" else m.name, fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal) },
-                        onClick = {
-                            open = false
-                            if (!selected) pick(m)
-                        },
-                        modifier = Modifier.testTag("model-option"),
-                    )
-                }
+    Picker(
+        when {
+            switching -> sx("screens.model.switching")
+            // Held until the next message compacts the context; the current model still answers.
+            info.pending != null -> sx("screens.model.pending", "current" to (info.current?.name ?: sx("screens.model")), "pending" to info.pending?.name.orEmpty())
+            else -> info.current?.name ?: sx("screens.model")
+        },
+        dot = if (switching) Zig.icon else Zig.ok,
+        tag = "model-picker",
+        modifier = Modifier.widthIn(max = 200.dp),
+        enabled = !switching,
+    ) { close ->
+        for ((provider, models) in info.options.groupBy { it.provider }) {
+            Text(PROVIDER_LABELS[provider] ?: provider, color = Zig.muted, fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp))
+            for (m in models) {
+                val selected = info.current?.let { it.provider == m.provider && it.id == m.id } == true
+                DropdownMenuItem(
+                    text = { Text(if (selected) "✓ ${m.name}" else m.name, fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal) },
+                    onClick = {
+                        close()
+                        if (!selected) pick(m)
+                    },
+                    modifier = Modifier.testTag("model-option"),
+                )
             }
         }
     }
