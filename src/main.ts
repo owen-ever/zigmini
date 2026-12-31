@@ -1064,11 +1064,15 @@ const tlsPort = (appPort: number) => config.lanPort > 0 ? config.lanTlsPort : ru
 /** The numbers of the ports phones use with a method, for the rule of the Windows firewall. */
 const phoneNumbers = (access: SavedAccess, appPort: number) => portNumbers(portsWanted(access, appPort), appPort, tlsPort(appPort));
 
+/** Bug 986: this gateway was asked to end (Windows). A look at the firewall that is still running then opens no port and connects no engine. */
+let leaving = false;
+
 /**
  * Opens and closes the phone ports as wanted; the text of why the encrypted one is closed although it is wanted, or null. On Windows
  * `allowed`, from a look at the firewall just now, names the ports that may open; without a look none does.
  */
 function openPhonePorts(allowed?: readonly number[]): string | null {
+	if (leaving) return null;
 	if (allowed === undefined) phones.sync();
 	else phones.sync((port) => allowed.includes(phonePortNumber(port)));
 	return phones.problem === null ? null : encryptedPortProblem(phones.problem, config.lanTlsPort, serverLanguage());
@@ -1388,7 +1392,10 @@ async function runtimeApi(req: Request, trusted: boolean): Promise<Response> {
 	if (req.method !== "POST") return Response.json({ error: "method_not_allowed" }, { status: 405 });
 	const body = await req.json().catch(() => null) as { action?: unknown } | null;
 	const ending = shutdownAnswer(body, () => void answersLeft(() => trustedServer.pendingRequests + phones.pendingRequests).then(() => shutdown(0)));
-	if (ending !== null) return ending;
+	if (ending !== null) {
+		if (ending.ok) leaving = true;
+		return ending;
+	}
 	if (body?.action === "reload") {
 		let registry;
 		try {
@@ -1657,8 +1664,6 @@ async function openAllowedPorts(): Promise<string | null> {
 	if (phones.held.length === 0) return problem;
 	return openPhonePorts((await lookAtFirewall(phoneNumbers(readAccess(runtime.home), config.lanPort), firewall)).allowed);
 }
-const phonePortProblem = await openAllowedPorts();
-if (phonePortProblem !== null) console.error(`phone ports: ${phonePortProblem}`);
 
 publish = (e) => {
 	const sensitiveHeld = e.type === "security-check.held";
@@ -1677,7 +1682,6 @@ publish = (e) => {
 	}
 };
 
-omo.start();
 voiceSetting.start((enabled) => {
 	publish(voiceUpdated(enabled));
 	void syncVoiceAgents(enabled);
@@ -1731,14 +1735,6 @@ function tickMinute(): void {
 	void autoClean.tick().catch((error) => console.error("auto-clean:", error));
 }
 const minuteTick = setInterval(tickMinute, config.reminderTickMs);
-tickMinute();
-void ensureWatchAgent(systemDeps(), systemContext()).then((error) => { if (error !== null) console.error(`service watch: ${error}`); });
-console.log(
-	`zigmini-gateway listening on http://${config.host}:${config.port}${config.lanPort > 0 ? ` and phones on ${config.lanHost} (${phones.open().join(", ")})` : ""} (omo ${config.omoUrl})`,
-);
-if (phones.held.length > 0) console.log(`phone ports: ${phones.held.map(phonePortNumber).join(", ")} stays closed until an administrator allows it in the Windows firewall`);
-if (isWindows()) void watchPhonePorts(() => phones.held.length > 0, openAllowedPorts, firewall);
-housekeepingScan("start");
 
 let shuttingDown = false;
 function shutdown(code: number): void {
@@ -1774,3 +1770,19 @@ function finishShutdown(code: number): void {
 // killed. `zigmini stop` and the updater take the launchd registration away first, so what they stop stays stopped.
 process.on("SIGINT", () => shutdown(130));
 process.on("SIGTERM", () => shutdown(143));
+
+// Bug 986: the look at the Windows firewall comes last, because it can take seconds and the web port already answers. The engine is connected
+// after it: an update and `zigmini start` take `omo: "ready"` in /api/health for the end of the start, so the app ports open before that.
+const phonePortProblem = await openAllowedPorts();
+if (!leaving) {
+	if (phonePortProblem !== null) console.error(`phone ports: ${phonePortProblem}`);
+	omo.start();
+	tickMinute();
+	void ensureWatchAgent(systemDeps(), systemContext()).then((error) => { if (error !== null) console.error(`service watch: ${error}`); });
+	console.log(
+		`zigmini-gateway listening on http://${config.host}:${config.port}${config.lanPort > 0 ? ` and phones on ${config.lanHost} (${phones.open().join(", ")})` : ""} (omo ${config.omoUrl})`,
+	);
+	if (phones.held.length > 0) console.log(`phone ports: ${phones.held.map(phonePortNumber).join(", ")} stays closed until an administrator allows it in the Windows firewall`);
+	if (isWindows()) void watchPhonePorts(() => phones.held.length > 0, openAllowedPorts, firewall);
+	housekeepingScan("start");
+}

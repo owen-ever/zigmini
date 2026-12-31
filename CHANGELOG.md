@@ -4,6 +4,10 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- Fixed (bug 986, Windows, work b4ac58b7): right after a start, the gateway no longer answers half ready while it reads the Windows firewall. Why: it opened the web port, then read the firewall, and only then got the rest of itself ready. That took about a third of a second on a real PC and can take up to 20.
+  - It now gets everything else ready first and reads the firewall last. So the work status shows running and waiting heavy commands from the first answer, other open windows hear of a changed memo or profile right away, and a request to stop ends the gateway normally, with its cleanup. After such a request no phone port opens any more.
+  - The phone ports still open only after the firewall was read, and also when that fails or takes too long. The engine is still connected after that, so an update and `zigmini start` still wait until the phone ports are open.
+  - Only the gateway changes. You don't need a new app, and there's nothing to set or to move. On a Mac nothing changes for you, because there's no firewall to read.
 - Fixed (bug 985, the web, work 3b2bf7be): bold words in the agent's answers are bold when a Korean particle follows them directly. Before, you saw the two `**` when the words ended in a quote, a bracket, a percent sign, a period, code or a link, as in ``**`bun test`**를`` or `**50%**로`. Why: the Markdown standard was written for languages with a space there, and it takes such marks for opening ones.
   - The other side is fixed too: `이것은**"제목"**입니다`. With two of these in one sentence, the words between them were bold instead.
   - It works for Korean, Japanese and Chinese letters, in the chat, the conversation of a work, question cards and the manual. The app and your own messages already looked like this, and now all of them agree.
