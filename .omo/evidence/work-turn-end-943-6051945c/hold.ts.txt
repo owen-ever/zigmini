@@ -1,0 +1,9 @@
+const [from, to] = process.argv.slice(2);
+const holdPatch = (src) => {
+  const a = "\t\tconst stateReadAt = new Date().toISOString();\n\t\tif (!entries ||";
+  const b = '\t\tif (event.type === "agent_start") {\n\t\t\tthis.store.observeWork(workId, "running", "agent_start");';
+  if (src.split(a).length !== 2 || src.split(b).length !== 2) throw new Error("hold anchors");
+  return src.replace(a, () => `\t\tconst stateReadAt = new Date().toISOString();\n\t\tif (state.isStreaming === true && require("node:fs").existsSync("/tmp/zgw-6051945c/hold-read")) await new Promise((done) => setTimeout(done, 1500));\n\t\tif (!entries ||`)
+    .replace(b, () => `\t\tif (event.type === "agent_start" && require("node:fs").existsSync("/tmp/zgw-6051945c/hold-read")) void this.reconcile(workId).catch(() => {});\n${b}`);
+};
+await Bun.write(to!, holdPatch(await Bun.file(from!).text()));

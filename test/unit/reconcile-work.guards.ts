@@ -1,4 +1,4 @@
-import { deepStrictEqual, notStrictEqual, ok, strictEqual } from "node:assert/strict";
+import { deepStrictEqual, notStrictEqual, ok, rejects, strictEqual } from "node:assert/strict";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -39,6 +39,9 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/work.ts", anchor: "const moving = this.options.moving?.(binding.sessionId) === true;", lines: 2 },
 	{ file: "src/work.ts", anchor: "export function sessionWaiting(" },
 	{ file: "src/work.ts", anchor: "function liveWaits(" },
+	// Bug 943: a state read sent before a turn began or ended is not applied; the session is read again.
+	...["binding.turns++;", "if (!entries || !this.current(workId, binding)) return;", "return this.readEvidence(workId);",
+		"if (!this.applies(workId, attempt)) return;", "binding.turns !== turns) void this.reconcile(workId)"].map((anchor) => ({ file: "src/work.ts", anchor, lines: 1 })),
 	// Work 567c0b80: an instruct that asks for no report is not the command a quiet work answers.
 	{ file: "src/merge/notice.ts", anchor: "export function asksNoReport(" },
 ];
@@ -85,8 +88,11 @@ function rig(m: Modules, clock: Clock, wire: Partial<WorkRouterOptions> = {}) {
 	store.setThread("main", main);
 	// taskList: the `omo.task.list` answer (a value, a thrown Error, or a promise); durable: open_session names the durable id.
 	// lifecycle, pendingQuestions: the get_state fields of the same names when set.
+	// held: keeps the answer of the next get_state back (its value is from when the command came); stateReads: how many came.
+	// interruptError: what the engine answers the hold of an answer stop with.
 	const world = { streaming: false, openError: null as Error | null, taskList: {} as unknown, durable: true, asked: [] as Record<string, unknown>[],
-		lifecycle: undefined as unknown, pendingQuestions: undefined as unknown };
+		lifecycle: undefined as unknown, pendingQuestions: undefined as unknown, held: null as { arrived(): void; answer: Promise<void> } | null,
+		stateReads: 0, interruptError: null as Error | null };
 	const audit: AuditLine[] = [];
 	const errors: unknown[] = [];
 	const omo = {
@@ -106,7 +112,13 @@ function rig(m: Modules, clock: Clock, wire: Partial<WorkRouterOptions> = {}) {
 			else if (type === "get_state") {
 				result = { isStreaming: world.streaming, ...(world.lifecycle === undefined ? {} : { lifecycle: world.lifecycle }),
 					...(world.pendingQuestions === undefined ? {} : { pendingQuestions: world.pendingQuestions }) };
+				world.stateReads++;
+				const held = world.held;
+				world.held = null;
+				held?.arrived();
+				await held?.answer;
 			}
+			else if (type === "interrupt" && world.interruptError) throw world.interruptError;
 			else if (type === "prompt") result = { disposition: "started" };
 			return result as T;
 		},
@@ -138,8 +150,13 @@ function rig(m: Modules, clock: Clock, wire: Partial<WorkRouterOptions> = {}) {
 		deepStrictEqual(audit, []);
 	};
 	const event = (fields: Record<string, unknown>) => router.onEvent({ sessionId: join(dir, "work.jsonl"), ...fields } as Parameters<typeof router.onEvent>[0]);
+	const holdState = () => {
+		const arrived = Promise.withResolvers<void>(), answer = Promise.withResolvers<void>();
+		world.held = { arrived: () => arrived.resolve(), answer: answer.promise };
+		return { arrived: arrived.promise, release: () => answer.resolve() };
+	};
 	const cleanup = () => { router.stop(); store.close(); rmSync(dir, { recursive: true, force: true }); };
-	return { store, router, world, audit, errors, work: created.work, command: created.command, backdate, alerts, drain, bind, event, cleanup };
+	return { store, router, world, audit, errors, work: created.work, command: created.command, backdate, alerts, drain, bind, event, holdState, cleanup };
 }
 
 async function withRig(m: Modules, run: (t: ReturnType<typeof rig>) => Promise<void>) {
@@ -250,6 +267,35 @@ async function afterSilentInstruct(m: Modules, payload: Record<string, unknown>)
 	return result;
 }
 
+/**
+ * Bug 943: a bound work whose session streams or not gets a read whose get_state answer is held back while `between` runs. Returns
+ * the work after it, what the router told the watcher since the read was sent, and how many get_state commands that took.
+ */
+async function heldRead(m: Modules, streaming: boolean, between: (t: ReturnType<typeof rig>) => void) {
+	const runtime: boolean[] = [];
+	let result: { work: unknown[]; runtime: boolean[]; reads: number; alerts: unknown[][] } | null = null;
+	const t = rig(m, { now: Date.now() }, { onRuntime: (_workId, value) => runtime.push(value) });
+	try {
+		await t.bind();
+		t.backdate(["created_at", "accepted_at"]);
+		t.world.streaming = streaming;
+		runtime.length = 0;
+		const before = t.world.stateReads;
+		const held = t.holdState();
+		const read = t.router.reconcile(t.work.id);
+		await held.arrived;
+		between(t);
+		held.release();
+		await read;
+		await t.drain();
+		const work = t.store.getWork(t.work.id);
+		result = { work: [work?.status, work?.statusReason], runtime, reads: t.world.stateReads - before,
+			alerts: seqRows(t.alerts().map((u) => [u.sourceKey, u.commandSeq, (u.details as Record<string, unknown>).row])) };
+		deepStrictEqual(t.errors, []);
+	} finally { t.cleanup(); }
+	return result!;
+}
+
 async function closedBy(m: Modules, fields: Record<string, unknown>) {
 	let result: { status: string | undefined; reason: string | null | undefined; audit: AuditLine[] } | null = null;
 	await withRig(m, async (t) => {
@@ -309,7 +355,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		const cases: [Patch, string][] = [
 			[{ omoReady: false }, "omo_not_ready"], [{ evaluatedAfterDispatch: false }, "dispatch_not_settled"],
 			[{ session: { kind: "readable", waiting: false, quiet: false, isStreaming: true, stateReadAt: AFTER } }, "streaming"], [{ children: 1 }, "children_active"],
-			[{ openDecisions: 1 }, "open_decisions"], [{ inFlight: true }, "dispatch_in_flight"],
+			[{ openDecisions: 1 }, "open_decisions"], [{ inFlight: true }, "dispatch_in_flight"], [{ answerStopped: true }, "answer_stopped"], [{ held: true }, "held"],
 		];
 		for (const [patch, why] of cases) {
 			deepStrictEqual(classify(d1(patch)), keep(why), `D1 ${why}`);
@@ -536,6 +582,65 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			} finally { t.cleanup(); }
 		}
 		deepStrictEqual(seen, [[], A2_ON_START]);
+	} },
+	// Bug 943: the read was sent while the turn ran and is answered after its end. It must not put the work back to running.
+	{ name: "bug-943-a-read-from-before-the-end-of-a-turn-is-read-again", run: async (m) => {
+		deepStrictEqual(await heldRead(m, true, (t) => {
+			t.world.streaming = false;
+			t.event({ type: "agent_settled", reason: "stop" });
+		}), { work: ["unknown", "runtime_not_running"], runtime: [false], reads: 2, alerts: A2_ON_START });
+	} },
+	// Bug 943: the other side. The read was sent while the session was idle and is answered after a turn began.
+	{ name: "bug-943-a-read-from-before-the-start-of-a-turn-is-read-again", run: async (m) => {
+		deepStrictEqual(await heldRead(m, false, (t) => {
+			t.world.streaming = true;
+			t.event({ type: "agent_start" });
+		}), { work: ["running", "agent_start"], runtime: [true], reads: 2, alerts: [] });
+	} },
+	// Bug 943: only a start or an end of a turn makes a read old. The settle of a closing session is none: it cannot be read.
+	{ name: "bug-943-other-events-and-the-settle-of-a-closing-session-read-once", run: async (m) => {
+		const seen = await heldRead(m, true, (t) => {
+			t.event({ type: "turn_end" });
+			t.event({ type: "message_end" });
+			t.event({ type: "agent_settled", reason: "session_closed" });
+		});
+		deepStrictEqual([seen.work[0], seen.runtime, seen.reads], ["running", [true], 1]);
+	} },
+	// Bug 943: a session that was parked after the turn ended is not read again, which would open it, and the old answer is dropped.
+	{ name: "bug-943-a-read-of-a-session-that-was-parked-is-dropped", run: async (m) => {
+		const seen = await heldRead(m, true, (t) => {
+			t.event({ type: "agent_settled", reason: "stop" });
+			t.event({ type: "session_parked" });
+		});
+		deepStrictEqual([seen.runtime, seen.reads], [[], 1]);
+	} },
+	// Bug 943: the user's answer stop read "it runs", then the engine refused the hold. After a turn end that is not true any more.
+	{ name: "bug-943-a-failed-answer-stop-after-the-turn-ended-is-read-again", run: async (m) => {
+		const seen: unknown[] = [];
+		for (const ended of [true, false]) await withRig(m, async (t) => {
+			await t.bind();
+			t.backdate(["created_at", "accepted_at"]);
+			t.world.streaming = true;
+			t.event({ type: "agent_start" });
+			t.world.interruptError = new Error("interrupt_failed");
+			const before = t.world.stateReads;
+			const held = t.holdState();
+			const stop = t.router.stopAnswer(t.work.id);
+			await held.arrived;
+			if (ended) {
+				t.world.streaming = false;
+				t.event({ type: "agent_settled", reason: "stop" });
+				await t.drain();
+			}
+			held.release();
+			await rejects(stop, /interrupt_failed/);
+			await t.drain();
+			const work = t.store.getWork(t.work.id);
+			// The settle's own read is one of them.
+			seen.push([work?.status, work?.statusReason, t.world.stateReads - before]);
+			deepStrictEqual(t.errors, []);
+		});
+		deepStrictEqual(seen, [["unknown", "runtime_not_running", 3], ["running", "answer_stop_failed", 1]]);
 	} },
 	{ name: "bug-475-a-human-wait-over-live-child-or-background-work-keeps-the-work-running", run: async (m) => {
 		const seen: Record<string, unknown> = {};

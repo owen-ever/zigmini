@@ -4,6 +4,12 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- Fixed (bug 943, work 6051945c): a work's card no longer goes back to **In progress** after its turn has ended. Why: the gateway asks the engine what a work is doing. If the turn ended while that question was under way, the gateway still used the old answer, and nothing asked again. The card stayed **In progress** until the work's next turn, and Zig didn't learn that the work had stopped without a report.
+  - The gateway now counts the starts and ends of a work's turns. An answer from before such a start or end isn't used, and the gateway asks again.
+  - This also covers the other direction: a work that has just started no longer looks stopped because of an older answer. And if you stop an answer, the engine refuses, and the turn ends in the meantime, the card shows the real state.
+  - There's nothing to set or to migrate, and you don't need a new app.
+  - Tests: with a real engine and a delayed answer, five of five cards stayed **In progress** before the fix and none after it. Two older gaps in the tests of the work states are closed too.
+- Patch notes: bug 945 won't be fixed (work 6051945c, docs only). Why: the user decided on 2026-12-31 that the **Reference** button under your own messages on a narrow web page can stay as it is. The note stays, so nobody picks it up again.
 - Fixed (bug 989, work 09d1c5fc): after the gateway has cut the number of heavy slots, it raises it again as soon as the computer has room, even while the running commands go on. Why: around 16:00 on 2026-12-31 the number fell from 4 to 1 while two commands ran. The memory came back, 13 GiB were available, but 16 commands kept waiting until a running one had ended. The gateway asked whether one more slot would start a waiting command. With two running, a second slot starts nobody, so the answer was always no.
   - It now asks whether a waiting command could start at the most slots this computer allows. The number still grows by one at a time, after four good measurements each, so from 1 to 4 it takes 3 minutes. If every waiting command is held back by the limit of its kind, for example a second app command, the number stays as it is.
   - What cuts the number hasn't changed: memory, CPU, swap and disk. A command still starts beside others only when it fits into the free memory.
