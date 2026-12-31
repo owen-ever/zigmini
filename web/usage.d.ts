@@ -74,8 +74,8 @@ export interface UsagePanelDeps {
 }
 
 export interface UsagePanel {
-	/** Reads the usage and draws it. A read that is running is not started again: the same promise comes back. */
-	refresh(): Promise<void>;
+	/** Reads the usage and draws it. A read that is running is not started again: the same promise comes back. `changed`: the accounts changed, so a running read is followed by one more, and only that one is drawn. */
+	refresh(changed?: boolean): Promise<void>;
 	redraw(): void;
 	/** The number of the folded strip for the provider of the default agent's model; null without a provider or a weekly limit. */
 	summary(provider: UsageProvider | null): UsageSummary | null;

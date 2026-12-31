@@ -1,0 +1,6 @@
+고치기 전 앱 코드(origin/dev 48387a935)에서 돌린 재현 테스트 2건. 2026-12-31 07:54 KST, GatewayUpdateTest 16건 가운데 2건 실패.
+
+anUpdateAskedForElsewhereThatEndedBetweenTwoConnectionsLeavesNoRow
+  expected null, but was:<Updating (3.3.2-beta → 4.0.0-beta): 게이트웨이와 브리지를 다시 시작하는 중>
+theRowIsInOneLanguage
+  expected:<[업데이트 중] (3.3.2-beta → 4.0.0...> but was:<[Updating] (3.3.2-beta → 4.0.0...>

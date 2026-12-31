@@ -13,12 +13,22 @@ const val WEB_ADDRESS =
 /** The pairs of brackets inside the address of a Markdown link, each with what follows it. */
 private const val BRACKET_PAIRS = """(?:\([^\s()<>]*\)[^\s()<>]*){0,8}"""
 
+/** The `[text]` of a Markdown link and the http(s) address behind it. */
+private const val LINK_TEXT = """(?<!!)\[(?!\s*])([^\[\]]*(?:\[[^\[\]]*][^\[\]]*){0,4})]"""
+private const val LINK_ADDRESS = """https?://(?=[A-Za-z0-9])[^\s()<>]+$BRACKET_PAIRS"""
+
 /**
  * `[text](address)`, optionally with a "title"; group 1 is the text, group 2 the http(s) address. Group 2 is empty for a link to a
  * section of the same text (`#section`). An image is not a link.
  */
 const val MARKDOWN_LINK =
-    """(?<!!)\[(?!\s*])([^\[\]]*(?:\[[^\[\]]*][^\[\]]*){0,4})]\((?:(https?://(?=[A-Za-z0-9])[^\s()<>]+$BRACKET_PAIRS)|#[^\s()<>]*$BRACKET_PAIRS)(?:\s+"[^"]*")?\)"""
+    """$LINK_TEXT\((?:($LINK_ADDRESS)|#[^\s()<>]*$BRACKET_PAIRS)(?:\s+"[^"]*")?\)"""
+
+/**
+ * The link of a text the user typed, with the groups of [MARKDOWN_LINK]. A section or a "title" would vanish from the words, and
+ * the user typed both by hand, so such a link is none here.
+ */
+const val TYPED_LINK = """$LINK_TEXT\(($LINK_ADDRESS)\)"""
 
 private const val SENTENCE_END = ".,:;!?'*_~([{"
 private val BRACKETS = mapOf(')' to '(', ']' to '[', '}' to '{')

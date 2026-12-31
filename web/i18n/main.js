@@ -224,6 +224,7 @@ const STRINGS = [
 	["memo.title", "Memo", "쪽지"],
 	["memo.toggle.tip", "Open or close the memo", "쪽지 열기/닫기"],
 	["memo.addImage", "Keep an image", "이미지 보관"],
+	["memo.copy", "Copy", "복사"],
 	["memo.placeholder", "Keep prompts or notes you use often. Saved automatically.", "자주 쓰는 프롬프트나 메모를 적어 두세요. 자동 저장됩니다."],
 	["memo.imageInput.label", "Choose an image to keep in the memo", "쪽지에 보관할 이미지 선택"],
 	["memo.resize.tip", "Drag to resize", "드래그해서 크기 조절"],

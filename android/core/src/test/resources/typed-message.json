@@ -1,0 +1,320 @@
+{
+	"about": "What my own message shows for what I typed, on the web (test/unit/typed-web.guards.ts) and in the app (TypedMessageGuardTest). shown: the words on the screen, one line per line; a bullet is '• ', the cells of a table row are joined with ' | '. Only the marks of the Markdown that applies are gone, and every other character stays.",
+	"cases": [
+		{
+			"name": "a heading",
+			"typed": "## 내 말풍선도 마크다운 적용되나?",
+			"shown": "내 말풍선도 마크다운 적용되나?"
+		},
+		{
+			"name": "a heading and its text",
+			"typed": "# 제목\n본문",
+			"shown": "제목\n본문"
+		},
+		{
+			"name": "a heading with number signs in it",
+			"typed": "# C # 글 #",
+			"shown": "C # 글 #"
+		},
+		{
+			"name": "line breaks and blank lines",
+			"typed": "첫 줄\n둘째 줄\n\n한 줄 비움\n\n\n두 줄 비움",
+			"shown": "첫 줄\n둘째 줄\n\n한 줄 비움\n\n\n두 줄 비움"
+		},
+		{
+			"name": "line breaks of Windows",
+			"typed": "가\r\n나",
+			"shown": "가\n나"
+		},
+		{
+			"name": "a list",
+			"typed": "- 사과\n- 배\n  - 신고배\n\n끝",
+			"shown": "• 사과\n• 배\n• 신고배\n\n끝"
+		},
+		{
+			"name": "a list under a number",
+			"typed": "1. 가\n   - 나",
+			"shown": "1. 가\n• 나"
+		},
+		{
+			"name": "bold words",
+			"typed": "이건 **중요**합니다",
+			"shown": "이건 중요합니다"
+		},
+		{
+			"name": "bold words in quotation marks before a particle",
+			"typed": "**'중요'**는 이것",
+			"shown": "'중요'는 이것"
+		},
+		{
+			"name": "bold words between letters",
+			"typed": "이건**중요**합니다",
+			"shown": "이건중요합니다"
+		},
+		{
+			"name": "code in a line",
+			"typed": "`bun test` 실행",
+			"shown": "bun test 실행"
+		},
+		{
+			"name": "a code block",
+			"typed": "```ts\nconst a = 1 < 2;\n\n  b\n```\n끝",
+			"shown": "const a = 1 < 2;\n\n  b\n끝"
+		},
+		{
+			"name": "marks in a code block",
+			"typed": "```\n# 주석\n- **a** <b> | c |\n```",
+			"shown": "# 주석\n- **a** <b> | c |"
+		},
+		{
+			"name": "a code block that does not end",
+			"typed": "```\nfoo",
+			"shown": "```\nfoo"
+		},
+		{
+			"name": "marks in a code block that does not end",
+			"typed": "가\n```\n# 주석\n- x\n**b**",
+			"shown": "가\n```\n# 주석\n- x\n**b**"
+		},
+		{
+			"name": "words behind the marks of a code block",
+			"typed": "```npm test\nfoo\n```",
+			"shown": "```npm test\nfoo\n```"
+		},
+		{
+			"name": "marks under words behind the marks of a code block",
+			"typed": "```npm test\n# 주석\n- x\n```",
+			"shown": "```npm test\n# 주석\n- x\n```"
+		},
+		{
+			"name": "code marks over two lines",
+			"typed": "`a\nb`",
+			"shown": "`a\nb`"
+		},
+		{
+			"name": "a quote and my answer under it",
+			"typed": "> 인용\n> 둘째\n내 답",
+			"shown": "인용\n둘째\n내 답"
+		},
+		{
+			"name": "a face that begins like a quote",
+			"typed": ">_< 하하",
+			"shown": ">_< 하하"
+		},
+		{
+			"name": "a prompt of Python",
+			"typed": ">>> print(1)",
+			"shown": ">>> print(1)"
+		},
+		{
+			"name": "a table",
+			"typed": "| 항목 | 값 |\n| --- | --- |\n| 가 | 1 |\n다음 줄",
+			"shown": "항목 | 값\n가 | 1\n다음 줄"
+		},
+		{
+			"name": "a pipe that is no border of a table",
+			"typed": "| a | b |\n| - | - |\n| x \\| y | 1 |",
+			"shown": "a | b\nx \\| y | 1"
+		},
+		{
+			"name": "a table with more cells than its head",
+			"typed": "| a | b |\n| - | - |\n| 1 | 2 | 3 |",
+			"shown": "| a | b |\n| - | - |\n| 1 | 2 | 3 |"
+		},
+		{
+			"name": "marks in a table with more cells than its head",
+			"typed": "| a | b |\n| - | - |\n| **1** | 2 | 3 |",
+			"shown": "| a | b |\n| - | - |\n| **1** | 2 | 3 |"
+		},
+		{
+			"name": "a pipe in a line",
+			"typed": "파이프 a | b 는 표가 아님",
+			"shown": "파이프 a | b 는 표가 아님"
+		},
+		{
+			"name": "a link",
+			"typed": "[문서](https://example.com/a)를 봐",
+			"shown": "문서를 봐"
+		},
+		{
+			"name": "an index and a call",
+			"typed": "arr[i](x) = 1",
+			"shown": "arr[i](x) = 1"
+		},
+		{
+			"name": "an address",
+			"typed": "https://example.com/a?b=1&copy=2 봐",
+			"shown": "https://example.com/a?b=1&copy=2 봐"
+		},
+		{
+			"name": "an address in angle brackets",
+			"typed": "<https://example.com/a> 봐",
+			"shown": "<https://example.com/a> 봐"
+		},
+		{
+			"name": "a tag",
+			"typed": "<div>안녕</div> 끝",
+			"shown": "<div>안녕</div> 끝"
+		},
+		{
+			"name": "a tag on its own line",
+			"typed": "앞\n<div>\n뒤",
+			"shown": "앞\n<div>\n뒤"
+		},
+		{
+			"name": "a bold tag",
+			"typed": "<b>굵게</b> 아님",
+			"shown": "<b>굵게</b> 아님"
+		},
+		{
+			"name": "a script",
+			"typed": "앞\n<script>alert(1)</script>\n뒤",
+			"shown": "앞\n<script>alert(1)</script>\n뒤"
+		},
+		{
+			"name": "a picture tag with a handler",
+			"typed": "<img src=x onerror=alert(1)>",
+			"shown": "<img src=x onerror=alert(1)>"
+		},
+		{
+			"name": "a style and a comment",
+			"typed": "<style>*{display:none}</style>\n<!-- 주석 -->",
+			"shown": "<style>*{display:none}</style>\n<!-- 주석 -->"
+		},
+		{
+			"name": "a link that is no address",
+			"typed": "[눌러](javascript:alert(1))",
+			"shown": "[눌러](javascript:alert(1))"
+		},
+		{
+			"name": "types in angle brackets",
+			"typed": "List<String> 과 Map<K, V>, a < b && c > d",
+			"shown": "List<String> 과 Map<K, V>, a < b && c > d"
+		},
+		{
+			"name": "entities",
+			"typed": "&lt;b&gt; &amp; &nbsp; &#39;",
+			"shown": "&lt;b&gt; &amp; &nbsp; &#39;"
+		},
+		{
+			"name": "home paths",
+			"typed": "~/경로 와 ~/다른 경로",
+			"shown": "~/경로 와 ~/다른 경로"
+		},
+		{
+			"name": "ranges",
+			"typed": "2~15, 17~19",
+			"shown": "2~15, 17~19"
+		},
+		{
+			"name": "names with underscores",
+			"typed": "a_b_c __init__ _x_",
+			"shown": "a_b_c __init__ _x_"
+		},
+		{
+			"name": "a number sign",
+			"typed": "#953",
+			"shown": "#953"
+		},
+		{
+			"name": "a number sign alone",
+			"typed": "#",
+			"shown": "#"
+		},
+		{
+			"name": "a version",
+			"typed": "1.2.0",
+			"shown": "1.2.0"
+		},
+		{
+			"name": "a star before words",
+			"typed": "* 표",
+			"shown": "* 표"
+		},
+		{
+			"name": "stars before two lines",
+			"typed": "* 가\n* 나",
+			"shown": "* 가\n* 나"
+		},
+		{
+			"name": "a plus before words",
+			"typed": "+ 5000원",
+			"shown": "+ 5000원"
+		},
+		{
+			"name": "a minus alone and before a number",
+			"typed": "-\n-5도",
+			"shown": "-\n-5도"
+		},
+		{
+			"name": "a product",
+			"typed": "2*3*4 = 24, *.ts 와 *.js",
+			"shown": "2*3*4 = 24, *.ts 와 *.js"
+		},
+		{
+			"name": "arguments of Python",
+			"typed": "def f(**a, **b)",
+			"shown": "def f(**a, **b)"
+		},
+		{
+			"name": "powers and arguments in code",
+			"typed": "x**2 + y**2, (a+b)**2 + (c+d)**2, f(**a) and g(**b), f(**a, b**2)",
+			"shown": "x**2 + y**2, (a+b)**2 + (c+d)**2, f(**a) and g(**b), f(**a, b**2)"
+		},
+		{
+			"name": "a name in brackets with a colon",
+			"typed": "[ref]: 값 하나",
+			"shown": "[ref]: 값 하나"
+		},
+		{
+			"name": "backslashes",
+			"typed": "C:\\_tmp\\*x \\\\server\\share",
+			"shown": "C:\\_tmp\\*x \\\\server\\share"
+		},
+		{
+			"name": "a command over two lines",
+			"typed": "cmd \\\n  --flag",
+			"shown": "cmd \\\n  --flag"
+		},
+		{
+			"name": "an escaped mark",
+			"typed": "\\# 제목 아님",
+			"shown": "\\# 제목 아님"
+		},
+		{
+			"name": "a date",
+			"typed": "2026. 12. 31. 회의",
+			"shown": "2026. 12. 31. 회의"
+		},
+		{
+			"name": "numbers as they were typed",
+			"typed": "1. 가\n1. 나\n3) 다",
+			"shown": "1. 가\n1. 나\n3) 다"
+		},
+		{
+			"name": "lines of a log",
+			"typed": "로그\n-----\n=====\n***\n___",
+			"shown": "로그\n-----\n=====\n***\n___"
+		},
+		{
+			"name": "tildes around lines",
+			"typed": "~~~\n글\n~~~",
+			"shown": "~~~\n글\n~~~"
+		},
+		{
+			"name": "spaces and a tab",
+			"typed": "    들여쓴  로그   줄\n\t탭 뒤",
+			"shown": "    들여쓴  로그   줄\n\t탭 뒤"
+		},
+		{
+			"name": "a pasted log",
+			"typed": "[12:00:01] WARN  worker_pool: retry 3/5 (code=E_TIMEOUT)\n  at run (<anonymous>:1:2)\n\nTraceback:\n  File \"a.py\", line 3, in __init__\n    return self.*args",
+			"shown": "[12:00:01] WARN  worker_pool: retry 3/5 (code=E_TIMEOUT)\n  at run (<anonymous>:1:2)\n\nTraceback:\n  File \"a.py\", line 3, in __init__\n    return self.*args"
+		},
+		{
+			"name": "all of it together",
+			"typed": "# 할 일\n\n- **먼저** `bun test`\n- 그다음 [문서](https://example.com)\n\n| 이름 | 상태 |\n|---|---|\n| 웹 | 끝 |\n\n마지막 줄",
+			"shown": "할 일\n\n• 먼저 bun test\n• 그다음 문서\n\n이름 | 상태\n웹 | 끝\n\n마지막 줄"
+		}
+	]
+}

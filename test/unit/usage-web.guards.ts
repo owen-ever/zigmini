@@ -1,4 +1,5 @@
 import { deepStrictEqual, ok, strictEqual } from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import type * as WebI18n from "../../web/i18n.js";
 import type * as InsightWeb from "../../web/insight.js";
@@ -6,6 +7,7 @@ import type * as UsageWeb from "../../web/usage.js";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
 import { SwitchPage } from "../fixtures/switch-page.ts";
 import { FakeDocument, type FakeEl, FakeStorage, press } from "../fixtures/tour-dom.ts";
+import { appFunctions } from "./settings-i18n-web.guards.ts";
 
 // Mutation guard tests for the AI subscription usage of the side column (web/usage.js): the answer at its boundary, the blocks
 // and their order, the bar and its even-pace mark, the time to a reset, the number of the folded strip, and the panel with its
@@ -17,6 +19,8 @@ export interface Modules {
 	readonly usage: typeof UsageWeb;
 	readonly insight: typeof InsightWeb;
 	readonly i18n: typeof WebI18n;
+	/** The text of web/app.js. */
+	readonly app: string;
 }
 
 const NOW = Date.parse("2026-12-29T03:00:00.000Z");
@@ -415,6 +419,37 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		await r.panel.refresh();
 		strictEqual(r.calls.fetch, 2);
 	} },
+	{ name: "when the accounts change during a read it is read once more, and the answer from before the change is not shown", run: async (m) => {
+		let release = () => {};
+		const gate = new Promise<void>((resolve) => { release = resolve; });
+		const two = (first: string, second: string) => good({ accounts: [account("claude", 1, week(10), { name: first, state: first === "a" ? "sign_in" : "ok" }), account("claude", 2, week(20), { name: second })], readAt: READ });
+		const r = rig(m, [two("a", "b"), two("b", "a")], { gate });
+		const first = r.panel.refresh();
+		r.panel.refresh(true);
+		r.panel.refresh();
+		release();
+		await first;
+		strictEqual(r.calls.fetch, 2);
+		deepStrictEqual(r.calls.signIn, [null], "the page hears nothing of the answer from before");
+		await r.panel.refresh(true);
+		strictEqual(r.calls.fetch, 3, "without a read that runs, one read is enough");
+	} },
+	{ name: "the page asks every ten minutes while someone looks at it, at once after a change, and after a change behind its back when it is looked at", run: (m) => {
+		const page = { hidden: false }, asked: unknown[] = [];
+		let now = 600_000;
+		const { refreshUsage } = appFunctions<{ refreshUsage: (changed?: boolean) => void }>(m.app, ["refreshUsage"], {
+			side: { usage: { refresh: async (changed: unknown) => { asked.push(changed); } } }, document: page, Date: { now: () => now }, USAGE_EVERY_MS: 600_000, usageAskedAt: 0, renderSide: () => {},
+		});
+		const step = (hidden: boolean, changed?: boolean) => { page.hidden = hidden; refreshUsage(changed); return asked.length; };
+		deepStrictEqual([step(false), step(false)], [1, 1]);
+		deepStrictEqual([step(false, true), step(false)], [2, 2]);
+		now += 599_999;
+		strictEqual(step(false), 2);
+		now += 1;
+		strictEqual(step(false), 3);
+		deepStrictEqual([step(true, true), step(true), step(false), step(false)], [3, 3, 4, 4]);
+		deepStrictEqual(new Set(asked), new Set([true]), "a read that still runs may be from before the change");
+	} },
 	{ name: "after every good read the page hears the first account that needs a sign-in, and nothing after a read that failed", run: async (m) => {
 		const signIn = { accounts: [account("claude", 1, week(10)), account("claude", 2, [], { state: "sign_in" })], readAt: READ };
 		const r = rig(m, [good(signIn), good(body()), "down"]);
@@ -706,11 +741,12 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "web/usage.js", anchor: "function bar(" },
 	{ file: "web/usage.js", anchor: "async function read(" },
 	{ file: "web/usage.js", anchor: "function refresh(" },
+	{ file: "web/app.js", anchor: "function refreshUsage(" },
 ];
 
 /** Imports what the guards test from a mutant tree the suite prepared (runMutant runs it in the child process). */
 export const load = async (_src: string, root: string): Promise<Modules> => {
 	const i18n = await import(join(root, "web/i18n.js")) as typeof WebI18n;
 	i18n.setLanguage("ko");
-	return { usage: await import(join(root, "web/usage.js")) as typeof UsageWeb, insight: await import(join(root, "web/insight.js")) as typeof InsightWeb, i18n };
+	return { usage: await import(join(root, "web/usage.js")) as typeof UsageWeb, insight: await import(join(root, "web/insight.js")) as typeof InsightWeb, i18n, app: readFileSync(join(root, "web/app.js"), "utf8") };
 };

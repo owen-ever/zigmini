@@ -155,6 +155,24 @@ export function updateRunning(state: UpdateState | null, now: number): boolean {
 	return state !== null && state.result === null && now - Date.parse(state.at) < STALE_MS;
 }
 
+const HELPER_SILENT: Text = {
+	en: "The update stopped reporting its progress, so it isn't clear whether it finished. Restart the computer, then check the version.",
+	ko: "업데이트가 진행 소식을 더 보내지 않아 끝났는지 알 수 없습니다. 컴퓨터를 다시 시작한 뒤 버전을 확인해 주세요.",
+};
+
+/**
+ * The update as the web and the app see it, in the events and in GET /api/update/state. Bug 961: a helper that ended without a
+ * result left its last step in state.json, and the clients went on showing it as a running update. Once the gateway itself no
+ * longer counts the update as running, they get a result that says so. A helper that goes on after that (the computer slept)
+ * moves the state again, and its steps show again.
+ */
+export function clientState(home: string, now: number): UpdateState | null {
+	const state = readState(home, "client");
+	if (state === null || state.result !== null || updateRunning(state, now)) return state;
+	return { ...state, result: { ok: false, from: state.from, to: state.to, rolledBack: false, logPath: join(updateDir(home), `update-${state.id}.log`),
+		message: say(HELPER_SILENT), omo: null, finishedAt: new Date((Date.parse(state.at) || 0) + STALE_MS).toISOString() } };
+}
+
 /** What the system that runs the update helper says about it (src/cli/launchd.ts updaterJob). `unknown` never counts as stopped. */
 export type HelperJob = "running" | "stopped" | "unknown";
 
@@ -174,7 +192,7 @@ export function resultEnvelope(id: string, result: UpdateResult, now = new Date(
 
 /**
  * Turns state.json into events in the gateway: one `update.progress` per new phase, one `update.result` per finished
- * update. A gateway started after the update finished (the new or restored one) still announces a result younger than
+ * update. An update given up as silent that goes on ([clientState]) is told anew: its step, and later its real result. A gateway started after the update finished (the new or restored one) still announces a result younger than
  * `recentMs`, because the web and app were disconnected while the helper restarted it.
  */
 export class UpdateWatcher {
@@ -189,6 +207,7 @@ export class UpdateWatcher {
 		if (state.result !== null) {
 			if (this.announced === state.id) return;
 			this.announced = state.id;
+			this.phaseKey = null;
 			const age = this.deps.startedAt - Date.parse(state.result.finishedAt);
 			if (age > (this.deps.recentMs ?? 10 * 60_000)) return;
 			this.deps.publish(resultEnvelope(state.id, state.result, new Date(this.deps.now())));
@@ -197,6 +216,7 @@ export class UpdateWatcher {
 		const key = `${state.id}:${state.phase}`;
 		if (this.phaseKey === key) return;
 		this.phaseKey = key;
+		this.announced = null;
 		this.deps.publish(progressEnvelope(state, new Date(this.deps.now())));
 	}
 }

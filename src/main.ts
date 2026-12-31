@@ -81,7 +81,7 @@ import { SCHEDULED_RUNS_PATH, ScheduledRunsApi } from "./schedule/api.ts";
 import { ScheduleProposals } from "./schedule/proposals.ts";
 import { ScheduledRunLoop, type ScheduledRunEvent } from "./schedule/runs.ts";
 import { runScheduleContent, stopAllScheduleScripts } from "./schedule/script-runner.ts";
-import { type ClientMessage, type Envelope, FORCE_AGENT_REFUSED, FORCE_AGENT_UNSUPPORTED, PROTOCOL_VERSION, type Source, type TextReceipt } from "./protocol.ts";
+import { ACCOUNTS_UPDATED, type ClientMessage, type Envelope, FORCE_AGENT_REFUSED, FORCE_AGENT_UNSUPPORTED, PROTOCOL_VERSION, type Source, type TextReceipt } from "./protocol.ts";
 import { QuestionNotifications } from "./question-notifications.ts";
 import { NotificationSettingsApi, ReplyNotifications } from "./reply-notifications.ts";
 import { DecisionStoreError, Store } from "./store.ts";
@@ -125,7 +125,7 @@ import { message } from "./cli/messages.ts";
 import { ensureWatchAgent, launchGatewayRestart, launchUpdater, systemContext, systemDeps, updaterJob } from "./cli/launchd.ts";
 import { takeWatchNotice } from "./cli/service-watch.ts";
 import { acceptUpdateConsent, CONSENT_ONLY_ON_MAC_MESSAGE, requestUpdate, type UpdateApiDeps } from "./update/request.ts";
-import { phaseLabel, readState, UPDATE_CONSENT_PATH, UPDATE_RESULT, UPDATE_PATH, UPDATE_STATE_PATH, updateDir, updateRunning, updateUnfinished, UpdateWatcher } from "./update/state.ts";
+import { clientState, phaseLabel, readState, UPDATE_CONSENT_PATH, UPDATE_RESULT, UPDATE_PATH, UPDATE_STATE_PATH, updateDir, updateRunning, updateUnfinished, UpdateWatcher } from "./update/state.ts";
 import { UpdateCleanup } from "./update/cleanup.ts";
 import { CLEANUP_ITEMS } from "./update/cleanup-items.ts";
 import { resolveTarget, tarEntry } from "./update/target.ts";
@@ -583,7 +583,7 @@ const accountsApi = new AccountsApi({
 });
 function accountsChanged(): void {
 	accountsApi.invalidate();
-	usageReader.invalidate();
+	if (usageReader.invalidate()) publish({ v: PROTOCOL_VERSION, id: crypto.randomUUID(), ts: new Date().toISOString(), conv: "*", type: ACCOUNTS_UPDATED, data: {} });
 }
 const mainMover = new MainMover({
 	onActive: (sessionId) => omo.ownerOf(sessionId) === omo.activeSlot,
@@ -1358,7 +1358,7 @@ async function handle(req: Request, srv: Server<Conn>, trusted: boolean, encrypt
 		return Response.json(answer.body, { status: answer.status });
 	}
 	if (url.pathname === UPDATE_STATE_PATH && req.method === "GET") {
-		const state = readState(runtime.home, "client");
+		const state = clientState(runtime.home, Date.now());
 		return Response.json(state === null ? null : { ...state, label: phaseLabel(state.phase) });
 	}
 	requestContexts.set(req, { trusted, device });
@@ -1671,7 +1671,7 @@ voiceSetting.start((enabled) => {
 });
 void syncVoiceAgents(voiceSetting.enabled());
 updateChecker.start();
-const updateWatcher = new UpdateWatcher({ read: () => readState(runtime.home, "client"), publish: (e) => {
+const updateWatcher = new UpdateWatcher({ read: () => clientState(runtime.home, Date.now()), publish: (e) => {
 	publish(e);
 	// The update result is announced by the gateway the update left running: housekeeping's update_end trigger.
 	if (e.type === UPDATE_RESULT) {

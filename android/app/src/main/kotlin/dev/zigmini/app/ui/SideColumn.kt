@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.selection.DisableSelection
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -104,9 +105,11 @@ internal fun PageSide(look: SideLook, state: UiState, actions: AppActions) {
                         Modifier.zIndex(if (folded) 0f else 1f).wrapContentWidth(Alignment.End, unbounded = true)
                             .graphicsLayer { alpha = columnFade(glide.shown) }.background(Zig.bg).leaving(folded),
                     ) {
-                        SideColumn(state, actions, if (folded) idle else undo, sought, found = { sought = null }) {
-                            turned = true
-                            actions.setSideFolded(true)
+                        CopyOnSelect(pane = true) {
+                            SideColumn(state, actions, if (folded) idle else undo, sought, found = { sought = null }) {
+                                turned = true
+                                actions.setSideFolded(true)
+                            }
                         }
                     }
                 }
@@ -184,7 +187,7 @@ private fun SideButton(icon: ImageVector, label: String, tag: String, undo: Focu
 private fun SideStrip(state: UiState, actions: AppActions, undo: FocusRequester, unfold: (SidePart?) -> Unit) {
     val lang = LocalUiLanguage.current
     // The number needs the usage like the panel does.
-    rememberUsageLook(state.connection == GatewaySocket.State.OPEN, actions)
+    rememberUsageLook(state.connection == GatewaySocket.State.OPEN, state.usage.changes, actions)
     Column(
         Modifier.width(STRIP_WIDTH).fillMaxHeight().verticalScroll(rememberScrollState()).padding(start = 10.dp, top = SIDE_TOP, end = 10.dp, bottom = 20.dp).testTag("side-strip"),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -206,17 +209,19 @@ private fun SideStrip(state: UiState, actions: AppActions, undo: FocusRequester,
 /** A number of the strip under its icon and its name. TalkBack reads [said] instead of the three. */
 @Composable
 private fun StripTile(icon: ImageVector, label: String, value: String, said: String, tag: String, open: () -> Unit) {
-    Column(
-        Modifier.fillMaxWidth().background(Zig.deep, RoundedCornerShape(TILE_CORNER)).pressable(TILE_CORNER, onClick = open)
-            .semantics { contentDescription = said }.padding(vertical = 8.dp).testTag(tag),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(3.dp),
-    ) {
-        Icon(icon, contentDescription = null, tint = Zig.text, modifier = Modifier.size(18.dp))
-        Text(
-            label, color = Zig.muted, fontSize = 12.sp, lineHeight = 17.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center,
-            modifier = Modifier.clearAndSetSemantics { },
-        )
-        Text(value, color = Zig.strong, fontSize = 12.sp, lineHeight = 17.sp, fontWeight = FontWeight.Bold, modifier = Modifier.clearAndSetSemantics { })
+    DisableSelection {
+        Column(
+            Modifier.fillMaxWidth().background(Zig.deep, RoundedCornerShape(TILE_CORNER)).pressable(TILE_CORNER, onClick = open)
+                .semantics { contentDescription = said }.padding(vertical = 8.dp).testTag(tag),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(3.dp),
+        ) {
+            Icon(icon, contentDescription = null, tint = Zig.text, modifier = Modifier.size(18.dp))
+            Text(
+                label, color = Zig.muted, fontSize = 12.sp, lineHeight = 17.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center,
+                modifier = Modifier.clearAndSetSemantics { },
+            )
+            Text(value, color = Zig.strong, fontSize = 12.sp, lineHeight = 17.sp, fontWeight = FontWeight.Bold, modifier = Modifier.clearAndSetSemantics { })
+        }
     }
 }

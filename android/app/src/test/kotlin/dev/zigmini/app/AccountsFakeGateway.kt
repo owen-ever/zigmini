@@ -68,6 +68,15 @@ internal class AccountsFakeProvider(
     val tests = linkedMapOf<String, String>()
     /** The accounts that come from an environment variable: the engine does not remove those (improvement 913). */
     val fromEnvironment = mutableSetOf<String>()
+    /** What an account has used of its week, in percent, for `GET /api/usage`; the usage of any other account could not be read. */
+    val used = mutableMapOf<String, Int>()
+
+    /** Puts the accounts in the order of [names], as a move on the web does. */
+    fun order(vararg names: String) {
+        val states = needsSignInByAccount.toMap()
+        needsSignInByAccount.clear()
+        for (name in names) needsSignInByAccount[name] = states.getValue(name)
+    }
 }
 
 /**
@@ -75,7 +84,8 @@ internal class AccountsFakeProvider(
  * `GET /api/accounts/status`, the sign-in routes under `/api/app/accounts/login`, `POST /api/app/accounts/key`,
  * `POST /api/app/accounts/pin` and `POST /api/app/accounts/remove` (an unknown account fails with the engine's reason, as the
  * engine's account_pin and account_remove do) and `POST /api/app/accounts/test` (only an account the listing marks `canTest`), with the
- * gateway's own answers, refusal codes and timing (a sign-in step shows only on a later read). An OkHttp interceptor
+ * gateway's own answers, refusal codes and timing (a sign-in step shows only on a later read), and `GET /api/usage` for the same
+ * accounts. An OkHttp interceptor
  * answers every request, so nothing leaves the process. [credential] is the device credential every accounts request
  * must carry; null means a request must carry none (an AppModel under test hooks has no credential).
  */
@@ -153,6 +163,7 @@ internal class AccountsFakeGateway(private val credential: String? = null) {
             pinAccount = { provider, name -> api.pinAccount(provider, name, auth) },
             testAccount = { provider, name -> api.testAccount(provider, name, auth) },
             removeAccount = { provider, name -> api.removeAccount(provider, name, auth) },
+            usage = { api.usage() },
             openUrl = openUrl,
         )
     }
@@ -170,6 +181,7 @@ internal class AccountsFakeGateway(private val credential: String? = null) {
         seen += AccountsSeen(request.method, path, request.url.toString(), body, header)
         if (path == "/ws") return respond(request, 500, "{}")
         if (path == "/api/device/status") return respond(request, 200, """{"state":"pending"}""")
+        if (path == "/api/usage") return respond(request, 200, usage().toString())
         if (!path.startsWith("/api/app/accounts") && path != "/api/accounts/status") return respond(request, 200, "{}")
         if (header != credential?.let { "Bearer $it" }) return respond(request, 401, """{"error":"device_not_approved"}""")
         if (olderGatewayWithoutAccounts) return respond(request, 404, """{"error":"not_found"}""")
@@ -233,6 +245,32 @@ internal class AccountsFakeGateway(private val credential: String? = null) {
         })
         put("keyAllowed", secureLink)
         put("login", view())
+    }
+
+    /** The accounts of Claude and ChatGPT, numbered as they stand in the listing. */
+    private fun usage(): JsonObject = buildJsonObject {
+        put("accounts", buildJsonArray {
+            for ((id, wire) in listOf(CLAUDE_ACCOUNTS to "claude", CHATGPT_ACCOUNTS to "chatgpt")) {
+                val row = provider(id)
+                row.needsSignInByAccount.keys.forEachIndexed { index, account ->
+                    val used = row.used[account]
+                    add(buildJsonObject {
+                        put("provider", wire)
+                        put("number", index + 1)
+                        put("name", account)
+                        put("pinned", row.pinned == account)
+                        put("state", if (used == null) "failed" else "ok")
+                        put("windows", buildJsonArray {
+                            if (used != null) add(buildJsonObject {
+                                put("label", "7d")
+                                put("seconds", 604_800)
+                                put("usedPercent", used)
+                            })
+                        })
+                    })
+                }
+            }
+        })
     }
 
     private fun status(): JsonObject {

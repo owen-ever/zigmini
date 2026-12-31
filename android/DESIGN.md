@@ -160,7 +160,7 @@ a font in a screen, except `FontFamily.Monospace` and the sample of the Font cho
 | Row name of a screen of More | 15sp | SemiBold, `strong` | 20sp |
 | Large button of the enrollment | 15sp | Bold on Main, SemiBold else | 21sp |
 | Answer text | 15sp | Normal, `strong` | 23sp |
-| My message in its bubble | 15sp | Medium, `strong` | 21sp |
+| My message in its bubble (a heading only Bold; code and table cells as in an answer) | 15sp | Medium, `strong` | 21sp |
 | Name in the head of a reply, word of a tool button, button of a notice | 13sp | Bold | 19sp |
 | Group name on a screen of More | 13sp | ExtraBold, `muted` | 19sp |
 | Name of a choice | 13sp | ExtraBold, in the ink of its button | 19sp |
@@ -347,7 +347,7 @@ around a 16dp icon, memo text field filling the chat area, chat image max width 
   - 버전: 게이트웨이 버전 over `current`, or "`current` · 새 버전 `latest`" while the gateway names a newer one, with 업데이트 at the end of
     the row (`gatewayUpdateOffer`: none for an install the gateway cannot update; 업데이트 중 and switched off while one runs;
     switched off with the line of the waiting questions and 확인함 열기 while inbox questions wait). The button opens the same
-    confirmation as the chat's notice; the line of a running update and of its end stands under the row (`liveRegion =
+    confirmation as the chat's notice; the line of a running update or of a failed one stands under the row (`liveRegion =
     Polite`). The second row is 앱 버전 as `versionName (versionCode)`.
   - 음성: the read-only row of the language screen, and here also the bar and the step of a running install and the reason of
     the last failure.
@@ -422,7 +422,14 @@ around a 16dp icon, memo text field filling the chat area, chat image max width 
   line, and for the left hand it still ends 18dp from the right edge and a long one begins at the line. Under the bubble one line: the
   time, the tags (voice, send mode) and, for the newest one, "· Read". It ends with the words for the right hand and with the bubble
   for the left one, and keeps beside a button like the words. TalkBack hears the user's name with that line and finds the reference
-  action there. Tags: `reference-message-<key>`, `reference-action-<seq>`, `read-<key>`.
+  action there. Tags: `my-bubble`, `reference-message-<key>`, `reference-action-<seq>`, `read-<key>`.
+  Its words are Markdown from the renderer of the answers (`typed` in `ui/Markdown.kt`, `ui/Theme.kt` and `ui/Tables.kt`), the same
+  while they wait and when they are stored. The user typed them by hand, so only the marks of these go: a heading, a `- ` bullet,
+  bold and code in a line, a closed code block with one word at most behind its marks, a `> ` quote, a table no row of which is
+  longer than its head, a link to an http(s) address, and a picture whose address begins with `http://`, `https://` or `/`. All else stays as typed, with every blank line; the table of both clients
+  is `core/src/test/resources/typed-message.json`. The bubble is as wide as its words need: a code block does not wrap and scrolls
+  sideways in its box, and so does a table. A selection of all the words copies the text as typed (`ui/TypedMessage.kt`), and a part
+  copies the words of that part.
 - **Reply** (`ReplyRow`): the rows of the agent that follow each other (a notice, an answer, a question card) are one reply
   under one head: the agent's picture (26dp, tag `bot-avatar`), the name (`strong`), the time and a tag. A new day, a message of mine, a line of the gateway or a held
   message begins the next reply. A later row of the same minute has no head; TalkBack still finds the agent's name and the reference action in
@@ -444,8 +451,9 @@ around a 16dp icon, memo text field filling the chat area, chat image max width 
   the bubble. Tags as before.
 - **Notices** (`ChatNotices`): what needs the user stands above the messages, under the head, in one box (`warnWash`,
   1dp `warnLine`, 12dp corners): the re-enrollment (key icon, "Enroll again"), a new version of the gateway (download icon,
-  "Update" and a quiet close; a row "Open the inbox" while questions wait), an update that runs, a new session that is held
-  (both without a button), a new version of the app (phone icon, its hint as a second line, "Download"). Each row is at
+  "Update" and a quiet close; a row "Open the inbox" while questions wait), an update that runs (without a button; it goes when
+  the update ends, and only a failed one or a refused request leaves its reason, with a quiet close), a new session that is held
+  (without a button), a new version of the app (phone icon, its hint as a second line, "Download"). Each row is at
   least 44dp: a 16dp `warn` icon, 13sp SemiBold `warnInk` words, one small plain button with its word in `accentInk`. Two
   rows stand under each other with a `warnLine` line between them. The open memo leaves the new app version out. The new
   version is said in the language of the screen. Tags as before, and `notices` for the box.
@@ -614,9 +622,18 @@ around a 16dp icon, memo text field filling the chat area, chat image max width 
   `accentInk` and underlined. In the description of an option button a link keeps the ink of the button, so a button has one ink. A
   tap on the letters opens the address in the phone's browser through Compose's `UriHandler`, like a tapped chat image. Only
   `http`, `https` and `www.` addresses become links; code, file paths, a permission card's command and other schemes stay text.
-  A link to a section of the same text (`[text](#section)`) shows only its words, because the app has no jump to a section.
+  A link to a section of the same text (`[text](#section)`) shows only its words, because the app has no jump to a section; in my
+  own message it stays as typed.
   The tap is only watched, as in a diagram, so a long press, a drag, the left swipe and a tap that stops a moving list work on
   a link as on any other text. TalkBack finds the link inside its message.
+- **The copy of a long press** (`ui/AutoCopy.kt`, improvement 956): text on every screen is selected with a long press and a drag,
+  and copied when the finger lifts. The app, each dialog (`ZigDialog`) and each popup (`ZigPopup`) stand in one
+  `CopyOnSelectWindow`, so a new screen needs nothing. A selection takes every text between its two ends by their height on the
+  screen, so what stands beside or over other text has a `CopyOnSelect(pane = true)` of its own: the side column, the detail of a
+  work, the memo and the bubbles. A message keeps its own as before. The words of what is pressed stand in `DisableSelection`, or a long
+  press would copy a button's name in place of pressing it. A field opens the phone's own menu, with Paste, and copies too; a
+  masked field and a `SecretField` do not copy. A `Picker` and the list it opens stand in one `DisableSelection`, since that list is
+  a window of its own with nothing to copy.
 - **MarkdownTable** (`ui/Tables.kt`, recognised by `ui/Markdown.kt`): a Markdown table inside a zigmini answer. A table is a
   header row with at least one `|`, a delimiter row with the same number of cells (`---`, `:--`, `:-:` or `--:` per column,
   outer pipes optional) and the pipe rows after it until a blank line, a line without a pipe or a code fence; `\|` is a
@@ -631,7 +648,7 @@ around a 16dp icon, memo text field filling the chat area, chat image max width 
   and the text around the table. Tags: `md-table` (the scrolling viewport), `md-table-grid`, `md-table-header`,
   `md-table-cell`. The streaming cursor is not table input: it follows the last text block or appears below a final table.
 - **Copy buttons of an answer** (`ui/CopyButton.kt`, the blocks found by `ui/Markdown.kt` with `copyable`): every fenced code
-  block and every quote of a zigmini answer has the outlined copy button of the work ID (12sp SemiBold, 1dp `neutral`, 8dp
+  block and every quote of a zigmini answer and of my own message has the outlined copy button of the work ID (12sp SemiBold, 1dp `neutral`, 8dp
   corners, 48dp touch area) under it, at its start. There it covers no text and stays clear of the scroll buttons that float
   over the end of the chat. The code stands on `deep` with 8dp corners and 8dp padding, monospace 15sp / 22sp, and wraps as
   before; a quote looks as before. The code button copies the lines without the fence, the language and the indentation of a

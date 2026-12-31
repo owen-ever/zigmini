@@ -1,0 +1,90 @@
+{
+	"before": [
+		{
+			"name": "wide-360-light",
+			"same": null,
+			"page": [
+				360,
+				360
+			],
+			"errors": [],
+			"bubbles": [
+				{
+					"width": 324,
+					"left": 18,
+					"right": 342,
+					"typed": 99,
+					"shown": "태그\n, ~/사진, 2~15, a_b_c, #953, 1.2.0 * 별표 1. 하나 1. 또 하나\n복사\n[ref]: 2*3*4   __init__\n",
+					"outside": 0,
+					"scrolls": [
+						[
+							"pre",
+							290,
+							290
+						]
+					],
+					"sizes": [
+						"code 13px"
+					]
+				},
+				{
+					"width": 324,
+					"left": 18,
+					"right": 342,
+					"typed": 220,
+					"shown": "이름\t하는 일\t확인\t메모\t주소\n웹\t화면을 다시 그리고 좁은 폰에서 읽어 봅니다\t화면을 다시 그리고 좁은 폰에서 읽어 봅니다\t화면을 다시 그리고 좁은 폰에서 읽어 봅니다\thttps://example.com/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+					"outside": 0,
+					"scrolls": [
+						[
+							"table",
+							292,
+							292
+						]
+					],
+					"sizes": []
+				}
+			]
+		}
+	],
+	"after": [
+		{
+			"name": "wide-360-light",
+			"same": null,
+			"page": [
+				360,
+				360
+			],
+			"errors": [],
+			"bubbles": [
+				{
+					"width": 324,
+					"left": 18,
+					"right": 342,
+					"typed": 99,
+					"shown": "<div>태그</div>, ~/사진, 2~15, a_b_c, #953, 1.2.0\n* 별표\n1. 하나\n1. 또 하나\n\n\n\n\n    [ref]: 2*3*4   __init__\n-----",
+					"outside": 0,
+					"scrolls": [],
+					"sizes": [
+						"p 15px"
+					]
+				},
+				{
+					"width": 324,
+					"left": 18,
+					"right": 342,
+					"typed": 220,
+					"shown": "이름\t하는 일\t확인\t메모\t주소\n웹\t화면을 다시 그리고 좁은 폰에서 읽어 봅니다\t화면을 다시 그리고 좁은 폰에서 읽어 봅니다\t화면을 다시 그리고 좁은 폰에서 읽어 봅니다\thttps://example.com/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+					"outside": 0,
+					"scrolls": [
+						[
+							"table",
+							863,
+							292
+						]
+					],
+					"sizes": []
+				}
+			]
+		}
+	]
+}

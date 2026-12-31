@@ -74,13 +74,13 @@
  *
  * Improvement 514 todo 10 (item B): the waiting order. At each poll a waiter reads the queue as the cards do (heavyQueue:
  * the operator's order, request order, significantly shorter first with the overtake limit) and asks turn()
- * (src/heavy-turn.ts) whether it may claim: a waiter of rank r claims only after it has seen a slot it can use free for r
- * seconds, so better-ranked waiters that cannot use it never block the queue. A newcomer ranks itself before its first
- * claim. Each 514+ waiter publishes `.wait-<pid>.order.json` (key, changed files of a mutation run, overtakes) beside its
+ * (src/heavy-turn.ts) whether it may claim: a waiter of rank r claims only after it has seen a slot it can use, with
+ * room for it in memory (bug 967), free for r seconds, so better-ranked waiters that cannot use it never block the queue. A newcomer ranks itself before its first
+ * claim. Each 514+ waiter publishes `.wait-<pid>.order.json` (key, overtakes) beside its
  * unchanged wait marker, counts every new holder that asked after it once, and on the claim writes that record as
  * order.json into its slots. While an older copy's command waits to run alone (its EXCLUSIVE_WAIT), a command may still
- * start when it is expected to end before the running ones (backfill); the same holds while a command of this engine keeps new
- * starts back (improvement 741). The order never overrides the total, a kind cap, a blocked disk or the rules
+ * start when it is expected to end before the running ones (backfill); the same holds behind the first memory drain
+ * in rank order, regardless of who took EXCLUSIVE_WAIT first. The order never overrides the total, a kind cap, a blocked disk or the rules
  * gate; unreadable order files mean request order. A finished run adds one line to the duration history.
  *
  * Improvement 741: memory. Every run is read with its child processes (src/runtime/tree-use.ts) and its history line keeps the
@@ -90,7 +90,8 @@
  * order.json (null for a first run), and the runner keeps the most it has reached in USE_FILE of its kind slot.
  * - I5 The recount checks the memory too, against every other claim it sees, so commands that claim at the same moment never
  *   count on the same free memory; the argument is that of I1. A command without room takes no slot at all. After a while it
- *   takes EXCLUSIVE_WAIT (drains()), so a stream of small commands never holds back a large one for ever.
+ *   publishes drain and tries EXCLUSIVE_WAIT for older copies, so a stream of smaller commands cannot pass for ever.
+ *   A full kind suspends both without resetting the clock (bug 911).
  * Nothing running is ever stopped for memory. Copies from before this change, systems without a reader and a run with
  * ZGW_HEAVY_MEMORY=off (the tests of the slot counts) know the slot counts only.
  *
@@ -115,13 +116,13 @@ import { cancelHeavy, takeCancel } from "./heavy-cancel.ts";
 import { HEAVY_RULES, kindCap, readCapacity } from "./heavy-capacity.ts";
 import { useKey } from "./heavy-command.ts";
 import { watchInput } from "./heavy-input.ts";
-import { heavyQueue, SLOT_ORDER_FILE } from "./heavy-queue.ts";
+import { type HeavyQueue, heavyQueue, SLOT_ORDER_FILE } from "./heavy-queue.ts";
 import {
 	appendDuration, commandKey, compactDurations, type DurationLine, readDurations, readRunOrder, runOrderName, type RunOrder, writeRunOrder,
 } from "./heavy-schedule.ts";
 import { createSwitchedOff } from "./heavy-switch.ts";
-import { changedFiles, historyLine, mayBackfill, overtakes, turn } from "./heavy-turn.ts";
-import { type CommandUse, commandUse, drains, FIRST_RUN, type FirstRunPolicy, type Hold, holdOf, USE_TRUST_MS } from "./heavy-use.ts";
+import { historyLine, mayBackfill, overtakes, turn } from "./heavy-turn.ts";
+import { type CommandUse, commandUse, drains, FIRST_RUN, type FirstRunPolicy, type Hold, holdOf, machineOf, USE_TRUST_MS } from "./heavy-use.ts";
 import { reasonWord } from "./heavy-words.ts";
 import { FOLDER_IO, moveFolder, whileBusy } from "./runtime/move-folder.ts";
 import { GIB } from "./runtime/overlap-policy.ts";
@@ -496,15 +497,29 @@ function exclusiveHolder(owners: ReadonlyMap<string, number>, pid: number): bool
 	return first !== undefined && first !== pid && holdsAlone([...owners].filter(([, owner]) => owner === first).map(([name]) => name));
 }
 
-/** True while another live pid holds EXCLUSIVE_WAIT: an older copy's command waits to run alone. */
-function exclusiveWaiting(dir: string, pid: number, alive: Alive): boolean {
+/**
+ * Whether another command keeps `pid` back: a command from before improvement 514 E that waits to run alone, or one ahead of it in
+ * the order that waits for memory (bug 911). Without the queue, when the order files cannot be read, every owner of EXCLUSIVE_WAIT does.
+ */
+function exclusiveWaiting(dir: string, pid: number, alive: Alive, queue?: HeavyQueue): boolean {
+	if (queue && queue.barrier !== 0) {
+		const mine = queue.waiting.find((entry) => entry.wait.pid === pid);
+		return queue.barrier !== null && (mine === undefined || mine.position > queue.barrier);
+	}
 	const waiter = liveOwner(join(dir, EXCLUSIVE_WAIT), alive);
 	return waiter !== null && waiter !== pid;
 }
 
-/** A live EXCLUSIVE_WAIT of another pid (unless the claim backfills) or another pid's exclusive run keeps new starts out. */
-function blocked(dir: string, { pid, alive, backfill }: Pick<ClaimRequest, "pid" | "alive" | "backfill">): boolean {
-	return (backfill !== true && exclusiveWaiting(dir, pid, alive)) || exclusiveHolder(liveOwners(dir, alive), pid);
+/** Asked again at the claim, after the reap: who keeps whom back may have changed since the poll. */
+function blocked(dir: string, { pid, alive, backfill, at = Date.now() }: ClaimRequest): boolean {
+	if (exclusiveHolder(liveOwners(dir, alive), pid)) return true;
+	if (backfill === true) return false;
+	try {
+		return exclusiveWaiting(dir, pid, alive, heavyQueue(dir, readHeavySlots(dir, alive, at), at));
+	} catch {
+		// The poll has told that the order files cannot be read.
+		return exclusiveWaiting(dir, pid, alive);
+	}
 }
 
 export interface ClaimRequest {
@@ -515,16 +530,20 @@ export interface ClaimRequest {
 	readonly info?: SlotInfo;
 	readonly run?: SlotRun;
 	readonly order?: RunOrder;
+	/** The time of the poll that asks. */
+	readonly at?: number;
 	/** Improvement 514 B: the run is expected to end before the running ones, so another pid's EXCLUSIVE_WAIT does not stop it. */
 	readonly backfill?: boolean;
 	/** Improvement 741: the memory rule at `now`; absent where only the slot counts apply. */
-	readonly memory?: { readonly use: Pick<CommandUse, "first" | "need">; readonly now: number; readonly gate: MemoryGate };
+	readonly memory?: { readonly use: ReturnType<MemoryGate["expected"]>; readonly now: number; readonly gate: MemoryGate };
 }
 
 /** Improvement 741: what the memory rule asks before a start. */
 export interface MemoryGate {
 	/** From the history as it is now: another run of the same command may have ended while this one waited. */
-	readonly expected: (now: number) => Pick<CommandUse, "first" | "need">;
+	readonly expected: (now: number) => Pick<CommandUse, "first" | "need"> & Partial<Pick<CommandUse, "machine">>;
+	/** Bug 910: the virtual machines that run now; absent where they cannot be read. */
+	readonly machines?: ProcessReader["machines"];
 	readonly available: () => number;
 	/** What the command of a holder uses now. */
 	readonly bytesOf: (holder: number) => number;
@@ -545,14 +564,16 @@ function memoryHold(dir: string, { pid, alive, memory }: Pick<ClaimRequest, "pid
 	if (memory === undefined) return null;
 	const { use, now, gate } = memory;
 	const running = readHeavySlots(dir, alive, now).holders.filter((holder) => holder.pid !== pid).map((holder) => {
-		const mem = readRunOrder(join(dir, holder.slots[0]!, SLOT_ORDER_FILE))?.mem;
+		const order = readRunOrder(join(dir, holder.slots[0]!, SLOT_ORDER_FILE));
+		const mem = order?.mem;
 		const bytes = gate.bytesOf(holder.pid);
 		return {
 			first: mem === null, need: mem ?? null, bytes, peak: Math.max(bytes, ...holder.slots.flatMap((name) => reachedBytes(join(dir, name)))),
-			claimedAt: holder.claimedAt === null ? null : Date.parse(holder.claimedAt),
+			claimedAt: holder.claimedAt === null ? null : Date.parse(holder.claimedAt), machine: order?.vm,
 		};
 	});
-	return holdOf(use, running, gate.available(), now, gate.policy);
+	const machines = use.machine?.by || running.some((run) => run.machine?.by) ? gate.machines?.() : undefined;
+	return holdOf(use, running, gate.available(), now, gate.policy, machines);
 }
 
 /** True when keeping the claims of `request` would break I1, or an older copy's exclusive run holds slots. */
@@ -647,18 +668,15 @@ export interface WaitOptions {
 	readonly stop?: Promise<StopSignal>;
 	/** Improvement 514 B: the estimate key of the whole command; by default the key of the display text, which may be cut. */
 	readonly key?: string | null;
-	/** Improvement 514 B: the changed files of a mutation run, published in the waiter's record when known. */
-	readonly files?: Promise<number | null>;
 	/** Improvement 741: absent for a caller that starts by the slot counts alone. */
 	readonly memory?: MemoryGate;
 }
 
-/** True when the counts of the running commands leave a slot this command could use (the claim recounts it). */
-function slotUsable(snapshot: HeavySnapshot, { kind, pid, total }: Pick<ClaimRequest, "kind" | "pid" | "total">): boolean {
+/** The shared pool, apart from the kind cap which also controls draining. */
+function slotUsable(snapshot: HeavySnapshot, { pid, total }: Pick<ClaimRequest, "pid" | "total">): boolean {
 	const others = snapshot.holders.filter((holder) => holder.pid !== pid);
 	const totals = others.filter((holder) => holder.slots.some((name) => name.startsWith("total-"))).length;
-	return totals < total && others.filter((holder) => holder.kind === kind).length < kindCap(kind, total)
-		&& !others.some((holder) => holdsAlone(holder.slots));
+	return totals < total && !others.some((holder) => holdsAlone(holder.slots));
 }
 
 /** What the wait line shows (improvement 514 todo 16), taken from the queue view the cards read (heavyQueue). */
@@ -736,7 +754,9 @@ export async function acquire(dir: string, kind: Kind, options: WaitOptions = {}
 	const record = info ?? slotInfo(kind, [], process.env, new Date(now()));
 	const self: HeavyWait = { pid, kind, command: record.command, startedAt: record.startedAt, session: record.session, root: record.root ?? null };
 	const requestedAt = Date.parse(record.startedAt);
-	const own = { key: options.key === undefined ? commandKey(record.command) : options.key, files: null as number | null, passedBy: 0, held: false };
+	const own = { key: options.key === undefined ? commandKey(record.command) : options.key, files: null, passedBy: 0 };
+	/** Set while the memory rule, and not a full kind, holds the command back. */
+	let holding: Pick<RunOrder, "held" | "drain"> = {};
 	const sidecar = join(dir, runOrderName(pid));
 	let waiting = true;
 	let recorded = true;
@@ -745,7 +765,7 @@ export async function acquire(dir: string, kind: Kind, options: WaitOptions = {}
 	const publish = () => {
 		if (!waiting || !recorded) return;
 		try {
-			writeRunOrder(sidecar, { v: 1, ...own });
+			writeRunOrder(sidecar, { v: 1, ...own, ...holding });
 		} catch (error) {
 			recorded = false;
 			rmSync(sidecar, { force: true });
@@ -765,10 +785,6 @@ export async function acquire(dir: string, kind: Kind, options: WaitOptions = {}
 	try {
 		mkdirSync(dir, { recursive: true });
 		publish();
-		void options.files?.then((files) => {
-			own.files = files;
-			publish();
-		});
 		for (;;) {
 			if (stopped.signal !== null) throw new HeavyStopped(stopped.signal);
 			const at = now();
@@ -776,9 +792,11 @@ export async function acquire(dir: string, kind: Kind, options: WaitOptions = {}
 			if (rules > HEAVY_RULES) throw new HeavyRefusal(3, text(lang, "rulesNewer"));
 			const run = limitMs === undefined ? undefined : slotRun(limitMs, new Date(at));
 			let outcome: Attempt = "busy";
+			let kindFree = false;
 			if (total === 0) outcome = diskBlocked(dir, pid, alive, lang);
 			else {
 				const snapshot = readHeavySlots(dir, alive, at);
+				kindFree = snapshot.holders.filter((holder) => holder.pid !== pid && holder.kind === kind).length < kindCap(kind, total);
 				const counted = overtakes(requestedAt, seen, snapshot.holders);
 				seen = counted.seen;
 				if (counted.count > 0) {
@@ -790,48 +808,55 @@ export async function acquire(dir: string, kind: Kind, options: WaitOptions = {}
 				let order = view.waiting.map((wait) => wait.pid);
 				let backfill = false;
 				// Backfill applies only beside another command's exclusive wait.
-				const held = exclusiveWaiting(dir, pid, alive);
+				let held: boolean;
 				shown = {
 					kind, position: order.indexOf(pid) + 1 || order.length + 1, used: slotsInUse(snapshot, total), total, reason: reason ?? "default", expectedStart: null,
 					prioritized: false,
 				};
 				try {
 					const queue = heavyQueue(dir, view, at);
+					held = exclusiveWaiting(dir, pid, alive, queue);
 					order = queue.waiting.map((entry) => entry.wait.pid);
 					const mine = queue.waiting.find((entry) => entry.wait.pid === pid);
 					backfill = held && mayBackfill(mine?.estimate ?? null, queue.holders, at);
 					if (mine) shown = { ...shown, position: mine.position, expectedStart: mine.expectedStart, prioritized: mine.prioritized };
 				} catch (error) {
+					held = exclusiveWaiting(dir, pid, alive);
 					if (!unreadable) notice(text(lang, "orderUnreadable", { error: String(error) }));
 					unreadable = true;
 				}
-				const usable = slotUsable(snapshot, { kind, pid, total }) && (!held || backfill);
-				const decision = turn({ order, pid, usable, freeSince, restart, now: at });
-				freeSince = decision.freeSince;
-				if (decision.claim) {
+				let usable = kindFree && slotUsable(snapshot, { pid, total }) && (!held || backfill);
+				let request: ClaimRequest | undefined;
+				if (usable) {
 					const memory = options.memory && { use: options.memory.expected(at), now: at, gate: options.memory };
-					const request: ClaimRequest = {
-						kind, pid, alive, total, info, run, backfill, memory,
-						order: { v: 1, ...own, held: false, ...(memory ? { mem: memory.use.first ? null : memory.use.need } : {}) },
+					const share = memory?.use.machine;
+					const machine = share?.by ? machineOf(options.memory?.machines?.() ?? [], share.by) : undefined;
+					const vm = share && machine ? { by: machine.by, bytes: share.bytes, from: machine.bytes } : undefined;
+					request = {
+						kind, pid, alive, total, info, run, backfill, memory, at,
+						order: { v: 1, ...own, held: false, ...(memory ? { mem: memory.use.first ? null : memory.use.need } : {}), ...(vm ? { vm } : {}) },
 					};
-					// Asked before the claim, so a command without room never takes a slot from one that has it.
+					// Asked before the turn (bug 967): a slot without room in memory is not one this command can use, so its seconds do not
+					// run. Else every command that waits for memory would be due at once when there is room, and the first to look would start.
 					const hold = memoryHold(dir, request);
-					if (hold === null) outcome = runToEnd(attempt(dir, request));
-					else {
+					if (hold !== null) {
+						usable = false;
 						heldSince ??= at;
 						shown = { ...shown, expectedStart: null, hold };
 					}
-					if (own.held !== (hold !== null)) {
-						own.held = hold !== null;
-						publish();
-					}
 				}
+				const decision = turn({ order, pid, usable, freeSince, restart, now: at });
+				freeSince = decision.freeSince;
+				if (decision.claim && request) outcome = runToEnd(attempt(dir, request));
 				restart = outcome === "collided";
 			}
 			if (typeof outcome === "object") return outcome;
-			const drain = heldSince !== null && drains(heldSince, at);
-			if (drain && !draining) draining = claim(dir, EXCLUSIVE_WAIT, pid, record);
-			else if (!drain && draining) {
+			const before = holding;
+			holding = kindFree && heldSince !== null ? { held: true, ...(drains(heldSince, at) ? { drain: true } : {}) } : {};
+			if (holding.held !== before.held || holding.drain !== before.drain) publish();
+			// The folder is for copies of the tool that do not know `drain`; one owner is enough for them.
+			if (holding.drain && !draining) draining = claim(dir, EXCLUSIVE_WAIT, pid, record);
+			else if (!holding.drain && draining) {
 				discard(dir, EXCLUSIVE_WAIT, pid);
 				draining = false;
 			}
@@ -1040,7 +1065,6 @@ export async function runHeavy(requested: Kind, command: readonly string[], opti
 	const cwd = options.cwd ?? process.cwd();
 	// The key of the whole command: the display text in the wait marker may be cut, and a cut text has no key.
 	const key = commandKey(commandText(command, env));
-	const files = kind === "mutation" ? changedFiles(cwd) : null;
 	const reader = readerOf(options, env);
 	// Bug 571: the first stop is kept and ends the wait (acquire), the time before the start (checked after the gate) or the
 	// running command (supervise binds `running`). Nothing between the claim and the spawn awaits after that check, so no
@@ -1079,11 +1103,12 @@ export async function runHeavy(requested: Kind, command: readonly string[], opti
 		const cmd = reader === null ? null : await Promise.race([useKey(commandText(command, env), cwd, userHome(env)), stopped.promise.then(() => null)]);
 		const memory: MemoryGate | null = reader === null ? null : {
 			expected: (at) => commandUse(knownRuns(dir), cmd, at, options.firstRun),
+			machines: () => reader.machines?.() ?? [],
 			available: () => reader.availableBytes(), bytesOf: (holder) => childBytes(reader, holder), policy: options.firstRun ?? FIRST_RUN,
 		};
 		let slot: Slot;
 		try {
-			slot = await acquire(dir, kind, { ...options, lang, stop: stopped.promise, key, ...(files ? { files } : {}), ...(memory ? { memory } : {}) }, info, limitMs);
+			slot = await acquire(dir, kind, { ...options, lang, stop: stopped.promise, key, ...(memory ? { memory } : {}) }, info, limitMs);
 		} catch (error) {
 			if (error instanceof HeavyStopped) return exitStatus(null, error.signal);
 			if (!(error instanceof HeavyRefusal)) throw error;
@@ -1122,7 +1147,7 @@ export async function runHeavy(requested: Kind, command: readonly string[], opti
 				}
 				if (finished !== null) {
 					addHistory(dir, historyLine({
-						kind, key, requestedAt: Date.parse(info.startedAt), claimedAt, endedAt, files: files === null ? null : await files,
+						kind, key, requestedAt: Date.parse(info.startedAt), claimedAt, endedAt,
 						exit: first.signal !== null || finished.timedOut ? null : finished.status, cmd, use: finished.use,
 					}), true, (error) => notice(text(lang, "historyFailed", { error: String(error) })));
 				}
@@ -1177,7 +1202,7 @@ export async function runUnslotted(kind: Kind, command: readonly string[], optio
 			const endedAt = Date.now();
 			const words = commandText(command, env);
 			addHistory(options.dir ?? slotDir(env), historyLine({
-				kind, key: commandKey(words), requestedAt: startedAt, claimedAt: startedAt, endedAt, files: null, exit: outcome.timedOut ? null : outcome.status,
+				kind, key: commandKey(words), requestedAt: startedAt, claimedAt: startedAt, endedAt, exit: outcome.timedOut ? null : outcome.status,
 				cmd: await useKey(words, options.cwd ?? process.cwd(), userHome(env)), use: outcome.use,
 			}), false, (error) => notice(text(lang, "historyFailed", { error: String(error) })));
 		}

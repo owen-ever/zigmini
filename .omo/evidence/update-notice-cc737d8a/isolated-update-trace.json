@@ -1,0 +1,358 @@
+[
+ {
+  "at": "2026-12-30T23:55:13.780Z",
+  "client": "stays",
+  "kind": "open"
+ },
+ {
+  "at": "2026-12-30T23:55:13.780Z",
+  "client": "away",
+  "kind": "open"
+ },
+ {
+  "at": "2026-12-30T23:55:13.784Z",
+  "client": "stays",
+  "kind": "read",
+  "data": null
+ },
+ {
+  "at": "2026-12-30T23:55:13.784Z",
+  "client": "away",
+  "kind": "read",
+  "data": null
+ },
+ {
+  "at": "2026-12-30T23:55:21.433Z",
+  "client": "away",
+  "kind": "closed"
+ },
+ {
+  "at": "2026-12-30T23:55:21.433Z",
+  "client": "stays",
+  "kind": "closed"
+ },
+ {
+  "at": "2026-12-30T23:55:24.440Z",
+  "client": "away",
+  "kind": "open"
+ },
+ {
+  "at": "2026-12-30T23:55:24.440Z",
+  "client": "stays",
+  "kind": "open"
+ },
+ {
+  "at": "2026-12-30T23:55:24.442Z",
+  "client": "away",
+  "kind": "read",
+  "data": null
+ },
+ {
+  "at": "2026-12-30T23:55:24.443Z",
+  "client": "stays",
+  "kind": "read",
+  "data": null
+ },
+ {
+  "at": "2026-12-30T23:55:25.231Z",
+  "client": "away",
+  "kind": "frame",
+  "type": "update.progress",
+  "data": {
+   "id": "umyaslymu",
+   "from": "0.0.0-qa.20261230235445.1",
+   "to": "0.0.0-qa.20261230235445.2",
+   "phase": "queued",
+   "label": "Starting the update helper"
+  }
+ },
+ {
+  "at": "2026-12-30T23:55:25.231Z",
+  "client": "stays",
+  "kind": "frame",
+  "type": "update.progress",
+  "data": {
+   "id": "umyaslymu",
+   "from": "0.0.0-qa.20261230235445.1",
+   "to": "0.0.0-qa.20261230235445.2",
+   "phase": "queued",
+   "label": "Starting the update helper"
+  }
+ },
+ {
+  "at": "2026-12-30T23:55:26.230Z",
+  "client": "away",
+  "kind": "frame",
+  "type": "update.progress",
+  "data": {
+   "id": "umyaslymu",
+   "from": "0.0.0-qa.20261230235445.1",
+   "to": "0.0.0-qa.20261230235445.2",
+   "phase": "pack",
+   "label": "Saving the current version for rollback"
+  }
+ },
+ {
+  "at": "2026-12-30T23:55:26.231Z",
+  "client": "stays",
+  "kind": "frame",
+  "type": "update.progress",
+  "data": {
+   "id": "umyaslymu",
+   "from": "0.0.0-qa.20261230235445.1",
+   "to": "0.0.0-qa.20261230235445.2",
+   "phase": "pack",
+   "label": "Saving the current version for rollback"
+  }
+ },
+ {
+  "at": "2026-12-30T23:55:27.237Z",
+  "client": "away",
+  "kind": "frame",
+  "type": "update.progress",
+  "data": {
+   "id": "umyaslymu",
+   "from": "0.0.0-qa.20261230235445.1",
+   "to": "0.0.0-qa.20261230235445.2",
+   "phase": "restart",
+   "label": "Restarting the gateway and bridge"
+  }
+ },
+ {
+  "at": "2026-12-30T23:55:27.238Z",
+  "client": "stays",
+  "kind": "frame",
+  "type": "update.progress",
+  "data": {
+   "id": "umyaslymu",
+   "from": "0.0.0-qa.20261230235445.1",
+   "to": "0.0.0-qa.20261230235445.2",
+   "phase": "restart",
+   "label": "Restarting the gateway and bridge"
+  }
+ },
+ {
+  "at": "2026-12-30T23:55:27.238Z",
+  "client": "away",
+  "kind": "closed"
+ },
+ {
+  "at": "2026-12-30T23:55:28.344Z",
+  "client": "stays",
+  "kind": "closed"
+ },
+ {
+  "at": "2026-12-30T23:55:35.348Z",
+  "client": "stays",
+  "kind": "open"
+ },
+ {
+  "at": "2026-12-30T23:55:35.350Z",
+  "client": "stays",
+  "kind": "read",
+  "data": {
+   "id": "umyaslymu",
+   "from": "0.0.0-qa.20261230235445.1",
+   "to": "0.0.0-qa.20261230235445.2",
+   "phase": "restart",
+   "at": "2026-12-30T23:55:26.470Z",
+   "result": null,
+   "label": "Restarting the gateway and bridge"
+  }
+ },
+ {
+  "at": "2026-12-30T23:55:35.529Z",
+  "client": "stays",
+  "kind": "frame",
+  "type": "update.progress",
+  "data": {
+   "id": "umyaslymu",
+   "from": "0.0.0-qa.20261230235445.1",
+   "to": "0.0.0-qa.20261230235445.2",
+   "phase": "restart",
+   "label": "Restarting the gateway and bridge"
+  }
+ },
+ {
+  "at": "2026-12-30T23:55:36.532Z",
+  "client": "stays",
+  "kind": "frame",
+  "type": "update.result",
+  "data": {
+   "id": "umyaslymu",
+   "ok": true,
+   "rolledBack": false,
+   "omo": "ready",
+   "message": "Updated to 0.0.0-qa.20261230235445.2",
+   "from": "0.0.0-qa.20261230235445.1",
+   "to": "0.0.0-qa.20261230235445.2",
+   "logPath": "~/.zigmini/qa/zigmini-qa-32-20261230235445/home/.zigmini/update/update-umyaslymu.log",
+   "finishedAt": "2026-12-30T23:55:36.386Z"
+  }
+ },
+ {
+  "at": "2026-12-30T23:55:38.110Z",
+  "client": "stays",
+  "kind": "closed"
+ },
+ {
+  "at": "2026-12-30T23:55:41.116Z",
+  "client": "stays",
+  "kind": "open"
+ },
+ {
+  "at": "2026-12-30T23:55:41.118Z",
+  "client": "stays",
+  "kind": "read",
+  "data": {
+   "id": "umyaslymu",
+   "from": "0.0.0-qa.20261230235445.1",
+   "to": "0.0.0-qa.20261230235445.2",
+   "phase": "done",
+   "at": "2026-12-30T23:55:36.386Z",
+   "result": {
+    "ok": true,
+    "rolledBack": false,
+    "omo": "ready",
+    "message": "Updated to 0.0.0-qa.20261230235445.2",
+    "from": "0.0.0-qa.20261230235445.1",
+    "to": "0.0.0-qa.20261230235445.2",
+    "logPath": "~/.zigmini/qa/zigmini-qa-32-20261230235445/home/.zigmini/update/update-umyaslymu.log",
+    "finishedAt": "2026-12-30T23:55:36.386Z"
+   },
+   "label": "Done"
+  }
+ },
+ {
+  "at": "2026-12-30T23:55:42.044Z",
+  "client": "stays",
+  "kind": "frame",
+  "type": "update.progress",
+  "data": {
+   "id": "umyasmbjy",
+   "from": "0.0.0-qa.20261230235445.2",
+   "to": "0.0.0-qa.20261230235445.3",
+   "phase": "queued",
+   "label": "Starting the update helper"
+  }
+ },
+ {
+  "at": "2026-12-30T23:55:42.520Z",
+  "client": "away",
+  "kind": "open"
+ },
+ {
+  "at": "2026-12-30T23:55:42.520Z",
+  "client": "away",
+  "kind": "read",
+  "data": {
+   "id": "umyasmbjy",
+   "from": "0.0.0-qa.20261230235445.2",
+   "to": "0.0.0-qa.20261230235445.3",
+   "phase": "pack",
+   "at": "2026-12-30T23:55:42.097Z",
+   "result": null,
+   "label": "Saving the current version for rollback"
+  }
+ },
+ {
+  "at": "2026-12-30T23:55:43.044Z",
+  "client": "stays",
+  "kind": "frame",
+  "type": "update.progress",
+  "data": {
+   "id": "umyasmbjy",
+   "from": "0.0.0-qa.20261230235445.2",
+   "to": "0.0.0-qa.20261230235445.3",
+   "phase": "pack",
+   "label": "Saving the current version for rollback"
+  }
+ },
+ {
+  "at": "2026-12-30T23:55:43.044Z",
+  "client": "away",
+  "kind": "frame",
+  "type": "update.progress",
+  "data": {
+   "id": "umyasmbjy",
+   "from": "0.0.0-qa.20261230235445.2",
+   "to": "0.0.0-qa.20261230235445.3",
+   "phase": "pack",
+   "label": "Saving the current version for rollback"
+  }
+ },
+ {
+  "at": "2026-12-30T23:55:44.045Z",
+  "client": "stays",
+  "kind": "frame",
+  "type": "update.progress",
+  "data": {
+   "id": "umyasmbjy",
+   "from": "0.0.0-qa.20261230235445.2",
+   "to": "0.0.0-qa.20261230235445.3",
+   "phase": "restart",
+   "label": "Restarting the gateway and bridge"
+  }
+ },
+ {
+  "at": "2026-12-30T23:55:44.047Z",
+  "client": "away",
+  "kind": "frame",
+  "type": "update.progress",
+  "data": {
+   "id": "umyasmbjy",
+   "from": "0.0.0-qa.20261230235445.2",
+   "to": "0.0.0-qa.20261230235445.3",
+   "phase": "restart",
+   "label": "Restarting the gateway and bridge"
+  }
+ },
+ {
+  "at": "2026-12-30T23:55:44.047Z",
+  "client": "away",
+  "kind": "closed"
+ },
+ {
+  "at": "2026-12-30T23:55:45.885Z",
+  "client": "stays",
+  "kind": "closed"
+ },
+ {
+  "at": "2026-12-30T23:57:55.816Z",
+  "client": "away",
+  "kind": "open"
+ },
+ {
+  "at": "2026-12-30T23:57:55.817Z",
+  "client": "away",
+  "kind": "read",
+  "data": {
+   "id": "umyasmbjy",
+   "from": "0.0.0-qa.20261230235445.2",
+   "to": "0.0.0-qa.20261230235445.3",
+   "phase": "done",
+   "at": "2026-12-30T23:57:52.636Z",
+   "result": {
+    "ok": false,
+    "rolledBack": true,
+    "omo": "ready",
+    "message": "Update failed: The gateway was not ready on the new version. Rolled back to 0.0.0-qa.20261230235445.2. Records made after the pre-update backup (conversations and so on) may be lost. The install list is tangled (bun.lock lists zigmini 2 times) and could not be repaired (error: No version matching \"0.0.0-qa.20261230235445.2\" found for specifier \"zigmini\" (but package exists) | error: zigmini@0.0.0-qa.20261230235445.2 failed to resolve). When the Mac is online, run `zigmini doctor --fix`. If this version is a development build from a .tgz file, install that file again with `bun add -g <file>`. The install list is tangled (bun.lock lists zigmini 2 times) and could not be repaired (error: No version matching \"0.0.0-qa.20261230235445.2\" found for specifier \"zigmini\" (but package exists) | error: zigmini@0.0.0-qa.20261230235445.2 failed to resolve). When the Mac is online, run `zigmini doctor --fix`. If this version is a development build from a .tgz file, install that file again with `bun add -g <file>`.",
+    "from": "0.0.0-qa.20261230235445.2",
+    "to": "0.0.0-qa.20261230235445.3",
+    "logPath": "~/.zigmini/qa/zigmini-qa-32-20261230235445/home/.zigmini/update/update-umyasmbjy.log",
+    "finishedAt": "2026-12-30T23:57:52.636Z"
+   },
+   "label": "Done"
+  }
+ },
+ {
+  "at": "2026-12-30T23:57:59.075Z",
+  "client": "away",
+  "kind": "closed"
+ },
+ {
+  "at": "2026-12-30T23:58:04.838Z",
+  "client": "-",
+  "kind": "closed"
+ }
+]

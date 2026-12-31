@@ -20,7 +20,18 @@ export interface ProcessUse {
 	readonly cpuMs: number;
 }
 
+/** A virtual machine that runs now. Its memory is in no process tree, also not in that of the command that works in it. */
+export interface Machine {
+	/** The program that macOS holds responsible for it: the same name each time that program starts its machine. */
+	readonly by: string;
+	readonly bytes: number;
+	/** The most it can reach; Infinity when that cannot be read. */
+	readonly limit: number;
+}
+
 export interface ProcessReader {
+	/** Bug 910: absent on Windows, where nobody has checked yet whether the memory of the WSL machine can be read. */
+	machines?(): readonly Machine[];
 	children(pid: number): readonly number[];
 	/** The process group a command leads; on Windows, which has none, everything in the job of this process. */
 	group(pgid: number): readonly number[];
@@ -40,8 +51,79 @@ const PROC_PGRP_ONLY = 2;
 const PROC_PPID_ONLY = 6;
 const RUSAGE_INFO_V4 = 4;
 const HOST_VM_INFO64 = 4;
+const PROC_PID_REGION_INFO = 7;
 const MAX_PIDS = 8_192;
 const NAME_BYTES = 64;
+
+/** A mapped region of a process. */
+export interface Region {
+	readonly start: bigint;
+	readonly bytes: bigint;
+	readonly tag: number;
+}
+
+export interface MachineKernel {
+	/** The program that asked for the process. */
+	responsible(pid: number): number;
+	/** The first region at `from` or behind it; null behind the last one. */
+	region(pid: number, from: bigint): Region | null;
+}
+
+/** macOS runs the machine of every program in a process of its own; proc_name gives the first 31 characters of its name. */
+const MACHINE_PROCESS = "com.apple.Virtualization.Virt";
+/** VM_MEMORY_APPLICATION_SPECIFIC_1: the memory of the guest, mapped as a whole when the machine starts. */
+const GUEST_MEMORY_TAG = 240;
+
+/**
+ * Bug 910. The program that owns a machine is read and not listed, so any program that uses the machines of macOS counts. The walk
+ * over the regions takes 10 to 30 ms: a limit is kept while its process lives, once two walks agreed, since a machine that has just
+ * started may not have mapped everything.
+ */
+export function machineList(reader: Pick<ProcessReader, "children" | "name" | "use">, kernel: MachineKernel): () => readonly Machine[] {
+	const limits = new Map<number, { readonly start: bigint; readonly limit: number; readonly sure: boolean }>();
+	const limitOf = (pid: number, start: bigint): number => {
+		const last = limits.get(pid);
+		const known = last?.start === start ? last : undefined;
+		if (known?.sure) return known.limit;
+		let bytes = 0;
+		for (let region = kernel.region(pid, 0n); region !== null; region = kernel.region(pid, region.start + region.bytes)) {
+			if (region.tag === GUEST_MEMORY_TAG) bytes += Number(region.bytes);
+		}
+		if (bytes === 0) return Infinity;
+		limits.set(pid, { start, limit: bytes, sure: known?.limit === bytes });
+		return bytes;
+	};
+	return () => reader.children(1).filter((pid) => reader.name(pid).startsWith(MACHINE_PROCESS)).flatMap((pid) => {
+		const use = reader.use(pid);
+		const by = reader.name(kernel.responsible(pid));
+		return use === null || by === "" ? [] : [{ by, bytes: use.bytes, limit: limitOf(pid, use.start) }];
+	});
+}
+
+/** Null when `system` does not tell who is responsible for a process, which is private API of macOS: no machine is known then. */
+export function openMachineKernel(system = "/usr/lib/libSystem.B.dylib"): MachineKernel | null {
+	const { symbols: proc } = dlopen("/usr/lib/libproc.dylib", {
+		proc_pidinfo: { args: [FFIType.i32, FFIType.i32, FFIType.u64, FFIType.ptr, FFIType.i32], returns: FFIType.i32 },
+	});
+	let responsible: (pid: number) => number;
+	try {
+		responsible = dlopen(system, {
+			responsibility_get_pid_responsible_for_pid: { args: [FFIType.i32], returns: FFIType.i32 },
+		}).symbols.responsibility_get_pid_responsible_for_pid;
+	} catch {
+		return null;
+	}
+	// struct proc_regioninfo
+	const info = new Uint8Array(96);
+	const field = new DataView(info.buffer);
+	return {
+		responsible: (pid) => responsible(pid),
+		region(pid, from) {
+			if (proc.proc_pidinfo(pid, PROC_PID_REGION_INFO, from, info, info.length) !== info.length) return null;
+			return { start: field.getBigUint64(80, true), bytes: field.getBigUint64(88, true), tag: field.getUint32(32, true) };
+		},
+	};
+}
 
 function openDarwin(): ProcessReader {
 	const { symbols: proc } = dlopen("/usr/lib/libproc.dylib", {
@@ -72,7 +154,7 @@ function openDarwin(): ProcessReader {
 	// struct vm_statistics64 as 32-bit words; its free count holds the speculative pages too.
 	const memory = new Uint32Array(128);
 	const count = new Uint32Array(1);
-	return {
+	const reader: ProcessReader = {
 		children: (pid) => list(PROC_PPID_ONLY, pid),
 		group: (pgid) => list(PROC_PGRP_ONLY, pgid),
 		use(pid) {
@@ -89,6 +171,8 @@ function openDarwin(): ProcessReader {
 			return (memory[0]! + memory[2]! + memory[22]!) * pageBytes;
 		},
 	};
+	const kernel = openMachineKernel();
+	return kernel === null ? reader : { ...reader, machines: machineList(reader, kernel) };
 }
 
 /** One list of all processes answers the questions of one reading of the tree. */
@@ -169,6 +253,8 @@ export interface RunUse {
 	readonly cpu: number;
 	/** The run handed its work to a virtual machine, whose memory and CPU are not in its process tree. */
 	readonly outside: boolean;
+	/** Bug 910: whose machine ran meanwhile (Machine.by); null without one, and with several, because nothing tells which did the work. */
+	readonly by: string | null;
 }
 
 export const USE_SAMPLE_MS = 200;
@@ -185,6 +271,7 @@ export class UseMeter {
 	private peak = 0;
 	private cores = 0;
 	private outside = false;
+	private readonly owners = new Set<string>();
 	private window: { readonly at: number; readonly cpuMs: number };
 
 	constructor(private readonly reader: ProcessReader, private readonly root: number, startedAt: number) {
@@ -222,11 +309,13 @@ export class UseMeter {
 	 */
 	end(now: number, last: { readonly maxRss: number; readonly cpuMs: number }): RunUse {
 		this.closeWindow(now, this.reader.startedCpuMs?.() ?? last.cpuMs, Math.max(CPU_WINDOW_MS, now - this.window.at));
-		return { mem: Math.round(Math.max(this.peak, last.maxRss)), cpu: Math.round(this.cores * 10) / 10, outside: this.outside };
+		const by = this.owners.size === 1 ? [...this.owners][0] ?? null : null;
+		return { mem: Math.round(Math.max(this.peak, last.maxRss)), cpu: Math.round(this.cores * 10) / 10, outside: this.outside, by };
 	}
 
 	private closeWindow(now: number, cpuMs: number, ms: number): void {
 		if (ms < CPU_WINDOW_MS) return;
+		if (this.outside) for (const machine of this.reader.machines?.() ?? []) this.owners.add(machine.by);
 		this.cores = Math.max(this.cores, (cpuMs - this.window.cpuMs) / ms);
 		this.window = { at: now, cpuMs };
 	}

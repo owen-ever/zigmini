@@ -20,7 +20,7 @@ export interface Modules {
 	readonly i18n: typeof I18n;
 }
 
-class PageNode extends FakeNode {
+export class PageNode extends FakeNode {
 	constructor(tagName: string, readonly ownerDocument: FakeDocument) { super(tagName); }
 	get localName(): string { return this.tagName; }
 	override removeAttribute(name: string): void {
@@ -32,7 +32,7 @@ class PageNode extends FakeNode {
 const ENTITIES: Record<string, string> = { "&lt;": "<", "&gt;": ">", "&quot;": '"', "&#39;": "'", "&amp;": "&" };
 
 /** The nodes of HTML as Marked writes it: tags with quoted attributes, and text. */
-function nodesOf(html: string, doc: FakeDocument): FakeNode[] {
+export function nodesOf(html: string, doc: FakeDocument): FakeNode[] {
 	const root = new PageNode("div", doc);
 	let at: FakeNode = root;
 	for (const [, close, open, attributes, text] of html.matchAll(/<\/(\w+)>|<(\w+)((?:\s+[\w-]+="[^"]*")*)\s*\/?>|([^<]+)/g)) {

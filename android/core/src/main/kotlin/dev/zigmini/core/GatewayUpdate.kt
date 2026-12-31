@@ -40,20 +40,20 @@ fun updateRefusalText(answer: UpdateAnswer, lang: UiLanguage = UiLanguage.EN): S
     else -> answer.message ?: I18n.t(GatewayUpdateStrings, "update.startFailed", lang, "status" to answer.status.toString())
 }
 
-/** An update that ended, or never ran: [result] is the helper's `update.result` payload when it recorded one. */
+/** An update that ended, or never ran: [result] is the payload of its `update.result` frame when the helper recorded one. */
 data class UpdateSettled(val result: JsonObject?)
 
 /** The gateway's `STALE_MS` (src/update/state.ts): a state without a result older than this is no running update. */
 const val UPDATE_STALE_MS = 20 * 60_000L
 
 /**
- * A `GET /api/update/state` body read after a reconnect while the button waits (the `update.result` frame is sent once):
+ * A `GET /api/update/state` body read when a connection opens (the `update.result` frame is sent once):
  * null while an update still runs (no result, started less than [UPDATE_STALE_MS] before [nowMs]), otherwise how it settled.
  */
 fun updateSettledOf(state: JsonElement, nowMs: Long): UpdateSettled? {
     val body = state as? JsonObject ?: return UpdateSettled(null)
     val result = body["result"] as? JsonObject
-    if (result != null) return UpdateSettled(result)
+    if (result != null) return UpdateSettled(JsonObject(body["id"]?.let { mapOf("id" to it) }.orEmpty() + result))
     val at = (body["at"] as? JsonPrimitive)?.takeIf { it.isString }?.content ?: return UpdateSettled(null)
     val started = runCatching { java.time.Instant.parse(at).toEpochMilli() }.getOrNull() ?: return UpdateSettled(null)
     if (nowMs - started < UPDATE_STALE_MS) return null

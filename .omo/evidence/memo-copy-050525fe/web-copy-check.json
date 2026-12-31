@@ -1,0 +1,208 @@
+{
+	"http as shipped: the page does not start (bug 857, older than this button)": {
+		"ok": true,
+		"got": "TypeError: crypto.randomUUID is not a function"
+	},
+	"probe: the page copies": {
+		"ok": true,
+		"got": true
+	},
+	"probe: it reads its own copy back": {
+		"ok": true,
+		"got": "probe of work 050525fe"
+	},
+	"probe: the Mac's clipboard did not change": {
+		"ok": true,
+		"got": true
+	},
+	"http-wide: secure page, clipboard API": {
+		"ok": true,
+		"got": [
+			false,
+			false
+		]
+	},
+	"http-wide: an empty memo cannot be copied": {
+		"ok": true,
+		"got": true
+	},
+	"http-wide: the memo is open with the cursor in its text": {
+		"ok": true,
+		"got": [
+			true,
+			"memo-text",
+			[
+				3,
+				5
+			]
+		]
+	},
+	"http-wide: the button says it copied": {
+		"ok": true,
+		"got": "복사됨"
+	},
+	"http-wide: the memo, the cursor and the scroll stay": {
+		"ok": true,
+		"got": {
+			"open": true,
+			"focus": "memo-text",
+			"cursor": [
+				3,
+				5
+			],
+			"scroll": 120
+		}
+	},
+	"http-wide: the button's word comes back": {
+		"ok": true,
+		"got": "복사"
+	},
+	"http-wide: ms until then, after the picture": 1185,
+	"http-wide: the clipboard holds the memo's words": {
+		"ok": true,
+		"got": true
+	},
+	"http-wide: a refused copy gives the notice": {
+		"ok": true,
+		"got": [
+			"복사하지 못했습니다",
+			true
+		]
+	},
+	"http-wide: and never says it copied": {
+		"ok": true,
+		"got": "복사"
+	},
+	"http-wide: the memo stays open": {
+		"ok": true,
+		"got": true
+	},
+	"http-phone: secure page, clipboard API": {
+		"ok": true,
+		"got": [
+			false,
+			false
+		]
+	},
+	"http-phone: an empty memo cannot be copied": {
+		"ok": true,
+		"got": true
+	},
+	"http-phone: the memo is open with the cursor in its text": {
+		"ok": true,
+		"got": [
+			true,
+			"memo-text",
+			[
+				3,
+				5
+			]
+		]
+	},
+	"http-phone: the button says it copied": {
+		"ok": true,
+		"got": "복사됨"
+	},
+	"http-phone: the memo, the cursor and the scroll stay": {
+		"ok": true,
+		"got": {
+			"open": true,
+			"focus": "memo-text",
+			"cursor": [
+				3,
+				5
+			],
+			"scroll": 120
+		}
+	},
+	"http-phone: the button's word comes back": {
+		"ok": true,
+		"got": "복사"
+	},
+	"http-phone: ms until then, after the picture": 1212,
+	"http-phone: the clipboard holds the memo's words": {
+		"ok": true,
+		"got": true
+	},
+	"http-phone: a refused copy gives the notice": {
+		"ok": true,
+		"got": [
+			"복사하지 못했습니다",
+			true
+		]
+	},
+	"http-phone: and never says it copied": {
+		"ok": true,
+		"got": "복사"
+	},
+	"http-phone: the memo stays open": {
+		"ok": true,
+		"got": true
+	},
+	"own-address-wide: secure page, clipboard API": {
+		"ok": true,
+		"got": [
+			true,
+			true
+		]
+	},
+	"own-address-wide: an empty memo cannot be copied": {
+		"ok": true,
+		"got": true
+	},
+	"own-address-wide: the memo is open with the cursor in its text": {
+		"ok": true,
+		"got": [
+			true,
+			"memo-text",
+			[
+				3,
+				5
+			]
+		]
+	},
+	"own-address-wide: the button says it copied": {
+		"ok": true,
+		"got": "Copied"
+	},
+	"own-address-wide: the memo, the cursor and the scroll stay": {
+		"ok": true,
+		"got": {
+			"open": true,
+			"focus": "memo-text",
+			"cursor": [
+				3,
+				5
+			],
+			"scroll": 120
+		}
+	},
+	"own-address-wide: the button's word comes back": {
+		"ok": true,
+		"got": "Copy"
+	},
+	"own-address-wide: ms until then, after the picture": 1143,
+	"own-address-wide: the clipboard holds the memo's words": {
+		"ok": true,
+		"got": true
+	},
+	"own-address-wide: a refused copy gives the notice": {
+		"ok": true,
+		"got": [
+			"Could not copy",
+			true
+		]
+	},
+	"own-address-wide: and never says it copied": {
+		"ok": true,
+		"got": "Copy"
+	},
+	"own-address-wide: the memo stays open": {
+		"ok": true,
+		"got": true
+	},
+	"the Mac's clipboard did not change in the whole run": {
+		"ok": true,
+		"got": 0
+	}
+}

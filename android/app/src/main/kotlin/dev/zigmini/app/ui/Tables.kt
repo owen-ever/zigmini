@@ -28,6 +28,7 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import dev.zigmini.core.resolveImageUrl
 
 /** DESIGN.md 4: a table column is never wider than this; longer cell content wraps inside the cell. */
 private val COLUMN_MAX_WIDTH = 220.dp
@@ -36,6 +37,8 @@ private val TABLE_SHAPE = RoundedCornerShape(8.dp)
 /**
  * A zigmini answer part: [markdownLite] text, with every Markdown table in it shown as a [MarkdownTable]. With [copyable], in the
  * chat, its code blocks and quotes have copy buttons. The question cards and the manual have none: an option is a button itself.
+ * [typed]: my own message in its bubble, by the rules of [markdownBlocks] for it. There a block is as wide as its words, and code
+ * scrolls sideways. [serverUrl] is for its pictures; [AnswerText] draws those of an answer.
  */
 @Composable
 fun AnswerMarkdown(
@@ -45,25 +48,32 @@ fun AnswerMarkdown(
     onTextLayout: ((TextLayoutResult) -> Unit)? = null,
     style: AnswerTextStyle = AnswerTextStyle.Body,
     copyable: Boolean = false,
+    typed: Boolean = false,
+    serverUrl: String = "",
 ) {
-    val blocks = remember(text, copyable) { markdownBlocks(text, copyable) }
+    val blocks = remember(text, copyable, typed) { markdownBlocks(text, copyable, typed) }
     val cursor = if (streaming) " ▍" else ""
     val only = blocks.singleOrNull() as? MarkdownBlock.Text
-    if (only != null) {
-        AnswerLines(only.text + cursor, maxLines, onTextLayout, style)
+    if (only != null && !only.asTyped) {
+        AnswerLines(only.text + cursor, maxLines, onTextLayout, style, typed)
         return
     }
     Column {
         for ((index, block) in blocks.withIndex()) {
             val growing = streaming && index == blocks.lastIndex
             when (block) {
-                is MarkdownBlock.Text -> AnswerLines(block.text + if (growing) cursor else "", style = style)
-                is MarkdownBlock.Table -> MarkdownTable(block)
+                is MarkdownBlock.Text ->
+                    if (block.asTyped) AnswerParagraph(AnnotatedString(block.text), style = style)
+                    else AnswerLines(block.text + if (growing) cursor else "", style = style, typed = typed)
+                is MarkdownBlock.Table -> MarkdownTable(block, typed)
                 is MarkdownBlock.Diagram -> MarkdownDiagram(block)
                 is MarkdownBlock.DiagramInvalid -> MarkdownDiagramInvalid(block)
-                is MarkdownBlock.Code -> AnswerCode(block.text, ready = !growing)
-                is MarkdownBlock.Quote -> AnswerQuote(block.text, ready = !growing) {
-                    AnswerLines(block.text.lineSequence().joinToString("\n") { ">$it" }, style = style)
+                is MarkdownBlock.Picture -> ChatImage(block.words, resolveImageUrl(block.address, serverUrl), block.address)
+                is MarkdownBlock.Code -> AnswerCode(block.text, ready = !growing, inBubble = typed)
+                is MarkdownBlock.Quote -> AnswerQuote(block.text, ready = !growing, inBubble = typed) {
+                    // In a typed text a `>` is only a mark at the start of a quote, so its lines come without one and take the colour here.
+                    if (typed) AnswerLines(block.text, style = style.copy(color = Zig.muted), typed = true)
+                    else AnswerLines(block.text.lineSequence().joinToString("\n") { ">$it" }, style = style)
                 }
             }
         }
@@ -73,11 +83,11 @@ fun AnswerMarkdown(
 
 /** The [markdownLite] lines of an answer. Bug 119: a streaming answer grows one delta batch at a time; the cache parses only its last, unfinished line again. */
 @Composable
-private fun AnswerLines(text: String, maxLines: Int = Int.MAX_VALUE, onTextLayout: ((TextLayoutResult) -> Unit)? = null, style: AnswerTextStyle) {
+private fun AnswerLines(text: String, maxLines: Int = Int.MAX_VALUE, onTextLayout: ((TextLayoutResult) -> Unit)? = null, style: AnswerTextStyle, typed: Boolean = false) {
     val colors = Zig
     val link = style.link ?: colors.accentInk
     // The cache keeps the colours it was made with: another theme gets a new cache, and the text is built again.
-    val lite = remember(colors, link) { MarkdownLiteCache(colors, link) }
+    val lite = remember(colors, link, typed) { MarkdownLiteCache(colors, link, typed) }
     AnswerParagraph(remember(text, lite) { lite.render(text) }, maxLines, onTextLayout, style)
 }
 
@@ -88,7 +98,7 @@ private fun AnswerParagraph(text: String) = AnswerParagraph(markdownLite(text, Z
  * The paragraph text of [AnswerMarkdown]: chat body by default; a question card's option description uses a smaller one.
  * [link] as in [markdownLite]; none is the link colour of the theme.
  */
-data class AnswerTextStyle(val fontSize: TextUnit, val lineHeight: TextUnit, val color: Color? = null, val link: Color? = null) {
+data class AnswerTextStyle(val fontSize: TextUnit, val lineHeight: TextUnit, val color: Color? = null, val link: Color? = null, val weight: FontWeight? = null) {
     companion object {
         val Body = AnswerTextStyle(15.sp, 22.sp)
     }
@@ -101,19 +111,21 @@ private fun AnswerParagraph(
     onTextLayout: ((TextLayoutResult) -> Unit)? = null,
     style: AnswerTextStyle = AnswerTextStyle.Body,
 ) {
-    LinkedText(text, color = style.color ?: Zig.text, fontSize = style.fontSize, lineHeight = style.lineHeight,
+    LinkedText(text, color = style.color ?: Zig.text, fontSize = style.fontSize, lineHeight = style.lineHeight, fontWeight = style.weight,
         maxLines = maxLines, overflow = TextOverflow.Ellipsis, onTextLayout = onTextLayout)
 }
 
 /**
  * DESIGN.md 5, MarkdownTable: the table at its content width inside a viewport as wide as the message body. Only this
  * viewport scrolls sideways; vertical drags still reach the chat list, and a long press on a cell still selects it, because
- * each cell is a plain selectable [LinkedText] under the message's [CopyOnSelect].
+ * each cell is a plain selectable [LinkedText] under the message's [CopyOnSelect]. [typed]: in my bubble, which a small table must
+ * not widen, the viewport is only as wide as the table.
  */
 @Composable
-fun MarkdownTable(table: MarkdownBlock.Table) {
-    Box(Modifier.testTag("md-table").fillMaxWidth().padding(vertical = 6.dp).horizontalScroll(rememberScrollState())) {
-        TableGrid(table)
+fun MarkdownTable(table: MarkdownBlock.Table, typed: Boolean = false) {
+    val viewport = Modifier.testTag("md-table").then(if (typed) Modifier else Modifier.fillMaxWidth())
+    Box(viewport.padding(vertical = 6.dp).horizontalScroll(rememberScrollState())) {
+        TableGrid(table, typed)
     }
 }
 
@@ -126,15 +138,15 @@ private data class TableGeometry(val widths: List<Int>, val heights: List<Int>)
  * geometry rather than by the cells, which only know their own height.
  */
 @Composable
-private fun TableGrid(table: MarkdownBlock.Table) {
+private fun TableGrid(table: MarkdownBlock.Table, typed: Boolean) {
     val geometry = remember { mutableStateOf<TableGeometry?>(null) }
     // The grid is drawn outside the composition, which cannot read the theme: it takes the two colours as values.
     val head = Zig.deep
     val line = Zig.neutral
     Layout(
         content = {
-            table.header.forEachIndexed { c, cell -> TableCell(cell, table.align[c], header = true) }
-            for (row in table.rows) row.forEachIndexed { c, cell -> TableCell(cell, table.align[c], header = false) }
+            table.header.forEachIndexed { c, cell -> TableCell(cell, table.align[c], header = true, typed) }
+            for (row in table.rows) row.forEachIndexed { c, cell -> TableCell(cell, table.align[c], header = false, typed) }
         },
         modifier = Modifier.testTag("md-table-grid").clip(TABLE_SHAPE).border(1.dp, line, TABLE_SHAPE).drawBehind {
             val g = geometry.value ?: return@drawBehind
@@ -177,9 +189,9 @@ private fun TableGrid(table: MarkdownBlock.Table) {
 }
 
 @Composable
-private fun TableCell(text: String, align: TableAlign, header: Boolean) {
+private fun TableCell(text: String, align: TableAlign, header: Boolean, typed: Boolean) {
     LinkedText(
-        rememberInline(text),
+        rememberInline(text, typed),
         color = Zig.text,
         fontSize = 15.sp,
         lineHeight = 22.sp,

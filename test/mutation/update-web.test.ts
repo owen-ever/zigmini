@@ -10,7 +10,10 @@ import { MUTATION_REGIONS } from "../unit/update-web.guards.ts";
 
 const SPEC: GuardSpec = { module: join(import.meta.dir, "../unit/update-web.guards.ts") };
 
-const EQUIVALENT: Record<string, string> = {};
+const EQUIVALENT: Record<string, string> = {
+	"web/update.js#number-shift#0#let newest = 0;":
+		"newest is only counted up and compared for equality with a value that was read from it, so no caller can see where it started",
+};
 const ROOT = join(import.meta.dir, "../..");
 
 async function runWebMutant(mutant: Mutant): Promise<MutantResult> {

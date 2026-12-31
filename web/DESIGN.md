@@ -39,7 +39,8 @@ drawing is dark in both themes.
 
 Screen effects (Settings, Display and language; each browser has its own): low-spec, standard or high-spec, one choice switch like
 the theme's. Low-spec: the root gets `data-lite`. The same classes at the same places and sizes get one opaque colour and a 1px line.
-Nothing blurs, and the send buttons and the logo stand still. The work status drawing moves as always (operator, 2026-12-29).
+Nothing blurs, and the send buttons and the logo stand still. The work status drawing moves as always (operator, 2026-12-29), but
+while it holds no work Zig sleeps there without a move (operator, 2026-12-31; bug 950).
 High-spec: the root gets `data-high`, and only the logo changes. The choice is kept where the switch before it kept its own
 (`zgw.lite`), so a browser that had low-spec mode on stays in it.
 
@@ -168,8 +169,10 @@ note under it, and its buttons, or the lock of a value nobody can take out, at t
 checkboxes that look like buttons and are pressed while they are checked (`.schedule-day`).
 
 Chat details (Settings, Display and language, the card right under Screen; improvement 923): two `set-row` switches, one for the steps of the
-main chat and one for those of a work's conversation. Both are on by default, and each browser has its own choice (`readSteps` in
-`web/look.js`, `zgw.steps.main` and `zgw.steps.work`), which its other tabs follow at once. The second row shows only where the gateway
+main chat and one for those of a work's conversation. Both are off by default (improvement 954), and `web/index.html` comes that way, so no
+step shows for a moment while the page opens. Each browser has its own choice (`readSteps` in `web/look.js`, `zgw.steps.main` and
+`zgw.steps.work`), which its other tabs follow at once. The word for on is "on". 4.0.0-beta had them on by default and wrote "1", which
+counts as off now, so each of its browsers starts with them off once. The second row shows only where the gateway
 offers the conversation of a work. With the steps on nothing differs: the main chat shows only the newest of several steps in a row while the
 event panel is closed, and a work's conversation shows them all. With them off every step goes, running, done or failed, with the event
 panel open too, whose list still has them. Nothing of a hidden step stays: no gap, no name without a text, no day line over a day with
@@ -181,7 +184,8 @@ workchat-web (all of them mutation watchers).
 Subscription usage (`web/usage.js`, `GET /api/usage`): one row for each limit with one cell for each account: the number of the
 account, the percent, the bar, the time left in words. "사용 / 남음" turns every value and every bar. The mark on a bar is the even
 pace: the share of the time that has passed. Each other state has its own words: reading, no account, a read that failed, a value
-kept from an earlier read, a sign-in that ended. The gateway keeps what it read for 10 minutes; a page nobody looks at does not ask.
+kept from an earlier read, a sign-in that ended. The gateway gives the numbers, which are the places of the accounts in the settings.
+It keeps what it read for 10 minutes; a page nobody looks at does not ask. After `accounts.updated` a page that is looked at asks at once.
 
 Detail of a work (`web/workpage.js`, `GET /api/works/<id>`): the state and since when, the title, the reason, who and which model
 does it, the start, the last activity, the id with a copy button, the newest reports, and the other works with a problem. While the
@@ -193,7 +197,7 @@ the detail of the same work stands beside it. The head has the way back, the tit
 cards are drawn by the functions of the main chat; the rows the work wrote carry "지그미니(작업 ID)" and the product's own picture, whatever
 picture main has. A reply goes to the answer that ended a turn. A tool line shows what came out in one line, a press all of it. Sizes and
 colours are the `--wc-` properties of one block, taken from the page's variables; the view follows its own width, not the page's. What ends
-a work ("작업 전체 멈추기", "칸 비우기") stands in the detail, whose second tab "목록" is the work's own to-do list (`web/worktodo.js`). On a
+a work ("작업 전체 멈추기", "칸 비우기") stands in the detail, whose second tab "할일" is the work's own to-do list (`web/worktodo.js`). On a
 phone the conversation has the whole screen, and the detail is a sheet over it. While the conversation shows, the drawing is hidden and
 stands still, and the detail leaves out the way to the inbox and the other works with a problem.
 
@@ -449,7 +453,8 @@ the same dots in 0.7s, and only the bolt and Zig's hop follow the figure in betw
 travel with them); when main is idle every ring stands completely still. The figures (`web/workstatus-zig.js`) draw at most 30
 pictures a second, and while everyone only breathes and blinks they nap between pictures without asking for display frames,
 about ten a second; nothing is drawn and no timer runs while the region is folded, the page is covered or the drawing is out of
-sight. The low-spec switch does not stop them (2.). A signal reaching Zig makes the formation flare outward in the signal's tint and
+sight. The low-spec switch stops them in one case only (2.): Zig asleep over a board without works is the still picture of his rest,
+and the clock waits for a work, an answer of main or other screen effects. A signal reaching Zig makes the formation flare outward in the signal's tint and
 gather again. Every signal (shot, report, user message) is a comet: its head and a seven-particle tail that shrinks
 and fades, 28ms apart. Running links flow (dash offset). The render loop runs only while the region is shown, the
 page is visible, the canvas is on screen and something moves; steady motion is capped at 30fps; otherwise one still
@@ -505,6 +510,11 @@ with the same kind of note, keeping the draft and tags. While attached images up
 references taken at the start is what goes out, the chips are locked, and a failed upload keeps them.
 File selection, paste and drop cannot add attachments during upload, so the attachment set cannot outgrow the
 combined-image preflight while an upload response is pending.
+A picture that is not sent yet (`.attach-picture` in style.css: the input of the chat, that of a work's conversation, and a text on
+its way to a work) shows all of itself in its own shape, at least 36px wide and at most 240x80px, never a part cut out of it. It has
+a 1px edge in `--icon`, and `--see-through` lies behind it: two greys on which black and white lines both stand 3:1 or more. Its ✕
+stands beside it and never over it, 28px wide and 44px on a phone. The app draws the same at most 200x60dp (`WholePhoto`,
+ui/Composer.kt), and its memo gives each photo half of the row.
 A sent message shows the references it carried above its text as quotes: the 1px dashed #4e5058 4px-radius box,
 12px muted, bold role label, one clipped line with the full text
 as the title; reference text is set as DOM text only, never HTML. No new tokens or motion; autocomplete, IME, autocopy,
@@ -740,8 +750,23 @@ the text draws the message again, so a button shown earlier would flicker and lo
 The notice is the one of the drag copy (`autocopy.*`, one toast for both), and the copy path is `copyText` of web/app.js, which
 also works on a plain-http address. The button's word is no part of a text selection. Its accessible name says what it copies
 (코드 복사 / Copy code, 인용 복사 / Copy quote).
+The user's own message is Markdown too, with fewer marks (`web/typed.js`): headings, `- ` bullets, `**bold**`, code, quotes, tables
+and web links. Everything else stands as typed, with its spaces and blank lines, because it was written by hand. A heading there is
+17, 16 or 15px beside the 15px text, and a wide table or code block scrolls inside the bubble.
 Only chat messages have the buttons. The question cards have none, since an answer option is a button itself and cannot hold
 another one, and the manual has none. No new tokens and no motion.
+The memo has one copy button for all of its words (improvement 955): a `text-btn` at the end of its head, beside 이미지 보관 / Keep
+an image, off while the memo has no words. It uses the same `copyText`. The button itself says 복사됨 / Copied for 1.5 seconds, as in
+the app, so the notice only tells of a failure. It is always as wide as that longer word, so nothing beside it moves. A press keeps
+the focus and the cursor in the memo's text. In a memo too narrow for its head the buttons go to a second line.
+
+### The copy of a drag (improvement 956, work 2d9848ce)
+Text that the mouse selects is copied when the button is let go, on every screen and in every window over it. `web/autocopy.js`
+listens on the document, so a new screen needs nothing of its own; the page of the first installation loads the same file. In a
+text field only a drag counts: a double click picks a word to type over. A key's selection, a masked field and the name of a button
+are not copied. The notice (`.copy-toast` in theme.css, 1.5 seconds) is a popover, because only the browser's top layer lies over
+an open `<dialog>`. `user-select: none` stays where a selection over several messages would take in what nobody wants to pass on:
+the line of a day, the numbers under an answer, the word of a copy button, and the names at the foot of the sidebar.
 
 ## 17. Font in the settings (work 2818469f)
 Brief. The user picks the font of the web and of every app in the Display card of the settings (Display and language), as one

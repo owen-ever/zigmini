@@ -109,13 +109,13 @@ function feedTime(value) {
 }
 
 /**
- * Improvement 514: what an expected time rests on: the number of past runs (a median needs one) or of changed files. Anything
- * else is no basis.
+ * Improvement 514: what an expected time rests on: the number of past runs of the command (a median needs one) or of the
+ * recent mutation runs of any command (bug 908). Anything else is no basis.
  */
 function parseBasis(value) {
 	if (!record(value)) return null;
 	if (Number.isInteger(value.runs) && value.runs >= 1) return { runs: value.runs };
-	return Number.isInteger(value.files) && value.files >= 0 ? { files: value.files } : null;
+	return Number.isInteger(value.recent) && value.recent >= 1 ? { recent: value.recent } : null;
 }
 
 /**
@@ -279,7 +279,7 @@ function estimateText(key, at, basis) {
 	if (at === null) return t("workstatus.heavy.noEstimate");
 	const time = t(key, { time: clockTime(at) });
 	if (!basis) return time;
-	return `${time} ${"runs" in basis ? t("workstatus.heavy.basis.runs", { count: basis.runs }) : t(basis.files === 1 ? "workstatus.heavy.basis.file" : "workstatus.heavy.basis.files", { count: basis.files })}`;
+	return `${time} ${"runs" in basis ? t("workstatus.heavy.basis.runs", { count: basis.runs }) : t("workstatus.heavy.basis.recent", { count: basis.recent })}`;
 }
 
 /**

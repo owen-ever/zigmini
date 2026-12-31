@@ -1,28 +1,36 @@
 import strings from "./i18n/autocopy.js";
-import { registerStrings, t } from "./i18n.js";
 
-registerStrings(strings);
+// Text that the mouse selects is copied when the button is let go, on every screen: the listeners stand on the document, so a
+// new screen, a window over the page or a text field needs nothing of its own. What a key selects (Cmd+A, Shift with an arrow)
+// is not copied. The words of the notice come from the page's language and not from web/i18n.js, because the page of the first
+// installation (web/onboarding-bootstrap) loads this file too and has no other part of the app.
 
-const EDITABLE = "input, textarea, select, [contenteditable]:not([contenteditable='false'])";
-
-function elementOf(node) {
-	return node && node.nodeType === 1 ? node : node?.parentElement ?? null;
-}
+const FIELD = "input, textarea";
 
 /**
- * The text to copy for a finished selection, or null. Only a non-blank selection whose every range lies inside
- * [container] counts; a selection in an input, textarea or editable element (judged by the focused element and by the
- * range itself) never does.
+ * What is selected, as parts to compare: first the text, then where it lies. A text field has a range of its own. Of a number
+ * or an address field only the browser's selection tells the text.
  */
-export function autoCopyText(selection, container, active) {
-	if (!selection || !container || selection.isCollapsed || selection.rangeCount === 0) return null;
-	if (elementOf(active)?.closest(EDITABLE)) return null;
-	for (let i = 0; i < selection.rangeCount; i++) {
-		const node = selection.getRangeAt(i).commonAncestorContainer;
-		if (!container.contains(node) || elementOf(node)?.closest(EDITABLE)) return null;
-	}
-	const text = selection.toString();
-	return text.trim() ? text : null;
+function selectionNow(field) {
+	const page = window.getSelection();
+	const from = field?.selectionStart ?? null;
+	const to = field?.selectionEnd ?? null;
+	return [from === null ? String(page) : field.value.slice(from, to), from, to, page.anchorNode, page.anchorOffset, page.focusNode, page.focusOffset];
+}
+
+const differs = (now, then) => now.some((part, i) => part !== then[i]);
+
+/**
+ * The text that a press selected, or null. A press on a button leaves an older selection as it was, so only a selection that
+ * changed counts: since the press began, or since its first move, which finds the same words dragged over again. In a field only
+ * a drag counts: a double click there picks a word to type over, and its copy would replace what is about to be pasted.
+ */
+function pressedText({ field, down, moved }) {
+	if (field?.type === "password") return null;
+	const now = selectionNow(field);
+	const dragged = moved !== null && differs(now, moved);
+	if (!dragged && (field !== null || !differs(now, down))) return null;
+	return now[0].trim() ? now[0] : null;
 }
 
 /**
@@ -47,28 +55,44 @@ export async function copySelectionText(text, { clipboard, execCopy }) {
 }
 
 /**
- * Copies every finished mouse selection in [messages] and shows a short toast saying whether it worked. Returns the function
+ * Copies every finished mouse selection of the page and shows a short toast saying whether it worked. Returns the function
  * that shows the toast, so the copy buttons of the messages (web/blockcopy.js) say it in the same words and place.
  */
-export function setupAutoCopy(messages) {
+export function setupAutoCopy() {
 	const toast = document.createElement("div");
 	toast.className = "copy-toast";
 	toast.setAttribute("role", "status");
-	toast.hidden = true;
+	toast.popover = "manual";
 	document.body.append(toast);
 	let hideTimer = 0;
 	const show = (ok) => {
-		toast.textContent = t(ok ? "autocopy.copied" : "autocopy.failed");
+		const words = strings[document.documentElement.lang] ?? strings.en;
+		toast.textContent = words[ok ? "autocopy.copied" : "autocopy.failed"];
 		toast.classList.toggle("error", !ok);
-		toast.hidden = false;
+		// The top layer is the only place over an open <dialog>, and what enters it last lies on top.
+		toast.togglePopover(false);
+		toast.togglePopover(true);
 		clearTimeout(hideTimer);
-		hideTimer = setTimeout(() => { toast.hidden = true; }, 1500);
+		hideTimer = setTimeout(() => toast.togglePopover(false), 1500);
 	};
-	document.addEventListener("mouseup", async (ev) => {
-		if (ev.button !== 0) return;
-		const text = autoCopyText(window.getSelection(), messages, document.activeElement);
+	// Pointer events, because a disabled field (the answer of a settled question) gets no mouse events. A finger is left out: its
+	// long press opens the phone's own menu.
+	let press = null;
+	document.addEventListener("pointerdown", (ev) => {
+		press = null;
+		if (ev.button !== 0 || ev.pointerType === "touch") return;
+		const field = ev.target.closest(FIELD);
+		press = { field, down: selectionNow(field), moved: null };
+	}, true);
+	document.addEventListener("pointermove", () => {
+		// The first move finds the caret or the word that the press set, before the selection grows with the drag.
+		if (press?.moved === null) press.moved = selectionNow(press.field);
+	}, true);
+	document.addEventListener("pointerup", async () => {
+		const text = press && pressedText(press);
+		press = null;
 		if (text === null) return;
 		show(await copySelectionText(text, { clipboard: navigator.clipboard, execCopy: () => document.execCommand("copy") }));
-	});
+	}, true);
 	return show;
 }

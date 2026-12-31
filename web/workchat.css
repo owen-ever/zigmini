@@ -74,9 +74,7 @@
 	--wc-target: 30px;
 	--wc-target-wide: 40px;
 	--wc-target-bare: 38px;
-	--wc-target-small: 24px;
 	--wc-dot: 8px;
-	--wc-thumb: 64px;
 	--wc-input-min: 44px;
 	--wc-input-max: 200px;
 	--wc-icon-small: 14px;
@@ -87,7 +85,7 @@
 	--wc-font-small: 12px;
 }
 /* A finger needs a bigger target than a mouse pointer. */
-@media (pointer: coarse) { .workchat { --wc-target: 44px; --wc-target-small: 44px; --wc-target-wide: 44px; --wc-target-bare: 44px; --wc-target-bar: 44px; } }
+@media (pointer: coarse) { .workchat { --wc-target: 44px; --wc-target-wide: 44px; --wc-target-bare: 44px; --wc-target-bar: 44px; } }
 
 /* The element is given its size by the page. The list scrolls inside it, and the layout follows the width of the element, not of the page. */
 .workchat { container: workchat / inline-size; display: flex; flex-direction: column; min-width: 0; min-height: 0; background: var(--wc-surface); color: var(--wc-ink); }
@@ -171,8 +169,7 @@
 .wc-note > .i { order: -1; }
 .wc-failed { margin: var(--wc-gap-small) 0 0; color: var(--wc-warn-ink); font-size: var(--wc-font); line-height: 1.4; }
 .wc-row-actions { display: flex; flex-wrap: wrap; gap: var(--wc-gap); margin: var(--wc-gap-small) 0; }
-.wc-pictures { display: flex; flex-wrap: wrap; gap: var(--wc-gap-small); margin: var(--wc-gap-small) 0; }
-.wc-pictures img, .wc-thumb img { display: block; width: var(--wc-thumb); height: var(--wc-thumb); border-radius: var(--wc-radius); object-fit: cover; }
+.wc-pictures { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--wc-gap-small); margin: var(--wc-gap-small) 0; }
 
 .wc-foot { flex: none; display: flex; flex-direction: column; gap: var(--wc-gap-wide); padding: var(--wc-gap-wide) var(--wc-side) var(--wc-pad-foot); font-size: var(--wc-font); }
 .wc-answering-text { flex: 1; min-width: 0; }
@@ -183,9 +180,8 @@
 .wc-line { display: flex; align-items: center; gap: var(--wc-gap); --i-size: var(--wc-icon-small); }
 .wc-notice { color: var(--wc-warn-ink); }
 .wc-notice:empty, .wc-tray:empty { display: none; }
-.wc-tray { display: flex; flex-wrap: wrap; gap: var(--wc-gap); }
-.wc-thumb { position: relative; flex: none; width: var(--wc-thumb); height: var(--wc-thumb); border-radius: var(--wc-radius); overflow: hidden; background: var(--wc-well); }
-.wc-thumb .wc-btn { position: absolute; top: 0; right: 0; min-width: var(--wc-target-small); min-height: var(--wc-target-small); padding: 0; border-radius: 0 0 0 var(--wc-radius); }
+/* The pictures in it and their ✕ are drawn as in the input of the page's own chat (.attach-thumb, web/style.css). */
+.wc-tray { display: flex; flex-wrap: wrap; align-items: center; gap: var(--wc-gap); }
 .wc-composer { display: flex; flex-wrap: wrap; align-items: center; gap: var(--wc-gap); padding: var(--wc-gap-wide) var(--wc-pad); border: var(--wc-hairline) solid var(--wc-field-line); border-radius: var(--wc-radius-composer); background: var(--wc-field); }
 .wc-input { flex: 1 0 100%; min-width: 0; min-height: var(--wc-input-min); max-height: var(--wc-input-max); padding: var(--wc-gap-small) 0; border: 0; background: none; color: var(--wc-ink); caret-color: var(--wc-ink); font: inherit; font-size: var(--wc-font-input); line-height: 1.4; resize: none; }
 .wc-input::placeholder { color: var(--wc-ink-soft); opacity: 1; }
