@@ -108,6 +108,20 @@ Your newest message that the gateway has stored shows **Read**. It doesn't mean 
 
 Messages you send one after another reach the agent in that order. A message you send while the conversation is being summarized goes to the agent when the summary ends.
 
+#### When an answer is cut off
+
+If the agent's engine stops in the middle of an answer, the chat says so and the agent goes on by itself. What it had written stays in its place.
+
+| What the chat says | What it means | What to do |
+| --- | --- | --- |
+| Continuing the work a restart interrupted (1/2). | The answer was cut off and goes on. Your message isn't sent again. | Wait. |
+| The work was interrupted. It was continued automatically 2 times but did not finish. Check it, then give the instruction again. | It went on twice, was cut off again and stopped. | See how far it got, then send a message. |
+| The answer was cut off and could not be continued. Check what is already done, then give the instruction again. | The engine didn't take the request to go on. | See how far it got, then send a message. |
+
+An answer you stopped doesn't go on. If you send a new message in the meantime, the agent answers that one. When it goes on, the agent is told to check first what is already done. Still, if it was cut off while doing something you can't undo, such as sending a mail, check that it didn't happen twice.
+
+If you click **New session** while the agent goes on by itself, that answer stops and the new session starts. It doesn't go on with the answer.
+
 #### Markdown in your messages
 
 Your own messages are drawn as Markdown, like the agent's answers. This is the same on the web, in the Android app and in the conversation with a work. A message that is being sent or didn't arrive looks the same, and so does an old one when you open it again.

@@ -22,6 +22,7 @@ export interface Modules {
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "host/omo-bridge/continuity-control.ts", anchor: "// Bug 86: only a tool call without its result", lines: 16 },
 	{ file: "host/omo-bridge/continuity-control.ts", anchor: "const readiness = async () => {" },
+	{ file: "host/omo-bridge/continuity-control.ts", anchor: "pi.on(\"session_start\", (event, ctx) => {", lines: 9 },
 	{ file: "src/hub.ts", anchor: "private rotationHoldsFor(conv: string, forced: boolean)" },
 	{ file: "src/hub.ts", anchor: "private rotationHeldFor(conv: string, forced: boolean)" },
 	{ file: "src/hub.ts", anchor: "private rotationHolds(conv: string)" },
@@ -32,9 +33,8 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 type Entry = { id: string; type: string; message?: { role: string; content: unknown; toolCallId?: string } };
 type Readiness = { version: number; status: string; reason: string | null };
 
-/** The bridge's continuity handlers on a fake idle main session. */
-function bridge(m: Modules) {
-	const entries: Entry[] = [];
+/** The bridge's continuity handlers on a fake idle main session, which begins with `entries`. */
+function bridge(m: Modules, entries: Entry[] = [], reason = "startup") {
 	const hooks = new Map<string, (event: unknown, ctx: unknown) => void>();
 	const events = new Map<string, (data: unknown) => void>();
 	const rpc = new Map<string, () => unknown>();
@@ -48,7 +48,7 @@ function bridge(m: Modules) {
 	const readiness = async () => await rpc.get("zgw.continuity_readiness")!() as Readiness;
 	const beforeStart = readiness();
 	const native = { idle: true, pending: false, compacting: false, onRead: () => {} };
-	hooks.get("session_start")!({}, {
+	hooks.get("session_start")!({ type: "session_start", reason }, {
 		goalStoreFile: "/nonexistent/zgw-goal.json",
 		isIdle: () => native.idle,
 		hasPendingMessages: () => native.pending,
@@ -181,6 +181,29 @@ async function hubRig(m: Modules, logs: string[], options: RigOptions) {
 }
 
 export const GUARDS: readonly Guard<Modules>[] = [
+	{ name: "a tool call that an engine which is gone left without a result holds nothing; one of this engine does", run: async (m) => {
+		const cut = (): Entry[] => [{ id: "cut-call", type: "message", message: { role: "assistant", content: [{ type: "toolCall", id: "cut", name: "eval" }] } }];
+		const tools = async (t: ReturnType<typeof bridge>) => (await t.takeover()).carry.cut.tools.map(({ id }) => id);
+		const reopened = bridge(m, cut());
+		reopened.wake("senpi-task", 0);
+		strictEqual(await reopened.ready(), null);
+		deepStrictEqual(await tools(reopened), []);
+		reopened.call("now", "eval");
+		strictEqual(await reopened.ready(), "tool_result_unresolved");
+		deepStrictEqual(await tools(reopened), ["now"]);
+		const detached = bridge(m, [...cut(), { id: "cut-result", type: "message", message: { role: "toolResult", toolCallId: "cut", content: [] } }]);
+		detached.wake("senpi-task", 0);
+		detached.wake("codemode-cells", 1);
+		strictEqual(await detached.ready(), "native_wake_ownership", "a cell an update carried over still runs");
+		const asked = bridge(m, [{ id: "ask-call", type: "message", message: { role: "assistant", content: [
+			{ type: "toolCall", id: "ask", name: "mcp__custom-tools__ask_user_question" }, { type: "toolCall", id: "other", name: "ask_user_question_later" }] } }]);
+		asked.wake("senpi-task", 0);
+		strictEqual(await asked.ready(), "tool_result_unresolved", "this engine asks the question again");
+		deepStrictEqual(await tools(asked), ["ask"]);
+		const reloaded = bridge(m, cut(), "reload");
+		reloaded.wake("senpi-task", 0);
+		strictEqual(await reloaded.ready(), "tool_result_unresolved", "a reload keeps the engine and its call");
+	} },
 	{ name: "a-main-that-used-eval-memory-and-task-is-ready-once-every-call-has-its-result", run: async (m) => {
 		const b = bridge(m);
 		deepStrictEqual(await b.beforeStart, { version: 1, status: "unknown", reason: "gateway_main_unavailable", sessionPath: undefined, sessionId: undefined });

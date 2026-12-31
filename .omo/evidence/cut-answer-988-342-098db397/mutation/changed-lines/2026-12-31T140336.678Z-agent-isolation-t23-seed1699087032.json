@@ -1,0 +1,186 @@
+{
+  "target": "agent isolation todo 23: src/store.ts 294 outcome re-read, final publish authority, Q1 park/resume, Q2 stage continuation; collaboration-admission.ts; hub.ts definite refusals",
+  "seed": 1699087032,
+  "candidates": 239,
+  "excluded": {},
+  "ms": 17658,
+  "results": [
+    {
+      "id": "src/agent/collaboration-admission.ts#statement-deletion#0#if (!binding) throw new CollaborationStoreError(\"permission_outcome_conflict\");",
+      "file": "src/agent/collaboration-admission.ts",
+      "line": 47,
+      "operator": "statement-deletion",
+      "before": "\t\tif (!binding) throw new CollaborationStoreError(\"permission_outcome_conflict\");",
+      "after": "",
+      "killedBy": "T23-Q1 the Hub answers a parked deny with no continuation, tells the requester at once, and refuses an outcome of an unknown execution: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 665
+    },
+    {
+      "id": "host/omo-bridge/agent-collaboration.ts#negation-removal#0#(b.stageContinuationId !== undefined && (!text(b.stageContinuationId) || b.readContinuationId !== undefined))) return fail(\"invalid_binding\");",
+      "file": "host/omo-bridge/agent-collaboration.ts",
+      "line": 194,
+      "operator": "negation-removal",
+      "before": "\t\t\t(b.stageContinuationId !== undefined && (!text(b.stageContinuationId) || b.readContinuationId !== undefined))) return fail(\"invalid_binding\");",
+      "after": "\t\t\t(b.stageContinuationId !== undefined && (text(b.stageContinuationId) || b.readContinuationId !== undefined))) return fail(\"invalid_binding\");",
+      "killedBy": "T23-Q2 the bridge binds a stage continuation only as a reserved peer input, keeps it writable, and refuses it beside a read continuation: Missing expected exception.",
+      "verdict": "killed",
+      "ms": 1343
+    },
+    {
+      "id": "src/store.ts#statement-deletion#0#if (access.accessState !== \"open\") throw new CollaborationStoreError(\"agent_access_blocked\", 403);",
+      "file": "src/store.ts",
+      "line": 2927,
+      "operator": "statement-deletion",
+      "before": "\t\t\tif (access.accessState !== \"open\") throw new CollaborationStoreError(\"agent_access_blocked\", 403);",
+      "after": "",
+      "killedBy": "T23-Q2 revoke (blocked access), an authority epoch change and a lifecycle change each refuse the stage's continuation: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 1173
+    },
+    {
+      "id": "src/store.ts#statement-deletion#0#return null;",
+      "file": "src/store.ts",
+      "line": 2965,
+      "operator": "statement-deletion",
+      "before": "\t\treturn null;",
+      "after": "",
+      "killedBy": "T23-A2 F2 a definite refusal ends an owner turn's stage continuation so it never holds the queue; an execution's stage is not affected: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 938
+    },
+    {
+      "id": "src/agent/collaboration-session.ts#logical-flip#1#if (conv !== undefined && inputs !== undefined && !inputs.has(this.sessions.get(conv)?.binding.inputId ?? \"\")) return;",
+      "file": "src/agent/collaboration-session.ts",
+      "line": 80,
+      "operator": "logical-flip",
+      "before": "\t\tif (conv !== undefined && inputs !== undefined && !inputs.has(this.sessions.get(conv)?.binding.inputId ?? \"\")) return;",
+      "after": "\t\tif (conv !== undefined && inputs !== undefined || !inputs.has(this.sessions.get(conv)?.binding.inputId ?? \"\")) return;",
+      "killedBy": "T23-D1 an independent request that ran on the same agent before the owner's allow does not stop the held request: one continuation, no refusal: undefined is not an object (evaluating 'inputs.has')",
+      "verdict": "killed",
+      "ms": 224
+    },
+    {
+      "id": "host/omo-bridge/agent-collaboration.ts#negation-removal#0#if (data.inputEvidence === \"client_entry\" && continuation && !text(reservationId)) return fail(\"reservation_required\");",
+      "file": "host/omo-bridge/agent-collaboration.ts",
+      "line": 185,
+      "operator": "negation-removal",
+      "before": "\t\tif (data.inputEvidence === \"client_entry\" && continuation && !text(reservationId)) return fail(\"reservation_required\");",
+      "after": "\t\tif (data.inputEvidence === \"client_entry\" && continuation && text(reservationId)) return fail(\"reservation_required\");",
+      "killedBy": "T23-Q2 the bridge binds a stage continuation only as a reserved peer input, keeps it writable, and refuses it beside a read continuation: Missing expected exception.",
+      "verdict": "killed",
+      "ms": 1419
+    },
+    {
+      "id": "src/store.ts#relational-flip#0#return this.finalReplyOutbox.size > 0;",
+      "file": "src/store.ts",
+      "line": 1583,
+      "operator": "relational-flip",
+      "before": "\t\treturn this.finalReplyOutbox.size > 0;",
+      "after": "\t\treturn this.finalReplyOutbox.size >= 0;",
+      "killedBy": "T23-A3 F11 an agent's Stop on a ready Hub takes a final reply queued while the Hub was not ready: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 905
+    },
+    {
+      "id": "src/store.ts#equality-flip#1#if (source.agentId !== null && this.ensureAgentLifecycle(source.agentId) !== source.lifecycleEpoch) throw new CollaborationStoreError(\"lifecycle_conflict\");",
+      "file": "src/store.ts",
+      "line": 2924,
+      "operator": "equality-flip",
+      "before": "\t\tif (source.agentId !== null && this.ensureAgentLifecycle(source.agentId) !== source.lifecycleEpoch) throw new CollaborationStoreError(\"lifecycle_conflict\");",
+      "after": "\t\tif (source.agentId !== null && this.ensureAgentLifecycle(source.agentId) === source.lifecycleEpoch) throw new CollaborationStoreError(\"lifecycle_conflict\");",
+      "killedBy": "T23-Q2 an execution's stage waits for its asking run to settle, then continues that request once as an owner_answer activation: lifecycle_conflict",
+      "verdict": "killed",
+      "ms": 1132
+    },
+    {
+      "id": "src/store.ts#logical-flip#0#const artifact = stage.state === \"staged\" && stage.artifactId ? this.agentArtifact(stage.artifactId) : null;",
+      "file": "src/store.ts",
+      "line": 2943,
+      "operator": "logical-flip",
+      "before": "\t\tconst artifact = stage.state === \"staged\" && stage.artifactId ? this.agentArtifact(stage.artifactId) : null;",
+      "after": "\t\tconst artifact = stage.state === \"staged\" || stage.artifactId ? this.agentArtifact(stage.artifactId) : null;",
+      "killedBy": "T23-Q2 a staged file that was invalidated is reported without its artifact: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 1215
+    },
+    {
+      "id": "host/omo-bridge/agent-collaboration.ts#logical-flip#0#if (bound?.inputEvidence !== \"client_entry\" || this.consumed) { this.revoke(); return; }",
+      "file": "host/omo-bridge/agent-collaboration.ts",
+      "line": 258,
+      "operator": "logical-flip",
+      "before": "\t\tif (bound?.inputEvidence !== \"client_entry\" || this.consumed) { this.revoke(); return; }",
+      "after": "\t\tif (bound?.inputEvidence !== \"client_entry\" && this.consumed) { this.revoke(); return; }",
+      "killedBy": "T23-A2 F9 a settle retires only the gateway session of an input it consumed; the bridge keeps a binding whose input has not run: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 737
+    },
+    {
+      "id": "src/store.ts#statement-deletion#0#this.assertCollaborationStage(stage, gate);#copy2",
+      "file": "src/store.ts",
+      "line": 2906,
+      "operator": "statement-deletion",
+      "before": "\t\t\tthis.assertCollaborationStage(stage, gate);",
+      "after": "",
+      "killedBy": "T23-Q2 revoke (blocked access), an authority epoch change and a lifecycle change each refuse the stage's continuation: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 1184
+    },
+    {
+      "id": "src/store.ts#statement-deletion#0#this.refuseHeldAgentRequest(request.id, `permission_${intent.outcome.outcome}`);",
+      "file": "src/store.ts",
+      "line": 2871,
+      "operator": "statement-deletion",
+      "before": "\t\t\tthis.refuseHeldAgentRequest(request.id, `permission_${intent.outcome.outcome}`);",
+      "after": "",
+      "killedBy": "T23-A2 F3 a deny answered before the owner's input ends the request when the owner writes; the queued deny never runs: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 680
+    },
+    {
+      "id": "src/hub.ts#negation-removal#0#if (!activation) {",
+      "file": "src/hub.ts",
+      "line": 1161,
+      "operator": "negation-removal",
+      "before": "\t\tif (!activation) {",
+      "after": "\t\tif (activation) {",
+      "killedBy": "T23-Q1 a deny of a parked request's card ends that request only and tells its requester once; a replayed answer changes nothing: null is not an object (evaluating 'activation.targetConv')",
+      "verdict": "killed",
+      "ms": 503
+    },
+    {
+      "id": "src/store.ts#equality-flip#0#AND json_extract(a.data,'$.direction')='owner_answer' AND a.state='queued')) LIMIT 1`).get(requestId) !== null;",
+      "file": "src/store.ts",
+      "line": 2810,
+      "operator": "equality-flip",
+      "before": "\t\t\t\tAND json_extract(a.data,'$.direction')='owner_answer' AND a.state='queued')) LIMIT 1`).get(requestId) !== null;",
+      "after": "\t\t\t\tAND json_extract(a.data,'$.direction')='owner_answer' AND a.state='queued')) LIMIT 1`).get(requestId) === null;",
+      "killedBy": "T23-Q1 an owner input while the peer request waits on its own 294 card parks it: not ended, the card stays open, its requester is not told: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 419
+    },
+    {
+      "id": "src/store.ts#statement-deletion#0#if (access.authorityEpoch !== stage.sourceAuthorityEpoch) throw new CollaborationStoreError(\"authority_epoch_mismatch\");",
+      "file": "src/store.ts",
+      "line": 2928,
+      "operator": "statement-deletion",
+      "before": "\t\t\tif (access.authorityEpoch !== stage.sourceAuthorityEpoch) throw new CollaborationStoreError(\"authority_epoch_mismatch\");",
+      "after": "",
+      "killedBy": "T23-Q2 revoke (blocked access), an authority epoch change and a lifecycle change each refuse the stage's continuation: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 1226
+    },
+    {
+      "id": "src/agent/collaboration-session.ts#logical-flip#0#if (conv !== undefined && inputs !== undefined && !inputs.has(this.sessions.get(conv)?.binding.inputId ?? \"\")) return;",
+      "file": "src/agent/collaboration-session.ts",
+      "line": 80,
+      "operator": "logical-flip",
+      "before": "\t\tif (conv !== undefined && inputs !== undefined && !inputs.has(this.sessions.get(conv)?.binding.inputId ?? \"\")) return;",
+      "after": "\t\tif (conv !== undefined || inputs !== undefined && !inputs.has(this.sessions.get(conv)?.binding.inputId ?? \"\")) return;",
+      "killedBy": "T23-A2 F9 a settle retires only the gateway session of an input it consumed; the bridge keeps a binding whose input has not run: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 800
+    }
+  ],
+  "survivors": []
+}

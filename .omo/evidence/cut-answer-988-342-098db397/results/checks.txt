@@ -1,0 +1,86 @@
+# 최종 코드(네 번째 커밋, src/hub.ts c7034368eeb1)의 확인, 2026-12-31 KST
+타입 검사: 오류 0. 세 새 시험과 hub 시험: 215 pass, 0 fail
+
+## 계약 시험과 진짜 엔진
+code=c7034368eeb1 8ec685e50fca
+contract main-rotation exit=0  4 pass  0 fail  25s
+contract reopened-rotation exit=0  2 pass  0 fail  28s
+contract forced-takeover exit=0  1 pass  0 fail  69s
+contract forced-takeover-launch exit=0  1 pass  0 fail  14s
+contract maintenance-guard exit=0  1 pass  0 fail  2s
+contract maintenance-native exit=0  1 pass  0 fail  9s
+contract session-continuity exit=0  1 pass  0 fail  6s
+contract continuity-ownership exit=0  1 pass  0 fail  7s
+contract update-restart-continuity exit=0  2 pass  0 fail  18s
+contract main-question-nonblocking exit=0  2 pass  0 fail  10s
+contract blocked-main-question exit=0  3 pass  0 fail  1s
+contract main-goal-waits exit=0  3 pass  0 fail  141s
+contract reopened-question exit=0  1 pass  0 fail  9s
+contract question-step-handoff exit=0  1 pass  0 fail  8s
+contract required-question-handoff exit=0  1 pass  0 fail  9s
+contract git-guard-idle-main exit=0  2 pass  0 fail  20s
+contract generation-handoff exit=0  1 pass  0 fail  9s
+contract work-routing exit=0  13 pass  0 fail  53s
+contract decision-routing exit=0  1 pass  0 fail  10s
+contract agent-list-tool: runs=58 pass=58 fail=0
+real engine exit=0
+code at the end=c7034368eeb1 8ec685e50fca
+code of the final tree=c7034368eeb1 8ec685e50fca
+
+## 뮤테이션
+hub=c7034368eeb1 sweep seed=1674810347
+sweep report-retry:1/1 MUTATION_RESULT seed=1674810347 killed=26/26 ms=6931
+sweep new-session-recovery:1/2 MUTATION_RESULT seed=1674810347 killed=22/22 ms=29337
+sweep new-session-recovery:2/2 MUTATION_RESULT seed=1674810347 killed=21/21 ms=25344
+sweep cut-answer:1/3 MUTATION_RESULT seed=1674810347 killed=40/40 ms=25391
+sweep cut-answer:2/3 MUTATION_RESULT seed=1674810347 killed=39/39 ms=33694
+sweep cut-answer:3/3 MUTATION_RESULT seed=1674810347 killed=39/39 ms=24068
+test:mutation exit=0 MUTATION_RUN files=25 passed=25 failed=0 timedOut=0 notRun=0 seconds=470
+end hub=c7034368eeb1
+
+# 커밋마다의 확인(보강 전)
+988 트리(7649f13dd): 타입 오류 0, 단위 시험 1935 pass, 0 fail
+342 tsc 0
+342 unit 0  2045 pass  0 fail 
+final tsc errors outside the scratch files: 0
+final unit 0  2053 pass  0 fail 
+
+# 새 단위 시험을 고치기 전 코드(dev 005ce4043)에서 돌린 결과. 뒤에 더한 시험은 여기에 없습니다.
+(fail) bug 988: a Stop belongs to its own turn
+(fail) bug 988: a Stop pressed while only the connection was gone reaches the run that went on
+(fail) bug 988: a Stop pressed while the engine is away ends the answer
+(fail) bug 988: a continuation a newer input overtook (not_paused) leaves the turn to that input
+(fail) bug 988: a continuation a newer input overtook (stale) leaves the turn to that input
+(fail) bug 988: a cut after an update moved the session and its run went on is continued
+(fail) bug 988: a cut answer is announced and goes on from the session, and the message is not sent again
+(fail) bug 988: a refused continuation closes the turn and says so
+(fail) bug 988: a report that waited for the cut answer is given to main again
+(fail) bug 988: a report whose answer a bridge restart cut is given again, and the owner is told
+(fail) bug 988: an answer cut by a bridge restart goes on with the continue note and without a doubt about the message
+(fail) bug 988: an answer cut in a tool goes on the same way
+(fail) bug 988: an answer that failed at the model is closed with the error and not continued
+(fail) bug 988: an answer to a work report that is cut goes on, and the report is not given twice
+(fail) bug 988: the third cut stops it, closes the turn and tells what to do; a later connection starts nothing
+(fail) bug 988: the tries start again after a finished answer
+(fail) bug 988: what was written before the cut stays in its place, once, and the answer comes after it
+(fail) bug 988: what was written stays when a newer message takes the place of the continuation
+(pass) bug 988: a cut answer the engine stored itself is shown once
+(pass) bug 988: a message that arrives while the cut session is looked at takes the place of the continuation
+(pass) bug 988: a message written while the engine is away takes the place of the continuation
+(pass) bug 988: a run that went on without the gateway is not stopped and not started again
+(pass) bug 988: a session an update moved is left to the new engine
+(pass) bug 988: an answer that was finished is closed and not continued
+(pass) bug 988: an answer that went on without the gateway keeps its own end
+(fail) bug 342: a cut answer goes on after a new session was refused
+(fail) bug 342: a later answer holds a new session back although an earlier one had been continued
+(fail) bug 342: a new session asked for while main's session is being opened waits for that open
+(fail) bug 342: a new session starts while the works come back, and the recovery and a report that arrives then are kept
+(fail) bug 342: a recovery that meets a new session looks at the conversation again after it
+(fail) bug 342: an answer the owner wrote to after it went on holds a new session back again
+(fail) bug 342: an answer to the owner's own message still holds a new session back
+(fail) bug 342: the new session wins over a continuation that is on its way to the engine
+(fail) bug 342: the new session wins over the answer that goes on, and nothing of it goes on in the new one
+(pass) bug 342: a failed recovery of the works holds maintenance no longer
+(pass) bug 342: a rotation the owner did not ask for never stops the answer that goes on
+(pass) bug 342: maintenance waits for the recovery of the works, and a recovery waits for maintenance
+(pass) bug 342: the new session wins over a cut answer that is looked at
