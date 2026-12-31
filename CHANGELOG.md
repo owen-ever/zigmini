@@ -4,6 +4,8 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- Release evidence: the publish records of 4.0.1-beta (work 2aa35073): the release pack (`pack.json`), the publish metadata (`publish.json`), and the checks before the publish, a fresh install 9/0, the setup page 11/0 and the update from 4.0.0-beta 10/0. Why: they show which package was published and that it installs and updates in an isolated home. Docs only; no behavior change.
+
 ## 4.0.1-beta - 2026-12-31
 
 Regular release, Android versionCode 68, engine `0.0.5-beta` as before (based on OMO 5.1.188). The last number goes up, because this version has only bug fixes and small improvements of screens that were there before. Fixed: 908, 910, 911 and 967 (commands waited for a heavy slot although there was room), 950 (**Low-spec** at rest), 957 (the preview of an attached picture), 961 (the line "Updating" stayed after an update) and 966 (the numbers of the accounts in the usage). Improved: 954 (the web's tool lines are hidden by default), 955 (**Copy** in the web's memo), 956 (dragging copies text on every screen), 958 (the **Todo** tab), 959 (the app's gateway list in one line) and 963 (Markdown in your own messages). The gateway also keeps a log of the engine's memory, the first step of bug 949.
