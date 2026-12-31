@@ -618,6 +618,14 @@ around a 16dp icon, memo text field filling the chat area, chat image max width 
   A link to a section of the same text (`[text](#section)`) shows only its words, because the app has no jump to a section.
   The tap is only watched, as in a diagram, so a long press, a drag, the left swipe and a tap that stops a moving list work on
   a link as on any other text. TalkBack finds the link inside its message.
+- **The copy of a long press** (`ui/AutoCopy.kt`, improvement 956): text on every screen is selected with a long press and a drag,
+  and copied when the finger lifts. The app, each dialog (`ZigDialog`) and each popup (`ZigPopup`) stand in one
+  `CopyOnSelectWindow`, so a new screen needs nothing. A selection takes every text between its two ends by their height on the
+  screen, so what stands beside or over other text has a `CopyOnSelect(pane = true)` of its own: the side column, the detail of a
+  work, the memo and the bubbles. A message keeps its own as before. The words of what is pressed stand in `DisableSelection`, or a long
+  press would copy a button's name in place of pressing it. A field opens the phone's own menu, with Paste, and copies too; a
+  masked field and a `SecretField` do not copy. A `Picker` and the list it opens stand in one `DisableSelection`, since that list is
+  a window of its own with nothing to copy.
 - **MarkdownTable** (`ui/Tables.kt`, recognised by `ui/Markdown.kt`): a Markdown table inside a zigmini answer. A table is a
   header row with at least one `|`, a delimiter row with the same number of cells (`---`, `:--`, `:-:` or `--:` per column,
   outer pipes optional) and the pipe rows after it until a blank line, a line without a pipe or a code fence; `\|` is a

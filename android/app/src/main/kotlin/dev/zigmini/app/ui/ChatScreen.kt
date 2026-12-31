@@ -38,8 +38,8 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.selection.DisableSelection
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
@@ -501,13 +501,15 @@ private fun ModelPicker(info: ModelInfo, switching: Boolean, pick: (ModelChoice)
 /** New session for every conversation (plan force-rotate-6f7ef2d9, command 2): [open] opens its dialog. */
 @Composable
 private fun NewSessionButton(open: () -> Unit) {
-    Row(
-        Modifier.heightIn(min = 44.dp).pressable(HEADER_PRESS_CORNER, onClick = open).testTag("new-session"),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(7.dp),
-    ) {
-        Icon(ZigIcons.RotateCcw, contentDescription = null, tint = Zig.icon, modifier = Modifier.size(15.dp))
-        Text(newSessionLabel(LocalUiLanguage.current), color = Zig.text, fontSize = 13.sp, lineHeight = 19.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+    DisableSelection {
+        Row(
+            Modifier.heightIn(min = 44.dp).pressable(HEADER_PRESS_CORNER, onClick = open).testTag("new-session"),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(7.dp),
+        ) {
+            Icon(ZigIcons.RotateCcw, contentDescription = null, tint = Zig.icon, modifier = Modifier.size(15.dp))
+            Text(newSessionLabel(LocalUiLanguage.current), color = Zig.text, fontSize = 13.sp, lineHeight = 19.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+        }
     }
 }
 
@@ -522,22 +524,24 @@ private fun ConnectionStatus(status: String, connected: Boolean, open: () -> Uni
     // The newest callbacks without a new gesture: the head is drawn again while an answer is written.
     val onOpen by rememberUpdatedState(open)
     val onVersion by rememberUpdatedState(version)
-    Row(
-        Modifier.heightIn(min = 44.dp)
-            .pointerInput(Unit) { detectTapGestures(onTap = { onOpen() }, onLongPress = { onVersion() }) }
-            .semantics(mergeDescendants = true) {
-                onClick(label = manageLabel) { onOpen(); true }
-                onLongClick(label = versionLabel) { onVersion(); true }
-            }
-            .testTag("connection-status"),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
-        Box(Modifier.size(7.dp).clip(CircleShape).background(if (connected) Zig.ok else Zig.danger))
-        Text(
-            status, color = if (connected) Zig.okInk else Zig.dangerInk, fontSize = 12.sp, lineHeight = 17.sp, fontWeight = FontWeight.SemiBold,
-            maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false),
-        )
+    DisableSelection {
+        Row(
+            Modifier.heightIn(min = 44.dp)
+                .pointerInput(Unit) { detectTapGestures(onTap = { onOpen() }, onLongPress = { onVersion() }) }
+                .semantics(mergeDescendants = true) {
+                    onClick(label = manageLabel) { onOpen(); true }
+                    onLongClick(label = versionLabel) { onVersion(); true }
+                }
+                .testTag("connection-status"),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            Box(Modifier.size(7.dp).clip(CircleShape).background(if (connected) Zig.ok else Zig.danger))
+            Text(
+                status, color = if (connected) Zig.okInk else Zig.dangerInk, fontSize = 12.sp, lineHeight = 17.sp, fontWeight = FontWeight.SemiBold,
+                maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false),
+            )
+        }
     }
 }
 
@@ -937,7 +941,7 @@ private fun NavButton(label: String, tag: String, enabled: Boolean, onClick: () 
             .combinedClickable(interactionSource = source, indication = null, enabled = enabled, role = Role.Button, onDoubleClick = onDoubleClick, onClick = onClick)
             .testTag("nav-$tag"),
         contentAlignment = Alignment.Center,
-    ) { Text(label, color = look.ink, fontSize = 13.sp, lineHeight = 19.sp) }
+    ) { DisableSelection { Text(label, color = look.ink, fontSize = 13.sp, lineHeight = 19.sp) } }
 }
 
 /** The line above the first message of a day: the date in the middle of a thin line, as on the web. */
@@ -1263,9 +1267,9 @@ private fun VersionNoticeBar(notice: dev.zigmini.app.VersionNotice, dismiss: () 
     val held = if (notice.updatable) dev.zigmini.core.pendingQuestionsText(waiting, lang) else null
     var confirming by remember { mutableStateOf(false) }
     if (confirming) {
-        AlertDialog(
-            onDismissRequest = { confirming = false },
-            title = { Text(sx("screens.update.title")) },
+        ZigDialog(
+            close = { confirming = false },
+            title = sx("screens.update.title"),
             text = { Text(dev.zigmini.core.updateConfirmText(notice.current, notice.latest, lang), modifier = Modifier.testTag("version-update-confirm-text")) },
             confirmButton = {
                 TextButton(onClick = { confirming = false; update() }, modifier = Modifier.testTag("version-update-confirm")) { Text(sx("screens.update.button")) }
@@ -1305,9 +1309,9 @@ internal fun NewSessionDialog(request: NewSessionRequest, confirm: () -> Unit, c
     val lang = LocalUiLanguage.current
     val dialog = remember(request, lang) { newSessionDialog(request.conv, request.preview, lang) }
     val listed = dialog.lines.indexOfFirst { it.heading }
-    AlertDialog(
-        onDismissRequest = close,
-        title = { Text(dialog.title) },
+    ZigDialog(
+        close = close,
+        title = dialog.title,
         text = {
             val scroll = rememberScrollState()
             Column {

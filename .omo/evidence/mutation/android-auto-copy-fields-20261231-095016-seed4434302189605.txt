@@ -1,0 +1,11 @@
+seed=4434302189605 mutants=10 excluded=0 chosen=10
+selectsAll@ICONST_1#0:1to0 killed: AssertionError: expected:<null> but was:<alpha beta alpha>
+shows@ARETURN#0:returnNull SURVIVED
+selectsAll@ICONST_1#0:1to2 killed: AssertionError: expected:<null> but was:<alpha beta alpha>
+shows@IFNULL#0:negate killed: AssertionError: expected:<alpha> but was:<null>
+closes@ICONST_0#0:0to-1 killed: AssertionError: the window has the focus: true expected:<alpha> but was:<null>
+closes@ICONST_0#0:0to1 killed: AssertionError: the window has the focus: true expected:<alpha> but was:<null>
+shows@IFEQ#0:negate killed: AssertionError: expected:<alpha> but was:<null>
+closes@IFEQ#0:negate killed: AssertionError: expected:<null> but was:<alpha>
+shows@IFEQ#1:negate killed: AssertionError: expected:<alpha> but was:<null>
+shows@ARETURN#1:returnNull killed: AssertionError: expected:<alpha> but was:<null>

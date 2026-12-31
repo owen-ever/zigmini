@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.selection.DisableSelection
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -49,21 +50,24 @@ internal fun Picker(
     choices: @Composable ColumnScope.(close: () -> Unit) -> Unit,
 ) {
     var open by remember { mutableStateOf(false) }
-    Box(modifier, contentAlignment = Alignment.Center) {
-        Row(
-            // The outer role wins over the button of the press: a screen reader hears that this opens a list.
-            Modifier.heightIn(min = 44.dp).semantics { role = Role.DropdownList }.pressable(HEADER_PRESS_CORNER, enabled = enabled) { open = true }.testTag(tag),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            Box(Modifier.size(7.dp).clip(CircleShape).background(dot))
-            Text(
-                name, color = Zig.text, fontSize = 13.sp, lineHeight = 19.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f, fill = false),
-            )
-            if (state != null) Text(state, color = Zig.muted, fontSize = 12.sp, lineHeight = 19.sp, maxLines = 1)
-            Icon(ZigIcons.ChevronDown, contentDescription = null, tint = Zig.icon, modifier = Modifier.size(14.dp))
+    // The list is a window of its own. Words that could be selected there would count as words of the page behind it.
+    DisableSelection {
+        Box(modifier, contentAlignment = Alignment.Center) {
+            Row(
+                // The outer role wins over the button of the press: a screen reader hears that this opens a list.
+                Modifier.heightIn(min = 44.dp).semantics { role = Role.DropdownList }.pressable(HEADER_PRESS_CORNER, enabled = enabled) { open = true }.testTag(tag),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Box(Modifier.size(7.dp).clip(CircleShape).background(dot))
+                Text(
+                    name, color = Zig.text, fontSize = 13.sp, lineHeight = 19.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false),
+                )
+                if (state != null) Text(state, color = Zig.muted, fontSize = 12.sp, lineHeight = 19.sp, maxLines = 1)
+                Icon(ZigIcons.ChevronDown, contentDescription = null, tint = Zig.icon, modifier = Modifier.size(14.dp))
+            }
+            DropdownMenu(expanded = open, onDismissRequest = { open = false }, modifier = Modifier.heightIn(max = listHeight)) { choices { open = false } }
         }
-        DropdownMenu(expanded = open, onDismissRequest = { open = false }, modifier = Modifier.heightIn(max = listHeight)) { choices { open = false } }
     }
 }

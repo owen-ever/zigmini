@@ -14,6 +14,8 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.selection.DisableSelection
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
@@ -36,6 +38,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Popup
+import androidx.compose.ui.window.PopupPositionProvider
+import androidx.compose.ui.window.PopupProperties
 import dev.zigmini.app.UiState
 import dev.zigmini.core.I18n
 import dev.zigmini.core.UiLanguage
@@ -91,6 +96,28 @@ internal fun Modifier.pressable(corner: Dp, enabled: Boolean = true, onClick: ()
         .clickable(interactionSource = source, indication = null, enabled = enabled, role = Role.Button, onClick = onClick)
 }
 
+/**
+ * A question or an explanation over the page. A dialog is a window of its own, so its [title] and its [text] are selected in
+ * places of their own, and a long press there never reaches for the page's.
+ */
+@Composable
+internal fun ZigDialog(
+    close: () -> Unit, title: String, confirmButton: @Composable () -> Unit, dismissButton: (@Composable () -> Unit)? = null, text: @Composable () -> Unit,
+) = DisableSelection {
+    AlertDialog(
+        onDismissRequest = close,
+        title = { CopyOnSelectWindow { Text(title) } },
+        text = { CopyOnSelectWindow(text) },
+        confirmButton = confirmButton,
+        dismissButton = dismissButton,
+    )
+}
+
+/** What floats by [stand] in a window of its own. While it is [open] a press outside or Back calls [close]. */
+@Composable
+internal fun ZigPopup(stand: PopupPositionProvider, open: Boolean, close: () -> Unit, content: @Composable () -> Unit) =
+    Popup(popupPositionProvider = stand, onDismissRequest = close, properties = PopupProperties(focusable = open)) { CopyOnSelectWindow(content) }
+
 /** The surface every list menu over the composer shares. It floats over the messages, so it is the opaque `pop` and not the see-through `card`. */
 @Composable
 internal fun Modifier.zigMenuSurface(): Modifier =
@@ -99,13 +126,15 @@ internal fun Modifier.zigMenuSurface(): Modifier =
 
 @Composable
 internal fun MenuRow(active: Boolean, tag: String, enabled: Boolean = true, role: Role? = null, touchTarget: Boolean = false, pick: () -> Unit, content: @Composable RowScope.() -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().heightIn(min = menuRowMinHeightDp(touchTarget).dp).clip(RoundedCornerShape(6.dp)).background(if (active) Zig.hover else Color.Transparent)
-            .clickable(enabled = enabled, role = role, onClick = pick).padding(horizontal = 10.dp, vertical = 7.dp).semantics { selected = active }.testTag(tag),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-        content = content,
-    )
+    DisableSelection {
+        Row(
+            Modifier.fillMaxWidth().heightIn(min = menuRowMinHeightDp(touchTarget).dp).clip(RoundedCornerShape(6.dp)).background(if (active) Zig.hover else Color.Transparent)
+                .clickable(enabled = enabled, role = role, onClick = pick).padding(horizontal = 10.dp, vertical = 7.dp).semantics { selected = active }.testTag(tag),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            content = content,
+        )
+    }
 }
 
 @Composable

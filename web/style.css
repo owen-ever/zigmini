@@ -511,8 +511,6 @@ blockquote > .block-copy { float: right; margin: 4px 0 4px 8px; }
 	.collab-time { flex: 1 0 100%; margin-left: 0; }
 	.collab-actions .text-btn, .collab-file .text-btn { min-height: 44px; min-width: 44px; }
 }
-.copy-toast { position: fixed; left: 50%; bottom: 96px; transform: translateX(-50%); z-index: 40; padding: 6px 14px; border-radius: 8px; background: var(--pop); border: 1px solid var(--ok); color: var(--ink); font-size: 13px; pointer-events: none; box-shadow: var(--shadow-pop); }
-.copy-toast.error { border-color: var(--danger-line); color: var(--danger-ink); }
 /* A lost connection (improvement 827), only on a page that tells it nowhere else: where the menu is narrow or a phone's, so the
    words of its connection line are hidden, and not beside the open inbox. It has a line of its own at the top, --lost high:
    everything that fills the screen begins under it. It stays on the page while it is empty, so a screen reader reads the text
