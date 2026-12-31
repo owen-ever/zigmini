@@ -4,6 +4,8 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- Patch notes: recorded bug 982 (work e453a787, docs only). Why: `zigmini doctor` ends with "모두 정상입니다." (everything is normal) even when it has just shown warnings, for example that no model account is signed in or that the disk is almost full. If you read only the last line, you miss them. The lines above it are right, so read those until this is fixed. The note suggests naming the warnings in the last line and keeping the exit code, because `zigmini migrate-run` and the install check rely on it. Nothing changes for users yet.
+- Patch notes: recorded bug 983 (work e453a787, docs only). Why: if there's no record that you accepted the engine license, `zigmini setup --engine-only` says that the license has changed, and `--accept-license` doesn't help. You can meet this after deleting the folder `~/.zigmini/omo`, because zigmini itself then suggests this command. What works today: run `zigmini setup`. The note also describes a risk that hasn't happened yet: once the license text really changes, an update can't get past this check. Nothing changes for users yet.
 - Release evidence: the publish records of 4.0.1-beta (work 2aa35073): the release pack (`pack.json`), the publish metadata (`publish.json`), and the checks before the publish, a fresh install 9/0, the setup page 11/0 and the update from 4.0.0-beta 10/0. Why: they show which package was published and that it installs and updates in an isolated home. Docs only; no behavior change.
 
 ## 4.0.1-beta - 2026-12-31
