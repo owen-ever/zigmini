@@ -1,0 +1,21 @@
+platform win32 x64, bun 1.5.0
+readFirewall, zigmini's rules: {"on":0,"shown":0,"rule":null,"publicPorts":[]}
+    222 ms, exit 0: powershell.exe -> "0/4\r\n"
+firewallRules, zigmini's rules (netsh): []
+    47 ms, exit 1: netsh.exe -> 
+    47 ms, exit 1: netsh.exe -> 
+readFirewall, two rules that are there: {"on":0,"shown":0,"rule":{"networks":2147483647,"ports":["22"]},"publicPorts":["22","7680"]}
+    222 ms, exit 0: powershell.exe -> "0/4 2147483647 22 public 7680\r\n"
+firewallRules, two rules that are there (netsh): ["OpenSSH SSH Server (sshd)","Delivery Optimization (TCP-In)"]
+    48 ms, exit 0: netsh.exe -> 
+    47 ms, exit 0: netsh.exe -> 
+GET /api/access without a choice: {"status":200,"access":null,"invalid":false,"appPort":8701,"problem":null}
+    196 ms, exit 0: powershell.exe -> "0/4\r\n"
+GET /api/access with home Wi-Fi: {"status":200,"access":{"choice":"lan","url":"https://192.0.2.5:8702"},"invalid":false,"appPort":8701,"problem":null,"publicNetwork":{"on":false,"canChange":false,"note":"윈도우 방화벽이 꺼져 있어서 지금은 이 스위치로 달라지는 것이 없습니다. 백신 프로그램의 방화벽을 쓰면 그 프로그램에서 폰이 쓰는 포트를 허용하세요."}}
+    194 ms, exit 0: powershell.exe -> "0/4\r\n"
+POST publicNetwork true: {"status":409,"error":"firewall_off","message":"윈도우 방화벽이 꺼져 있어서 지금은 이 스위치로 달라지는 것이 없습니다. 백신 프로그램의 방화벽을 쓰면 그 프로그램에서 폰이 쓰는 포트를 허용하세요."}
+    195 ms, exit 0: powershell.exe -> "0/4\r\n"
+POST publicNetwork false: {"status":200,"access":{"choice":"lan","url":"https://192.0.2.5:8702"},"invalid":false,"appPort":8701,"problem":null,"publicNetwork":{"on":false,"canChange":false,"note":"윈도우 방화벽이 꺼져 있어서 지금은 이 스위치로 달라지는 것이 없습니다. 백신 프로그램의 방화벽을 쓰면 그 프로그램에서 폰이 쓰는 포트를 허용하세요."}}
+    196 ms, exit 0: powershell.exe -> "0/4\r\n"
+    198 ms, exit 0: powershell.exe -> "0/4\r\n"
+exit 0

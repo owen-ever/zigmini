@@ -204,9 +204,9 @@ The [user manual](manual.md) describes every screen.
 
 You need an Android phone. With **Home Wi-Fi only**, the phone connects to the encrypted port (TCP 8702) of the PC. The other methods use the app port (TCP 8701). While the Windows firewall is on, the phone needs one firewall rule for that port, and an administrator has to approve it. Another method uses another port, so Windows may ask again after a change. The rule covers private and domain networks only. On public networks your phone connects [only if you allow it](#in-a-café-or-a-hotel). If the firewall is off, Windows asks nothing.
 
-We checked this with the firewall on, on a test computer with Windows Server 2025. Without the rule the port stays closed. With it, another device on a private network connects. With **Home Wi-Fi only**, a new device connects after you allow it on the PC.
+We checked this with the firewall on, on a test computer with Windows Server 2025. Without the rule the port stays closed. With it, another device on a private network connects. With **Home Wi-Fi only**, a new device connects after you allow it on the PC. We checked the switch for public networks on the same computer. When it's on, a device on the same network connects, and a device on another subnet is blocked. Turning it off or uninstalling zigmini removes its rule.
 
-We haven't tried these on Windows yet: a real phone and its camera with **Home Wi-Fi only**, Windows 11, **Tailscale**, choosing Yes in the approval window, and the switch for public networks. The test computer approves without showing that window. If something looks different from these steps, stop and check the message on the web page.
+We haven't tried these on Windows yet: a real phone and its camera with **Home Wi-Fi only**, Windows 11, **Tailscale**, and choosing Yes or No in the approval window. The test computer approves without showing that window. If something looks different from these steps, stop and check the message on the web page.
 
 1. If you want **Home Wi-Fi only**, or your proxy runs on another computer: check that Windows treats your home network as private. For **Tailscale**, go to step 2. Tailscale makes its own network private, so the PC's Wi-Fi may stay public. We read this in Tailscale's source and haven't tried it on Windows yet.
    ```powershell

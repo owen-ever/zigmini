@@ -1,0 +1,40 @@
+# Temporary (work bebc63b9): checks the switch for public networks on a real Windows with the firewall on.
+# It lives on this branch only, is never merged, and the branch is deleted when the check is done.
+name: tmp-win-public
+
+on:
+  push:
+    branches: [tmp/win-public-bebc63b9]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tmp-win-public
+  cancel-in-progress: true
+
+jobs:
+  firewall:
+    # The standard x64 runner, free for public repositories. No larger runner, no secret.
+    runs-on: windows-2025
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.5.0
+      - name: Pack
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory $env:RUNNER_TEMP/this | Out-Null
+          npm pack --ignore-scripts --loglevel=error --pack-destination $env:RUNNER_TEMP/this
+      - name: Another device with its own network address (Linux in WSL2)
+        shell: pwsh
+        timeout-minutes: 6
+        run: ./.github/tmp-win-public/machine.ps1
+      - name: Check the switch for public networks
+        shell: pwsh
+        timeout-minutes: 16
+        run: bun .github/tmp-win-public/check.ts
