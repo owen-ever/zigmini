@@ -318,6 +318,36 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		const busy = new access.DomainCheck(() => { throw new Error("port in use"); });
 		deepStrictEqual(await busy.ping(through, "https://gw.example.com"), { ok: false, detail: "port in use" });
 	} },
+	{ name: "bug 1000: while the app port is open it learns from the check which question is the gateway's own: once, only until the check ends, and no error shows the word", run: async ({ access }) => {
+		const check = new access.DomainCheck(() => null);
+		const domain = "https://gw.example.com";
+		/** The open port: it knows no Host here, so it answers the gateway's own question alone. */
+		const port = (url: string, init?: RequestInit) => check.takes(new Request(url, init)) ? Response.json({ ok: true }) : new Response(null, { status: 403 });
+		const asked: string[] = [];
+		const passed = await check.ping(async (url) => {
+			asked.push(url);
+			for (const other of [url.split("?")[0]!, `${url}x`, url.replace("/ping", "/exchange"), url.replace("/api/enroll/ping", "/api/device/status")]) strictEqual(port(other).status, 403, other);
+			strictEqual(port(url, { method: "POST" }).status, 403);
+			strictEqual(check.takes({ method: "GET", url: url.slice(domain.length) } as Request), false, "Bun gives no whole address when the Host is broken");
+			const answer = port(url);
+			strictEqual(port(url).status, 403, "the word was used");
+			return answer;
+		}, domain);
+		// A failed comparison inside a question ends as the detail of its result, so the result is compared too.
+		deepStrictEqual(passed, { ok: true });
+		const failed = await check.ping(async (url) => {
+			asked.push(url);
+			strictEqual(port(asked[0]!).status, 403, "the word of the check before");
+			throw new Error(`Malformed_HTTP_Response fetching "${url}"`);
+		}, domain);
+		deepStrictEqual(failed, { ok: false, detail: `Malformed_HTTP_Response fetching "${domain}/api/enroll/ping?check=..."` });
+		strictEqual(port(asked[1]!).status, 403, "the word that nobody used ends with its check");
+		const second = Promise.withResolvers<void>();
+		deepStrictEqual(await Promise.all([
+			check.ping(async (url) => { await second.promise; return port(url); }, domain),
+			check.ping(async (url) => { second.resolve(); return port(url); }, domain),
+		]), [{ ok: true }, { ok: true }], "two checks at the same time");
+	} },
 	{ name: "a change request from another origin is refused with 403 and writes nothing; own origin and no origin pass", run: async ({ access }) => withHome(async (home) => {
 		const file = join(home, "access.json");
 		const own = [`http://127.0.0.1:${WEB_PORT}`, `http://localhost:${WEB_PORT}`];

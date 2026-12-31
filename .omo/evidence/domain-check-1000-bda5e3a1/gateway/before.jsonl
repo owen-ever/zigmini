@@ -1,0 +1,44 @@
+{"part":"ways","before":"Tailscale","theProxyPasses":"the name of the domain","choosingTheDomain":[502,"ping_failed"],"why":"<new domain> check failed: HTTP 403","theNewDomainIsSaved":false,"aPhoneThroughTheNewDomain":403}
+{"part":"ways","before":"Tailscale","theProxyPasses":"the address of the computer","choosingTheDomain":[200,"saved"],"why":"","theNewDomainIsSaved":true}
+{"part":"ways","before":"nothing chosen","theProxyPasses":"the name of the domain","choosingTheDomain":[502,"ping_failed"],"why":"<new domain> check failed: HTTP 403","theNewDomainIsSaved":false,"aPhoneThroughTheNewDomain":403}
+{"part":"ways","before":"nothing chosen","theProxyPasses":"the address of the computer","choosingTheDomain":[200,"saved"],"why":"","theNewDomainIsSaved":true}
+{"part":"ways","before":"another own domain","theProxyPasses":"the name of the domain","choosingTheDomain":[502,"ping_failed"],"why":"<new domain> check failed: HTTP 403","theNewDomainIsSaved":false,"aPhoneThroughTheNewDomain":403}
+{"part":"ways","before":"another own domain","theProxyPasses":"the address of the computer","choosingTheDomain":[200,"saved"],"why":"","theNewDomainIsSaved":true}
+{"part":"ways","before":"home Wi-Fi","theProxyPasses":"the name of the domain","choosingTheDomain":[200,"saved"],"why":"","theNewDomainIsSaved":true,"aPhoneThroughTheNewDomain":200}
+{"part":"ways","before":"home Wi-Fi","theProxyPasses":"the address of the computer","choosingTheDomain":[200,"saved"],"why":"","theNewDomainIsSaved":true}
+{"part":"twice","before":"Tailscale","twoChecksAtTheSameTime":[[502,"ping_failed"],[502,"ping_failed"]],"theNewDomainIsSaved":false}
+{"part":"twice","before":"nothing chosen","twoChecksAtTheSameTime":[[502,"ping_failed"],[502,"ping_failed"]],"theNewDomainIsSaved":false}
+{"part":"twice","before":"another own domain","twoChecksAtTheSameTime":[[502,"ping_failed"],[502,"ping_failed"]],"theNewDomainIsSaved":false}
+{"part":"twice","before":"home Wi-Fi","twoChecksAtTheSameTime":[[502,"ping_failed"],[200,"saved"]],"theNewDomainIsSaved":true}
+{"part":"refused","when":"in the check","request":"no word","answer":[403,"{\"error\":\"forbidden_host\"}"]}
+{"part":"refused","when":"in the check","request":"a wrong word","answer":[403,"{\"error\":\"forbidden_host\"}"]}
+{"part":"refused","when":"in the check","request":"the word with POST","answer":[403,"{\"error\":\"forbidden_host\"}"]}
+{"part":"refused","when":"in the check","request":"the word on another address","answer":[403,"{\"error\":\"forbidden_host\"}"]}
+{"part":"refused","when":"in the check","request":"the word on the enrollment address","answer":[403,"{\"error\":\"forbidden_host\"}"]}
+{"part":"refused","when":"in the check","request":"the word on the web port","answer":[403,"{\"error\":\"forbidden_host\"}"]}
+{"part":"refused","when":"in the check","request":"THE QUESTION OF THIS CHECK","answer":[403,"{\"error\":\"forbidden_host\"}"]}
+{"part":"refused","when":"in the check","request":"the same word again","answer":[403,"{\"error\":\"forbidden_host\"}"]}
+{"part":"refused","firstCheck":"saved"}
+{"part":"refused","when":"after the check","request":"the word of the check","answer":[403,"{\"error\":\"forbidden_host\"}"]}
+{"part":"refused","when":"in the next check","request":"the word of the check before","answer":[403,"{\"error\":\"forbidden_host\"}"]}
+{"part":"refused","secondCheck":"ping_failed"}
+{"part":"refused","when":"after the failed check","request":"the word of the check","answer":[403,"{\"error\":\"forbidden_host\"}"]}
+{"part":"refused","words":0,"inTheOutputOfTheGateway":false,"theOutputWasRead":true,"inTheFilesOfTheGateway":0,"filesRead":7}
+{"part":"wrong","before":"Tailscale","theDomainLeadsTo":"another computer","choosingTheDomain":[502,"ping_failed"],"why":"<new domain> check failed: HTTP 404","theWordIsInTheMessage":false,"theMethodStays":true,"thePhoneOfThatMethod":200}
+{"part":"wrong","before":"Tailscale","theDomainLeadsTo":"another zigmini, which doesn't know the name","choosingTheDomain":[502,"ping_failed"],"why":"<new domain> check failed: HTTP 403","theWordIsInTheMessage":false,"theMethodStays":true,"thePhoneOfThatMethod":200}
+{"part":"wrong","before":"Tailscale","theDomainLeadsTo":"no answer","choosingTheDomain":[502,"ping_failed"],"why":"<new domain> check failed: The operation timed out.","theWordIsInTheMessage":false,"theMethodStays":true,"thePhoneOfThatMethod":200}
+{"part":"wrong","before":"Tailscale","theDomainLeadsTo":"a program that isn't a web server","choosingTheDomain":[502,"ping_failed"],"why":"<new domain> check failed: Malformed_HTTP_Response fetching \"<new domain>/api/enroll/ping\". For more information, pass `verbose: true` in the second argument to fetch()","theWordIsInTheMessage":false,"theMethodStays":true,"thePhoneOfThatMethod":200}
+{"part":"wrong","before":"Tailscale","theDomainLeadsTo":"nothing listens there","choosingTheDomain":[502,"ping_failed"],"why":"<new domain> check failed: Unable to connect. Is the computer able to access the url?","theWordIsInTheMessage":false,"theMethodStays":true,"thePhoneOfThatMethod":200}
+{"part":"wrong","before":"Tailscale","theDomainLeadsTo":"a certificate nobody trusts","choosingTheDomain":[502,"ping_failed"],"why":"<new domain> check failed: self signed certificate","theWordIsInTheMessage":false,"theMethodStays":true,"thePhoneOfThatMethod":200}
+{"part":"wrong","before":"another own domain","theDomainLeadsTo":"another computer","choosingTheDomain":[502,"ping_failed"],"why":"<new domain> check failed: HTTP 404","theWordIsInTheMessage":false,"theMethodStays":true,"thePhoneOfThatMethod":200}
+{"part":"wrong","before":"another own domain","theDomainLeadsTo":"another zigmini, which doesn't know the name","choosingTheDomain":[502,"ping_failed"],"why":"<new domain> check failed: HTTP 403","theWordIsInTheMessage":false,"theMethodStays":true,"thePhoneOfThatMethod":200}
+{"part":"wrong","before":"another own domain","theDomainLeadsTo":"no answer","choosingTheDomain":[502,"ping_failed"],"why":"<new domain> check failed: The operation timed out.","theWordIsInTheMessage":false,"theMethodStays":true,"thePhoneOfThatMethod":200}
+{"part":"wrong","before":"another own domain","theDomainLeadsTo":"a program that isn't a web server","choosingTheDomain":[502,"ping_failed"],"why":"<new domain> check failed: Malformed_HTTP_Response fetching \"<new domain>/api/enroll/ping\". For more information, pass `verbose: true` in the second argument to fetch()","theWordIsInTheMessage":false,"theMethodStays":true,"thePhoneOfThatMethod":200}
+{"part":"wrong","before":"another own domain","theDomainLeadsTo":"nothing listens there","choosingTheDomain":[502,"ping_failed"],"why":"<new domain> check failed: Unable to connect. Is the computer able to access the url?","theWordIsInTheMessage":false,"theMethodStays":true,"thePhoneOfThatMethod":200}
+{"part":"wrong","before":"another own domain","theDomainLeadsTo":"a certificate nobody trusts","choosingTheDomain":[502,"ping_failed"],"why":"<new domain> check failed: self signed certificate","theWordIsInTheMessage":false,"theMethodStays":true,"thePhoneOfThatMethod":200}
+{"part":"wrong","before":"home Wi-Fi","theDomainLeadsTo":"another computer","choosingTheDomain":[502,"ping_failed"],"why":"<new domain> check failed: HTTP 404","theWordIsInTheMessage":false,"theMethodStays":true,"theAppPortIsClosed":true}
+{"part":"wrong","before":"home Wi-Fi","theDomainLeadsTo":"another zigmini, which doesn't know the name","choosingTheDomain":[502,"ping_failed"],"why":"<new domain> check failed: HTTP 403","theWordIsInTheMessage":false,"theMethodStays":true,"theAppPortIsClosed":true}
+{"part":"wrong","before":"home Wi-Fi","theDomainLeadsTo":"no answer","choosingTheDomain":[502,"ping_failed"],"why":"<new domain> check failed: The operation timed out.","theWordIsInTheMessage":false,"theMethodStays":true,"theAppPortIsClosed":true}
+{"part":"wrong","before":"home Wi-Fi","theDomainLeadsTo":"a program that isn't a web server","choosingTheDomain":[502,"ping_failed"],"why":"<new domain> check failed: Malformed_HTTP_Response fetching \"<new domain>/api/enroll/ping?check=<THE WORD>\". For more information, pass `verbose: true` in the second argument to fetch()","theWordIsInTheMessage":true,"theMethodStays":true,"theAppPortIsClosed":true}
+{"part":"wrong","before":"home Wi-Fi","theDomainLeadsTo":"nothing listens there","choosingTheDomain":[502,"ping_failed"],"why":"<new domain> check failed: Unable to connect. Is the computer able to access the url?","theWordIsInTheMessage":false,"theMethodStays":true,"theAppPortIsClosed":true}
+{"part":"wrong","before":"home Wi-Fi","theDomainLeadsTo":"a certificate nobody trusts","choosingTheDomain":[502,"ping_failed"],"why":"<new domain> check failed: self signed certificate","theWordIsInTheMessage":false,"theMethodStays":true,"theAppPortIsClosed":true}

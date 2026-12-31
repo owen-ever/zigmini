@@ -66,7 +66,7 @@ function fileState(path: string): FileState {
 }
 
 /** Starts `bun <main>` on an isolated home that an older gateway left set up for Notion. `main` is src/main.ts of the repository or of a mutant tree. */
-export async function startGateway(main: string): Promise<Gateway> {
+export async function startGateway(main: string, env: Readonly<Record<string, string>> = {}): Promise<Gateway> {
 	const root = realpathSync(mkdtempSync(join(tmpdir(), "zgw-setup-route-")));
 	const home = join(root, "home");
 	const dataDir = join(root, "data");
@@ -117,7 +117,7 @@ export async function startGateway(main: string): Promise<Gateway> {
 			// The old setup's overrides, as an old config.env sets them.
 			ZGW_NOTION_TOKEN_FILE: tokenFile, ZGW_SCHEDULE_FILE: scheduleFile,
 			// The page and the document reader are read from the repository: a mutant tree holds only src and what it imports.
-			ZGW_WEB_DIR: join(ROOT, "web"), ZGW_DOCUMENT_READER_DIR: join(ROOT, "assets", "document-reader"),
+			ZGW_WEB_DIR: join(ROOT, "web"), ZGW_DOCUMENT_READER_DIR: join(ROOT, "assets", "document-reader"), ...env,
 		},
 	});
 	const monitor = waitForLine(proc, /zigmini-gateway listening/, "setup route gateway", 60_000, (text) => { log += text; });

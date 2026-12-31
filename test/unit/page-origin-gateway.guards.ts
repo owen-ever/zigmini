@@ -1,19 +1,30 @@
 import { deepStrictEqual, ok, strictEqual } from "node:assert/strict";
+import { readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { ENROLL_PING_PATH } from "../../src/enroll.ts";
 import { within } from "../contract/harness.ts";
 import type { Guard, MutationOperator, MutationRegion } from "../fixtures/mutation.ts";
-import { call, type Gateway, load } from "./setup-page-route.guards.ts";
+import { proxyIdentity } from "../fixtures/phone-gateway.ts";
+import { call, type Gateway, startGateway } from "./setup-page-route.guards.ts";
 
 // Guards for the entry of both listeners in src/main.ts, on a real gateway process without an engine (setup-page-route.guards.ts startGateway): the
 // page check runs before every path, so a path nobody has written yet is covered as well. The mutation run starts the same gateway from a mutated src.
 
-export { load };
+/** The gateway takes the certificate of the proxy that a guard sets up in front of a new domain. */
+export const load = async (src: string): Promise<Gateway> => startGateway(join(src, "main.ts"), { NODE_TLS_REJECT_UNAUTHORIZED: "0" });
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/main.ts", anchor: "const entry = (trusted: boolean, encrypted = false)" },
 	{ file: "src/main.ts", anchor: "...entry(true), websocket", lines: 1 },
 	{ file: "src/main.ts", anchor: "...entry(false, identity !== null), websocket", lines: 1 },
+	{ file: "src/main.ts", anchor: "const ownQuestion = ", lines: 1 },
+	{ file: "src/main.ts", anchor: "const domainCheck = new DomainCheck(", lines: 1 },
 ];
 export const ENTRY_OPERATORS: readonly MutationOperator[] = [
-	{ name: "entry-without-check", pattern: /hostGuard\.refusal\(req\) \?\? /g, replace: () => "" },
+	{ name: "entry-without-check", pattern: /hostGuard\.refusal\(.*?\) \?\? /g, replace: () => "" },
+	{ name: "own-question-on-the-web-port", pattern: /trusted \? undefined : ownQuestion/g, replace: () => "ownQuestion" },
+	{ name: "own-question-nowhere", pattern: /trusted \? undefined : ownQuestion/g, replace: () => "undefined" },
+	{ name: "every-question-is-its-own", pattern: /domainCheck\.takes\(req\)/g, replace: () => "true" },
+	{ name: "second-listener-on-the-open-port", pattern: /phones\.isOpen\("plain"\) \? null : /g, replace: () => "" },
 	{ name: "answer-for-any-frame", pattern: /ownFramesOnly\(answer\)/g, replace: () => "answer" },
 ];
 
@@ -86,5 +97,51 @@ export const GUARDS: readonly Guard<Gateway>[] = [
 		strictEqual((await call(g, "GET", "/api/device/status", { port: g.appPort, headers: phone(g) })).status, 200);
 		strictEqual((await call(g, "PUT", "/api/settings/language", { port: g.appPort, headers: phone(g), body: "{}" })).status, 400);
 		for (const path of ["/ws", "/ws?role=notify"]) strictEqual(await opens(g.appPort, path, phone(g)), true, path);
+	} },
+	{ name: "bug 1000: while a new domain is checked, the app port answers the question of this check under the new name, once; it refuses everything else there, and the web port refuses that question too", run: async (g) => {
+		const file = join(g.home, "access.json");
+		const before = readFileSync(file, "utf8");
+		const words: string[] = [];
+		const question = (word: string) => `${ENROLL_PING_PATH}?check=${word}`;
+		const ask = (method: string, path: string, port: number) => call(g, method, path, { port, host: "new.example.com", headers: phone(g) });
+		const refused = async (when: string, ...more: readonly (readonly [string, string, number])[]) => {
+			for (const [method, path, port] of [["GET", ENROLL_PING_PATH, g.appPort], ["GET", question("x".repeat(43)), g.appPort], ...more] as const) {
+				const reply = await ask(method, path, port);
+				deepStrictEqual([reply.status, reply.json], [403, { error: "forbidden_host" }], `${when}: ${port === g.webPort ? "web" : "app"} ${method} ${path}`);
+			}
+		};
+		/** The proxy in front of the domain: it leads the first check to the app port and lets the second one fail. */
+		const behind = async (word: string): Promise<Response> => {
+			if (words.push(word) === 2) {
+				await refused("in the second check", ["GET", question(words[0]!), g.appPort]);
+				return new Response(null, { status: 502 });
+			}
+			await refused("in the check", ["GET", question(word), g.webPort], ["POST", question(word), g.appPort], ["GET", `/api/device/status?check=${word}`, g.appPort]);
+			const answer = await ask("GET", question(word), g.appPort);
+			await refused("after the answer", ["GET", question(word), g.appPort]);
+			return Response.json(answer.json, { status: answer.status });
+		};
+		let problem: unknown = null;
+		const { key, cert } = proxyIdentity(g);
+		const proxy = Bun.serve({ hostname: "127.0.0.1", port: 0, tls: { key, cert }, fetch: (req) => behind(new URL(req.url).searchParams.get("check")!).catch((error: unknown) => {
+			problem = error;
+			return new Response(null, { status: 500 });
+		}) });
+		try {
+			const domain = `https://localhost:${proxy.port}`;
+			const choose = () => call(g, "POST", "/api/access", { body: JSON.stringify({ choice: "domain", domain }) });
+			const passed = await choose();
+			strictEqual(problem, null);
+			deepStrictEqual([passed.status, passed.json], [200, { access: { choice: "domain", url: domain }, problem: null }]);
+			await refused("after the check", ["GET", question(words[0]!), g.appPort]);
+			const failed = await choose();
+			strictEqual(problem, null);
+			strictEqual(failed.status, 502);
+			await refused("after the failed check", ["GET", question(words[1]!), g.appPort]);
+			ok(!words.some((word) => g.log().includes(word)), "the log shows the word of a check");
+		} finally {
+			await proxy.stop(true);
+			writeFileSync(file, before);
+		}
 	} },
 ];

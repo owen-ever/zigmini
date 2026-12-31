@@ -157,33 +157,47 @@ export async function pingAccess(fetcher: Fetch, url: string, timeoutMs = PING_T
 interface CheckListener { stop(cut: boolean): unknown }
 
 /**
- * The check of a domain while home Wi-Fi keeps the app port closed (a Mac). The domain is saved only after its proxy has reached that port, so for
- * the time of the check a listener of its own stands there. It leads nowhere into the gateway: it answers the one question that carries the
- * word of this check, and refuses everything else, so no phone gets in without encryption. The port is closed again however the check ends.
+ * The check of a domain before it is saved: the gateway asks itself through the domain, whose proxy has to reach the app port. The question
+ * carries a word made for this one check. Bug 1000: the port, when it is open, refuses a name that is not saved yet, so it asks `takes` whether
+ * the question is the gateway's own. While home Wi-Fi keeps the port closed (a Mac), a listener of its own stands there for the time of the check.
+ * It leads nowhere into the gateway: it answers the question of its check and refuses everything else, so no phone gets in without encryption.
+ * The port is closed again however the check ends.
  */
 export class DomainCheck {
 	private listener: CheckListener | null = null;
+	/** The words of the checks that run now. A proxy may log the address, so a word is gone with its first answer or with the end of its check. */
+	private readonly words = new Set<string>();
 
-	constructor(private readonly listen: (answer: (req: Request) => Response) => CheckListener) {}
+	/** `listen` opens the app port for a check, or returns null while the gateway's own listener is open there. */
+	constructor(private readonly listen: (answer: (req: Request) => Response) => CheckListener | null) {}
+
+	/** Whether the request is the question of a running check (`only`: of this one). It is taken once. */
+	takes(req: Request, only?: string): boolean {
+		// With a broken Host the address of the request cannot be read.
+		const url = req.method === "GET" ? URL.parse(req.url) : null;
+		const word = url?.pathname === ENROLL_PING_PATH ? url.searchParams.get("check") : null;
+		return word !== null && (only === undefined || only === word) && this.words.delete(word);
+	}
 
 	async ping(fetcher: Fetch, url: string): Promise<PingResult> {
 		const word = randomBytes(32).toString("base64url");
-		const answer = (req: Request): Response => {
-			const { pathname, searchParams } = new URL(req.url);
-			if (req.method === "GET" && pathname === ENROLL_PING_PATH && searchParams.get("check") === word) return Response.json({ ok: true });
-			return new Response(null, { status: 503, headers: { connection: "close" } });
-		};
+		const answer = (req: Request): Response =>
+			this.takes(req, word) ? Response.json({ ok: true }) : new Response(null, { status: 503, headers: { connection: "close" } });
 		this.end();
-		let mine: CheckListener;
+		let mine: CheckListener | null;
 		try {
 			mine = this.listen(answer);
 		} catch (error) {
 			return { ok: false, detail: error instanceof Error ? error.message : String(error) };
 		}
 		this.listener = mine;
+		this.words.add(word);
 		try {
-			return await pingAccess((target, init) => fetcher(`${target}?check=${word}`, init), url);
+			const result = await pingAccess((target, init) => fetcher(`${target}?check=${word}`, init), url);
+			// Some errors of fetch quote the whole address, and the web page shows them.
+			return result.ok ? result : { ok: false, detail: result.detail.replaceAll(word, "...") };
 		} finally {
+			this.words.delete(word);
 			if (this.listener === mine) this.end();
 		}
 	}
