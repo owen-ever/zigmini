@@ -4,12 +4,15 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
-- The gateway now measures its computer all the time and gives the values to enrolled apps (improvement 953, gateway part, work e13ebb5c). Why: the operator wants to see in the app how busy each computer is, and later the same values will help pick a computer for a task.
+- Added (improvement 953, work e13ebb5c): the app shows how busy each computer is. Why: the operator wants to see it at a glance, and later the same values will help pick a computer for a task.
+  - On the **Work** screen, CPU, RAM, disk and the engine's memory stand under the gateway you're using, each with a bar that shows how full it is. Tap the gateway to see the same for all your gateways. The row now shows with a single gateway too.
+  - "-" means that a value couldn't be read. A gateway from before this version says "Update it to see these", and one that doesn't answer says "Can't connect". A screen reader hears the values in sentences.
+  - The app asks only while the **Work** screen shows, every 15 seconds.
   - `GET /api/resources` gives the CPU, the memory, the disk with zigmini's home, what all drives write per second, and the memory of the gateway's engines. A value that can't be read is empty, never 0 and never an old one. Only an enrolled device or the gateway's own web page can read it.
   - The gateway measures every 15 seconds, also with the heavy slots off. With them on it doesn't measure twice: the slots use the same samples.
   - Every five minutes it also writes down how much the computer wrote to its drives, in `~/.zigmini/logs/disk-writes.jsonl`, so you can find out later when something wrote a lot. The file has times and sizes only, takes about 16 KB a day and stays under 512 KB.
-  - No screen shows the values yet. There's nothing to set and nothing to move.
-  - Tests: the guards of the code that measures the computer now catch every one of its 57 code mutants. The first runs let seven live.
+  - Update the gateway and install the new app to get it. The web has no such list and doesn't change. There's nothing to set and nothing to move.
+  - Tests: the guards of the code that measures the computer now catch every one of its 57 code mutants. The first runs let seven live. In the app they catch all 134 mutants of the rules for the values and all 38 of the gateway list.
 
 ## 4.0.1-beta - 2026-12-31
 

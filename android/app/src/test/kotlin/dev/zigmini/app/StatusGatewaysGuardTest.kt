@@ -19,7 +19,7 @@ import java.lang.reflect.Method
 
 /** Improvement 173 rules: the shipped status-screen gateway functions, or a code mutant of one of them. */
 internal class StatusGatewayRule(
-    val shown: (Int) -> Boolean,
+    val shown: (Int, Boolean) -> Boolean,
     val target: (String, String?) -> String?,
     val line: (Boolean, GatewaySocket.State) -> String,
     val word: (GatewaySocket.State) -> String,
@@ -29,12 +29,14 @@ internal val shippedStatusGateways = StatusGatewayRule(
     ::statusGatewaysShown, ::statusSwitchTarget, { active, state -> statusGatewayLine(active, state, UiLanguage.KO) }, { state -> statusGatewayWord(state, UiLanguage.KO) },
 )
 
-/** Mutation guard 1: the list appears only with two or more gateways. */
+/** Mutation guard 1: a list that is only a choice appears with two or more gateways, and one with the values of the computers (improvement 953) with any. */
 internal fun guardStatusGatewaysShown(rule: StatusGatewayRule) {
-    assertFalse("no gateway", rule.shown(0))
-    assertFalse("one gateway stays hidden", rule.shown(1))
-    assertTrue("two gateways", rule.shown(2))
-    assertTrue("three gateways", rule.shown(3))
+    for (values in listOf(false, true)) {
+        assertFalse("no gateway", rule.shown(0, values))
+        assertEquals("one gateway shows for its values alone", values, rule.shown(1, values))
+        assertTrue("two gateways", rule.shown(2, values))
+        assertTrue("three gateways", rule.shown(3, values))
+    }
 }
 
 /** Mutation guard 2: a tap on another gateway switches to it; a tap on the active one changes nothing. */
@@ -83,7 +85,7 @@ internal fun statusGatewayRuleOf(bytes: ByteArray?): StatusGatewayRule {
     val methods = bytes?.let { b -> StatusGatewaysMutator.load(b).declaredMethods.filter { it.name in STATUS_GATEWAY_FUNCTIONS }.associateBy { it.name } }
         ?: return shippedStatusGateways
     return StatusGatewayRule(
-        { n -> methods.getValue("statusGatewaysShown").callStatic(n) as Boolean },
+        { n, values -> methods.getValue("statusGatewaysShown").callStatic(n, values) as Boolean },
         { tapped, active -> methods.getValue("statusSwitchTarget").callStatic(tapped, active) as String? },
         { active, state -> methods.getValue("statusGatewayLine").callStatic(active, state, UiLanguage.KO) as String },
         { state -> methods.getValue("statusGatewayWord").callStatic(state, UiLanguage.KO) as String },
@@ -91,7 +93,7 @@ internal fun statusGatewayRuleOf(bytes: ByteArray?): StatusGatewayRule {
 }
 
 class StatusGatewaysGuardTest {
-    @Test fun theListAppearsOnlyWithTwoOrMoreGateways() = guardStatusGatewaysShown(shippedStatusGateways)
+    @Test fun theListAppearsWithTwoOrMoreGatewaysAndForItsValuesWithOne() = guardStatusGatewaysShown(shippedStatusGateways)
 
     @Test fun aTapOnTheActiveGatewayChangesNothing() = guardStatusSwitchTarget(shippedStatusGateways)
 

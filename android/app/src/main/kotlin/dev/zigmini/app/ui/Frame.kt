@@ -200,6 +200,10 @@ class AppActions(
     val dismissWorkSlot: (String) -> Unit = {},
     /** The usage panel is seen (ui/Usage.kt): the model reads the usage when a read is due. True reads now, for Retry. */
     val readUsage: (Boolean) -> Unit = {},
+    /** The gateways of the work page are seen (ui/ResourceMeters.kt): the model asks each of them what its computer uses. */
+    val readResources: () -> Unit = {},
+    /** They are no longer seen: the model drops the values and what it still asks for. */
+    val forgetResources: () -> Unit = {},
     /** Whether the usage says what is used or what is left; the choice is kept on this device. */
     val setUsageSide: (UsageSide) -> Unit = {},
     /** Folds the side column of a wide screen to its strip (true) or puts it back; the choice is kept on this device. */
@@ -459,7 +463,7 @@ private fun coveringWork(state: UiState): String? = state.talk.workId ?: state.w
 
 /**
  * The work page itself: its name with the counts of the works that have a problem, and under a line, in one scroll, the
- * usage, the gateway in use with the list to switch it, the work status drawing and its legend.
+ * usage, the gateway in use with the list to switch it and what its computer uses, the work status drawing and its legend.
  */
 @Composable
 private fun WorkBoard(state: UiState, actions: AppActions) {
@@ -468,7 +472,7 @@ private fun WorkBoard(state: UiState, actions: AppActions) {
         Box(Modifier.fillMaxWidth().height(1.dp).background(Zig.line))
         Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())) {
             UsagePanel(state.usage, state.usageSide, state.connection == GatewaySocket.State.OPEN, actions)
-            StatusGatewayPicker(state, actions.selectGateway, Modifier.padding(horizontal = 18.dp, vertical = 4.dp))
+            WorkGateways(state, actions)
             GatewayWorkStatus(state, actions)
             WorkStatusLegend(Modifier.padding(start = 18.dp, top = 2.dp, end = 18.dp, bottom = 14.dp))
         }
