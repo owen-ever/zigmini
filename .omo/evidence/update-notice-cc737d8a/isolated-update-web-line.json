@@ -1,0 +1,60 @@
+[
+ {
+  "at": "2026-12-30T23:55:14.764Z"
+ },
+ {
+  "at": "2026-12-30T23:55:14.954Z",
+  "line": null,
+  "version": ""
+ },
+ {
+  "at": "2026-12-30T23:55:15.269Z",
+  "line": null,
+  "version": "Current version: 0.0.0-qa.20261230235445.1"
+ },
+ {
+  "at": "2026-12-30T23:55:25.335Z",
+  "line": "Updating (0.0.0-qa.20261230235445.1 → 0.0.0-qa.20261230235445.2): Starting the update helper",
+  "version": "Current version: 0.0.0-qa.20261230235445.1"
+ },
+ {
+  "at": "2026-12-30T23:55:26.251Z",
+  "line": "Updating (0.0.0-qa.20261230235445.1 → 0.0.0-qa.20261230235445.2): Saving the current version for rollback",
+  "version": "Current version: 0.0.0-qa.20261230235445.1"
+ },
+ {
+  "at": "2026-12-30T23:55:27.317Z",
+  "line": "Updating (0.0.0-qa.20261230235445.1 → 0.0.0-qa.20261230235445.2): Restarting the gateway and bridge",
+  "version": "Current version: 0.0.0-qa.20261230235445.1"
+ },
+ {
+  "at": "2026-12-30T23:55:36.054Z",
+  "line": "Updating (0.0.0-qa.20261230235445.1 → 0.0.0-qa.20261230235445.2): Restarting the gateway and bridge",
+  "version": "Current version: 0.0.0-qa.20261230235445.2"
+ },
+ {
+  "at": "2026-12-30T23:55:36.665Z",
+  "line": "Update completed: 0.0.0-qa.20261230235445.1 → 0.0.0-qa.20261230235445.2. Reload the page.",
+  "version": "Current version: 0.0.0-qa.20261230235445.2"
+ },
+ {
+  "at": "2026-12-30T23:55:42.154Z",
+  "line": "Updating (0.0.0-qa.20261230235445.2 → 0.0.0-qa.20261230235445.3): Starting the update helper",
+  "version": "Current version: 0.0.0-qa.20261230235445.2"
+ },
+ {
+  "at": "2026-12-30T23:55:43.068Z",
+  "line": "Updating (0.0.0-qa.20261230235445.2 → 0.0.0-qa.20261230235445.3): Saving the current version for rollback",
+  "version": "Current version: 0.0.0-qa.20261230235445.2"
+ },
+ {
+  "at": "2026-12-30T23:55:44.134Z",
+  "line": "Updating (0.0.0-qa.20261230235445.2 → 0.0.0-qa.20261230235445.3): Restarting the gateway and bridge",
+  "version": "Current version: 0.0.0-qa.20261230235445.2"
+ },
+ {
+  "at": "2026-12-30T23:57:53.903Z",
+  "line": "Update failed: The gateway was not ready on the new version. Rolled back to 0.0.0-qa.20261230235445.2. Records made after the pre-update backup (conversations and so on) may be lost. The install list is tangled (bun.lock lists zigmini 2 times) and could not be repaired (error: No version matching \"0.0.0-qa.20261230235445.2\" found for specifier \"zigmini\" (but package exists) | error: zigmini@0.0.0-qa.20261230235445.2 failed to resolve). When the Mac is online, run `zigmini doctor --fix`. If this version is a development build from a .tgz file, install that file again with `bun add -g <file>`. The install list is tangled (bun.lock lists zigmini 2 times) and could not be repaired (error: No version matching \"0.0.0-qa.20261230235445.2\" found for specifier \"zigmini\" (but package exists) | error: zigmini@0.0.0-qa.20261230235445.2 failed to resolve). When the Mac is online, run `zigmini doctor --fix`. If this version is a development build from a .tgz file, install that file again with `bun add -g <file>`. (log: ~/.zigmini/qa/zigmini-qa-32-20261230235445/home/.zigmini/update/update-umyasmbjy.log)",
+  "version": "Current version: 0.0.0-qa.20261230235445.2"
+ }
+]

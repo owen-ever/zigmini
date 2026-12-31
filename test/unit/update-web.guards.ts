@@ -1,4 +1,4 @@
-import { deepStrictEqual, strictEqual } from "node:assert/strict";
+import { deepStrictEqual, rejects, strictEqual } from "node:assert/strict";
 import type * as UpdateModule from "../../web/update.js";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
 import { join } from "node:path";
@@ -113,9 +113,35 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(m.progressLine({ ...running, phase: "done" }, "1.0.1"), null);
 		strictEqual(m.progressLine(null, "1.0.1"), null);
 	} },
+	{ name: "bug-961-a-state-that-was-read-before-the-result-does-not-stand-over-it", run: async (m) => {
+		const shown: (string | null)[] = [];
+		const news = m.createUpdateNews((line) => shown.push(line));
+		const connect = Promise.withResolvers<string | null>();
+		const first = news.read(() => connect.promise);
+		news.tell("finished");
+		connect.resolve("restarting");
+		await first;
+		deepStrictEqual(shown, ["finished"], "a frame is newer than a read on its way");
+		const slow = Promise.withResolvers<string | null>();
+		const older = news.read(() => slow.promise);
+		await news.read(async () => null);
+		slow.resolve("restarting");
+		await older;
+		deepStrictEqual(shown, ["finished", null], "a later read is newer than an earlier one");
+	} },
+	{ name: "bug-961-a-read-shows-its-line-and-a-failed-one-changes-nothing", run: async (m) => {
+		const shown: (string | null)[] = [];
+		const news = m.createUpdateNews((line) => shown.push(line));
+		news.tell("restarting");
+		await rejects(news.read(() => Promise.reject(new Error("offline"))), /offline/);
+		deepStrictEqual(shown, ["restarting"]);
+		await news.read(async () => null);
+		deepStrictEqual(shown, ["restarting", null]);
+	} },
 ];
 
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
+	{ file: "web/update.js", anchor: "export function createUpdateNews(" },
 	{ file: "web/update.js", anchor: "export function progressLine(" },
 	{ file: "web/update.js", anchor: "export function resultLine(" },
 	{ file: "web/update.js", anchor: "export function questionGate(" },

@@ -191,6 +191,8 @@ class AppActions(
     val dismissVersionNotice: () -> Unit = {},
     /** The version notice's "업데이트" button after its confirmation: `POST /api/update` (plan Todo 48). */
     val updateGateway: () -> Unit = {},
+    /** The close of the row that tells how an update ended (bug 961). */
+    val closeUpdateLine: () -> Unit = {},
     /** The "새 앱 버전" notice's button: a download link opened in the browser (plan Todo 20). */
     val downloadApp: () -> Unit = {},
     val loadOlder: () -> Unit = {},

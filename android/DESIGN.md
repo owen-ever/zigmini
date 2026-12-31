@@ -347,7 +347,7 @@ around a 16dp icon, memo text field filling the chat area, chat image max width 
   - 버전: 게이트웨이 버전 over `current`, or "`current` · 새 버전 `latest`" while the gateway names a newer one, with 업데이트 at the end of
     the row (`gatewayUpdateOffer`: none for an install the gateway cannot update; 업데이트 중 and switched off while one runs;
     switched off with the line of the waiting questions and 확인함 열기 while inbox questions wait). The button opens the same
-    confirmation as the chat's notice; the line of a running update and of its end stands under the row (`liveRegion =
+    confirmation as the chat's notice; the line of a running update or of a failed one stands under the row (`liveRegion =
     Polite`). The second row is 앱 버전 as `versionName (versionCode)`.
   - 음성: the read-only row of the language screen, and here also the bar and the step of a running install and the reason of
     the last failure.
@@ -444,8 +444,9 @@ around a 16dp icon, memo text field filling the chat area, chat image max width 
   the bubble. Tags as before.
 - **Notices** (`ChatNotices`): what needs the user stands above the messages, under the head, in one box (`warnWash`,
   1dp `warnLine`, 12dp corners): the re-enrollment (key icon, "Enroll again"), a new version of the gateway (download icon,
-  "Update" and a quiet close; a row "Open the inbox" while questions wait), an update that runs, a new session that is held
-  (both without a button), a new version of the app (phone icon, its hint as a second line, "Download"). Each row is at
+  "Update" and a quiet close; a row "Open the inbox" while questions wait), an update that runs (without a button; it goes when
+  the update ends, and only a failed one or a refused request leaves its reason, with a quiet close), a new session that is held
+  (without a button), a new version of the app (phone icon, its hint as a second line, "Download"). Each row is at
   least 44dp: a 16dp `warn` icon, 13sp SemiBold `warnInk` words, one small plain button with its word in `accentInk`. Two
   rows stand under each other with a `warnLine` line between them. The open memo leaves the new app version out. The new
   version is said in the language of the screen. Tags as before, and `notices` for the box.

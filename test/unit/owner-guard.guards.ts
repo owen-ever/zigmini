@@ -2,7 +2,7 @@ import { deepStrictEqual, ok, strictEqual } from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import * as decisionsModule from "../../web/decisions.js";
-import { UPDATE_CONSENT_PATH, UPDATE_PATH, updateStep } from "../../web/update.js";
+import { UPDATE_CONSENT_PATH, UPDATE_PATH, createUpdateNews, updateStep } from "../../web/update.js";
 import type { Guard, MutationOperator, MutationRegion } from "../fixtures/mutation.ts";
 import { appFunction } from "./settings-i18n-web.guards.ts";
 
@@ -125,7 +125,7 @@ function webPage(app: string, answer: Answer) {
 	const updateFlow = { latest: "99.0.0", force: false, confirmSchema: false, onGo: null as null | (() => Promise<unknown>) };
 	const accessEls = { form: new El(), choice: Object.assign(new El(), { value: "lan" }), domain: new El(), save: new El(), message: new El(), ask: new El() };
 	const context: Record<string, unknown> = {
-		fetch, $, t: (key: string) => key, updateFlow, updateStep, UPDATE_PATH, UPDATE_CONSENT_PATH, AGENT_TOOL_CLIENT_PATH, AGENT_TOOL_CLIENT_HEADER,
+		fetch, $, t: (key: string) => key, updateFlow, createUpdateNews, updateStep, UPDATE_PATH, UPDATE_CONSENT_PATH, AGENT_TOOL_CLIENT_PATH, AGENT_TOOL_CLIENT_HEADER,
 		interpretClientIssue, ownerHeaders, clientExpired, agentToolClient: null, agentToolClientPromise: null, agentToolClientRefused: false,
 		accessEls, showAccessMessage: (text: string, error: boolean) => { messages.push([text, error]); }, loadAccess: async () => {}, firewallView: () => null,
 	};
@@ -133,7 +133,7 @@ function webPage(app: string, answer: Answer) {
 	const start = app.indexOf("accessEls.form.onsubmit = (ev) => {");
 	if (start < 0) throw new Error("access_submit_missing");
 	const submit = app.slice(start, app.indexOf("\n};", start) + 3);
-	const source = `${names.map((name) => appFunction(app, name)).join("\n")}\n${submit}\nreturn {${names.join(",")}};`;
+	const source = `${names.map((name) => appFunction(app, name)).join("\n")}\nconst updateNews = createUpdateNews(showUpdateProgress);\n${submit}\nreturn {${names.join(",")}};`;
 	const fns = new Function(...Object.keys(context), source)(...Object.values(context)) as { requestUpdate: () => Promise<void> };
 	return { calls, els, $, messages, updateFlow, accessEls, requestUpdate: fns.requestUpdate };
 }
