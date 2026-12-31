@@ -22,6 +22,9 @@ import dev.zigmini.core.GatewaySocket
 import dev.zigmini.core.InboxState
 import dev.zigmini.core.ITEM_QUESTION
 import dev.zigmini.core.NotifyTarget
+import dev.zigmini.core.SecurityHold
+import dev.zigmini.core.SecurityHoldsPage
+import dev.zigmini.core.SecurityOccurrence
 import kotlinx.coroutines.Dispatchers
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonPrimitive
@@ -86,11 +89,11 @@ class InboxNotificationTest {
     private val tapped = decision("d-q", "2026-10-21T02:00:00.000Z")
     private val fresh = DecisionsPage(older + tapped, DecisionCounters(pending = older.size + 1))
 
-    private fun tap(gateway: String) = Intent(Intent.ACTION_VIEW, Uri.parse("zigmini-notify://$gateway/question/card-d-q"))
+    private fun tap(gateway: String, actionId: String = "card-d-q") = Intent(Intent.ACTION_VIEW, Uri.parse("zigmini-notify://$gateway/question/$actionId"))
         .setClass(androidx.test.core.app.ApplicationProvider.getApplicationContext(), MainActivity::class.java)
         .putExtra(ReminderNotifier.EXTRA_GATEWAY, gateway)
         .putExtra(ReminderNotifier.EXTRA_ITEM_TYPE, ITEM_QUESTION)
-        .putExtra(ReminderNotifier.EXTRA_ITEM_ID, "card-d-q")
+        .putExtra(ReminderNotifier.EXTRA_ITEM_ID, actionId)
 
     private val frames = mutableListOf<String>()
 
@@ -122,7 +125,7 @@ class InboxNotificationTest {
         }
     }
 
-    private fun run(initial: UiState, decisions: suspend () -> DecisionsPage, launch: Intent?, body: (AppModel, Gateways, org.robolectric.android.controller.ActivityController<MainActivity>) -> Unit) {
+    private fun run(initial: UiState, decisions: suspend () -> DecisionsPage, launch: Intent?, held: List<SecurityHold> = emptyList(), body: (AppModel, Gateways, org.robolectric.android.controller.ActivityController<MainActivity>) -> Unit) {
         val controller = if (launch != null) Robolectric.buildActivity(MainActivity::class.java, launch) else Robolectric.buildActivity(MainActivity::class.java)
         val activity = controller.get()
         val store = GatewayStore(activity.application, testKey)
@@ -134,6 +137,7 @@ class InboxNotificationTest {
                 sendFrame = { frames += it; true },
                 decisions = { _, _ -> decisions() },
                 answerDecision = { _, _ -> error("this test sends no answer") },
+                securityHolds = { SecurityHoldsPage(held) },
             ),
             store,
             gateways.http,
@@ -159,8 +163,8 @@ class InboxNotificationTest {
         rule.waitForIdle()
     }
 
-    private fun assertTappedQuestionInView(model: AppModel) {
-        rule.onNodeWithTag("decision-d-q").assertIsDisplayed()
+    private fun assertTappedQuestionInView(model: AppModel, decisionId: String = "d-q") {
+        rule.onNodeWithTag("decision-$decisionId").assertIsDisplayed()
         assertNull("the inbox consumed the focus once the question was in view", model.ui.value.inboxFocus)
     }
 
@@ -243,6 +247,56 @@ class InboxNotificationTest {
             model.receive(omoStatus())
             settle()
             assertEquals(2, calls)
+        }
+    }
+
+    /** A tap that starts the app, on [card] as the oldest of the long list, named by [actionId]. */
+    private fun assertATapOpensTheCard(card: DecisionInfo, actionId: String) {
+        val page = DecisionsPage(older + card, DecisionCounters(pending = older.size + 1))
+        run(UiState(screen = Screen.Chat, connection = GatewaySocket.State.CLOSED), { page }, tap(idA, actionId)) { model, _, _ ->
+            model.onSocketState(GatewaySocket.State.OPEN)
+            settle()
+            assertTappedQuestionInView(model, card.id)
+        }
+    }
+
+    @Test
+    fun aTapOfAGitSecurityCardShowsItInTheInbox() {
+        val card = decision("d-git", "2026-10-21T02:00:00.000Z").copy(
+            payload = buildJsonObject {
+                put("title", "Git security check for demo-orchard")
+                put("options", JsonArray(listOf("Allow", "Block").map(::JsonPrimitive)))
+                put("gitGuard", true)
+            },
+        )
+        assertATapOpensTheCard(card, "card-d-git")
+    }
+
+    /** The gateway names a card without a chat action id by the id of its decision. */
+    @Test
+    fun aTapOfAScheduleProposalWithoutAnActionIdShowsItInTheInbox() {
+        val card = decision("d-proposal", "2026-10-21T02:00:00.000Z").copy(
+            method = "confirm",
+            legacyActionId = null,
+            sourceRequestId = "schedule-proposal:k1",
+            payload = buildJsonObject { put("title", "Check demo-orchard every morning") },
+        )
+        assertATapOpensTheCard(card, card.id)
+    }
+
+    /** Bug 975: a held message is drawn above every card, also when it is the oldest; the list went to another card. */
+    @Test
+    fun aTapOfAHeldMessageOlderThanEveryCardShowsIt() {
+        val at = "2026-10-21T02:00:00.000Z"
+        val card = decision("h-1", at).copy(scope = "security:main", sourceRequestId = "h-1", legacyActionId = null, method = "confirm",
+            payload = buildJsonObject { put("kind", "security-check"); put("heldId", "h-1") }, bindingState = "closed", allowedActions = emptyList())
+        val held = SecurityHold("h-1", createdAt = at, occurrences = listOf(SecurityOccurrence("phone", "Phone number", "000-0000", "000-0000")))
+        val page = DecisionsPage(older + card, DecisionCounters(pending = older.size + 1))
+        run(UiState(screen = Screen.Chat, connection = GatewaySocket.State.CLOSED), { page }, tap(idA, "h-1"), listOf(held)) { model, _, _ ->
+            model.onSocketState(GatewaySocket.State.OPEN)
+            settle()
+            rule.onNodeWithTag("security-hold-h-1").assertIsDisplayed()
+            assertNull("the inbox consumed the focus once the card was in view", model.ui.value.inboxFocus)
         }
     }
 

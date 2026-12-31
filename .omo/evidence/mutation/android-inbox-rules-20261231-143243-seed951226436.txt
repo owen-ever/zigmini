@@ -1,0 +1,18 @@
+seed=951226436 mutants=41 excluded=5 chosen=12
+excluded inboxFocusIndex@ICONST_0#0:0to1: dead store to the inline marker $i$f$indexOfFirst, never read
+excluded inboxFocusIndex@ICONST_0#0:0to-1: dead store to the inline marker $i$f$indexOfFirst, never read
+excluded inboxFocusIndex@ICONST_0#2:0to1: dead store to the inline marker $i$a$-indexOfFirst-InboxRulesKt$inboxFocusIndex$card$1, never read
+excluded inboxFocusIndex@ICONST_0#2:0to-1: dead store to the inline marker $i$a$-indexOfFirst-InboxRulesKt$inboxFocusIndex$card$1, never read
+excluded inboxFocusIndex@ICONST_1#0:1to2: non-zero 1 and 2 take the same IFEQ branch
+inboxFocusIndex@IFLT#1:negate killed: AssertionError: the first card stands below both held messages expected:<2> but was:<-1>
+inboxFocusDone@ICONST_1#0:1to2 killed: AssertionError: expected:<true> but was:<false>
+inboxNoticeOf@IFEQ#4:negate killed: AssertionError: expected:<None> but was:<Offline>
+inboxFocusIndex@ICONST_1#0:1to0 killed: AssertionError: the first card stands below both held messages expected:<2> but was:<-1>
+inboxFocusIndex@ICONST_M1#0:-1to0 killed: AssertionError: answered elsewhere expected:<-1> but was:<2>
+inboxFocusDone@IFEQ#0:negate killed: AssertionError: answered elsewhere: the current list lacks it expected:<true> but was:<false>
+inboxFocusIndex@ICONST_M1#1:-1to0 killed: AssertionError: answered elsewhere expected:<-1> but was:<0>
+inboxFocusIndex@ICONST_M1#0:-1to-2 SURVIVED
+inboxNoticeOf@IFNE#0:negate killed: AssertionError: expected:<Loading> but was:<None>
+inboxFocusIndex@ICONST_0#3:0to1 killed: AssertionError: expected:<3> but was:<2>
+inboxFocusIndex@IFLT#0:negate killed: AssertionError: expected:<0> but was:<-1>
+inboxFocusIndex@ICONST_M1#1:-1to-2 killed: AssertionError: answered elsewhere expected:<-1> but was:<-2>
