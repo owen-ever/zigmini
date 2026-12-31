@@ -1,0 +1,3 @@
+// The gateway's own work watcher with its waits shortened: 10 min -> 20 s, 150 min -> 60 s. Nothing else changes.
+import { DEFAULT_WATCH } from "<repo>/src/work-watch.ts";
+Object.assign(DEFAULT_WATCH, { stallMs: 20_000, reportRequestMs: 20_000, reportResponseMs: 20_000, outsideSlotMs: 60_000 });

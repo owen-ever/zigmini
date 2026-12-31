@@ -1,0 +1,8 @@
+{"engine": "0.0.5-beta", "case": "close_session-cmd", "closedAfterMs": 33, "answer": "{}", "notices": 0, "restoreDigest": 0}
+{"engine": "0.0.5-beta", "case": "close_session-file", "closedAfterMs": 22, "answer": "{}", "notices": 0, "restoreDigest": 0}
+{"engine": "0.0.5-beta", "case": "unload_session-file", "closedAfterMs": 22, "answer": "{\"outcome\":\"unloaded\",\"sessionPath\":\"<temp-T>/zgw-contract-1ntOeb/gateway/omo-agent/sessions/zgw-unload_session-file.jsonl\"}", "notices": 0, "restoreDigest": 0}
+{"engine": "0.0.5-beta", "case": "unload_session-cmd", "closedAfterMs": 22, "answer": "{\"outcome\":\"unloaded\",\"sessionPath\":\"<temp-T>/zgw-contract-1ntOeb/gateway/omo-agent/sessions/zgw-unload_session-cmd.jsonl\"}", "notices": 0, "restoreDigest": 0}
+{"engine": "fix-A clone", "case": "unload_session-cmd", "closedAfterMs": 44, "answer": "{\"outcome\":\"unloaded\",\"sessionPath\":\"<temp-T>/zgw-contract-dIvhuS/gateway/omo-agent/sessions/zgw-unload_session-cmd.jsonl\"}", "notices": 1, "restoreDigest": 0}
+{"engine": "fix-A clone", "case": "close_session-cmd", "closedAfterMs": 26, "answer": "{}", "notices": 1, "restoreDigest": 0}
+{"engine": "fix-A clone", "case": "close_session-file", "closedAfterMs": 32, "answer": "{}", "notices": 1, "restoreDigest": 0}
+{"engine": "fix-A clone", "case": "unload_session-file", "closedAfterMs": 24, "answer": "{\"outcome\":\"unloaded\",\"sessionPath\":\"<temp-T>/zgw-contract-dIvhuS/gateway/omo-agent/sessions/zgw-unload_session-file.jsonl\"}", "notices": 1, "restoreDigest": 0}
