@@ -845,7 +845,7 @@ private fun MessageList(
                         item.documents.forEach { document ->
                             SentHostDocument(document, sentDocuments[document.grantId], hostSupported, actions.downloadHostDocument, actions.loadSentDocument, actions.revokeHostDocument)
                         }
-                        if ((item.images.isEmpty() && item.documents.isEmpty()) || item.text.isNotBlank()) Bubble(item.text)
+                        if ((item.images.isEmpty() && item.documents.isEmpty()) || item.text.isNotBlank()) Bubble(item.text, serverUrl)
                     }
                     is ChatItem.Bot -> if (item.precomment) ReplyRow(profile, head, null, follows, apart, messageKey = item.key) {
                         StepRow(ZigIcons.Info, sx("screens.tag.note"), rememberTyped(item.text), "precomment-${item.key}")
@@ -1000,16 +1000,20 @@ private fun MessageTag(text: String, attention: Boolean = false) {
     )
 }
 
-/** The words of my message in their bubble. [waiting]: the gateway has not confirmed them yet, so they show fainter. [scrolls] as in [MineRow]. */
+/**
+ * The words of my message in their bubble, with the Markdown the user typed ([AnswerMarkdown]). [serverUrl] is for its pictures.
+ * [waiting]: the gateway has not confirmed them yet, so they show fainter. [scrolls] as in [MineRow].
+ */
 @Composable
-internal fun Bubble(text: String, waiting: Boolean = false, scrolls: Boolean = true) {
+internal fun Bubble(text: String, serverUrl: String, waiting: Boolean = false, scrolls: Boolean = true) {
     val hand = LocalHand.current
     fun room(side: Hand) = if (scrolls && hand == side) BUBBLE_NAV_ROOM else BUBBLE_ROOM
     Box(
-        Modifier.widthIn(max = BUBBLE_MAX_WIDTH).alpha(if (waiting) 0.72f else 1f).clip(BUBBLE_SHAPE).background(Zig.bubble)
+        Modifier.testTag("my-bubble").widthIn(max = BUBBLE_MAX_WIDTH).alpha(if (waiting) 0.72f else 1f).clip(BUBBLE_SHAPE).background(Zig.bubble)
             .border(1.dp, Zig.bubbleLine, BUBBLE_SHAPE).padding(start = room(Hand.Left), top = 11.dp, end = room(Hand.Right), bottom = 11.dp),
     ) {
-        CopyOnSelect { LinkedText(rememberTyped(text), color = Zig.strong, fontSize = 15.sp, lineHeight = 21.sp, fontWeight = FontWeight.Medium) }
+        val style = AnswerTextStyle(15.sp, 21.sp, color = Zig.strong, weight = FontWeight.Medium)
+        CopyTyped(text) { AnswerMarkdown(text, style = style, copyable = true, typed = true, serverUrl = serverUrl) }
     }
 }
 

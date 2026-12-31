@@ -215,7 +215,7 @@ private sealed interface Loaded {
 }
 
 @Composable
-private fun ChatImage(alt: String, url: String?, original: String, maxWidth: Dp = 280.dp, openOnTap: Boolean = true) {
+internal fun ChatImage(alt: String, url: String?, original: String, maxWidth: Dp = 280.dp, openOnTap: Boolean = true) {
     val loader = LocalImageLoader.current
     val uri = LocalUriHandler.current
     val loaded by produceState<Loaded>(Loaded.Loading, url, loader) {

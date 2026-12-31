@@ -469,6 +469,15 @@ blockquote > .block-copy { float: right; margin: 4px 0 4px 8px; }
 .msg-text table { border-collapse: collapse; display: block; overflow-x: auto; }
 .msg-text th, .msg-text td { border: 1px solid var(--line-strong); padding: 4px 8px; text-align: left; }
 .msg-text th { background: var(--pop); }
+/* My own message keeps its spaces and blank lines (web/typed.js): a blank line is a paragraph of its own, so paragraphs have no margins.
+   Only what holds words keeps the spaces. In a list or a table the line breaks that Marked writes between the tags would show as empty lines. */
+.msg.mine .msg-text :is(p, h1, h2, h3, h4, h5, h6, th, td) { white-space: pre-wrap; }
+.msg.mine .msg-text p { margin: 0; }
+.msg.mine .msg-text :is(h1, h2, h3, h4, h5, h6) { margin: 0; font-size: 15px; line-height: 1.4; }
+.msg.mine .msg-text h1 { font-size: 17px; }
+.msg.mine .msg-text h2 { font-size: 16px; }
+/* The page breaks a word anywhere, which would squeeze a wide table to columns of one letter instead of scrolling it. */
+.msg.mine .msg-text table { overflow-wrap: break-word; }
 .msg-text hr { border: 0; border-top: 1px solid var(--line-strong); }
 .msg-text.streaming::after { content: "▍"; color: var(--ink-soft); }
 .msg-text:empty:not(.streaming) { display: none; }

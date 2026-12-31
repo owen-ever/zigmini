@@ -160,7 +160,7 @@ a font in a screen, except `FontFamily.Monospace` and the sample of the Font cho
 | Row name of a screen of More | 15sp | SemiBold, `strong` | 20sp |
 | Large button of the enrollment | 15sp | Bold on Main, SemiBold else | 21sp |
 | Answer text | 15sp | Normal, `strong` | 23sp |
-| My message in its bubble | 15sp | Medium, `strong` | 21sp |
+| My message in its bubble (a heading only Bold; code and table cells as in an answer) | 15sp | Medium, `strong` | 21sp |
 | Name in the head of a reply, word of a tool button, button of a notice | 13sp | Bold | 19sp |
 | Group name on a screen of More | 13sp | ExtraBold, `muted` | 19sp |
 | Name of a choice | 13sp | ExtraBold, in the ink of its button | 19sp |
@@ -418,7 +418,14 @@ around a 16dp icon, memo text field filling the chat area, chat image max width 
   line, and for the left hand it still ends 18dp from the right edge and a long one begins at the line. Under the bubble one line: the
   time, the tags (voice, send mode) and, for the newest one, "· Read". It ends with the words for the right hand and with the bubble
   for the left one, and keeps beside a button like the words. TalkBack hears the user's name with that line and finds the reference
-  action there. Tags: `reference-message-<key>`, `reference-action-<seq>`, `read-<key>`.
+  action there. Tags: `my-bubble`, `reference-message-<key>`, `reference-action-<seq>`, `read-<key>`.
+  Its words are Markdown from the renderer of the answers (`typed` in `ui/Markdown.kt`, `ui/Theme.kt` and `ui/Tables.kt`), the same
+  while they wait and when they are stored. The user typed them by hand, so only the marks of these go: a heading, a `- ` bullet,
+  bold and code in a line, a closed code block with one word at most behind its marks, a `> ` quote, a table no row of which is
+  longer than its head, a link to an http(s) address, and a picture whose address begins with `http://`, `https://` or `/`. All else stays as typed, with every blank line; the table of both clients
+  is `core/src/test/resources/typed-message.json`. The bubble is as wide as its words need: a code block does not wrap and scrolls
+  sideways in its box, and so does a table. A selection of all the words copies the text as typed (`ui/TypedMessage.kt`), and a part
+  copies the words of that part.
 - **Reply** (`ReplyRow`): the rows of the agent that follow each other (a notice, an answer, a question card) are one reply
   under one head: the agent's picture (26dp, tag `bot-avatar`), the name (`strong`), the time and a tag. A new day, a message of mine, a line of the gateway or a held
   message begins the next reply. A later row of the same minute has no head; TalkBack still finds the agent's name and the reference action in
@@ -607,7 +614,8 @@ around a 16dp icon, memo text field filling the chat area, chat image max width 
   `accentInk` and underlined. In the description of an option button a link keeps the ink of the button, so a button has one ink. A
   tap on the letters opens the address in the phone's browser through Compose's `UriHandler`, like a tapped chat image. Only
   `http`, `https` and `www.` addresses become links; code, file paths, a permission card's command and other schemes stay text.
-  A link to a section of the same text (`[text](#section)`) shows only its words, because the app has no jump to a section.
+  A link to a section of the same text (`[text](#section)`) shows only its words, because the app has no jump to a section; in my
+  own message it stays as typed.
   The tap is only watched, as in a diagram, so a long press, a drag, the left swipe and a tap that stops a moving list work on
   a link as on any other text. TalkBack finds the link inside its message.
 - **MarkdownTable** (`ui/Tables.kt`, recognised by `ui/Markdown.kt`): a Markdown table inside a zigmini answer. A table is a
@@ -624,7 +632,7 @@ around a 16dp icon, memo text field filling the chat area, chat image max width 
   and the text around the table. Tags: `md-table` (the scrolling viewport), `md-table-grid`, `md-table-header`,
   `md-table-cell`. The streaming cursor is not table input: it follows the last text block or appears below a final table.
 - **Copy buttons of an answer** (`ui/CopyButton.kt`, the blocks found by `ui/Markdown.kt` with `copyable`): every fenced code
-  block and every quote of a zigmini answer has the outlined copy button of the work ID (12sp SemiBold, 1dp `neutral`, 8dp
+  block and every quote of a zigmini answer and of my own message has the outlined copy button of the work ID (12sp SemiBold, 1dp `neutral`, 8dp
   corners, 48dp touch area) under it, at its start. There it covers no text and stays clear of the scroll buttons that float
   over the end of the chat. The code stands on `deep` with 8dp corners and 8dp padding, monospace 15sp / 22sp, and wraps as
   before; a quote looks as before. The code button copies the lines without the fence, the language and the indentation of a

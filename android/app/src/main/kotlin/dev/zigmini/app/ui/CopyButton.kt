@@ -6,9 +6,11 @@ import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.DisableSelection
 import androidx.compose.material3.Text
@@ -77,23 +79,27 @@ internal fun CopyButton(
     )
 }
 
-/** DESIGN.md 5, Copy buttons of an answer: a code block on `deep` with its button. [ready] as in [CopyableBlock]. */
+/**
+ * DESIGN.md 5, Copy buttons of an answer: a code block on `deep` with its button. [ready] as in [CopyableBlock]. [inBubble]: in my
+ * own message the box is as wide as its code at most, and a long line scrolls sideways in it instead of wrapping.
+ */
 @Composable
-internal fun AnswerCode(text: String, ready: Boolean) {
-    Column(Modifier.fillMaxWidth().padding(vertical = 6.dp).clip(CODE_SHAPE).background(Zig.deep).padding(8.dp)) {
+internal fun AnswerCode(text: String, ready: Boolean, inBubble: Boolean = false) {
+    val lines = if (inBubble) Modifier.horizontalScroll(rememberScrollState()) else Modifier.fillMaxWidth()
+    Column((if (inBubble) Modifier else Modifier.fillMaxWidth()).padding(vertical = 6.dp).clip(CODE_SHAPE).background(Zig.deep).padding(8.dp)) {
         CopyableBlock(text, tr(AppStrings, "app.copyCode"), "md-copy-code", ready) {
             LinkedText(
                 remember(text) { buildAnnotatedString { withStyle(SpanStyle(fontFamily = FontFamily.Monospace)) { append(text) } } },
-                color = Zig.text, fontSize = 15.sp, lineHeight = 22.sp, modifier = Modifier.fillMaxWidth().testTag("md-code"),
+                color = Zig.text, fontSize = 15.sp, lineHeight = 22.sp, modifier = Modifier.testTag("md-code").then(lines),
             )
         }
     }
 }
 
-/** DESIGN.md 5, Copy buttons of an answer: a quote, drawn by [content], with its button. [ready] as in [CopyableBlock]. */
+/** DESIGN.md 5, Copy buttons of an answer: a quote, drawn by [content], with its button. [ready] as in [CopyableBlock], [inBubble] as in [AnswerCode]. */
 @Composable
-internal fun AnswerQuote(text: String, ready: Boolean, content: @Composable () -> Unit) {
-    Column(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
+internal fun AnswerQuote(text: String, ready: Boolean, inBubble: Boolean = false, content: @Composable () -> Unit) {
+    Column((if (inBubble) Modifier else Modifier.fillMaxWidth()).padding(vertical = 6.dp)) {
         CopyableBlock(text, tr(AppStrings, "app.copyQuote"), "md-copy-quote", ready, content)
     }
 }

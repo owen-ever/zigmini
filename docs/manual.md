@@ -106,6 +106,26 @@ Your newest message that the gateway has stored shows **Read**. It doesn't mean 
 
 Messages you send one after another reach the agent in that order. A message you send while the conversation is being summarized goes to the agent when the summary ends.
 
+#### Markdown in your messages
+
+Your own messages are drawn as Markdown, like the agent's answers. This is the same on the web, in the Android app and in the conversation with a work. A message that is being sent or didn't arrive looks the same, and so does an old one when you open it again.
+
+| What you type | What it shows |
+|---|---|
+| `# Heading` (one to six `#`) | A heading |
+| `- item` | A list |
+| `**bold**` | Bold text |
+| Text between backticks (`` ` ``) | Code in the line |
+| Text between two lines of three backticks (the first line may name a language, such as `sh`) | A code block |
+| `> quote` | A quote |
+| A table with a head and a `\|---\|` line | A table |
+| `[name](https://example.com)` | A link |
+| `![name](https://example.com/a.png)` | A picture |
+
+Every other character stays as you typed it: line breaks, blank lines, spaces at the start, tags such as `<div>`, `~/path`, `a_b_c`, `#953`, numbers such as `1.` and lines that start with `*`. A code block without its closing line, or a table with more cells than its head, stays as typed too.
+
+A wide table or a long line of code scrolls sideways inside the message. The agent always gets the text as you typed it, and references and recalled messages use it as well. In the app, selecting all the text of a message copies what you typed, and selecting a part copies the words you see.
+
 #### Ultra send and Swarm send
 
 Type your text and press **Send**, and the **radial skill buttons** open. The button you pressed turns into **Plain**, with **Swarm** and **Ultra** around it. Nothing shows while you type.

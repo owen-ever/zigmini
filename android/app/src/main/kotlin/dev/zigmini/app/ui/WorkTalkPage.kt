@@ -340,7 +340,7 @@ private fun TalkRow(item: TalkItem, time: String?, follows: Boolean, apart: Bool
         is TalkItem.Row -> when (val row = item.row) {
             is WorkChatRow.User -> MineRow(main.userName, clock(row.at), directTag("workchat.delivery.${row.delivery.name}"), scrolls = false) {
                 if (row.images.isNotEmpty()) UserImages(row.images, state.serverUrl)
-                if (row.text.isNotBlank()) Bubble(row.text, scrolls = false)
+                if (row.text.isNotBlank()) Bubble(row.text, state.serverUrl, scrolls = false)
             }
             is WorkChatRow.Instruction -> ReplyRow(main, time, tr(WorkChatStrings, "workchat.tag.instruction"), follows = false) {
                 CopyOnSelect { AnswerDiagramText(row.text, state.serverUrl, streaming = false) }
@@ -362,7 +362,7 @@ private fun TalkRow(item: TalkItem, time: String?, follows: Boolean, apart: Bool
         is TalkItem.Writing -> ReplyRow(work, time, null, follows, apart) {
             CopyOnSelect { AnswerDiagramText(item.live.text, state.serverUrl, streaming = true) }
         }
-        is TalkItem.Waiting -> WaitingRow(item.message, actions)
+        is TalkItem.Waiting -> WaitingRow(item.message, state.serverUrl, actions)
     }
 }
 
@@ -382,7 +382,7 @@ private fun directTag(delivery: String): String = "${tr(WorkChatStrings, "workch
 /** A text on its way. One that did not get there says why, with its two buttons; what the security check holds goes out from its card and not from here. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun WaitingRow(message: WorkMessage<Attachment>, actions: AppActions) {
+private fun WaitingRow(message: WorkMessage<Attachment>, serverUrl: String, actions: AppActions) {
     val failure = message.failure
     val tag = if (failure == null) directTag("workchat.delivery.${message.delivery.name}") else directTag("workchat.delivery.Refused")
     MineRow(LocalProfile.current.userName, clock(message.at), tag, attention = failure != null, scrolls = false) {
@@ -391,7 +391,7 @@ private fun WaitingRow(message: WorkMessage<Attachment>, actions: AppActions) {
                 Image(photo.thumb, contentDescription = tr(WorkChatStrings, "workchat.picture"), contentScale = ContentScale.Crop, modifier = Modifier.size(104.dp, 64.dp).clip(RoundedCornerShape(8.dp)))
             }
         }
-        if (message.text.isNotBlank()) Bubble(message.text, waiting = failure == null, scrolls = false)
+        if (message.text.isNotBlank()) Bubble(message.text, serverUrl, waiting = failure == null, scrolls = false)
         if (failure != null) {
             Text(
                 tr(WorkChatStrings, "workchat.failed.${failure.name}"), color = Zig.warnInk, fontSize = 12.sp, lineHeight = 18.sp, textAlign = TextAlign.End,
