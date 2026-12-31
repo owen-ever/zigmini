@@ -50,7 +50,7 @@ export function cratesOf(trees: readonly string[], ...sources: readonly string[]
 		if (folder === undefined) throw new Error(`mirror_package_missing: ${id}`);
 		return folder;
 	};
-	return [...crates].map(([id, license]) => ({ id, license, folder: folderOf(id) })).sort((a, b) => a.id < b.id ? -1 : 1);
+	return [...crates.keys()].sort().map((id) => ({ id, license: crates.get(id)!, folder: folderOf(id) }));
 }
 
 const plain = (text: string) => text.replaceAll("\r", "").trim();

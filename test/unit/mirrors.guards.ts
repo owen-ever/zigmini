@@ -179,7 +179,7 @@ export async function downloadSenpiCommentCheckerBinary({ platform, arch, cacheD
 	{ name: "every grammar brings the license of its pinned commit, and one without a license or with an unknown one stops the script", async run({ release }) {
 		const MIT = "Permission is hereby granted, free of charge", groovy = { repo: "https://github.com/Decodetalkers/tree-sitter-groovy", rev: "a6cf8f80dd3d5246398ad4011c2e2caf995ee17f" };
 		const raw = "https://raw.githubusercontent.com/", there: Record<string, string> = { [`${raw}o/a/1/LICENSE`]: `${MIT} a`, [`${raw}o/b/2/LICENSE.md`]: `${MIT} a\n`, [`${raw}o/c/3/LICENSE`]: "Apache License\n   Version 2.0", [`${raw}o/c/3/NOTICE`]: `${MIT} notice`,
-			[`${raw}Decodetalkers/tree-sitter-groovy/961de185860db4e523fd47fe26d7b16d0c44f9e5/LICENSE`]: `${MIT} groovy`, [`${raw}o/gpl/5/LICENSE`]: "GNU GENERAL PUBLIC LICENSE" };
+			[`${raw}Decodetalkers/tree-sitter-groovy/961de185860db4e523fd47fe26d7b16d0c44f9e5/LICENSE`]: `${MIT} groovy`, [`${raw}o/gpl/5/LICENSE`]: "GNU GENERAL PUBLIC LICENSE", [`${raw}o/mixed/7/LICENSE`]: `${MIT} mixed`, [`${raw}o/mixed/7/NOTICE`]: "Parts are under the GNU GENERAL PUBLIC LICENSE" };
 		const get: Mirrors.Fetch = async (url) => url.includes("/broken/") ? new Response("", { status: 500 }) : there[url] === undefined ? new Response("", { status: 404 }) : new Response(there[url]);
 		const at = (name: string, rev: string) => ({ repo: `https://github.com/o/${name}`, rev });
 		const text = await release.grammarNotices({ a: at("a", "1"), b: at("b", "2"), c: at("c", "3"), groovy }, get);
@@ -187,6 +187,7 @@ export async function downloadSenpiCommentCheckerBinary({ platform, arch, cacheD
 		await rejects(release.grammarNotices({ none: at("none", "4") }, get), /^Error: mirror_license_text_missing: grammar none \(https:\/\/github\.com\/o\/none 4\)$/);
 		await rejects(release.grammarNotices({ groovy: { ...groovy, rev: "newer" } }, get), /^Error: mirror_license_text_missing: grammar groovy /);
 		await rejects(release.grammarNotices({ gpl: at("gpl", "5") }, get), /^Error: mirror_license_unknown: grammar gpl /);
+		await rejects(release.grammarNotices({ mixed: at("mixed", "7") }, get), /^Error: mirror_license_unknown: grammar mixed /);
 		await rejects(release.grammarNotices({ broken: at("broken", "6") }, get), /^Error: download_failed: .*: http_500$/);
 	} },
 	{ name: "the repository is committed only after a scan that found nothing", async run({ release }) {
