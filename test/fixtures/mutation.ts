@@ -1,8 +1,9 @@
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, statSync, writeFileSync, writeSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { dirname, join, normalize, resolve } from "node:path";
+import { tmpdir, totalmem } from "node:os";
+import { basename, dirname, join, normalize, resolve } from "node:path";
 import { tildeHome } from "../../src/security/terms.ts";
 import { emittedCode } from "./mutation-emitted.ts";
+import { watchMemory } from "./mutation-memory.ts";
 import { bunPath, ERROR_PREFIX, killGroup, killTree, reapTree, removeTemp, runLeafChild, VERDICT_PREFIX } from "./mutation-safe.ts";
 
 /**
@@ -17,6 +18,10 @@ import { bunPath, ERROR_PREFIX, killGroup, killTree, reapTree, removeTemp, runLe
  * (runControl), so a slow machine or slow guards cannot turn ordinary runs into timeout kills. Improvement 514 E: the
  * limit is calibrated to the measured control (up to four times the base), so load from other work stretches the limit
  * with the control instead of failing the run.
+ *
+ * Bug 990: a mutant that uses more memory than its limit (mutantLimitBytes) is stopped at once with verdict "memory" and is not
+ * killed, so its suite fails until a guard bounds what the mutant repeats or collects. A child that something else ends with
+ * SIGKILL, as macOS does when the memory runs out, has no verdict and fails the run (mutation_undecided).
  *
  * Bug 133: every child runs under a supervisor (supervised) that ends the child's tree and removes its temp dirs when
  * the child exits or when the parent dies (the supervisor's stdin pipe from the parent closes), and the guards' TMPDIR
@@ -39,9 +44,13 @@ export interface Mutant {
 
 export interface MutantResult extends Mutant {
 	readonly killedBy: string | null;
-	readonly verdict?: "killed" | "timeout" | "survived";
+	readonly verdict?: "killed" | "timeout" | "survived" | "memory";
 	readonly ms?: number;
+	/** The most memory the child and everything below it used at one time; absent where it cannot be read (Linux). */
+	readonly peakBytes?: number;
 }
+
+type ChildVerdict = Pick<MutantResult, "killedBy" | "verdict" | "ms" | "peakBytes">;
 
 /**
  * Where a mutant's guards live. `module` (absolute path or file URL) exports `load(srcDir, rootDir)` and the guard
@@ -300,6 +309,23 @@ export function calibratedLimitMs(controlMs: number, baseMs: number): number {
 	return Math.max(baseMs, Math.min(10 * controlMs, CALIBRATION_CAP * baseMs));
 }
 
+/** Bug 990: the memory limits runControl calibrated, by limitKey of the spec. */
+const calibratedBytes = new Map<string, number>();
+const CONTROL_MEMORY_FACTOR = 4;
+const MEMORY_FLOOR_BYTES = 2 * 1024 ** 3;
+
+/** The memory limit for a measured control: four times what it used, at least 2 GiB and at most half of the computer. */
+export function calibratedLimitBytes(controlBytes: number | undefined, computerBytes = totalmem()): number {
+	return Math.min(Math.max(CONTROL_MEMORY_FACTOR * (controlBytes ?? 0), MEMORY_FLOOR_BYTES), computerBytes / 2);
+}
+
+/** The memory limit of one mutant: ZGW_MUTATION_MUTANT_MB (MiB), else the limit runControl calibrated, else that of a small control. */
+export function mutantLimitBytes(spec: GuardSpec): number {
+	const env = Number(process.env.ZGW_MUTATION_MUTANT_MB);
+	if (env > 0) return env * 1024 ** 2;
+	return calibratedBytes.get(limitKey(spec)) ?? calibratedLimitBytes(undefined);
+}
+
 /**
  * Improvement 514 E: whether a suite's mutant loop is past `budgetMs`, stretched by the factor of the last calibration, so
  * the load that stretched the control and the mutant limit does not end the suite early. ZGW_MUTATION_MUTANT_MS keeps 1.
@@ -330,48 +356,65 @@ export function childTemp(): string | null {
 	return mkdtempSync(join(tmpdir(), "zgw-mutant-tmp-"));
 }
 
-async function verdictInChild(spec: GuardSpec, dir: string, limitMs: number, owned: readonly string[] = []): Promise<Pick<MutantResult, "killedBy" | "verdict" | "ms">> {
-	const input = JSON.stringify({ module: spec.module, guards: spec.guards ?? ["GUARDS"], only: spec.only ?? null, src: join(dir, "src"), root: dir });
-	return spec.childProcess === "leaf" ? verdictInLeaf(input, limitMs, owned) : legacyVerdictInChild(input, limitMs, owned);
+interface Limits {
+	readonly ms: number;
+	readonly bytes: number;
 }
 
-async function legacyVerdictInChild(input: string, limitMs: number, owned: readonly string[]): Promise<Pick<MutantResult, "killedBy" | "verdict" | "ms">> {
+/** `name` says in the output which mutant went over its memory limit. */
+async function verdictInChild(spec: GuardSpec, dir: string, name: string, owned: readonly string[] = []): Promise<ChildVerdict> {
+	const input = JSON.stringify({ module: spec.module, guards: spec.guards ?? ["GUARDS"], only: spec.only ?? null, src: join(dir, "src"), root: dir });
+	const limits = { ms: mutantLimitMs(spec), bytes: mutantLimitBytes(spec) };
+	const result = await (spec.childProcess === "leaf" ? verdictInLeaf(input, limits, owned) : legacyVerdictInChild(input, limits, owned));
+	if (result.verdict === "memory") {
+		const [used, limit] = [result.peakBytes!, limits.bytes].map((bytes) => Math.round(bytes / 1024 ** 2));
+		console.log(`MUTATION_MEMORY ${name} stopped at ${used} MiB, limit ${limit} MiB, after ${result.ms} ms: a guard has to bound what this mutant repeats or collects`);
+	}
+	return result;
+}
+
+async function legacyVerdictInChild(input: string, limits: Limits, owned: readonly string[]): Promise<ChildVerdict> {
 	const temp = childTemp();
 	try {
-		return await verdictWithTemp(input, temp, limitMs, temp === null ? owned : [...owned, temp]);
+		return await verdictWithTemp(input, temp, limits, temp === null ? owned : [...owned, temp]);
 	} finally {
 		if (temp !== null) removeTemp(temp);
 	}
 }
 
-async function verdictInLeaf(input: string, limitMs: number, owned: readonly string[]): Promise<Pick<MutantResult, "killedBy" | "verdict" | "ms">> {
+async function verdictInLeaf(input: string, limits: Limits, owned: readonly string[]): Promise<ChildVerdict> {
 	const temp = mkdtempSync(join(tmpdir(), "zgw-mutant-tmp-"));
 	const started = performance.now();
 	try {
-		const result = await runLeafChild([bunPath(), CHILD, input], { cwd: ROOT, temp, cleanup: [...owned, temp], limitMs });
+		const { peakBytes, ...result } = await runLeafChild([bunPath(), CHILD, input], { cwd: ROOT, temp, cleanup: [...owned, temp], limitMs: limits.ms, limitBytes: limits.bytes });
 		const ms = Math.round(performance.now() - started);
-		if (result.kind === "timeout") return { killedBy: `timeout: no verdict in ${limitMs} ms (SIGKILL)`, verdict: "timeout", ms };
-		return result.killedBy === null ? { killedBy: null, verdict: "survived", ms } :
-			{ killedBy: tildeHome(result.killedBy), verdict: "killed", ms };
+		if (result.kind === "timeout") return { killedBy: `timeout: no verdict in ${limits.ms} ms (SIGKILL)`, verdict: "timeout", ms, peakBytes };
+		if (result.kind === "memory") return { killedBy: null, verdict: "memory", ms, peakBytes };
+		return result.killedBy === null ? { killedBy: null, verdict: "survived", ms, peakBytes } :
+			{ killedBy: tildeHome(result.killedBy), verdict: "killed", ms, peakBytes };
 	} finally {
 		removeTemp(temp);
 	}
 }
 
-async function verdictWithTemp(input: string, temp: string | null, limitMs: number, cleanup: readonly string[]): Promise<Pick<MutantResult, "killedBy" | "verdict" | "ms">> {
+async function verdictWithTemp(input: string, temp: string | null, limits: Limits, cleanup: readonly string[]): Promise<ChildVerdict> {
 	const started = performance.now();
 	const child = Bun.spawn(supervised([bunPath(), CHILD, input], cleanup),
 		{ cwd: ROOT, env: temp === null ? process.env : { ...process.env, TMPDIR: temp }, stdin: "pipe", stdout: "pipe", stderr: "pipe" });
 	const stdout = new Response(child.stdout).text();
 	const stderr = new Response(child.stderr).text();
-	let timedOut = false;
+	let stopped = null as "timeout" | "memory" | null;
 	let killing: Promise<void> = Promise.resolve();
-	const timer = setTimeout(() => {
-		timedOut = true;
+	const stop = (over: "timeout" | "memory") => {
+		if (stopped !== null) return;
+		stopped = over;
 		killing = killTree(child.pid);
-	}, limitMs);
+	};
+	const timer = setTimeout(() => stop("timeout"), limits.ms);
+	const memory = watchMemory(child.pid, limits.bytes, () => stop("memory"));
 	const code = await child.exited;
 	clearTimeout(timer);
+	const peakBytes = memory.end(child.resourceUsage()!.maxRSS);
 	await killing;
 	const ms = Math.round(performance.now() - started);
 	killGroup(child.pid);
@@ -381,19 +424,21 @@ async function verdictWithTemp(input: string, temp: string | null, limitMs: numb
 	const verdict = lines.find((line) => line.startsWith(VERDICT_PREFIX));
 	if (verdict) {
 		const { killedBy } = JSON.parse(verdict.slice(VERDICT_PREFIX.length)) as { killedBy: string | null };
-		return { killedBy: killedBy === null ? null : tildeHome(killedBy), verdict: killedBy === null ? "survived" : "killed", ms };
+		return { killedBy: killedBy === null ? null : tildeHome(killedBy), verdict: killedBy === null ? "survived" : "killed", ms, peakBytes };
 	}
-	if (timedOut) return { killedBy: `timeout: no verdict in ${limitMs} ms (SIGKILL)`, verdict: "timeout", ms };
+	if (stopped === "timeout") return { killedBy: `timeout: no verdict in ${limits.ms} ms (SIGKILL)`, verdict: "timeout", ms, peakBytes };
+	if (stopped === "memory") return { killedBy: null, verdict: "memory", ms, peakBytes };
+	if (child.signalCode === "SIGKILL") throw new Error("mutation_undecided: something else ended the child with SIGKILL before its verdict");
 	const last = (await stderr).trim().split("\n").at(-1) ?? "";
-	return { killedBy: tildeHome(`crash: exit ${code} ${last}`.trim()), verdict: "killed", ms };
+	return { killedBy: tildeHome(`crash: exit ${code} ${last}`.trim()), verdict: "killed", ms, peakBytes };
 }
 
 /**
  * Runs the spec's guards against an already prepared mutant tree in a child process with the per-mutant limit; the
  * spec's load gets `<dir>/src` and `dir`. For suites that build their own tree (web files, scripts, OMO files).
  */
-export async function runGuardsInChild(spec: GuardSpec, dir: string): Promise<Pick<MutantResult, "killedBy" | "verdict" | "ms">> {
-	return await verdictInChild(spec, dir, mutantLimitMs(spec));
+export async function runGuardsInChild(spec: GuardSpec, dir: string): Promise<ChildVerdict> {
+	return await verdictInChild(spec, dir, basename(spec.module));
 }
 
 /**
@@ -456,7 +501,7 @@ export async function runMutant(mutant: Mutant, spec: GuardSpec): Promise<Mutant
 		if (lines[mutant.line - 1] !== mutant.before) throw new Error(`mutation_line_moved:${mutant.id}`);
 		lines[mutant.line - 1] = mutant.after;
 		writeFileSync(target, lines.join("\n"));
-		return { ...mutant, ...await verdictInChild(spec, dir, mutantLimitMs(spec), [dir]) };
+		return { ...mutant, ...await verdictInChild(spec, dir, `${mutant.file}:${mutant.line} ${mutant.operator}`, [dir]) };
 	} finally {
 		await removeMutantTree(spec, dir);
 	}
@@ -478,6 +523,7 @@ export function controlTooSlow(ms: number, limitMs: number): boolean {
  * alike, so the limit stays ten times the measured control (calibratedLimitMs). A timeout verdict is only trustworthy when
  * ordinary runs finish far inside the limit, so a control over a tenth of the largest limit (CALIBRATION_CAP x base) still
  * fails the run. ZGW_MUTATION_MUTANT_MS is a fixed limit: the control must pass within a tenth of it and nothing adapts.
+ * Bug 990: the memory limit follows the control in the same way (calibratedLimitBytes); the control itself may use half of the computer.
  */
 export async function runControl(mutant: Mutant, spec: GuardSpec,
 	run: (mutant: Mutant) => Promise<MutantResult> = (control) => runMutant(control, spec)): Promise<MutantResult> {
@@ -485,13 +531,16 @@ export async function runControl(mutant: Mutant, spec: GuardSpec,
 	calibrated.delete(key);
 	const fixed = Number(process.env.ZGW_MUTATION_MUTANT_MS) > 0;
 	const baseMs = mutantLimitMs(spec);
+	calibratedBytes.set(key, calibratedLimitBytes(Infinity));
 	const control = await run({ ...mutant, id: `control-${mutant.file}`, after: mutant.before });
+	if (control.verdict === "memory") throw new Error(`mutation_control_memory: the unchanged code used ${control.peakBytes} bytes`);
 	if (control.killedBy !== null) throw new Error(`mutation_control_killed: ${control.killedBy}`);
 	const largestMs = fixed ? baseMs : CALIBRATION_CAP * baseMs;
 	if (controlTooSlow(control.ms!, largestMs)) throw new Error(`mutation_control_slow: ${control.ms} ms is over a tenth of the ${largestMs} ms largest mutant limit (base ${baseMs} ms)`);
 	const limitMs = fixed ? baseMs : calibratedLimitMs(control.ms!, baseMs);
 	if (!fixed) calibrated.set(key, limitMs);
+	calibratedBytes.set(key, calibratedLimitBytes(control.peakBytes));
 	budgetScale = limitMs / baseMs;
-	console.log(`MUTATION_CONTROL ms=${control.ms} limit=${limitMs} base=${baseMs}`);
+	console.log(`MUTATION_CONTROL ms=${control.ms} limit=${limitMs} base=${baseMs} bytes=${control.peakBytes ?? "unknown"} limitBytes=${mutantLimitBytes(spec)}`);
 	return control;
 }

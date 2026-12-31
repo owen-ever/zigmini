@@ -249,7 +249,11 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			ended.push(pid);
 			left = left.filter((member) => member !== pid);
 			if (pid === 11) left.push(12);
-		} }, { self: 7, now: () => 0, sleep: async (ms) => { slept.push(ms); } });
+		} }, { self: 7, now: () => 0, sleep: async (ms) => {
+			// Bug 990: a stop that does not see that nothing is left would sleep without end.
+			ok(slept.length < 100, "the stop went on without end");
+			slept.push(ms);
+		} });
 		deepStrictEqual([ended, left, slept], [[10, 11, 12], [7], [10, 10]]);
 	} },
 	{ name: "a stop gives up on a process that Windows does not end", run: async ({ command: c }) => {

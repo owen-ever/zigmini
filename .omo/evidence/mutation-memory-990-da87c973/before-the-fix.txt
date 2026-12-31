@@ -1,0 +1,120 @@
+bun test v1.4.2 (744846f84)
+
+test/unit/mutation-runner.test.ts:
+609 | export const MEMORY_LIMIT_GUARDS: readonly Guard<Modules>[] = [
+610 | 	{
+611 | 		name: "bug990-a-child-that-something-else-killed-gets-no-verdict",
+612 | 		run: (m) => within(async (t) => {
+613 | 			const error = await slowError(m.mutation.runMutant(FLIP, { module: t.guards, guards: ["ENDED"], root: t.root, timeoutMs: 10_000 }));
+614 | 			ok(error.includes("mutation_undecided"), `error ${error}`);
+         ^
+AssertionError: error 
+ generatedMessage: false,
+     actual: false,
+   expected: true,
+   operator: "==",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/mutation-memory-990-da87c973/test/unit/mutation-runner.guards.ts:614:4
+      at within (~/Developer/zigmini-gateway-wt/mutation-memory-990-da87c973/test/unit/mutation-runner.guards.ts:192:16)
+(fail) bug 121 mutation runner guard: bug990-a-child-that-something-else-killed-gets-no-verdict [107.11ms]
+616 | 	},
+617 | 	{
+618 | 		name: "bug990-the-memory-limit-is-four-controls-within-2-gib-and-half-the-computer",
+619 | 		run: (m) => {
+620 | 			const limit = m.mutation.calibratedLimitBytes;
+621 | 			deepStrictEqual([0, 512 * MIB, 513 * MIB, 3 * GIB, 4 * GIB].map((control) => limit(control, 24 * GIB)), [2 * GIB, 2 * GIB, 2052 * MIB, 12 * GIB, 12 * GIB]);
+                ^
+TypeError: limit is not a function. (In 'limit(control, 24 * GIB)', 'limit' is undefined)
+      at map (1:11)
+      at run (~/Developer/zigmini-gateway-wt/mutation-memory-990-da87c973/test/unit/mutation-runner.guards.ts:621:64)
+(fail) bug 121 mutation runner guard: bug990-the-memory-limit-is-four-controls-within-2-gib-and-half-the-computer [0.14ms]
+625 | 	{
+626 | 		name: "bug990-the-control-sets-the-memory-limit-of-its-mutants",
+627 | 		run: (m) => withFixedMemory(undefined, async () => {
+628 | 			const half = totalmem() / 2;
+629 | 			const spec = { module: "memory-a", timeoutMs: 10_000 };
+630 | 			strictEqual(m.mutation.mutantLimitBytes(spec), Math.min(2 * GIB, half));
+                                ^
+TypeError: m.mutation.mutantLimitBytes is not a function. (In 'm.mutation.mutantLimitBytes(spec)', 'm.mutation.mutantLimitBytes' is undefined)
+      at <anonymous> (~/Developer/zigmini-gateway-wt/mutation-memory-990-da87c973/test/unit/mutation-runner.guards.ts:630:27)
+      at withEnv (~/Developer/zigmini-gateway-wt/mutation-memory-990-da87c973/test/unit/mutation-runner.guards.ts:452:16)
+(fail) bug 121 mutation runner guard: bug990-the-control-sets-the-memory-limit-of-its-mutants [0.23ms]
+MUTATION_CONTROL ms=41 limit=10000 base=10000
+584 | 	{
+585 | 		name: "bug990-a-mutant-over-the-memory-limit-is-stopped-and-does-not-count-as-killed",
+586 | 		run: (m) => withFixedMemory("200", () => within(async (t) => {
+587 | 			const spec = { module: t.guards, guards: ["HOG"], root: t.root, timeoutMs: 10_000 };
+588 | 			const control = await m.mutation.runControl(SAME, spec);
+589 | 			ok(control.peakBytes! > MIB && control.peakBytes! < 200 * MIB, `the control used ${control.peakBytes} bytes`);
+         ^
+AssertionError: the control used undefined bytes
+ generatedMessage: false,
+     actual: false,
+   expected: true,
+   operator: "==",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/mutation-memory-990-da87c973/test/unit/mutation-runner.guards.ts:589:4
+      at within (~/Developer/zigmini-gateway-wt/mutation-memory-990-da87c973/test/unit/mutation-runner.guards.ts:192:16)
+      at withEnv (~/Developer/zigmini-gateway-wt/mutation-memory-990-da87c973/test/unit/mutation-runner.guards.ts:452:16)
+(fail) mutation runner guard: bug990-a-mutant-over-the-memory-limit-is-stopped-and-does-not-count-as-killed [105.52ms]
+597 | 	},
+598 | 	{
+599 | 		name: "bug990-the-memory-of-a-grandchild-in-its-own-group-counts",
+600 | 		run: (m) => withFixedMemory("200", () => within(async (t) => {
+601 | 			const result = await m.mutation.runMutant(FLIP, { module: t.guards, guards: ["HOG_GRANDCHILD"], root: t.root, timeoutMs: 10_000 });
+602 | 			deepStrictEqual([result.verdict, result.killedBy], ["memory", null]);
+         ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
+  [
++   'timeout',
++   'timeout: no verdict in 10000 ms (SIGKILL)'
+-   'memory',
+-   null
+  ]
+
+ generatedMessage: true,
+     actual: [ "timeout", "timeout: no verdict in 10000 ms (SIGKILL)" ],
+   expected: [ "memory", null ],
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/mutation-memory-990-da87c973/test/unit/mutation-runner.guards.ts:602:4
+      at within (~/Developer/zigmini-gateway-wt/mutation-memory-990-da87c973/test/unit/mutation-runner.guards.ts:192:16)
+      at withEnv (~/Developer/zigmini-gateway-wt/mutation-memory-990-da87c973/test/unit/mutation-runner.guards.ts:452:16)
+(fail) mutation runner guard: bug990-the-memory-of-a-grandchild-in-its-own-group-counts [10103.37ms]
+
+test/unit/mutation-leaf.test.ts:
+56 | 				const error = await pending.then(() => null, (error: unknown) => error);
+57 | 				expect(error).toBeInstanceOf(MutationLeafError);
+58 | 				expect(error).toMatchObject({ phase: row.phase, diagnostic: expect.stringMatching(row.diagnostic) });
+59 | 			} else {
+60 | 				const { verdict, killedBy } = await pending;
+61 | 				expect({ verdict, killedBy }).toEqual({ verdict: row.verdict, killedBy: row.killedBy });
+                                       ^
+error: expect(received).toEqual(expected)
+
+  {
+-   "killedBy": null,
+-   "verdict": "memory",
++   "killedBy": "timeout: no verdict in 10000 ms (SIGKILL)",
++   "verdict": "timeout",
+  }
+
+- Expected  - 2
++ Received  + 2
+
+      at <anonymous> (~/Developer/zigmini-gateway-wt/mutation-memory-990-da87c973/test/unit/mutation-leaf.test.ts:61:35)
+(fail) leaf mutator reports memory over the limit only after removing the owned trees [10154.84ms]
+
+ 0 pass
+ 32 filtered out
+ 6 fail
+ 1 expect() calls
+Ran 6 tests across 2 files. [20.50s]

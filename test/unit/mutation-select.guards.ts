@@ -351,7 +351,26 @@ const names = (selection: { readonly selected: readonly { readonly name: string 
 
 const lineOf = (text: string, part: string): number => text.split("\n").findIndex((line) => line.includes(part)) + 1;
 
+/** Bug 990: `text`, but it fails after `limit` reads, so a tokenizer that does not end with its text fills no memory. */
+function boundedText(text: string, limit: number): string {
+	let reads = 0;
+	return new Proxy(Object(text) as object, { get(target, key) {
+		if (++reads > limit) throw new Error("the tokenizer read without end");
+		const value: unknown = Reflect.get(target, key);
+		return typeof value === "function" ? value.bind(target) : value;
+	} }) as unknown as string;
+}
+
 export const GUARDS: readonly Guard<Modules>[] = [
+	{
+		name: "bug990-the-tokenizer-ends-with-its-text",
+		run: (m) => {
+			const kinds = (text: string) => m.select.tokenize(boundedText(text, 2_000)).map((token) => `${token.kind}:${token.text}@${token.line}`);
+			deepStrictEqual(kinds("ab 'c' `d${e}f` a\u007fb"), ["name:ab@1", "string:c@1", "template:d${}f@1", "name:a@1", "punct:\u007f@1", "name:b@1"]);
+			// An escape that no } closes takes the rest of the text. It went back to the start, and the quote in the comment led to it again.
+			deepStrictEqual(kinds('/*"*/\n"\\u{41"'), ["string:A@2"]);
+		},
+	},
 	{
 		name: "tokenizer-tells-regex-literals-comments-and-templates-from-code",
 		run: (m) => {

@@ -1,0 +1,23 @@
+bun test v1.4.2 (744846f84)
+
+test/unit/mutation-runner.test.ts:
+(pass) bug 121 mutation runner guard: bug990-the-first-reading-over-the-limit-stops-the-mutant-and-one-at-the-limit-does-not [606.88ms]
+(pass) bug 121 mutation runner guard: bug990-a-child-that-something-else-killed-gets-no-verdict [180.36ms]
+(pass) bug 121 mutation runner guard: bug990-the-memory-limit-is-four-controls-within-2-gib-and-half-the-computer [0.08ms]
+MUTATION_CONTROL ms=1 limit=10000 base=10000 bytes=629145600 limitBytes=2516582400
+(pass) bug 121 mutation runner guard: bug990-the-control-sets-the-memory-limit-of-its-mutants [0.36ms]
+MUTATION_CONTROL ms=51 limit=10000 base=10000 bytes=29868032 limitBytes=209715200
+MUTATION_MEMORY src/spin.ts:5 relational-flip stopped at 319 MiB, limit 200 MiB, after 246 ms: a guard has to bound what this mutant repeats or collects
+(pass) mutation runner guard: bug990-a-mutant-over-the-memory-limit-is-stopped-and-does-not-count-as-killed [2051.38ms]
+MUTATION_MEMORY src/spin.ts:5 relational-flip stopped at 321 MiB, limit 200 MiB, after 239 ms: a guard has to bound what this mutant repeats or collects
+(pass) mutation runner guard: bug990-the-memory-of-a-grandchild-in-its-own-group-counts [321.98ms]
+
+test/unit/mutation-leaf.test.ts:
+MUTATION_MEMORY src/value.ts:1 number-shift stopped at 331 MiB, limit 200 MiB, after 207 ms: a guard has to bound what this mutant repeats or collects
+(pass) leaf mutator reports memory over the limit only after removing the owned trees [208.62ms]
+
+ 7 pass
+ 32 filtered out
+ 0 fail
+ 2 expect() calls
+Ran 7 tests across 2 files. [3.40s]

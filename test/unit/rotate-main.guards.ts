@@ -85,7 +85,12 @@ export function fake(script: Script = {}): Fake {
 		},
 		exists: script.exists ?? ((path) => path === FROM),
 		now: () => time,
-		sleep: async (ms) => { sleeps.push(ms); time += ms; },
+		sleep: async (ms) => {
+			// Bug 990: a wait that misses its deadline would fill these lists without end.
+			ok(sleeps.length < 1_000, "the wait went on without end");
+			sleeps.push(ms);
+			time += ms;
+		},
 		log: (step, result) => { logs.push(`${step}: ${result}`); },
 		out: (text) => { out.push(text); },
 		stop: async () => { calls.push("stop"); return script.stop ?? 0; },

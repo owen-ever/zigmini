@@ -26,6 +26,9 @@ for (const row of [
 	{ name: "guard failure", after: "export const value = () => 2;", verdict: "killed", killedBy: "value: value_changed", timeoutMs: 10_000 },
 	{ name: "timeout", after: "export const value = () => { for (;;) {} };", verdict: "timeout",
 		killedBy: "timeout: no verdict in 1500 ms (SIGKILL)", timeoutMs: 1_500 },
+	// Bug 990: it holds 300 MiB and grows no further, so a runner that does not stop it does no harm.
+	{ name: "memory over the limit", after: "export const value = () => { const kept = globalThis.kept = []; while (kept.length < 30) kept.push(new Uint8Array(10 << 20).fill(1)); for (;;) {} };",
+		verdict: "memory", killedBy: null, timeoutMs: 10_000, limitMb: "200" },
 	{ name: "startup failure", after: `throw new Error("leaf_load_failed"); ${ORIGINAL}`, phase: "startup",
 		diagnostic: /leaf_load_failed/, timeoutMs: 10_000 },
 	{ name: "sandbox denial", after: `export const value = () => Bun.spawn(["/usr/bin/true"]);`, phase: "verdict",
@@ -37,7 +40,9 @@ for (const row of [
 		const root = mkdtempSync(join(tmpdir(), "zgw-mutation-leaf-test-"));
 		const scratch = join(root, "tmp");
 		const previous = process.env.TMPDIR;
+		const previousLimit = process.env.ZGW_MUTATION_MUTANT_MB;
 		try {
+			if (row.limitMb !== undefined) process.env.ZGW_MUTATION_MUTANT_MB = row.limitMb;
 			mkdirSync(scratch);
 			mkdirSync(join(root, "src"));
 			writeFileSync(join(root, MUTANT.file), `${ORIGINAL}\n`);
@@ -59,6 +64,8 @@ for (const row of [
 		} finally {
 			if (previous === undefined) delete process.env.TMPDIR;
 			else process.env.TMPDIR = previous;
+			if (previousLimit === undefined) delete process.env.ZGW_MUTATION_MUTANT_MB;
+			else process.env.ZGW_MUTATION_MUTANT_MB = previousLimit;
 			rmSync(root, { recursive: true, force: true });
 		}
 	}, 15_000);
@@ -112,7 +119,7 @@ test.if(process.platform === "darwin")("leaf runner fails instead of returning a
 	const root = mkdtempSync(join(tmpdir(), "zgw-mutation-leaf-test-"));
 	try {
 		const result = await runLeafChild([process.execPath, "-e", "process.exit(1)"], {
-			cwd: root, temp: root, cleanup: [root], limitMs: 5_000,
+			cwd: root, temp: root, cleanup: [root], limitMs: 5_000, limitBytes: 2 ** 31,
 		}).then(() => null, (error: unknown) => error);
 		expect(result).toBeInstanceOf(MutationLeafError);
 		expect(result).toMatchObject({ phase: "cleanup" });

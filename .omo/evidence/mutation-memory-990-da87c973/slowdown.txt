@@ -1,0 +1,2 @@
+BENCH shortest mutant: rounds=120 old=79.5 ms new=75.5 ms change=-5.0%
+BENCH mutant of about 1 s: rounds=12 old=978.0 ms new=975.8 ms change=-0.2%

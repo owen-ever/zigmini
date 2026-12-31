@@ -114,6 +114,8 @@ type Answer = (call: Call, calls: readonly Call[]) => { status: number; body: un
 function webPage(app: string, answer: Answer) {
 	const calls: Call[] = [];
 	const fetch = async (path: string, init: { method?: string; headers?: Record<string, string>; body?: string } = {}) => {
+		// Bug 990: a refused request that is sent again each time would fill this list without end.
+		ok(calls.length < 100, "the page sent requests without end");
 		const call = { path, method: init.method ?? "GET", headers: { ...(init.headers ?? {}) }, body: init.body ? JSON.parse(init.body) as Record<string, unknown> : null };
 		calls.push(call);
 		const { status, body } = answer(call, calls);

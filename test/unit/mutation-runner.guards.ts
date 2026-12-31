@@ -1,7 +1,8 @@
 import { deepStrictEqual, ok, strictEqual } from "node:assert/strict";
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { tmpdir, totalmem } from "node:os";
 import { dirname, join } from "node:path";
+import type * as MemoryModule from "../fixtures/mutation-memory.ts";
 import type * as MutationModule from "../fixtures/mutation.ts";
 import type { Guard, Mutant, MutantResult, MutationRegion } from "../fixtures/mutation.ts";
 
@@ -12,6 +13,7 @@ import type { Guard, Mutant, MutantResult, MutationRegion } from "../fixtures/mu
 
 export interface Modules {
 	readonly mutation: typeof MutationModule;
+	readonly memory: typeof MemoryModule;
 	readonly mutationFile: string;
 	readonly runScript: string;
 }
@@ -45,6 +47,12 @@ export const TIMING_REGIONS: readonly MutationRegion[] = [
 	{ file: "test/fixtures/mutation.ts", anchor: "export function overBudget" },
 	{ file: "test/fixtures/mutation.ts", anchor: "export async function runControl" },
 ];
+/** Bug 990: the memory limit of a mutant and the readings that find a mutant over it. */
+export const MEMORY_REGIONS: readonly MutationRegion[] = [
+	{ file: "test/fixtures/mutation-memory.ts", anchor: "export function watchMemory" },
+	{ file: "test/fixtures/mutation.ts", anchor: "export function mutantLimitBytes" },
+	{ file: "test/fixtures/mutation.ts", anchor: "export function calibratedLimitBytes" },
+];
 /** Improvement 514 E: the run script's slot run (it replaced the /tmp lock of bug 446). */
 export const SLOT_REGIONS: readonly MutationRegion[] = [
 	{ file: "scripts/mutation-run.ts", anchor: "async function runInSlot" },
@@ -67,6 +75,7 @@ const BUN = process.env.ZGW_MUTATION_BUN ?? process.execPath;
 
 export const load = async (_src: string, root: string): Promise<Modules> => ({
 	mutation: await import(join(root, "test/fixtures/mutation.ts")) as Modules["mutation"],
+	memory: await import(join(root, "test/fixtures/mutation-memory.ts")) as Modules["memory"],
 	mutationFile: join(root, "test/fixtures/mutation.ts"),
 	runScript: join(root, "scripts/mutation-run.ts"),
 });
@@ -82,7 +91,11 @@ const SPIN_SOURCE = [
 	"",
 ].join("\n");
 
-/** A guards module for the fake tree: GUARDS check settle(), SLOW guards take `delay` ms, SPAWN leaves a grandchild. */
+/**
+ * A guards module for the fake tree: GUARDS check settle(), SLOW guards take `delay` ms, SPAWN leaves a grandchild. HOG and
+ * HOG_GRANDCHILD stand for a mutant that fills the memory without end: they stop at 300 MiB and hold it, so a runner that does not
+ * stop them does no harm.
+ */
 const GUARDS_SOURCE = (marker: string) => `
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -107,6 +120,16 @@ export const TMP_SPIN = [{ name: "temp-dir-then-check", run: (m) => {
 	Bun.spawn(["/usr/bin/perl", "-e", "if (fork) { sleep 30 } else { setpgrp(0, 0); sleep 30 }", ${JSON.stringify(marker)}], { stdout: "ignore", stderr: "ignore" });
 	if (m.settle() !== 3) throw new Error("settle_changed");
 } }];
+export const HOG = [{ name: "grows-without-end", run: async (m) => {
+	if (m.settle() === 3) return;
+	const kept = [];
+	while (kept.length < 30) kept.push(new Uint8Array(10 << 20).fill(1));
+	await new Promise((done) => setTimeout(done, 600_000, kept));
+} }];
+export const HOG_GRANDCHILD = [{ name: "grandchild-in-its-own-group-grows", run: async () => {
+	await Bun.spawn(["/usr/bin/perl", "-e", "if (fork) { sleep 30 } else { setpgrp(0, 0); my $kept = 1; $kept x= 300 << 20; sleep 30 }", ${JSON.stringify(marker)}], { stdout: "ignore", stderr: "ignore" }).exited;
+} }];
+export const ENDED = [{ name: "ended-from-outside", run: () => { process.kill(process.pid, "SIGKILL"); } }];
 export const BROKEN = [{ name: "always-fails", run: () => { throw new Error("broken_guard"); } }];
 export const SLOW = [{ name: "slow", run: async () => { await Bun.sleep(Number(process.env.ZGW_TEST_GUARD_DELAY_MS ?? 0)); } }];
 export const SPAWN = [{ name: "spawn-then-check", run: (m) => {
@@ -423,18 +446,20 @@ export const CONTROL_GUARDS: readonly Guard<Modules>[] = [
 /** Improvement 514 E: an injected control runner whose control takes `ms` (the measured wall time of constant work). */
 const controlTaking = (ms: number) => async (mutant: Mutant): Promise<MutantResult> => ({ ...mutant, killedBy: null, verdict: "survived", ms });
 
-/** Runs `fn` with ZGW_MUTATION_MUTANT_MS set to `value` (or unset), and restores the caller's value. */
-async function withFixedLimit<T>(value: string | undefined, fn: () => Promise<T> | T): Promise<T> {
-	const saved = process.env.ZGW_MUTATION_MUTANT_MS;
-	if (value === undefined) delete process.env.ZGW_MUTATION_MUTANT_MS;
-	else process.env.ZGW_MUTATION_MUTANT_MS = value;
+/** Runs `fn` with the fixed limit `name` set to `value` (or unset), and restores the caller's value. */
+async function withEnv<T>(name: "ZGW_MUTATION_MUTANT_MS" | "ZGW_MUTATION_MUTANT_MB", value: string | undefined, fn: () => Promise<T> | T): Promise<T> {
+	const saved = process.env[name];
+	if (value === undefined) delete process.env[name];
+	else process.env[name] = value;
 	try {
 		return await fn();
 	} finally {
-		if (saved === undefined) delete process.env.ZGW_MUTATION_MUTANT_MS;
-		else process.env.ZGW_MUTATION_MUTANT_MS = saved;
+		if (saved === undefined) delete process.env[name];
+		else process.env[name] = saved;
 	}
 }
+const withFixedLimit = <T>(value: string | undefined, fn: () => Promise<T> | T) => withEnv("ZGW_MUTATION_MUTANT_MS", value, fn);
+const withFixedMemory = <T>(value: string | undefined, fn: () => Promise<T> | T) => withEnv("ZGW_MUTATION_MUTANT_MB", value, fn);
 
 async function slowError(run: Promise<unknown>): Promise<string> {
 	let error = "";
@@ -551,6 +576,93 @@ export const TIMING_GUARDS: readonly Guard<Modules>[] = [
 			ok(result.killedBy?.startsWith("timeout: no verdict in 2400 ms"), `killedBy ${result.killedBy}`);
 			ok(result.ms! >= 2_400 && result.ms! < 8_400, `took ${result.ms} ms for a 2400 ms limit`);
 		})),
+	},
+];
+
+const MIB = 1024 ** 2;
+const GIB = 1024 ** 3;
+
+/** Bug 990: guards that need the memory of a real process, which src/runtime/tree-use.ts cannot read on Linux. */
+export const MEMORY_GUARDS: readonly Guard<Modules>[] = [
+	{
+		name: "bug990-a-mutant-over-the-memory-limit-is-stopped-and-does-not-count-as-killed",
+		run: (m) => withFixedMemory("200", () => within(async (t) => {
+			const spec = { module: t.guards, guards: ["HOG"], root: t.root, timeoutMs: 10_000 };
+			const control = await m.mutation.runControl(SAME, spec);
+			ok(control.peakBytes! > MIB && control.peakBytes! < 200 * MIB, `the control used ${control.peakBytes} bytes`);
+			const result = await m.mutation.runMutant(FLIP, spec);
+			deepStrictEqual([result.verdict, result.killedBy], ["memory", null]);
+			ok(result.peakBytes! > 200 * MIB && result.peakBytes! < 400 * MIB, `the mutant used ${result.peakBytes} bytes`);
+			strictEqual(await alive(t.root), false, "the stopped mutant still running");
+			const below = await withFixedMemory("600", () => m.mutation.runMutant(FLIP, { ...spec, timeoutMs: 1_500 }));
+			strictEqual(below.verdict, "timeout", "a mutant below the memory limit did not reach its time limit");
+		})),
+	},
+	{
+		name: "bug990-the-memory-of-a-grandchild-in-its-own-group-counts",
+		run: (m) => withFixedMemory("200", () => within(async (t) => {
+			const result = await m.mutation.runMutant(FLIP, { module: t.guards, guards: ["HOG_GRANDCHILD"], root: t.root, timeoutMs: 10_000 });
+			deepStrictEqual([result.verdict, result.killedBy], ["memory", null]);
+			strictEqual(await alive(t.marker), false, "the grandchild over the limit still running");
+		})),
+	},
+];
+
+/** Bug 990: what the runner makes of the readings, of a measured control and of a child it did not end itself. */
+export const MEMORY_LIMIT_GUARDS: readonly Guard<Modules>[] = [
+	{
+		name: "bug990-the-first-reading-over-the-limit-stops-the-mutant-and-one-at-the-limit-does-not",
+		run: async (m) => {
+			let readings = 0;
+			const reader = {
+				children: () => [], group: () => [], name: () => "bun", availableBytes: () => 0,
+				use: () => ({ start: 1n, bytes: ++readings < 3 ? 1_000 : 1_001, peakBytes: 0, cpuMs: 0 }),
+			};
+			const over = Promise.withResolvers<number>();
+			const watch = m.memory.watchMemory(10, 1_000, () => over.resolve(readings), reader);
+			strictEqual(await over.promise, 3, "stopped at another reading than the first one over the limit");
+			deepStrictEqual([watch.end(5), watch.end(2_000)], [1_001, 2_000]);
+			strictEqual(m.memory.watchMemory(10, 1_000, () => {}, null).end(5), undefined, "a system without a reader named a peak");
+		},
+	},
+	{
+		name: "bug990-a-child-that-something-else-killed-gets-no-verdict",
+		run: (m) => within(async (t) => {
+			const error = await slowError(m.mutation.runMutant(FLIP, { module: t.guards, guards: ["ENDED"], root: t.root, timeoutMs: 10_000 }));
+			ok(error.includes("mutation_undecided"), `error ${error}`);
+		}),
+	},
+	{
+		name: "bug990-the-memory-limit-is-four-controls-within-2-gib-and-half-the-computer",
+		run: (m) => {
+			const limit = m.mutation.calibratedLimitBytes;
+			deepStrictEqual([0, 512 * MIB, 513 * MIB, 3 * GIB, 4 * GIB].map((control) => limit(control, 24 * GIB)), [2 * GIB, 2 * GIB, 2052 * MIB, 12 * GIB, 12 * GIB]);
+			strictEqual(limit(0, 3 * GIB), 1.5 * GIB, "the floor went over half of a small computer");
+		},
+	},
+	{
+		name: "bug990-the-control-sets-the-memory-limit-of-its-mutants",
+		run: (m) => withFixedMemory(undefined, async () => {
+			const half = totalmem() / 2;
+			const spec = { module: "memory-a", timeoutMs: 10_000 };
+			strictEqual(m.mutation.mutantLimitBytes(spec), Math.min(2 * GIB, half));
+			let during = 0;
+			const control = async (mutant: Mutant): Promise<MutantResult> => {
+				during = m.mutation.mutantLimitBytes(spec);
+				return { ...mutant, killedBy: null, verdict: "survived", ms: 1, peakBytes: 600 * MIB };
+			};
+			await m.mutation.runControl(SAME, spec, control);
+			strictEqual(during, half, "the control ran under the limit of a mutant");
+			strictEqual(m.mutation.mutantLimitBytes({ ...spec }), Math.min(2400 * MIB, half));
+			strictEqual(m.mutation.mutantLimitBytes({ ...spec, only: "x" }), Math.min(2 * GIB, half), "another guard set took this limit");
+			deepStrictEqual(["0", "1", "300"].map((value) => {
+				process.env.ZGW_MUTATION_MUTANT_MB = value;
+				return m.mutation.mutantLimitBytes(spec);
+			}), [Math.min(2400 * MIB, half), MIB, 300 * MIB]);
+			const over = await slowError(m.mutation.runControl(SAME, { module: "memory-b", timeoutMs: 10_000 },
+				async (mutant) => ({ ...mutant, killedBy: null, verdict: "memory", ms: 1, peakBytes: half + 1 })));
+			ok(over.includes("mutation_control_memory"), `error ${over}`);
+		}),
 	},
 ];
 
@@ -747,9 +859,11 @@ export const SCRIPT_GUARDS: readonly Guard<Modules>[] = [
 			const inside = await runScript(m, t, { ZGW_MUTATION_DIR: dir, ZGW_HEAVY_SLOT: "mutation" });
 			strictEqual(inside.code, 0, inside.out);
 			ok(inside.out.includes("MUTATION_RUN files=1 passed=1"), inside.out);
+			const failing = await runScript(m, t, { ZGW_MUTATION_DIR: suites(t.root, ["fail"]), ZGW_HEAVY_SLOT: "mutation" });
+			strictEqual(failing.code, 1, failing.out);
 			strictEqual(existsSync(slotFolder(t)), false, "a run inside a slot took another slot");
 		}),
 	},
 ];
 
-export const GUARDS: readonly Guard<Modules>[] = [...VERDICT_GUARDS, ...CONTROL_GUARDS, ...SCRIPT_GUARDS];
+export const GUARDS: readonly Guard<Modules>[] = [...VERDICT_GUARDS, ...CONTROL_GUARDS, ...MEMORY_LIMIT_GUARDS, ...SCRIPT_GUARDS];
