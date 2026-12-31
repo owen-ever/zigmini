@@ -308,6 +308,7 @@ What glides, and how (style.css: "Opening and closing", and the rules of the sid
 - The menus under a button (the head's "more", the clip), the slash menu and the @ file menu: they fade and come from the
   side of their button (`--from`). The @ file menu closes at once, because its rows are taken out as it closes.
 - The memo; the manual and the agents (the shade fades, the card rises 8px); the held new session (the dialog and its backdrop).
+- The button to the bookmark over ▲ (18): it fades and comes from the side of ▲.
 - Every `<details>`, the last-sent line, and in the settings the cleanup log, the questions before a removal and the question
   of an update: their height opens and closes.
 - In the conversation of a work (workchat.css) the question before the whole work stops and all of what came out of a step: their
@@ -793,3 +794,26 @@ settings does (6). Texts: `fonts.*` (web/i18n/fonts.js); the app and the manual 
 Verification: test/unit/fonts-web.test.ts (guards doubling as mutation watchers in test/mutation/fonts-web.test.ts). Looked at
 with an isolated gateway at 1440 and 390 wide, liquid and low-spec, light and dark, in English and Korean: upload, sample, use,
 back to the default, delete.
+
+## 18. The bookmark (improvement 996, work f264ccd4)
+Brief. The user marks the message where he stopped reading and comes back to it after others have pushed it away. One bookmark, in
+main's chat alone. Left out on purpose: more than one, a name, a list, a note.
+Every message that can be referred to (9) has a bookmark button behind its 참조 button: the same outline, with the `bookmark` icon at
+13px. It shows when that one shows, on hover and focus, and always at 640px and below, where it has the same 44px press. On the
+marked message it always shows, filled and in `--accent-ink`, and says `aria-pressed`. The heading of a later row of a reply lies over
+its words while the pointer is on it. On the marked one the button stands alone when the pointer is gone, in the room that the lines of an
+answer leave at the right (32px, 48px on a phone).
+A press on another message moves the bookmark there without a question, and a press on the marked one removes it. No word of the chat
+moves with that, also not at its end: whoever marks a message reads it.
+The way back is a third `nav-btn` over ▲ (`#nav-mark`), only while there is a bookmark and main's chat shows. ▲ and ▼ keep their
+places. Its ground is `--page` at 40%, the density the operator chose for these buttons (improvement 919): the words behind it show
+through, and the picture still stands out from them. ▲ and ▼ have no ground here. The list has 40px more room under
+its last row then (50px on a phone), so that row ends above all three at the end of the chat. Marked at the very end, the chat goes there
+with the next message or the user's hand. The button brings the start of the message to the top, where ▲ puts a message too,
+at once and not as a smooth move, because the way can be thousands of messages long. The message takes the focus. An older one is
+fetched in pages of 500 (`locate`, web/app.js, the same way as to the original card of a question). Then the list stands still
+(`jumpTo`, web/follow.js), also where the message is one of the last, until the user scrolls to the end himself.
+The gateway keeps the bookmark (src/bookmark.ts), so the app shows the same one. The page draws what the gateway says and nothing
+before that. No new tokens. Texts: `bookmark.*` (web/i18n/bookmark.js).
+Verification: test/unit/bookmark.test.ts and F32 to F34 of follow-web.test.ts (guards doubling as mutation watchers in test/mutation),
+test/contract/bookmark.contract.test.ts.

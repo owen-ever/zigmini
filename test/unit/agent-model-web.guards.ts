@@ -81,7 +81,7 @@ export function wire(app: string, current = "agent-a") {
 		},
 		shownConversation: (_convs: unknown, id: string) => id,
 		hist: { conv: current, newest: 1, seen: new Set() }, refs: { state: {} },
-		documents: { close: noop, render: noop, snapshot: noop }, els: { title: new Node(), thread: new Node(), input: new Node() },
+		documents: { close: noop, render: noop, snapshot: noop }, bookmark: { show: noop, receive: noop }, els: { title: new Node(), thread: new Node(), input: new Node() },
 		applyWaits: [], reconcileAgents: () => false, agentState: { list: [] }, agentView: { editor: null },
 		turnEndRefreshes: () => false, tts: { enabled: false, lastText: new Map() }, speechTextForTurn: () => null,
 		activity: {}, workStatus: {}, wake: {}, micState: "idle", lastSent: { el: new Node() }, HISTORY_PAGE: 50,

@@ -4,6 +4,12 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- Added (improvement 996, work f264ccd4): you can bookmark one message in the chat with your default agent and go back to it. Why: while you do something else, new messages push the place where you were reading out of sight, and it's hard to find again.
+  - On the web, press the bookmark button beside **Reference** on a message. In the app, swipe the message to the right; the menu of the clip button says so too. The marked message keeps a filled bookmark, and nothing in the chat moves when you mark it.
+  - A button with a bookmark then stands above ▲ and ▼. It takes you to the start of the marked message, also when that is older than what the chat has loaded. New messages don't pull you away from there; the chat follows them again once you scroll to the end.
+  - There's only one. Bookmarking another message moves it, and pressing the same button or swiping the same message again removes it.
+  - The gateway keeps the bookmark, so the web and the app show the same one, and it's still there after a restart. The chat of a work and the chats of other agents have none.
+  - The web part comes with the gateway update. The app needs its new version. An app on an older gateway doesn't offer the bookmark. There's nothing to set or to migrate.
 - Release evidence: the publish records of 4.1.0-beta and of its engine `0.0.6-beta` (work 7de3eb5e): the packs, the publish metadata, the checks before the publish (a fresh install 9/0, the setup page 11/0, the update from 4.0.1-beta 10/0) and the engine before and after an update with the package from npm. Why: they show which packages were published and that they install and update in an isolated home. Docs only; no behavior change.
 - Patch notes: bug 342 is planned for the version after 4.1.0 (work 7de3eb5e, docs only). Why: the user decided on 2026-12-31 to publish 4.1.0-beta with it, because 4.0.1-beta does the same. Nothing changes for users yet.
 - Patch notes: recorded bug 992 (work da6413c3, docs only). Why: when memory or CPU runs short, the gateway cuts the number of heavy slots and then adds them back one a minute. The expected start of a waiting command doesn't know that. It assumes that the number stays as it is, so the time comes out far too late, or there's none at all. In a replay the card said 60 minutes and the command started in under two. The command itself starts on time; only the time you see is wrong. Nothing changes for users yet.

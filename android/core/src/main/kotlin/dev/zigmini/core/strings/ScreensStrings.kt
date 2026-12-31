@@ -118,6 +118,7 @@ val ScreensStrings: Map<String, Pair<String, String>> = mapOf(
     "screens.outbox.unknown" to ("Delivery unknown" to "전해졌는지 모름"),
     "screens.outbox.resend" to ("Send again" to "다시 보내기"),
     "screens.outbox.discard" to ("Remove" to "지우기"),
+    "screens.bookmark.open" to ("To the bookmarked message" to "북마크한 메시지로"),
     "screens.reference.remove" to ("Remove" to "제거"),
     "screens.reference.removeLabel" to ("Remove reference: {preview}" to "참조 제거: {preview}"),
 

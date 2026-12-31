@@ -30,6 +30,8 @@ internal fun filledIcon(name: String, path: String): ImageVector =
 internal object ZigIcons {
     val Activity = lucide("activity", "M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2")
     val ArrowUp = lucide("arrow-up", "m5 12 7-7 7 7", "M12 19V5")
+    /** Lucide's bookmark, full: the message that has it, and the button that leads there. */
+    val BookmarkFilled = filledIcon("bookmark-filled", "M17 3a2 2 0 0 1 2 2v15a1 1 0 0 1-1.496.868l-4.512-2.578a2 2 0 0 0-1.984 0l-4.512 2.578A1 1 0 0 1 5 20V5a2 2 0 0 1 2-2z")
     val BookOpen = lucide(
         "book-open", "M12 5v16",
         "M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z",

@@ -1,0 +1,190 @@
+[
+	{
+		"step": "at the very end of the chat no word moves when a message is marked: an answer, its later row, two of mine",
+		"pass": true,
+		"moves": [
+			0,
+			0,
+			0,
+			0
+		],
+		"roomOverTheButtons": [
+			-28,
+			-28,
+			-28,
+			-28
+		]
+	},
+	{
+		"step": "scrolled to the end again, the last message ends above the three buttons",
+		"pass": true,
+		"room": 12
+	},
+	{
+		"step": "marked at the end, the chat still follows: the next answer comes above the three buttons",
+		"pass": true,
+		"room": 12
+	},
+	{
+		"step": "a press marks the message, and the button to it comes over the two others",
+		"pass": true,
+		"before": {
+			"mark": null,
+			"prev": [
+				674,
+				708,
+				970,
+				1004
+			],
+			"next": [
+				714,
+				748,
+				970,
+				1004
+			]
+		},
+		"after": {
+			"mark": [
+				634,
+				668,
+				970,
+				1004
+			],
+			"prev": [
+				674,
+				708,
+				970,
+				1004
+			],
+			"next": [
+				714,
+				748,
+				970,
+				1004
+			]
+		}
+	},
+	{
+		"step": "another message takes the bookmark over",
+		"pass": true
+	},
+	{
+		"step": "on a later row of an answer the mark stands alone beside the words",
+		"pass": true,
+		"apart": {
+			"gap": 5,
+			"over": false,
+			"hidden": true
+		}
+	},
+	{
+		"step": "a second press removes it, and the button goes",
+		"pass": true
+	},
+	{
+		"step": "a bookmark from another device, older than what is loaded: the jump loads back to it",
+		"pass": true,
+		"tookMs": 905,
+		"pages": [
+			500,
+			500,
+			500,
+			500,
+			500,
+			500
+		],
+		"rows": [
+			31,
+			902
+		],
+		"fromTop": 8
+	},
+	{
+		"step": "three new answers leave the list there, and the button down says so",
+		"pass": true,
+		"moved": 0
+	},
+	{
+		"step": "back at the end by hand, the chat follows new answers again",
+		"pass": true
+	},
+	{
+		"step": "with the third button the last message still ends above all of them",
+		"pass": true,
+		"room": 12
+	},
+	{
+		"step": "a jump to the last message stays there too when new ones come",
+		"pass": true,
+		"moved": 0
+	},
+	{
+		"step": "after a reload the page still has the bookmark",
+		"pass": true
+	},
+	{
+		"step": "wide, light: the time of a message stands right behind the button to the bookmark, for the picture",
+		"pass": true,
+		"put": {
+			"off": 0,
+			"behind": true
+		}
+	},
+	{
+		"step": "wide, dark: the time of a message stands right behind the button to the bookmark, for the picture",
+		"pass": true,
+		"put": {
+			"off": 0,
+			"behind": true
+		}
+	},
+	{
+		"step": "narrow: the last message ends above the three buttons, each 44px",
+		"pass": true,
+		"room": 12
+	},
+	{
+		"step": "narrow, light: the time of a message stands right behind the button to the bookmark, for the picture",
+		"pass": true,
+		"put": {
+			"off": 0,
+			"behind": true
+		}
+	},
+	{
+		"step": "narrow, dark: the time of a message stands right behind the button to the bookmark, for the picture",
+		"pass": true,
+		"put": {
+			"off": 0,
+			"behind": true
+		}
+	},
+	{
+		"step": "narrow: the bookmark of my own message is 44px and nothing is wider than the screen",
+		"pass": true,
+		"press": [
+			44,
+			44
+		]
+	},
+	{
+		"step": "the button glides in, and with low-spec it is there at once",
+		"pass": true,
+		"glides": [
+			0.24,
+			0.24,
+			0.24
+		],
+		"still": [
+			0,
+			0,
+			0
+		]
+	},
+	{
+		"step": "English words",
+		"pass": true,
+		"said": "<button type=\"button\" class=\"msg-mark-btn\" aria-label=\"Bookmark\" aria-pressed=\"false\" data-i18n-attr=\"title:bookmark.add;aria-label:bookmark.label\" aria-description=\"Bookmark this message. There's only one, so it takes the place of the last one.\"><i class=\"i\" aria-hidden=\"true\"></i></button>",
+		"errors": null
+	}
+]

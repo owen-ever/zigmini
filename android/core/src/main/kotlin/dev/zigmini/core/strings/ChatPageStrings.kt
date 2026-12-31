@@ -17,6 +17,9 @@ val ChatPageStrings: Map<String, Pair<String, String>> = mapOf(
     "chatPage.clip.reference" to ("Refer to a message" to "메시지 참조"),
     "chatPage.clip.reference.how" to ("Swipe a message to the left." to "메시지를 왼쪽으로 미세요."),
     "chatPage.clip.reference.limit" to ("Up to {max}" to "최대 {max}개"),
+    "chatPage.clip.bookmark" to ("Bookmark a message" to "메시지 북마크"),
+    "chatPage.clip.bookmark.how" to ("Swipe a message to the right." to "메시지를 오른쪽으로 미세요."),
+    "chatPage.clip.bookmark.limit" to ("Only 1" to "1개"),
     "chatPage.clip.command" to ("Pick a skill or command" to "스킬과 명령 고르기"),
     // What TalkBack says for the round button on a picture of an answer.
     "chatPage.image.save" to ("Save to Photos" to "사진에 저장"),

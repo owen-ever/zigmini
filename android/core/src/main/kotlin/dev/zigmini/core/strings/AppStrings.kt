@@ -78,6 +78,7 @@ val AppStrings: Map<String, Pair<String, String>> = mapOf(
             "원문은 '{conv}' 대화에 있습니다. 앱은 main 대화만 보여 주므로 웹에서 확인해 주세요."
         ),
     "app.originalMissing" to ("The original card is not in the loaded chat history." to "원문 카드가 불러온 대화 기록에 없습니다."),
+    "app.bookmarkMissing" to ("The bookmarked message is not in the loaded chat history." to "북마크한 메시지가 불러온 대화 기록에 없습니다."),
     "app.referenceLimit" to ("You can send up to {max} references at a time." to "참조는 한 번에 {max}개까지 보낼 수 있습니다."),
     "app.referenceImageLimit" to (
         "The referenced images are more than {max}. Remove some references." to
@@ -133,6 +134,7 @@ val AppStrings: Map<String, Pair<String, String>> = mapOf(
     "app.action.manual" to ("Loading the manual" to "매뉴얼 불러오기"),
     "app.action.notificationsRead" to ("Reading the notification setting" to "알림 설정 읽기"),
     "app.action.notificationsSave" to ("Saving the notification setting" to "알림 설정 저장"),
+    "app.action.bookmark" to ("Saving the bookmark" to "북마크 저장"),
     "app.action.languageSave" to ("Saving the language setting" to "언어 설정 저장"),
     "app.action.fontSave" to ("Saving the font setting" to "폰트 설정 저장"),
     "app.font.font_not_found" to ("This font is no longer on the gateway." to "이 폰트는 이제 게이트웨이에 없습니다."),

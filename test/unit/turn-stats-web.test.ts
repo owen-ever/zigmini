@@ -34,7 +34,7 @@ test("the actual final and stats renderer keeps answer and reference payloads un
 			botRow: () => { const body = new Body(); bodies.push(body); return body; },
 			textBlock: (_body: Body, text: string) => texts.push(text),
 			referenceSource,
-			markReferenceable: (_row: unknown, source: unknown) => references.push(source),
+			markReferenceable: (_row: unknown, source: unknown) => references.push(source), bookmark: { offer: () => {} },
 			scrollToBottom: () => {}, arrangeRows: () => {},
 		},
 	);

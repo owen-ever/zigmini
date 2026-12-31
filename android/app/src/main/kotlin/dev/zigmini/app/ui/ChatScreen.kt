@@ -102,10 +102,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.zIndex
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.currentStateAsState
 import dev.zigmini.app.AppPage
@@ -131,10 +133,13 @@ import dev.zigmini.core.filterCommands
 import dev.zigmini.core.newSessionDialog
 import dev.zigmini.core.newSessionLabel
 import dev.zigmini.core.offeredModes
+import dev.zigmini.core.Bookmark
 import dev.zigmini.core.reference
+import dev.zigmini.core.rowInFocus
 import dev.zigmini.core.sessionForceLine
 import dev.zigmini.core.slashQuery
 import dev.zigmini.core.strings.ChatPageStrings
+import dev.zigmini.core.strings.ReferenceSwipeStrings
 import dev.zigmini.core.takesMode
 import dev.zigmini.core.turnStatsDescription
 import dev.zigmini.core.turnStatsLine
@@ -322,7 +327,7 @@ fun ChatScreen(state: UiState, actions: AppActions, railed: Boolean = false) {
         ChatHeader(state, actions, railed)
         ChatNotices(state, actions, bottom.appUpdate, Modifier.padding(start = 16.dp, end = 16.dp, top = if (railed) 12.dp else 0.dp))
         Box(Modifier.weight(1f).fillMaxWidth()) {
-            MessageList(state.chat.items, state.outbox.entries.filter { it.conv == state.chat.conv }, state.hasOlder, state.serverUrl, actions, state.focusAction, state.inbox, state.security, online = state.connection == GatewaySocket.State.OPEN, referencesEnabled = !state.sendingImages, sentDocuments = state.sentDocuments, hostSupported = state.hostSupported, radial = radial, corner = handCorner(state.hand), fades = !railed)
+            MessageList(state.chat.items, state.outbox.entries.filter { it.conv == state.chat.conv }, state.hasOlder, state.serverUrl, actions, state.focusAction, state.focusBookmark, state.chatBookmark, state.inbox, state.security, online = state.connection == GatewaySocket.State.OPEN, referencesEnabled = !state.sendingImages, sentDocuments = state.sentDocuments, hostSupported = state.hostSupported, radial = radial, corner = handCorner(state.hand), fades = !railed)
             if (state.memoOpen) BackHandler { actions.setMemoOpen(false) }
             Floating(state.memoOpen, Modifier.matchParentSize()) { MemoPanel(state, actions, Modifier.fillMaxSize()) }
             val listed = lastWhile(menuOpen, commands)
@@ -570,6 +575,10 @@ private val APART_GAP = 18.dp
 /** Under the head of a reply. */
 private val HEAD_GAP = 5.dp
 
+/** The mark of the message with the bookmark, and the room a finger has on it. */
+private val MARK_SIZE = 14.dp
+private val MARK_PRESS = 44.dp
+
 /**
  * The thin line at the left of a reply, and how far its words stand from the edge of the row, the line included: 32dp from
  * the edge of the page, where the cards of the chat begin too (ChatCardPlace in ui/Cards.kt).
@@ -744,8 +753,9 @@ internal fun dayOf(ts: String, seen: HashMap<String, Int>, zone: ZoneId): Int? =
     seen.getOrPut(ts) { runCatching { Instant.parse(ts).atZone(zone).toLocalDate().toEpochDay().toInt() }.getOrDefault(NO_DAY) }.takeIf { it != NO_DAY }
 
 /**
- * [focusKey]: a card the inbox's 원문 보기 asked for; the list scrolls to it once it is loaded. [inbox] holds the decisions
- * the cards show and answer, and [online] whether an answer can go out at all.
+ * [focusKey]: a card the inbox's 원문 보기 asked for; [focusBookmark]: the message the bookmark button asked for. The list scrolls to it
+ * once it is loaded. [bookmark] is null where none is offered. [inbox] holds the decisions the cards show and answer, and [online]
+ * whether an answer can go out at all.
  */
 @Composable
 private fun MessageList(
@@ -755,6 +765,8 @@ private fun MessageList(
     serverUrl: String,
     actions: AppActions,
     focusKey: String?,
+    focusBookmark: Long?,
+    bookmark: Bookmark?,
     inbox: InboxState,
     security: dev.zigmini.core.SecurityHolds,
     online: Boolean,
@@ -773,7 +785,7 @@ private fun MessageList(
     // Saved with the chat, so coming back from the inbox keeps the position unless something new arrived meanwhile.
     var shownSize by rememberSaveable { mutableIntStateOf(-1) }
     var shownLength by rememberSaveable { mutableIntStateOf(-1) }
-    val focusing by rememberUpdatedState(focusKey != null)
+    val focusing by rememberUpdatedState(focusKey != null || focusBookmark != null)
     val follow = rememberListFollow(list)
     var follows by follow::on
     var waiting by rememberSaveable { mutableIntStateOf(outbox.size) }
@@ -786,11 +798,12 @@ private fun MessageList(
         shownSize = count
         shownLength = lastLength
     }
-    LaunchedEffect(focusKey, items.size) {
-        val index = focusKey?.let { key -> items.indexOfFirst { it.key == key } } ?: -1
+    LaunchedEffect(focusKey, focusBookmark, items.size) {
+        val index = items.rowInFocus(focusKey, focusBookmark)
         if (index < 0) return@LaunchedEffect
         list.scrollToItem(index)
-        follows = follow.atEnd()
+        // Who goes back to the bookmark reads there: what comes in does not take that away, however near the end it is.
+        follows = focusBookmark == null && follow.atEnd()
         actions.focusHandled()
     }
     val shown = shownSize >= 0
@@ -829,10 +842,12 @@ private fun MessageList(
             val follows = place?.follows == true
             val apart = place?.apart == true
             val head = place?.head
-            Column {
+            val marked = bookmark?.let { mark -> item.reference()?.let { it.seq == mark.seq } }
+            // The press of the mark reaches over the messages beside this one, and takes a finger there before they do.
+            Column(Modifier.zIndex(if (marked == true) 1f else 0f)) {
                 place?.day?.let { day -> DayLine(remember(day, today, lang) { dayLabel(day, today, lang) }) }
                 when (item) {
-                    is ChatItem.User -> MineRow(profile.userName, clock(item.ts), if (item.voice) sx("screens.tag.voice") else null, messageKey = item.key, reference = item.reference(), referencesEnabled = referencesEnabled, onReference = actions.addReference, read = item.key == readKey, mode = item.mode) {
+                    is ChatItem.User -> MineRow(profile.userName, clock(item.ts), if (item.voice) sx("screens.tag.voice") else null, messageKey = item.key, reference = item.reference(), referencesEnabled = referencesEnabled, onReference = actions.addReference, marked = marked, onBookmark = actions.setBookmark, read = item.key == readKey, mode = item.mode) {
                         item.references.forEach { ReferenceTag(it, Modifier.testTag("sent-reference-${it.seq}")) }
                         if (item.images.isNotEmpty()) UserImages(item.images, serverUrl)
                         item.documents.forEach { document ->
@@ -842,7 +857,7 @@ private fun MessageList(
                     }
                     is ChatItem.Bot -> if (item.precomment) ReplyRow(profile, head, null, follows, apart, messageKey = item.key) {
                         StepRow(ZigIcons.Info, sx("screens.tag.note"), rememberTyped(item.text), "precomment-${item.key}")
-                    } else ReplyRow(profile, head, null, follows, apart, messageKey = item.key, reference = item.reference(), referencesEnabled = referencesEnabled, onReference = actions.addReference) {
+                    } else ReplyRow(profile, head, null, follows, apart, messageKey = item.key, reference = item.reference(), referencesEnabled = referencesEnabled, onReference = actions.addReference, marked = marked, onBookmark = actions.setBookmark) {
                         CopyOnSelect {
                             AnswerDiagramText(item.text, serverUrl, item.streaming)
                         }
@@ -865,6 +880,10 @@ private fun MessageList(
         }
     }
     Column(Modifier.align(corner).then(radial.scrollButtons(under = 8.dp)).padding(start = NAV_EDGE, end = NAV_EDGE, bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        // On top of the other two, which stand from the bottom up: they stay where they are when it comes and goes.
+        Floating(bookmark?.seq != null) {
+            NavButton(sx("screens.bookmark.open"), "bookmark", items.isNotEmpty(), onClick = actions.openBookmark, icon = ZigIcons.BookmarkFilled)
+        }
         NavButton("▲", "up", canUp, onClick = {
             scope.launch {
                 val first = list.firstVisibleItemIndex
@@ -924,11 +943,11 @@ private fun Modifier.fadesUnderHead(page: Color): Modifier = drawWithCache {
 
 /**
  * A scroll button over the messages: the plain button material on a ground of its own, because the messages lie behind it.
- * It is no [GlassButton], which has no double press.
+ * It is no [GlassButton], which has no double press. With an [icon] the [label] is only its name for TalkBack.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun NavButton(label: String, tag: String, enabled: Boolean, onClick: () -> Unit, onDoubleClick: (() -> Unit)? = null) {
+private fun NavButton(label: String, tag: String, enabled: Boolean, onClick: () -> Unit, onDoubleClick: (() -> Unit)? = null, icon: ImageVector? = null) {
     val source = remember { MutableInteractionSource() }
     val pressed by source.collectIsPressedAsState()
     val focused by source.collectIsFocusedAsState()
@@ -941,7 +960,10 @@ private fun NavButton(label: String, tag: String, enabled: Boolean, onClick: () 
             .combinedClickable(interactionSource = source, indication = null, enabled = enabled, role = Role.Button, onDoubleClick = onDoubleClick, onClick = onClick)
             .testTag("nav-$tag"),
         contentAlignment = Alignment.Center,
-    ) { DisableSelection { Text(label, color = look.ink, fontSize = 13.sp, lineHeight = 19.sp) } }
+    ) {
+        if (icon != null) Icon(icon, contentDescription = label, tint = look.ink, modifier = Modifier.size(MARK_SIZE))
+        else DisableSelection { Text(label, color = look.ink, fontSize = 13.sp, lineHeight = 19.sp) }
+    }
 }
 
 /** The line above the first message of a day: the date in the middle of a thin line, as on the web. */
@@ -961,16 +983,44 @@ internal fun DayLine(label: String) {
 }
 
 /**
- * The frame of a message across the chat. With a [reference] it follows a left drag and springs back when the finger lifts or
- * the gesture is cancelled (patch 34), and the drag adds the reference.
+ * What the two swipes of the stored message [seq] do: to the left [onReference], while [references] can be added, and to the right
+ * [onBookmark], which gets null to remove the mark. [marked]: the message has the bookmark; null where none is offered.
+ */
+private data class MessageSwipes(
+    val seq: Long, val references: Boolean, val onReference: (Long) -> Unit, val marked: Boolean?, val onBookmark: (Long?) -> Unit,
+) {
+    /** The same two for TalkBack, which cannot swipe. */
+    fun actions(lang: UiLanguage) = referenceSwipeActions(seq, references, onReference, lang) + messageSwipeMarks(seq, marked, onBookmark, lang)
+}
+
+/**
+ * The mark of the message with the bookmark; a press removes it. Its place is no higher for it, so no word moves when a message is
+ * marked: the rest of the press lies over the room around it, as with an inline [CardLink].
  */
 @Composable
-private fun swipeFrame(messageKey: String, reference: MessageReference?, enabled: Boolean, add: (Long) -> Unit): Modifier {
+private fun BookmarkMark(swipes: MessageSwipes, modifier: Modifier = Modifier) {
+    val label = tr(ReferenceSwipeStrings, "swipe.bookmark.remove")
+    Box(
+        modifier.layout { measurable, _ ->
+            val placeable = measurable.measure(Constraints())
+            val size = MARK_SIZE.roundToPx()
+            layout(size, size) { placeable.place((size - placeable.width) / 2, (size - placeable.height) / 2) }
+        }.size(MARK_PRESS).testTag("bookmark-${swipes.seq}").pressable(HEADER_PRESS_CORNER) { swipes.onBookmark(null) }.semantics { contentDescription = label },
+        contentAlignment = Alignment.Center,
+    ) { Icon(ZigIcons.BookmarkFilled, contentDescription = null, tint = Zig.accentInk, modifier = Modifier.size(MARK_SIZE)) }
+}
+
+/**
+ * The frame of a message across the chat. With [swipes] it follows a drag to a side that does something and springs back when the finger
+ * lifts or the gesture is cancelled (patch 34).
+ */
+@Composable
+private fun swipeFrame(messageKey: String, swipes: MessageSwipes?): Modifier {
     var dragX by remember { mutableFloatStateOf(0f) }
     var dragging by remember { mutableStateOf(false) }
-    val shownX by animateFloatAsState(dragX, if (dragging) snap() else tween(180), label = "reference-swipe")
-    val swipe = if (reference == null) Modifier else Modifier.testTag("reference-message-$messageKey")
-        .referenceSwipe(reference.seq, enabled, add) { x, active -> dragX = x; dragging = active }
+    val shownX by animateFloatAsState(dragX, if (dragging) snap() else tween(180), label = "message-swipe")
+    val swipe = if (swipes == null) Modifier else Modifier.testTag("reference-message-$messageKey")
+        .messageSwipe(swipes) { x, active -> dragX = x; dragging = active }
     // The gesture reads positions before this offset, so moving the row does not change the measured drag.
     return swipe.fillMaxWidth().offset { IntOffset(shownX.roundToInt(), 0) }
 }
@@ -1015,19 +1065,21 @@ internal fun Bubble(text: String, serverUrl: String, waiting: Boolean = false, s
  * under it one line with the time, the tags and "Read". On the side of the hand all of it keeps [mineRoom] from the edge, and the line
  * under it keeps with the words of the bubble, so neither the words nor the time lie under a scroll button (improvement 919). No name
  * shows; TalkBack still hears [name] with that line, and its reference action (improvement 33: a left swipe adds the reference, and no
- * button does).
+ * button does). [marked] and [onBookmark] as in [MessageSwipes]: the mark stands beside the time.
  * [attention] as in [MessageTag]. [scrolls]: the list has the scroll buttons. The conversation of a work has none, so nothing leaves them room.
  */
 @Composable
 internal fun MineRow(
     name: String, time: String, tag: String?, messageKey: String = "", reference: MessageReference? = null, referencesEnabled: Boolean = true,
-    onReference: (Long) -> Unit = {}, read: Boolean = false, mode: SendMode? = null, attention: Boolean = false, scrolls: Boolean = true, body: @Composable ColumnScope.() -> Unit,
+    onReference: (Long) -> Unit = {}, marked: Boolean? = null, onBookmark: (Long?) -> Unit = {}, read: Boolean = false, mode: SendMode? = null, attention: Boolean = false, scrolls: Boolean = true, body: @Composable ColumnScope.() -> Unit,
 ) {
     val hand = LocalHand.current
     fun edge(side: Hand) = if (scrolls) mineRoom(hand, side, PAGE_EDGE.value, NAV_EDGE.value, NAV_SIZE.value).dp else PAGE_EDGE
     fun beside(side: Hand) = if (scrolls && hand == side) BUBBLE_NAV_ROOM else 0.dp
+    val swipes = reference?.let { MessageSwipes(it.seq, referencesEnabled, onReference, marked, onBookmark) }
+    val lang = LocalUiLanguage.current
     Column(
-        swipeFrame(messageKey, reference, referencesEnabled, onReference).padding(start = edge(Hand.Left), end = edge(Hand.Right), top = ROW_GAP),
+        swipeFrame(messageKey, swipes).padding(start = edge(Hand.Left), end = edge(Hand.Right), top = ROW_GAP),
         horizontalAlignment = Alignment.End,
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
@@ -1036,12 +1088,13 @@ internal fun MineRow(
         Row(
             Modifier.padding(start = beside(Hand.Left), end = beside(Hand.Right)).then(meta).semantics(mergeDescendants = true) {
                 text = AnnotatedString(name)
-                if (reference != null) customActions = referenceSwipeActions(reference.seq, referencesEnabled, onReference)
+                if (swipes != null) customActions = swipes.actions(lang)
             },
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             if (time.isNotEmpty()) Text(time, color = Zig.muted, fontSize = 12.sp, lineHeight = 17.sp, maxLines = 1)
+            if (swipes != null && marked == true) BookmarkMark(swipes)
             tag?.let { MessageTag(it, attention) }
             mode?.let { SendModeTag(it) }
             if (read) {
@@ -1058,37 +1111,47 @@ internal fun MineRow(
  * picture, the name, the [time] and a tag. So has a later row whose time has changed ([rowPlaces]). Any other later row has no [time] and
  * no head: TalkBack still finds the agent's name and the reference action in the gap above it. The line runs on through the gap above a
  * row that [follows], and beside its head. Behind a message that is one of its own ([apart]) the gap is wider and has no line.
+ * [marked] and [onBookmark] as in [MessageSwipes]: the mark stands at the end of the head, or of that gap in a row without one.
  */
 @Composable
 internal fun ReplyRow(
     profile: ProfileLook, time: String?, tag: String?, follows: Boolean, apart: Boolean = false, messageKey: String = "",
-    reference: MessageReference? = null, referencesEnabled: Boolean = true, onReference: (Long) -> Unit = {}, body: @Composable () -> Unit,
+    reference: MessageReference? = null, referencesEnabled: Boolean = true, onReference: (Long) -> Unit = {},
+    marked: Boolean? = null, onBookmark: (Long?) -> Unit = {}, body: @Composable () -> Unit,
 ) {
     val name = profile.agentName
+    val swipes = reference?.let { MessageSwipes(it.seq, referencesEnabled, onReference, marked, onBookmark) }
+    val lang = LocalUiLanguage.current
     Column(
-        swipeFrame(messageKey, reference, referencesEnabled, onReference)
+        swipeFrame(messageKey, swipes)
             .padding(start = PAGE_EDGE, end = PAGE_EDGE, top = if (follows) 0.dp else ROW_GAP)
             .threadLine(Zig.neutral, from = if (apart) APART_GAP else 0.dp)
             .padding(start = THREAD_INDENT, top = if (follows) 0.dp else 2.dp, bottom = 2.dp),
     ) {
         if (follows) {
-            val named = if (reference == null || time != null) Modifier else Modifier.testTag("reference-action-${reference.seq}").semantics(mergeDescendants = true) {
+            val named = if (swipes == null || time != null) Modifier else Modifier.testTag("reference-action-${swipes.seq}").semantics(mergeDescendants = true) {
                 text = AnnotatedString(name)
-                customActions = referenceSwipeActions(reference.seq, referencesEnabled, onReference)
+                customActions = swipes.actions(lang)
             }
-            Box(named.fillMaxWidth().height(if (apart) APART_GAP else FOLLOW_GAP))
+            // The press of the mark reaches over the words under it, and takes a finger there before they do. So it does in the head.
+            Box(Modifier.zIndex(if (marked == true) 1f else 0f).then(named).fillMaxWidth().height(if (apart) APART_GAP else FOLLOW_GAP), contentAlignment = Alignment.CenterEnd) {
+                if (swipes != null && marked == true && time == null) BookmarkMark(swipes)
+            }
         }
         if (time != null) {
-            val head = if (reference == null) Modifier else Modifier.testTag("reference-action-${reference.seq}")
-                .semantics(mergeDescendants = true) { customActions = referenceSwipeActions(reference.seq, referencesEnabled, onReference) }
-            Row(head.padding(bottom = HEAD_GAP), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                AgentAvatar(profile.agentAvatar, name, Modifier.testTag("bot-avatar"), size = HEAD_PICTURE)
-                Text(
-                    name, color = Zig.strong, fontSize = 13.sp, lineHeight = 19.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f, fill = false),
-                )
-                if (time.isNotEmpty()) Text(time, color = Zig.muted, fontSize = 12.sp, lineHeight = 17.sp, maxLines = 1)
-                tag?.let { MessageTag(it) }
+            val head = if (swipes == null) Modifier else Modifier.testTag("reference-action-${swipes.seq}")
+                .semantics(mergeDescendants = true) { customActions = swipes.actions(lang) }
+            Box(Modifier.zIndex(if (marked == true) 1f else 0f).fillMaxWidth().padding(bottom = HEAD_GAP)) {
+                Row(head.padding(end = if (marked == true) MARK_SIZE + 8.dp else 0.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    AgentAvatar(profile.agentAvatar, name, Modifier.testTag("bot-avatar"), size = HEAD_PICTURE)
+                    Text(
+                        name, color = Zig.strong, fontSize = 13.sp, lineHeight = 19.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false),
+                    )
+                    if (time.isNotEmpty()) Text(time, color = Zig.muted, fontSize = 12.sp, lineHeight = 17.sp, maxLines = 1)
+                    tag?.let { MessageTag(it) }
+                }
+                if (swipes != null && marked == true) BookmarkMark(swipes, Modifier.align(Alignment.CenterEnd))
             }
         }
         body()
@@ -1122,9 +1185,11 @@ internal fun SystemRow(words: String, error: Boolean) {
 }
 
 /** Observe only after children: tables, selection and vertical scrolling own consumed gestures. */
-private fun Modifier.referenceSwipe(seq: Long, enabled: Boolean, add: (Long) -> Unit, move: (Float, Boolean) -> Unit): Modifier =
-    pointerInput(seq, enabled, add) {
-        if (!enabled) return@pointerInput
+private fun Modifier.messageSwipe(swipes: MessageSwipes, move: (Float, Boolean) -> Unit): Modifier =
+    pointerInput(swipes) {
+        val left = swipes.references
+        val right = swipes.marked != null
+        if (!left && !right) return@pointerInput
         awaitEachGesture {
             val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Final)
             // A photo's tap handler consumes down. Only later consumption (scroll/selection) owns the drag.
@@ -1143,8 +1208,12 @@ private fun Modifier.referenceSwipe(seq: Long, enabled: Boolean, add: (Long) -> 
                 if (referenceSwipeCancels(change.isConsumed, event.changes.size, started, elapsed, longPress, distance.y,
                         viewConfiguration.touchSlop)) cancelled = true
                 released = !change.pressed
-                if (!released) move(referenceSwipeOffset(distance.x, cancelled, density), true)
-                if (released && !cancelled && referenceSwipeAdds(distance.x, density)) add(seq)
+                if (!released) move(messageSwipeOffset(distance.x, cancelled, density, left, right), true)
+                if (released && !cancelled) when (messageSwipeEnd(distance.x, density, left, right)) {
+                    SwipeEnd.Reference -> swipes.onReference(swipes.seq)
+                    SwipeEnd.Bookmark -> swipes.onBookmark(if (swipes.marked == true) null else swipes.seq)
+                    SwipeEnd.None -> Unit
+                }
             } } finally { move(0f, false) }
         }
     }
