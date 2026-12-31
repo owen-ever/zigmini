@@ -1,0 +1,15 @@
+diff --git a/packages/senpi-task/src/runners/engine-spawned-by.ts b/packages/senpi-task/src/runners/engine-spawned-by.ts
+index 2f7ef99e..52839799 100644
+--- a/packages/senpi-task/src/runners/engine-spawned-by.ts
++++ b/packages/senpi-task/src/runners/engine-spawned-by.ts
+@@ -6,7 +6,9 @@
+ export const SPAWNED_BY_MIN_ENGINE_VERSION = "2026.10.24-4"
+ 
+ // YYYY.MM.DD-N, optionally followed by +build metadata; a release without `-N` orders before `-1`.
+-const ENGINE_VERSION = /^(\d+)\.(\d+)\.(\d+)(?:-(\d+))?(?:\+.*)?$/
++// zigmini spawned-by-version: an engine built with patches keeps the release in front and has its own name behind the counter
++// (`2026.12.23-4.zigmini.0.0.6-beta`). It can do what its release can; senpi's engineBuildIdentityFrom reads the name this way, too.
++const ENGINE_VERSION = /^(\d+)\.(\d+)\.(\d+)(?:-(\d+)(?:\.[0-9A-Za-z.-]+)?)?(?:\+.*)?$/
+ 
+ function versionFields(version: string): readonly number[] | undefined {
+   const match = ENGINE_VERSION.exec(version)
