@@ -20,7 +20,7 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
   - The chat says `Continuing the work a restart interrupted (1/2).` After two tries without a finished answer it stops, closes the turn and asks you to check and give the instruction again. It can't go on forever.
   - What main had written stays in its place, also after a reload. Before, a reload lost it, and it moved below the next answer.
   - Your message isn't sent a second time, and the gateway runs no tool again, which is why 0.7.0-beta had taken the old continuation out. The model is told to check first what is already done. It can still call the same tool again, so a mail or a push that was cut in the middle deserves a look.
-  - The same happens when main was answering a work's report or working on its goal. A report used to stay unread until your next message, and a goal just stopped without a word.
+  - The same happens when main was answering a work's report or working on its goal. A report used to stay unread until your next message, and a goal just stopped without a word. If the answer to a report waits for a required question, main keeps the report and doesn't get it twice.
   - An answer you stopped stays stopped, also when you press Stop while the connection is down. That press was lost before. A new message, and an update that moves the session, take the place of the continuation.
   - There's nothing to set or to migrate, and you don't need a new app.
   - Tests: with the real engine 0.0.6-beta killed in the middle of an answer, of a tool and of a report, and with the bridge restarted (evidence in `.omo/evidence/cut-answer-988-342-098db397/`).

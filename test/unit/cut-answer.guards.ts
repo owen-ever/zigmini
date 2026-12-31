@@ -20,7 +20,7 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/hub.ts", anchor: "this.store.appendEvent(convId, TURN_STOP, {});", lines: 1 },
 	{ file: "src/hub.ts", anchor: "if (this.turnStopped(conv.id)) await this.stopSession(", lines: 1 },
 	{ file: "src/hub.ts", anchor: "if (!rt.running && afterInput && await this.continueCutTurn(", lines: 1 },
-	{ file: "src/hub.ts", anchor: "if (currentEntries.length > 0) {", lines: 7 },
+	{ file: "src/hub.ts", anchor: "if (currentEntries.length > 0) {", lines: 6 },
 	{ file: "src/hub.ts", anchor: "private async liftCutMark(sessionId: string)" },
 	{ file: "src/hub.ts", anchor: "private async recoverOwnRun(conv: ConversationInfo)" },
 	{ file: "src/hub.ts", anchor: "else if (this.rt(conv.id).cutRun !== null)", lines: 1 },
@@ -32,13 +32,12 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 /** Runs `act` between the engine's look at the cut session, after its entries were read, and the gateway's next step. */
 function whileLooked(t: Rig, act: () => Promise<unknown>): void {
 	const command = t.engine.command.bind(t.engine);
-	let read = false, acted = false;
+	let read = false, looks = 0;
 	t.engine.command = async (type, params) => {
 		const answer = await command(type, params);
 		if (type === "get_entries") read = true;
-		if (type !== "get_state" || !read || acted) return answer;
-		acted = true;
-		await act();
+		// The first state after the entries is asked for a provider's retry, the second one for the cut.
+		if (type === "get_state" && read && ++looks === 2) await act();
 		return answer;
 	};
 }
@@ -251,6 +250,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			await t.ready();
 		}
 		deepStrictEqual([t.notices(), t.resumes(), t.turns().length], [["auto-continue", "auto-continue", "interrupted"], 2, 1]);
+		match(t.said()[0]!, /\(1\/2\)\.$/, "no answer was missed");
 	}),
 	guard("a run the engine started by itself and went on with is left alone", async (t) => {
 		await t.ask("one");
@@ -261,6 +261,17 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		t.away();
 		await t.ready();
 		deepStrictEqual([t.notices(), t.resumes(), t.prompts().length], [[], 0, 1]);
+	}),
+	guard("a keep-alive that went on without the gateway is left alone", async (t) => {
+		await t.ask("one");
+		t.engine.end("done");
+		await t.ended(1);
+		t.engine.streaming = true;
+		t.engine.event("agent_start");
+		t.engine.event("message_start", { message: { role: "custom", customType: "zigmini.cache-warm" } });
+		t.away();
+		await t.ready();
+		strictEqual(t.engine.count("resume_session"), 0);
 	}),
 	guard("a cut keep-alive is not continued, and its mark holds no report", async (t) => {
 		await t.ask("one");
@@ -282,6 +293,155 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		t.restartBridge("and now");
 		await t.ready();
 		deepStrictEqual([t.turns(), t.notices()], [["completed"], []]);
+	}),
+	guard("a run that began while the cut was looked at is left alone", async (t) => {
+		await t.ask("long task");
+		t.kill();
+		whileLooked(t, async () => t.engine.event("agent_start"));
+		await t.ready();
+		deepStrictEqual([t.notices(), t.resumes(), t.prompts().length, t.answering()], [[], 0, 1, true]);
+	}),
+	...["the owner's message", "a work report"].map((what) => guard(`an answer to ${what} whose session an update takes while the cut is looked at is left to the next engine`, async (t) => {
+		if (what === "a work report") {
+			t.report();
+			await t.hub.notifyWorkUpdates("main");
+		} else await t.ask("long task");
+		t.kill();
+		whileLooked(t, async () => t.engine.event("session_parked"));
+		await t.ready();
+		deepStrictEqual([t.notices(), t.resumes(), t.turns()], [[], 0, []]);
+	})),
+	guard("a refusal that comes after an update took the session closes nothing", async (t) => {
+		await t.ask("long task");
+		t.kill();
+		t.engine.resume = { resumed: false, reason: "elsewhere" };
+		const resume = t.engine.hold("resume_session");
+		const back = t.ready();
+		await t.engine.until("resume_session", 1);
+		t.engine.event("session_parked");
+		resume();
+		await back;
+		deepStrictEqual([t.notices(), t.turns()], [["auto-continue"], []]);
+	}),
+	guard("a session that was closed for another reason than an update goes on", async (t) => {
+		await t.ask("long task");
+		t.engine.add({ role: "assistant", content: [{ type: "text", text: "half" }], stopReason: "aborted" });
+		t.engine.streaming = false;
+		t.engine.event("session_closed", { reason: "idle" });
+		await t.hub.recover();
+		deepStrictEqual([t.notices(), t.prompts().length], [["auto-continue"], 2]);
+	}),
+	guard("an answer that had written nothing yet leaves no empty message", async (t) => {
+		await t.ask("long task");
+		t.engine.event("message_start", { message: { role: "assistant", content: [] } });
+		t.kill();
+		await t.ready();
+		deepStrictEqual([t.finals(), t.notices()], [[], ["auto-continue"]]);
+	}),
+	guard("an answer that began and ended while the gateway was away is a whole turn", async (t) => {
+		const command = t.engine.command.bind(t.engine);
+		t.engine.command = async (type, params = {}) => {
+			if (type !== "prompt") return command(type, params);
+			t.engine.add({ role: "user", content: [{ type: "text", text: params.message }], clientInputId: params.clientInputId });
+			t.engine.add({ role: "assistant", content: [{ type: "text", text: "done" }], stopReason: "stop" });
+			t.away();
+			return {};
+		};
+		await t.hub.sendText("main", "one", src, "owner");
+		await t.ready();
+		deepStrictEqual(t.events.filter(({ type }) => type.startsWith("turn.")).map(({ type }) => type), ["turn.started", "turn.completed"]);
+	}),
+	guard("a work report whose answer waits for a required question is not given twice", async (t) => {
+		t.report();
+		await t.hub.notifyWorkUpdates("main");
+		t.kill();
+		t.engine.questions = [{ id: "q", waitForAnswer: true }];
+		await t.ready();
+		deepStrictEqual([t.notices(), t.turns(), t.engine.count("send_custom_message")], [[], [], 1]);
+	}),
+	guard("a work report that main read but did not publish is given again", async (t) => {
+		t.report();
+		await t.hub.notifyWorkUpdates("main");
+		t.engine.say("read it", "stop");
+		t.kill();
+		await t.ready();
+		await t.engine.until("send_custom_message", 2);
+		deepStrictEqual([t.notices(), t.turns()], [[], ["interrupted"]]);
+	}),
+	...[true, false].map((sent) => guard(`a message ${sent ? "sent" : "still on its way"} while the cut answer to a work report is looked at takes that turn over`, async (t) => {
+		t.report();
+		await t.hub.notifyWorkUpdates("main");
+		t.kill();
+		const release = sent ? () => {} : t.engine.hold("prompt");
+		let message = Promise.resolve<unknown>(null);
+		whileLooked(t, async () => {
+			message = t.hub.sendText("main", "two", src, "owner");
+			await (sent ? message : t.until("the message is stored", () => t.store.lastSeq("main", "message.user") > 0));
+		});
+		await t.ready();
+		release();
+		await message;
+		await t.engine.until("prompt", 1);
+		deepStrictEqual([t.notices(), t.resumes(), t.turns()], [[], 0, []]);
+		t.engine.end("answer to two");
+		await t.ended(1);
+		deepStrictEqual(t.turns(), ["completed"]);
+	})),
+	guard("a work report whose continuation a newer input overtook is left to that input", async (t) => {
+		t.report();
+		await t.hub.notifyWorkUpdates("main");
+		t.kill();
+		t.engine.resume = { resumed: false, reason: "not_paused" };
+		await t.ready();
+		deepStrictEqual([t.notices(), t.turns()], [["auto-continue"], []]);
+	}),
+	...["not_paused", "no mark"].map((how) => guard(`a message the lost engine still queued is not doubted while the answer goes on (${how})`, async (t) => {
+		await t.ask("one");
+		const command = t.engine.command.bind(t.engine);
+		t.engine.command = async (type, params) => type === "prompt" && params?.message === "two" ? { disposition: "queued" } : command(type, params);
+		await t.hub.sendText("main", "two", src, "owner");
+		if (how === "no mark") t.restartBridge("half");
+		else {
+			t.kill();
+			t.engine.resume = { resumed: false, reason: how };
+		}
+		await t.ready();
+		deepStrictEqual(t.notices(), ["auto-continue"]);
+	})),
+	guard("a Stop while the engine is away ends an answer to a work report", async (t) => {
+		t.report();
+		await t.hub.notifyWorkUpdates("main");
+		t.kill();
+		await t.hub.interrupt("main");
+		await t.ready();
+		deepStrictEqual([t.turns(), t.notices().includes("auto-continue"), t.resumes()], [["interrupted"], false, 0]);
+	}),
+	guard("the third cut of an answer to a work report stops it, and tells it once", async (t) => {
+		t.report();
+		await t.hub.notifyWorkUpdates("main");
+		for (let n = 0; n < 3; n++) {
+			t.kill();
+			await t.ready();
+		}
+		deepStrictEqual([t.notices(), t.turns()], [["auto-continue", "auto-continue", "interrupted"], ["interrupted"]]);
+	}),
+	guard("a refused continuation of an answer to a work report closes it, and tells it once", async (t) => {
+		t.report();
+		await t.hub.notifyWorkUpdates("main");
+		t.kill();
+		t.engine.resume = { resumed: false, reason: "elsewhere" };
+		await t.ready();
+		deepStrictEqual([t.notices(), t.turns()], [["auto-continue", "interrupted"], ["interrupted"]]);
+	}),
+	guard("a Stop of an earlier answer does not keep a later one from going on", async (t) => {
+		await t.ask("one");
+		await t.hub.interrupt("main");
+		await t.ended(1);
+		t.report();
+		await t.hub.notifyWorkUpdates("main");
+		t.kill();
+		await t.ready();
+		deepStrictEqual([t.notices().at(-1), t.resumes(), t.answering()], ["auto-continue", 1, true]);
 	}),
 	guard("an answer that was finished is closed and not continued", async (t) => {
 		await t.ask("short task");

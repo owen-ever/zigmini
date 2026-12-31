@@ -10,7 +10,7 @@ export type { Modules };
 
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/hub.ts", anchor: "const waiting = this.store.unreportedWorkUpdates(convId).filter(", lines: 4 },
-	{ file: "src/hub.ts", anchor: "const flight = this.injectWorkUpdates(convId, generation).then(", lines: 14 },
+	{ file: "src/hub.ts", anchor: "const flight = this.injectWorkUpdates(convId, generation).then(", lines: 9 },
 	{ file: "src/hub.ts", anchor: "private retryReports(convId: string" },
 	{ file: "src/hub.ts", anchor: "private endReportRetry(rt: ConvRuntime)" },
 	{ file: "src/hub.ts", anchor: "for (const rt of this.runtime.values()) this.endReportRetry(rt);", lines: 1 },
@@ -110,6 +110,22 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		open();
 		await first;
 		deepStrictEqual([t.waits(), t.errors()], [[], 0]);
+	}),
+	guard("a failure of the engine that is gone changes nothing after the next one took the report", async (t) => {
+		t.engine.refuse = "open refused";
+		const open = t.engine.hold("open_session");
+		t.report();
+		const first = t.hub.notifyWorkUpdates("main");
+		await t.engine.until("open_session", 1);
+		t.away();
+		t.engine.gates.delete("open_session");
+		t.engine.refuse = null;
+		await t.ready();
+		await t.engine.until("send_custom_message", 1);
+		t.engine.refuse = "open refused";
+		open();
+		await first;
+		deepStrictEqual([given(t), t.waits(), t.errors()], [1, [], 0]);
 	}),
 	guard("a new session gets the waiting report at once", async (t) => {
 		await t.ask("first");

@@ -691,6 +691,8 @@ interface ReportRetry {
 	failures: number;
 	/** The reports the last try was for; a newer one is tried at once. */
 	tried: ReadonlySet<string>;
+	/** Main's session at that try, null when none could be opened. Another one is tried at once. */
+	session: string | null;
 	timer: ReturnType<typeof setTimeout> | null;
 }
 
@@ -2403,7 +2405,7 @@ export class Hub {
 	 */
 	async admitWorkRecovery(operation: () => Promise<Response>): Promise<Response> {
 		for (;;) {
-			const replacing = [...this.runtime.values()].flatMap((rt) => rt.rotating && rt.rotationDone ? [rt.rotationDone] : []);
+			const replacing = [...this.runtime.values()].flatMap((rt) => rt.rotationDone ?? []);
 			if (replacing.length === 0) break;
 			await Promise.all(replacing);
 		}
@@ -2466,21 +2468,16 @@ export class Hub {
 		const waiting = this.store.unreportedWorkUpdates(convId).filter((update) => !rt.notified.has(update.id)).map((update) => update.id);
 		if (waiting.length === 0) return Promise.resolve();
 		const retry = rt.reportRetry;
-		if (retry !== null && retry.timer !== null && rt.sessionId === null && waiting.every((id) => retry.tried.has(id))) return Promise.resolve();
+		if (retry !== null && retry.timer !== null && retry.session === rt.sessionId && waiting.every((id) => retry.tried.has(id))) return Promise.resolve();
 		const generation = this.generation;
-		let failed = false;
 		const flight = this.injectWorkUpdates(convId, generation).then(() => this.endReportRetry(rt), (error) => {
 			if (this.omoStatus !== "ready" || generation !== this.generation) return;
-			failed = true;
 			this.retryReports(convId, waiting, errorMessage(error));
 		}).finally(() => {
 			if (rt.waking !== flight) return;
 			rt.waking = null;
-			// agent_settled may precede the RPC ACK. Do not strand updates arriving in that interval.
-			if (this.omoStatus === "ready" && generation === this.generation && !rt.wake && this.store.unreportedWorkUpdates(convId)
-				.some((update) => !rt.notified.has(update.id) && !(failed && waiting.includes(update.id)))) {
-				void this.notifyWorkUpdates(convId);
-			}
+			// agent_settled may precede the RPC ACK. Do not strand updates arriving in that interval; after a failure only a newer one goes now.
+			void this.notifyWorkUpdates(convId);
 		});
 		rt.waking = flight;
 		return flight;
@@ -2498,7 +2495,7 @@ export class Hub {
 		console.error(`work reports not given to ${convId} (failure ${failures}, next try in ${ms} ms): ${error}`);
 		if (failures === 1) this.emit(convId, "error", { message: say(HUB_TEXT.workNotifyFailed, { error }) });
 		if (failures === REPORT_RETRY_TELL) this.emit(convId, "notice", { kind: "work-reports-waiting", level: "error", message: say(HUB_TEXT.workReportsWaiting, { error }) });
-		const retry: ReportRetry = { failures, tried: new Set(tried), timer: null };
+		const retry: ReportRetry = { failures, tried: new Set(tried), session: rt.sessionId, timer: null };
 		rt.reportRetry = retry;
 		const again = () => {
 			retry.timer = null;
@@ -3025,12 +3022,16 @@ export class Hub {
 		// The size, age and compaction rotations of an agent session that is still finishing its work stay as they were.
 		if (reason === "manual") this.refuseLockedAgent(convId);
 		this.requireVisibleAgent(convId);
+		// Only then: every other rotation goes from these checks to its latch without a wait in between.
+		if (reason === "manual" && this.autoContinuing(convId)) {
+			await this.endContinuation(convId);
+			if (this.maintenanceId) throw new MaintenanceError("maintenance_held");
+		}
 		const conv = this.store.getConversation(convId);
 		if (!conv) throw new Error(`unknown_conversation:${convId}`);
 		const rt = this.rt(convId);
 		const forced = reason === "size" || reason === "compactions";
 		const takeover = reason === "manual_force";
-		if (reason === "manual") await this.endContinuation(convId);
 		const residue = this.residualTurn(convId, reason);
 		if (rt.rotating || (this.rotationHeldFor(convId, forced) && residue === null)) throw new Error("turn_running");
 		if (this.omoStatus !== "ready" || this.closeUncertain(convId)) throw new Error("session_ownership_unknown");
@@ -5478,8 +5479,8 @@ export class Hub {
 			}
 			const afterInput = anchor ? this.ledgerAfter(ledger, anchor) : null;
 			const recovered = this.emitMissedAnswers(conv.id, assistantTexts(afterInput ?? []));
-			// The end of a run that goes on looks at the inputs.
-			if (!rt.running && afterInput && await this.continueCutTurn(conv.id, sessionId, generation, afterInput, recovered) === "goes_on") return;
+			// The end of a run that goes on looks at the inputs, and a closed turn has none left.
+			if (!rt.running && afterInput && await this.continueCutTurn(conv.id, sessionId, generation, afterInput, recovered)) return;
 			await this.reconcileMainUsers(conv.id, sessionId, generation);
 			return;
 		}
@@ -5495,8 +5496,7 @@ export class Hub {
 		}
 		if (turn.source.origin === "work_update") {
 			if (currentEntries.length > 0) {
-				if (await this.continueCutTurn(conv.id, sessionId, generation, currentEntries, recovered, true) !== "left") return;
-				if (generation !== this.generation || rt.sessionId !== sessionId || rt.running) return;
+				if (await this.continueCutTurn(conv.id, sessionId, generation, currentEntries, recovered, true)) return;
 				// Below, main gets a report it has not published once more. That is told and counted as going on.
 				if (turn.reportEventSeq === null && !rt.handedOver && !turnFinished(currentEntries) && !turnFailed(currentEntries) &&
 					!this.announceContinue(conv.id, recovered)) return this.closeRecoveredTurn(conv.id, "interrupted");
@@ -5551,54 +5551,50 @@ export class Hub {
 	 * What the engine took is never sent again and the gateway runs no tool again (b8788de40); the engine's own note, or CONTINUE_PROMPT
 	 * where the engine marked nothing, tells the model to look first at what is already done. The owner's Stop, a newer message and a new
 	 * session win over it. `report`: the turn answers a work report, which recovery itself gives main again where the engine marked
-	 * nothing; a marked session takes no report before it goes on. Answers whether a run goes on that ends the turn, or the turn is closed.
+	 * nothing; a marked session takes no report before it goes on. Answers false when the turn is left to the caller.
 	 */
 	private async continueCutTurn(convId: string, sessionId: string, generation: number, after: readonly LedgerEntry[], recovered: number,
-		report = false): Promise<"goes_on" | "closed" | "left"> {
+		report = false): Promise<boolean> {
 		const rt = this.rt(convId);
 		const state = await this.requireOmo().command<{ isStreaming?: boolean; holds?: { key?: string }[]; pause?: { pauseSeq?: number };
 			pendingQuestions?: { waitForAnswer?: boolean }[] }>("get_state", { sessionId });
 		if (rt.rotating) throw new Error("session_rotating"); // recover() comes back after the new session.
-		if (generation !== this.generation || this.omoStatus !== "ready" || rt.sessionId !== sessionId || rt.running ||
-			state.isStreaming === true || this.store.pendingMainUsers(convId).length > 0) return "left";
-		// The engine asks a required question again by itself, and its answer lets this turn go on (bug 32).
-		if (state.pendingQuestions?.some((question) => question.waitForAnswer === true)) return "left";
+		// The next engine, a run or a newer message of the owner's has this turn now.
+		if (generation !== this.generation || rt.sessionId !== sessionId || rt.running || state.isStreaming === true ||
+			this.store.pendingMainUsers(convId).length > 0) return true;
+		// The engine asks a required question again by itself, and its answer lets this turn go on (bug 32), a work report's too.
+		if (state.pendingQuestions?.some((question) => question.waitForAnswer === true)) return true;
 		this.keepCutText(convId, after);
 		const marked = state.holds?.some((hold) => hold.key === INTERRUPTED_RUN) === true;
 		const stopped = this.turnStopped(convId);
 		if (stopped || (turnFinished(after) && !(marked && ranOn(after)))) {
 			if (marked) await this.liftCutMark(sessionId);
 			if (stopped) this.emit(convId, "notice", { message: say(HUB_TEXT.stopped), level: "info" });
-			else if (report) return "left";
+			else if (report) return false;
 			this.closeRecoveredTurn(convId, stopped ? "interrupted" : "completed");
-			return "closed";
+			return true;
 		}
-		if (!marked) {
-			// An update moved the session: the new engine goes on by itself.
-			if (report || rt.handedOver) return "left";
-			if (turnFailed(after)) {
-				this.emit(convId, "error", this.turnError(say(HUB_TEXT.modelResponseError)));
-				this.closeRecoveredTurn(convId, "completed");
-				return "closed";
-			}
-		}
-		if (!this.announceContinue(convId, recovered)) {
-			this.closeRecoveredTurn(convId, "interrupted");
-			return "closed";
+		// An update moved the session: the new engine goes on by itself.
+		if (!marked && (report || rt.handedOver)) return false;
+		const failed = !marked && turnFailed(after);
+		if (failed) this.emit(convId, "error", this.turnError(say(HUB_TEXT.modelResponseError)));
+		if (failed || !this.announceContinue(convId, recovered)) {
+			this.closeRecoveredTurn(convId, failed ? "completed" : "interrupted");
+			return true;
 		}
 		if (!marked) {
 			await this.asContinuation(rt, this.prompt(convId, CONTINUE_PROMPT, { messageSeq: this.store.lastSeq(convId, "message.user") }));
-			return "goes_on";
+			return true;
 		}
 		const answer = await this.asContinuation(rt, this.requireOmo().command<{ resumed?: boolean; reason?: string }>("resume_session", {
 			sessionId, mode: "interrupted", unlessStopped: true, expectedSeq: state.pause?.pauseSeq }));
 		// `not_paused` and `stale`: a newer input has already let the session go on, and its run ends this turn.
 		if (answer.resumed === true || answer.reason === "not_paused" || answer.reason === "stale" ||
-			generation !== this.generation || rt.sessionId !== sessionId) return "goes_on";
+			generation !== this.generation || rt.sessionId !== sessionId) return true;
 		console.error(`cut answer not resumed (${convId}): ${answer.reason}`);
 		this.emit(convId, "notice", { kind: "interrupted", level: "warning", message: say(HUB_TEXT.notContinued) });
 		this.closeRecoveredTurn(convId, "interrupted");
-		return "closed";
+		return true;
 	}
 
 	/** Nothing of the cut run is left to do; under its mark the engine would hold every work report back until the next message. */
@@ -5635,7 +5631,6 @@ export class Hub {
 	/** The new session the owner asks for wins over an answer only the gateway went on with: that run ends first, as by Stop. */
 	private async endContinuation(convId: string): Promise<void> {
 		const rt = this.rt(convId);
-		if (!this.autoContinuing(convId)) return;
 		const starting = rt.continuing !== null;
 		const ended = new Promise<void>((resolve) => { rt.runEnded = resolve; });
 		await rt.continuing;
@@ -6494,7 +6489,7 @@ function turnFinished(entries: readonly LedgerEntry[]): boolean {
 
 /** After its last whole answer something started the model again, such as its goal, and that run has no answer yet. */
 function ranOn(entries: readonly LedgerEntry[]): boolean {
-	const last = entries.map((entry) => entry.type === "message" && entry.role === "assistant").lastIndexOf(true);
+	const last = entries.map((entry) => entry.role).lastIndexOf("assistant");
 	return entries.slice(last + 1).some((entry) => entry.type === "custom_message");
 }
 

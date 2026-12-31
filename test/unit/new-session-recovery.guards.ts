@@ -15,7 +15,7 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/hub.ts", anchor: "for (const conv of conversations) for (let again = true; again;) {", lines: 6 },
 	{ file: "src/hub.ts", anchor: "again = rt.rotations !== rotations;", lines: 2 },
 	{ file: "src/hub.ts", anchor: "rt.rotations++;", lines: 1 },
-	{ file: "src/hub.ts", anchor: "if (reason === \"manual\") await this.endContinuation(convId);", lines: 1 },
+	{ file: "src/hub.ts", anchor: "if (reason === \"manual\" && this.autoContinuing(convId)) {", lines: 4 },
 	{ file: "src/hub.ts", anchor: "(hold.state === \"unfinished_turn\" || hold.state === \"opening\"", lines: 1 },
 	{ file: "src/hub.ts", anchor: "const own = this.autoContinuing(convId) ||", lines: 1 },
 	{ file: "src/hub.ts", anchor: "const blockers = reason === null ? await this.plainRotationBlockers(", lines: 1 },
@@ -73,6 +73,14 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		t.hub.releaseMaintenance("m");
 		strictEqual((await t.hub.admitWorkRecovery(async () => new Response())).status, 200);
 	}),
+	guard("maintenance waits for a report whose conversation is not known yet", async (t) => {
+		const body = Promise.withResolvers<Response>();
+		const report = t.hub.admitWorkRequest(() => body.promise);
+		strictEqual(t.hub.holdMaintenance("m"), "maintenance_admission_pending");
+		body.resolve(new Response());
+		await report;
+		strictEqual(t.hub.holdMaintenance("m"), null);
+	}),
 	guard("a failed recovery of the works holds maintenance no longer", async (t) => {
 		await rejects(t.hub.admitWorkRecovery(async () => { throw new Error("no engine"); }), /no engine/);
 		strictEqual(t.hub.holdMaintenance("m"), null);
@@ -115,6 +123,70 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual([t.resumes(), t.prompts().length, t.notices().includes("auto-continue")], [0, 1, false]);
 		deepStrictEqual([rotated(t), t.turns(), t.answering(), t.errors()], [1, ["interrupted"], false, 0]);
 	}),
+	guard("a recovery without an engine asks for nothing", async (t) => {
+		await t.ask("long task");
+		t.kill();
+		const asked = t.engine.asked.length;
+		await t.hub.recover();
+		deepStrictEqual([t.engine.asked.length, t.errors()], [asked, 0]);
+	}),
+	guard("a new session keeps maintenance out from the moment it is asked for", async (t) => {
+		await t.ask("first");
+		t.engine.end("answer");
+		await t.ended(1);
+		const rotation = t.hub.rotateSession("main", "manual");
+		strictEqual(t.hub.holdMaintenance("m"), "maintenance_gateway_work");
+		await rotation;
+		strictEqual(rotated(t), 1);
+	}),
+	guard("a new session that waited for the end of an answer does not pass maintenance", async (t) => {
+		await t.ask("long task");
+		t.kill();
+		await t.ready();
+		const command = t.engine.command.bind(t.engine);
+		let held: string | null = "not asked";
+		t.engine.command = async (type, params) => {
+			const answer = await command(type, params);
+			if (type !== "abort") return answer;
+			await t.until("the answer ended", () => !t.answering());
+			held = t.hub.holdMaintenance("m");
+			return answer;
+		};
+		await rejects(t.hub.rotateSession("main", "manual"), /maintenance_held/);
+		deepStrictEqual([held, rotated(t), t.events.filter(({ type }) => type === "session.transition").length], [null, 0, 0]);
+	}),
+	guard("a continuation that started no run holds no new session, and nothing is stopped for it", async (t) => {
+		await t.ask("long task");
+		t.kill();
+		t.engine.resume = { resumed: false, reason: "not_paused" };
+		await t.ready();
+		deepStrictEqual([t.notices(), await blockers(t)], [["auto-continue"], []]);
+		await t.hub.rotateSession("main", "manual");
+		deepStrictEqual([t.engine.count("abort"), rotated(t)], [0, 1]);
+	}),
+	guard("a new session asked for on the way of a continuation stops nothing once the engine is gone", async (t) => {
+		await t.ask("long task");
+		t.kill();
+		const resume = t.engine.hold("resume_session");
+		const back = t.ready();
+		await t.engine.until("resume_session", 1);
+		const rotation = rejects(t.hub.rotateSession("main", "manual"), /session_ownership_unknown/);
+		t.away();
+		resume();
+		await Promise.all([rotation, back]);
+		deepStrictEqual([t.engine.count("abort"), rotated(t)], [0, 0]);
+	}),
+	guard("a report whose notice the engine kept back holds no new session, which gets it", async (t) => {
+		await t.ask("first");
+		t.engine.end("answer");
+		await t.ended(1);
+		t.engine.holds = ["elsewhere"];
+		t.report();
+		await t.hub.notifyWorkUpdates("main");
+		await t.hub.rotateSession("main", "manual");
+		await t.engine.until("send_custom_message", 2);
+		deepStrictEqual([rotated(t), t.errors()], [1, 0]);
+	}),
 	guard("a cut answer goes on after a new session was refused", async (t) => {
 		await t.ask("long task");
 		t.kill();
@@ -139,35 +211,39 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		await Promise.all([rotation, back]);
 		deepStrictEqual([t.engine.count("abort"), rotated(t), t.answering(), t.prompts().length], [1, 1, false, 1]);
 	}),
-	guard("the new session waits for the end of a run whose stop the engine answered before the gateway saw it start", async (t) => {
+	...[false, true].map((seen) => guard(`the new session waits for the end of a run that the engine stops later${seen ? "" : ", even if the gateway has not seen it start"}`, async (t) => {
 		await t.ask("long task");
 		t.kill();
 		const command = t.engine.command.bind(t.engine);
 		const order: string[] = [];
 		const stopped = Promise.withResolvers<void>();
+		if (seen) await t.ready();
+		const resume = seen ? () => {} : t.engine.hold("resume_session"), asked = t.engine.count("resume_session");
 		t.engine.command = async (type, params) => {
 			if (type === "extension_request" && String(params?.name) === "zgw.continuity_readiness") order.push("readiness");
 			if (type === "abort") {
 				stopped.resolve();
 				return {};
 			}
-			if (type !== "resume_session" || params?.mode !== "interrupted") return command(type, params);
+			if (seen || type !== "resume_session") return command(type, params);
+			t.engine.asked.push({ type, params: params ?? {} });
+			await t.engine.gates.get(type);
 			t.engine.holds = [];
 			t.engine.streaming = true;
 			return { resumed: true, turnStarted: true };
 		};
-		const resume = t.engine.until("get_state", t.engine.count("get_state") + 2);
-		const back = t.ready();
-		await resume;
-		await t.until("the continuation is announced", () => t.notices().includes("auto-continue"));
+		const back = seen ? Promise.resolve(0) : t.ready();
+		if (!seen) await t.until("the continuation is announced", () => t.notices().includes("auto-continue"));
 		const rotation = t.hub.rotateSession("main", "manual");
+		resume();
 		await stopped.promise;
-		t.engine.event("agent_start");
+		await new Promise((resolve) => setImmediate(resolve)); // Everything that waits for nothing has run.
+		if (!seen) t.engine.event("agent_start");
 		order.push("ended");
 		t.engine.end("", "aborted");
 		await Promise.all([rotation, back]);
-		deepStrictEqual([order, rotated(t)], [["ended", "readiness"], 1]);
-	}),
+		deepStrictEqual([order, rotated(t), t.engine.count("resume_session") - asked], [["ended", "readiness"], 1, seen ? 0 : 1]);
+	})),
 	guard("the new session wins over the answer that goes on, and nothing of it goes on in the new one", async (t) => {
 		await t.ask("long task");
 		t.kill();
@@ -180,6 +256,15 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		t.away();
 		await t.ready();
 		deepStrictEqual([t.resumes(), t.prompts().length], [1, 1]);
+	}),
+	guard("an answer the gateway sees holds a new session back although the engine says it is ready", async (t) => {
+		await t.ask("long task");
+		const command = t.engine.command.bind(t.engine);
+		t.engine.command = async (type, params) => {
+			const answer = await command(type, params) as Record<string, unknown>;
+			return type === "extension_request" ? { ...answer, status: "ready", reason: null } : answer;
+		};
+		deepStrictEqual(await blockers(t), ["main_turn"]);
 	}),
 	guard("an answer to the owner's own message still holds a new session back", async (t) => {
 		await t.ask("long task");
