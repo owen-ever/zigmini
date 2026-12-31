@@ -10,9 +10,10 @@ import { ENGINE_LICENSE_PATH, engineLicenseAccepted, type EnginePhase, installEn
 import { hasLicenseReceipt } from "../engine/license-receipt.ts";
 import { ensureInstallRules, INSTALL_RULES_FILE } from "../agent-rules.ts";
 import { ensureConsent, EXIT_DECLINED, loadNotice, type PermissionNotice, startRefusal } from "../consent/consent.ts";
-import { type DoneStep, type Onboarding, type OnboardingSpec, pidAlive, startOnboarding } from "./onboarding-server.ts";
+import { type DoneStep, type Onboarding, type OnboardingSpec, startOnboarding } from "./onboarding-server.ts";
 import { type InstallKind, installKind } from "../runtime/install-kind.ts";
 import { readEngineLink } from "../runtime/engine-link.ts";
+import { pidAlive } from "../runtime/pid-alive.ts";
 import { isWindows, platformPath, platformSupported, unsupportedFeature } from "../runtime/platform.ts";
 import { agentDir as defaultAgentDir, providerCount } from "../model-accounts.ts";
 import type { Env, RuntimePaths } from "../runtime/paths.ts";
@@ -254,21 +255,31 @@ async function engineStep(options: SetupOptions, deps: SetupDeps): Promise<numbe
 	};
 	// Improvement 700: on Windows both steps take long enough to look like a hang. A Mac's output stays as it was.
 	const progress: { readonly [phase in EnginePhase]?: "engineDownloading" | "engineChecking" } = isWindows(deps.platform.platform) ? { download: "engineDownloading", check: "engineChecking" } : {};
+	const stop = new AbortController();
+	let off: (() => void) | undefined;
 	const onPhase = (phase: EnginePhase) => {
+		// From the download on a Ctrl+C has something to clean up. Before it, at the question about the license, it ends the command as ever.
+		off ??= deps.onInterrupt(() => stop.abort(new Error("setup_stopped")));
 		const key = progress[phase];
 		if (key !== undefined) deps.out(message(lang, key));
 	};
 	try {
 		const agentDir = engineAgentDir(options, deps);
-		const target = await deps.installEngine({ home: deps.paths.home, agentDir, acceptLicense: options.acceptLicense, engineOnly: options.engineOnly, confirmLicense, onPhase });
+		const target = await deps.installEngine({ home: deps.paths.home, agentDir, acceptLicense: options.acceptLicense, engineOnly: options.engineOnly, confirmLicense, onPhase, signal: stop.signal });
 		deps.out(message(lang, "engineDone", { target }));
 		return 0;
 	} catch (error) {
+		if (stop.signal.aborted) {
+			deps.err(message(lang, "engineStopped"));
+			return EXIT_INTERRUPTED;
+		}
 		const detail = localize(error instanceof Error ? error.message : String(error), lang);
 		deps.err(detail === "engine_license_declined"
 			? message(lang, "engineDeclined")
 			: message(lang, "engineFailed", { error: detail }));
 		return EXIT_FAILED;
+	} finally {
+		off?.();
 	}
 }
 

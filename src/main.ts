@@ -123,6 +123,7 @@ import { bunInstallDir, globalEngineVersion, healthOmo, pendingNotice, readGuard
 import { loadNotice, readConsent, readPending, startRefusal } from "./consent/consent.ts";
 import { engine } from "./engine/index.ts";
 import { acceptedLicenses, manifestOf } from "./engine/install.ts";
+import { removeLeftovers } from "./engine/install-folder.ts";
 import { message } from "./cli/messages.ts";
 import { ensureWatchAgent, launchGatewayRestart, launchUpdater, systemContext, systemDeps, updaterJob } from "./cli/launchd.ts";
 import { takeWatchNotice } from "./cli/service-watch.ts";
@@ -1798,4 +1799,5 @@ if (!leaving) {
 	if (phones.held.length > 0) console.log(`phone ports: ${phones.held.map(phonePortNumber).join(", ")} stays closed until an administrator allows it in the Windows firewall`);
 	if (isWindows()) void watchPhonePorts(() => phones.held.length > 0, openAllowedPorts, firewall);
 	housekeepingScan("start");
+	void removeLeftovers(runtime.omo).catch((error) => console.error("engine install leftovers:", error));
 }

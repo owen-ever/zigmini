@@ -9,7 +9,7 @@ Source patches survive a new bundle layout, are checked by the engine's own type
 | `series.json` | the engine release (tag and commit of senpi and omo) and the patches in the order they are applied |
 | `senpi/*.patch`, `omo/*.patch` | one patch per change, against the source with every earlier patch of the list |
 | `inputs.json` | the build's other inputs with their sha256: native files, the signed keychain helper, the Bun version, and `packagesUntil`: the lock file takes no npm package published after that date |
-| `bun.lock` | the lock file of the pinned engine. The next build starts from it, so the packages from npm stay the same. Take the new engine's own `bun.lock` in here together with its pin |
+| `bun.lock` | the lock file of the pinned engine. The next build starts from it, so the packages from npm stay the same. Take the new engine's own `bun.lock` in here together with its pin, then run `bun scripts/engine-pack.ts --packages <engine file>`: it writes what each package from npm holds into the manifest, and every installation is compared with that (bug 998) |
 | `build.ts` | builds the engine file the installer takes (`zigmini-engine-<engine version>.tar.gz`) |
 | `export.ts` | writes a patch from a checkout: index = the state before the patch, working tree = the state after it |
 

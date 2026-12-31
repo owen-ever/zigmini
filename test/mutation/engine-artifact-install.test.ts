@@ -17,9 +17,13 @@ test("engine artifact installer guards kill a fresh seeded sample of code mutant
 	if (!Number.isInteger(count) || count < 1 || count > 60) throw new Error("mutation_count_must_be_1_to_60");
 	const candidates = enumerateMutants(MUTATION_REGIONS, [
 		RELATIONAL_FLIP,
-		{ name: "content-check-deletion", pattern: /await assertInstalled\(folder, info, signal(?:, true)?\);/g, replace: () => "void 0;" },
+		{ name: "content-check-deletion", pattern: /await assertInstalled\(folder, info, signal, hasRun\);/g, replace: () => "void 0;" },
 		{ name: "launcher-check-deletion", pattern: /tools\.executable\(folder\);/g, replace: () => "void 0;" },
-		{ name: "npm-file-check-deletion", pattern: /assertFiles\(folder\);/g, replace: () => "void 0;" },
+		{ name: "npm-check-deletion", pattern: /if \(damaged !== null\) throw mismatch\(damaged\);/g, replace: () => "void 0;" },
+		{ name: "repair-from-the-shared-cache", pattern: /packages\(\{ BUN_INSTALL_CACHE_DIR: join\(partial, "cache"\) \}\)/g, replace: () => "packages()" },
+		{ name: "damaged-files-stay-under-the-new-ones", pattern: /rmSync\(join\(folder, "node_modules"\), \{ recursive: true, force: true \}\);/g, replace: () => "void 0;" },
+		{ name: "leftovers-stay", pattern: /await removeLeftovers\(request\.omoDir\)\.catch\(\(\) => \{\}\);/g, replace: () => "void 0;" },
+		{ name: "old-engine-removed-under-a-program", pattern: /if \(!programRuns\(aside, tools\.platform\)\) /g, replace: () => "" },
 		{ name: "engine-in-use-ignored", pattern: /throw inUse\(\);/g, replace: () => "void 0;" },
 		{ name: "foreign-folder-replaced", pattern: /\[null, request\.source\.sha256\]\.includes\(receiptArtifact\(target\)\)/g, replace: () => "true" },
 		{ name: "missing-rights-on-a-mac-read-as-busy", pattern: /isWindows\(platform\) && BUSY/g, replace: () => "BUSY" },
