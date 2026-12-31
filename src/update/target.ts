@@ -9,6 +9,7 @@ import { parseVersion, registryUrl } from "./check.ts";
 import { HANDOFF_STRATEGY } from "./strategy.ts";
 import { type EngineBuild, engineBuild } from "../engine/build-id.ts";
 import { sha256 } from "../engine/artifact.ts";
+import { PACKED_LICENSE } from "../engine/license-receipt.ts";
 
 /**
  * The version an update installs, read before anything changes (plan Todo 23): its permission notice (re-consent when
@@ -104,7 +105,7 @@ function inspect(tarball: string, source: string, deps: TargetDeps): TargetInfo 
 	const compat = deps.readEntry(tarball, "package/src/engine/compat.json");
 	const pin = parseEnginePin(compat);
 	const manifest = pin === null ? null : deps.readEntry(tarball, `package/host/omo-check/patches/omo-${pin.omo}-gateway-port.manifest.json`);
-	return parseTarget(deps.readEntry(tarball, "package/package.json"), compat, source, manifest, deps.readEntry(tarball, "package/src/engine/omo-ai-LICENSE.md"));
+	return parseTarget(deps.readEntry(tarball, "package/package.json"), compat, source, manifest, deps.readEntry(tarball, PACKED_LICENSE));
 }
 
 /** `sha512-<base64>` as npm writes `dist.integrity`. */
