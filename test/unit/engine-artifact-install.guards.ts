@@ -344,7 +344,9 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			const asked: string[] = [];
 			const inUse = async (id: string) => { asked.push(id); return false; };
 			const run = linkingBun(artifact, join(w.home, "cache"));
-			await w.install(["/ok"], {}, { run });
+			// setup always passes inUse; a first install has no engine to ask about and none to move away.
+			deepStrictEqual(await w.install(["/ok"], {}, { run, inUse }), artifact.info);
+			deepStrictEqual([asked, readdirSync(w.omo)], [[], ["1.0.0-zgw"]]);
 			for (const [path, text] of [
 				["node_modules/omo-ai/index.js", "changed\n"], [ENTRY, null], [OUTSIDE, null], [OUTSIDE, "cut\n"], [OUTSIDE, "whale\n"], ["node_modules/from-npm", null], ["node_modules/from-npm/more.js", ""],
 				[artifact.info.packs[0]!.file, null], ["engine.json", null], ["bun.lock", null], ["bun.lock", "{}"], [m.ARTIFACT_RECEIPT, null], [m.ARTIFACT_RECEIPT, "{"], ["node_modules", null],
