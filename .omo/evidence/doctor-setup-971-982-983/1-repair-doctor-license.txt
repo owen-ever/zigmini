@@ -1,0 +1,258 @@
+격리: HOME <qa-home>, ZIGMINI_HOME <qa-home>/.zigmini, 포트 18640·18642, launchd 접두사 com.zigmini.qa-32.20261231063403, BUN_INSTALL <qa-home>/.bun
+
+# 고치기 전: 발행된 4.0.1-beta
+
+### 설치
+$ bun add -g zigmini@4.0.1-beta 2>&1 | tail -3; zigmini --version
+- zigmini
+
+1 package installed [732.00ms]
+4.0.1-beta
+종료 코드 0 (1.6초)
+
+### 983: 동의 기록 없이 안내한 명령을 부름
+$ zigmini setup --lang ko --engine-only --accept-license
+
+1. zigmini 게이트웨이는 OMO 에이전트를 권한 프리셋 full-access로 실행합니다.
+2. full-access 프리셋은 모든 권한, 모든 대상에 '허용' 규칙 하나만 둡니다. 그래서 에이전트는 도구를 쓸 때마다 사용자 승인을 받지 않습니다.
+3. 에이전트에는 파일 읽기(read), 쓰기(write), 고치기(edit) 도구와 셸 명령(bash) 도구가 있습니다.
+4. 셸 명령은 샌드박스 없이 이 macOS 사용자 계정의 권한으로 실행됩니다. 격리는 없습니다.
+5. 에이전트는 네트워크를 씁니다: 모델 API 호출, 웹 검색(web_search), 웹 가져오기(webfetch).
+6. 에이전트는 에이전트 폴더의 auth.json에 로그인한 모델 계정을 쓰고, 그 계정의 사용량을 소비합니다.
+7. 기본 에이전트 폴더는 ~/.omo/agent입니다. 같은 폴더를 쓰는 다른 OMO와 로그인 정보(auth.json)와 설정(settings.json)을 같이 씁니다.
+8. 게이트웨이와 브리지는 이 macOS 사용자의 LaunchAgent로 실행되고, 오류로 끝나면 launchd가 다시 시작합니다.
+9. 등록한 폰 앱이 보낸 요청도 같은 full-access 권한으로 실행됩니다.
+10. 동의하지 않으면 zigmini는 아무것도 설치하지 않고, 게이트웨이와 브리지는 시작하지 않습니다.
+
+동의하려면 '동의'를 입력하세요. 다른 입력이나 Enter는 동의 안 함입니다: 권한 동의를 기록했습니다: <qa-home>/.zigmini/consent.json
+엔진 설치 실패: 엔진 라이선스가 바뀌었습니다. `zigmini setup`으로 다시 동의하세요
+종료 코드 1 (5.6초)
+통과: 재현: 동의한 적이 없는데 '라이선스가 바뀌었습니다'라고 하고 설치하지 못함
+통과: 재현: 엔진을 다 내려받은 뒤에 멈춤
+
+### 나머지 설치
+$ zigmini setup --lang ko --non-interactive --accept-license --access lan
+모델 계정은 게이트웨이 웹 화면에서 로그인하세요: http://127.0.0.1:18640/setup
+========================================
+
+외부 접속: lan https://<LAN 주소>:18648 (앱 포트 18647, 폰 등록 QR이 이 주소를 씁니다)
+음성: 꺼짐 (웹·앱 설정에서 바꿉니다)
+등록됨: com.zigmini.qa-32.20261231063403.bridge (<qa-home>/Library/LaunchAgents/com.zigmini.qa-32.20261231063403.bridge.plist)
+등록됨: com.zigmini.qa-32.20261231063403.gateway (<qa-home>/Library/LaunchAgents/com.zigmini.qa-32.20261231063403.gateway.plist)
+게이트웨이 준비를 기다리는 중 (최대 600초): http://127.0.0.1:18640/api/health
+준비됨: http://127.0.0.1:18640
+설치를 마쳤습니다.
+  웹: http://127.0.0.1:18640
+  상태 확인: zigmini status
+  멈추기: zigmini stop
+http://127.0.0.1:18640 웹 화면에서 '설정'을 여세요. '앱 내려받기'에서 '생성'을 누르고 QR을 스캔해 앱을 받으세요. 그다음 '기기 등록'에서 '생성'을 누르고 앱에서 그 QR을 스캔하세요.
+종료 코드 0 (10.0초)
+통과: 설치가 끝나고 엔진이 연결됨
+
+### 982: 경고가 있는 점검
+$ zigmini doctor
+  [정보] 게이트웨이 통계  승인된 기기 0, 대화 턴 0, 제공자 0
+  [경고] 모델 계정  로그인한 모델 계정이 없습니다. 게이트웨이 웹 화면 http://127.0.0.1:18640/setup 에서 로그인하세요. 터미널 대안: 모델 계정에 로그인하세요: 터미널에서 `env OMO_CODING_AGENT_DIR=<qa-home>/.omo/agent SENPI_CODING_AGENT_DIR=<qa-home>/.omo/agent <qa-home>/.bun/bin/bun <qa-home>/.zigmini/omo/current/node_modules/.bin/omo`를 실행한 뒤 `/login`을 입력합니다.
+  [정보] 엔진 버전  고정 0.0.5-beta (OMO 5.1.188), 전역 ?, npm 최신 5.1.164
+  [정보] 엔진 RPC 호스트 데몬  없음
+  [정보] thread gateway 스키마  저장소 ?, 엔진 지원 22
+  [정상] 디스크 여유  110.9GB
+  [정보] 정리 후보 (회수)  156개
+  [정보] 정리 후보 (상태 정리)  0개
+  [정상] 외부 접속  lan https://<LAN 주소>:18648
+  [정상] 설치 목록  zigmini 4.0.1-beta (4.0.1-beta)
+  [정상] 실행 세대 슬롯  남은 슬롯 없음
+  [정상] 권한 동의  안내문 버전 1
+
+모두 정상입니다.
+종료 코드 0 (3.7초)
+통과: 재현: 경고 1개가 있는데 마지막 줄이 '모두 정상입니다.'
+
+### 멈춤
+$ zigmini stop
+중지됨: com.zigmini.qa-32.20261231063403.gateway
+중지됨: com.zigmini.qa-32.20261231063403.watch
+중지됨: com.zigmini.qa-32.20261231063403.bridge
+종료 코드 0 (1.2초)
+
+### 971: 파일 하나가 깨진 엔진을 안내한 명령으로 고침
+$ zigmini setup --lang ko --engine-only --accept-license
+권한 동의: 확인됨(안내문 버전 1, 2026-12-31T06:45:04.575Z)
+엔진 설치 실패: engine_hash_mismatch:node_modules/omo-ai/bin/lib/bun-bin-shim.js
+종료 코드 1 (1.1초)
+통과: 재현: 고치지 못하고 파일이 깨진 채 남음
+
+# 고친 뒤: 이 브랜치의 꾸러미
+
+### 같은 설치를 새 꾸러미로 바꿈
+$ bun remove -g zigmini >/dev/null 2>&1; bun add -g <qa>/work/branch.tgz 2>&1 | tail -3; zigmini --version; grep -c engineInUse ~/.bun/install/global/node_modules/zigmini/src/cli/messages.ts
+- zigmini
+
+1 package installed [130.00ms]
+4.0.1-beta
+1
+종료 코드 0 (0.3초)
+
+### 971: 위에서 깨진 엔진을 같은 명령으로 고침
+$ zigmini setup --lang ko --engine-only --accept-license
+권한 동의: 확인됨(안내문 버전 1, 2026-12-31T06:45:04.575Z)
+엔진: 0.0.5-beta 설치와 기본 동작 확인을 마쳤습니다.
+종료 코드 0 (12.1초)
+통과: 고쳐짐
+통과: 대화, 설정, 로그인 파일 22개가 그대로임
+
+### 다시 켜기
+$ zigmini start
+등록됨: com.zigmini.qa-32.20261231063403.bridge (<qa-home>/Library/LaunchAgents/com.zigmini.qa-32.20261231063403.bridge.plist)
+등록됨: com.zigmini.qa-32.20261231063403.gateway (<qa-home>/Library/LaunchAgents/com.zigmini.qa-32.20261231063403.gateway.plist)
+게이트웨이 준비를 기다리는 중 (최대 600초): http://127.0.0.1:18640/api/health
+준비됨: http://127.0.0.1:18640
+종료 코드 0 (3.1초)
+통과: 엔진 연결
+
+### 982: 경고가 있는 점검
+$ zigmini doctor
+  [정보] 게이트웨이 통계  승인된 기기 0, 대화 턴 0, 제공자 0
+  [경고] 모델 계정  로그인한 모델 계정이 없습니다. 게이트웨이 웹 화면 http://127.0.0.1:18640/setup 에서 로그인하세요. 터미널 대안: 모델 계정에 로그인하세요: 터미널에서 `env OMO_CODING_AGENT_DIR=<qa-home>/.omo/agent SENPI_CODING_AGENT_DIR=<qa-home>/.omo/agent <qa-home>/.bun/bin/bun <qa-home>/.zigmini/omo/current/node_modules/.bin/omo`를 실행한 뒤 `/login`을 입력합니다.
+  [정보] 엔진 버전  고정 0.0.5-beta (OMO 5.1.188), 전역 ?, npm 최신 5.1.164
+  [정보] 엔진 RPC 호스트 데몬  없음
+  [정보] thread gateway 스키마  저장소 ?, 엔진 지원 22
+  [정상] 디스크 여유  110.8GB
+  [정보] 정리 후보 (회수)  156개
+  [정보] 정리 후보 (상태 정리)  0개
+  [정상] 외부 접속  lan https://<LAN 주소>:18648
+  [정보] 설치 목록  파일에서 설치한 판 4.0.1-beta. 레지스트리에서 다시 설치할 대상이 없어 확인만 합니다
+  [정상] 실행 세대 슬롯  남은 슬롯 없음
+  [정상] 권한 동의  안내문 버전 1
+
+이상은 없지만 경고가 있습니다: 모델 계정. 위의 설명을 확인하세요.
+종료 코드 0 (2.3초)
+통과: 경고 1개의 이름이 모두 마지막 줄에 나오고 종료 코드 0
+통과: --json의 ok는 true
+
+### 971: 엔진이 도는 동안(pid 32108) 파일이 깨짐
+$ zigmini setup --lang ko --engine-only --accept-license
+권한 동의: 확인됨(안내문 버전 1, 2026-12-31T06:45:04.575Z)
+엔진 설치 실패: 엔진 파일이 깨져 있어 새로 깔아야 하는데, 지금 그 엔진이 실행 중입니다. 아무것도 바꾸지 않았습니다. 실행 중인 작업이 없을 때 `zigmini stop`을 실행하고, 이 명령을 다시 실행한 다음, `zigmini start`를 실행하세요. `zigmini stop`은 실행 중인 작업을 끊습니다
+종료 코드 1 (16.8초)
+통과: 실행 중이라고 말하고 아무것도 바꾸지 않음
+통과: 도는 엔진이 끊기지 않음(같은 pid, 연결됨)
+
+### 안내대로 멈춤
+$ zigmini stop
+중지됨: com.zigmini.qa-32.20261231063403.gateway
+중지됨: com.zigmini.qa-32.20261231063403.watch
+중지됨: com.zigmini.qa-32.20261231063403.bridge
+종료 코드 0 (0.2초)
+통과: 멈춘 뒤 도는 엔진 없음
+
+### 인터넷이 끊긴 채 고침
+$ zigmini setup --lang ko --engine-only --accept-license
+권한 동의: 확인됨(안내문 버전 1, 2026-12-31T06:45:04.575Z)
+엔진 설치 실패: engine_download_failed: 127.0.0.1:9: ConnectionRefused; github.com: ConnectionRefused
+종료 코드 1 (1.3초)
+통과: 실패해도 있던 폴더가 그대로이고 임시 폴더가 남지 않음
+
+### 인터넷이 돌아온 뒤 고침
+$ zigmini setup --lang ko --engine-only --accept-license && zigmini start
+권한 동의: 확인됨(안내문 버전 1, 2026-12-31T06:45:04.575Z)
+엔진: 0.0.5-beta 설치와 기본 동작 확인을 마쳤습니다.
+등록됨: com.zigmini.qa-32.20261231063403.bridge (<qa-home>/Library/LaunchAgents/com.zigmini.qa-32.20261231063403.bridge.plist)
+등록됨: com.zigmini.qa-32.20261231063403.gateway (<qa-home>/Library/LaunchAgents/com.zigmini.qa-32.20261231063403.gateway.plist)
+게이트웨이 준비를 기다리는 중 (최대 600초): http://127.0.0.1:18640/api/health
+준비됨: http://127.0.0.1:18640
+종료 코드 0 (15.5초)
+통과: 고쳐지고 엔진이 연결됨
+
+시작 파일 node_modules/omo-ai/bin/omo.js를 지우고 엔진을 끔(pid 34349): omo=disconnected
+브리지 로그: 
+Bun v1.4.2 (macOS arm64)
+
+### 971: 엔진이 시작하지 못하는 동안 멈추지 않고 고침
+$ zigmini setup --lang ko --engine-only --accept-license
+권한 동의: 확인됨(안내문 버전 1, 2026-12-31T06:45:04.575Z)
+엔진: 0.0.5-beta 설치와 기본 동작 확인을 마쳤습니다.
+종료 코드 0 (14.4초)
+통과: 멈추거나 다시 켜지 않아도 엔진이 돌아옴(7초 뒤)
+
+### 971: npm에서 받은 꾸러미의 파일이 지워짐(node_modules/zod-to-json-schema/dist/cjs/parsers/branded.js)
+$ zigmini setup --lang ko --engine-only --accept-license
+권한 동의: 확인됨(안내문 버전 1, 2026-12-31T06:45:04.575Z)
+엔진: 0.0.5-beta 설치와 기본 동작 확인을 마쳤습니다.
+종료 코드 0 (12.0초)
+통과: 고쳐짐
+
+### 멀쩡한 엔진에 같은 명령을 다시 부름
+$ zigmini setup --lang ko --engine-only --accept-license
+권한 동의: 확인됨(안내문 버전 1, 2026-12-31T06:45:04.575Z)
+엔진: 0.0.5-beta 설치와 기본 동작 확인을 마쳤습니다.
+종료 코드 0 (7.5초)
+통과: 그대로 두고 끝남
+
+### 983: 동의 기록이 없고 물을 수도 없음(업데이트 도우미가 부르는 모양)
+$ zigmini setup --lang ko --non-interactive --engine-only
+권한 동의: 확인됨(안내문 버전 1, 2026-12-31T06:45:04.575Z)
+엔진 설치 실패: 엔진 라이선스에 동의한 기록이 없습니다. `zigmini setup`을 실행해 라이선스를 읽고 동의하세요
+종료 코드 1 (0.1초)
+통과: 동의한 기록이 없다고 말하고, 내려받지 않음
+
+### 983: 사용자가 부르고 동의하지 않음
+$ zigmini setup --lang ko --engine-only
+
+"Your company" is any legal entity, sole proprietorship, or other kind of organization that you work for, plus
+all organizations that have control over, are under the control of, or are under common control with that
+organization. Control means ownership of substantially all the assets of an entity, or the power to direct its
+management and policies by vote, contract, or otherwise. Control can be direct or indirect.
+
+"Your license" is the license granted to you for the software under these terms.
+
+"Use" means anything you do with the software requiring your license.
+
+"Trademark" means trademarks, service marks, and similar rights.
+
+Sustainable Use License 1.0: 개인·비상업 또는 내부 업무용 사용, 무료 비상업 배포. zigmini 수정본입니다. 전문: <qa-home>/.bun/install/global/node_modules/zigmini/src/engine/omo-ai-LICENSE.md
+엔진 라이선스에 동의하면 y를 입력하세요: 엔진 라이선스에 동의하지 않아 설치를 멈췄습니다. 비대화 설치는 --accept-license 가 필요합니다.
+종료 코드 1 (0.1초)
+통과: 전문을 보여 주고, 동의하지 않으면 아무것도 설치하지 않음
+
+### 983: 사용자가 --accept-license를 붙임
+$ zigmini setup --lang ko --engine-only --accept-license
+"Your company" is any legal entity, sole proprietorship, or other kind of organization that you work for, plus
+all organizations that have control over, are under the control of, or are under common control with that
+organization. Control means ownership of substantially all the assets of an entity, or the power to direct its
+management and policies by vote, contract, or otherwise. Control can be direct or indirect.
+
+"Your license" is the license granted to you for the software under these terms.
+
+"Use" means anything you do with the software requiring your license.
+
+"Trademark" means trademarks, service marks, and similar rights.
+
+Sustainable Use License 1.0: 개인·비상업 또는 내부 업무용 사용, 무료 비상업 배포. zigmini 수정본입니다. 전문: <qa-home>/.bun/install/global/node_modules/zigmini/src/engine/omo-ai-LICENSE.md
+--accept-license를 붙여 실행했으므로 이 라이선스에 동의한 것으로 기록합니다.
+엔진: 0.0.5-beta 설치와 기본 동작 확인을 마쳤습니다.
+종료 코드 0 (10.5초)
+통과: 전문을 보여 준 뒤 동의로 기록하고 설치함
+
+### 마지막으로 켜고 점검
+$ zigmini start >/dev/null && zigmini doctor
+  [정보] 게이트웨이 통계  승인된 기기 0, 대화 턴 0, 제공자 0
+  [경고] 모델 계정  로그인한 모델 계정이 없습니다. 게이트웨이 웹 화면 http://127.0.0.1:18640/setup 에서 로그인하세요. 터미널 대안: 모델 계정에 로그인하세요: 터미널에서 `env OMO_CODING_AGENT_DIR=<qa-home>/.omo/agent SENPI_CODING_AGENT_DIR=<qa-home>/.omo/agent <qa-home>/.bun/bin/bun <qa-home>/.zigmini/omo/current/node_modules/.bin/omo`를 실행한 뒤 `/login`을 입력합니다.
+  [정보] 엔진 버전  고정 0.0.5-beta (OMO 5.1.188), 전역 ?, npm 최신 5.1.164
+  [정보] 엔진 RPC 호스트 데몬  없음
+  [정보] thread gateway 스키마  저장소 ?, 엔진 지원 22
+  [정상] 디스크 여유  110.4GB
+  [정보] 정리 후보 (회수)  156개
+  [정보] 정리 후보 (상태 정리)  0개
+  [정상] 외부 접속  lan https://<LAN 주소>:18648
+  [정보] 설치 목록  파일에서 설치한 판 4.0.1-beta. 레지스트리에서 다시 설치할 대상이 없어 확인만 합니다
+  [정상] 실행 세대 슬롯  남은 슬롯 없음
+  [정상] 권한 동의  안내문 버전 1
+
+이상은 없지만 경고가 있습니다: 모델 계정. 위의 설명을 확인하세요.
+종료 코드 0 (6.8초)
+통과: 엔진 연결, 이상 없음
+
+# 정리
+zigmini stop --uninstall 종료 코드 0, 남은 엔진 0개, 남은 launchd 등록 0개
+결과: 통과 22/22
