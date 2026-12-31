@@ -4,6 +4,13 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- Development only (bug 990, work da87c973): the mutation tool stops a changed copy that uses too much memory, and its test fails. Why: the tool limited only the time of a copy and counted one that ran out of time as caught. On 2026-12-31 a copy that made a list grow without end took 28.3 GiB on a Mac with 24 GiB and still passed.
+  - The limit is four times what the unchanged code uses, at least 2 GiB and at most half of the computer's memory. The tool reads the memory every 0.2 seconds, everything the copy has started included, and writes down the most each copy used.
+  - A copy stopped for its memory doesn't count as caught. The output names its line, and the guard test needs a bound, for example on the length of the list.
+  - A copy that something else ends with SIGKILL, as macOS does when the memory runs out, no longer counts as caught either. The run fails with `mutation_undecided`.
+  - The tool that picks the mutation tests now ends on a source text with a `\u{` that no `}` closes. It could read such a text without end.
+  - It works on a Mac. Linux has no reader for the memory, and the app's mutation tests already run in a container with a limit of its own. Nothing changes for users, because the tool isn't in the npm package.
+
 ## 4.2.0-beta - 2027-01-01
 
 Regular release, Android versionCode 70, engine `0.0.6-beta` as before. The middle number goes up, because there are two new features: one bookmark in the chat on the web and in the app (improvement 996), and a switch for phones on public networks on Windows (improvement 820). Improvement 819 closes the old, unencrypted port of **Home Wi-Fi only** on a Mac. Fixed: 342 (**New session** right after the gateway connects to the engine), 988 (an answer that was cut off goes on by itself and the chat says so), 992 and 994 (the expected start and the records of heavy slots), 997 (the wait before a report is tried again), 998 (repairing a damaged engine on Windows) and 1000 (choosing a new domain of your own on the web). Improved: 991 and 993 (heavy slots stop a command that takes almost all of the memory, and say why there are fewer of them) and 999 (the subscription usage in the app unfolds).

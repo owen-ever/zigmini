@@ -83,7 +83,13 @@ const BASE_GUARDS: readonly Guard<typeof Frames>[] = [{
 	run: ({ WriteQueue }) => {
 		const writes: string[] = [];
 		let budget: number[] = [];
-		const sink = { write: (bytes: Uint8Array) => { const n = budget.shift() ?? bytes.length; writes.push(new TextDecoder().decode(bytes.subarray(0, Math.max(0, n)))); return n; } };
+		const sink = { write: (bytes: Uint8Array) => {
+			// Bug 990: a queue that keeps what it has written would fill this list without end.
+			ok(writes.length < 100, "the queue wrote without end");
+			const n = budget.shift() ?? bytes.length;
+			writes.push(new TextDecoder().decode(bytes.subarray(0, Math.max(0, n))));
+			return n;
+		} };
 		const enc = (text: string) => new TextEncoder().encode(text);
 		const queue = new WriteQueue();
 		budget = [3];

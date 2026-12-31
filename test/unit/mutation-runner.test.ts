@@ -3,11 +3,13 @@ import { deepStrictEqual, ok, strictEqual } from "node:assert/strict";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { heavySlotsDir } from "../../src/heavy-slots.ts";
-import { GUARDS, load, runScript, slotFolder, suites, within } from "./mutation-runner.guards.ts";
+import { processReader } from "../../src/runtime/tree-use.ts";
+import { GUARDS, load, MEMORY_GUARDS, runScript, slotFolder, suites, within } from "./mutation-runner.guards.ts";
 
 // The mutation guards also run here against the real runners as regression tests; the mutant run is test/mutation only.
 const modules = await load(join(import.meta.dir, "../../src"), join(import.meta.dir, "../.."));
 for (const guard of GUARDS) test(`bug 121 mutation runner guard: ${guard.name}`, () => guard.run(modules), 30_000);
+for (const guard of MEMORY_GUARDS) test.if(processReader() !== null)(`mutation runner guard: ${guard.name}`, () => guard.run(modules), 30_000);
 
 /** Names in the real slot folder that belong to `pid`: its end record, wait marker or claim, or a slot folder it owns. */
 function ownedBy(dir: string, names: readonly string[], pid: number): string[] {

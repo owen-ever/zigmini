@@ -558,6 +558,8 @@ function wire(t: Rig) {
 	t.engine.extension = async (name, data) => {
 		if (name !== "zgw.main_waits") return {};
 		if (state.refuse !== null) throw new Error(state.refuse);
+		// Bug 990: a hub that sends a number it has already sent would fill this list without end.
+		ok(got.length < 100, "the hub sent numbers without end");
 		got.push((data as { works: number }).works);
 		await state.answer;
 		return {};

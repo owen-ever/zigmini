@@ -55,6 +55,8 @@ function filler(prefix: string, count: number, from = 0): Entry[] {
 type Read = { params: Record<string, unknown>; bytes: number };
 
 function answer(m: Modules, all: readonly Entry[], p: Record<string, unknown>, reads: Read[]): Record<string, unknown> {
+	// Bug 990: the longest history here takes about 20 pages. A walk that misses its last page starts over and keeps every entry again.
+	ok(reads.length < 200, "the history was read without end");
 	const missing = (id: unknown) => new m.client.OmoCommandError("get_entries", `Entry not found: ${String(id)}`);
 	let entries = all;
 	if (p.before !== undefined) {

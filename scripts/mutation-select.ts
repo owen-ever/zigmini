@@ -82,7 +82,7 @@ export function tokenize(source: string): Token[] {
 		}
 		if (next === "u") {
 			const braced = source[at + 2] === "{";
-			const end = braced ? source.indexOf("}", at) : at + 6;
+			const end = !braced ? at + 6 : source.includes("}", at) ? source.indexOf("}", at) : source.length;
 			const value = String.fromCodePoint(parseInt(source.slice(at + (braced ? 3 : 2), end), 16));
 			advance(end - at + (braced ? 1 : 0));
 			return value;

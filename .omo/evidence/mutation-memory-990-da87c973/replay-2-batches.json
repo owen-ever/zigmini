@@ -1,0 +1,1925 @@
+{
+ "about": "Batches 1 to 18 of the replay. kept: mutants the filter found; memory: mutants stopped for their memory. Keys that begin with fixed# ran after their guard was fixed.",
+ "left": [],
+ "rows": [
+  {
+   "key": "housekeeping-auto-clean.test.ts",
+   "suite": "housekeeping-auto-clean.test.ts",
+   "exit": 0,
+   "s": 21,
+   "kept": [
+    2
+   ],
+   "mutants": 2,
+   "timeouts": 2,
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "key": "main-waits.test.ts",
+   "suite": "main-waits.test.ts",
+   "exit": 1,
+   "s": 19,
+   "kept": [
+    2
+   ],
+   "mutants": 2,
+   "timeouts": 1,
+   "memory": [
+    "MUTATION_MEMORY src/hub.ts:2454 logical-flip stopped at 2076 MiB, limit 2048 MiB, after 8113 ms: a guard has to bound what this mutant repeats or collects"
+   ],
+   "undecided": 0,
+   "failed": [
+    "MUTATION_FILE_FAILED file=main-waits.test.ts seed=232432262",
+    "(fail) work 0f5a41be guards kill a fresh seeded sample of the main-waits mutants [18904.01ms]"
+   ]
+  },
+  {
+   "key": "package-shape.test.ts",
+   "suite": "package-shape.test.ts",
+   "exit": 0,
+   "s": 2,
+   "kept": [
+    31
+   ],
+   "mutants": 31,
+   "timeouts": 31,
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "key": "owner-guard.test.ts",
+   "suite": "owner-guard.test.ts",
+   "exit": 1,
+   "s": 19,
+   "kept": [
+    0,
+    3
+   ],
+   "mutants": 3,
+   "timeouts": 0,
+   "memory": [
+    "MUTATION_MEMORY web/app.js:6023 logical-flip stopped at 2221 MiB, limit 2048 MiB, after 6499 ms: a guard has to bound what this mutant repeats or collects",
+    "MUTATION_MEMORY web/app.js:6025 boolean-flip stopped at 2281 MiB, limit 2048 MiB, after 6496 ms: a guard has to bound what this mutant repeats or collects",
+    "MUTATION_MEMORY web/app.js:6023 statement-deletion stopped at 2154 MiB, limit 2048 MiB, after 4881 ms: a guard has to bound what this mutant repeats or collects"
+   ],
+   "undecided": 0,
+   "failed": [
+    "MUTATION_FILE_FAILED file=owner-guard.test.ts seed=unknown",
+    "(fail) Mac-only rule guards kill a fresh seeded sample of src/owner-guard.ts and ownerRefusal mutants [3.86ms]",
+    "(fail) web owner-proof guards kill a fresh seeded sample of web/app.js caller mutants [18385.97ms]"
+   ]
+  },
+  {
+   "key": "windows-heavy.test.ts",
+   "suite": "windows-heavy.test.ts",
+   "exit": 1,
+   "s": 26,
+   "kept": [
+    3
+   ],
+   "mutants": 3,
+   "timeouts": 2,
+   "memory": [
+    "MUTATION_MEMORY src/runtime/windows-command.ts:54 logical-flip stopped at 2580 MiB, limit 2048 MiB, after 4993 ms: a guard has to bound what this mutant repeats or collects"
+   ],
+   "undecided": 0,
+   "failed": [
+    "MUTATION_FILE_FAILED file=windows-heavy.test.ts seed=232432262",
+    "(fail) improvement 700 heavy slot guards kill a seeded sample of code mutants [25444.00ms]"
+   ]
+  },
+  {
+   "key": "heavy-schedule.test.ts",
+   "suite": "heavy-schedule.test.ts",
+   "exit": 0,
+   "s": 31,
+   "kept": [
+    3
+   ],
+   "mutants": 3,
+   "timeouts": 3,
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "key": "windows-restore.test.ts",
+   "suite": "windows-restore.test.ts",
+   "exit": 1,
+   "s": 23,
+   "kept": [
+    2
+   ],
+   "mutants": 2,
+   "timeouts": 1,
+   "memory": [
+    "MUTATION_MEMORY src/update/engine-store.ts:579 statement-deletion stopped at 2975 MiB, limit 2048 MiB, after 2659 ms: a guard has to bound what this mutant repeats or collects"
+   ],
+   "undecided": 0,
+   "failed": [
+    "MUTATION_FILE_FAILED file=windows-restore.test.ts seed=232432262",
+    "(fail) windows restore guards kill a fresh seeded sample [23089.45ms]"
+   ]
+  },
+  {
+   "key": "compaction-failure-log.test.ts",
+   "suite": "compaction-failure-log.test.ts",
+   "exit": 0,
+   "s": 41,
+   "kept": [
+    4
+   ],
+   "mutants": 5,
+   "timeouts": 4,
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "key": "sendmode-web.test.ts",
+   "suite": "sendmode-web.test.ts",
+   "exit": 0,
+   "s": 41,
+   "kept": [
+    4
+   ],
+   "mutants": 4,
+   "timeouts": 4,
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "key": "rotate-main.test.ts",
+   "suite": "rotate-main.test.ts",
+   "exit": 1,
+   "s": 17,
+   "kept": [
+    4
+   ],
+   "mutants": 4,
+   "timeouts": 1,
+   "memory": [
+    "MUTATION_MEMORY src/cli/rotate-main.ts:283 statement-deletion stopped at 2800 MiB, limit 2048 MiB, after 3081 ms: a guard has to bound what this mutant repeats or collects",
+    "MUTATION_MEMORY src/cli/rotate-main.ts:237 statement-deletion stopped at 2347 MiB, limit 2048 MiB, after 2874 ms: a guard has to bound what this mutant repeats or collects"
+   ],
+   "undecided": 0,
+   "failed": [
+    "MUTATION_FILE_FAILED file=rotate-main.test.ts seed=232432262",
+    "(fail) improvement 162 guard tests kill a seeded sample of code mutants of zigmini rotate-main [16538.94ms]"
+   ]
+  },
+  {
+   "key": "fresh-install-check.test.ts",
+   "suite": "fresh-install-check.test.ts",
+   "exit": 0,
+   "s": 41,
+   "kept": [
+    4
+   ],
+   "mutants": 4,
+   "timeouts": 4,
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "key": "consent.test.ts",
+   "suite": "consent.test.ts",
+   "exit": 1,
+   "s": 0,
+   "kept": [
+    0
+   ],
+   "mutants": 0,
+   "timeouts": 0,
+   "memory": [],
+   "undecided": 0,
+   "failed": [
+    "MUTATION_FILE_FAILED file=consent.test.ts seed=232432262",
+    "(fail) consent guards kill a fresh seeded sample of code mutants [11.74ms]"
+   ]
+  },
+  {
+   "key": "workchat-web.test.ts",
+   "suite": "workchat-web.test.ts",
+   "exit": 0,
+   "s": 41,
+   "kept": [
+    4
+   ],
+   "mutants": 4,
+   "timeouts": 4,
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "key": "work-ended-hold.test.ts",
+   "suite": "work-ended-hold.test.ts",
+   "exit": 0,
+   "s": 32,
+   "kept": [
+    4
+   ],
+   "mutants": 4,
+   "timeouts": 3,
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "key": "typed-web.test.ts",
+   "suite": "typed-web.test.ts",
+   "exit": 1,
+   "s": 35,
+   "kept": [
+    5
+   ],
+   "mutants": 5,
+   "timeouts": 3,
+   "memory": [
+    "MUTATION_MEMORY web/typed.js:27 statement-deletion stopped at 2105 MiB, limit 2048 MiB, after 2663 ms: a guard has to bound what this mutant repeats or collects",
+    "MUTATION_MEMORY web/typed.js:107 statement-drop stopped at 2113 MiB, limit 2048 MiB, after 1653 ms: a guard has to bound what this mutant repeats or collects"
+   ],
+   "undecided": 0,
+   "failed": [
+    "MUTATION_FILE_FAILED file=typed-web.test.ts seed=232432262",
+    "(fail) the typed message guards kill a seeded sample of code mutants of the web files [34857.46ms]"
+   ]
+  },
+  {
+   "key": "notification-web.test.ts",
+   "suite": "notification-web.test.ts",
+   "exit": 0,
+   "s": 46,
+   "kept": [
+    9
+   ],
+   "mutants": 9,
+   "timeouts": 9,
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "key": "work-watch-merge-wait.test.ts",
+   "suite": "work-watch-merge-wait.test.ts",
+   "exit": 0,
+   "s": 45,
+   "kept": [
+    2
+   ],
+   "mutants": 2,
+   "timeouts": 2,
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "key": "document-native-build.test.ts#1/2",
+   "suite": "document-native-build.test.ts",
+   "exit": 0,
+   "s": 87,
+   "kept": [
+    2
+   ],
+   "mutants": 1,
+   "timeouts": 1,
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "key": "document-native-build.test.ts#2/2",
+   "suite": "document-native-build.test.ts",
+   "exit": 0,
+   "s": 85,
+   "kept": [
+    2
+   ],
+   "mutants": 1,
+   "timeouts": 1,
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "key": "agent-model-web.test.ts",
+   "suite": "agent-model-web.test.ts",
+   "exit": 1,
+   "s": 0,
+   "kept": [
+    0,
+    0,
+    0,
+    0,
+    1,
+    0
+   ],
+   "mutants": 0,
+   "timeouts": 0,
+   "memory": [],
+   "undecided": 0,
+   "failed": [
+    "MUTATION_FILE_FAILED file=agent-model-web.test.ts seed=unknown",
+    "(fail) designated-model header guards kill a fresh bounded sample of actual app source mutants [83.03ms]",
+    "(fail) command21 header guards kill a fresh bounded sample of conversation-scope app mutants [159.88ms]"
+   ]
+  },
+  {
+   "key": "security-scan-cli.test.ts",
+   "suite": "security-scan-cli.test.ts",
+   "exit": 0,
+   "s": 71,
+   "kept": [
+    3
+   ],
+   "mutants": 30,
+   "timeouts": 2,
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "key": "logo-state-web.test.ts",
+   "suite": "logo-state-web.test.ts",
+   "exit": 0,
+   "s": 91,
+   "kept": [
+    9
+   ],
+   "mutants": 9,
+   "timeouts": 9,
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "key": "private-strings.test.ts",
+   "suite": "private-strings.test.ts",
+   "exit": 1,
+   "s": 54,
+   "kept": [
+    3
+   ],
+   "mutants": 22,
+   "timeouts": 2,
+   "memory": [
+    "MUTATION_MEMORY private-strings.guards.ts stopped at 2471 MiB, limit 2048 MiB, after 1044 ms: a guard has to bound what this mutant repeats or collects",
+    "MUTATION_MEMORY private-strings.guards.ts stopped at 2327 MiB, limit 2048 MiB, after 844 ms: a guard has to bound what this mutant repeats or collects"
+   ],
+   "undecided": 0,
+   "failed": [
+    "MUTATION_FILE_FAILED file=private-strings.test.ts seed=232432262",
+    "(fail) privacy audit guard tests kill a seeded sample of security engine mutants [53735.15ms]"
+   ]
+  },
+  {
+   "key": "security-web.test.ts#1/2",
+   "suite": "security-web.test.ts",
+   "exit": 0,
+   "s": 76,
+   "kept": [
+    32
+   ],
+   "mutants": 16,
+   "timeouts": 15,
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "key": "security-web.test.ts#2/2",
+   "suite": "security-web.test.ts",
+   "exit": 0,
+   "s": 76,
+   "kept": [
+    32
+   ],
+   "mutants": 16,
+   "timeouts": 15,
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "key": "agent-web.test.ts",
+   "suite": "agent-web.test.ts",
+   "exit": 0,
+   "s": 4,
+   "kept": [],
+   "mutants": 36,
+   "timeouts": 0,
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "key": "agent-isolation-t03.test.ts",
+   "suite": "agent-isolation-t03.test.ts",
+   "exit": 0,
+   "s": 39,
+   "kept": [],
+   "mutants": 22,
+   "timeouts": 0,
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "key": "cli-setup.test.ts",
+   "suite": "cli-setup.test.ts",
+   "exit": 1,
+   "s": 61,
+   "kept": [
+    10
+   ],
+   "mutants": 6,
+   "timeouts": 6,
+   "memory": [],
+   "undecided": 0,
+   "failed": [
+    "MUTATION_FILE_FAILED file=cli-setup.test.ts seed=232432262",
+    "(fail) plan todo 10 guard tests kill a seeded sample of code mutants of zigmini setup [60977.52ms]"
+   ]
+  },
+  {
+   "key": "security-check.test.ts#1/2",
+   "suite": "security-check.test.ts",
+   "exit": 1,
+   "s": 62,
+   "kept": [
+    20
+   ],
+   "mutants": 6,
+   "timeouts": 6,
+   "memory": [],
+   "undecided": 0,
+   "failed": [
+    "MUTATION_FILE_FAILED file=security-check.test.ts seed=232432262",
+    "(fail) improvement 165 guard tests kill a seeded sample of code mutants of the message security check [61530.50ms]"
+   ]
+  },
+  {
+   "key": "contract-engine.test.ts#s1/3",
+   "suite": "contract-engine.test.ts",
+   "exit": 0,
+   "s": 21,
+   "kept": [
+    12
+   ],
+   "mutants": 4,
+   "timeouts": 2,
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "key": "contract-engine.test.ts#s2/3",
+   "suite": "contract-engine.test.ts",
+   "exit": 0,
+   "s": 11,
+   "kept": [
+    12
+   ],
+   "mutants": 4,
+   "timeouts": 1,
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "key": "contract-engine.test.ts#s3/3",
+   "suite": "contract-engine.test.ts",
+   "exit": 0,
+   "s": 21,
+   "kept": [
+    12
+   ],
+   "mutants": 4,
+   "timeouts": 2,
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "key": "cli-setup.test.ts#s1/2",
+   "suite": "cli-setup.test.ts",
+   "exit": 1,
+   "s": 48,
+   "kept": [],
+   "mutants": 96,
+   "timeouts": 3,
+   "memory": [
+    "MUTATION_MEMORY src/cli/setup.ts:520 number-shift stopped at 2505 MiB, limit 2048 MiB, after 1246 ms: a guard has to bound what this mutant repeats or collects"
+   ],
+   "undecided": 0,
+   "failed": [
+    "MUTATION_FILE_FAILED file=cli-setup.test.ts seed=232432262",
+    "(fail) plan todo 10 guard tests kill a seeded sample of code mutants of zigmini setup [47281.55ms]"
+   ]
+  },
+  {
+   "key": "cli-setup.test.ts#s2/2",
+   "suite": "cli-setup.test.ts",
+   "exit": 1,
+   "s": 64,
+   "kept": [],
+   "mutants": 84,
+   "timeouts": 5,
+   "memory": [],
+   "undecided": 0,
+   "failed": [
+    "MUTATION_FILE_FAILED file=cli-setup.test.ts seed=232432262",
+    "(fail) plan todo 10 guard tests kill a seeded sample of code mutants of zigmini setup [63376.23ms]"
+   ]
+  },
+  {
+   "key": "security-check.test.ts#s1/4",
+   "suite": "security-check.test.ts",
+   "exit": 0,
+   "s": 52,
+   "kept": [
+    20
+   ],
+   "mutants": 5,
+   "timeouts": 5,
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "key": "security-check.test.ts#s2/4",
+   "suite": "security-check.test.ts",
+   "exit": 0,
+   "s": 52,
+   "kept": [
+    20
+   ],
+   "mutants": 5,
+   "timeouts": 5,
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "key": "security-check.test.ts#s3/4",
+   "suite": "security-check.test.ts",
+   "exit": 0,
+   "s": 52,
+   "kept": [
+    20
+   ],
+   "mutants": 5,
+   "timeouts": 5,
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "key": "cli-setup.test.ts#ids3",
+   "suite": "cli-setup.test.ts",
+   "exit": 0,
+   "s": 21,
+   "kept": [
+    2
+   ],
+   "mutants": 2,
+   "timeouts": 2,
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "key": "cli-setup.test.ts#ids2",
+   "suite": "cli-setup.test.ts",
+   "exit": 0,
+   "s": 41,
+   "kept": [
+    4
+   ],
+   "mutants": 4,
+   "timeouts": 4,
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "key": "cli-setup.test.ts#ids1",
+   "suite": "cli-setup.test.ts",
+   "exit": 1,
+   "s": 33,
+   "kept": [
+    4
+   ],
+   "mutants": 4,
+   "timeouts": 3,
+   "memory": [
+    "MUTATION_MEMORY src/cli/setup.ts:520 number-shift stopped at 2281 MiB, limit 2048 MiB, after 1865 ms: a guard has to bound what this mutant repeats or collects"
+   ],
+   "undecided": 0,
+   "failed": [
+    "MUTATION_FILE_FAILED file=cli-setup.test.ts seed=232432262",
+    "(fail) plan todo 10 guard tests kill a seeded sample of code mutants of zigmini setup [32813.41ms]"
+   ]
+  },
+  {
+   "key": "security-check.test.ts#s4/4",
+   "suite": "security-check.test.ts",
+   "exit": 0,
+   "s": 53,
+   "kept": [
+    20
+   ],
+   "mutants": 5,
+   "timeouts": 5,
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "key": "command-keeper.test.ts#s1/7",
+   "suite": "command-keeper.test.ts",
+   "exit": 1,
+   "s": 51,
+   "kept": [
+    31,
+    0
+   ],
+   "mutants": 5,
+   "timeouts": 5,
+   "memory": [],
+   "undecided": 0,
+   "failed": [
+    "MUTATION_FILE_FAILED file=engine-source-command-keeper.test.ts seed=unknown",
+    "(fail) (unnamed) [0.50ms]"
+   ]
+  },
+  {
+   "key": "command-keeper.test.ts#s2/7",
+   "suite": "command-keeper.test.ts",
+   "exit": 1,
+   "s": 52,
+   "kept": [
+    31,
+    0
+   ],
+   "mutants": 5,
+   "timeouts": 5,
+   "memory": [],
+   "undecided": 0,
+   "failed": [
+    "MUTATION_FILE_FAILED file=engine-source-command-keeper.test.ts seed=unknown",
+    "(fail) (unnamed) [0.56ms]"
+   ]
+  },
+  {
+   "key": "command-keeper.test.ts#s3/7",
+   "suite": "command-keeper.test.ts",
+   "exit": 1,
+   "s": 51,
+   "kept": [
+    31,
+    0
+   ],
+   "mutants": 5,
+   "timeouts": 5,
+   "memory": [],
+   "undecided": 0,
+   "failed": [
+    "MUTATION_FILE_FAILED file=engine-source-command-keeper.test.ts seed=unknown",
+    "(fail) (unnamed) [0.61ms]"
+   ]
+  },
+  {
+   "key": "command-keeper.test.ts#s4/7",
+   "suite": "command-keeper.test.ts",
+   "exit": 1,
+   "s": 41,
+   "kept": [
+    31,
+    0
+   ],
+   "mutants": 4,
+   "timeouts": 4,
+   "memory": [],
+   "undecided": 0,
+   "failed": [
+    "MUTATION_FILE_FAILED file=engine-source-command-keeper.test.ts seed=unknown",
+    "(fail) (unnamed) [0.19ms]"
+   ]
+  },
+  {
+   "key": "command-keeper.test.ts#s5/7",
+   "suite": "command-keeper.test.ts",
+   "exit": 1,
+   "s": 42,
+   "kept": [
+    31,
+    0
+   ],
+   "mutants": 4,
+   "timeouts": 4,
+   "memory": [],
+   "undecided": 0,
+   "failed": [
+    "MUTATION_FILE_FAILED file=engine-source-command-keeper.test.ts seed=unknown",
+    "(fail) (unnamed) [0.28ms]"
+   ]
+  },
+  {
+   "key": "command-keeper.test.ts#s6/7",
+   "suite": "command-keeper.test.ts",
+   "exit": 1,
+   "s": 41,
+   "kept": [
+    31,
+    0
+   ],
+   "mutants": 4,
+   "timeouts": 4,
+   "memory": [],
+   "undecided": 0,
+   "failed": [
+    "MUTATION_FILE_FAILED file=engine-source-command-keeper.test.ts seed=unknown",
+    "(fail) (unnamed) [0.43ms]"
+   ]
+  },
+  {
+   "key": "fixed#typed-web.test.ts",
+   "suite": "typed-web.test.ts",
+   "exit": 0,
+   "s": 1,
+   "kept": [
+    2
+   ],
+   "mutants": 2,
+   "timeouts": 0,
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "key": "fixed#main-waits.test.ts",
+   "suite": "main-waits.test.ts",
+   "exit": 0,
+   "s": 1,
+   "kept": [
+    1
+   ],
+   "mutants": 1,
+   "timeouts": 0,
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "key": "fixed#cli-setup.test.ts",
+   "suite": "cli-setup.test.ts",
+   "exit": 0,
+   "s": 1,
+   "kept": [
+    1
+   ],
+   "mutants": 1,
+   "timeouts": 0,
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "key": "fixed#private-strings.test.ts",
+   "suite": "private-strings.test.ts",
+   "exit": 0,
+   "s": 35,
+   "kept": [
+    2
+   ],
+   "mutants": 21,
+   "timeouts": 1,
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "key": "fixed#rotate-main.test.ts",
+   "suite": "rotate-main.test.ts",
+   "exit": 0,
+   "s": 1,
+   "kept": [
+    2
+   ],
+   "mutants": 2,
+   "timeouts": 0,
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "key": "fixed#windows-restore.test.ts",
+   "suite": "windows-restore.test.ts",
+   "exit": 0,
+   "s": 1,
+   "kept": [
+    1
+   ],
+   "mutants": 1,
+   "timeouts": 0,
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "key": "fixed#owner-guard.test.ts",
+   "suite": "owner-guard.test.ts",
+   "exit": 1,
+   "s": 1,
+   "kept": [
+    0,
+    3
+   ],
+   "mutants": 3,
+   "timeouts": 0,
+   "memory": [],
+   "undecided": 0,
+   "failed": [
+    "MUTATION_FILE_FAILED file=owner-guard.test.ts seed=unknown",
+    "(fail) Mac-only rule guards kill a fresh seeded sample of src/owner-guard.ts and ownerRefusal mutants [4.96ms]"
+   ]
+  },
+  {
+   "key": "fixed#windows-heavy.test.ts",
+   "suite": "windows-heavy.test.ts",
+   "exit": 0,
+   "s": 1,
+   "kept": [
+    1
+   ],
+   "mutants": 1,
+   "timeouts": 0,
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "key": "command-keeper.test.ts#s7/7",
+   "suite": "command-keeper.test.ts",
+   "exit": 1,
+   "s": 41,
+   "kept": [
+    31,
+    0
+   ],
+   "mutants": 4,
+   "timeouts": 4,
+   "memory": [],
+   "undecided": 0,
+   "failed": [
+    "MUTATION_FILE_FAILED file=engine-source-command-keeper.test.ts seed=unknown",
+    "(fail) (unnamed) [0.54ms]"
+   ]
+  },
+  {
+   "key": "agent-model-web.test.ts#default",
+   "suite": "agent-model-web.test.ts",
+   "exit": 0,
+   "s": 34,
+   "kept": [],
+   "mutants": 26,
+   "timeouts": 3,
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "key": "consent.test.ts#default",
+   "suite": "consent.test.ts",
+   "exit": 0,
+   "s": 4,
+   "kept": [],
+   "mutants": 16,
+   "timeouts": 0,
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "key": "heavy-slot.test.ts#s1/12",
+   "suite": "heavy-slot.test.ts",
+   "exit": 0,
+   "s": 24,
+   "kept": [
+    12
+   ],
+   "mutants": 1,
+   "timeouts": 0,
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "key": "heavy-slot.test.ts#s2/12",
+   "suite": "heavy-slot.test.ts",
+   "exit": 0,
+   "s": 114,
+   "kept": [
+    12
+   ],
+   "mutants": 1,
+   "timeouts": 1,
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "key": "heavy-slot.test.ts#s3/12",
+   "suite": "heavy-slot.test.ts",
+   "exit": 0,
+   "s": 24,
+   "kept": [
+    12
+   ],
+   "mutants": 1,
+   "timeouts": 0,
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "key": "heavy-slot.test.ts#s4/12",
+   "suite": "heavy-slot.test.ts",
+   "exit": 0,
+   "s": 24,
+   "kept": [
+    12
+   ],
+   "mutants": 1,
+   "timeouts": 0,
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "key": "heavy-slot.test.ts#s5/12",
+   "suite": "heavy-slot.test.ts",
+   "exit": 0,
+   "s": 24,
+   "kept": [
+    12
+   ],
+   "mutants": 1,
+   "timeouts": 0,
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "key": "heavy-slot.test.ts#s6/12",
+   "suite": "heavy-slot.test.ts",
+   "exit": 0,
+   "s": 22,
+   "kept": [
+    12
+   ],
+   "mutants": 1,
+   "timeouts": 0,
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "key": "heavy-slot.test.ts#s7/12",
+   "suite": "heavy-slot.test.ts",
+   "exit": 0,
+   "s": 106,
+   "kept": [
+    12
+   ],
+   "mutants": 1,
+   "timeouts": 1,
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "key": "heavy-slot.test.ts#s8/12",
+   "suite": "heavy-slot.test.ts",
+   "exit": 0,
+   "s": 36,
+   "kept": [
+    12
+   ],
+   "mutants": 1,
+   "timeouts": 0,
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "key": "heavy-slot.test.ts#s9/12",
+   "suite": "heavy-slot.test.ts",
+   "exit": 0,
+   "s": 23,
+   "kept": [
+    12
+   ],
+   "mutants": 1,
+   "timeouts": 0,
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "key": "heavy-slot.test.ts#s10/12",
+   "suite": "heavy-slot.test.ts",
+   "exit": 0,
+   "s": 32,
+   "kept": [
+    12
+   ],
+   "mutants": 1,
+   "timeouts": 0,
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "key": "heavy-slot.test.ts#s11/12",
+   "suite": "heavy-slot.test.ts",
+   "exit": 0,
+   "s": 22,
+   "kept": [
+    12
+   ],
+   "mutants": 1,
+   "timeouts": 0,
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "key": "heavy-slot.test.ts#s12/12",
+   "suite": "heavy-slot.test.ts",
+   "exit": 0,
+   "s": 23,
+   "kept": [
+    12
+   ],
+   "mutants": 1,
+   "timeouts": 0,
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "key": "mutation-select.test.ts#s1/6",
+   "suite": "mutation-select.test.ts",
+   "exit": 1,
+   "s": 42,
+   "kept": [
+    11
+   ],
+   "mutants": 2,
+   "timeouts": 1,
+   "memory": [
+    "MUTATION_MEMORY scripts/mutation-select.ts:157 logical-flip stopped at 2404 MiB, limit 2048 MiB, after 1064 ms: a guard has to bound what this mutant repeats or collects"
+   ],
+   "undecided": 0,
+   "failed": [
+    "MUTATION_FILE_FAILED file=mutation-select.test.ts seed=232432262",
+    "(fail) work 85c771dd guards kill a fresh seeded sample of mutation selection mutants [41673.88ms]"
+   ]
+  },
+  {
+   "key": "mutation-select.test.ts#s2/6",
+   "suite": "mutation-select.test.ts",
+   "exit": 1,
+   "s": 39,
+   "kept": [
+    11
+   ],
+   "mutants": 2,
+   "timeouts": 1,
+   "memory": [
+    "MUTATION_MEMORY scripts/mutation-select.ts:155 relational-flip stopped at 2134 MiB, limit 2048 MiB, after 1052 ms: a guard has to bound what this mutant repeats or collects"
+   ],
+   "undecided": 0,
+   "failed": [
+    "MUTATION_FILE_FAILED file=mutation-select.test.ts seed=232432262",
+    "(fail) work 85c771dd guards kill a fresh seeded sample of mutation selection mutants [39079.68ms]"
+   ]
+  },
+  {
+   "key": "mutation-select.test.ts#s3/6",
+   "suite": "mutation-select.test.ts",
+   "exit": 1,
+   "s": 12,
+   "kept": [
+    11
+   ],
+   "mutants": 2,
+   "timeouts": 0,
+   "memory": [
+    "MUTATION_MEMORY scripts/mutation-select.ts:128 logical-flip stopped at 2345 MiB, limit 2048 MiB, after 4485 ms: a guard has to bound what this mutant repeats or collects",
+    "MUTATION_MEMORY scripts/mutation-select.ts:114 logical-flip stopped at 2667 MiB, limit 2048 MiB, after 3877 ms: a guard has to bound what this mutant repeats or collects"
+   ],
+   "undecided": 0,
+   "failed": [
+    "MUTATION_FILE_FAILED file=mutation-select.test.ts seed=232432262",
+    "(fail) work 85c771dd guards kill a fresh seeded sample of mutation selection mutants [12202.53ms]"
+   ]
+  },
+  {
+   "key": "mutation-select.test.ts#s4/6",
+   "suite": "mutation-select.test.ts",
+   "exit": 0,
+   "s": 81,
+   "kept": [
+    11
+   ],
+   "mutants": 2,
+   "timeouts": 2,
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "key": "mutation-select.test.ts#s5/6",
+   "suite": "mutation-select.test.ts",
+   "exit": 1,
+   "s": 45,
+   "kept": [
+    11
+   ],
+   "mutants": 2,
+   "timeouts": 1,
+   "memory": [
+    "MUTATION_MEMORY scripts/mutation-select.ts:96 relational-flip stopped at 2343 MiB, limit 2048 MiB, after 1451 ms: a guard has to bound what this mutant repeats or collects"
+   ],
+   "undecided": 0,
+   "failed": [
+    "MUTATION_FILE_FAILED file=mutation-select.test.ts seed=232432262",
+    "(fail) work 85c771dd guards kill a fresh seeded sample of mutation selection mutants [44533.07ms]"
+   ]
+  },
+  {
+   "key": "mutation-select.test.ts#s6/6",
+   "suite": "mutation-select.test.ts",
+   "exit": 0,
+   "s": 40,
+   "kept": [
+    11
+   ],
+   "mutants": 1,
+   "timeouts": 1,
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "key": "heavy-start.test.ts#s1/10",
+   "suite": "heavy-start.test.ts",
+   "exit": 1,
+   "s": 0,
+   "kept": [
+    0
+   ],
+   "mutants": 0,
+   "timeouts": 0,
+   "memory": [],
+   "undecided": 0,
+   "failed": [
+    "MUTATION_FILE_FAILED file=heavy-start.test.ts seed=unknown",
+    "(fail) bug 653 guards kill a fresh seeded sample of the heavy start mutants [4.24ms]"
+   ]
+  },
+  {
+   "key": "heavy-start.test.ts#s2/10",
+   "suite": "heavy-start.test.ts",
+   "exit": 1,
+   "s": 0,
+   "kept": [
+    0
+   ],
+   "mutants": 0,
+   "timeouts": 0,
+   "memory": [],
+   "undecided": 0,
+   "failed": [
+    "MUTATION_FILE_FAILED file=heavy-start.test.ts seed=unknown",
+    "(fail) bug 653 guards kill a fresh seeded sample of the heavy start mutants [4.29ms]"
+   ]
+  },
+  {
+   "key": "heavy-start.test.ts#s3/10",
+   "suite": "heavy-start.test.ts",
+   "exit": 1,
+   "s": 0,
+   "kept": [
+    0
+   ],
+   "mutants": 0,
+   "timeouts": 0,
+   "memory": [],
+   "undecided": 0,
+   "failed": [
+    "MUTATION_FILE_FAILED file=heavy-start.test.ts seed=unknown",
+    "(fail) bug 653 guards kill a fresh seeded sample of the heavy start mutants [3.95ms]"
+   ]
+  },
+  {
+   "key": "heavy-start.test.ts#s4/10",
+   "suite": "heavy-start.test.ts",
+   "exit": 1,
+   "s": 0,
+   "kept": [
+    0
+   ],
+   "mutants": 0,
+   "timeouts": 0,
+   "memory": [],
+   "undecided": 0,
+   "failed": [
+    "MUTATION_FILE_FAILED file=heavy-start.test.ts seed=unknown",
+    "(fail) bug 653 guards kill a fresh seeded sample of the heavy start mutants [4.06ms]"
+   ]
+  },
+  {
+   "key": "heavy-start.test.ts#s5/10",
+   "suite": "heavy-start.test.ts",
+   "exit": 1,
+   "s": 0,
+   "kept": [
+    0
+   ],
+   "mutants": 0,
+   "timeouts": 0,
+   "memory": [],
+   "undecided": 0,
+   "failed": [
+    "MUTATION_FILE_FAILED file=heavy-start.test.ts seed=unknown",
+    "(fail) bug 653 guards kill a fresh seeded sample of the heavy start mutants [4.38ms]"
+   ]
+  },
+  {
+   "key": "heavy-start.test.ts#s6/10",
+   "suite": "heavy-start.test.ts",
+   "exit": 1,
+   "s": 0,
+   "kept": [
+    0
+   ],
+   "mutants": 0,
+   "timeouts": 0,
+   "memory": [],
+   "undecided": 0,
+   "failed": [
+    "MUTATION_FILE_FAILED file=heavy-start.test.ts seed=unknown",
+    "(fail) bug 653 guards kill a fresh seeded sample of the heavy start mutants [3.98ms]"
+   ]
+  },
+  {
+   "key": "heavy-start.test.ts#s7/10",
+   "suite": "heavy-start.test.ts",
+   "exit": 1,
+   "s": 0,
+   "kept": [
+    0
+   ],
+   "mutants": 0,
+   "timeouts": 0,
+   "memory": [],
+   "undecided": 0,
+   "failed": [
+    "MUTATION_FILE_FAILED file=heavy-start.test.ts seed=unknown",
+    "(fail) bug 653 guards kill a fresh seeded sample of the heavy start mutants [3.78ms]"
+   ]
+  },
+  {
+   "key": "heavy-start.test.ts#s8/10",
+   "suite": "heavy-start.test.ts",
+   "exit": 1,
+   "s": 0,
+   "kept": [
+    0
+   ],
+   "mutants": 0,
+   "timeouts": 0,
+   "memory": [],
+   "undecided": 0,
+   "failed": [
+    "MUTATION_FILE_FAILED file=heavy-start.test.ts seed=unknown",
+    "(fail) bug 653 guards kill a fresh seeded sample of the heavy start mutants [4.11ms]"
+   ]
+  },
+  {
+   "key": "heavy-start.test.ts#s9/10",
+   "suite": "heavy-start.test.ts",
+   "exit": 1,
+   "s": 0,
+   "kept": [
+    0
+   ],
+   "mutants": 0,
+   "timeouts": 0,
+   "memory": [],
+   "undecided": 0,
+   "failed": [
+    "MUTATION_FILE_FAILED file=heavy-start.test.ts seed=unknown",
+    "(fail) bug 653 guards kill a fresh seeded sample of the heavy start mutants [3.80ms]"
+   ]
+  },
+  {
+   "key": "heavy-start.test.ts#s10/10",
+   "suite": "heavy-start.test.ts",
+   "exit": 1,
+   "s": 0,
+   "kept": [
+    0
+   ],
+   "mutants": 0,
+   "timeouts": 0,
+   "memory": [],
+   "undecided": 0,
+   "failed": [
+    "MUTATION_FILE_FAILED file=heavy-start.test.ts seed=unknown",
+    "(fail) bug 653 guards kill a fresh seeded sample of the heavy start mutants [3.93ms]"
+   ]
+  },
+  {
+   "key": "update-handoff-health.test.ts#s1/1",
+   "suite": "update-handoff-health.test.ts",
+   "exit": 0,
+   "s": 124,
+   "kept": [
+    2
+   ],
+   "mutants": 2,
+   "timeouts": 2,
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "key": "work-refused-resend.test.ts#s1/1",
+   "suite": "work-refused-resend.test.ts",
+   "exit": 0,
+   "s": 123,
+   "kept": [
+    2
+   ],
+   "mutants": 2,
+   "timeouts": 2,
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "key": "accounts-service.test.ts#s1/1",
+   "suite": "accounts-service.test.ts",
+   "exit": 1,
+   "s": 74,
+   "kept": [
+    2,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    2,
+    0,
+    0,
+    0
+   ],
+   "mutants": 4,
+   "timeouts": 0,
+   "memory": [
+    "MUTATION_MEMORY src/accounts/service.ts:579 negation-removal stopped at 2055 MiB, limit 2048 MiB, after 6102 ms: a guard has to bound what this mutant repeats or collects",
+    "MUTATION_MEMORY src/accounts/service.ts:504 boolean-flip stopped at 2110 MiB, limit 2048 MiB, after 6508 ms: a guard has to bound what this mutant repeats or collects"
+   ],
+   "undecided": 0,
+   "failed": [
+    "MUTATION_FILE_FAILED file=accounts-service.test.ts seed=232432262",
+    "(fail) accounts service answer guards kill every seeded mutant of their region [11.91ms]",
+    "(fail) accounts service cancel guards kill every seeded mutant of their region [1.67ms]",
+    "(fail) accounts service dispatch guards kill every seeded mutant of their region [5.86ms]",
+    "(fail) accounts service login guards kill every seeded mutant of their region [5.00ms]",
+    "(fail) accounts service finish guards kill every seeded mutant of their region [1.96ms]",
+    "(fail) accounts service deadline guards kill every seeded mutant of their region [1.86ms]",
+    "(fail) accounts service quiesce guards kill every seeded mutant of their region [1.07ms]",
+    "(fail) accounts service restart guards kill every seeded mutant of their region [3.66ms]",
+    "(fail) accounts service session guards kill every seeded mutant of their region [2.09ms]",
+    "(fail) accounts service attach guards kill every seeded mutant of their region [5.33ms]",
+    "(fail) accounts service attention guards kill every seeded mutant of their region [7.47ms]",
+    "(fail) accounts service status guards kill every seeded mutant of their region [1.70ms]",
+    "(fail) accounts service keys guards kill every seeded mutant of their region [5.19ms]",
+    "(fail) accounts service view guards kill every seeded mutant of their region [3.52ms]",
+    "(fail) accounts service test guards kill every seeded mutant of their region [3.76ms]",
+    "(fail) accounts service handoff guards kill every seeded mutant of their region [12959.54ms]",
+    "(fail) accounts service pick guards kill every seeded mutant of their region [8.26ms]",
+    "(fail) accounts service resume guards kill every seeded mutant of their region [1.81ms]",
+    "(fail) accounts service holds guards kill every seeded mutant of their region [1.62ms]"
+   ]
+  },
+  {
+   "key": "fixed#mutation-select.test.ts#3",
+   "suite": "mutation-select.test.ts",
+   "exit": 0,
+   "s": 37,
+   "kept": [
+    11
+   ],
+   "mutants": 3,
+   "timeouts": 1,
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "key": "fixed#mutation-select.test.ts#2",
+   "suite": "mutation-select.test.ts",
+   "exit": 0,
+   "s": 68,
+   "kept": [
+    11
+   ],
+   "mutants": 4,
+   "timeouts": 2,
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "key": "fixed#mutation-select.test.ts#1",
+   "suite": "mutation-select.test.ts",
+   "exit": 0,
+   "s": 68,
+   "kept": [
+    11
+   ],
+   "mutants": 4,
+   "timeouts": 2,
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "key": "fixed#accounts-service.test.ts",
+   "suite": "accounts-service.test.ts",
+   "exit": 1,
+   "s": 1,
+   "kept": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    2,
+    0,
+    0,
+    0
+   ],
+   "mutants": 2,
+   "timeouts": 0,
+   "memory": [],
+   "undecided": 0,
+   "failed": [
+    "MUTATION_FILE_FAILED file=accounts-service.test.ts seed=232432262",
+    "(fail) accounts service start guards kill every seeded mutant of their region [5.96ms]",
+    "(fail) accounts service answer guards kill every seeded mutant of their region [10.18ms]",
+    "(fail) accounts service cancel guards kill every seeded mutant of their region [1.32ms]",
+    "(fail) accounts service dispatch guards kill every seeded mutant of their region [5.78ms]",
+    "(fail) accounts service login guards kill every seeded mutant of their region [4.82ms]",
+    "(fail) accounts service finish guards kill every seeded mutant of their region [1.78ms]",
+    "(fail) accounts service deadline guards kill every seeded mutant of their region [1.48ms]",
+    "(fail) accounts service quiesce guards kill every seeded mutant of their region [0.97ms]",
+    "(fail) accounts service restart guards kill every seeded mutant of their region [3.58ms]",
+    "(fail) accounts service session guards kill every seeded mutant of their region [1.89ms]",
+    "(fail) accounts service attach guards kill every seeded mutant of their region [4.86ms]",
+    "(fail) accounts service attention guards kill every seeded mutant of their region [8.49ms]",
+    "(fail) accounts service status guards kill every seeded mutant of their region [1.56ms]",
+    "(fail) accounts service keys guards kill every seeded mutant of their region [4.99ms]",
+    "(fail) accounts service view guards kill every seeded mutant of their region [3.07ms]",
+    "(fail) accounts service test guards kill every seeded mutant of their region [3.05ms]",
+    "(fail) accounts service pick guards kill every seeded mutant of their region [7.59ms]",
+    "(fail) accounts service resume guards kill every seeded mutant of their region [1.54ms]",
+    "(fail) accounts service holds guards kill every seeded mutant of their region [1.55ms]"
+   ]
+  },
+  {
+   "key": "agent-isolation-t07.test.ts#s1/1",
+   "suite": "agent-isolation-t07.test.ts",
+   "exit": 1,
+   "s": 122,
+   "kept": [
+    4,
+    0
+   ],
+   "mutants": 4,
+   "timeouts": 4,
+   "memory": [],
+   "undecided": 0,
+   "failed": [
+    "MUTATION_FILE_FAILED file=engine-source-agent-isolation-t07.test.ts seed=unknown",
+    "(fail) (unnamed) [0.15ms]"
+   ]
+  },
+  {
+   "key": "scheduled-runs.test.ts#s1/3",
+   "suite": "scheduled-runs.test.ts",
+   "exit": 0,
+   "s": 123,
+   "kept": [
+    10
+   ],
+   "mutants": 4,
+   "timeouts": 4,
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "key": "scheduled-runs.test.ts#s2/3",
+   "suite": "scheduled-runs.test.ts",
+   "exit": 0,
+   "s": 92,
+   "kept": [
+    10
+   ],
+   "mutants": 3,
+   "timeouts": 3,
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "key": "scheduled-runs.test.ts#s3/3",
+   "suite": "scheduled-runs.test.ts",
+   "exit": 0,
+   "s": 91,
+   "kept": [
+    10
+   ],
+   "mutants": 3,
+   "timeouts": 3,
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "key": "message-line.test.ts#s1/1",
+   "suite": "message-line.test.ts",
+   "exit": 0,
+   "s": 106,
+   "kept": [
+    5
+   ],
+   "mutants": 5,
+   "timeouts": 5,
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "key": "onboarding-server.test.ts#s1/2",
+   "suite": "onboarding-server.test.ts",
+   "exit": 0,
+   "s": 121,
+   "kept": [
+    7
+   ],
+   "mutants": 4,
+   "timeouts": 2,
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "key": "onboarding-server.test.ts#s2/2",
+   "suite": "onboarding-server.test.ts",
+   "exit": 0,
+   "s": 62,
+   "kept": [
+    7
+   ],
+   "mutants": 3,
+   "timeouts": 1,
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "key": "engine-source-owner-message-first.test.ts#1/4",
+   "suite": "engine-source-owner-message-first.test.ts",
+   "exit": 0,
+   "s": 76,
+   "kept": [],
+   "mutants": 13,
+   "timeouts": 0,
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "key": "engine-source-owner-message-first.test.ts#2/4",
+   "suite": "engine-source-owner-message-first.test.ts",
+   "exit": 0,
+   "s": 135,
+   "kept": [],
+   "mutants": 13,
+   "timeouts": 1,
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "key": "engine-source-owner-message-first.test.ts#3/4",
+   "suite": "engine-source-owner-message-first.test.ts",
+   "exit": 0,
+   "s": 72,
+   "kept": [],
+   "mutants": 12,
+   "timeouts": 0,
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "key": "engine-source-owner-message-first.test.ts#4/4",
+   "suite": "engine-source-owner-message-first.test.ts",
+   "exit": 0,
+   "s": 136,
+   "kept": [],
+   "mutants": 12,
+   "timeouts": 1,
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "key": "engine-source-monitor-handover.test.ts#1/4",
+   "suite": "engine-source-monitor-handover.test.ts",
+   "exit": 0,
+   "s": 162,
+   "kept": [],
+   "mutants": 15,
+   "timeouts": 0,
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "key": "engine-source-monitor-handover.test.ts#2/4",
+   "suite": "engine-source-monitor-handover.test.ts",
+   "exit": 0,
+   "s": 194,
+   "kept": [],
+   "mutants": 15,
+   "timeouts": 0,
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "key": "engine-source-monitor-handover.test.ts#3/4",
+   "suite": "engine-source-monitor-handover.test.ts",
+   "exit": 0,
+   "s": 203,
+   "kept": [],
+   "mutants": 15,
+   "timeouts": 1,
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "key": "engine-source-monitor-handover.test.ts#4/4",
+   "suite": "engine-source-monitor-handover.test.ts",
+   "exit": 0,
+   "s": 151,
+   "kept": [],
+   "mutants": 15,
+   "timeouts": 0,
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "key": "engine-source-agent-isolation-t13.test.ts#1/4",
+   "suite": "engine-source-agent-isolation-t13.test.ts",
+   "exit": 0,
+   "s": 46,
+   "kept": [],
+   "mutants": 12,
+   "timeouts": 1,
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "key": "engine-source-agent-isolation-t13.test.ts#2/4",
+   "suite": "engine-source-agent-isolation-t13.test.ts",
+   "exit": 0,
+   "s": 74,
+   "kept": [],
+   "mutants": 12,
+   "timeouts": 2,
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "key": "engine-source-agent-isolation-t13.test.ts#3/4",
+   "suite": "engine-source-agent-isolation-t13.test.ts",
+   "exit": 0,
+   "s": 44,
+   "kept": [],
+   "mutants": 11,
+   "timeouts": 1,
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "key": "engine-source-agent-isolation-t13.test.ts#4/4",
+   "suite": "engine-source-agent-isolation-t13.test.ts",
+   "exit": 0,
+   "s": 13,
+   "kept": [],
+   "mutants": 11,
+   "timeouts": 0,
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "key": "engine-source-init-deep-advisor.test.ts#1/4",
+   "suite": "engine-source-init-deep-advisor.test.ts",
+   "exit": 0,
+   "s": 200,
+   "kept": [],
+   "mutants": 34,
+   "timeouts": 1,
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "key": "engine-source-init-deep-advisor.test.ts#2/4",
+   "suite": "engine-source-init-deep-advisor.test.ts",
+   "exit": 0,
+   "s": 152,
+   "kept": [],
+   "mutants": 33,
+   "timeouts": 0,
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "key": "engine-source-init-deep-advisor.test.ts#3/4",
+   "suite": "engine-source-init-deep-advisor.test.ts",
+   "exit": 0,
+   "s": 306,
+   "kept": [],
+   "mutants": 33,
+   "timeouts": 3,
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "key": "engine-source-init-deep-advisor.test.ts#4/4",
+   "suite": "engine-source-init-deep-advisor.test.ts",
+   "exit": 0,
+   "s": 282,
+   "kept": [],
+   "mutants": 33,
+   "timeouts": 2,
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "key": "engine-source-chatgpt-account-test.test.ts#1/4",
+   "suite": "engine-source-chatgpt-account-test.test.ts",
+   "exit": 0,
+   "s": 42,
+   "kept": [],
+   "mutants": 11,
+   "timeouts": 0,
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "key": "engine-source-chatgpt-account-test.test.ts#2/4",
+   "suite": "engine-source-chatgpt-account-test.test.ts",
+   "exit": 0,
+   "s": 91,
+   "kept": [],
+   "mutants": 10,
+   "timeouts": 1,
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "key": "engine-source-chatgpt-account-test.test.ts#3/4",
+   "suite": "engine-source-chatgpt-account-test.test.ts",
+   "exit": 0,
+   "s": 33,
+   "kept": [],
+   "mutants": 10,
+   "timeouts": 0,
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "key": "engine-source-chatgpt-account-test.test.ts#4/4",
+   "suite": "engine-source-chatgpt-account-test.test.ts",
+   "exit": 0,
+   "s": 37,
+   "kept": [],
+   "mutants": 10,
+   "timeouts": 0,
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "key": "engine-source-text-is-no-path.test.ts#1/4",
+   "suite": "engine-source-text-is-no-path.test.ts",
+   "exit": 0,
+   "s": 82,
+   "kept": [],
+   "mutants": 9,
+   "timeouts": 1,
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "key": "engine-source-text-is-no-path.test.ts#2/4",
+   "suite": "engine-source-text-is-no-path.test.ts",
+   "exit": 0,
+   "s": 25,
+   "kept": [],
+   "mutants": 9,
+   "timeouts": 0,
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "key": "engine-source-text-is-no-path.test.ts#3/4",
+   "suite": "engine-source-text-is-no-path.test.ts",
+   "exit": 0,
+   "s": 22,
+   "kept": [],
+   "mutants": 9,
+   "timeouts": 0,
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "key": "engine-source-text-is-no-path.test.ts#4/4",
+   "suite": "engine-source-text-is-no-path.test.ts",
+   "exit": 0,
+   "s": 25,
+   "kept": [],
+   "mutants": 8,
+   "timeouts": 0,
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  }
+ ]
+}

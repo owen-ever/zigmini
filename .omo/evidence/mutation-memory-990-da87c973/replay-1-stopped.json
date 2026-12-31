@@ -1,0 +1,351 @@
+{
+ "about": "First replay of the mutants that ended as a timeout in the committed evidence. Stopped by the work itself at 18:18 KST for the release.",
+ "rows": [
+  {
+   "suite": "notification-server.test.ts",
+   "exit": 0,
+   "s": 11,
+   "kept": [
+    1
+   ],
+   "memory": [],
+   "undecided": 0,
+   "timeouts": 2
+  },
+  {
+   "suite": "windows-phone.test.ts",
+   "exit": 0,
+   "s": 21,
+   "kept": [
+    1
+   ],
+   "memory": [],
+   "undecided": 0,
+   "timeouts": 2
+  },
+  {
+   "suite": "replace-file.test.ts",
+   "exit": 0,
+   "s": 30,
+   "kept": [
+    1
+   ],
+   "memory": [],
+   "undecided": 0,
+   "timeouts": 2
+  },
+  {
+   "suite": "engine-source-chatgpt-account-test.test.ts",
+   "exit": 1,
+   "s": 0,
+   "kept": [
+    1
+   ],
+   "memory": [],
+   "undecided": 0,
+   "timeouts": 0
+  },
+  {
+   "suite": "heavy-use.test.ts",
+   "exit": 0,
+   "s": 1,
+   "kept": [
+    1
+   ],
+   "memory": [],
+   "undecided": 0,
+   "timeouts": 0
+  },
+  {
+   "suite": "cli-heavy.test.ts",
+   "exit": 0,
+   "s": 11,
+   "kept": [
+    1
+   ],
+   "memory": [],
+   "undecided": 0,
+   "timeouts": 1
+  },
+  {
+   "suite": "session-activity.test.ts",
+   "exit": 0,
+   "s": 11,
+   "kept": [
+    1
+   ],
+   "memory": [],
+   "undecided": 0,
+   "timeouts": 2
+  },
+  {
+   "suite": "update-cleanup.test.ts",
+   "exit": 0,
+   "s": 11,
+   "kept": [
+    1
+   ],
+   "memory": [],
+   "undecided": 0,
+   "timeouts": 1
+  },
+  {
+   "suite": "supervisor.test.ts",
+   "exit": 0,
+   "s": 21,
+   "kept": [
+    1
+   ],
+   "memory": [],
+   "undecided": 0,
+   "timeouts": 2
+  },
+  {
+   "suite": "tour-web.test.ts",
+   "exit": 0,
+   "s": 11,
+   "kept": [
+    1
+   ],
+   "memory": [],
+   "undecided": 0,
+   "timeouts": 1
+  },
+  {
+   "suite": "fonts-web.test.ts",
+   "exit": 0,
+   "s": 10,
+   "kept": [
+    1
+   ],
+   "memory": [],
+   "undecided": 0,
+   "timeouts": 1
+  },
+  {
+   "suite": "agent-web.test.ts",
+   "exit": 1,
+   "s": 11,
+   "kept": [
+    1,
+    0
+   ],
+   "memory": [],
+   "undecided": 0,
+   "timeouts": 1
+  },
+  {
+   "suite": "gateway-hosts.test.ts",
+   "exit": 0,
+   "s": 11,
+   "kept": [
+    1
+   ],
+   "memory": [],
+   "undecided": 0,
+   "timeouts": 1
+  },
+  {
+   "suite": "agent-tool-resume.test.ts",
+   "exit": 0,
+   "s": 11,
+   "kept": [
+    1
+   ],
+   "memory": [],
+   "undecided": 0,
+   "timeouts": 1
+  },
+  {
+   "suite": "qr-slot-web.test.ts",
+   "exit": 0,
+   "s": 10,
+   "kept": [
+    1
+   ],
+   "memory": [],
+   "undecided": 0,
+   "timeouts": 1
+  },
+  {
+   "suite": "usage-web.test.ts",
+   "exit": 0,
+   "s": 11,
+   "kept": [
+    1
+   ],
+   "memory": [],
+   "undecided": 0,
+   "timeouts": 1
+  },
+  {
+   "suite": "cli-migrate.test.ts",
+   "exit": 0,
+   "s": 31,
+   "kept": [
+    1
+   ],
+   "memory": [],
+   "undecided": 0,
+   "timeouts": 1
+  },
+  {
+   "suite": "runtime-generations.test.ts",
+   "exit": 0,
+   "s": 1,
+   "kept": [
+    1
+   ],
+   "memory": [],
+   "undecided": 0,
+   "timeouts": 0
+  },
+  {
+   "suite": "frame-socket.test.ts",
+   "exit": 1,
+   "s": 8,
+   "kept": [
+    1
+   ],
+   "memory": [
+    "MUTATION_MEMORY src/omo/frame-socket.ts:77 statement-deletion stopped at 2658 MiB, limit 2048 MiB, after 6293 ms: a guard has to bound what this mutant repeats or collects"
+   ],
+   "undecided": 0,
+   "timeouts": 0
+  },
+  {
+   "suite": "engine-source-text-is-no-path.test.ts",
+   "exit": 1,
+   "s": 0,
+   "kept": [
+    1
+   ],
+   "memory": [],
+   "undecided": 0,
+   "timeouts": 0
+  },
+  {
+   "suite": "git-guard-held.test.ts",
+   "exit": 0,
+   "s": 204,
+   "kept": [
+    1
+   ],
+   "memory": [],
+   "undecided": 0,
+   "timeouts": 1
+  },
+  {
+   "suite": "work-admission-resend.test.ts",
+   "exit": 0,
+   "s": 11,
+   "kept": [
+    1
+   ],
+   "memory": [],
+   "undecided": 0,
+   "timeouts": 2
+  },
+  {
+   "suite": "cli-pair.test.ts",
+   "exit": 0,
+   "s": 11,
+   "kept": [
+    1
+   ],
+   "memory": [],
+   "undecided": 0,
+   "timeouts": 1
+  },
+  {
+   "suite": "agent-isolation-t03.test.ts",
+   "exit": 1,
+   "s": 31,
+   "kept": [
+    1,
+    0
+   ],
+   "memory": [],
+   "undecided": 0,
+   "timeouts": 1
+  },
+  {
+   "suite": "session-entries.test.ts",
+   "exit": 1,
+   "s": 4,
+   "kept": [
+    1
+   ],
+   "memory": [
+    "MUTATION_MEMORY src/omo/session-entries.ts:34 statement-deletion stopped at 2309 MiB, limit 2048 MiB, after 3269 ms: a guard has to bound what this mutant repeats or collects"
+   ],
+   "undecided": 0,
+   "timeouts": 0
+  },
+  {
+   "suite": "empty-main-model.test.ts",
+   "exit": 0,
+   "s": 21,
+   "kept": [
+    2
+   ],
+   "memory": [],
+   "undecided": 0,
+   "timeouts": 4
+  },
+  {
+   "suite": "housekeeping-engine.test.ts",
+   "exit": 0,
+   "s": 21,
+   "kept": [
+    2
+   ],
+   "memory": [],
+   "undecided": 0,
+   "timeouts": 2
+  }
+ ],
+ "notRun": [
+  "update-handoff-health.test.ts",
+  "work-refused-resend.test.ts",
+  "housekeeping-auto-clean.test.ts",
+  "windows-restore.test.ts",
+  "work-watch-merge-wait.test.ts",
+  "engine-source-owner-message-first.test.ts",
+  "main-waits.test.ts",
+  "engine-source-monitor-handover.test.ts",
+  "document-native-build.test.ts",
+  "owner-guard.test.ts",
+  "windows-heavy.test.ts",
+  "heavy-schedule.test.ts",
+  "security-scan-cli.test.ts",
+  "private-strings.test.ts",
+  "compaction-failure-log.test.ts",
+  "sendmode-web.test.ts",
+  "rotate-main.test.ts",
+  "accounts-service.test.ts",
+  "work-ended-hold.test.ts",
+  "fresh-install-check.test.ts",
+  "consent.test.ts",
+  "workchat-web.test.ts",
+  "agent-isolation-t07.test.ts",
+  "engine-source-agent-isolation-t13.test.ts",
+  "message-line.test.ts",
+  "typed-web.test.ts",
+  "engine-source-init-deep-advisor.test.ts",
+  "onboarding-server.test.ts",
+  "agent-model-web.test.ts",
+  "notification-web.test.ts",
+  "logo-state-web.test.ts",
+  "scheduled-runs.test.ts",
+  "cli-setup.test.ts",
+  "heavy-start.test.ts",
+  "mutation-select.test.ts",
+  "contract-engine.test.ts",
+  "heavy-slot.test.ts",
+  "security-check.test.ts",
+  "package-shape.test.ts",
+  "command-keeper.test.ts",
+  "security-web.test.ts"
+ ]
+}
