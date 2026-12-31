@@ -567,7 +567,22 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(await router.bridgeLiveness("ws://127.0.0.1:18991", "t", answer({ omo: "running" })), "running");
 		strictEqual(await router.bridgeLiveness("ws://127.0.0.1:18991", "t", answer({ omo: "exited" }, 426)), "unreachable");
 		strictEqual(await router.bridgeLiveness("ws://127.0.0.1:18991", "t", answer({})), "unreachable");
-		strictEqual(await router.bridgeLiveness("ws://127.0.0.1:18991", "t", (() => Promise.reject(new Error("down"))) as unknown as typeof fetch), "unreachable");
+		const down = (() => Promise.reject(new Error("down"))) as unknown as typeof fetch;
+		strictEqual(await router.bridgeLiveness("ws://127.0.0.1:18991", "t", down), "unreachable");
+		const status = { omo: "running", omoPid: 7, omoStartedAt: 5 };
+		deepStrictEqual(await router.bridgeStatus("ws://127.0.0.1:18991", "t", answer(status)), status);
+		deepStrictEqual([await router.bridgeStatus("ws://127.0.0.1:18991", "t", answer(status, 426)), await router.bridgeStatus("ws://127.0.0.1:18991", "t", down)], [null, null]);
+	} },
+	{ name: "bug949-each-engine-is-asked-itself-and-only-a-connected-one-says-what-it-is", run: async ({ router }) => {
+		const h = harness(router, ["a", "b"], "a");
+		h.b().status("ready");
+		await flush();
+		const engines = h.r.engines();
+		deepStrictEqual(engines.map(({ url, info }) => [url, info]), [["ws://127.0.0.1:18990", null], ["ws://127.0.0.1:18991", { slot: "b" }]]);
+		const sessions = h.b().sessions = [{ sessionId: "rpc-1", sessionPath: "/s/work.jsonl" }];
+		deepStrictEqual(await engines[1]!.ask("list_sessions", { include_workers: true }), { sessions });
+		deepStrictEqual([h.b().commands.at(-1), h.a().commands], [["list_sessions", { include_workers: true }], []]);
+		strictEqual(h.r.ownerOf("rpc-1"), undefined);
 	} },
 	{ name: "bug118-open-retries-while-another-host-holds-the-path-then-opens", run: async ({ router }) => {
 		const h = harness(router, ["a"], "a");
@@ -845,7 +860,9 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/runtime/generations.ts", anchor: "function removeTree(" },
 	{ file: "src/runtime/generations.ts", anchor: "export function createSnapshot(" },
 	{ file: "src/runtime/generations.ts", anchor: "export function pruneSnapshots(" },
+	{ file: "src/omo/generations.ts", anchor: "export async function bridgeStatus(" },
 	{ file: "src/omo/generations.ts", anchor: "export async function bridgeLiveness(" },
+	{ file: "src/omo/generations.ts", anchor: "\tengines(): EngineLink[] {" },
 	{ file: "src/omo/generations.ts", anchor: "\tremoveSlot(slot: RuntimeSlot): void {" },
 	{ file: "src/omo/generations.ts", anchor: "\tasync promote(slot: RuntimeSlot): Promise<void> {" },
 	{ file: "src/omo/generations.ts", anchor: "\tprivate target(record: Record<string, unknown>)" },

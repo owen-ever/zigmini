@@ -1,0 +1,828 @@
+{
+	"before": [
+		{
+			"name": "chat-360-light",
+			"same": null,
+			"page": [
+				360,
+				360
+			],
+			"errors": [],
+			"bubbles": [
+				{
+					"width": 324,
+					"left": 18,
+					"right": 342,
+					"typed": 242,
+					"shown": "여행 정리 계획\n먼저 사진 정리\n그다음 report.md 파일\n복사\nls photos | sort | head -20 && echo \"찍은 날짜별로 모두 정리했습니다\"\n\n폴더\t사진\t상태\n첫째 날\t48\t끝\n둘째 날\t61\t남음\n\n끝나면 알려 줘.\n나머지는 내일 해도 돼.",
+					"outside": 0,
+					"scrolls": [
+						[
+							"pre",
+							498,
+							290
+						],
+						[
+							"table",
+							292,
+							292
+						]
+					],
+					"sizes": [
+						"h2 18px",
+						"code 13px",
+						"p 15px"
+					]
+				},
+				{
+					"width": 324,
+					"left": 18,
+					"right": 342,
+					"typed": 99,
+					"shown": "태그\n, ~/사진, 2~15, a_b_c, #953, 1.2.0 * 별표 1. 하나 1. 또 하나\n복사\n[ref]: 2*3*4   __init__\n",
+					"outside": 0,
+					"scrolls": [
+						[
+							"pre",
+							290,
+							290
+						]
+					],
+					"sizes": [
+						"code 13px"
+					]
+				}
+			]
+		},
+		{
+			"name": "chat-360-dark",
+			"same": null,
+			"page": [
+				360,
+				360
+			],
+			"errors": [],
+			"bubbles": [
+				{
+					"width": 324,
+					"left": 18,
+					"right": 342,
+					"typed": 242,
+					"shown": "여행 정리 계획\n먼저 사진 정리\n그다음 report.md 파일\n복사\nls photos | sort | head -20 && echo \"찍은 날짜별로 모두 정리했습니다\"\n\n폴더\t사진\t상태\n첫째 날\t48\t끝\n둘째 날\t61\t남음\n\n끝나면 알려 줘.\n나머지는 내일 해도 돼.",
+					"outside": 0,
+					"scrolls": [
+						[
+							"pre",
+							498,
+							290
+						],
+						[
+							"table",
+							292,
+							292
+						]
+					],
+					"sizes": [
+						"h2 18px",
+						"code 13px",
+						"p 15px"
+					]
+				},
+				{
+					"width": 324,
+					"left": 18,
+					"right": 342,
+					"typed": 99,
+					"shown": "태그\n, ~/사진, 2~15, a_b_c, #953, 1.2.0 * 별표 1. 하나 1. 또 하나\n복사\n[ref]: 2*3*4   __init__\n",
+					"outside": 0,
+					"scrolls": [
+						[
+							"pre",
+							290,
+							290
+						]
+					],
+					"sizes": [
+						"code 13px"
+					]
+				}
+			]
+		},
+		{
+			"name": "chat-884-light",
+			"same": null,
+			"page": [
+				884,
+				884
+			],
+			"errors": [],
+			"bubbles": [
+				{
+					"width": 496,
+					"left": 288,
+					"right": 784,
+					"typed": 242,
+					"shown": "여행 정리 계획\n먼저 사진 정리\n그다음 report.md 파일\n복사\nls photos | sort | head -20 && echo \"찍은 날짜별로 모두 정리했습니다\"\n\n폴더\t사진\t상태\n첫째 날\t48\t끝\n둘째 날\t61\t남음\n\n끝나면 알려 줘.\n나머지는 내일 해도 돼.",
+					"outside": 0,
+					"scrolls": [
+						[
+							"pre",
+							498,
+							413
+						],
+						[
+							"table",
+							460,
+							460
+						]
+					],
+					"sizes": [
+						"h2 18px",
+						"code 13px",
+						"p 15px"
+					]
+				},
+				{
+					"width": 398,
+					"left": 386,
+					"right": 784,
+					"typed": 99,
+					"shown": "태그\n, ~/사진, 2~15, a_b_c, #953, 1.2.0 * 별표 1. 하나 1. 또 하나\n복사\n[ref]: 2*3*4   __init__\n",
+					"outside": 0,
+					"scrolls": [
+						[
+							"pre",
+							316,
+							316
+						]
+					],
+					"sizes": [
+						"code 13px"
+					]
+				}
+			]
+		},
+		{
+			"name": "chat-1440-dark",
+			"same": null,
+			"page": [
+				1440,
+				1440
+			],
+			"errors": [],
+			"bubbles": [
+				{
+					"width": 560,
+					"left": 436,
+					"right": 996,
+					"typed": 242,
+					"shown": "여행 정리 계획\n먼저 사진 정리\n그다음 report.md 파일\n복사\nls photos | sort | head -20 && echo \"찍은 날짜별로 모두 정리했습니다\"\n\n폴더\t사진\t상태\n첫째 날\t48\t끝\n둘째 날\t61\t남음\n\n끝나면 알려 줘.\n나머지는 내일 해도 돼.",
+					"outside": 0,
+					"scrolls": [
+						[
+							"pre",
+							498,
+							477
+						],
+						[
+							"table",
+							524,
+							524
+						]
+					],
+					"sizes": [
+						"h2 18px",
+						"code 13px",
+						"p 15px"
+					]
+				},
+				{
+					"width": 398,
+					"left": 598,
+					"right": 996,
+					"typed": 99,
+					"shown": "태그\n, ~/사진, 2~15, a_b_c, #953, 1.2.0 * 별표 1. 하나 1. 또 하나\n복사\n[ref]: 2*3*4   __init__\n",
+					"outside": 0,
+					"scrolls": [
+						[
+							"pre",
+							316,
+							316
+						]
+					],
+					"sizes": [
+						"code 13px"
+					]
+				}
+			]
+		},
+		{
+			"name": "chat-1440-light",
+			"same": null,
+			"page": [
+				1440,
+				1440
+			],
+			"errors": [],
+			"bubbles": [
+				{
+					"width": 560,
+					"left": 436,
+					"right": 996,
+					"typed": 242,
+					"shown": "여행 정리 계획\n먼저 사진 정리\n그다음 report.md 파일\n복사\nls photos | sort | head -20 && echo \"찍은 날짜별로 모두 정리했습니다\"\n\n폴더\t사진\t상태\n첫째 날\t48\t끝\n둘째 날\t61\t남음\n\n끝나면 알려 줘.\n나머지는 내일 해도 돼.",
+					"outside": 0,
+					"scrolls": [
+						[
+							"pre",
+							498,
+							477
+						],
+						[
+							"table",
+							524,
+							524
+						]
+					],
+					"sizes": [
+						"h2 18px",
+						"code 13px",
+						"p 15px"
+					]
+				},
+				{
+					"width": 398,
+					"left": 598,
+					"right": 996,
+					"typed": 99,
+					"shown": "태그\n, ~/사진, 2~15, a_b_c, #953, 1.2.0 * 별표 1. 하나 1. 또 하나\n복사\n[ref]: 2*3*4   __init__\n",
+					"outside": 0,
+					"scrolls": [
+						[
+							"pre",
+							316,
+							316
+						]
+					],
+					"sizes": [
+						"code 13px"
+					]
+				}
+			]
+		},
+		{
+			"name": "work-360-dark",
+			"same": null,
+			"page": [
+				360,
+				360
+			],
+			"errors": [],
+			"bubbles": [
+				{
+					"width": 324,
+					"left": 18,
+					"right": 342,
+					"typed": 242,
+					"shown": "여행 정리 계획\n먼저 사진 정리\n그다음 report.md 파일\n복사\nls photos | sort | head -20 && echo \"찍은 날짜별로 모두 정리했습니다\"\n\n폴더\t사진\t상태\n첫째 날\t48\t끝\n둘째 날\t61\t남음\n\n끝나면 알려 줘.\n나머지는 내일 해도 돼.",
+					"outside": 0,
+					"scrolls": [
+						[
+							"pre",
+							498,
+							290
+						],
+						[
+							"table",
+							292,
+							292
+						]
+					],
+					"sizes": [
+						"h2 18px",
+						"code 13px",
+						"p 15px"
+					]
+				},
+				{
+					"width": 324,
+					"left": 18,
+					"right": 342,
+					"typed": 99,
+					"shown": "태그\n, ~/사진, 2~15, a_b_c, #953, 1.2.0 * 별표 1. 하나 1. 또 하나\n복사\n[ref]: 2*3*4   __init__\n",
+					"outside": 0,
+					"scrolls": [
+						[
+							"pre",
+							290,
+							290
+						]
+					],
+					"sizes": [
+						"code 13px"
+					]
+				}
+			]
+		},
+		{
+			"name": "work-1440-light",
+			"same": null,
+			"page": [
+				1440,
+				1440
+			],
+			"errors": [],
+			"bubbles": [
+				{
+					"width": 560,
+					"left": 436,
+					"right": 996,
+					"typed": 242,
+					"shown": "여행 정리 계획\n먼저 사진 정리\n그다음 report.md 파일\n복사\nls photos | sort | head -20 && echo \"찍은 날짜별로 모두 정리했습니다\"\n\n폴더\t사진\t상태\n첫째 날\t48\t끝\n둘째 날\t61\t남음\n\n끝나면 알려 줘.\n나머지는 내일 해도 돼.",
+					"outside": 0,
+					"scrolls": [
+						[
+							"pre",
+							498,
+							477
+						],
+						[
+							"table",
+							524,
+							524
+						]
+					],
+					"sizes": [
+						"h2 18px",
+						"code 13px",
+						"p 15px"
+					]
+				},
+				{
+					"width": 398,
+					"left": 598,
+					"right": 996,
+					"typed": 99,
+					"shown": "태그\n, ~/사진, 2~15, a_b_c, #953, 1.2.0 * 별표 1. 하나 1. 또 하나\n복사\n[ref]: 2*3*4   __init__\n",
+					"outside": 0,
+					"scrolls": [
+						[
+							"pre",
+							316,
+							316
+						]
+					],
+					"sizes": [
+						"code 13px"
+					]
+				}
+			]
+		},
+		{
+			"name": "sending-1440-light",
+			"same": [
+				"msg mine sending",
+				"msg mine sending"
+			],
+			"page": [
+				1440,
+				1440
+			],
+			"errors": [],
+			"bubbles": [
+				{
+					"width": 560,
+					"left": 436,
+					"right": 996,
+					"typed": 242,
+					"shown": "여행 정리 계획\n먼저 사진 정리\n그다음 report.md 파일\n복사\nls photos | sort | head -20 && echo \"찍은 날짜별로 모두 정리했습니다\"\n\n폴더\t사진\t상태\n첫째 날\t48\t끝\n둘째 날\t61\t남음\n\n끝나면 알려 줘.\n나머지는 내일 해도 돼.",
+					"outside": 0,
+					"scrolls": [
+						[
+							"pre",
+							498,
+							477
+						],
+						[
+							"table",
+							524,
+							524
+						]
+					],
+					"sizes": [
+						"h2 18px",
+						"code 13px",
+						"p 15px"
+					]
+				},
+				{
+					"width": 398,
+					"left": 598,
+					"right": 996,
+					"typed": 99,
+					"shown": "태그\n, ~/사진, 2~15, a_b_c, #953, 1.2.0 * 별표 1. 하나 1. 또 하나\n복사\n[ref]: 2*3*4   __init__\n",
+					"outside": 0,
+					"scrolls": [
+						[
+							"pre",
+							316,
+							316
+						]
+					],
+					"sizes": [
+						"code 13px"
+					]
+				}
+			]
+		}
+	],
+	"after": [
+		{
+			"name": "chat-360-light",
+			"same": null,
+			"page": [
+				360,
+				360
+			],
+			"errors": [],
+			"bubbles": [
+				{
+					"width": 324,
+					"left": 18,
+					"right": 342,
+					"typed": 242,
+					"shown": "여행 정리 계획\n\n\n\n\n먼저 사진 정리\n\n그다음 report.md 파일\n\n\n\n\n복사\nls photos | sort | head -20 && echo \"찍은 날짜별로 모두 정리했습니다\"\n\n\n\n\n\n폴더\t사진\t상태\n첫째 날\t48\t끝\n둘째 날\t61\t남음\n\n\n\n\n끝나면 알려 줘.\n나머지는 내일 해도 돼.",
+					"outside": 0,
+					"scrolls": [
+						[
+							"pre",
+							498,
+							290
+						],
+						[
+							"table",
+							292,
+							292
+						]
+					],
+					"sizes": [
+						"h2 16px",
+						"p 15px",
+						"code 13px"
+					]
+				},
+				{
+					"width": 324,
+					"left": 18,
+					"right": 342,
+					"typed": 99,
+					"shown": "<div>태그</div>, ~/사진, 2~15, a_b_c, #953, 1.2.0\n* 별표\n1. 하나\n1. 또 하나\n\n\n\n\n    [ref]: 2*3*4   __init__\n-----",
+					"outside": 0,
+					"scrolls": [],
+					"sizes": [
+						"p 15px"
+					]
+				}
+			]
+		},
+		{
+			"name": "chat-360-dark",
+			"same": null,
+			"page": [
+				360,
+				360
+			],
+			"errors": [],
+			"bubbles": [
+				{
+					"width": 324,
+					"left": 18,
+					"right": 342,
+					"typed": 242,
+					"shown": "여행 정리 계획\n\n\n\n\n먼저 사진 정리\n\n그다음 report.md 파일\n\n\n\n\n복사\nls photos | sort | head -20 && echo \"찍은 날짜별로 모두 정리했습니다\"\n\n\n\n\n\n폴더\t사진\t상태\n첫째 날\t48\t끝\n둘째 날\t61\t남음\n\n\n\n\n끝나면 알려 줘.\n나머지는 내일 해도 돼.",
+					"outside": 0,
+					"scrolls": [
+						[
+							"pre",
+							498,
+							290
+						],
+						[
+							"table",
+							292,
+							292
+						]
+					],
+					"sizes": [
+						"h2 16px",
+						"p 15px",
+						"code 13px"
+					]
+				},
+				{
+					"width": 324,
+					"left": 18,
+					"right": 342,
+					"typed": 99,
+					"shown": "<div>태그</div>, ~/사진, 2~15, a_b_c, #953, 1.2.0\n* 별표\n1. 하나\n1. 또 하나\n\n\n\n\n    [ref]: 2*3*4   __init__\n-----",
+					"outside": 0,
+					"scrolls": [],
+					"sizes": [
+						"p 15px"
+					]
+				}
+			]
+		},
+		{
+			"name": "chat-884-light",
+			"same": null,
+			"page": [
+				884,
+				884
+			],
+			"errors": [],
+			"bubbles": [
+				{
+					"width": 560,
+					"left": 224,
+					"right": 784,
+					"typed": 242,
+					"shown": "여행 정리 계획\n\n\n\n\n먼저 사진 정리\n\n그다음 report.md 파일\n\n\n\n\n복사\nls photos | sort | head -20 && echo \"찍은 날짜별로 모두 정리했습니다\"\n\n\n\n\n\n폴더\t사진\t상태\n첫째 날\t48\t끝\n둘째 날\t61\t남음\n\n\n\n\n끝나면 알려 줘.\n나머지는 내일 해도 돼.",
+					"outside": 0,
+					"scrolls": [
+						[
+							"pre",
+							498,
+							477
+						],
+						[
+							"table",
+							524,
+							524
+						]
+					],
+					"sizes": [
+						"h2 16px",
+						"p 15px",
+						"code 13px"
+					]
+				},
+				{
+					"width": 365,
+					"left": 419,
+					"right": 784,
+					"typed": 99,
+					"shown": "<div>태그</div>, ~/사진, 2~15, a_b_c, #953, 1.2.0\n* 별표\n1. 하나\n1. 또 하나\n\n\n\n\n    [ref]: 2*3*4   __init__\n-----",
+					"outside": 0,
+					"scrolls": [],
+					"sizes": [
+						"p 15px"
+					]
+				}
+			]
+		},
+		{
+			"name": "chat-1440-dark",
+			"same": null,
+			"page": [
+				1440,
+				1440
+			],
+			"errors": [],
+			"bubbles": [
+				{
+					"width": 560,
+					"left": 436,
+					"right": 996,
+					"typed": 242,
+					"shown": "여행 정리 계획\n\n\n\n\n먼저 사진 정리\n\n그다음 report.md 파일\n\n\n\n\n복사\nls photos | sort | head -20 && echo \"찍은 날짜별로 모두 정리했습니다\"\n\n\n\n\n\n폴더\t사진\t상태\n첫째 날\t48\t끝\n둘째 날\t61\t남음\n\n\n\n\n끝나면 알려 줘.\n나머지는 내일 해도 돼.",
+					"outside": 0,
+					"scrolls": [
+						[
+							"pre",
+							498,
+							477
+						],
+						[
+							"table",
+							524,
+							524
+						]
+					],
+					"sizes": [
+						"h2 16px",
+						"p 15px",
+						"code 13px"
+					]
+				},
+				{
+					"width": 365,
+					"left": 631,
+					"right": 996,
+					"typed": 99,
+					"shown": "<div>태그</div>, ~/사진, 2~15, a_b_c, #953, 1.2.0\n* 별표\n1. 하나\n1. 또 하나\n\n\n\n\n    [ref]: 2*3*4   __init__\n-----",
+					"outside": 0,
+					"scrolls": [],
+					"sizes": [
+						"p 15px"
+					]
+				}
+			]
+		},
+		{
+			"name": "chat-1440-light",
+			"same": null,
+			"page": [
+				1440,
+				1440
+			],
+			"errors": [],
+			"bubbles": [
+				{
+					"width": 560,
+					"left": 436,
+					"right": 996,
+					"typed": 242,
+					"shown": "여행 정리 계획\n\n\n\n\n먼저 사진 정리\n\n그다음 report.md 파일\n\n\n\n\n복사\nls photos | sort | head -20 && echo \"찍은 날짜별로 모두 정리했습니다\"\n\n\n\n\n\n폴더\t사진\t상태\n첫째 날\t48\t끝\n둘째 날\t61\t남음\n\n\n\n\n끝나면 알려 줘.\n나머지는 내일 해도 돼.",
+					"outside": 0,
+					"scrolls": [
+						[
+							"pre",
+							498,
+							477
+						],
+						[
+							"table",
+							524,
+							524
+						]
+					],
+					"sizes": [
+						"h2 16px",
+						"p 15px",
+						"code 13px"
+					]
+				},
+				{
+					"width": 365,
+					"left": 631,
+					"right": 996,
+					"typed": 99,
+					"shown": "<div>태그</div>, ~/사진, 2~15, a_b_c, #953, 1.2.0\n* 별표\n1. 하나\n1. 또 하나\n\n\n\n\n    [ref]: 2*3*4   __init__\n-----",
+					"outside": 0,
+					"scrolls": [],
+					"sizes": [
+						"p 15px"
+					]
+				}
+			]
+		},
+		{
+			"name": "work-360-dark",
+			"same": null,
+			"page": [
+				360,
+				360
+			],
+			"errors": [],
+			"bubbles": [
+				{
+					"width": 324,
+					"left": 18,
+					"right": 342,
+					"typed": 242,
+					"shown": "여행 정리 계획\n\n\n\n\n먼저 사진 정리\n\n그다음 report.md 파일\n\n\n\n\n복사\nls photos | sort | head -20 && echo \"찍은 날짜별로 모두 정리했습니다\"\n\n\n\n\n\n폴더\t사진\t상태\n첫째 날\t48\t끝\n둘째 날\t61\t남음\n\n\n\n\n끝나면 알려 줘.\n나머지는 내일 해도 돼.",
+					"outside": 0,
+					"scrolls": [
+						[
+							"pre",
+							498,
+							290
+						],
+						[
+							"table",
+							292,
+							292
+						]
+					],
+					"sizes": [
+						"h2 16px",
+						"p 15px",
+						"code 13px"
+					]
+				},
+				{
+					"width": 324,
+					"left": 18,
+					"right": 342,
+					"typed": 99,
+					"shown": "<div>태그</div>, ~/사진, 2~15, a_b_c, #953, 1.2.0\n* 별표\n1. 하나\n1. 또 하나\n\n\n\n\n    [ref]: 2*3*4   __init__\n-----",
+					"outside": 0,
+					"scrolls": [],
+					"sizes": [
+						"p 15px"
+					]
+				}
+			]
+		},
+		{
+			"name": "work-1440-light",
+			"same": null,
+			"page": [
+				1440,
+				1440
+			],
+			"errors": [],
+			"bubbles": [
+				{
+					"width": 560,
+					"left": 436,
+					"right": 996,
+					"typed": 242,
+					"shown": "여행 정리 계획\n\n\n\n\n먼저 사진 정리\n\n그다음 report.md 파일\n\n\n\n\n복사\nls photos | sort | head -20 && echo \"찍은 날짜별로 모두 정리했습니다\"\n\n\n\n\n\n폴더\t사진\t상태\n첫째 날\t48\t끝\n둘째 날\t61\t남음\n\n\n\n\n끝나면 알려 줘.\n나머지는 내일 해도 돼.",
+					"outside": 0,
+					"scrolls": [
+						[
+							"pre",
+							498,
+							477
+						],
+						[
+							"table",
+							524,
+							524
+						]
+					],
+					"sizes": [
+						"h2 16px",
+						"p 15px",
+						"code 13px"
+					]
+				},
+				{
+					"width": 365,
+					"left": 631,
+					"right": 996,
+					"typed": 99,
+					"shown": "<div>태그</div>, ~/사진, 2~15, a_b_c, #953, 1.2.0\n* 별표\n1. 하나\n1. 또 하나\n\n\n\n\n    [ref]: 2*3*4   __init__\n-----",
+					"outside": 0,
+					"scrolls": [],
+					"sizes": [
+						"p 15px"
+					]
+				}
+			]
+		},
+		{
+			"name": "sending-1440-light",
+			"same": [
+				"msg mine sending",
+				"msg mine sending"
+			],
+			"page": [
+				1440,
+				1440
+			],
+			"errors": [],
+			"bubbles": [
+				{
+					"width": 560,
+					"left": 436,
+					"right": 996,
+					"typed": 242,
+					"shown": "여행 정리 계획\n\n\n\n\n먼저 사진 정리\n\n그다음 report.md 파일\n\n\n\n\n복사\nls photos | sort | head -20 && echo \"찍은 날짜별로 모두 정리했습니다\"\n\n\n\n\n\n폴더\t사진\t상태\n첫째 날\t48\t끝\n둘째 날\t61\t남음\n\n\n\n\n끝나면 알려 줘.\n나머지는 내일 해도 돼.",
+					"outside": 0,
+					"scrolls": [
+						[
+							"pre",
+							498,
+							477
+						],
+						[
+							"table",
+							524,
+							524
+						]
+					],
+					"sizes": [
+						"h2 16px",
+						"p 15px",
+						"code 13px"
+					]
+				},
+				{
+					"width": 365,
+					"left": 631,
+					"right": 996,
+					"typed": 99,
+					"shown": "<div>태그</div>, ~/사진, 2~15, a_b_c, #953, 1.2.0\n* 별표\n1. 하나\n1. 또 하나\n\n\n\n\n    [ref]: 2*3*4   __init__\n-----",
+					"outside": 0,
+					"scrolls": [],
+					"sizes": [
+						"p 15px"
+					]
+				}
+			]
+		}
+	]
+}

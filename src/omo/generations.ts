@@ -35,6 +35,15 @@ export interface GenerationEndpoint {
 	readonly url: string;
 }
 
+/** One generation's engine, for a question about the engine itself (src/engine-memory.ts). */
+export interface EngineLink {
+	readonly url: string;
+	/** Its get_protocol_info; null while it is not connected. */
+	readonly info: unknown;
+	/** Asks this engine, whichever is active. Session ids in the answer are its own (bug 714), and nothing is noted about them. */
+	ask<T>(type: string, params: Record<string, unknown>): Promise<T>;
+}
+
 export type SlotLiveness = "running" | "exited" | "unreachable";
 
 export interface RouterDeps {
@@ -161,18 +170,29 @@ function lostLink(error: unknown): boolean {
 	return error instanceof Error && (error.message === "omo_not_connected" || error.message === "omo_disconnected");
 }
 
-export async function bridgeLiveness(url: string, token: string, fetcher: typeof fetch = fetch): Promise<SlotLiveness> {
+/** What a bridge says about its engine process (host/omo-bridge/bridge.ts generationStatus). */
+export interface BridgeStatus {
+	readonly omo?: "running" | "exited";
+	readonly omoPid?: number;
+	/** Milliseconds since 1970; bridges up to 4.0.0-beta do not send it. */
+	readonly omoStartedAt?: number;
+}
+
+/** Null when the bridge does not answer. */
+export async function bridgeStatus(url: string, token: string, fetcher: typeof fetch = fetch): Promise<BridgeStatus | null> {
 	try {
 		const res = await localRequest(new URL("/internal/generation", url.replace(/^ws/, "http")), {
 			method: "POST", headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
 			body: JSON.stringify({ action: "status" }), signal: AbortSignal.timeout(LIVENESS_TIMEOUT_MS),
 		}, fetcher);
-		if (!res.ok) return "unreachable";
-		const body = await res.json().catch(() => null) as { omo?: unknown } | null;
-		return body?.omo === "exited" ? "exited" : body?.omo === "running" ? "running" : "unreachable";
+		return res.ok ? await res.json() as BridgeStatus | null : null;
 	} catch {
-		return "unreachable";
+		return null;
 	}
+}
+
+export async function bridgeLiveness(url: string, token: string, fetcher: typeof fetch = fetch): Promise<SlotLiveness> {
+	return (await bridgeStatus(url, token, fetcher))?.omo ?? "unreachable";
 }
 
 class Generation {
@@ -227,6 +247,12 @@ export class GenerationRouter implements OmoRpc {
 		return [...this.generations.values()].map((gen) => ({
 			slot: gen.endpoint.slot, url: gen.endpoint.url, active: gen.endpoint.slot === this.active, status: gen.status,
 			seeded: gen.seeded, sessions: [...this.owner.values()].filter((slot) => slot === gen.endpoint.slot).length,
+		}));
+	}
+
+	engines(): EngineLink[] {
+		return [...this.generations.values()].map(({ endpoint, status, client }) => ({
+			url: endpoint.url, info: status === "ready" ? client.protocolInfo : null, ask: (type, params) => client.command(type, params),
 		}));
 	}
 

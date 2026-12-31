@@ -1,0 +1,53 @@
+격리 업데이트에서 두 클라이언트가 받은 순서(isolated-update-trace.json)를 실제 AppModel에 넣은 결과. 2026-12-31 09:50 KST, 커밋 66681ad46.
+late: stays에서 한 번의 연결(35.3~38.1초)을 뺀 순서. 결과가 나간 순간에 없던 폰이다. 값은 모두 기록 그대로다.
+읽는 법: 진행 중(restart, pack)인 상태를 읽은 줄이 null인 것은 기록이 재생할 때 55분 전 것이기 때문이다. 앱은 20분 넘게 바뀌지 않은 상태를 도는 업데이트로 보지 않는다.
+막 바뀐 상태로는 줄이 남는다(GatewayUpdateRowTest의 첫 테스트). 앱 언어는 한국어로, 격리 게이트웨이는 영어로 두어 앞부분과 단계의 언어가 다르다. 실제로는 앱이 게이트웨이의 언어를 따른다.
+
+2026-12-30T23:55:13.780Z late open   -> null ended=false
+2026-12-30T23:55:13.784Z late read   -> null ended=false
+2026-12-30T23:55:21.433Z late closed   -> null ended=false
+2026-12-30T23:55:24.440Z late open   -> null ended=false
+2026-12-30T23:55:24.443Z late read   -> null ended=false
+2026-12-30T23:55:25.231Z late frame update.progress "queued" -> 업데이트 중 (qa.1 → qa.2): Starting the update helper ended=false
+2026-12-30T23:55:26.231Z late frame update.progress "pack" -> 업데이트 중 (qa.1 → qa.2): Saving the current version for rollback ended=false
+2026-12-30T23:55:27.238Z late frame update.progress "restart" -> 업데이트 중 (qa.1 → qa.2): Restarting the gateway and bridge ended=false
+2026-12-30T23:55:28.344Z late closed   -> 업데이트 중 (qa.1 → qa.2): Restarting the gateway and bridge ended=false
+2026-12-30T23:55:41.116Z late open   -> 업데이트 중 (qa.1 → qa.2): Restarting the gateway and bridge ended=false
+2026-12-30T23:55:41.118Z late read  "done" -> null ended=false
+2026-12-30T23:55:13.780Z stays open   -> null ended=false
+2026-12-30T23:55:13.784Z stays read   -> null ended=false
+2026-12-30T23:55:21.433Z stays closed   -> null ended=false
+2026-12-30T23:55:24.440Z stays open   -> null ended=false
+2026-12-30T23:55:24.443Z stays read   -> null ended=false
+2026-12-30T23:55:25.231Z stays frame update.progress "queued" -> 업데이트 중 (qa.1 → qa.2): Starting the update helper ended=false
+2026-12-30T23:55:26.231Z stays frame update.progress "pack" -> 업데이트 중 (qa.1 → qa.2): Saving the current version for rollback ended=false
+2026-12-30T23:55:27.238Z stays frame update.progress "restart" -> 업데이트 중 (qa.1 → qa.2): Restarting the gateway and bridge ended=false
+2026-12-30T23:55:28.344Z stays closed   -> 업데이트 중 (qa.1 → qa.2): Restarting the gateway and bridge ended=false
+2026-12-30T23:55:35.348Z stays open   -> 업데이트 중 (qa.1 → qa.2): Restarting the gateway and bridge ended=false
+2026-12-30T23:55:35.350Z stays read  "restart" -> null ended=false
+2026-12-30T23:55:35.529Z stays frame update.progress "restart" -> 업데이트 중 (qa.1 → qa.2): Restarting the gateway and bridge ended=false
+2026-12-30T23:55:36.532Z stays frame update.result  -> null ended=false
+2026-12-30T23:55:38.110Z stays closed   -> null ended=false
+2026-12-30T23:55:41.116Z stays open   -> null ended=false
+2026-12-30T23:55:41.118Z stays read  "done" -> null ended=false
+2026-12-30T23:55:42.044Z stays frame update.progress "queued" -> 업데이트 중 (qa.2 → qa.3): Starting the update helper ended=false
+2026-12-30T23:55:43.044Z stays frame update.progress "pack" -> 업데이트 중 (qa.2 → qa.3): Saving the current version for rollback ended=false
+2026-12-30T23:55:44.045Z stays frame update.progress "restart" -> 업데이트 중 (qa.2 → qa.3): Restarting the gateway and bridge ended=false
+2026-12-30T23:55:45.885Z stays closed   -> 업데이트 중 (qa.2 → qa.3): Restarting the gateway and bridge ended=false
+2026-12-30T23:55:13.780Z away open   -> null ended=false
+2026-12-30T23:55:13.784Z away read   -> null ended=false
+2026-12-30T23:55:21.433Z away closed   -> null ended=false
+2026-12-30T23:55:24.440Z away open   -> null ended=false
+2026-12-30T23:55:24.442Z away read   -> null ended=false
+2026-12-30T23:55:25.231Z away frame update.progress "queued" -> 업데이트 중 (qa.1 → qa.2): Starting the update helper ended=false
+2026-12-30T23:55:26.230Z away frame update.progress "pack" -> 업데이트 중 (qa.1 → qa.2): Saving the current version for rollback ended=false
+2026-12-30T23:55:27.237Z away frame update.progress "restart" -> 업데이트 중 (qa.1 → qa.2): Restarting the gateway and bridge ended=false
+2026-12-30T23:55:27.238Z away closed   -> 업데이트 중 (qa.1 → qa.2): Restarting the gateway and bridge ended=false
+2026-12-30T23:55:42.520Z away open   -> 업데이트 중 (qa.1 → qa.2): Restarting the gateway and bridge ended=false
+2026-12-30T23:55:42.520Z away read  "pack" -> null ended=false
+2026-12-30T23:55:43.044Z away frame update.progress "pack" -> 업데이트 중 (qa.2 → qa.3): Saving the current version for rollback ended=false
+2026-12-30T23:55:44.047Z away frame update.progress "restart" -> 업데이트 중 (qa.2 → qa.3): Restarting the gateway and bridge ended=false
+2026-12-30T23:55:44.047Z away closed   -> 업데이트 중 (qa.2 → qa.3): Restarting the gateway and bridge ended=false
+2026-12-30T23:57:55.816Z away open   -> 업데이트 중 (qa.2 → qa.3): Restarting the gateway and bridge ended=false
+2026-12-30T23:57:55.817Z away read  "done" -> Update failed: The gateway was not ready on the new version. Rolled back to qa.2. Records made after the pre-update backup (conversations and so on) may be lost. The install list is tangled (bun.lock lists zigmini …
+2026-12-30T23:57:59.075Z away closed   -> Update failed: The gateway was not ready on the new version. Rolled back to qa.2. Records made after the pre-update backup (conversations and so on) may be lost. The install list is tangled (bun.lock lists zigmini 2 ti…

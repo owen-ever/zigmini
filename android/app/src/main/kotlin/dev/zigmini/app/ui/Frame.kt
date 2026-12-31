@@ -41,6 +41,7 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.selection.DisableSelection
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalTextStyle
@@ -191,6 +192,8 @@ class AppActions(
     val dismissVersionNotice: () -> Unit = {},
     /** The version notice's "업데이트" button after its confirmation: `POST /api/update` (plan Todo 48). */
     val updateGateway: () -> Unit = {},
+    /** The close of the row that tells how an update ended (bug 961). */
+    val closeUpdateLine: () -> Unit = {},
     /** The "새 앱 버전" notice's button: a download link opened in the browser (plan Todo 20). */
     val downloadApp: () -> Unit = {},
     val loadOlder: () -> Unit = {},
@@ -271,14 +274,16 @@ class AppActions(
 fun ZigApp(state: UiState, actions: AppActions, keyboardOpen: Boolean = keyboardOpens()) {
     val over = remember { OverApp() }
     CompositionLocalProvider(LocalProfile provides profileLook(state), LocalUiLanguage provides state.uiLanguage, LocalHand provides state.hand, LocalOverApp provides over) {
-        Box(Modifier.fillMaxSize().background(Zig.bg).safeDrawingPadding()) {
-            when (state.screen) {
-                Screen.Loading -> Text(sx("screens.loading"), color = Zig.muted, modifier = Modifier.align(Alignment.Center))
-                Screen.Pairing -> if (state.enrollWait != null) EnrollWaitScreen(state.enrollWait, actions.cancelEnrollment) else PairingScreen(state, actions)
-                Screen.Chat, Screen.Unreachable -> AppFrame(state, actions, keyboardOpen)
+        CopyOnSelectWindow {
+            Box(Modifier.fillMaxSize().background(Zig.bg).safeDrawingPadding()) {
+                when (state.screen) {
+                    Screen.Loading -> Text(sx("screens.loading"), color = Zig.muted, modifier = Modifier.align(Alignment.Center))
+                    Screen.Pairing -> if (state.enrollWait != null) EnrollWaitScreen(state.enrollWait, actions.cancelEnrollment) else PairingScreen(state, actions)
+                    Screen.Chat, Screen.Unreachable -> AppFrame(state, actions, keyboardOpen)
+                }
             }
+            OverAppPlace(over)
         }
-        OverAppPlace(over)
     }
 }
 
@@ -454,7 +459,7 @@ private fun coveringWork(state: UiState): String? = state.talk.workId ?: state.w
 
 /**
  * The work page itself: its name with the counts of the works that have a problem, and under a line, in one scroll, the
- * usage, the gateways to switch to, the work status drawing and its legend.
+ * usage, the gateway in use with the list to switch it, the work status drawing and its legend.
  */
 @Composable
 private fun WorkBoard(state: UiState, actions: AppActions) {
@@ -463,7 +468,7 @@ private fun WorkBoard(state: UiState, actions: AppActions) {
         Box(Modifier.fillMaxWidth().height(1.dp).background(Zig.line))
         Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())) {
             UsagePanel(state.usage, state.usageSide, state.connection == GatewaySocket.State.OPEN, actions)
-            StatusGatewayList(state, actions.selectGateway)
+            StatusGatewayPicker(state, actions.selectGateway, Modifier.padding(horizontal = 18.dp, vertical = 4.dp))
             GatewayWorkStatus(state, actions)
             WorkStatusLegend(Modifier.padding(start = 18.dp, top = 2.dp, end = 18.dp, bottom = 14.dp))
         }
@@ -644,28 +649,30 @@ private fun PageItem(
     val count = if (page == AppPage.Inbox) badgeText(badge) else null
     val icon = Zig.icon
     val word = Zig.muted
-    Box(
-        Modifier
-            .then(if (page == AppPage.Inbox) Modifier.focusRequester(inboxItem) else Modifier)
-            .heightIn(min = shape.height)
-            .then(if (focused) Modifier.focusRing(Zig.focus, shape.corner) else Modifier)
-            .then(ground)
-            .selectable(selected = chosen, interactionSource = source, indication = null, role = Role.Tab, onClick = onClick)
-            .then(if (description != null) Modifier.semantics { contentDescription = description } else Modifier)
-            .testTag(pageTag(page)),
-        contentAlignment = Alignment.Center,
-    ) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(shape.gap)) {
-            Icon(
-                rememberVectorPainter(pageIcon(page)), tint = { lerp(icon, look.ink, covered()) }, contentDescription = null,
-                modifier = Modifier.size(20.dp).then(if (page == AppPage.Work) Modifier.testTag("head-avatar") else Modifier),
-            )
-            BasicText(
-                name, style = LocalTextStyle.current.merge(fontSize = 12.sp, lineHeight = 17.sp, fontWeight = if (chosen) FontWeight.Bold else FontWeight.SemiBold),
-                maxLines = 1, overflow = TextOverflow.Ellipsis, color = { lerp(word, look.ink, covered()) },
-            )
+    DisableSelection {
+        Box(
+            Modifier
+                .then(if (page == AppPage.Inbox) Modifier.focusRequester(inboxItem) else Modifier)
+                .heightIn(min = shape.height)
+                .then(if (focused) Modifier.focusRing(Zig.focus, shape.corner) else Modifier)
+                .then(ground)
+                .selectable(selected = chosen, interactionSource = source, indication = null, role = Role.Tab, onClick = onClick)
+                .then(if (description != null) Modifier.semantics { contentDescription = description } else Modifier)
+                .testTag(pageTag(page)),
+            contentAlignment = Alignment.Center,
+        ) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(shape.gap)) {
+                Icon(
+                    rememberVectorPainter(pageIcon(page)), tint = { lerp(icon, look.ink, covered()) }, contentDescription = null,
+                    modifier = Modifier.size(20.dp).then(if (page == AppPage.Work) Modifier.testTag("head-avatar") else Modifier),
+                )
+                BasicText(
+                    name, style = LocalTextStyle.current.merge(fontSize = 12.sp, lineHeight = 17.sp, fontWeight = if (chosen) FontWeight.Bold else FontWeight.SemiBold),
+                    maxLines = 1, overflow = TextOverflow.Ellipsis, color = { lerp(word, look.ink, covered()) },
+                )
+            }
+            if (count != null) CountBadge(count, Modifier.align(Alignment.TopCenter).offset(x = 14.dp, y = 2.dp))
         }
-        if (count != null) CountBadge(count, Modifier.align(Alignment.TopCenter).offset(x = 14.dp, y = 2.dp))
     }
 }
 

@@ -1,14 +1,13 @@
 package dev.zigmini.app
 
 import android.graphics.Bitmap
-import android.graphics.Canvas
-import android.view.ViewGroup
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.TouchInjectionScope
@@ -19,6 +18,8 @@ import androidx.compose.ui.test.click
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onChildren
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
@@ -34,6 +35,7 @@ import dev.zigmini.core.ChatState
 import dev.zigmini.core.GatewaySocket
 import dev.zigmini.core.UiLanguage
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -44,7 +46,8 @@ import kotlin.math.abs
 
 /**
  * Bug 899: only the ✕ removes a photo that waits in the chat input, and four of them stay in reach in one row. The source
- * mutants of these lines run against this class (`.omo/evidence/input-photo-press-2a3ac207/screen-mutants.ts`).
+ * mutants of these lines run against this class (`.omo/evidence/attach-preview-ad94535b/screen-mutants.ts`).
+ * Bug 957: a photo of any shape is seen whole, with its ✕ beside it.
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -58,8 +61,8 @@ class ComposerPhotoScreenTest {
         UiState(screen = Screen.Chat, connection = GatewaySocket.State.OPEN, chat = ChatState(omo = "ready"), uiLanguage = UiLanguage.KO),
     )
 
-    private fun attach(count: Int) {
-        state = state.copy(attachments = List(count) { Attachment("p${it + 1}", picture, ByteArray(4), "image/jpeg", "p${it + 1}.jpg") })
+    private fun attach(count: Int, photo: ImageBitmap = picture) {
+        state = state.copy(attachments = List(count) { Attachment("p${it + 1}", photo, ByteArray(4), "image/jpeg", "p${it + 1}.jpg") })
         rule.waitForIdle()
     }
 
@@ -83,10 +86,7 @@ class ComposerPhotoScreenTest {
 
     /** Whether the row has the colour of the card, and not of a photo, at its start and at its end. */
     private fun faded(): Pair<Boolean, Boolean> {
-        rule.waitForIdle()
-        val root = rule.activity.findViewById<ViewGroup>(android.R.id.content).getChildAt(0)
-        val screen = Bitmap.createBitmap(root.width, root.height, Bitmap.Config.ARGB_8888)
-        root.draw(Canvas(screen))
+        val screen = rule.drawnScreen()
         val row = rule.onNodeWithTag("attachments").fetchSemanticsNode().boundsInRoot
         val card = ZigColors.Light.input
         fun isCard(x: Float) = Color(screen.getPixel(x.toInt(), row.center.y.toInt())).let { maxOf(abs(it.red - card.red), abs(it.green - card.green), abs(it.blue - card.blue)) < 0.03f }
@@ -160,6 +160,35 @@ class ComposerPhotoScreenTest {
         assertEquals("the first photo lies before the start", true to false, faded())
         rule.onNodeWithTag("attachments").performTouchInput { swipeRight() }
         assertEquals("the last photo lies past the end", false to true, faded())
+    }
+
+    @Test
+    fun aPhotoOfAnyShapeIsSeenWholeBesideItsCross() {
+        open(0)
+        for (shape in PHOTO_SHAPES) {
+            attach(1, bandedPhoto(shape))
+            val seen = photo(0).onChildren().onFirst()
+            rule.assertSeenWhole(seen, shape)
+            // The scrim of the ✕ is the last 24dp of its press.
+            assertTrue("the ✕ of $shape", cross(0).getBoundsInRoot().right - 24.dp >= seen.getBoundsInRoot().right - 0.5.dp)
+            seen.press()
+            assertEquals("a press on the middle of $shape", emptyList<String>(), removed)
+        }
+    }
+
+    @Test
+    fun theEdgeAndTheSeeThroughPartsOfAPhotoReadOnALightPage() = verifyReadsOn(ZigColors.Light.input)
+
+    @Test
+    @Config(qualifiers = "w390dp-h844dp-night-xxhdpi")
+    fun theEdgeAndTheSeeThroughPartsOfAPhotoReadOnADarkPage() = verifyReadsOn(ZigColors.Dark.input)
+
+    private fun verifyReadsOn(page: Color) {
+        open(0)
+        attach(1, plainPhoto(page))
+        rule.assertEdgeOn(page, photo(0).onChildren().onFirst())
+        attach(1, seeThroughPhoto())
+        rule.assertLinesRead(photo(0).onChildren().onFirst())
     }
 
     @Test

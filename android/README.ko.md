@@ -93,7 +93,7 @@
 
 - 대상: 작업 상태 배치 코드(`WorkStatus.kt`의 `geometry`와 기본값 브리지). 실행마다 새 시드가 변이체 20개를 골라, 가드 테스트(`WorkStatusLayoutGuardTest`의 두 테스트)를 각 변이체에 돌립니다. 살아남은 변이체가 있으면 실패합니다. 변이체당 제한 시간은 2초입니다.
 - 대상 2: 왼쪽 밀기 참조 규칙(`ReferenceSwipe.kt`의 `referenceSwipeAdds`·`referenceSwipeCancels`·`referenceSwipeOffset`·`referenceSwipeStarted`). 실행마다 같은 시드로 변이체 12개를 골라 `ReferenceSwipeGuardTest`의 네 가드를 돌립니다. 기록은 `android-reference-swipe-<시각>-seed<시드>.txt`입니다.
-- 대상 3: 선택 끝 자동 복사 toolbar(`AutoCopy.kt`의 `AutoCopyToolbar.showTextContextMenu`). 실행마다 같은 시드로 변이체 12개를 골라 `AutoCopyGuardTest`의 네 가드를 돌립니다. 기록은 `android-auto-copy-<시각>-seed<시드>.txt`입니다.
+- 대상 3: 선택 끝 자동 복사 toolbar(`AutoCopy.kt`의 `AutoCopyToolbar.showTextContextMenu`)와 입력칸에서 무엇을 복사할지 정하는 규칙(같은 파일의 `FieldCopies`). 실행마다 같은 시드로 변이체를 12개씩 골라 `AutoCopyGuardTest`의 여덟 가드를 돌립니다. 기록은 `android-auto-copy-<시각>-seed<시드>.txt`와 `android-auto-copy-fields-<시각>-seed<시드>.txt`입니다.
 - 재현: 출력의 `seed=`를 `./android/build.sh mutation <시드>`(또는 `ZGW_MUTATION_SEED`)로 넘기면 같은 변이체와 결과가 나옵니다. `ZGW_MUTANTS=all`은 모든 변이체를 돌립니다.
 - 기록: 시드, 변이체와 결과, 제외한 동등 변이체와 이유를 `.omo/evidence/mutation/android-work-status-layout-<시각>-seed<시드>.txt`에 남깁니다.
 - 도구: 작은 자체 바이트코드 변이기(ASM)입니다. PIT 1.19.5(`pl.droidsonroids.pitest` 0.2.27)도 이 도커 환경에서 같은 가드 테스트로 돌아갑니다(2026-10-09 확인, `geometry` 변이체 29개 모두 제거). 하지만 PIT에는 실행마다 시드로 일부 변이체를 무작위로 고르는 기능이 없습니다. 그래서 자체 변이기를 씁니다.
@@ -113,7 +113,7 @@ Google의 aapt2가 x86_64 리눅스용만 있어서 빌드 컨테이너는 `linu
 
 등록 QR의 주소는 설치 화면, 웹 설정의 "외부 접속", 또는 `zigmini setup --access`에서 고른 외부 접속 주소(Tailscale, 집 Wi-Fi, 자기 도메인)입니다. 집 Wi-Fi만에서는 암호화 포트의 `https` 주소이고 컴퓨터의 지문도 함께 담습니다. 자기 도메인을 쓰면 리버스 프록시에서 WebSocket 지원을 켜 두어야 채팅이 실시간으로 옵니다.
 
-앱 하나로 게이트웨이 여러 개를 등록할 수 있습니다. 앱의 게이트웨이 목록에서 고르거나 지웁니다. 게이트웨이가 2개 이상이면 작업 상태 화면(헤더의 지그를 눌러 엶)에도 목록이 보입니다. 항목을 누르면 채팅이 그 게이트웨이로 바뀌고 작업 상태 화면이 닫힙니다. 지금 쓰는 게이트웨이를 누르면 아무것도 바뀌지 않습니다. 게이트웨이가 1개이면 목록을 숨깁니다.
+앱 하나로 게이트웨이 여러 개를 등록할 수 있습니다. 앱의 게이트웨이 목록에서 고르거나 지웁니다. 게이트웨이가 2개 이상이면 작업 상태 화면(아래 메뉴의 "작업")에 지금 쓰는 게이트웨이가 한 줄로 보입니다. 이 줄을 누르면 모든 게이트웨이의 목록이 열립니다. 다른 게이트웨이를 누르면 채팅이 그 게이트웨이로 바뀌고 작업 상태 화면이 닫힙니다. 지금 쓰는 게이트웨이를 누르면 목록만 닫힙니다. 게이트웨이가 1개이면 이 줄을 숨깁니다.
 
 ### 무선 디버깅으로 업데이트 (맥의 adb)
 

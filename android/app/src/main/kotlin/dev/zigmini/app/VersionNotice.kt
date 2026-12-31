@@ -30,18 +30,22 @@ internal fun gatewayVersionOf(data: JsonElement?): String? = (data as? JsonObjec
 internal fun versionNoticeText(notice: VersionNotice, lang: UiLanguage = UiLanguage.EN): String =
     I18n.t(VersionNoticeStrings, "version.new", lang, "latest" to notice.latest, "current" to notice.current)
 
-/** Plan Todo 23: the line for an `update.progress` or `update.result` payload; null for anything else. */
-internal fun updateLineOf(type: String, data: JsonElement?, lang: UiLanguage = UiLanguage.EN): String? {
+/** The update an `update.result` payload tells about. */
+internal fun updateIdOf(data: JsonElement?): String? = (data as? JsonObject)?.text("id")
+
+/**
+ * Plan Todo 23: the line for an `update.progress` payload, or for an `update.result` that failed; null for anything else. A
+ * finished update has none (bug 961): the gateway's version tells it. The gateway words the step in the UI language, so [lang]
+ * has no default: a caller that left it out mixed an English frame with a Korean step.
+ */
+internal fun updateLineOf(type: String, data: JsonElement?, lang: UiLanguage): String? {
     val body = data as? JsonObject ?: return null
     val from = body.text("from") ?: return null
     val to = body.text("to") ?: return null
     return when (type) {
         "update.progress" -> body.text("label")?.let { I18n.t(VersionNoticeStrings, "update.progress", lang, "from" to from, "to" to to, "label" to it) }
-        "update.result" -> when ((body["ok"] as? JsonPrimitive)?.takeUnless { it.isString }?.booleanOrNull) {
-            true -> I18n.t(VersionNoticeStrings, "update.done", lang, "from" to from, "to" to to)
-            false -> body.text("message") ?: I18n.t(VersionNoticeStrings, "update.failed", lang, "from" to from, "to" to to)
-            null -> null
-        }
+        "update.result" -> if ((body["ok"] as? JsonPrimitive)?.takeUnless { it.isString }?.booleanOrNull != false) null
+            else body.text("message") ?: I18n.t(VersionNoticeStrings, "update.failed", lang, "from" to from, "to" to to)
         else -> null
     }
 }

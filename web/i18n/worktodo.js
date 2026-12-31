@@ -2,7 +2,7 @@
 // never translated. "worktodo.tab" is the word a page puts on the tab or the button that shows the list.
 export default {
 	en: {
-		"worktodo.tab": "List",
+		"worktodo.tab": "Todo",
 		"worktodo.loading": "Loading the list.",
 		"worktodo.none": "This work has no to-do list.",
 		"worktodo.count": "{done} of {total} done",
@@ -12,7 +12,7 @@ export default {
 		"worktodo.state.abandoned": "Dropped",
 	},
 	ko: {
-		"worktodo.tab": "목록",
+		"worktodo.tab": "할일",
 		"worktodo.loading": "목록을 불러오고 있습니다.",
 		"worktodo.none": "할 일 목록이 없습니다.",
 		"worktodo.count": "{total}개 중 {done}개 끝남",

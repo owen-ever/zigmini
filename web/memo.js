@@ -6,14 +6,16 @@ registerStrings(strings);
 const STORAGE_KEY = "zgw.memo";
 const MAX_IMAGES = 2;
 const IMAGE_TYPES = new Set(["image/png", "image/jpeg", "image/gif", "image/webp"]);
+const COPIED_MS = 1500;
 
-export function setupMemo({ uploadImage, reportError }) {
+export function setupMemo({ uploadImage, reportError, copy }) {
 	const element = (id) => document.getElementById(id);
 	const box = element("memo");
 	const text = element("memo-text");
 	const toggle = element("toggle-memo");
 	const picker = element("memo-image-input");
 	const add = element("memo-add-image");
+	const copyButton = element("memo-copy");
 	const previews = element("memo-images");
 	const status = element("memo-status");
 	const clientId = crypto.randomUUID();
@@ -21,6 +23,7 @@ export function setupMemo({ uploadImage, reportError }) {
 	let imageBusy = false;
 	let timer = null;
 	let pendingText = null;
+	let copiedTimer = null;
 
 	function fail(message, error) {
 		status.textContent = `${message}: ${error instanceof Error ? error.message : String(error)}`;
@@ -54,8 +57,22 @@ export function setupMemo({ uploadImage, reportError }) {
 		}
 		previews.hidden = images.length === 0;
 	}
+	function renderCopy() {
+		copyButton.disabled = text.value === "";
+	}
+	function labelCopy(copied) {
+		copyButton.dataset.i18n = copied ? "memo.copied" : "memo.copy";
+		copyButton.textContent = t(copyButton.dataset.i18n);
+	}
+	async function copyWords() {
+		const copied = await copy(text.value);
+		clearTimeout(copiedTimer);
+		labelCopy(copied);
+		if (copied) copiedTimer = setTimeout(() => labelCopy(false), COPIED_MS);
+	}
 	function apply(value) {
 		if (typeof value.text === "string" && (document.activeElement !== text || pendingText === null)) text.value = value.text;
+		renderCopy();
 		if (value.width) box.style.width = `${value.width}px`;
 		if (value.height) box.style.height = `${value.height}px`;
 		if (Array.isArray(value.images) && !imageBusy) {
@@ -169,6 +186,9 @@ export function setupMemo({ uploadImage, reportError }) {
 	}).catch((error) => fail(t("memo.loadFailed"), error));
 	toggle.onclick = () => open(box.hidden);
 	add.onclick = () => picker.click();
+	// The text field keeps the focus and the cursor, and with it a phone keeps its keyboard.
+	copyButton.addEventListener("pointerdown", (event) => event.preventDefault());
+	copyButton.onclick = () => void copyWords();
 	picker.onchange = () => { void addImages(picker.files); picker.value = ""; };
 	box.addEventListener("paste", (event) => {
 		if (!event.clipboardData?.files.length) return;
@@ -188,6 +208,7 @@ export function setupMemo({ uploadImage, reportError }) {
 	});
 	text.addEventListener("input", () => {
 		pendingText = text.value;
+		renderCopy();
 		clearTimeout(timer);
 		timer = setTimeout(flush, 400);
 	});

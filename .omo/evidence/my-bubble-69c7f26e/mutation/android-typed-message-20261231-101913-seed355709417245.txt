@@ -1,0 +1,46 @@
+seed=355709417245 mutants=45 excluded=9 chosen=36
+excluded typedCodeAt@ARETURN#0:returnNull: this return already returns null
+excluded typedQuoteAt@ARETURN#0:returnNull: this return already returns null
+excluded typedQuoteAt@ICONST_0#0:0to1: the ignoreCase of startsWith, which the call leaves out: its mask 2 is that bit, so false replaces this value
+excluded typedQuoteAt@ICONST_0#0:0to-1: the ignoreCase of startsWith, which the call leaves out: its mask 2 is that bit, so false replaces this value
+excluded typedQuoteAt@ICONST_2#0:2to3: the mask of startsWith: 3 adds the bit of the prefix, which has no default and is never read; 1 takes the 0 beside it, which is false like the default
+excluded typedQuoteAt@ICONST_2#0:2to1: the mask of startsWith: 3 adds the bit of the prefix, which has no default and is never read; 1 takes the 0 beside it, which is false like the default
+excluded typedTableAt@ARETURN#0:returnNull: this return already returns null
+excluded typedAsIs@ICONST_0#0:0to1: the limit of joinToString, which the call leaves out: its mask 62 has the bit of the limit (8), so -1 replaces this value
+excluded typedAsIs@ICONST_0#0:0to-1: the limit of joinToString, which the call leaves out: its mask 62 has the bit of the limit (8), so -1 replaces this value
+typedBlockAt@IFNONNULL#0:negate killed: ComparisonFailure: a code block expected:<[const a = 1 < 2;
+typedBlockAt@IFNONNULL#1:negate killed: ComparisonFailure: a quote and my answer under it expected:<[인용
+typedBlockAt@ARETURN#0:returnNull killed: ComparisonFailure: a code block expected:<[const a = 1 < 2;
+typedCodeAt@IFNONNULL#0:negate killed: NullPointerException: Cannot invoke "kotlin.Pair.component1()" because "<local2>" is null
+typedCodeAt@IF_ICMPGT#0:negate killed: ComparisonFailure: a code block expected:<[const a = 1 < 2;
+typedCodeAt@IF_ICMPGT#0:boundary killed: ComparisonFailure: marks in a code block expected:<[# 주석
+typedCodeAt@IFEQ#0:negate killed: ComparisonFailure: a code block expected:<[const a = 1 < 2;
+typedCodeAt@ARETURN#1:returnNull killed: ComparisonFailure: a code block expected:<[const a = 1 < 2;
+typedCodeAt@INVOKESTATIC#3:tomax killed: IndexOutOfBoundsException: toIndex = 7
+typedCodeAt@ARETURN#2:returnNull killed: ComparisonFailure: marks in a code block that does not end expected:<가
+typedQuoteAt@IFNE#0:negate killed: ComparisonFailure: a quote and my answer under it expected:<[인용
+typedQuoteAt@IF_ICMPGE#0:negate killed: ComparisonFailure: a quote and my answer under it expected:<[인용
+typedQuoteAt@IF_ICMPGE#0:boundary SURVIVED
+typedQuoteAt@IFEQ#0:negate killed: ComparisonFailure: a quote and my answer under it expected:<[인용
+typedQuoteAt@ICONST_0#1:0to1 killed: ComparisonFailure: a quote and my answer under it expected:<[인용
+typedQuoteAt@ICONST_0#1:0to-1 killed: IndexOutOfBoundsException: fromIndex = -1
+typedQuoteAt@ARETURN#1:returnNull killed: ComparisonFailure: a quote and my answer under it expected:<[인용
+typedTableAt@ICONST_1#0:1to2 SURVIVED
+typedTableAt@ICONST_1#0:1to0 killed: ComparisonFailure: a pipe that is no border of a table expected:<a | b
+typedTableAt@IFNONNULL#0:negate killed: NullPointerException: Cannot invoke "kotlin.Pair.component1()" because "<local2>" is null
+typedTableAt@IF_ICMPGE#0:negate killed: ComparisonFailure: a table with more cells than its head expected:<[| a | b |
+typedTableAt@IF_ICMPGE#0:boundary killed: IndexOutOfBoundsException: Index 3 out of bounds for length 3
+typedTableAt@ICONST_0#0:0to1 SURVIVED
+typedTableAt@ICONST_0#0:0to-1 SURVIVED
+typedTableAt@ICONST_2#0:2to3 SURVIVED
+typedTableAt@ICONST_2#0:2to1 SURVIVED
+typedTableAt@IFNONNULL#1:negate killed: ComparisonFailure: a table with more cells than its head expected:<[| a | b |
+typedTableAt@IF_ICMPLE#0:negate killed: ComparisonFailure: a table expected:<[항목 | 값
+typedTableAt@IF_ICMPLE#0:boundary killed: ComparisonFailure: a table expected:<[항목 | 값
+typedTableAt@ARETURN#1:returnNull killed: ComparisonFailure: marks in a table with more cells than its head expected:<...a | b |
+typedTableAt@ARETURN#2:returnNull killed: ComparisonFailure: a table expected:<[항목 | 값
+typedAsIs@BIPUSH#0:62to63 killed: ComparisonFailure: a code block that does not end expected:<```[
+typedAsIs@BIPUSH#0:62to61 killed: NullPointerException: Parameter specified as non-null is null: method kotlin.collections.CollectionsKt___CollectionsKt.joinToString, parameter prefix
+typedAsIs@ICONST_1#0:1to2 killed: ComparisonFailure: marks in a code block that does not end expected:<가
+typedAsIs@ICONST_1#0:1to0 killed: ComparisonFailure: marks in a code block that does not end expected:<가
+typedAsIs@ARETURN#0:returnNull killed: ComparisonFailure: marks in a code block that does not end expected:<가

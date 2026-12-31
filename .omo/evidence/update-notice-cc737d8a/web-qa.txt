@@ -1,0 +1,6 @@
+PASS page is up, no update | null
+PASS a running step, all English | Updating (3.3.2-beta → 4.0.0-beta): Restarting the gateway and bridge
+PASS the same step in the new language, no mix | 업데이트 중 (3.3.2-beta → 4.0.0-beta): 게이트웨이와 브리지를 다시 시작하는 중
+PASS 20 minutes without news end it | 업데이트가 진행 소식을 더 보내지 않아 끝났는지 알 수 없습니다. 컴퓨터를 다시 시작한 뒤 버전을 확인해 주세요. (로그: <시험 홈>/update/update-u1.log)
+PASS it goes on: its step again | 업데이트 중 (3.3.2-beta → 4.0.0-beta): 게이트웨이와 브리지를 다시 시작하는 중
+PASS the result takes the running line away | null

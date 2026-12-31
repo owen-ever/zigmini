@@ -9,6 +9,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -340,11 +341,15 @@ private fun CacheDrawScope.swarmLight(): DrawResult {
 @Composable
 internal fun SendModeHelp(mode: SendMode, modifier: Modifier, hide: () -> Unit) {
     val shape = RoundedCornerShape(6.dp)
-    Text(
-        tr(ScreensStrings, "screens.sendMode.${mode.code}.help"), color = Zig.text, fontSize = 13.sp, lineHeight = 19.sp,
-        modifier = modifier.clip(shape).background(Zig.pop).border(1.dp, Zig.neutral, shape).clickable(onClick = hide).verticalScroll(rememberScrollState())
-            .padding(10.dp).semantics { liveRegion = LiveRegionMode.Polite }.testTag("send-mode-help"),
-    )
+    Box(modifier.clip(shape).background(Zig.pop).border(1.dp, Zig.neutral, shape).clickable(onClick = hide).verticalScroll(rememberScrollState())
+        .semantics { liveRegion = LiveRegionMode.Polite }.testTag("send-mode-help")) {
+        CopyOnSelect(pane = true) {
+            Text(
+                tr(ScreensStrings, "screens.sendMode.${mode.code}.help"), color = Zig.text, fontSize = 13.sp, lineHeight = 19.sp,
+                modifier = Modifier.padding(10.dp),
+            )
+        }
+    }
 }
 
 /** The tag in the head of a message sent with [mode]: the button's icon and the mode's name, in the mockup's tag colours. */

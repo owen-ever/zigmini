@@ -30,6 +30,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.selection.DisableSelection
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Text
@@ -740,72 +741,74 @@ private fun Chip(node: NodeGeo, geo: Geo, packet: Float?, now: Long, talks: Bool
     val reason = reasonLine(node.item, lang)
     val extras = modelExtras(node.item).joinToString(" · ")
     val textScale = LocalDensity.current.fontScale
-    Box(
-        Modifier.offset(node.x.dp, node.y.dp).size(geo.chipW.dp, geo.chipH.dp).alpha(if (lost) 0.55f else 1f).clip(RoundedCornerShape(4.dp)).background(Zig.card)
-            .combinedClickable(onClickLabel = tr(WorkStatusUiStrings, if (talks) "ws.openTalk" else if (clearable(state)) "ws.clearSlot" else "ws.showDetail"), onLongClickLabel = tr(WorkStatusUiStrings, "ws.showName"), onClick = onClick, onLongClick = onLongClick)
-            .semantics { reason?.let { contentDescription = it } }
-            .drawBehind { brackets(frame, strokeDp = 1.2f + 1.5f * pulse) }.padding(horizontal = 7.dp, vertical = 3.dp).testTag("work-status-item"),
-        contentAlignment = Alignment.CenterStart,
-    ) {
-        Column {
-            // The lines under the name keep their room, whatever they say; the name gets as many lines as are left.
-            Row(Modifier.weight(1f, fill = false).heightIn(min = MINI_H.dp), verticalAlignment = Alignment.CenterVertically) {
-                // Drawn inside the card and without a touch area of its own, so a press on the mini is a press on the card.
-                Canvas(Modifier.size(MINI_W.dp, MINI_H.dp).testTag("work-status-mini")) {
-                    crew.tick
-                    crew.minis[node.key]?.zig?.draw(this, Offset(MINI_X.dp.toPx(), MINI_Y.dp.toPx()), MINI_UNIT.dp.toPx())
-                }
-                val titleStyle = ZigProse.copy(fontFamily = LocalTextStyle.current.fontFamily, fontWeight = FontWeight.SemiBold, lineHeight = 16.sp)
-                Text(
-                    node.item.title,
-                    color = if (clearable(state)) Zig.muted else Zig.text,
-                    fontSize = titleSize(node.item.title, titleStyle, (geo.chipW - 14f - MINI_W).dp),
-                    style = titleStyle,
-                    maxLines = 4,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                Box(Modifier.padding(top = 4.dp).size(6.dp).clip(CircleShape).background(if (clearable(state) || state == WorkItemState.Unknown) Zig.neutral else stateColor(state)))
-                Text(
-                    stateLabel(node.item, lang),
-                    color = if (state == WorkItemState.Running || state == WorkItemState.WaitingInput || state == WorkItemState.Failed || state == WorkItemState.Broken || state == WorkItemState.Unresponsive) stateColor(state) else Zig.muted,
-                    fontSize = min(STATE_SP, (geo.chipW - 24f) / STATE_WORD_EM / textScale).sp,
-                    lineHeight = 13.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    fontFamily = FontFamily.Monospace,
-                    textAlign = TextAlign.Start,
-                    modifier = Modifier.testTag("work-status-chip"),
-                )
-            }
-            val whenText = relativeTime(node.item.updatedAt, now, lang)
-            val mark = heavySlotMark(node.item.heavy)
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(
-                    if (!talks && clearable(state)) "$whenText · ${tr(WorkStatusUiStrings, "ws.tapToClear")}" else whenText,
-                    modifier = if (mark == null) Modifier else Modifier.weight(1f),
-                    color = Zig.muted, fontSize = 10.sp, lineHeight = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                )
-                mark?.let { HeavySlotBadge(it, Modifier.widthIn(max = (geo.chipW - 18f - TIME_SP * textScale).coerceAtLeast(24f).dp)) }
-            }
-            val model = node.item.model
-            Row(modifier = Modifier.testTag("work-status-model")) {
-                Text(
-                    model?.id ?: tr(WorkStatusUiStrings, "ws.noModelRecord"),
-                    modifier = Modifier.weight(1f, fill = false),
-                    color = Zig.muted, fontSize = 10.sp, lineHeight = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                )
-                model?.thinkingLevel?.let {
+    DisableSelection {
+        Box(
+            Modifier.offset(node.x.dp, node.y.dp).size(geo.chipW.dp, geo.chipH.dp).alpha(if (lost) 0.55f else 1f).clip(RoundedCornerShape(4.dp)).background(Zig.card)
+                .combinedClickable(onClickLabel = tr(WorkStatusUiStrings, if (talks) "ws.openTalk" else if (clearable(state)) "ws.clearSlot" else "ws.showDetail"), onLongClickLabel = tr(WorkStatusUiStrings, "ws.showName"), onClick = onClick, onLongClick = onLongClick)
+                .semantics { reason?.let { contentDescription = it } }
+                .drawBehind { brackets(frame, strokeDp = 1.2f + 1.5f * pulse) }.padding(horizontal = 7.dp, vertical = 3.dp).testTag("work-status-item"),
+            contentAlignment = Alignment.CenterStart,
+        ) {
+            Column {
+                // The lines under the name keep their room, whatever they say; the name gets as many lines as are left.
+                Row(Modifier.weight(1f, fill = false).heightIn(min = MINI_H.dp), verticalAlignment = Alignment.CenterVertically) {
+                    // Drawn inside the card and without a touch area of its own, so a press on the mini is a press on the card.
+                    Canvas(Modifier.size(MINI_W.dp, MINI_H.dp).testTag("work-status-mini")) {
+                        crew.tick
+                        crew.minis[node.key]?.zig?.draw(this, Offset(MINI_X.dp.toPx(), MINI_Y.dp.toPx()), MINI_UNIT.dp.toPx())
+                    }
+                    val titleStyle = ZigProse.copy(fontFamily = LocalTextStyle.current.fontFamily, fontWeight = FontWeight.SemiBold, lineHeight = 16.sp)
                     Text(
-                        " · $it", modifier = Modifier.widthIn(max = 42.dp),
-                        color = Zig.muted, fontSize = 10.sp, lineHeight = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                        node.item.title,
+                        color = if (clearable(state)) Zig.muted else Zig.text,
+                        fontSize = titleSize(node.item.title, titleStyle, (geo.chipW - 14f - MINI_W).dp),
+                        style = titleStyle,
+                        maxLines = 4,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Box(Modifier.padding(top = 4.dp).size(6.dp).clip(CircleShape).background(if (clearable(state) || state == WorkItemState.Unknown) Zig.neutral else stateColor(state)))
+                    Text(
+                        stateLabel(node.item, lang),
+                        color = if (state == WorkItemState.Running || state == WorkItemState.WaitingInput || state == WorkItemState.Failed || state == WorkItemState.Broken || state == WorkItemState.Unresponsive) stateColor(state) else Zig.muted,
+                        fontSize = min(STATE_SP, (geo.chipW - 24f) / STATE_WORD_EM / textScale).sp,
+                        lineHeight = 13.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        fontFamily = FontFamily.Monospace,
+                        textAlign = TextAlign.Start,
+                        modifier = Modifier.testTag("work-status-chip"),
+                    )
+                }
+                val whenText = relativeTime(node.item.updatedAt, now, lang)
+                val mark = heavySlotMark(node.item.heavy)
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(
+                        if (!talks && clearable(state)) "$whenText · ${tr(WorkStatusUiStrings, "ws.tapToClear")}" else whenText,
+                        modifier = if (mark == null) Modifier else Modifier.weight(1f),
+                        color = Zig.muted, fontSize = 10.sp, lineHeight = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    )
+                    mark?.let { HeavySlotBadge(it, Modifier.widthIn(max = (geo.chipW - 18f - TIME_SP * textScale).coerceAtLeast(24f).dp)) }
+                }
+                val model = node.item.model
+                Row(modifier = Modifier.testTag("work-status-model")) {
+                    Text(
+                        model?.id ?: tr(WorkStatusUiStrings, "ws.noModelRecord"),
+                        modifier = Modifier.weight(1f, fill = false),
+                        color = Zig.muted, fontSize = 10.sp, lineHeight = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    )
+                    model?.thinkingLevel?.let {
+                        Text(
+                            " · $it", modifier = Modifier.widthIn(max = 42.dp),
+                            color = Zig.muted, fontSize = 10.sp, lineHeight = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
+                if (extras.isNotEmpty()) Text(
+                    extras, modifier = Modifier.testTag("work-status-model-extra"),
+                    color = Zig.muted, fontSize = 10.sp, lineHeight = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                )
             }
-            if (extras.isNotEmpty()) Text(
-                extras, modifier = Modifier.testTag("work-status-model-extra"),
-                color = Zig.muted, fontSize = 10.sp, lineHeight = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
-            )
         }
     }
 }
@@ -837,11 +840,13 @@ internal fun CopyIdButton(id: String, tag: String = "work-status-copy-id") {
 @Composable
 private fun ClearSlotButton(onClick: () -> Unit) {
     val shape = RoundedCornerShape(8.dp)
-    Text(
-        tr(WorkStatusUiStrings, "ws.emptySlot"), color = Zig.text, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, lineHeight = 16.sp,
-        modifier = Modifier.testTag("work-status-clear").clip(shape).border(1.dp, Zig.neutral, shape)
-            .clickable(role = Role.Button, onClick = onClick).padding(horizontal = 10.dp, vertical = 2.dp),
-    )
+    DisableSelection {
+        Text(
+            tr(WorkStatusUiStrings, "ws.emptySlot"), color = Zig.text, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, lineHeight = 16.sp,
+            modifier = Modifier.testTag("work-status-clear").clip(shape).border(1.dp, Zig.neutral, shape)
+                .clickable(role = Role.Button, onClick = onClick).padding(horizontal = 10.dp, vertical = 2.dp),
+        )
+    }
 }
 
 /** [onClear] is set for a card whose slot the bubble empties. */
@@ -871,25 +876,28 @@ private fun NameBubble(
             .clip(RoundedCornerShape(6.dp)).background(Zig.card).border(1.dp, Zig.neutral, RoundedCornerShape(6.dp))
             .pointerInput(Unit) { detectTapGestures { onHide() } }.verticalScroll(rememberScrollState()).padding(10.dp)
             .semantics(mergeDescendants = true) {}.testTag("work-status-name"),
-        verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(item.title, color = Zig.text, fontSize = 14.sp, lineHeight = 20.sp, modifier = Modifier.weight(1f))
-            if (node != null && onClear == null) CopyIdButton(item.id)
+        CopyOnSelect(pane = true) {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(item.title, color = Zig.text, fontSize = 14.sp, lineHeight = 20.sp, modifier = Modifier.weight(1f))
+                    if (node != null && onClear == null) CopyIdButton(item.id)
+                }
+                // Two buttons leave a narrow bubble no room for the title, so they take a row of their own.
+                if (onClear != null) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    CopyIdButton(item.id)
+                    ClearSlotButton { onClear(item.id); onHide() }
+                }
+                reasonLine(item, LocalUiLanguage.current)?.let { reason ->
+                    Text(reason, color = Zig.muted, fontSize = 12.sp, lineHeight = 16.sp, modifier = Modifier.testTag("work-status-note"))
+                }
+                if (node != null) Column(Modifier.semantics(mergeDescendants = true) {}.testTag("work-status-model-detail")) {
+                    WorkModelDetail(item)
+                }
+                // Improvement 514: the capacity line shows on a card that holds or waits, and always in the main card's details.
+                if (item.heavy != null || node == null) HeavySlotDetail(item.heavy, capacity, now)
+            }
         }
-        // Two buttons leave a narrow bubble no room for the title, so they take a row of their own.
-        if (onClear != null) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            CopyIdButton(item.id)
-            ClearSlotButton { onClear(item.id); onHide() }
-        }
-        reasonLine(item, LocalUiLanguage.current)?.let { reason ->
-            Text(reason, color = Zig.muted, fontSize = 12.sp, lineHeight = 16.sp, modifier = Modifier.testTag("work-status-note"))
-        }
-        if (node != null) Column(Modifier.semantics(mergeDescendants = true) {}.testTag("work-status-model-detail")) {
-            WorkModelDetail(item)
-        }
-        // Improvement 514: the capacity line shows on a card that holds or waits, and always in the main card's details.
-        if (item.heavy != null || node == null) HeavySlotDetail(item.heavy, capacity, now)
     }
 }
 
@@ -917,13 +925,15 @@ private fun HeavySlotBadge(mark: HeavySlotMark, modifier: Modifier = Modifier) {
         else Modifier.background(Zig.warn.copy(alpha = 0.18f), shape)
     val description = tr(WorkStatusUiStrings, if (waiting) "ws.heavyWaitingMark" else "ws.heavyHoldingMark", "kind" to mark.kind)
     val label = if (mark.count > 1) "${mark.kind} +${mark.count - 1}" else mark.kind
-    Text(
-        label, modifier = modifier.widthIn(max = 76.dp).then(style).padding(horizontal = 4.dp)
-            .semantics { contentDescription = description }
-            .testTag(if (waiting) "work-status-heavy-waiting" else "work-status-heavy-holding"),
-        color = if (waiting) Zig.muted else Zig.warn, fontSize = 9.sp, lineHeight = 12.sp,
-        fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis,
-    )
+    DisableSelection {
+        Text(
+            label, modifier = modifier.widthIn(max = 76.dp).then(style).padding(horizontal = 4.dp)
+                .semantics { contentDescription = description }
+                .testTag(if (waiting) "work-status-heavy-waiting" else "work-status-heavy-holding"),
+            color = if (waiting) Zig.muted else Zig.warn, fontSize = 9.sp, lineHeight = 12.sp,
+            fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis,
+        )
+    }
 }
 
 /** Improvement 514: what the heavy-slot lines need besides the use, so a test can fix the clock and the zone. */

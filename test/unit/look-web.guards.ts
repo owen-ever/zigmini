@@ -57,17 +57,26 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		const older = (["low", "basic", "high"] as const).map((spec) => { m.writeSpec(storage, spec); return storage.getItem("zgw.lite") === "1"; });
 		deepStrictEqual(older, [true, false, false]);
 	} },
-	{ name: "L04 a chat shows its steps until the user turns them off, and each of the two chats has a choice of its own", run(m) {
+	{ name: "L04 a chat hides its steps until the user turns them on, and each of the two chats has a choice of its own", run(m) {
 		const storage = new Storage(), shown = () => [m.readSteps(storage, "main"), m.readSteps(storage, "work")];
-		deepStrictEqual(shown(), [true, true]);
-		m.writeSteps(storage, "main", false);
-		deepStrictEqual(shown(), [false, true]);
-		m.writeSteps(storage, "work", false);
+		deepStrictEqual(shown(), [false, false]);
 		m.writeSteps(storage, "main", true);
 		deepStrictEqual(shown(), [true, false]);
-		// A word that this version does not know hides nothing.
+		m.writeSteps(storage, "work", true);
+		m.writeSteps(storage, "main", false);
+		deepStrictEqual(shown(), [false, true]);
+		// A word that this version does not know shows nothing.
 		storage.setItem(m.STEPS_KEYS.work, "some");
-		deepStrictEqual([shown(), m.readLook(storage)], [[true, true], { theme: "system", spec: "basic" }]);
+		deepStrictEqual([shown(), m.readLook(storage)], [[false, false], { theme: "system", spec: "basic" }]);
+	} },
+	{ name: "L06 what 4.0.0-beta kept for the steps is off now, on or off as it was, and a page of it that is still open reads what is written now", run(m) {
+		for (const chat of ["main", "work"] as const) {
+			const storage = new Storage(), key = `zgw.steps.${chat}`;
+			const now = ["1", "0"].map((word) => { storage.setItem(key, word); return m.readSteps(storage, chat); });
+			// That version shows the steps unless it reads "0".
+			const older = [true, false].map((shown) => { m.writeSteps(storage, chat, shown); return storage.getItem(key) !== "0"; });
+			deepStrictEqual([now, older], [[false, false], [true, false]]);
+		}
 	} },
 ];
 

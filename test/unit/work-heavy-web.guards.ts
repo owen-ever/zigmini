@@ -159,6 +159,8 @@ const FAKE_DOCUMENT = {
 	hidden: false,
 	// The figures of the drawing (web/workstatus-zig.js) listen for the page to be covered; nothing here covers it.
 	addEventListener: (type: string) => strictEqual(type, "visibilitychange"),
+	// The page has the standard effects.
+	documentElement: { hasAttribute: () => false },
 	createElement: (tag: string) => new FakeNode(tag),
 	createElementNS: (_namespace: string, tag: string) => new FakeNode(tag),
 	createTextNode: (text: string) => {
@@ -170,11 +172,11 @@ const FAKE_DOCUMENT = {
 
 /** Runs [run] with the fake document as the page's; web/workstatus.js draws through the global one. */
 function inDom<T>(run: () => T): T {
-	const scope = globalThis as { document?: unknown; IntersectionObserver?: unknown };
-	const before = { document: scope.document, IntersectionObserver: scope.IntersectionObserver };
+	const scope = globalThis as { document?: unknown; IntersectionObserver?: unknown; MutationObserver?: unknown };
+	const before = { document: scope.document, IntersectionObserver: scope.IntersectionObserver, MutationObserver: scope.MutationObserver };
 	scope.document = FAKE_DOCUMENT;
-	// The figures ask whether the drawing is in sight; it always is here.
-	scope.IntersectionObserver = class { observe() {} };
+	// The figures ask whether the drawing is in sight, which it always is here, and whether the effects of the page change; they don't.
+	scope.IntersectionObserver = scope.MutationObserver = class { observe() {} };
 	try {
 		return run();
 	} finally {
@@ -298,15 +300,12 @@ const TEXT_TABLE: readonly {
 		ko: () => "헤비슬롯 대기 중: mutation", en: () => "Waiting for a heavy slot: mutation" },
 	{ name: "an expected end from past runs", heavy: { holding: [{ ...use("test"), expectedEndAt: END, basis: { runs: 5 } }], waiting: [] },
 		ko: () => "헤비슬롯 사용 중: test · 예상 끝 14:05 (지난 5회 중간값)", en: () => "Using a heavy slot: test · expected end 14:05 (median of the last 5 runs)" },
-	{ name: "an expected start from changed files", heavy: { holding: [], waiting: [{ ...use("mutation"), position: 1, expectedStartAt: START, basis: { files: 12 } }] },
-		ko: () => "헤비슬롯 대기 1번째: mutation · 예상 시작 09:05 (바뀐 파일 12개 기준)",
-		en: () => "Waiting for a heavy slot, position 1: mutation · expected start 09:05 (from 12 changed files)" },
-	{ name: "an expected start from one changed file", heavy: { holding: [], waiting: [{ ...use("mutation"), position: 1, expectedStartAt: START, basis: { files: 1 } }] },
-		ko: () => "헤비슬롯 대기 1번째: mutation · 예상 시작 09:05 (바뀐 파일 1개 기준)",
-		en: () => "Waiting for a heavy slot, position 1: mutation · expected start 09:05 (from 1 changed file)" },
+	{ name: "an expected start from the recent mutation runs", heavy: { holding: [], waiting: [{ ...use("mutation"), position: 1, expectedStartAt: START, basis: { recent: 20 } }] },
+		ko: () => "헤비슬롯 대기 1번째: mutation · 예상 시작 09:05 (최근 뮤테이션 20회 기준)",
+		en: () => "Waiting for a heavy slot, position 1: mutation · expected start 09:05 (from the last 20 mutation runs)" },
 	{ name: "an end the gateway does not know, whatever basis comes with it", heavy: { holding: [{ ...use("test"), expectedEndAt: null, basis: { runs: 5 } }], waiting: [] },
 		ko: () => "헤비슬롯 사용 중: test · 예상 없음", en: () => "Using a heavy slot: test · no estimate" },
-	{ name: "a start the gateway does not know", heavy: { holding: [], waiting: [{ ...use("test"), position: 2, expectedStartAt: null, basis: { files: 3 } }] },
+	{ name: "a start the gateway does not know", heavy: { holding: [], waiting: [{ ...use("test"), position: 2, expectedStartAt: null, basis: { recent: 3 } }] },
 		ko: () => "헤비슬롯 대기 2번째: test · 예상 없음", en: () => "Waiting for a heavy slot, position 2: test · no estimate" },
 	{ name: "a start that is possible now, so it has no basis", heavy: { holding: [], waiting: [{ ...use("test"), position: 1, expectedStartAt: START, basis: null }] },
 		ko: () => "헤비슬롯 대기 1번째: test · 예상 시작 09:05", en: () => "Waiting for a heavy slot, position 1: test · expected start 09:05" },
@@ -317,9 +316,9 @@ const TEXT_TABLE: readonly {
 	{ name: "a held use with every part", heavy: { holding: [{ ...TEST, expectedEndAt: END, basis: { runs: 5 }, inputChangedAt: CHANGED }], waiting: [] },
 		ko: (ago) => `헤비슬롯 사용 중: test-1, total-2 · bun run test:all · ${ago} · 예상 끝 14:05 (지난 5회 중간값) · 입력이 바뀜`,
 		en: (ago) => `Using a heavy slot: test-1, total-2 · bun run test:all · ${ago} · expected end 14:05 (median of the last 5 runs) · input changed` },
-	{ name: "a wait with every part", heavy: { holding: [], waiting: [{ ...MUTATION, position: 2, expectedStartAt: START, basis: { files: 12 }, prioritized: true }] },
-		ko: (ago) => `헤비슬롯 대기 2번째: mutation · bun run test:mutation · ${ago} · 예상 시작 09:05 (바뀐 파일 12개 기준) · 운영자 지정`,
-		en: (ago) => `Waiting for a heavy slot, position 2: mutation · bun run test:mutation · ${ago} · expected start 09:05 (from 12 changed files) · operator priority` },
+	{ name: "a wait with every part", heavy: { holding: [], waiting: [{ ...MUTATION, position: 2, expectedStartAt: START, basis: { recent: 12 }, prioritized: true }] },
+		ko: (ago) => `헤비슬롯 대기 2번째: mutation · bun run test:mutation · ${ago} · 예상 시작 09:05 (최근 뮤테이션 12회 기준) · 운영자 지정`,
+		en: (ago) => `Waiting for a heavy slot, position 2: mutation · bun run test:mutation · ${ago} · expected start 09:05 (from the last 12 mutation runs) · operator priority` },
 ];
 
 /** Improvement 514: the reason words of the gateway's capacity and what each reads as (Korean, English). */
@@ -549,7 +548,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 				{ ...ANDROID, position: 2, expectedStartAt: START, prioritized: true, passedBy: 3 },
 			],
 			waiting: [
-				{ ...MUTATION, position: 1, expectedStartAt: START, basis: { files: 0 }, prioritized: true, passedBy: 2 },
+				{ ...MUTATION, position: 1, expectedStartAt: START, basis: { recent: 1 }, prioritized: true, passedBy: 2 },
 				{ ...use("test"), position: 2, expectedStartAt: null, basis: null, prioritized: false },
 				{ ...use("android"), expectedEndAt: END, inputChangedAt: CHANGED },
 			],
@@ -558,7 +557,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		// neither takes a field of the other. A basis stays only beside a time the gateway knows.
 		const kept = {
 			holding: [{ ...TEST, expectedEndAt: END, basis: { runs: 5 }, inputChangedAt: CHANGED }, { ...use("build"), expectedEndAt: null }, ANDROID],
-			waiting: [{ ...MUTATION, position: 1, expectedStartAt: START, basis: { files: 0 }, prioritized: true }, { ...use("test"), position: 2, expectedStartAt: null }, use("android")],
+			waiting: [{ ...MUTATION, position: 1, expectedStartAt: START, basis: { recent: 1 }, prioritized: true }, { ...use("test"), position: 2, expectedStartAt: null }, use("android")],
 		};
 		deepStrictEqual(heavyOf(m, heavy), kept);
 		deepStrictEqual(parsed(m, session({ heavy }))?.heavy, kept, "the main session's uses carry the same fields");
@@ -573,12 +572,12 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			deepStrictEqual(first("waiting", { expectedStartAt: bad, basis: { runs: 5 } }), use("test"), `expectedStartAt ${JSON.stringify(bad)}`);
 			deepStrictEqual(first("holding", { inputChangedAt: bad }), use("test"), `inputChangedAt ${JSON.stringify(bad)}`);
 		}
-		for (const bad of [null, [], "5", 5, {}, { runs: "5" }, { runs: 2.5 }, { runs: 0 }, { runs: -1 }, { files: "3" }, { files: 1.5 }, { files: -1 }, { other: 1 }]) {
+		for (const bad of [null, [], "5", 5, {}, { runs: "5" }, { runs: 2.5 }, { runs: 0 }, { runs: -1 }, { recent: "3" }, { recent: 1.5 }, { recent: 0 }, { recent: -1 }, { files: 3 }, { other: 1 }]) {
 			deepStrictEqual(first("holding", { expectedEndAt: END, basis: bad }), { ...use("test"), expectedEndAt: END }, `basis ${JSON.stringify(bad)}`);
 		}
-		// One past run and no changed file are real counts; a median of no run is not.
+		// One run is a real count for both words; no run is not.
 		deepStrictEqual(first("holding", { expectedEndAt: END, basis: { runs: 1 } }), { ...use("test"), expectedEndAt: END, basis: { runs: 1 } });
-		deepStrictEqual(first("waiting", { expectedStartAt: START, basis: { files: 0 } }), { ...use("test"), expectedStartAt: START, basis: { files: 0 } });
+		deepStrictEqual(first("waiting", { expectedStartAt: START, basis: { recent: 1 } }), { ...use("test"), expectedStartAt: START, basis: { recent: 1 } });
 		for (const bad of ["2", 0, -1, 1.5, null, true]) deepStrictEqual(first("waiting", { position: bad }), use("test"), `position ${JSON.stringify(bad)}`);
 		for (const bad of ["yes", "true", 1, null, false]) deepStrictEqual(first("waiting", { prioritized: bad }), use("test"), `prioritized ${JSON.stringify(bad)}`);
 	} },
@@ -656,7 +655,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 	{ name: "the-detail-the-spoken-label-and-the-list-carry-the-same-lines-and-end-with-the-capacity", run: (m) => {
 		for (const lang of ["ko", "en"] as const) inLanguage(m, lang, () => inDom(() => {
 			const held = { holding: [{ ...TEST, expectedEndAt: END, basis: { runs: 5 }, inputChangedAt: CHANGED }], waiting: [] };
-			const queued = { holding: [], waiting: [{ ...MUTATION, position: 2, expectedStartAt: START, basis: { files: 12 }, prioritized: true }] };
+			const queued = { holding: [], waiting: [{ ...MUTATION, position: 2, expectedStartAt: START, basis: { recent: 12 }, prioritized: true }] };
 			const unknown = { holding: [{ ...use("build"), expectedEndAt: null }], waiting: [{ ...use("test"), position: 3, expectedStartAt: null }] };
 			const slots = [work("w1", { heavy: held }), work("w2", { heavy: queued }), work("w3", { heavy: unknown }), work("w4")];
 			const heavyCapacity = { total: 4, used: 3, reason: "memory_pressure" };

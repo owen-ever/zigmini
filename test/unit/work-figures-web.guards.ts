@@ -24,7 +24,9 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "web/workstatus-zig.js", anchor: "function release(state) {" },
 	{ file: "web/workstatus-zig.js", anchor: "function handOut(mini, path, nth) {" },
 	{ file: "web/workstatus-zig.js", anchor: "function step(dt) {" },
+	{ file: "web/workstatus-zig.js", anchor: "\tlite: () =>", lines: 2 },
 	{ file: "web/workstatus-zig.js", anchor: "const quiet = () =>", lines: 2 },
+	{ file: "web/workstatus-zig.js", anchor: "const still = () =>", lines: 1 },
 	{ file: "web/workstatus-zig.js", anchor: "function next() {" },
 	{ file: "web/workstatus-zig.js", anchor: "function tick(now) {" },
 	{ file: "web/workstatus-zig.js", anchor: "function wake() {" },
@@ -129,6 +131,8 @@ class FakePage {
 	now = 0;
 	frames = 0;
 	timers = 0;
+	/** The page is a low-spec one (web/look.js). */
+	lite = false;
 	/** How wide the page draws a text, or null for a page that cannot measure. */
 	measure: ((node: FakeNode) => number) | null = null;
 	private id = 0;
@@ -142,13 +146,22 @@ class FakePage {
 		hidden: () => this.hidden,
 		onHidden: (run: () => void) => { this.covers.push(run); },
 		onSeen: (_node: unknown, run: (seen: boolean) => void) => { this.sights.push(run); },
+		lite: () => this.lite,
+		onLite: (run: () => void) => { this.looks.push(run); },
 	};
+	readonly looks: (() => void)[] = [];
+	/** The user chooses other screen effects. */
+	look(lite: boolean) {
+		this.lite = lite;
+		for (const run of this.looks) run();
+	}
 	private sights: ((seen: boolean) => void)[] = [];
 	/** The drawing scrolls out of sight, or back. */
 	see(seen: boolean) { for (const run of this.sights) run(seen); }
 	/** The fake page as the global document of web/zig.js and web/workstatus.js. */
 	readonly document = {
 		get hidden() { return false; },
+		documentElement: { hasAttribute: (name: string) => name === "data-lite" && this.lite },
 		addEventListener: (type: string, run: () => void) => { strictEqual(type, "visibilitychange"); this.covers.push(run); },
 		// A change of the language looks for the marked texts of the page; there are none.
 		querySelectorAll: (): FakeNode[] => [],
@@ -186,10 +199,14 @@ const FRAME_MS = 1000 / 60;
 /** Runs [run] with [page] as the page of the modules. */
 async function onPage<T>(page: FakePage, run: () => T | Promise<T>): Promise<T> {
 	const scope = globalThis as Record<string, unknown>;
-	const before = { document: scope.document, requestAnimationFrame: scope.requestAnimationFrame, cancelAnimationFrame: scope.cancelAnimationFrame, IntersectionObserver: scope.IntersectionObserver };
+	const before = { document: scope.document, requestAnimationFrame: scope.requestAnimationFrame, cancelAnimationFrame: scope.cancelAnimationFrame, IntersectionObserver: scope.IntersectionObserver, MutationObserver: scope.MutationObserver };
 	// The drawing of the page is in sight until the page says otherwise.
 	const Seen = class { observe() {} };
-	Object.assign(scope, { document: page.document, requestAnimationFrame: page.clock.frame, cancelAnimationFrame: page.clock.dropFrame, IntersectionObserver: Seen });
+	const Changed = class {
+		constructor(readonly run: () => void) {}
+		observe(node: unknown, { attributes, attributeFilter }: MutationObserverInit) { if (node === page.document.documentElement && attributes && attributeFilter?.includes("data-lite")) page.looks.push(this.run); }
+	};
+	Object.assign(scope, { document: page.document, requestAnimationFrame: page.clock.frame, cancelAnimationFrame: page.clock.dropFrame, IntersectionObserver: Seen, MutationObserver: Changed });
 	try {
 		return await run();
 	} finally {
@@ -800,6 +817,62 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			scene.figures.setHub(shape);
 			scene.show("idle", []);
 			strictEqual(scene.layer.children.find((node) => node.classes.includes("ws-zig"))!.hasAttribute("hidden"), shape === "dots", `${shape} was chosen before the first list`);
+		});
+	} },
+	{ name: "F19 on a low-spec page Zig asleep over a board without works is its still picture and asks for no frame and no timer; a work, an answer of main or other effects wake it, and the standard page breathes on", async run(m) {
+		const page = new FakePage();
+		await onPage(page, () => {
+			// A part that cannot be seen keeps the place of an earlier pose.
+			const picture = (on: FakeNode) => on.children.find((node) => node.classes.includes("ws-zig"))!.all.map((part) => (part.getAttribute("opacity") === "0" ? "unseen" : ["d", "transform", "opacity", "fill", "cx", "cy", "ry"].map((name) => part.getAttribute(name))));
+			const model = figuresOn(m, new FakePage());
+			model.show("idle", [], { motion: false });
+			page.lite = true;
+			const scene = figuresOn(m, page);
+			const stands = (what: string) => {
+				page.advance(3000);
+				const [frames, timers, steps, changes] = [page.frames, page.timers, scene.steps(), page.changes];
+				page.advance(60_000);
+				deepStrictEqual([page.waiting, page.frames - frames, page.timers - timers, scene.steps() - steps, page.changes - changes], [0, 0, 0, 0, 0], `${what}: nothing is asked for or drawn`);
+				deepStrictEqual(picture(scene.layer), picture(model.layer), `${what}: Zig asleep is its still picture`);
+			};
+			const moves = (what: string, atLeast: number) => { const steps = scene.steps(); page.advance(3000); ok(scene.steps() - steps >= atLeast, `${what}: ${scene.steps() - steps} pictures in 3 s`); };
+			scene.show("running", []);
+			moves("main answers", 75);
+			scene.show("idle", []);
+			page.advance(1000);
+			ok(scene.steps() > 100 && page.waiting > 0, "Zig falls asleep before it stands");
+			stands("main is done");
+			// The page draws the same board again every half minute.
+			const changes = page.changes;
+			scene.show("idle", []);
+			page.advance(1000);
+			deepStrictEqual([page.waiting, page.changes - changes], [0, 0], "the same board again draws nothing new");
+			scene.show("idle", [work("w1", "running")]);
+			page.advance(FRAME_MS + 1);
+			near(scene.figures.hub!.q, 1 / 30, 0.001, "the first picture of a new pose is its first one, however long Zig stood");
+			moves("a work runs", 75);
+			scene.show("idle", [work("w1", "completed")]);
+			page.advance(3000);
+			moves("a finished work is on the board", 24);
+			scene.show("idle", []);
+			stands("the board is empty again");
+			page.look(false);
+			moves("the standard page", 24);
+			page.look(true);
+			stands("low-spec again");
+		});
+		// The page's own clock reads the mark of web/look.js and hears when it changes.
+		const real = new FakePage();
+		await onPage(real, () => {
+			const layer = new FakeNode("g", real), figures = m.fig.createFigures(layer as unknown as SVGGElement);
+			const view = viewOf(m, [session("idle")], []);
+			figures.setHub("none");
+			figures.update({ view, layout: m.ws.graphLayout(view), links: new Map(), fresh: new Set(), returned: [], lost: false, motion: true } as never);
+			real.look(true);
+			real.advance(FRAME_MS * 2);
+			strictEqual(real.waiting, 0, "the marked page stands");
+			real.look(false);
+			strictEqual(real.waiting, 1, "the change of the mark wakes the clock");
 		});
 	} },
 ];

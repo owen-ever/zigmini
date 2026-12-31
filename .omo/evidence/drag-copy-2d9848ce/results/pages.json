@@ -1,0 +1,800 @@
+{
+	"passed": 126,
+	"failed": 2,
+	"results": [
+		{
+			"name": "probe: the page copies",
+			"ok": true,
+			"got": true
+		},
+		{
+			"name": "probe: it reads its own copy back",
+			"ok": true,
+			"got": "probe of work 2d9848ce"
+		},
+		{
+			"name": "http wide: the Clipboard API is there",
+			"ok": true,
+			"got": false
+		},
+		{
+			"name": "http wide: chat: some words are selected",
+			"ok": true,
+			"got": true
+		},
+		{
+			"name": "http wide: chat: the clipboard has them",
+			"ok": true,
+			"got": "저장 처리는 검증을 통과했"
+		},
+		{
+			"name": "http wide: chat: the notice",
+			"ok": true,
+			"got": {
+				"words": "복사했습니다",
+				"top": true,
+				"inside": true
+			}
+		},
+		{
+			"name": "http wide: memo: some words are selected",
+			"ok": true,
+			"got": true
+		},
+		{
+			"name": "http wide: memo: the clipboard",
+			"ok": true,
+			"got": "alpha bet"
+		},
+		{
+			"name": "http wide: memo: the notice",
+			"ok": true,
+			"got": {
+				"words": "복사했습니다",
+				"top": true,
+				"inside": true
+			}
+		},
+		{
+			"name": "http wide: memo: Cmd+A selects all",
+			"ok": true,
+			"got": "alpha beta gamma delta\nepsilon zeta"
+		},
+		{
+			"name": "http wide: memo: Shift and an arrow select a letter",
+			"ok": true,
+			"got": 1
+		},
+		{
+			"name": "http wide: memo: a double click selects a word",
+			"ok": true,
+			"got": "alpha"
+		},
+		{
+			"name": "http wide: the memo is still dragged to another size",
+			"ok": true,
+			"got": true
+		},
+		{
+			"name": "http wide: none of the four copied",
+			"ok": true,
+			"got": [
+				"words that were copied before",
+				null
+			]
+		},
+		{
+			"name": "http wide: settings: some words are selected",
+			"ok": true,
+			"got": true
+		},
+		{
+			"name": "http wide: settings: the clipboard has them",
+			"ok": true,
+			"got": "밝은 화면과 어두운 화면 "
+		},
+		{
+			"name": "http wide: settings: the notice",
+			"ok": true,
+			"got": {
+				"words": "복사했습니다",
+				"top": true,
+				"inside": true
+			}
+		},
+		{
+			"name": "http wide: a button of the settings is still pressed, and copies nothing",
+			"ok": true,
+			"got": [
+				true,
+				"words that were copied before"
+			]
+		},
+		{
+			"name": "http wide: manual, a window over the page: some words are selected",
+			"ok": true,
+			"got": true
+		},
+		{
+			"name": "http wide: manual, a window over the page: the clipboard has them",
+			"ok": true,
+			"got": "A line of the "
+		},
+		{
+			"name": "http wide: manual, a window over the page: the notice",
+			"ok": true,
+			"got": {
+				"words": "복사했습니다",
+				"top": true,
+				"inside": true
+			}
+		},
+		{
+			"name": "http wide: a hidden key: some words are selected",
+			"ok": true,
+			"got": true
+		},
+		{
+			"name": "http wide: a hidden key: the clipboard",
+			"ok": true,
+			"got": "words that were copied before"
+		},
+		{
+			"name": "http wide: a hidden key: the notice",
+			"ok": true,
+			"got": null
+		},
+		{
+			"name": "http wide: inbox: some words are selected",
+			"ok": true,
+			"got": true
+		},
+		{
+			"name": "http wide: inbox: the clipboard has them",
+			"ok": true,
+			"got": "어떤 파일부터 전달을 검증"
+		},
+		{
+			"name": "http wide: inbox: the notice",
+			"ok": true,
+			"got": {
+				"words": "복사했습니다",
+				"top": true,
+				"inside": true
+			}
+		},
+		{
+			"name": "http wide: the answer in the inbox: some words are selected",
+			"ok": true,
+			"got": true
+		},
+		{
+			"name": "http wide: the answer in the inbox: the clipboard",
+			"ok": true,
+			"got": "an answer"
+		},
+		{
+			"name": "http wide: the answer in the inbox: the notice",
+			"ok": true,
+			"got": {
+				"words": "복사했습니다",
+				"top": true,
+				"inside": true
+			}
+		},
+		{
+			"name": "http wide: work status: some words are selected",
+			"ok": true,
+			"got": true
+		},
+		{
+			"name": "http wide: work status: the clipboard has them",
+			"ok": true,
+			"got": "작업 현황"
+		},
+		{
+			"name": "http wide: work status: the notice",
+			"ok": true,
+			"got": {
+				"words": "복사했습니다",
+				"top": true,
+				"inside": true
+			}
+		},
+		{
+			"name": "http wide: the conversation of a work or its details: some words are selected",
+			"ok": true,
+			"got": true
+		},
+		{
+			"name": "http wide: the conversation of a work or its details: the clipboard has them",
+			"ok": true,
+			"got": "작업 상세"
+		},
+		{
+			"name": "http wide: the conversation of a work or its details: the notice",
+			"ok": true,
+			"got": {
+				"words": "복사했습니다",
+				"top": true,
+				"inside": true
+			}
+		},
+		{
+			"name": "http wide: events: some words are selected",
+			"ok": true,
+			"got": true
+		},
+		{
+			"name": "http wide: events: the clipboard has them",
+			"ok": true,
+			"got": "\"type\": \"hello"
+		},
+		{
+			"name": "http wide: events: the notice",
+			"ok": true,
+			"got": {
+				"words": "복사했습니다",
+				"top": true,
+				"inside": true
+			}
+		},
+		{
+			"name": "http wide: a dialog: some words are selected",
+			"ok": true,
+			"got": true
+		},
+		{
+			"name": "http wide: a dialog: the clipboard has them",
+			"ok": true,
+			"got": "The words of a"
+		},
+		{
+			"name": "http wide: a dialog: the notice",
+			"ok": true,
+			"got": {
+				"words": "복사했습니다",
+				"top": true,
+				"inside": true
+			}
+		},
+		{
+			"name": "http phone: the Clipboard API is there",
+			"ok": true,
+			"got": false
+		},
+		{
+			"name": "http phone: chat: some words are selected",
+			"ok": true,
+			"got": true
+		},
+		{
+			"name": "http phone: chat: the clipboard has them",
+			"ok": true,
+			"got": "어떤 파일부터 전달을 검증"
+		},
+		{
+			"name": "http phone: chat: the notice",
+			"ok": true,
+			"got": {
+				"words": "복사했습니다",
+				"top": true,
+				"inside": true
+			}
+		},
+		{
+			"name": "http phone: memo: some words are selected",
+			"ok": true,
+			"got": true
+		},
+		{
+			"name": "http phone: memo: the clipboard",
+			"ok": true,
+			"got": "alpha be"
+		},
+		{
+			"name": "http phone: memo: the notice",
+			"ok": true,
+			"got": {
+				"words": "복사했습니다",
+				"top": true,
+				"inside": true
+			}
+		},
+		{
+			"name": "http phone: memo: Cmd+A selects all",
+			"ok": true,
+			"got": "alpha beta gamma delta\nepsilon zeta"
+		},
+		{
+			"name": "http phone: memo: Shift and an arrow select a letter",
+			"ok": true,
+			"got": 1
+		},
+		{
+			"name": "http phone: memo: a double click selects a word",
+			"ok": true,
+			"got": "alpha"
+		},
+		{
+			"name": "http phone: the memo is still dragged to another size",
+			"ok": true,
+			"got": true
+		},
+		{
+			"name": "http phone: none of the four copied",
+			"ok": true,
+			"got": [
+				"words that were copied before",
+				null
+			]
+		},
+		{
+			"name": "http phone: settings: some words are selected",
+			"ok": true,
+			"got": true
+		},
+		{
+			"name": "http phone: settings: the clipboard has them",
+			"ok": true,
+			"got": "밝은 화면과 어두운 화면 "
+		},
+		{
+			"name": "http phone: settings: the notice",
+			"ok": true,
+			"got": {
+				"words": "복사했습니다",
+				"top": true,
+				"inside": true
+			}
+		},
+		{
+			"name": "http phone: a button of the settings is still pressed, and copies nothing",
+			"ok": true,
+			"got": [
+				true,
+				"words that were copied before"
+			]
+		},
+		{
+			"name": "http phone: manual, a window over the page: some words are selected",
+			"ok": true,
+			"got": true
+		},
+		{
+			"name": "http phone: manual, a window over the page: the clipboard has them",
+			"ok": true,
+			"got": "A line of the "
+		},
+		{
+			"name": "http phone: manual, a window over the page: the notice",
+			"ok": true,
+			"got": {
+				"words": "복사했습니다",
+				"top": true,
+				"inside": true
+			}
+		},
+		{
+			"name": "http phone: a hidden key: some words are selected",
+			"ok": true,
+			"got": true
+		},
+		{
+			"name": "http phone: a hidden key: the clipboard",
+			"ok": true,
+			"got": "words that were copied before"
+		},
+		{
+			"name": "http phone: a hidden key: the notice",
+			"ok": true,
+			"got": null
+		},
+		{
+			"name": "http phone: inbox: some words are selected",
+			"ok": true,
+			"got": true
+		},
+		{
+			"name": "http phone: inbox: the clipboard has them",
+			"ok": true,
+			"got": "어떤 파일부터 전달을 검증"
+		},
+		{
+			"name": "http phone: inbox: the notice",
+			"ok": true,
+			"got": {
+				"words": "복사했습니다",
+				"top": true,
+				"inside": true
+			}
+		},
+		{
+			"name": "http phone: the answer in the inbox: some words are selected",
+			"ok": true,
+			"got": true
+		},
+		{
+			"name": "http phone: the answer in the inbox: the clipboard",
+			"ok": true,
+			"got": "an answ"
+		},
+		{
+			"name": "http phone: the answer in the inbox: the notice",
+			"ok": true,
+			"got": {
+				"words": "복사했습니다",
+				"top": true,
+				"inside": true
+			}
+		},
+		{
+			"name": "http phone: work status: some words are selected",
+			"ok": true,
+			"got": true
+		},
+		{
+			"name": "http phone: work status: the clipboard has them",
+			"ok": true,
+			"got": "작업 현황"
+		},
+		{
+			"name": "http phone: work status: the notice",
+			"ok": true,
+			"got": {
+				"words": "복사했습니다",
+				"top": true,
+				"inside": true
+			}
+		},
+		{
+			"name": "http phone: the conversation of a work or its details: some words are selected",
+			"ok": true,
+			"got": true
+		},
+		{
+			"name": "http phone: the conversation of a work or its details: the clipboard has them",
+			"ok": true,
+			"got": "작업 상세"
+		},
+		{
+			"name": "http phone: the conversation of a work or its details: the notice",
+			"ok": true,
+			"got": {
+				"words": "복사했습니다",
+				"top": true,
+				"inside": true
+			}
+		},
+		{
+			"name": "http phone: events: some words are selected",
+			"ok": true,
+			"got": true
+		},
+		{
+			"name": "http phone: events: the clipboard has them",
+			"ok": true,
+			"got": "\"type\": \"hello"
+		},
+		{
+			"name": "http phone: events: the notice",
+			"ok": true,
+			"got": {
+				"words": "복사했습니다",
+				"top": true,
+				"inside": true
+			}
+		},
+		{
+			"name": "http phone: a dialog: some words are selected",
+			"ok": true,
+			"got": true
+		},
+		{
+			"name": "http phone: a dialog: the clipboard has them",
+			"ok": true,
+			"got": "The words of a"
+		},
+		{
+			"name": "http phone: a dialog: the notice",
+			"ok": true,
+			"got": {
+				"words": "복사했습니다",
+				"top": true,
+				"inside": true
+			}
+		},
+		{
+			"name": "own address wide: the Clipboard API is there",
+			"ok": true,
+			"got": true
+		},
+		{
+			"name": "own address wide: chat: some words are selected",
+			"ok": true,
+			"got": true
+		},
+		{
+			"name": "own address wide: chat: the clipboard has them",
+			"ok": true,
+			"got": "Saving passed "
+		},
+		{
+			"name": "own address wide: chat: the notice",
+			"ok": true,
+			"got": {
+				"words": "Copied",
+				"top": true,
+				"inside": true
+			}
+		},
+		{
+			"name": "own address wide: memo: some words are selected",
+			"ok": true,
+			"got": true
+		},
+		{
+			"name": "own address wide: memo: the clipboard",
+			"ok": true,
+			"got": "alpha bet"
+		},
+		{
+			"name": "own address wide: memo: the notice",
+			"ok": true,
+			"got": {
+				"words": "Copied",
+				"top": true,
+				"inside": true
+			}
+		},
+		{
+			"name": "own address wide: memo: Cmd+A selects all",
+			"ok": true,
+			"got": "alpha beta gamma delta\nepsilon zeta"
+		},
+		{
+			"name": "own address wide: memo: Shift and an arrow select a letter",
+			"ok": true,
+			"got": 1
+		},
+		{
+			"name": "own address wide: memo: a double click selects a word",
+			"ok": true,
+			"got": "alpha"
+		},
+		{
+			"name": "own address wide: the memo is still dragged to another size",
+			"ok": true,
+			"got": true
+		},
+		{
+			"name": "own address wide: none of the four copied",
+			"ok": true,
+			"got": [
+				"words that were copied before",
+				null
+			]
+		},
+		{
+			"name": "own address wide: settings: some words are selected",
+			"ok": true,
+			"got": true
+		},
+		{
+			"name": "own address wide: settings: the clipboard has them",
+			"ok": true,
+			"got": "Pick the light"
+		},
+		{
+			"name": "own address wide: settings: the notice",
+			"ok": true,
+			"got": {
+				"words": "Copied",
+				"top": true,
+				"inside": true
+			}
+		},
+		{
+			"name": "own address wide: a button of the settings is still pressed, and copies nothing",
+			"ok": true,
+			"got": [
+				true,
+				"words that were copied before"
+			]
+		},
+		{
+			"name": "own address wide: manual, a window over the page: some words are selected",
+			"ok": true,
+			"got": true
+		},
+		{
+			"name": "own address wide: manual, a window over the page: the clipboard has them",
+			"ok": true,
+			"got": "A line of the "
+		},
+		{
+			"name": "own address wide: manual, a window over the page: the notice",
+			"ok": true,
+			"got": {
+				"words": "Copied",
+				"top": true,
+				"inside": true
+			}
+		},
+		{
+			"name": "own address wide: a hidden key: some words are selected",
+			"ok": true,
+			"got": true
+		},
+		{
+			"name": "own address wide: a hidden key: the clipboard",
+			"ok": true,
+			"got": "words that were copied before"
+		},
+		{
+			"name": "own address wide: a hidden key: the notice",
+			"ok": true,
+			"got": null
+		},
+		{
+			"name": "own address wide: inbox: some words are selected",
+			"ok": true,
+			"got": true
+		},
+		{
+			"name": "own address wide: inbox: the clipboard has them",
+			"ok": true,
+			"got": "Which files sh"
+		},
+		{
+			"name": "own address wide: inbox: the notice",
+			"ok": true,
+			"got": {
+				"words": "Copied",
+				"top": true,
+				"inside": true
+			}
+		},
+		{
+			"name": "own address wide: the answer in the inbox: some words are selected",
+			"ok": true,
+			"got": true
+		},
+		{
+			"name": "own address wide: the answer in the inbox: the clipboard",
+			"ok": true,
+			"got": "an answer"
+		},
+		{
+			"name": "own address wide: the answer in the inbox: the notice",
+			"ok": true,
+			"got": {
+				"words": "Copied",
+				"top": true,
+				"inside": true
+			}
+		},
+		{
+			"name": "own address wide: work status: some words are selected",
+			"ok": true,
+			"got": true
+		},
+		{
+			"name": "own address wide: work status: the clipboard has them",
+			"ok": true,
+			"got": "Work status"
+		},
+		{
+			"name": "own address wide: work status: the notice",
+			"ok": true,
+			"got": {
+				"words": "Copied",
+				"top": true,
+				"inside": true
+			}
+		},
+		{
+			"name": "own address wide: the conversation of a work or its details: some words are selected",
+			"ok": true,
+			"got": true
+		},
+		{
+			"name": "own address wide: the conversation of a work or its details: the clipboard has them",
+			"ok": true,
+			"got": "Work details"
+		},
+		{
+			"name": "own address wide: the conversation of a work or its details: the notice",
+			"ok": true,
+			"got": {
+				"words": "Copied",
+				"top": true,
+				"inside": true
+			}
+		},
+		{
+			"name": "own address wide: events: some words are selected",
+			"ok": true,
+			"got": true
+		},
+		{
+			"name": "own address wide: events: the clipboard has them",
+			"ok": true,
+			"got": "\"type\": \"hello"
+		},
+		{
+			"name": "own address wide: events: the notice",
+			"ok": true,
+			"got": {
+				"words": "Copied",
+				"top": true,
+				"inside": true
+			}
+		},
+		{
+			"name": "own address wide: a dialog: some words are selected",
+			"ok": true,
+			"got": true
+		},
+		{
+			"name": "own address wide: a dialog: the clipboard has them",
+			"ok": true,
+			"got": "The words of a"
+		},
+		{
+			"name": "own address wide: a dialog: the notice",
+			"ok": true,
+			"got": {
+				"words": "Copied",
+				"top": true,
+				"inside": true
+			}
+		},
+		{
+			"name": "the wheel still scrolls the chat",
+			"ok": true,
+			"got": true
+		},
+		{
+			"name": "first installation wide: some words are selected",
+			"ok": true,
+			"got": true
+		},
+		{
+			"name": "first installation wide: the clipboard has them",
+			"ok": true,
+			"got": "zigmini는 에이전트가"
+		},
+		{
+			"name": "first installation wide: the notice",
+			"ok": true,
+			"got": {
+				"words": "복사했습니다",
+				"top": true,
+				"inside": true
+			}
+		},
+		{
+			"name": "first installation wide: the answer: some words are selected",
+			"ok": false,
+			"got": {
+				"active": "consent-answer",
+				"value": "동의합니다 네",
+				"from": 0,
+				"to": 0,
+				"at": [
+					403,
+					349.5,
+					463
+				]
+			},
+			"want": true
+		},
+		{
+			"name": "the run came to its end",
+			"ok": false,
+			"got": "time_limit",
+			"want": ""
+		}
+	]
+}

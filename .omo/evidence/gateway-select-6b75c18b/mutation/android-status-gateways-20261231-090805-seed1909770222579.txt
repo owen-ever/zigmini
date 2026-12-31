@@ -1,0 +1,25 @@
+seed=1909770222579 mutants=24 excluded=0 chosen=24
+statusGatewaysShown@ICONST_1#0:1to2 killed: AssertionError: two gateways
+statusGatewaysShown@ICONST_1#0:1to0 killed: AssertionError: one gateway stays hidden
+statusGatewaysShown@IF_ICMPLE#0:negate killed: AssertionError: no gateway
+statusGatewaysShown@IF_ICMPLE#0:boundary killed: AssertionError: one gateway stays hidden
+statusGatewaysShown@ICONST_1#1:1to2 killed: AssertionError: two gateways
+statusGatewaysShown@ICONST_1#1:1to0 killed: AssertionError: two gateways
+statusGatewaysShown@ICONST_0#0:0to1 killed: AssertionError: no gateway
+statusGatewaysShown@ICONST_0#0:0to-1 killed: AssertionError: no gateway
+statusSwitchTarget@IFEQ#0:negate killed: AssertionError: the active gateway expected null, but was:<a>
+statusSwitchTarget@ARETURN#0:returnNull killed: AssertionError: another gateway expected:<b> but was:<null>
+statusGatewayLine@IFNE#0:negate killed: ComparisonFailure: expected:<[사용 중 · 연결됨]> but was:<[눌러서 전환]>
+statusGatewayLine@ICONST_0#0:0to1 killed: NullPointerException: Parameter specified as non-null is null: method kotlin.collections.MapsKt__MapsJVMKt.mapOf, parameter pair
+statusGatewayLine@ICONST_0#0:0to-1 killed: NegativeArraySizeException: -1
+statusGatewayLine@ARETURN#0:returnNull killed: NullPointerException: null cannot be cast to non-null type kotlin.String
+statusGatewayWord@ICONST_0#0:0to1 killed: NullPointerException: Parameter specified as non-null is null: method kotlin.collections.MapsKt__MapsJVMKt.mapOf, parameter pair
+statusGatewayWord@ICONST_0#0:0to-1 killed: NegativeArraySizeException: -1
+statusGatewayWord@ARETURN#0:returnNull killed: NullPointerException: null cannot be cast to non-null type kotlin.String
+statusGatewayLine says gateway.activeOpen for gateway.switch killed: ComparisonFailure: expected:<[눌러서 전환]> but was:<[사용 중 · 연결됨]>
+statusGatewayLine says gateway.activeConnecting for gateway.activeOpen killed: ComparisonFailure: expected:<사용 중 · 연결[됨]> but was:<사용 중 · 연결[하는 중…]>
+statusGatewayLine says gateway.activeClosed for gateway.activeConnecting killed: ComparisonFailure: expected:<사용 중 · 연결[하는 중…]> but was:<사용 중 · 연결[ 끊김]>
+statusGatewayLine says gateway.switch for gateway.activeClosed killed: ComparisonFailure: expected:<[사용 중 · 연결 끊김]> but was:<[눌러서 전환]>
+statusGatewayWord says gateway.connecting for gateway.open killed: ComparisonFailure: expected:<연결[됨]> but was:<연결[하는 중…]>
+statusGatewayWord says gateway.closed for gateway.connecting killed: ComparisonFailure: expected:<연결[하는 중…]> but was:<연결[ 끊김]>
+statusGatewayWord says gateway.open for gateway.closed killed: ComparisonFailure: expected:<연결[ 끊김]> but was:<연결[됨]>

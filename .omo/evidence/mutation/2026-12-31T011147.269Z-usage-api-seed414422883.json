@@ -1,0 +1,187 @@
+{
+  "target": "GET /api/usage (src/usage-api.ts, src/usage.ts UsageReader)",
+  "seed": 414422883,
+  "count": 16,
+  "candidates": 76,
+  "excluded": {},
+  "ms": 2233,
+  "results": [
+    {
+      "id": "src/usage-api.ts#equality-flip#0#return ms === null ? null : new Date(ms).toISOString();",
+      "file": "src/usage-api.ts",
+      "line": 30,
+      "operator": "equality-flip",
+      "before": "\treturn ms === null ? null : new Date(ms).toISOString();",
+      "after": "\treturn ms !== null ? null : new Date(ms).toISOString();",
+      "killedBy": "the answer has every Claude and ChatGPT account, numbered per provider: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 64
+    },
+    {
+      "id": "src/usage-api.ts#equality-flip#0#if (req.method !== \"GET\") return reply({ error: \"method_not_allowed\" }, 405);",
+      "file": "src/usage-api.ts",
+      "line": 61,
+      "operator": "equality-flip",
+      "before": "\tif (req.method !== \"GET\") return reply({ error: \"method_not_allowed\" }, 405);",
+      "after": "\tif (req.method === \"GET\") return reply({ error: \"method_not_allowed\" }, 405);",
+      "killedBy": "the answer has every Claude and ChatGPT account, numbered per provider: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 63
+    },
+    {
+      "id": "src/usage.ts#number-shift#0#return at < 0 ? names.length : at;",
+      "file": "src/usage.ts",
+      "line": 195,
+      "operator": "number-shift",
+      "before": "\t\treturn at < 0 ? names.length : at;",
+      "after": "\t\treturn at < 1 ? names.length : at;",
+      "killedBy": "the accounts stand and are numbered as in the settings: the ones the engine's order names first, then the rest: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 71
+    },
+    {
+      "id": "src/usage.ts#statement-deletion#0#return windowOf(label, usedPercent, resetsAt, weekly ? WEEK_SECONDS : label === \"5h\" ? SESSION_SECONDS : null, weekly ? label.slice(\"7d \".length) || null : null);",
+      "file": "src/usage.ts",
+      "line": 306,
+      "operator": "statement-deletion",
+      "before": "\treturn windowOf(label, usedPercent, resetsAt, weekly ? WEEK_SECONDS : label === \"5h\" ? SESSION_SECONDS : null, weekly ? label.slice(\"7d \".length) || null : null);",
+      "after": "",
+      "killedBy": "the answer has every Claude and ChatGPT account, numbered per provider: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 65
+    },
+    {
+      "id": "src/usage-api.ts#equality-flip#0#readAt: iso(state === \"ok\" ? at : row.readAt ?? null), lastUsedAt: iso(row.lastUsedAt ?? null),",
+      "file": "src/usage-api.ts",
+      "line": 50,
+      "operator": "equality-flip",
+      "before": "\t\t\treadAt: iso(state === \"ok\" ? at : row.readAt ?? null), lastUsedAt: iso(row.lastUsedAt ?? null),",
+      "after": "\t\t\treadAt: iso(state !== \"ok\" ? at : row.readAt ?? null), lastUsedAt: iso(row.lastUsedAt ?? null),",
+      "killedBy": "the answer has every Claude and ChatGPT account, numbered per provider: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 64
+    },
+    {
+      "id": "src/usage.ts#boolean-flip#1#return isDeepStrictEqual({ ...a, slot: \"\", pinned: false }, { ...b, slot: \"\", pinned: false });",
+      "file": "src/usage.ts",
+      "line": 231,
+      "operator": "boolean-flip",
+      "before": "\treturn isDeepStrictEqual({ ...a, slot: \"\", pinned: false }, { ...b, slot: \"\", pinned: false });",
+      "after": "\treturn isDeepStrictEqual({ ...a, slot: \"\", pinned: false }, { ...b, slot: \"\", pinned: true });",
+      "killedBy": "accounts that only change places or pins keep their values and nobody is asked again: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 75
+    },
+    {
+      "id": "src/usage.ts#statement-deletion#0#return this.known.changed ? this.moved(this.known) ?? this.look() : this.known.look;",
+      "file": "src/usage.ts",
+      "line": 625,
+      "operator": "statement-deletion",
+      "before": "\t\treturn this.known.changed ? this.moved(this.known) ?? this.look() : this.known.look;",
+      "after": "",
+      "killedBy": "the route gives an answer up to ten minutes old again; /usage always looks and refreshes it: undefined is not an object (evaluating 'look.problem')",
+      "verdict": "killed",
+      "ms": 73
+    },
+    {
+      "id": "src/usage.ts#boolean-flip#0#return isDeepStrictEqual({ ...a, slot: \"\", pinned: false }, { ...b, slot: \"\", pinned: false });",
+      "file": "src/usage.ts",
+      "line": 231,
+      "operator": "boolean-flip",
+      "before": "\treturn isDeepStrictEqual({ ...a, slot: \"\", pinned: false }, { ...b, slot: \"\", pinned: false });",
+      "after": "\treturn isDeepStrictEqual({ ...a, slot: \"\", pinned: true }, { ...b, slot: \"\", pinned: false });",
+      "killedBy": "accounts that only change places or pins keep their values and nobody is asked again: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 78
+    },
+    {
+      "id": "src/usage.ts#statement-deletion#0#if (this.deps.inContainer) return none(\"container\");",
+      "file": "src/usage.ts",
+      "line": 666,
+      "operator": "statement-deletion",
+      "before": "\t\tif (this.deps.inContainer) return none(\"container\");",
+      "after": "",
+      "killedBy": "no auth.json, no account, a broken one, a container and another method: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 77
+    },
+    {
+      "id": "src/usage.ts#equality-flip#1#if (this.running === running && look.problem === null) this.known = { look, accounts, changed: false };",
+      "file": "src/usage.ts",
+      "line": 613,
+      "operator": "equality-flip",
+      "before": "\t\t\tif (this.running === running && look.problem === null) this.known = { look, accounts, changed: false };",
+      "after": "\t\t\tif (this.running === running && look.problem !== null) this.known = { look, accounts, changed: false };",
+      "killedBy": "no auth.json, no account, a broken one, a container and another method: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 69
+    },
+    {
+      "id": "src/usage-api.ts#equality-flip#0#if (row.status === \"notShared\") return \"not_shared\";",
+      "file": "src/usage-api.ts",
+      "line": 36,
+      "operator": "equality-flip",
+      "before": "\tif (row.status === \"notShared\") return \"not_shared\";",
+      "after": "\tif (row.status !== \"notShared\") return \"not_shared\";",
+      "killedBy": "a refused look shows the last windows with the time of that earlier look, and fails without any: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 66
+    },
+    {
+      "id": "src/usage.ts#statement-deletion#0#return running;",
+      "file": "src/usage.ts",
+      "line": 619,
+      "operator": "statement-deletion",
+      "before": "\t\treturn running;",
+      "after": "",
+      "killedBy": "the answer has every Claude and ChatGPT account, numbered per provider: undefined is not an object (evaluating 'look.problem')",
+      "verdict": "killed",
+      "ms": 130
+    },
+    {
+      "id": "src/usage.ts#equality-flip#0#if (this.known !== null) this.known.changed = true;",
+      "file": "src/usage.ts",
+      "line": 633,
+      "operator": "equality-flip",
+      "before": "\t\tif (this.known !== null) this.known.changed = true;",
+      "after": "\t\tif (this.known === null) this.known.changed = true;",
+      "killedBy": "an account change empties the answer and leaves a running look behind: the remembered answer is gone",
+      "verdict": "killed",
+      "ms": 83
+    },
+    {
+      "id": "src/usage-api.ts#statement-deletion#0#if (req.method !== \"GET\") return reply({ error: \"method_not_allowed\" }, 405);",
+      "file": "src/usage-api.ts",
+      "line": 61,
+      "operator": "statement-deletion",
+      "before": "\tif (req.method !== \"GET\") return reply({ error: \"method_not_allowed\" }, 405);",
+      "after": "",
+      "killedBy": "no auth.json, no account, a broken one, a container and another method: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 67
+    },
+    {
+      "id": "src/usage-api.ts#statement-deletion#0#return { accounts, readAt: new Date(at).toISOString() };",
+      "file": "src/usage-api.ts",
+      "line": 53,
+      "operator": "statement-deletion",
+      "before": "\treturn { accounts, readAt: new Date(at).toISOString() };",
+      "after": "",
+      "killedBy": "the answer has every Claude and ChatGPT account, numbered per provider: Value is not JSON serializable",
+      "verdict": "killed",
+      "ms": 61
+    },
+    {
+      "id": "src/usage-api.ts#equality-flip#0#if (look.problem === \"broken\") return reply({ error: \"auth_unreadable\" }, 503);",
+      "file": "src/usage-api.ts",
+      "line": 64,
+      "operator": "equality-flip",
+      "before": "\tif (look.problem === \"broken\") return reply({ error: \"auth_unreadable\" }, 503);",
+      "after": "\tif (look.problem !== \"broken\") return reply({ error: \"auth_unreadable\" }, 503);",
+      "killedBy": "the answer has every Claude and ChatGPT account, numbered per provider: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 69
+    }
+  ],
+  "survivors": []
+}

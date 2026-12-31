@@ -1,0 +1,65 @@
+seed=402316802598 mutants=64 excluded=16 chosen=48
+excluded codeAt@ARETURN#0:returnNull: this return already returns null
+excluded codeAt@ICONST_0#0:0to1: dead store to the inline marker $i$f$all, never read
+excluded codeAt@ICONST_0#0:0to-1: dead store to the inline marker $i$f$all, never read
+excluded codeAt@ICONST_0#2:0to1: dead store to the inline marker $i$a$-all-MarkdownKt$codeAt$1, never read
+excluded codeAt@ICONST_0#2:0to-1: dead store to the inline marker $i$a$-all-MarkdownKt$codeAt$1, never read
+excluded codeAt@ICONST_1#2:1to2: non-zero 1 and 2 take the same IFNE branch
+excluded codeAt@ICONST_1#3:1to2: non-zero 1 and 2 take the same IFNE branch
+excluded codeAt@ICONST_0#5:0to1: the limit of joinToString, which the call leaves out: its mask 30 has the bit of the limit (8), so -1 replaces this value
+excluded codeAt@ICONST_0#5:0to-1: the limit of joinToString, which the call leaves out: its mask 30 has the bit of the limit (8), so -1 replaces this value
+excluded quoteAt@ICONST_0#0:0to1: the ignoreCase of startsWith, which the call leaves out: its mask 2 is that bit, so false replaces this value
+excluded quoteAt@ICONST_0#0:0to-1: the ignoreCase of startsWith, which the call leaves out: its mask 2 is that bit, so false replaces this value
+excluded quoteAt@ICONST_2#0:2to3: the mask of startsWith: 3 adds the bit of the prefix, which has no default and is never read; 1 takes the 0 beside it, which is false like the default
+excluded quoteAt@ICONST_2#0:2to1: the mask of startsWith: 3 adds the bit of the prefix, which has no default and is never read; 1 takes the 0 beside it, which is false like the default
+excluded quoteAt@ARETURN#0:returnNull: this return already returns null
+excluded quoteAt@ICONST_0#1:0to1: the limit of joinToString, which the call leaves out: its mask 30 has the bit of the limit (8), so -1 replaces this value
+excluded quoteAt@ICONST_0#1:0to-1: the limit of joinToString, which the call leaves out: its mask 30 has the bit of the limit (8), so -1 replaces this value
+codeAt@IFNULL#0:negate killed: NullPointerException: Cannot invoke "kotlin.text.MatchResult.getDestructured()" because the return value of "kotlin.text.Regex.matchEntire(java.lang.CharSequence)" is null
+codeAt@IFNONNULL#0:negate killed: AssertionError: expected:<[Code(text=	val a = 1
+codeAt@ICONST_1#0:1to2 killed: AssertionError: expected:<[Code(text=	val a = 1
+codeAt@ICONST_1#0:1to0 killed: AssertionError: expected:<[Code(text=	val a = 1
+codeAt@ICONST_2#0:2to3 killed: IndexOutOfBoundsException: No group 3
+codeAt@ICONST_2#0:2to1 killed: AssertionError: expected:<[Code(text=	val a = 1
+codeAt@ICONST_1#1:1to2 killed: IndexOutOfBoundsException: toIndex = 7
+codeAt@ICONST_1#1:1to0 killed: IllegalArgumentException: fromIndex(6) > toIndex(5)
+codeAt@IADD#0:toISUB killed: IndexOutOfBoundsException: Index -1 out of bounds for length 6
+codeAt@IF_ICMPGE#0:negate killed: IndexOutOfBoundsException: Index 6 out of bounds for length 6
+codeAt@IF_ICMPGE#0:boundary killed: IndexOutOfBoundsException: Index 6 out of bounds for length 6
+codeAt@IF_ICMPLT#0:negate killed: AssertionError: expected:<[Code(text=	val a = 1
+codeAt@IF_ICMPLT#0:boundary killed: AssertionError: expected:<[Code(text=	val a = 1
+codeAt@ICONST_0#1:0to1 killed: AssertionError: expected:<[Code(text=x```
+codeAt@ICONST_0#1:0to-1 killed: StringIndexOutOfBoundsException: String index out of range: -1
+codeAt@IF_ICMPGE#1:negate killed: AssertionError: expected:<[Code(text=	val a = 1
+codeAt@IF_ICMPGE#1:boundary killed: StringIndexOutOfBoundsException: String index out of range: 3
+codeAt@BIPUSH#0:96to97 killed: AssertionError: expected:<[Code(text=	val a = 1
+codeAt@BIPUSH#0:96to95 killed: AssertionError: expected:<[Code(text=	val a = 1
+codeAt@IF_ICMPNE#0:negate killed: AssertionError: expected:<[Code(text=	val a = 1
+codeAt@ICONST_1#2:1to0 killed: AssertionError: expected:<[Code(text=	val a = 1
+codeAt@ICONST_0#3:0to1 killed: AssertionError: expected:<[Code(text=	val a = 1
+codeAt@ICONST_0#3:0to-1 killed: AssertionError: expected:<[Code(text=	val a = 1
+codeAt@IFNE#0:negate killed: AssertionError: expected:<[Code(text=	val a = 1
+codeAt@ICONST_0#4:0to1 killed: AssertionError: expected:<[Code(text=	val a = 1
+codeAt@ICONST_0#4:0to-1 killed: AssertionError: expected:<[Code(text=	val a = 1
+codeAt@ICONST_1#3:1to0 killed: AssertionError: expected:<[Code(text=	val a = 1
+codeAt@IFNE#1:negate killed: AssertionError: expected:<[Code(text=	val a = 1
+codeAt@ICONST_1#4:1to2 killed: IllegalArgumentException: fromIndex(7) > toIndex(6)
+codeAt@ICONST_1#4:1to0 killed: AssertionError: expected:<[Code(text=	val a = 1
+codeAt@IADD#1:toISUB killed: IndexOutOfBoundsException: fromIndex = -1
+codeAt@BIPUSH#1:30to31 killed: AssertionError: expected:<[Code(text=	val a = 1
+codeAt@BIPUSH#1:30to29 killed: NullPointerException: Parameter specified as non-null is null: method kotlin.collections.CollectionsKt___CollectionsKt.joinToString, parameter prefix
+codeAt@ICONST_1#5:1to2 killed: AssertionError: expected:<[Code(text=```
+codeAt@ICONST_1#5:1to0 killed: AssertionError: expected:<[Code(text=	val a = 1
+codeAt@IADD#2:toISUB killed: AssertionError: codeAt goes on after line 5
+codeAt@ARETURN#1:returnNull killed: AssertionError: expected:<[Code(text=	val a = 1
+quoteAt@IF_ICMPGE#0:negate killed: AssertionError: expected:<[Text(text=before, asTyped=false), Quote(text=1. one
+quoteAt@IF_ICMPGE#0:boundary killed: IndexOutOfBoundsException: Index 9 out of bounds for length 9
+quoteAt@IFEQ#0:negate killed: AssertionError: expected:<[Code(text=```
+quoteAt@IF_ICMPNE#0:negate killed: AssertionError: quoteAt goes on after line 0
+quoteAt@BIPUSH#0:30to31 killed: AssertionError: expected:<[Text(text=before, asTyped=false), Quote(text=1. one
+quoteAt@BIPUSH#0:30to29 killed: NullPointerException: Parameter specified as non-null is null: method kotlin.collections.CollectionsKt___CollectionsKt.joinToString, parameter prefix
+quoteAt@ARETURN#1:returnNull killed: AssertionError: expected:<[Text(text=before, asTyped=false), Quote(text=1. one
+codeAt$lambda$1@ISUB#0:toIADD killed: AssertionError: expected:<[Text(text=1. item, asTyped=false), Code(text=in a list
+codeAt$lambda$1@INVOKESTATIC#2:tomax killed: AssertionError: expected:<[Code(text=	val a = 1
+codeAt$lambda$1@ARETURN#0:returnNull killed: AssertionError: expected:<[Code(text=	val a = 1
+quoteAt$lambda$0@ARETURN#0:returnNull killed: AssertionError: expected:<[Text(text=before, asTyped=false), Quote(text=1. one

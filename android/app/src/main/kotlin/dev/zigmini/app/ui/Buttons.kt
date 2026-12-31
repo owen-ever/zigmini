@@ -21,6 +21,7 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.selection.DisableSelection
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Text
@@ -360,7 +361,7 @@ internal fun GlassButton(
                 ring.zigGlass(look, corner).heightIn(min = height).padding(padding),
                 horizontalArrangement = Arrangement.Center,
                 verticalAlignment = Alignment.CenterVertically,
-            ) { CompositionLocalProvider(LocalContentColor provides look.ink) { content() } }
+            ) { CompositionLocalProvider(LocalContentColor provides look.ink) { DisableSelection { content() } } }
         },
         modifier = modifier.clickable(interactionSource = source, indication = null, enabled = enabled, role = Role.Button, onClick = onClick),
     ) { measurables, constraints ->
@@ -511,9 +512,11 @@ private fun SwitchWordButton(word: SwitchWord, large: Boolean, covered: () -> Fl
             .heightIn(min = if (large) TOUCH_MIN - 6.dp else 22.dp).padding(horizontal = if (large) 16.dp else 8.dp).testTag(word.tag),
         contentAlignment = Alignment.Center,
     ) {
-        BasicText(
-            word.text, style = LocalTextStyle.current.merge(fontSize = if (large) 13.sp else 12.sp, lineHeight = if (large) 19.sp else 17.sp, fontWeight = FontWeight.SemiBold),
-            maxLines = 1, color = { lerp(muted, strong, covered()) },
-        )
+        DisableSelection {
+            BasicText(
+                word.text, style = LocalTextStyle.current.merge(fontSize = if (large) 13.sp else 12.sp, lineHeight = if (large) 19.sp else 17.sp, fontWeight = FontWeight.SemiBold),
+                maxLines = 1, color = { lerp(muted, strong, covered()) },
+            )
+        }
     }
 }

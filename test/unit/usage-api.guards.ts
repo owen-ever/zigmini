@@ -66,10 +66,11 @@ async function withReader(m: Modules, auth: unknown, run: (world: World) => Prom
 	}
 }
 
+const numbers = (body: { accounts: ApiModule.UsageAccountView[] }) => body.accounts.map(({ provider, number, name }) => `${provider} ${number} ${name}`);
 const states = (body: { accounts: { name: string; state: string }[] }) => body.accounts.map(({ name, state }) => [name, state]);
 
 export const GUARDS: readonly Guard<Modules>[] = [
-	{ name: "the answer has every Claude and ChatGPT account, numbered per provider in the order of auth.json", run: (m) => withReader(m, {
+	{ name: "the answer has every Claude and ChatGPT account, numbered per provider", run: (m) => withReader(m, {
 		"anthropic-subscription": { pinned: "work", accounts: [account("work"), account(MAIL)] },
 		xai: { access: "token-xai" },
 		"chatgpt-subscription": account("default"),
@@ -187,6 +188,64 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(await world.reader.recent(), look);
 		strictEqual(world.asked.length, 4);
 	}) },
+	{ name: "the accounts stand and are numbered as in the settings: the ones the engine's order names first, then the rest", run: (m) => withReader(m, {
+		"anthropic-subscription": { order: ["c", MAIL, "gone"], accounts: [account("a"), account(MAIL), account("c"), account("d")] },
+		"chatgpt-subscription": { order: "b", accounts: [account("a"), account("b")] },
+	}, async (world) => {
+		deepStrictEqual(numbers((await world.get()).body), ["claude 1 c", "claude 2 Account 2", "claude 3 a", "claude 4 d", "chatgpt 1 a", "chatgpt 2 b"]);
+		const lines = (await m.usage.createUsageReport(world.reader, "UTC")()).split("\n").slice(1).map((line) => line.slice(0, line.indexOf(":")));
+		deepStrictEqual(lines, ["c", "Account 2", "a", "d"].map((name) => `· ${name} (anthropic-subscription)`).concat(["a", "b"].map((name) => `· ${name} (chatgpt-subscription)`)));
+	}) },
+	{ name: "accounts that only change places or pins keep their values and nobody is asked again", run: (m) => {
+		const pool = (more: object, provider = "chatgpt-subscription") => ({ [provider]: { accounts: [account("a"), account("b"), account("c")], ...more } });
+		return withReader(m, pool({}), async (world) => {
+			world.respond = (_kind, token) => token === "token-b" ? new Response(null, { status: 500 })
+				: Response.json({ rate_limit: { primary_window: { used_percent: token === "token-a" ? 10 : 30, limit_window_seconds: 604_800 } } });
+			const shown = async () => (await world.get()).body.accounts.map((row: ApiModule.UsageAccountView) => [row.number, row.name, row.pinned, row.state, row.windows.map((window) => window.usedPercent)]);
+			deepStrictEqual(await shown(), [[1, "a", false, "ok", [10]], [2, "b", false, "failed", []], [3, "c", false, "ok", [30]]]);
+			world.auth(pool({ order: ["c", "b", "a"], pinned: "a" }));
+			world.reader.invalidate();
+			const moved = [[1, "c", false, "ok", [30]], [2, "b", false, "failed", []], [3, "a", true, "ok", [10]]];
+			deepStrictEqual(await shown(), moved, "the failed account keeps its number too");
+			world.reader.invalidate();
+			deepStrictEqual(await shown(), moved, "the engine and the gateway both tell of one change");
+			strictEqual(world.asked.length, 3);
+			world.now += 600_001;
+			deepStrictEqual(await shown(), moved);
+			strictEqual(world.asked.length, 6, "an old answer is still read again");
+		});
+	} },
+	{ name: "with another sign-in, a new account or one less the accounts are asked again, also when they changed places", run: (m) => {
+		const pool = (order: readonly string[], ...accounts: object[]) => ({ "chatgpt-subscription": { order, accounts } });
+		return withReader(m, pool([], account("a"), account("b")), async (world) => {
+			await world.get();
+			const changes: [object, string[]][] = [
+				[pool(["b", "a"], account("a"), account("b", { access: "token-new" })), ["chatgpt 1 b", "chatgpt 2 a"]],
+				[pool(["c", "b", "a"], account("a"), account("b"), account("c")), ["chatgpt 1 c", "chatgpt 2 b", "chatgpt 3 a"]],
+				[pool(["b"], account("b"), account("c")), ["chatgpt 1 b", "chatgpt 2 c"]],
+			];
+			for (const [auth, expected] of changes) {
+				const before = world.asked.length;
+				world.auth(auth);
+				world.reader.invalidate();
+				deepStrictEqual(numbers((await world.get()).body), expected);
+				strictEqual(world.asked.length, before + expected.length);
+			}
+		});
+	} },
+	{ name: "a change says whether the accounts or their places are others than before, once", run: (m) => {
+		const pool = (more: object, ...names: string[]) => ({ "chatgpt-subscription": { accounts: names.map((name) => account(name)), ...more } });
+		return withReader(m, pool({}, "a", "b"), async (world) => {
+			const told = (auth?: unknown) => { if (auth !== undefined) world.auth(auth); return world.reader.invalidate(); };
+			strictEqual(told(), false, "the accounts of the start are known");
+			strictEqual(told(pool({ order: ["b", "a"] }, "a", "b")), true);
+			strictEqual(told(), false);
+			strictEqual(told(pool({ order: ["b", "a"], pinned: "a" }, "a", "b")), false, "a pin moves nobody");
+			strictEqual(told("{broken"), false, "a file that cannot be read says nothing");
+			strictEqual(told(pool({ order: ["b", "a"] }, "a", "b", "c")), true);
+			strictEqual(told(pool({ order: ["b"] }, "b", "c")), true);
+		});
+	} },
 	{ name: "an engine that says nothing is left at its deadline; the other accounts keep their values", run: async (m) => {
 		const auth = { "chatgpt-subscription": { accounts: [account("expired", { expires: NOW }), account("good")] } };
 		const armed = Promise.withResolvers<{ ms: number; run: () => void }>();
@@ -208,6 +267,8 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/usage-api.ts", anchor: "function stateOf(" },
 	{ file: "src/usage-api.ts", anchor: "export function usageView(" },
 	{ file: "src/usage-api.ts", anchor: "export async function handleUsage(" },
+	{ file: "src/usage.ts", anchor: "function inOrder(" },
+	{ file: "src/usage.ts", anchor: "function sameSignIn(" },
 	{ file: "src/usage.ts", anchor: "function claudeWindow(" },
 	{ file: "src/usage.ts", anchor: "function beforeDeadline(" },
 	{ file: "src/usage.ts", anchor: "export const USAGE_REUSE_MS", lines: 1 },

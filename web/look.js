@@ -28,13 +28,17 @@ export function writeSpec(storage, spec) {
 	storage.setItem(SPEC_KEY, SPECS[spec]);
 }
 
-/** Whether a chat shows the lines that say what its agent just did. It does until the user turns them off. */
+/**
+ * Whether a chat shows the lines that say what its agent just did. It hides them until the user turns them on. 4.0.0-beta showed them
+ * from the start and wrote "1" for on. The word for on is another one now, so every browser of that version starts with them off as well
+ * (improvement 954), and nothing has to remember that this was done.
+ */
 export function readSteps(storage, chat) {
-	return storage.getItem(STEPS_KEYS[chat]) !== "0";
+	return storage.getItem(STEPS_KEYS[chat]) === "on";
 }
 
 export function writeSteps(storage, chat, shown) {
-	storage.setItem(STEPS_KEYS[chat], shown ? "1" : "0");
+	storage.setItem(STEPS_KEYS[chat], shown ? "on" : "0");
 }
 
 /** Marks the page. Following the device needs no mark: theme.css does that by itself. */
