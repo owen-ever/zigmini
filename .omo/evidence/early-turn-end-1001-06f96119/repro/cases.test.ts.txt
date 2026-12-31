@@ -1,0 +1,80 @@
+import { expect, test } from "bun:test";
+import { appendFileSync, existsSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { config } from "./zz1001.config.ts";
+import { type Scenario, scenario } from "./zz1001.harness.ts";
+
+const lines = (path: string) => existsSync(path) ? readFileSync(path, "utf8").trim().split("\n").filter(Boolean) : [];
+const till = async (what: () => boolean | Promise<boolean>, ms: number) => { const end = Date.now() + ms; while (Date.now() < end) { if (await what()) return true; await Bun.sleep(25); } return false; };
+const QUIET = new Set(["state.snapshot", "pong", "device.list", "log"]);
+
+for (const name of config.cases) test(name, async () => {
+	const has = (word: string) => name.split(".").includes(word);
+	const work = has("work"), agent = has("agent"), steps = has("steps");
+	await scenario({ foregroundSeconds: 600, agentsOpen: agent, ...(work ? { instructions: (probe: string) => { writeFileSync(join(probe, "tool-seconds"), "30"); return `REPRO_TOOL ${probe}`; } } : {}) } as never, async (s: Scenario) => {
+		const { probe } = s, n = (file: string) => lines(join(probe, file)).length;
+		const send = (s as unknown as { send: (frame: unknown) => void }).send;
+		const clean = (text: string) => text.replaceAll(probe, "<probe>").replaceAll(config.realHome, "~").replace(/\/(?:private\/)?(?:var\/folders|tmp)\/[^\s"'\\]*/g, "<tmp>");
+		const extra: Record<string, unknown> = {};
+		let conv = "main";
+		if (!work) writeFileSync(join(probe, "tool-seconds"), has("base") ? "25" : steps ? "8" : "18");
+		if (steps) writeFileSync(join(probe, "second-seconds"), "14");
+		if (agent) {
+			const made = await s.api("/api/agents", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ source: "---\nname: Repro\ndescription: Repro purpose\n---\nDo the task.\n" }) });
+			const created = await made.json() as { convId?: string };
+			extra.agentCreated = made.status;
+			conv = String(created.convId);
+		}
+		if (!work) send({ type: "input.text", conv, data: { text: `REPRO_TOOL ${probe}` } });
+		const middle = await till(() => n("tool.ticks") >= 2, 60_000);
+		extra.toolRunning = middle;
+		const zero = Date.now(), at = () => Date.now() - zero;
+		const mine = (type: string, from = zero) => s.timeline.filter((e) => e.t >= from && e.type === type && e.conv === conv);
+		if (middle) {
+			const samples: Record<string, unknown>[] = [];
+			let sampling = work;
+			const sampler = (async () => { while (sampling) {
+				const item = await s.workItem().catch(() => undefined) as Record<string, unknown> | undefined;
+				const seen = item && { state: item.state, reason: item.reason, note: item.note, status: item.status };
+				if (seen && JSON.stringify(samples.at(-1)?.item) !== JSON.stringify(seen)) samples.push({ ms: at(), item: seen });
+				await Bun.sleep(400);
+			} })();
+			const update = s.update();
+			if (!work) {
+				extra.closed = await till(() => mine("turn.completed").length > 0, 40_000) ? mine("turn.completed")[0]!.t - zero : null;
+				if (has("msg") || has("stop")) {
+					await Bun.sleep(4_000);
+					const before = { ms: at(), ticks: n("tool.ticks"), ends: n("tool.ends"), activity: s.timeline.filter((e) => e.type === "activity.updated" && e.conv === conv).at(-1)?.data };
+					if (has("msg")) s.post(`REPRO_NEXT ${probe}`); else send({ type: "input.interrupt", conv });
+					await Bun.sleep(5_000);
+					extra.pressed = { before, after: { ms: at(), ticks: n("tool.ticks"), ends: n("tool.ends") } };
+				}
+				if (steps) {
+					extra.secondTool = await till(() => n("tool2.ticks") >= 4, 60_000);
+					const before = { ms: at(), ticks: n("tool2.ticks"), activity: s.timeline.filter((e) => e.type === "activity.updated" && e.conv === conv).at(-1)?.data, turnsStarted: mine("turn.started").length };
+					send({ type: "input.interrupt", conv });
+					await Bun.sleep(4_000);
+					extra.pressed = { before, after: { ms: at(), ticks: n("tool2.ticks"), ends: n("tool2.ends") } };
+				}
+			}
+			extra.update = await Promise.race([update.done, Bun.sleep(100_000).then(() => "not finished in 100 s")]);
+			extra.updateMs = at();
+			if (!work) await till(() => n("tool.ends") >= 1 && mine("message.final").length > 0, 30_000);
+			await Bun.sleep(work ? 6_000 : 3_000);
+			sampling = false; await sampler;
+			if (work) extra.workSamples = samples;
+		}
+		const brief = (e: { timestamp?: string; type?: string; customType?: string; message?: { role?: string; stopReason?: string; toolCallId?: string; content?: unknown } }) =>
+			({ ms: Date.parse(e.timestamp ?? "") - zero, what: e.customType ?? e.message?.role ?? e.type, stop: e.message?.stopReason, text: clean(JSON.stringify(e.message?.content ?? "")).slice(0, 220) });
+		const entries = work ? s.entries() : s.mainEntries();
+		const out = { tree: config.tree, case: name, conv, watchedMs: at(), ...extra, toolRuns: n("tool.runs"), toolEnds: n("tool.ends"), tool2Ends: n("tool2.ends"),
+			timeline: s.timeline.filter((e) => e.t >= zero - 6_000 && !QUIET.has(e.type) && e.type !== "message.delta").map((e) => ({ ms: e.t - zero, type: e.type, conv: e.conv, seq: e.seq, data: clean(JSON.stringify(e.data ?? null)).slice(0, 300) })),
+			deltas: s.timeline.filter((e) => e.type === "message.delta" && e.t >= zero).map((e) => ({ ms: e.t - zero, conv: e.conv })),
+			hub: lines(join(probe, "hub.log")).map((line) => { const { t, ...rest } = JSON.parse(line); return { ms: t - zero, ...rest }; }),
+			requests: lines(join(probe, "requests.jsonl")).map((line) => { const r = JSON.parse(line); return { ms: r.at - zero, kind: r.kind, work: r.work, count: r.count, last: clean(JSON.stringify(r.tail.at(-1))).slice(0, 600) }; }),
+			entries: (entries as never[]).map(brief).filter((e) => ["user", "assistant", "toolResult", "zgw:engine-handoff"].includes(String(e.what))).slice(-24) };
+		appendFileSync(config.out, JSON.stringify(out) + "\n");
+		console.log("Z1001_CASE " + JSON.stringify({ tree: config.tree, case: name, ...extra, turns: s.timeline.filter((e) => e.conv === conv && e.type.startsWith("turn.")).map((e) => [e.t - zero, e.type, e.data?.status]) }));
+		expect(middle).toBe(true);
+	});
+}, 180_000);
