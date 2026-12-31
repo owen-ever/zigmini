@@ -1,0 +1,187 @@
+{
+  "target": "copy button of the memo (web/memo.js, web/app.js)",
+  "seed": 256556210,
+  "count": 16,
+  "candidates": 30,
+  "excluded": {},
+  "ms": 1780,
+  "results": [
+    {
+      "id": "web/memo.js#text-swap#1#copyButton.dataset.i18n = copied ? \"memo.copied\" : \"memo.copy\";",
+      "file": "web/memo.js",
+      "line": 73,
+      "operator": "text-swap",
+      "before": "\t\tcopyButton.dataset.i18n = copied ? \"memo.copied\" : \"memo.copy\";",
+      "after": "\t\tcopyButton.dataset.i18n = copied ? \"memo.copied\" : \"memo.copied\";",
+      "killedBy": "it-says-copied-for-a-second-and-a-half: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 55
+    },
+    {
+      "id": "web/memo.js#statement-drop#0#copyButton.dataset.i18n = copied ? \"memo.copied\" : \"memo.copy\";",
+      "file": "web/memo.js",
+      "line": 73,
+      "operator": "statement-drop",
+      "before": "\t\tcopyButton.dataset.i18n = copied ? \"memo.copied\" : \"memo.copy\";",
+      "after": "",
+      "killedBy": "it-says-copied-for-a-second-and-a-half: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 55
+    },
+    {
+      "id": "web/memo.js#boolean-flip#0#if (copied) copiedTimer = setTimeout(() => labelCopy(false), COPIED_MS);",
+      "file": "web/memo.js",
+      "line": 80,
+      "operator": "boolean-flip",
+      "before": "\t\tif (copied) copiedTimer = setTimeout(() => labelCopy(false), COPIED_MS);",
+      "after": "\t\tif (copied) copiedTimer = setTimeout(() => labelCopy(true), COPIED_MS);",
+      "killedBy": "it-says-copied-for-a-second-and-a-half: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 56
+    },
+    {
+      "id": "web/app.js#statement-deletion#0#return copied;",
+      "file": "web/app.js",
+      "line": 938,
+      "operator": "statement-deletion",
+      "before": "\treturn copied;",
+      "after": "",
+      "killedBy": "the-page-copies-with-the-shared-copy-and-gives-notice-only-of-a-failure: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 56
+    },
+    {
+      "id": "web/memo.js#text-swap#0#copyButton.dataset.i18n = copied ? \"memo.copied\" : \"memo.copy\";",
+      "file": "web/memo.js",
+      "line": 73,
+      "operator": "text-swap",
+      "before": "\t\tcopyButton.dataset.i18n = copied ? \"memo.copied\" : \"memo.copy\";",
+      "after": "\t\tcopyButton.dataset.i18n = copied ? \"memo.copy\" : \"memo.copy\";",
+      "killedBy": "it-says-copied-for-a-second-and-a-half: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 56
+    },
+    {
+      "id": "web/memo.js#equality-flip#1#if (!unsaved && saving === 0 && text.value !== known.text) text.value = known.text;",
+      "file": "web/memo.js",
+      "line": 89,
+      "operator": "equality-flip",
+      "before": "\t\tif (!unsaved && saving === 0 && text.value !== known.text) text.value = known.text;",
+      "after": "\t\tif (!unsaved && saving === 0 && text.value === known.text) text.value = known.text;",
+      "killedBy": "a-press-copies-the-words-of-the-memo-as-they-are-and-nothing-of-its-images: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 55
+    },
+    {
+      "id": "web/memo.js#number-shift#0#const COPIED_MS = 1500;",
+      "file": "web/memo.js",
+      "line": 9,
+      "operator": "number-shift",
+      "before": "const COPIED_MS = 1500;",
+      "after": "const COPIED_MS = 1501;",
+      "killedBy": "it-says-copied-for-a-second-and-a-half: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 55
+    },
+    {
+      "id": "web/memo.js#guard-drop#0#if (copied) copiedTimer = setTimeout(() => labelCopy(false), COPIED_MS);",
+      "file": "web/memo.js",
+      "line": 80,
+      "operator": "guard-drop",
+      "before": "\t\tif (copied) copiedTimer = setTimeout(() => labelCopy(false), COPIED_MS);",
+      "after": "\t\tcopiedTimer = setTimeout(() => labelCopy(false), COPIED_MS);",
+      "killedBy": "a-copy-that-failed-never-says-copied: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 56
+    },
+    {
+      "id": "web/memo.js#negation-removal#0#if (!unsaved && saving === 0 && text.value !== known.text) text.value = known.text;",
+      "file": "web/memo.js",
+      "line": 89,
+      "operator": "negation-removal",
+      "before": "\t\tif (!unsaved && saving === 0 && text.value !== known.text) text.value = known.text;",
+      "after": "\t\tif (unsaved && saving === 0 && text.value !== known.text) text.value = known.text;",
+      "killedBy": "a-press-copies-the-words-of-the-memo-as-they-are-and-nothing-of-its-images: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 55
+    },
+    {
+      "id": "web/memo.js#statement-drop#0#copyButton.onclick = () => void copyWords();",
+      "file": "web/memo.js",
+      "line": 251,
+      "operator": "statement-drop",
+      "before": "\tcopyButton.onclick = () => void copyWords();",
+      "after": "",
+      "killedBy": "a-press-copies-the-words-of-the-memo-as-they-are-and-nothing-of-its-images: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 54
+    },
+    {
+      "id": "web/app.js#negation-removal#0#if (!copied) showCopied(false);",
+      "file": "web/app.js",
+      "line": 937,
+      "operator": "negation-removal",
+      "before": "\tif (!copied) showCopied(false);",
+      "after": "\tif (copied) showCopied(false);",
+      "killedBy": "the-page-copies-with-the-shared-copy-and-gives-notice-only-of-a-failure: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 55
+    },
+    {
+      "id": "web/memo.js#statement-drop#0#copyButton.addEventListener(\"pointerdown\", (event) => event.preventDefault());",
+      "file": "web/memo.js",
+      "line": 250,
+      "operator": "statement-drop",
+      "before": "\tcopyButton.addEventListener(\"pointerdown\", (event) => event.preventDefault());",
+      "after": "",
+      "killedBy": "a-press-leaves-the-memo-open-and-the-cursor-in-its-text: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 55
+    },
+    {
+      "id": "web/memo.js#statement-drop#0#clearTimeout(timer);",
+      "file": "web/memo.js",
+      "line": 272,
+      "operator": "statement-drop",
+      "before": "\t\tclearTimeout(timer);",
+      "after": "",
+      "killedBy": "a-press-copies-the-words-of-the-memo-as-they-are-and-nothing-of-its-images: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 60
+    },
+    {
+      "id": "web/memo.js#logical-flip#1#if (!unsaved && saving === 0 && text.value !== known.text) text.value = known.text;",
+      "file": "web/memo.js",
+      "line": 89,
+      "operator": "logical-flip",
+      "before": "\t\tif (!unsaved && saving === 0 && text.value !== known.text) text.value = known.text;",
+      "after": "\t\tif (!unsaved && saving === 0 || text.value !== known.text) text.value = known.text;",
+      "killedBy": "a-memo-without-words-cannot-be-copied: words that are not saved yet stay",
+      "verdict": "killed",
+      "ms": 54
+    },
+    {
+      "id": "web/memo.js#statement-drop#0#copyButton.textContent = t(copyButton.dataset.i18n);",
+      "file": "web/memo.js",
+      "line": 74,
+      "operator": "statement-drop",
+      "before": "\t\tcopyButton.textContent = t(copyButton.dataset.i18n);",
+      "after": "",
+      "killedBy": "it-says-copied-for-a-second-and-a-half: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 57
+    },
+    {
+      "id": "web/memo.js#boolean-flip#0#unsaved = true;",
+      "file": "web/memo.js",
+      "line": 270,
+      "operator": "boolean-flip",
+      "before": "\t\tunsaved = true;",
+      "after": "\t\tunsaved = false;",
+      "killedBy": "a-memo-without-words-cannot-be-copied: words that are not saved yet stay",
+      "verdict": "killed",
+      "ms": 55
+    }
+  ],
+  "survivors": []
+}
