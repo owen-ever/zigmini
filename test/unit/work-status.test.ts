@@ -524,6 +524,16 @@ test("improvement 514: the feed carries the heavy-slot total, queue positions, e
 	expect(JSON.stringify(frame)).not.toContain('"pid"');
 });
 
+test("bug 908: the feed says that the time of a mutation command without a run of its own rests on the recent mutation runs", () => {
+	const store = open();
+	const { work: created } = work(store, "slot owner");
+	const dir = slotFolder();
+	for (const key of ["a", "b", "c"]) appendDuration(dir, { v: 1, kind: "mutation", key, ms: 5 * MINUTE, waitMs: 0, exit: 0, at: hiso(HEAVY_NOW - 86_400_000) });
+	const run = held(101, basename(created.sessionPath), 1, { kind: "mutation", slots: ["mutation-1", "total-1"], command: "bun run test:mutation" });
+	const frame = new WorkStatusFeed(store, { activity: idle }, judge(store), () => {}, () => ({ holders: [run], waiting: [], ended: [] }), { dir, now: () => HEAVY_NOW }).refresh();
+	expect(frame.items.find(({ id }) => id === created.id)?.heavy?.holding[0]).toMatchObject({ expectedEndAt: hiso(HEAVY_NOW + 4 * MINUTE), basis: { recent: 3 } });
+});
+
 test("improvement 514: a card says since when the input of its running command changed, also with the switch off", () => {
 	const store = open();
 	const { work: created } = work(store, "slot owner");
