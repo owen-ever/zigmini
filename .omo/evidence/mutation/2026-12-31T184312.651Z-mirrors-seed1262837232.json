@@ -1,0 +1,187 @@
+{
+  "target": "the programs in our own repositories and the checks around them (host/omo-check/source/mirrors.ts, scripts/mirror-release.ts)",
+  "seed": 1262837232,
+  "count": 16,
+  "candidates": 107,
+  "excluded": {},
+  "ms": 3051,
+  "results": [
+    {
+      "id": "scripts/mirror-release.ts#statement-deletion#0#if (!own.every((text) => /Permission is hereby granted, free of charge|Apache License\\s+Version 2\\.0/.test(text))) throw new Error(`mirror_license_unknown: grammar ${name} (${repo} ${rev})`);",
+      "file": "scripts/mirror-release.ts",
+      "line": 125,
+      "operator": "statement-deletion",
+      "before": "\t\tif (!own.every((text) => /Permission is hereby granted, free of charge|Apache License\\s+Version 2\\.0/.test(text))) throw new Error(`mirror_license_unknown: grammar ${name} (${repo} ${rev})`);",
+      "after": "",
+      "killedBy": "every grammar brings the license of its pinned commit, and one without a license or with an unknown one stops the script: Missing expected rejection.",
+      "verdict": "killed",
+      "ms": 107
+    },
+    {
+      "id": "host/omo-check/source/mirrors.ts#scope-taken-for-a-mention#0#if (text[at - 1] === \"@\") continue;",
+      "file": "host/omo-check/source/mirrors.ts",
+      "line": 93,
+      "operator": "scope-taken-for-a-mention",
+      "before": "\t\t\tif (text[at - 1] === \"@\") continue;",
+      "after": "\t\t\t",
+      "killedBy": "a mention of OMO's author that nobody has read is found, however the address is put together: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 116
+    },
+    {
+      "id": "scripts/mirror-release.ts#logical-flip#0#const files = (readdirSync(folder, { recursive: true }) as string[]).filter((path) => LICENSE_FILE.test(path) && !path.endsWith(\".rs\") && !BESIDE.test(path) && statSync(join(folder, path)).isFile()).sort();",
+      "file": "scripts/mirror-release.ts",
+      "line": 73,
+      "operator": "logical-flip",
+      "before": "\t\tconst files = (readdirSync(folder, { recursive: true }) as string[]).filter((path) => LICENSE_FILE.test(path) && !path.endsWith(\".rs\") && !BESIDE.test(path) && statSync(join(folder, path)).isFile()).sort();",
+      "after": "\t\tconst files = (readdirSync(folder, { recursive: true }) as string[]).filter((path) => LICENSE_FILE.test(path) || !path.endsWith(\".rs\") && !BESIDE.test(path) && statSync(join(folder, path)).isFile()).sort();",
+      "killedBy": "every package keeps the notice its license asks for, also of code it took from others, and one without a file gets the text of its license: EISDIR: illegal operation on a directory, read",
+      "verdict": "killed",
+      "ms": 112
+    },
+    {
+      "id": "scripts/mirror-release.ts#statement-deletion#0#if (closed.length > 0) throw new Error(`mirror_license_unknown: ${closed.map(([id, license]) => `${id} (${license || \"none\"})`).join(\", \")}`);",
+      "file": "scripts/mirror-release.ts",
+      "line": 47,
+      "operator": "statement-deletion",
+      "before": "\tif (closed.length > 0) throw new Error(`mirror_license_unknown: ${closed.map(([id, license]) => `${id} (${license || \"none\"})`).join(\", \")}`);",
+      "after": "",
+      "killedBy": "the packages of all platforms are listed once with their folder, without the program's own, and an unknown license stops the list: The input did not match the regular expression /^Error: mirror_license_unknown: copyleft-1\\.0\\.0 \\(GPL-3\\.0\\), nothing-2\\.0\\.0 \\(none\\)$/. Input:",
+      "verdict": "killed",
+      "ms": 109
+    },
+    {
+      "id": "scripts/mirror-release.ts#statement-deletion#0#return folder;",
+      "file": "scripts/mirror-release.ts",
+      "line": 51,
+      "operator": "statement-deletion",
+      "before": "\t\treturn folder;",
+      "after": "",
+      "killedBy": "the packages of all platforms are listed once with their folder, without the program's own, and an unknown license stops the list: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 122
+    },
+    {
+      "id": "host/omo-check/source/mirrors.ts#statement-deletion#0#return url.replace(upstream, ours);",
+      "file": "host/omo-check/source/mirrors.ts",
+      "line": 27,
+      "operator": "statement-deletion",
+      "before": "\treturn url.replace(upstream, ours);",
+      "after": "",
+      "killedBy": "an address of upstream's release is the same one in our repository, and any other address is refused: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 98
+    },
+    {
+      "id": "scripts/mirror-release.ts#logical-flip#1#if (state.code !== 0 || state.stdout !== \"\" || head.code !== 0) return [\"repository_not_committed: run --prepare again\"];",
+      "file": "scripts/mirror-release.ts",
+      "line": 320,
+      "operator": "logical-flip",
+      "before": "\tif (state.code !== 0 || state.stdout !== \"\" || head.code !== 0) return [\"repository_not_committed: run --prepare again\"];",
+      "after": "\tif (state.code !== 0 || state.stdout !== \"\" && head.code !== 0) return [\"repository_not_committed: run --prepare again\"];",
+      "killedBy": "the files are published after the scan, in one release under upstream's tag, and then downloaded again: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 115
+    },
+    {
+      "id": "host/omo-check/source/build.ts#relational-flip#0#if (left.size > 0) throw new Error(`engine_build_download_unused:${[...left].join(\",\")}`);",
+      "file": "host/omo-check/source/build.ts",
+      "line": 463,
+      "operator": "relational-flip",
+      "before": "\tif (left.size > 0) throw new Error(`engine_build_download_unused:${[...left].join(\",\")}`);",
+      "after": "\tif (left.size >= 0) throw new Error(`engine_build_download_unused:${[...left].join(\",\")}`);",
+      "killedBy": "the engine build stops while the engine's own code cannot get upstream's file for a platform: engine_build_download_unused:",
+      "verdict": "killed",
+      "ms": 98
+    },
+    {
+      "id": "host/omo-check/source/mirrors.ts#statement-deletion#0#if (!url.startsWith(`https://github.com/${upstream}/releases/download/`)) throw new Error(`mirror_address_unknown:${url}`);",
+      "file": "host/omo-check/source/mirrors.ts",
+      "line": 26,
+      "operator": "statement-deletion",
+      "before": "\tif (!url.startsWith(`https://github.com/${upstream}/releases/download/`)) throw new Error(`mirror_address_unknown:${url}`);",
+      "after": "",
+      "killedBy": "an address of upstream's release is the same one in our repository, and any other address is refused: Missing expected exception: https://github.com/code-yeongyu/go-claude-code-comment-checker/releases/download/v0.1.0/checksums.txt",
+      "verdict": "killed",
+      "ms": 104
+    },
+    {
+      "id": "scripts/mirror-release.ts#equality-flip#0#if (text === undefined) throw new Error(`mirror_license_text_missing: ${id} (${license})`);",
+      "file": "scripts/mirror-release.ts",
+      "line": 77,
+      "operator": "equality-flip",
+      "before": "\t\t\tif (text === undefined) throw new Error(`mirror_license_text_missing: ${id} (${license})`);",
+      "after": "\t\t\tif (text !== undefined) throw new Error(`mirror_license_text_missing: ${id} (${license})`);",
+      "killedBy": "every package keeps the notice its license asks for, also of code it took from others, and one without a file gets the text of its license: mirror_license_text_missing: bare-1 (Zlib OR MIT)",
+      "verdict": "killed",
+      "ms": 113
+    },
+    {
+      "id": "scripts/mirror-release.ts#statement-deletion#0#if (state.code !== 0 || state.stdout !== \"\" || head.code !== 0) return [\"repository_not_committed: run --prepare again\"];",
+      "file": "scripts/mirror-release.ts",
+      "line": 320,
+      "operator": "statement-deletion",
+      "before": "\tif (state.code !== 0 || state.stdout !== \"\" || head.code !== 0) return [\"repository_not_committed: run --prepare again\"];",
+      "after": "",
+      "killedBy": "the files are published after the scan, in one release under upstream's tag, and then downloaded again: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 116
+    },
+    {
+      "id": "scripts/mirror-release.ts#equality-flip#0#else if (bytes !== \"http_404\") throw new Error(`download_failed: ${url}: ${bytes}`);",
+      "file": "scripts/mirror-release.ts",
+      "line": 115,
+      "operator": "equality-flip",
+      "before": "\t\t\t\telse if (bytes !== \"http_404\") throw new Error(`download_failed: ${url}: ${bytes}`);",
+      "after": "\t\t\t\telse if (bytes === \"http_404\") throw new Error(`download_failed: ${url}: ${bytes}`);",
+      "killedBy": "every grammar brings the license of its pinned commit, and one without a license or with an unknown one stops the script: download_failed: https://raw.githubusercontent.com/o/a/1/LICENSE.md: http_404",
+      "verdict": "killed",
+      "ms": 126
+    },
+    {
+      "id": "host/omo-check/source/build.ts#equality-flip#1#if (sum === undefined || sums[name].get(file) !== sum) throw new Error(`engine_build_download:${file}:${cause}`);",
+      "file": "host/omo-check/source/build.ts",
+      "line": 448,
+      "operator": "equality-flip",
+      "before": "\t\tif (sum === undefined || sums[name].get(file) !== sum) throw new Error(`engine_build_download:${file}:${cause}`);",
+      "after": "\t\tif (sum === undefined || sums[name].get(file) === sum) throw new Error(`engine_build_download:${file}:${cause}`);",
+      "killedBy": "the engine build stops while the engine's own code cannot get upstream's file for a platform: engine_build_download:desktop-darwin-arm64:not upstream's file",
+      "verdict": "killed",
+      "ms": 99
+    },
+    {
+      "id": "scripts/mirror-release.ts#negation-removal#0#if (!own.every((text) => /Permission is hereby granted, free of charge|Apache License\\s+Version 2\\.0/.test(text))) throw new Error(`mirror_license_unknown: grammar ${name} (${repo} ${rev})`);",
+      "file": "scripts/mirror-release.ts",
+      "line": 125,
+      "operator": "negation-removal",
+      "before": "\t\tif (!own.every((text) => /Permission is hereby granted, free of charge|Apache License\\s+Version 2\\.0/.test(text))) throw new Error(`mirror_license_unknown: grammar ${name} (${repo} ${rev})`);",
+      "after": "\t\tif (own.every((text) => /Permission is hereby granted, free of charge|Apache License\\s+Version 2\\.0/.test(text))) throw new Error(`mirror_license_unknown: grammar ${name} (${repo} ${rev})`);",
+      "killedBy": "every grammar brings the license of its pinned commit, and one without a license or with an unknown one stops the script: mirror_license_unknown: grammar a (https://github.com/o/a 1)",
+      "verdict": "killed",
+      "ms": 120
+    },
+    {
+      "id": "host/omo-check/source/build.ts#looks-beside-the-builder#0#const { acquireDesktopEngine } = await load(\"senpi-desktop-engine/src/acquire.ts\"), locatorOptions = { runtimeDir: \"\", execDir: folder, packageDir: folder, repoRoot: folder };",
+      "file": "host/omo-check/source/build.ts",
+      "line": 451,
+      "operator": "looks-beside-the-builder",
+      "before": "\tconst { acquireDesktopEngine } = await load(\"senpi-desktop-engine/src/acquire.ts\"), locatorOptions = { runtimeDir: \"\", execDir: folder, packageDir: folder, repoRoot: folder };",
+      "after": "\tconst { acquireDesktopEngine } = await load(\"senpi-desktop-engine/src/acquire.ts\"), locatorOptions = { runtimeDir: \"x\", execDir: folder, packageDir: folder, repoRoot: folder };",
+      "killedBy": "the engine build stops while the engine's own code cannot get upstream's file for a platform: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 100
+    },
+    {
+      "id": "scripts/mirror-release.ts#equality-flip#0#if (scan.code !== 0) return [`scan_failed: zigmini scan ended with ${scan.code}`];",
+      "file": "scripts/mirror-release.ts",
+      "line": 318,
+      "operator": "equality-flip",
+      "before": "\tif (scan.code !== 0) return [`scan_failed: zigmini scan ended with ${scan.code}`];",
+      "after": "\tif (scan.code === 0) return [`scan_failed: zigmini scan ended with ${scan.code}`];",
+      "killedBy": "the files are published after the scan, in one release under upstream's tag, and then downloaded again: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 117
+    }
+  ],
+  "survivors": []
+}
