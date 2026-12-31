@@ -1,0 +1,161 @@
+{
+  "target": "every mutant of work-heavy-web on a changed line",
+  "base": "005ce40436cca553479e18fd3eedf05f80e06e84",
+  "results": [
+    {
+      "id": "web/workstatus.js#logical-flip#0#if (!count(value.total) || !count(value.used)) return null;",
+      "file": "web/workstatus.js",
+      "line": 197,
+      "operator": "logical-flip",
+      "before": "\tif (!count(value.total) || !count(value.used)) return null;",
+      "after": "\tif (!count(value.total) && !count(value.used)) return null;",
+      "killedBy": "the-capacity-line-ends-the-detail-of-a-card-that-holds-or-waits-and-of-the-main-session: no capacity line for {\"total\":\"4\",\"used\":2,\"reason\":\"normal\"}",
+      "verdict": "killed",
+      "ms": 85
+    },
+    {
+      "id": "web/workstatus.js#negation-removal#0#if (!count(value.total) || !count(value.used)) return null;",
+      "file": "web/workstatus.js",
+      "line": 197,
+      "operator": "negation-removal",
+      "before": "\tif (!count(value.total) || !count(value.used)) return null;",
+      "after": "\tif (count(value.total) || !count(value.used)) return null;",
+      "killedBy": "the-capacity-line-ends-the-detail-of-a-card-that-holds-or-waits-and-of-the-main-session: ko normal",
+      "verdict": "killed",
+      "ms": 83
+    },
+    {
+      "id": "web/workstatus.js#negation-removal#1#if (!count(value.total) || !count(value.used)) return null;",
+      "file": "web/workstatus.js",
+      "line": 197,
+      "operator": "negation-removal",
+      "before": "\tif (!count(value.total) || !count(value.used)) return null;",
+      "after": "\tif (!count(value.total) || count(value.used)) return null;",
+      "killedBy": "the-capacity-line-ends-the-detail-of-a-card-that-holds-or-waits-and-of-the-main-session: ko normal",
+      "verdict": "killed",
+      "ms": 93
+    },
+    {
+      "id": "web/workstatus.js#return-change#0#if (!count(value.total) || !count(value.used)) return null;",
+      "file": "web/workstatus.js",
+      "line": 197,
+      "operator": "return-change",
+      "before": "\tif (!count(value.total) || !count(value.used)) return null;",
+      "after": "\tif (!count(value.total) || !count(value.used)) return \"context_changed\";",
+      "killedBy": "the-capacity-line-ends-the-detail-of-a-card-that-holds-or-waits-and-of-the-main-session: no capacity line for {\"total\":\"4\",\"used\":2,\"reason\":\"normal\"}",
+      "verdict": "killed",
+      "ms": 89
+    },
+    {
+      "id": "web/workstatus.js#statement-deletion#0#if (!count(value.total) || !count(value.used)) return null;",
+      "file": "web/workstatus.js",
+      "line": 197,
+      "operator": "statement-deletion",
+      "before": "\tif (!count(value.total) || !count(value.used)) return null;",
+      "after": "",
+      "killedBy": "the-capacity-line-ends-the-detail-of-a-card-that-holds-or-waits-and-of-the-main-session: no capacity line for {\"total\":\"4\",\"used\":2,\"reason\":\"normal\"}",
+      "verdict": "killed",
+      "ms": 89
+    },
+    {
+      "id": "web/workstatus.js#equality-flip#0#const growth = count(value.ceiling) ? { ceiling: value.ceiling, ...(typeof value.lacks === \"string\" ? { lacks: value.lacks } : {}) } : {};",
+      "file": "web/workstatus.js",
+      "line": 199,
+      "operator": "equality-flip",
+      "before": "\tconst growth = count(value.ceiling) ? { ceiling: value.ceiling, ...(typeof value.lacks === \"string\" ? { lacks: value.lacks } : {}) } : {};",
+      "after": "\tconst growth = count(value.ceiling) ? { ceiling: value.ceiling, ...(typeof value.lacks !== \"string\" ? { lacks: value.lacks } : {}) } : {};",
+      "killedBy": "the-capacity-line-ends-the-detail-of-a-card-that-holds-or-waits-and-of-the-main-session: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 142
+    },
+    {
+      "id": "web/workstatus.js#statement-deletion#0#return { total: value.total, used: value.used, reason: value.reason, ...growth };",
+      "file": "web/workstatus.js",
+      "line": 200,
+      "operator": "statement-deletion",
+      "before": "\treturn { total: value.total, used: value.used, reason: value.reason, ...growth };",
+      "after": "",
+      "killedBy": "the-capacity-line-ends-the-detail-of-a-card-that-holds-or-waits-and-of-the-main-session: ko normal",
+      "verdict": "killed",
+      "ms": 89
+    },
+    {
+      "id": "web/workstatus.js#equality-flip#0#const why = reason === \"normal\" && total < ceiling && Object.hasOwn(strings.en, growth) ? growth : `workstatus.heavy.reason.${reason}`;",
+      "file": "web/workstatus.js",
+      "line": 313,
+      "operator": "equality-flip",
+      "before": "\tconst why = reason === \"normal\" && total < ceiling && Object.hasOwn(strings.en, growth) ? growth : `workstatus.heavy.reason.${reason}`;",
+      "after": "\tconst why = reason !== \"normal\" && total < ceiling && Object.hasOwn(strings.en, growth) ? growth : `workstatus.heavy.reason.${reason}`;",
+      "killedBy": "the-capacity-line-ends-the-detail-of-a-card-that-holds-or-waits-and-of-the-main-session: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 93
+    },
+    {
+      "id": "web/workstatus.js#logical-flip#0#const why = reason === \"normal\" && total < ceiling && Object.hasOwn(strings.en, growth) ? growth : `workstatus.heavy.reason.${reason}`;",
+      "file": "web/workstatus.js",
+      "line": 313,
+      "operator": "logical-flip",
+      "before": "\tconst why = reason === \"normal\" && total < ceiling && Object.hasOwn(strings.en, growth) ? growth : `workstatus.heavy.reason.${reason}`;",
+      "after": "\tconst why = reason === \"normal\" || total < ceiling && Object.hasOwn(strings.en, growth) ? growth : `workstatus.heavy.reason.${reason}`;",
+      "killedBy": "the-capacity-line-ends-the-detail-of-a-card-that-holds-or-waits-and-of-the-main-session: ko normal",
+      "verdict": "killed",
+      "ms": 132
+    },
+    {
+      "id": "web/workstatus.js#logical-flip#1#const why = reason === \"normal\" && total < ceiling && Object.hasOwn(strings.en, growth) ? growth : `workstatus.heavy.reason.${reason}`;",
+      "file": "web/workstatus.js",
+      "line": 313,
+      "operator": "logical-flip",
+      "before": "\tconst why = reason === \"normal\" && total < ceiling && Object.hasOwn(strings.en, growth) ? growth : `workstatus.heavy.reason.${reason}`;",
+      "after": "\tconst why = reason === \"normal\" && total < ceiling || Object.hasOwn(strings.en, growth) ? growth : `workstatus.heavy.reason.${reason}`;",
+      "killedBy": "the-capacity-line-ends-the-detail-of-a-card-that-holds-or-waits-and-of-the-main-session: ko normal",
+      "verdict": "killed",
+      "ms": 87
+    },
+    {
+      "id": "web/workstatus.js#relational-flip#0#const why = reason === \"normal\" && total < ceiling && Object.hasOwn(strings.en, growth) ? growth : `workstatus.heavy.reason.${reason}`;",
+      "file": "web/workstatus.js",
+      "line": 313,
+      "operator": "relational-flip",
+      "before": "\tconst why = reason === \"normal\" && total < ceiling && Object.hasOwn(strings.en, growth) ? growth : `workstatus.heavy.reason.${reason}`;",
+      "after": "\tconst why = reason === \"normal\" && total <= ceiling && Object.hasOwn(strings.en, growth) ? growth : `workstatus.heavy.reason.${reason}`;",
+      "killedBy": "the-capacity-line-ends-the-detail-of-a-card-that-holds-or-waits-and-of-the-main-session: ko normal",
+      "verdict": "killed",
+      "ms": 106
+    },
+    {
+      "id": "web/workstatus.js#logical-flip#0#return [t(\"workstatus.heavy.capacity\", { used, total }), Object.hasOwn(strings.en, why) && t(why, { ceiling }), used > total && t(\"workstatus.heavy.over\")]",
+      "file": "web/workstatus.js",
+      "line": 314,
+      "operator": "logical-flip",
+      "before": "\treturn [t(\"workstatus.heavy.capacity\", { used, total }), Object.hasOwn(strings.en, why) && t(why, { ceiling }), used > total && t(\"workstatus.heavy.over\")]",
+      "after": "\treturn [t(\"workstatus.heavy.capacity\", { used, total }), Object.hasOwn(strings.en, why) || t(why, { ceiling }), used > total && t(\"workstatus.heavy.over\")]",
+      "killedBy": "the-capacity-line-ends-the-detail-of-a-card-that-holds-or-waits-and-of-the-main-session: ko normal",
+      "verdict": "killed",
+      "ms": 110
+    },
+    {
+      "id": "web/workstatus.js#logical-flip#1#return [t(\"workstatus.heavy.capacity\", { used, total }), Object.hasOwn(strings.en, why) && t(why, { ceiling }), used > total && t(\"workstatus.heavy.over\")]",
+      "file": "web/workstatus.js",
+      "line": 314,
+      "operator": "logical-flip",
+      "before": "\treturn [t(\"workstatus.heavy.capacity\", { used, total }), Object.hasOwn(strings.en, why) && t(why, { ceiling }), used > total && t(\"workstatus.heavy.over\")]",
+      "after": "\treturn [t(\"workstatus.heavy.capacity\", { used, total }), Object.hasOwn(strings.en, why) && t(why, { ceiling }), used > total || t(\"workstatus.heavy.over\")]",
+      "killedBy": "the-capacity-line-ends-the-detail-of-a-card-that-holds-or-waits-and-of-the-main-session: ko normal",
+      "verdict": "killed",
+      "ms": 88
+    },
+    {
+      "id": "web/workstatus.js#relational-flip#0#return [t(\"workstatus.heavy.capacity\", { used, total }), Object.hasOwn(strings.en, why) && t(why, { ceiling }), used > total && t(\"workstatus.heavy.over\")]",
+      "file": "web/workstatus.js",
+      "line": 314,
+      "operator": "relational-flip",
+      "before": "\treturn [t(\"workstatus.heavy.capacity\", { used, total }), Object.hasOwn(strings.en, why) && t(why, { ceiling }), used > total && t(\"workstatus.heavy.over\")]",
+      "after": "\treturn [t(\"workstatus.heavy.capacity\", { used, total }), Object.hasOwn(strings.en, why) && t(why, { ceiling }), used >= total && t(\"workstatus.heavy.over\")]",
+      "killedBy": "the-capacity-line-ends-the-detail-of-a-card-that-holds-or-waits-and-of-the-main-session: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 111
+    }
+  ],
+  "survivors": []
+}

@@ -1,7 +1,8 @@
 // Design preview of every web page without a gateway, OMO or bridge: serves web/ as it is and answers the page's requests with
 // invented data in English or Korean. Nothing here is a real name, account, path or conversation.
 // Run: bun test/preview/pages-server.ts [port]   (127.0.0.1 only; default port 5192)
-// Address: /?lang=ko|en &theme=light|dark|system &lite=1 &high=1 &work=normal|trouble|empty &usage=ok|empty|failed|signin|mixed|many|held|down|slow
+// Address: /?lang=ko|en &theme=light|dark|system &lite=1 &high=1 &work=normal|trouble|empty|heavy|heavy-memory &usage=ok|empty|failed|signin|mixed|many|held|down|slow
+//   (heavy: the slots went from four to one while two commands ran; heavy-memory: too little memory for the last ones to come back)
 //   &detail=fail (the detail of a work cannot be read)
 //   &days=1 (a chat over three days with an older page, the conversation of a work over two with its to-do list, and a text that is sent keeps waiting)
 //   &days=latest (the same without the older page)
@@ -39,9 +40,17 @@ function workStatus(lang: Lang, kind: string) {
 		work("w5", say(lang, "Make the household budget table", "가계부 표 만들기"), "unresponsive", 11, { note: say(lang, "No sign of progress for 10 minutes.", "10분 동안 진행 신호가 없습니다.") }),
 		work("w6", say(lang, "Tidy up the book list", "책 목록 정리하기"), "completed", 31),
 	];
+	const heavy = kind.startsWith("heavy");
+	if (heavy) {
+		const held = (use: string, slot: number, minutes: number) => ({ kind: use, slots: [`${use}-1`, `total-${slot}`], command: `bun run ${use}`, startedAt: iso(30 - minutes), expectedEndAt: iso(-minutes), basis: { runs: 5 }, inputChangedAt: null });
+		Object.assign(normal[0]!, { heavy: { holding: [held("test", 1, 18)], waiting: [] } });
+		Object.assign(normal[1]!, { heavy: { holding: [held("build", 2, 26)], waiting: [] } });
+		Object.assign(normal[2]!, { heavy: { holding: [], waiting: [{ kind: "test", command: "bun test", startedAt: iso(3), position: 1, expectedStartAt: iso(kind === "heavy" ? -2 : -18), basis: null, prioritized: false, passedBy: 0 }] } });
+	}
+	const capacity = kind === "heavy" ? { total: 1, used: 2, reason: "normal", ceiling: 4 } : { total: 2, used: 2, reason: "normal", ceiling: 4, lacks: "memory" };
 	const slots = kind === "empty" ? Array<null>(6).fill(null) : kind === "trouble" ? trouble : normal;
 	const main = { kind: "session", id: "main", conv: "main", title: "main", state: kind === "empty" ? "idle" : "running", updatedAt: iso(1) };
-	return { rev: ++sequence, items: [main, ...slots.filter((slot) => slot !== null)], slots, queued: 0 };
+	return { rev: ++sequence, items: [main, ...slots.filter((slot) => slot !== null)], slots, queued: 0, ...(heavy ? { heavyCapacity: capacity } : {}) };
 }
 
 function workDetail(lang: Lang, id: string, kind: string) {

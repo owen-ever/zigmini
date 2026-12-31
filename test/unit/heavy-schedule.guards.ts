@@ -141,6 +141,13 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		expect(s.commandKey("sh /tmp/a1/other.sh --out /var/folders/x/T/q1")).not.toBe(script);
 		expect(s.commandKey("sh ~/work/tmp/a/run.sh")).not.toBe(s.commandKey("sh ~/work/tmp/b/run.sh"));
 	} },
+	{ name: "994: the temp folders of Windows are left out as those of a Mac, with either separator, and other folders are not", run: ({ schedule: s }) => {
+		const bare = (path: string) => s.bareCommand(`bun x.ts --out ${path}`).slice("bun x.ts --out ".length);
+		for (const folder of ["~\\AppData\\Local\\Temp\\a1\\", "~/AppData/Local/Temp/b2/c/", "C:\\Users\\QA~1\\AppData\\Local\\Temp\\", "c:\\windows\\temp\\d\\", "/tmp/a1/", "/private/var/folders/x/T/"]) {
+			expect([folder, bare(`${folder}out.json`), bare(`${folder}tmp.Qw3rty`)]).toEqual([folder, "<tmp>/out.json", "<tmp>"]);
+		}
+		for (const path of ["~\\AppData\\Local\\Programs\\a.exe", "~/Temp/a.sh", "~/x/tmp/a.sh", "D:\\Temp\\a.sh"]) expect(bare(path)).toBe(path);
+	} },
 	{ name: "a cut command text has no key", run: ({ schedule: s }) => {
 		expect([s.commandKey("bun test test/unit/a.test.ts…"), s.commandKey("bun test … test/unit/a.test.ts") === null]).toEqual([null, false]);
 	} },
@@ -238,14 +245,37 @@ export const GUARDS: readonly Guard<Modules>[] = [
 				{ pid: 2, position: 2, expectedStart: NOW + 5 * MIN, basis: { runs: 2 } },
 				{ pid: 3, position: 3, expectedStart: NOW + 10 * MIN, basis: { runs: 5 } },
 			],
+			growsAt: null,
 		});
+	} },
+	{ name: "992: slots that come back one a minute start the waiters before the running commands end, under the caps of the grown total", run: ({ schedule: s }) => {
+		const run = (pid: number, minutes: number | null, kind = "test") =>
+			({ pid, kind, claimedAt: NOW, estimate: minutes === null ? null : { ms: minutes * MIN, maxMs: minutes * MIN, basis: { runs: 2 } } });
+		const starts = (holders: Parameters<typeof s.schedule>[0], waiters: readonly Waiter[], total: number, most: number, cap = (_kind: string, slots: number) => slots) => {
+			const planned = s.schedule(holders, s.rank(waiters, HISTORY, NOW, NO_ORDER), total, cap, NOW, NONE_ALONE, new Set(), most);
+			return [...planned.waiters.map((w) => w.expectedStart === null ? null : [(w.expectedStart - NOW) / MIN, w.basis]), planned.growsAt === null ? null : (planned.growsAt - NOW) / MIN];
+		};
+		const two = [waiter(1, 20, 60), waiter(2, 10, 60)];
+		// One slot of four after a cut: the second only makes up for the two that run, the third and the fourth start a waiter each.
+		expect(starts([run(8, 60), run(9, null)], two, 1, 4)).toEqual([[2, null], [3, null], 1]);
+		expect(starts([run(8, 60), run(9, null)], two, 1, 3)).toEqual([[2, null], [60, { runs: 2 }], 1]);
+		expect(starts([run(8, 60), run(9, null)], two, 1, 1)).toEqual([null, null, null]);
+		// An end before the next slot frees the slot, and an end at the same moment is named as the reason.
+		expect(starts([run(8, 0.5), run(9, 60)], two, 2, 3)).toEqual([[0.5, { runs: 2 }], [1, null], 1]);
+		expect(starts([run(8, 1), run(9, 60)], two, 2, 3)).toEqual([[1, { runs: 2 }], [1, null], 1]);
+		// Nobody waits any more when the next slot would come, so the times count on none.
+		expect(starts([run(8, 60)], [waiter(1, 20, 60)], 2, 4)).toEqual([[0, null], null]);
+		// A second mutation run needs four slots, however long the first one takes.
+		const half = (_kind: string, slots: number) => Math.max(1, Math.floor(slots / 2));
+		const mutations = [waiter(1, 20, null, { kind: "mutation", key: "m260" })];
+		expect([starts([run(9, null, "mutation")], mutations, 2, 4, half), starts([run(9, null, "mutation")], mutations, 2, 3, half)]).toEqual([[[2, null], 1], [null, 1]]);
 	} },
 	{ name: "a start that needs an unknown end stays unknown", run: ({ schedule: s }) => {
 		const unknown = { pid: 9, kind: "test", claimedAt: NOW, estimate: null };
 		const old = { pid: 8, kind: "test", claimedAt: null, estimate: { ms: MIN, maxMs: MIN, basis: { runs: 2 } } };
 		const late = { pid: 7, kind: "test", claimedAt: NOW - 2 * MIN, estimate: { ms: 2 * MIN, maxMs: 2 * MIN, basis: { runs: 2 } } };
 		const result = s.schedule([unknown, old, late], s.rank([waiter(1, 5, 1)], HISTORY, NOW, NO_ORDER), 3, () => 3, NOW, NONE_ALONE);
-		expect(result).toEqual({ ends: new Map([[9, null], [8, null], [7, null]]), waiters: [{ pid: 1, position: 1, expectedStart: null, basis: null }] });
+		expect(result).toEqual({ ends: new Map([[9, null], [8, null], [7, null]]), waiters: [{ pid: 1, position: 1, expectedStart: null, basis: null }], growsAt: null });
 	} },
 	{ name: "911: only literal true in a wait record announces a drain", run: ({ schedule: s }) => inDir((dir) => {
 		const file = join(dir, s.runOrderName(5));

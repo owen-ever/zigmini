@@ -3,12 +3,15 @@ import type { Figures } from "./workstatus-zig.js";
 
 /**
  * Improvement 514: the heavy slots the gateway allows now, the slots in use and the reason word of the limit, as the feed
- * carries them while the gateway sizes the slots itself.
+ * carries them while the gateway sizes the slots itself. Improvement 993: the most slots this computer allows and what it lacks for one
+ * more; absent from an older gateway.
  */
 export interface HeavyCapacity {
 	readonly total: number;
 	readonly used: number;
 	readonly reason: string;
+	readonly ceiling?: number;
+	readonly lacks?: string;
 }
 
 /** The gateway's feed as the page keeps it after the protocol boundary; the capacity is absent when the gateway sends none. */

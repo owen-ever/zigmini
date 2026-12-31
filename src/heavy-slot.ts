@@ -3,7 +3,7 @@
  * builds, full test runs, mutation runs and OMO checks take a slot before they start. The repository entry is
  * host/heavy-slot.ts:
  *
- *   bun host/heavy-slot.ts run <android|test|mutation|omo-check|build> [--clean-env] [--limit <minutes>] -- <command...>
+ *   bun host/heavy-slot.ts run <android|test|mutation|omo-check|build> [--clean-env] [--limit <minutes>] [--memory-limit <GiB|off>] -- <command...>
  *   bun run heavy test -- bun run test:all
  *
  * Every run that takes a slot has a time limit (work 567c0b80): HEAVY_LIMIT_MS of its kind, or --limit <minutes> (a
@@ -94,8 +94,13 @@
  *   count on the same free memory; the argument is that of I1. A command without room takes no slot at all. After a while it
  *   publishes drain and tries EXCLUSIVE_WAIT for older copies, so a stream of smaller commands cannot pass for ever.
  *   A full kind suspends both without resetting the clock (bug 911).
- * Nothing running is ever stopped for memory. Copies from before this change, systems without a reader and a run with
- * ZGW_HEAVY_MEMORY=off (the tests of the slot counts) know the slot counts only.
+ * Copies from before this change, systems without a reader and a run with ZGW_HEAVY_MEMORY=off (the tests of the slot counts) know
+ * the slot counts only.
+ *
+ * Improvement 991: a run in a slot is stopped for its memory, the way its time limit stops it, when its tree uses more than MEMORY_SHARE
+ * of the computer (or its --memory-limit) while the computer is short of memory (MemoryWatch in src/heavy-use.ts). It exits
+ * MEMORY_STATUS, says what it used, and its end record has `memory`. Work in a virtual machine is not in the tree and is never stopped
+ * this way. A run without a slot has this limit only when --memory-limit is given, as with its time limit.
  *
  * Windows (improvement 700): the same slots, order and rules. Three things differ, each because Windows does. The command is held
  * together by a job object instead of a process group (CommandTree), and is ended at once, since no signal asks a Windows program
@@ -116,7 +121,7 @@ import { dirname, join } from "node:path";
 import { resolveLanguage, type Language } from "./cli/messages.ts";
 import { cancelHeavy, takeCancel } from "./heavy-cancel.ts";
 import { HEAVY_RULES, kindCap, readCapacity } from "./heavy-capacity.ts";
-import { useKey } from "./heavy-command.ts";
+import { keyText, useKey } from "./heavy-command.ts";
 import { watchInput } from "./heavy-input.ts";
 import { type HeavyQueue, heavyQueue, SLOT_ORDER_FILE } from "./heavy-queue.ts";
 import {
@@ -124,8 +129,10 @@ import {
 } from "./heavy-schedule.ts";
 import { createSwitchedOff } from "./heavy-switch.ts";
 import { historyLine, mayBackfill, overtakes, turn } from "./heavy-turn.ts";
-import { type CommandUse, commandUse, drains, FIRST_RUN, type FirstRunPolicy, type Hold, holdOf, machineOf, USE_TRUST_MS } from "./heavy-use.ts";
-import { reasonWord } from "./heavy-words.ts";
+import {
+	type CommandUse, commandUse, drains, FIRST_RUN, type FirstRunPolicy, type Hold, holdOf, machineOf, MEMORY_STATUS, type MemoryStop, MemoryWatch, USE_TRUST_MS,
+} from "./heavy-use.ts";
+import { capacityWords, reasonWord, type ShownCapacity, sizeText } from "./heavy-words.ts";
 import { FOLDER_IO, moveFolder, whileBusy } from "./runtime/move-folder.ts";
 import { GIB } from "./runtime/overlap-policy.ts";
 import { isWindows } from "./runtime/platform.ts";
@@ -136,7 +143,7 @@ import { endJob, startCommand } from "./runtime/windows-command.ts";
 import { type WindowsKernel, windowsKernel } from "./runtime/windows-kernel.ts";
 import { envValue } from "./runtime/windows-process.ts";
 import {
-	type Alive, commandText, END_KEEP_MS, endRecordName, EXCLUSIVE_WAIT, HEAVY_LIMIT_MS, heavySlotsDir, holdsAlone, INPUT_CHANGED_FILE, isAlive, isKind, KINDS,
+	type Alive, END_KEEP_MS, endRecordName, EXCLUSIVE_WAIT, HEAVY_LIMIT_MS, heavySlotsDir, holdsAlone, INPUT_CHANGED_FILE, isAlive, isKind, KINDS,
 	liveOwner, PID_FILE, readEndRecord, readHeavySlots, SLOT_INFO_FILE, SLOT_RUN_FILE, slotInfo, slotOwner as ownerOf, slotRun, slotsInUse, userHome,
 	type HeavyEndRecord, type HeavySnapshot, type HeavyWait, type Kind, type SlotInfo, type SlotRun,
 } from "./heavy-slots.ts";
@@ -162,6 +169,7 @@ const CHECK_EXIT = { light: 0, heavy: 1, none: 3 } as const satisfies Record<Com
 const MAX_LIMIT_MS = 2 ** 31 - 1;
 const CLEAN_OPTION = "--clean-env";
 const LIMIT_OPTION = "--limit";
+const MEMORY_OPTION = "--memory-limit";
 /** Bug 97: the only variables a test run keeps from the agent session; ZGW_*, ZIGMINI_* and the rest are left out. */
 const CLEAN_KEYS = ["HOME", "PATH", "USER", "LOGNAME", "SHELL", "TMPDIR"] as const;
 /** Windows programs find the system, the user's folders and each other through these. */
@@ -181,8 +189,8 @@ const RUN_COMMAND: Readonly<Record<Entry, string>> = { repo: "bun run heavy", cl
 
 const TEXT = {
 	usage: {
-		ko: `사용법: {run} <${KINDS.join("|")}> [${CLEAN_OPTION}] [${LIMIT_OPTION} <분>] -- <명령...>\n       {run} cancel [<pid>]\n       {run} check -- <명령...>`,
-		en: `Usage: {run} <${KINDS.join("|")}> [${CLEAN_OPTION}] [${LIMIT_OPTION} <minutes>] -- <command...>\n       {run} cancel [<pid>]\n       {run} check -- <command...>`,
+		ko: `사용법: {run} <${KINDS.join("|")}> [${CLEAN_OPTION}] [${LIMIT_OPTION} <분>] [${MEMORY_OPTION} <GiB|off>] -- <명령...>\n       {run} cancel [<pid>]\n       {run} check -- <명령...>`,
+		en: `Usage: {run} <${KINDS.join("|")}> [${CLEAN_OPTION}] [${LIMIT_OPTION} <minutes>] [${MEMORY_OPTION} <GiB|off>] -- <command...>\n       {run} cancel [<pid>]\n       {run} check -- <command...>`,
 	},
 	badPid: { ko: "cancel 뒤에는 pid(1 이상의 정수) 하나만 줍니다: {value}", en: "cancel takes one pid (a whole number above 0): {value}" },
 	cancelled: {
@@ -195,10 +203,20 @@ const TEXT = {
 		ko: `${LIMIT_OPTION} 값이 잘못되었습니다(0보다 큰 분 단위 숫자): {value}`,
 		en: `Invalid ${LIMIT_OPTION} value (a number of minutes above 0): {value}`,
 	},
+	badMemory: {
+		ko: `${MEMORY_OPTION} 값이 잘못되었습니다(0보다 큰 GiB 단위 숫자 또는 off): {value}`,
+		en: `Invalid ${MEMORY_OPTION} value (a number of GiB above 0, or off): {value}`,
+	},
 	noCommand: { ko: "실행할 명령이 없습니다", en: "No command to run" },
 	limit: {
 		ko: `시간 한도 초과: {kind} 실행이 한도 {minutes}분을 넘어 멈췄습니다(더 길게 필요하면 ${LIMIT_OPTION} <분>).`,
 		en: `Time limit reached: the {kind} run passed its limit of {minutes} min and was stopped (pass ${LIMIT_OPTION} <minutes> if it needs longer).`,
+	},
+	memoryLimit: {
+		ko: `메모리 한도 초과: {kind} 실행이 메모리 {size}를 써서 한도 {limit}를 넘었고, 컴퓨터({total})의 메모리도 모자라({why}) 멈췄습니다. `
+			+ `더 필요하면 ${MEMORY_OPTION} <GiB>를, 메모리 때문에 멈추지 않게 하려면 ${MEMORY_OPTION} off를 넣으세요.`,
+		en: `Memory limit reached: the {kind} run used {size}, more than its limit of {limit}, while the computer ({total}) was short of memory ({why}), and was stopped. `
+			+ `Pass ${MEMORY_OPTION} <GiB> if it needs more, or ${MEMORY_OPTION} off if memory must not stop it.`,
 	},
 	nestedCapped: {
 		ko: "{outer} 슬롯 안에서는 {kind} 명령을 거절합니다(버그 608). 바깥 {outer} 헤비슬롯 안에서 돌면 {kind} 상한이 이 명령을 세지 못합니다. "
@@ -221,6 +239,10 @@ const TEXT = {
 	useFailed: {
 		ko: "HEAVY_USE_FAILED: 이 실행이 쓰는 메모리를 헤비슬롯에 적지 못해 그만 적습니다. 명령은 계속됩니다: {error}",
 		en: "HEAVY_USE_FAILED: the memory this run uses could not be written into its heavy slot, so it is written no more. The command goes on: {error}",
+	},
+	memoryFailed: {
+		ko: "HEAVY_MEMORY_FAILED: 컴퓨터의 메모리를 읽지 못해 이 실행의 메모리 한도를 더 보지 않습니다. 명령은 계속됩니다: {error}",
+		en: "HEAVY_MEMORY_FAILED: the memory of the computer could not be read, so the memory limit of this run is watched no more. The command goes on: {error}",
 	},
 	cancelFailed: {
 		ko: "HEAVY_CANCEL_FAILED: 취소 파일을 읽지 못했습니다. 다음 확인에서 다시 읽습니다: {error}",
@@ -693,15 +715,10 @@ function slotUsable(snapshot: HeavySnapshot, { pid, total }: Pick<ClaimRequest, 
 }
 
 /** What the wait line shows (improvement 514 todo 16), taken from the queue view the cards read (heavyQueue). */
-export interface WaitView {
+export interface WaitView extends ShownCapacity {
 	readonly kind: string;
 	/** 1 is next. */
 	readonly position: number;
-	/** Commands that hold a slot. */
-	readonly used: number;
-	readonly total: number;
-	/** The capacity reason word of the feed contract; `default` without a fresh capacity file. */
-	readonly reason: string;
 	readonly expectedStart: number | null;
 	readonly prioritized: boolean;
 	/** Improvement 741: why the memory rule holds the command back although a slot is free. */
@@ -716,10 +733,6 @@ function clockTime(ms: number): string {
 	return `${twoDigits(time.getHours())}:${twoDigits(time.getMinutes())}`;
 }
 
-function sizeText(bytes: number): string {
-	return bytes < GIB ? `${Math.ceil(bytes / 1024 ** 2)} MiB` : `${(bytes / GIB).toFixed(1)} GiB`;
-}
-
 function holdText(hold: Hold, lang: Language): string {
 	switch (hold.why) {
 		case "first_run": return text(lang, "heldFirstRun");
@@ -729,10 +742,9 @@ function holdText(hold: Hold, lang: Language): string {
 }
 
 export function waitLine(view: WaitView, lang: Language = "ko"): string {
-	const word = reasonWord(view.reason, lang);
 	const parts = [
 		text(lang, "inUse", { used: view.used, total: view.total }),
-		...(word === null ? [] : [word]),
+		...capacityWords(view, lang),
 		...(view.hold ? [holdText(view.hold, lang)] : []),
 		view.expectedStart === null ? text(lang, "noEstimate") : text(lang, "expectedStart", { time: clockTime(view.expectedStart) }),
 		...(view.prioritized ? [text(lang, "prioritized")] : []),
@@ -801,7 +813,7 @@ export async function acquire(dir: string, kind: Kind, options: WaitOptions = {}
 		for (;;) {
 			if (stopped.signal !== null) throw new HeavyStopped(stopped.signal);
 			const at = now();
-			const { rules, total, reason } = readCapacity(dir, at);
+			const { rules, total, ceiling, reason, lacks } = readCapacity(dir, at);
 			if (rules > HEAVY_RULES) throw new HeavyRefusal(3, text(lang, "rulesNewer"));
 			const run = limitMs === undefined ? undefined : slotRun(limitMs, new Date(at));
 			let outcome: Attempt = "busy";
@@ -823,7 +835,7 @@ export async function acquire(dir: string, kind: Kind, options: WaitOptions = {}
 				// Backfill applies only beside another command's exclusive wait.
 				let held: boolean;
 				shown = {
-					kind, position: order.indexOf(pid) + 1 || order.length + 1, used: slotsInUse(snapshot, total), total, reason: reason ?? "default", expectedStart: null,
+					kind, position: order.indexOf(pid) + 1 || order.length + 1, used: slotsInUse(snapshot, total), total, ceiling, reason: reason ?? "default", lacks, expectedStart: null,
 					prioritized: false,
 				};
 				try {
@@ -896,20 +908,33 @@ export async function acquire(dir: string, kind: Kind, options: WaitOptions = {}
 	}
 }
 
-/** `limitMs` is null when no --limit was given: a slot run then has its kind's default, a run without a slot none. */
+/**
+ * `limitMs` is null when no --limit was given: a slot run then has its kind's default, a run without a slot none. `memoryLimit` is in
+ * bytes, Infinity for `off`, and absent without --memory-limit.
+ */
 export type Parsed = {
-	readonly kind: Kind; readonly command: readonly string[]; readonly clean: boolean; readonly limitMs: number | null;
+	readonly kind: Kind; readonly command: readonly string[]; readonly clean: boolean; readonly limitMs: number | null; readonly memoryLimit?: number;
 } | { readonly cancel: number | null } | { readonly check: readonly string[] } | { readonly error: string };
+
+const DECIMAL = /^(?:\d+(?:\.\d*)?|\.\d+)$/;
 
 /** A --limit value: positive decimal minutes as ms, or null. */
 function limitOf(value: string | undefined): number | null {
-	if (value === undefined || !/^(?:\d+(?:\.\d*)?|\.\d+)$/.test(value)) return null;
+	if (value === undefined || !DECIMAL.test(value)) return null;
 	const ms = Math.round(Number(value) * 60_000);
 	return ms > 0 && ms <= MAX_LIMIT_MS ? ms : null;
 }
 
+/** A --memory-limit value: positive decimal GiB as bytes, Infinity for `off`, or null. */
+function memoryLimitOf(value: string | undefined): number | null {
+	if (value === "off") return Infinity;
+	if (value === undefined || !DECIMAL.test(value)) return null;
+	return Math.round(Number(value) * GIB) || null;
+}
+
 /**
- * `run <kind> [--clean-env] [--limit <minutes>] [--] <command...>`, options in any order; `bun run heavy` may drop the `--`.
+ * `run <kind> [--clean-env] [--limit <minutes>] [--memory-limit <GiB|off>] [--] <command...>`, options in any order; `bun run heavy` may
+ * drop the `--`.
  * `cancel [<pid>]` or `cancel --pid <pid>`, and `check [<kind>] [--] <command...>`, also after `run` (package.json fixes
  * `bun run heavy` to `run`).
  */
@@ -934,6 +959,7 @@ export function parseArgs(args: readonly string[], lang: Language = "ko", entry:
 	if (!isKind(kind)) return { error: `${text(lang, "unknownKind", { kind: kind || text(lang, "none") })}\n${usage}` };
 	let clean = false;
 	let limitMs: number | null = null;
+	let memoryLimit: number | null = null;
 	let i = 2;
 	for (;;) {
 		if (args[i] === CLEAN_OPTION) {
@@ -944,16 +970,24 @@ export function parseArgs(args: readonly string[], lang: Language = "ko", entry:
 			if (ms === null) return { error: `${text(lang, "badLimit", { value: args[i + 1] ?? text(lang, "none") })}\n${usage}` };
 			limitMs = ms;
 			i += 2;
+		} else if (args[i] === MEMORY_OPTION) {
+			memoryLimit = memoryLimitOf(args[i + 1]);
+			if (memoryLimit === null) return { error: `${text(lang, "badMemory", { value: args[i + 1] ?? text(lang, "none") })}\n${usage}` };
+			i += 2;
 		} else break;
 	}
 	const rest = args.slice(i);
 	const command = rest[0] === "--" ? rest.slice(1) : rest;
 	if (command.length === 0) return { error: `${text(lang, "noCommand")}\n${usage}` };
-	return { kind, command, clean, limitMs };
+	return { kind, command, clean, limitMs, ...(memoryLimit === null ? {} : { memoryLimit }) };
 }
 
 export function limitLine(kind: Kind, limitMs: number, lang: Language = "ko"): string {
 	return text(lang, "limit", { kind, minutes: Number((limitMs / 60_000).toFixed(2)) });
+}
+
+export function memoryLine(kind: Kind, { bytes, limitBytes, totalBytes, reason }: MemoryStop, lang: Language = "ko"): string {
+	return text(lang, "memoryLimit", { kind, size: sizeText(bytes), limit: sizeText(limitBytes), total: sizeText(totalBytes), why: reasonWord(reason, lang) ?? reason });
 }
 
 export function exitStatus(code: number | null, signal: string | null): number {
@@ -977,6 +1011,8 @@ export interface RunOptions extends Omit<WaitOptions, "memory"> {
 	readonly clean?: boolean;
 	/** The time limit of a slot run; HEAVY_LIMIT_MS[kind] by default. */
 	readonly limitMs?: number;
+	/** Improvement 991: the memory limit in bytes, Infinity for none; by default MEMORY_SHARE of the computer in a slot and none without one. */
+	readonly memoryLimit?: number;
 	/** How long a stopped command group gets between SIGTERM and SIGKILL; KILL_GRACE_MS by default. */
 	readonly graceMs?: number;
 	/** How the run hears stop signals: the process signals in STOP_SIGNALS by default. Returns the function that stops listening. */
@@ -1005,6 +1041,8 @@ interface Outcome {
 	readonly exitCode: number | null;
 	readonly signal: string | null;
 	readonly timedOut: boolean;
+	/** Improvement 991: set when the run was stopped for its memory. */
+	readonly memory?: MemoryStop;
 	/** Null when nothing could be measured. */
 	readonly use: RunUse | null;
 }
@@ -1012,6 +1050,22 @@ interface Outcome {
 /** Null with ZGW_HEAVY_MEMORY=off and on a system without a reader: the run is not measured and only the slot counts apply. */
 function readerOf({ reader }: Pick<RunOptions, "reader">, env: Env): ProcessReader | null {
 	return reader !== undefined ? reader : env.ZGW_HEAVY_MEMORY === "off" ? null : processReader();
+}
+
+/** Improvement 991: what may stop a run for its memory, and how the caller hears of it. */
+interface MemoryLimit {
+	readonly watch: MemoryWatch;
+	readonly onStop: (stop: MemoryStop) => void;
+	readonly onError: (error: unknown) => void;
+}
+
+/** Null where the memory of the computer cannot be read. */
+function memoryLimitFor(reader: ProcessReader | null, kind: Kind, limitBytes: number | undefined, lang: Language, notice: (line: string) => void): MemoryLimit | null {
+	const host = reader?.host;
+	return host === undefined ? null : {
+		watch: new MemoryWatch(host, limitBytes), onStop: (stop) => notice(memoryLine(kind, stop, lang)),
+		onError: (error) => notice(text(lang, "memoryFailed", { error: String(error) })),
+	};
 }
 
 /** A failure is told, not thrown (IS-17): it only makes a later estimate less exact. */
@@ -1045,8 +1099,9 @@ export function useWriter(slot: string, onError: (error: unknown) => void): (byt
 
 /**
  * Runs `command` inside a slot of `requested` and returns its exit status. The slot reads the caller's env; the child
- * sees it (or its clean subset) with ZGW_HEAVY_SLOT=<kind>. A slot run is stopped at its limit (status 124) or by a stop
- * signal or a cancel (128 + its number; a cancel is SIGTERM) and always leaves an end record before it releases the slot.
+ * sees it (or its clean subset) with ZGW_HEAVY_SLOT=<kind>. A slot run is stopped at its limit (status 124), for its memory
+ * (MEMORY_STATUS) or by a stop signal or a cancel (128 + its number; a cancel is SIGTERM) and always leaves an end record before it
+ * releases the slot.
  * A stop before the start returns 128 + the signal without running the command or writing an end record. Refusals return
  * 2 (bug 608), 3 (newer rules) or 5 (blocked disk) without running the command.
  */
@@ -1076,8 +1131,10 @@ export async function runHeavy(requested: Kind, command: readonly string[], opti
 	const info = slotInfo(kind, command, env, new Date(now()));
 	const pid = options.pid ?? process.pid;
 	const cwd = options.cwd ?? process.cwd();
-	// The key of the whole command: the display text in the wait marker may be cut, and a cut text has no key.
-	const key = commandKey(commandText(command, env));
+	// The keys of the whole command: the display text in the wait marker may be cut, and a cut text has no key. A temp script is read
+	// here, before the wait, since its folder may be gone when the command has ended.
+	const words = keyText(command, env);
+	const key = commandKey(words);
 	const reader = readerOf(options, env);
 	// Bug 571: the first stop is kept and ends the wait (acquire), the time before the start (checked after the gate) or the
 	// running command (supervise binds `running`). Nothing between the claim and the spawn awaits after that check, so no
@@ -1113,7 +1170,7 @@ export async function runHeavy(requested: Kind, command: readonly string[], opti
 	cancelTimer.unref();
 	try {
 		// A git that does not answer must not hold a stop: the wait below then ends at once.
-		const cmd = reader === null ? null : await Promise.race([useKey(commandText(command, env), cwd, userHome(env)), stopped.promise.then(() => null)]);
+		const cmd = reader === null ? null : await Promise.race([useKey(words, cwd, userHome(env)), stopped.promise.then(() => null)]);
 		const memory: MemoryGate | null = reader === null ? null : {
 			expected: (at) => commandUse(knownRuns(dir), cmd, at, options.firstRun, kind),
 			machines: () => reader.machines?.() ?? [],
@@ -1145,23 +1202,25 @@ export async function runHeavy(requested: Kind, command: readonly string[], opti
 			try {
 				const onPeak = useWriter(join(dir, kindSlot), (error) => notice(text(lang, "useFailed", { error: String(error) })));
 				const outcome = await supervise(command, childEnv, limitMs, options.graceMs ?? KILL_GRACE_MS, () => notice(limitLine(kind, limitMs, lang)),
-					(bound) => { running = bound; }, tree, reader, onPeak);
+					(bound) => { running = bound; }, tree, reader, onPeak, memoryLimitFor(reader, kind, options.memoryLimit, lang, notice));
 				ended = outcome;
 				finished = outcome;
 				return outcome.status;
 			} finally {
-				const { exitCode, signal, timedOut } = ended;
+				const { exitCode, signal, timedOut, memory: over } = ended;
 				const endedAt = now();
 				// A full disk must not turn the command's status into a failure of this tool (IS-17): the record is told, not thrown.
 				try {
-					writeEnd(dir, pid, { ...info, endedAt: new Date(endedAt).toISOString(), exitCode, signal, timedOut, limitMs });
+					writeEnd(dir, pid, { ...info, endedAt: new Date(endedAt).toISOString(), exitCode, signal, timedOut, limitMs,
+						...(over ? { memory: { bytes: over.bytes, limitBytes: over.limitBytes } } : {}) });
 				} catch (error) {
 					notice(text(lang, "endFailed", { error: String(error) }));
 				}
 				if (finished !== null) {
 					addHistory(dir, historyLine({
 						kind, key, requestedAt: Date.parse(info.startedAt), claimedAt, endedAt,
-						exit: first.signal !== null || finished.timedOut ? null : finished.status, cmd, use: finished.use,
+						// A signal that came while a run was being stopped for its memory does not change why it ended.
+						exit: !over && (first.signal !== null || finished.timedOut) ? null : finished.status, cmd, use: finished.use,
 					}), true, (error) => notice(text(lang, "historyFailed", { error: String(error) })));
 				}
 			}
@@ -1203,17 +1262,17 @@ export async function runUnslotted(kind: Kind, command: readonly string[], optio
 		first ??= signal;
 		running?.(signal);
 	});
-	const reader = options.history === true ? readerOf(options, env) : null;
+	const reader = options.history === true || options.memoryLimit !== undefined ? readerOf(options, env) : null;
+	const words = options.history === true ? keyText(command, env) : null;
 	const startedAt = Date.now();
 	try {
 		const childEnv = { ...(options.clean ? cleanEnv(env) : env), ZGW_HEAVY_SLOT: kind };
 		const outcome = await supervise(command, childEnv, limitMs, options.graceMs ?? KILL_GRACE_MS, () => notice(limitLine(kind, limitMs ?? 0, lang)), (bound) => {
 			running = bound;
 			if (first !== null) bound(first);
-		}, tree, reader);
-		if (reader !== null && first === null) {
+		}, tree, reader, undefined, options.memoryLimit === undefined ? null : memoryLimitFor(reader, kind, options.memoryLimit, lang, notice));
+		if (words !== null && reader !== null && (first === null || outcome.memory)) {
 			const endedAt = Date.now();
-			const words = commandText(command, env);
 			addHistory(options.dir ?? slotDir(env), historyLine({
 				kind, key: commandKey(words), requestedAt: startedAt, claimedAt: startedAt, endedAt, exit: outcome.timedOut ? null : outcome.status,
 				cmd: await useKey(words, options.cwd ?? process.cwd(), userHome(env)), use: outcome.use,
@@ -1258,16 +1317,14 @@ export function commandTree(platform: string = process.platform, kernel: () => P
 
 /**
  * Runs `command` held together by `tree` and returns how it ended. At `limitMs` (after `onLimit`) or on a stop signal handed to
- * `bind`'s callback, everything in the tree is stopped. With a `reader` the run is measured, and `onPeak` hears the most bytes so
- * far at every reading.
+ * `bind`'s callback, everything in the tree is stopped. With a `reader` the run is measured, `onPeak` hears the most bytes so far at
+ * every reading, and the run is stopped once `memory` says so.
  */
 async function supervise(command: readonly string[], env: Env, limitMs: number | null, graceMs: number, onLimit: () => void,
-	bind: (stop: (signal: StopSignal) => void) => void, tree: CommandTree, reader: ProcessReader | null, onPeak: (bytes: number) => void = () => {}): Promise<Outcome> {
+	bind: (stop: (signal: StopSignal) => void) => void, tree: CommandTree, reader: ProcessReader | null, onPeak: (bytes: number) => void = () => {},
+	memory: MemoryLimit | null = null): Promise<Outcome> {
 	const child = startCommand(command, { env, stdin: "inherit", stdout: "inherit", stderr: "inherit", detached: tree.detached });
 	const meter = reader === null ? null : new UseMeter(reader, child.pid, Date.now());
-	const read = () => { if (meter !== null) onPeak(meter.sample(Date.now())); };
-	read();
-	const sampler = meter === null ? undefined : setInterval(read, USE_SAMPLE_MS);
 	let stopped = null as Omit<Outcome, "exitCode" | "use"> | null;
 	let stopping: Promise<void> = Promise.resolve();
 	const stop = (outcome: Omit<Outcome, "exitCode" | "use">) => {
@@ -1275,8 +1332,32 @@ async function supervise(command: readonly string[], env: Env, limitMs: number |
 		stopped = outcome;
 		stopping = tree.stop(child.pid, graceMs);
 	};
+	let watched = memory;
+	const overLimit = (bytes: number, now: number): MemoryStop | null => {
+		if (stopped || watched === null) return null;
+		try {
+			return watched.watch.check(bytes, now);
+		} catch (error) {
+			watched.onError(error);
+			watched = null;
+			return null;
+		}
+	};
+	const read = () => {
+		if (meter === null) return;
+		const now = Date.now();
+		onPeak(meter.sample(now));
+		const over = overLimit(meter.inUse, now);
+		if (over === null) return;
+		stop({ status: MEMORY_STATUS, signal: null, timedOut: false, memory: over });
+		memory?.onStop(over);
+	};
+	read();
+	const sampler = meter === null ? undefined : setInterval(read, USE_SAMPLE_MS);
 	bind((signal) => stop({ status: exitStatus(null, signal), signal, timedOut: signal === "SIGALRM" }));
 	const timer = limitMs === null ? undefined : setTimeout(() => {
+		// The run is being stopped for another reason, which the caller has been told.
+		if (stopped) return;
 		onLimit();
 		stop({ status: 124, signal: null, timedOut: true });
 	}, limitMs);
@@ -1393,7 +1474,7 @@ export async function checkHeavy(command: readonly string[], options: CheckOptio
 	const env = options.env ?? process.env;
 	const dir = options.dir ?? slotDir(env);
 	const lang = options.lang ?? resolveLanguage(dirname(dir), env);
-	const cmd = await useKey(commandText(command, env), options.cwd ?? process.cwd(), userHome(env));
+	const cmd = await useKey(keyText(command, env), options.cwd ?? process.cwd(), userHome(env));
 	const { verdict, measured } = commandUse(readDurations(dir), cmd, options.now ?? Date.now());
 	const run = RUN_COMMAND[options.entry ?? "repo"];
 	const print = options.print ?? ((line: string) => console.log(line));
@@ -1416,5 +1497,6 @@ export async function main(args: readonly string[], entry: Entry = "repo"): Prom
 	}
 	if ("cancel" in parsed) return cancelHeavy(slotDir(process.env), parsed.cancel, { lang });
 	if ("check" in parsed) return checkHeavy(parsed.check, { lang, entry });
-	return runHeavy(parsed.kind, parsed.command, { clean: parsed.clean, lang, entry, ...(parsed.limitMs === null ? {} : { limitMs: parsed.limitMs }) });
+	const { kind, command, clean, limitMs, memoryLimit } = parsed;
+	return runHeavy(kind, command, { clean, lang, entry, memoryLimit, ...(limitMs === null ? {} : { limitMs }) });
 }

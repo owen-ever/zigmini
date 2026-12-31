@@ -1,0 +1,145 @@
+heavyCapacityLine(dev.zigmini.core.HeavyCapacity, dev.zigmini.core.UiLanguage);
+    Code:
+       0: aload_0
+       1: ldc_w         #3242               // String capacity
+       4: invokestatic  #22                 // Method kotlin/jvm/internal/Intrinsics.checkNotNullParameter:(Ljava/lang/Object;Ljava/lang/String;)V
+       7: aload_1
+       8: ldc           #71                 // String lang
+      10: invokestatic  #22                 // Method kotlin/jvm/internal/Intrinsics.checkNotNullParameter:(Ljava/lang/Object;Ljava/lang/String;)V
+      13: getstatic     #77                 // Field dev/zigmini/core/I18n.INSTANCE:Ldev/zigmini/core/I18n;
+      16: invokestatic  #83                 // Method dev/zigmini/core/strings/WorkStatusUiStringsKt.getWorkStatusUiStrings:()Ljava/util/Map;
+      19: ldc_w         #3244               // String ws.heavyCapacity
+      22: aload_1
+      23: iconst_2
+      24: anewarray     #134                // class kotlin/Pair
+      27: astore_3
+      28: aload_3
+      29: iconst_0
+      30: ldc_w         #3246               // String used
+      33: aload_0
+      34: invokevirtual #3249               // Method dev/zigmini/core/HeavyCapacity.getUsed:()I
+      37: invokestatic  #1711               // Method java/lang/String.valueOf:(I)Ljava/lang/String;
+      40: invokestatic  #541                // Method kotlin/TuplesKt.to:(Ljava/lang/Object;Ljava/lang/Object;)Lkotlin/Pair;
+      43: aastore
+      44: aload_3
+      45: iconst_1
+      46: ldc_w         #3251               // String total
+      49: aload_0
+      50: invokevirtual #3254               // Method dev/zigmini/core/HeavyCapacity.getTotal:()I
+      53: invokestatic  #1711               // Method java/lang/String.valueOf:(I)Ljava/lang/String;
+      56: invokestatic  #541                // Method kotlin/TuplesKt.to:(Ljava/lang/Object;Ljava/lang/Object;)Lkotlin/Pair;
+      59: aastore
+      60: aload_3
+      61: invokevirtual #138                // Method dev/zigmini/core/I18n.t:(Ljava/util/Map;Ljava/lang/String;Ldev/zigmini/core/UiLanguage;[Lkotlin/Pair;)Ljava/lang/String;
+      64: astore_2
+      65: aload_0
+      66: invokevirtual #3257               // Method dev/zigmini/core/HeavyCapacity.getReason:()Ljava/lang/String;
+      69: invokedynamic #3260,  0           // InvokeDynamic #38:makeConcatWithConstants:(Ljava/lang/String;)Ljava/lang/String;
+      74: astore_3
+      75: aload_0
+      76: invokevirtual #3263               // Method dev/zigmini/core/HeavyCapacity.getLacks:()Ljava/lang/String;
+      79: dup
+      80: ifnonnull     87
+      83: pop
+      84: ldc_w         #3265               // String nothing
+      87: invokedynamic #3268,  0           // InvokeDynamic #39:makeConcatWithConstants:(Ljava/lang/String;)Ljava/lang/String;
+      92: astore        4
+      94: aload_0
+      95: invokevirtual #3271               // Method dev/zigmini/core/HeavyCapacity.getCeiling:()Ljava/lang/Integer;
+      98: dup
+      99: ifnull        108
+     102: invokevirtual #3272               // Method java/lang/Integer.intValue:()I
+     105: goto          113
+     108: pop
+     109: aload_0
+     110: invokevirtual #3254               // Method dev/zigmini/core/HeavyCapacity.getTotal:()I
+     113: istore        5
+     115: nop
+     116: aload_0
+     117: invokevirtual #3257               // Method dev/zigmini/core/HeavyCapacity.getReason:()Ljava/lang/String;
+     120: ldc_w         #3274               // String normal
+     123: invokestatic  #102                // Method kotlin/jvm/internal/Intrinsics.areEqual:(Ljava/lang/Object;Ljava/lang/Object;)Z
+     126: ifeq          189
+     129: aload_0
+     130: invokevirtual #3254               // Method dev/zigmini/core/HeavyCapacity.getTotal:()I
+     133: iload         5
+     135: if_icmpge     189
+     138: invokestatic  #83                 // Method dev/zigmini/core/strings/WorkStatusUiStringsKt.getWorkStatusUiStrings:()Ljava/util/Map;
+     141: aload         4
+     143: invokeinterface #3277,  2         // InterfaceMethod java/util/Map.containsKey:(Ljava/lang/Object;)Z
+     148: ifeq          189
+     151: getstatic     #77                 // Field dev/zigmini/core/I18n.INSTANCE:Ldev/zigmini/core/I18n;
+     154: invokestatic  #83                 // Method dev/zigmini/core/strings/WorkStatusUiStringsKt.getWorkStatusUiStrings:()Ljava/util/Map;
+     157: aload         4
+     159: aload_1
+     160: iconst_1
+     161: anewarray     #134                // class kotlin/Pair
+     164: astore        7
+     166: aload         7
+     168: iconst_0
+     169: ldc_w         #3279               // String ceiling
+     172: iload         5
+     174: invokestatic  #1711               // Method java/lang/String.valueOf:(I)Ljava/lang/String;
+     177: invokestatic  #541                // Method kotlin/TuplesKt.to:(Ljava/lang/Object;Ljava/lang/Object;)Lkotlin/Pair;
+     180: aastore
+     181: aload         7
+     183: invokevirtual #138                // Method dev/zigmini/core/I18n.t:(Ljava/util/Map;Ljava/lang/String;Ldev/zigmini/core/UiLanguage;[Lkotlin/Pair;)Ljava/lang/String;
+     186: goto          220
+     189: invokestatic  #83                 // Method dev/zigmini/core/strings/WorkStatusUiStringsKt.getWorkStatusUiStrings:()Ljava/util/Map;
+     192: aload_3
+     193: invokeinterface #3277,  2         // InterfaceMethod java/util/Map.containsKey:(Ljava/lang/Object;)Z
+     198: ifeq          219
+     201: getstatic     #77                 // Field dev/zigmini/core/I18n.INSTANCE:Ldev/zigmini/core/I18n;
+     204: invokestatic  #83                 // Method dev/zigmini/core/strings/WorkStatusUiStringsKt.getWorkStatusUiStrings:()Ljava/util/Map;
+     207: aload_3
+     208: aload_1
+     209: iconst_0
+     210: anewarray     #134                // class kotlin/Pair
+     213: invokevirtual #138                // Method dev/zigmini/core/I18n.t:(Ljava/util/Map;Ljava/lang/String;Ldev/zigmini/core/UiLanguage;[Lkotlin/Pair;)Ljava/lang/String;
+     216: goto          220
+     219: aconst_null
+     220: astore        6
+     222: aload_0
+     223: invokevirtual #3249               // Method dev/zigmini/core/HeavyCapacity.getUsed:()I
+     226: aload_0
+     227: invokevirtual #3254               // Method dev/zigmini/core/HeavyCapacity.getTotal:()I
+     230: if_icmple     253
+     233: getstatic     #77                 // Field dev/zigmini/core/I18n.INSTANCE:Ldev/zigmini/core/I18n;
+     236: invokestatic  #83                 // Method dev/zigmini/core/strings/WorkStatusUiStringsKt.getWorkStatusUiStrings:()Ljava/util/Map;
+     239: ldc_w         #3281               // String ws.heavyOver
+     242: aload_1
+     243: iconst_0
+     244: anewarray     #134                // class kotlin/Pair
+     247: invokevirtual #138                // Method dev/zigmini/core/I18n.t:(Ljava/util/Map;Ljava/lang/String;Ldev/zigmini/core/UiLanguage;[Lkotlin/Pair;)Ljava/lang/String;
+     250: goto          254
+     253: aconst_null
+     254: astore        7
+     256: iconst_3
+     257: anewarray     #146                // class java/lang/String
+     260: astore        8
+     262: aload         8
+     264: iconst_0
+     265: aload_2
+     266: aastore
+     267: aload         8
+     269: iconst_1
+     270: aload         6
+     272: aastore
+     273: aload         8
+     275: iconst_2
+     276: aload         7
+     278: aastore
+     279: aload         8
+     281: invokestatic  #161                // Method kotlin/collections/CollectionsKt.listOfNotNull:([Ljava/lang/Object;)Ljava/util/List;
+     284: checkcast     #163                // class java/lang/Iterable
+     287: ldc           #165                // String  ·
+     289: checkcast     #167                // class java/lang/CharSequence
+     292: aconst_null
+     293: aconst_null
+     294: iconst_0
+     295: aconst_null
+     296: aconst_null
+     297: bipush        62
+     299: aconst_null
+     300: invokestatic  #171                // Method kotlin/collections/CollectionsKt.joinToString$default:(Ljava/lang/Iterable;Ljava/lang/CharSequence;Ljava/lang/CharSequence;Ljava/lang/CharSequence;ILjava/lang/CharSequence;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ljava/lang/String;
+     303: areturn

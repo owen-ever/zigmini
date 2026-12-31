@@ -156,10 +156,43 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		history(s, dir, 30);
 		const snapshot: HeavySnapshot = { holders: [holder(5, 10)], waiting: [wait(21, 5)], ended: [] };
 		const first = q.heavyQueue(dir, snapshot, NOW);
-		expect(first.capacity).toEqual({ total: 2, reason: null, source: "default", rules: c.HEAVY_RULES });
+		expect(first.capacity).toEqual({ total: 2, ceiling: 2, reason: null, source: "default", rules: c.HEAVY_RULES });
 		c.writeCapacity(dir, capacityFile(2, "memory_low", NOW + MIN));
 		const next = q.heavyQueue(dir, snapshot, NOW + MIN, first);
 		expect([next.capacity.reason, next.capacity.source, times(next)]).toEqual(["memory_low", "published", times(first)]);
+	}) },
+	{ name: "992: after a cut from four slots to one the waiters are expected as the slots come back, not when the running commands end", run: ({ queue: q, schedule: s, capacity: c }) => inDir((dir) => {
+		// The replay of 2026-12-31: A ends in 60 minutes and nobody knows when B ends. Before the fix C had no expected start until the second slot.
+		history(s, dir, 60);
+		const holders = [holder(1, 0), holder(2, 0, { slots: ["test-2", "total-2"], command: "bun run once" })], waiting = [wait(3, 5), wait(4, 3)];
+		const starts = (view: HeavyQueue) => [view.capacity.total, ...view.waiting.map(({ expectedStart }) => expectedStart === null ? null : (expectedStart - NOW) / 1_000), view.growsAt === null ? null : (view.growsAt - NOW) / 1_000];
+		let view: HeavyQueue | undefined;
+		const at = (seconds: number, total: number, reason: CapacityModule.CapacityReason = "normal", held = holders, queued = waiting) => {
+			c.writeCapacity(dir, capacityFile(total, reason, NOW + seconds * 1_000));
+			view = q.heavyQueue(dir, { holders: held, waiting: queued, ended: [] }, NOW + seconds * 1_000, view);
+			return starts(view);
+		};
+		expect(at(0, 1, "memory_pressure")).toEqual([1, null, null, null]);
+		expect(at(15, 1)).toEqual([1, 135, 195, 75]);
+		// The view stays while the clock moves, and the new slot moves it to what the next ones need.
+		expect(at(45, 1)).toEqual([1, 135, 195, 75]);
+		expect(at(60, 2)).toEqual([2, 120, 180, 120]);
+		expect(at(120, 3)).toEqual([3, 120, 180, 180]);
+		expect(at(121, 3, "normal", [...holders, holder(3, 0, { slots: ["test-3", "total-3"] })], [wait(4, 3)])).toEqual([3, 181, 181]);
+	}) },
+	{ name: "992: when a slot that was counted on does not come, the times are computed again, once for each minute", run: ({ queue: q, schedule: s, capacity: c }) => inDir((dir) => {
+		history(s, dir, 30);
+		const snapshot: HeavySnapshot = { holders: [holder(5, 10)], waiting: [wait(21, 5)], ended: [] };
+		let view: HeavyQueue | undefined;
+		const seen: (number | null)[] = [];
+		for (let seconds = 0; seconds <= 180; seconds += 15) {
+			c.writeCapacity(dir, capacityFile(1, seconds < 165 ? "normal" : "cpu_busy", NOW + seconds * 1_000));
+			view = q.heavyQueue(dir, snapshot, NOW + seconds * 1_000, view);
+			const start = (view.waiting[0]!.expectedStart! - NOW) / 1_000;
+			if (seen.at(-1) !== start) seen.push(start);
+		}
+		// Once a limit holds the total down, the end of the running command counts again.
+		expect(seen).toEqual([60, 120, 180, 1_200]);
 	}) },
 	{ name: "a holder's own order.json gives its estimate by its key's history; without it a mutation run goes by the recent ones", run: ({ queue: q, schedule: s }) => inDir((dir) => {
 		history(s, dir, 10, "mutation", "km");

@@ -194,7 +194,10 @@ function parseItem(value) {
 function parseCapacity(value) {
 	if (!record(value) || typeof value.reason !== "string") return null;
 	const count = (field) => Number.isInteger(field) && field >= 0;
-	return count(value.total) && count(value.used) ? { total: value.total, used: value.used, reason: value.reason } : null;
+	if (!count(value.total) || !count(value.used)) return null;
+	// Improvement 993: absent from an older gateway, and the line then reads as before.
+	const growth = count(value.ceiling) ? { ceiling: value.ceiling, ...(typeof value.lacks === "string" ? { lacks: value.lacks } : {}) } : {};
+	return { total: value.total, used: value.used, reason: value.reason, ...growth };
 }
 
 /**
@@ -301,12 +304,15 @@ export function heavyLines(heavy, now) {
 
 /**
  * Improvement 514: the capacity line of a detail: the heavy slots in use of the slots the gateway allows now, then why the limit
- * is what it is. A reason this page has no text for (a newer gateway's) is left out.
+ * is what it is. A reason this page has no text for (a newer gateway's) is left out. Improvement 993: below the ceiling "normal" does not
+ * say that slots can come back, so the line says that, or what the computer lacks for it; and that running commands go on when there
+ * are more of them than slots.
  */
-function capacityLine(capacity) {
-	const counts = t("workstatus.heavy.capacity", { used: capacity.used, total: capacity.total });
-	const reason = `workstatus.heavy.reason.${capacity.reason}`;
-	return Object.hasOwn(strings.en, reason) ? `${counts} · ${t(reason)}` : counts;
+function capacityLine({ used, total, reason, ceiling = total, lacks = "nothing" }) {
+	const growth = `workstatus.heavy.growth.${lacks}`;
+	const why = reason === "normal" && total < ceiling && Object.hasOwn(strings.en, growth) ? growth : `workstatus.heavy.reason.${reason}`;
+	return [t("workstatus.heavy.capacity", { used, total }), Object.hasOwn(strings.en, why) && t(why, { ceiling }), used > total && t("workstatus.heavy.over")]
+		.filter(Boolean).join(" · ");
 }
 
 /** A state in words, for the card of a work and for the head of its conversation. A state this page does not know stays as it is. */

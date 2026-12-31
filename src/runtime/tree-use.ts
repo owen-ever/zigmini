@@ -1,5 +1,6 @@
 import { dlopen, FFIType } from "bun:ffi";
 import { isWindows } from "./platform.ts";
+import { type HostMemory, windowsMemory } from "./resource-sample.ts";
 import { availableMemory, type WindowsKernel, windowsKernel } from "./windows-kernel.ts";
 
 /**
@@ -40,6 +41,8 @@ export interface ProcessReader {
 	name(pid: number): string;
 	/** Free, inactive and purgeable memory, the sum parseAvailableBytes takes from vm_stat. */
 	availableBytes(): number;
+	/** Improvement 991: the memory of the whole computer, the values the gateway samples with programs (sampleHost). */
+	host?(): HostMemory;
 	/**
 	 * The CPU time of everything this process has started, ended processes included; null while nothing counts it. Windows only: there
 	 * no process takes over the time of a child that ended.
@@ -136,6 +139,7 @@ function openDarwin(): ProcessReader {
 		mach_host_self: { args: [], returns: FFIType.u32 },
 		host_statistics64: { args: [FFIType.u32, FFIType.i32, FFIType.ptr, FFIType.ptr], returns: FFIType.i32 },
 		getpagesize: { args: [], returns: FFIType.i32 },
+		sysctlbyname: { args: [FFIType.ptr, FFIType.ptr, FFIType.ptr, FFIType.ptr, FFIType.u64], returns: FFIType.i32 },
 	});
 	const pids = new Int32Array(MAX_PIDS);
 	const list = (type: number, id: number) => {
@@ -154,7 +158,15 @@ function openDarwin(): ProcessReader {
 	// struct vm_statistics64 as 32-bit words; its free count holds the speculative pages too.
 	const memory = new Uint32Array(128);
 	const count = new Uint32Array(1);
-	const reader: ProcessReader = {
+	// Large enough for struct xsw_usage, the longest of the three answers; a shorter one leaves the rest at zero.
+	const answer = new BigUint64Array(4);
+	const sysctl = (key: string) => {
+		answer.fill(0n);
+		const status = system.sysctlbyname(Buffer.from(`${key}\0`), answer, new BigUint64Array([BigInt(answer.byteLength)]), null, 0);
+		if (status !== 0) throw new Error(`sysctl_failed:${key}`);
+		return answer;
+	};
+	const reader: ProcessReader & Required<Pick<ProcessReader, "host">> = {
 		children: (pid) => list(PROC_PPID_ONLY, pid),
 		group: (pgid) => list(PROC_PGRP_ONLY, pgid),
 		use(pid) {
@@ -170,6 +182,10 @@ function openDarwin(): ProcessReader {
 			if (status !== 0) throw new Error(`host_statistics64_failed:${status}`);
 			return (memory[0]! + memory[2]! + memory[22]!) * pageBytes;
 		},
+		host: () => ({
+			memBytes: Number(sysctl("hw.memsize")[0]), pressureLevel: Number(sysctl("kern.memorystatus_vm_pressure_level")[0]),
+			availableBytes: reader.availableBytes(), swapUsedBytes: Number(sysctl("vm.swapusage")[2]),
+		}),
 	};
 	const kernel = openMachineKernel();
 	return kernel === null ? reader : { ...reader, machines: machineList(reader, kernel) };
@@ -207,6 +223,7 @@ export function windowsReader(kernel: WindowsKernel, self: number = process.pid,
 			return names.get(pid) ?? "";
 		},
 		availableBytes: () => availableMemory(kernel.memory()),
+		host: () => windowsMemory(kernel),
 		startedCpuMs() {
 			const job = kernel.joined();
 			return job === null ? null : job.cpuMs() - (kernel.process(self)?.cpuMs ?? 0);
@@ -268,6 +285,7 @@ const OUTSIDE_CLIENTS: ReadonlySet<string> = new Set(["docker", "com.docker.cli"
  */
 export class UseMeter {
 	private readonly seen = new Map<number, bigint>();
+	private used = 0;
 	private peak = 0;
 	private cores = 0;
 	private outside = false;
@@ -276,6 +294,11 @@ export class UseMeter {
 
 	constructor(private readonly reader: ProcessReader, private readonly root: number, startedAt: number) {
 		this.window = { at: startedAt, cpuMs: reader.startedCpuMs?.() ?? 0 };
+	}
+
+	/** The bytes in use at the last reading. */
+	get inUse(): number {
+		return this.used;
 	}
 
 	/** Reads the tree once and returns the most bytes so far. */
@@ -298,6 +321,7 @@ export class UseMeter {
 			this.peak = Math.max(this.peak, use.peakBytes);
 			return true;
 		});
+		this.used = bytes;
 		this.peak = Math.max(this.peak, bytes);
 		this.closeWindow(now, this.reader.startedCpuMs?.() ?? cpuMs, now - this.window.at);
 		return this.peak;

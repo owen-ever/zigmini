@@ -16,6 +16,8 @@ export default {
 		"workstatus.heavy.reason.normal": "normal", "workstatus.heavy.reason.cpu_busy": "CPU busy", "workstatus.heavy.reason.memory_low": "low memory", "workstatus.heavy.reason.memory_pressure": "memory pressure",
 		"workstatus.heavy.reason.memory_critical": "critically low memory", "workstatus.heavy.reason.swap_growth": "swap growing", "workstatus.heavy.reason.disk_low": "low disk space",
 		"workstatus.heavy.reason.disk_blocked": "disk nearly full, new commands held", "workstatus.heavy.reason.default": "default",
+		"workstatus.heavy.growth.nothing": "can grow back to {ceiling}", "workstatus.heavy.growth.memory": "too little free memory to grow back to {ceiling} yet",
+		"workstatus.heavy.growth.cpu": "CPU too busy to grow back to {ceiling} yet", "workstatus.heavy.over": "commands that already run go on to their end",
 	},
 	ko: {
 		"workstatus.fold.expand": "작업 상태 펼치기", "workstatus.fold.hide": "작업 상태 숨기기",
@@ -34,5 +36,7 @@ export default {
 		"workstatus.heavy.reason.normal": "정상", "workstatus.heavy.reason.cpu_busy": "CPU 사용 많음", "workstatus.heavy.reason.memory_low": "메모리 부족", "workstatus.heavy.reason.memory_pressure": "메모리 압박",
 		"workstatus.heavy.reason.memory_critical": "메모리 매우 부족", "workstatus.heavy.reason.swap_growth": "스왑 증가", "workstatus.heavy.reason.disk_low": "디스크 여유 적음",
 		"workstatus.heavy.reason.disk_blocked": "디스크 부족, 새 명령 멈춤", "workstatus.heavy.reason.default": "기본값",
+		"workstatus.heavy.growth.nothing": "최대 {ceiling}개까지 다시 늘릴 수 있음", "workstatus.heavy.growth.memory": "빈 메모리가 적어 최대 {ceiling}개까지 아직 늘리지 못함",
+		"workstatus.heavy.growth.cpu": "CPU 사용이 많아 최대 {ceiling}개까지 아직 늘리지 못함", "workstatus.heavy.over": "먼저 시작한 명령은 끝까지 돕니다",
 	},
 };

@@ -67,6 +67,16 @@ export interface HeavyEndRecord extends SlotInfo {
 	readonly signal: string | null;
 	readonly timedOut: boolean;
 	readonly limitMs: number;
+	readonly memory?: EndMemory;
+}
+
+/**
+ * Improvement 991: what a run used when heavy-slot stopped it for its memory, and its limit. Only such a record has it: a gateway from
+ * before this change skips a record with a key it does not know, so every other record keeps its ten or eleven keys.
+ */
+export interface EndMemory {
+	readonly bytes: number;
+	readonly limitBytes: number;
 }
 
 export function heavySlotsDir(env: Env): string {
@@ -278,19 +288,27 @@ function exclusiveKind(slots: readonly string[]): Kind | null {
 	return holdsAlone(slots) ? "mutation" : null;
 }
 
-/** A strictly valid end record: the display record plus exactly the five end keys. */
+function endMemory(value: unknown): EndMemory | null {
+	const { bytes, limitBytes, ...more } = (value ?? {}) as Partial<Record<keyof EndMemory, unknown>>;
+	return isLimit(bytes) && isLimit(limitBytes) && Object.keys(more).length === 0 ? { bytes, limitBytes } : null;
+}
+
+/** A strictly valid end record: the display record plus exactly the five end keys, and `memory` where the run was stopped for it. */
 export function readEndRecord(path: string): HeavyEndRecord | null {
 	try {
 		const value: unknown = JSON.parse(readFileSync(path, "utf8"));
 		if (!value || typeof value !== "object") return null;
 		if (!("endedAt" in value && "exitCode" in value && "signal" in value && "timedOut" in value && "limitMs" in value)) return null;
-		const { endedAt, exitCode, signal, timedOut, limitMs, ...rest } = value;
+		const { endedAt, exitCode, signal, timedOut, limitMs, ...others } = value;
+		const { memory: told, ...rest } = { memory: undefined as unknown, ...others };
+		const memory = told === undefined ? undefined : endMemory(told);
+		if (memory === null) return null;
 		const info = infoOf(rest);
 		const ended = isoTime(endedAt);
 		if (info === null || ended === null || typeof timedOut !== "boolean" || !isLimit(limitMs)) return null;
 		if (exitCode !== null && !Number.isSafeInteger(exitCode)) return null;
 		if (signal !== null && !(typeof signal === "string" && /^SIG[A-Z0-9]+$/.test(signal))) return null;
-		return { ...info, endedAt: ended, exitCode: exitCode as number | null, signal: signal as string | null, timedOut, limitMs };
+		return { ...info, endedAt: ended, exitCode: exitCode as number | null, signal: signal as string | null, timedOut, limitMs, ...(memory ? { memory } : {}) };
 	} catch {
 		return null;
 	}
@@ -330,6 +348,7 @@ export interface HeavyEnd extends HeavyWait {
 	readonly signal: string | null;
 	readonly timedOut: boolean;
 	readonly limitMs: number;
+	readonly memory?: EndMemory;
 }
 
 export interface HeavySnapshot {
@@ -370,8 +389,9 @@ export function readHeavySlots(dir: string, alive: Alive = isAlive, now: number 
 		if (end) {
 			const record = readEndRecord(path);
 			if (record && name === endRecordName(record.startedAt, Number(end[2])) && now - Date.parse(record.endedAt) <= END_KEEP_MS) {
-				const { endedAt, exitCode, signal, timedOut, limitMs } = record;
-				ended.push({ pid: Number(end[2]), kind: record.kind, ...infoFields(record), startedAt: record.startedAt, endedAt, exitCode, signal, timedOut, limitMs });
+				const { endedAt, exitCode, signal, timedOut, limitMs, memory } = record;
+				ended.push({ pid: Number(end[2]), kind: record.kind, ...infoFields(record), startedAt: record.startedAt, endedAt, exitCode, signal, timedOut, limitMs,
+					...(memory ? { memory } : {}) });
 			}
 			continue;
 		}

@@ -20,7 +20,7 @@ private const val ONE_MORE_NULL = "listOfNotNull gets an array with one more pla
 private val heavyTextEquivalent = mapOf(
     Regex("heavyEstimateText@ICONST_2#0:2to3") to ONE_MORE_NULL,
     Regex("heavyUseLines@ICONST_5#0:5to6") to ONE_MORE_NULL,
-    Regex("heavyCapacityLine@ICONST_2#1:2to3") to ONE_MORE_NULL,
+    Regex("heavyCapacityLine@ICONST_3#0:3to4") to ONE_MORE_NULL,
     Regex("heavyUseLines@BIPUSH#0:62to63") to "the default joinToString separator is the same comma-space that the slots line passes",
 ) + joinToStringLimits("dev.zigmini.app.ui.WorkStatusKt") { it in heavyTextMethods }
 
@@ -70,6 +70,7 @@ class HeavySlotMutationTest {
             guardFullHoldingAndWaitingLines(useText)
             guardUnknownBareAndOldLines(useText)
             guardCapacityLine(capacityText)
+            guardGrowthLine(capacityText)
         }
 
         exercise(HeavyTextMutator.original)

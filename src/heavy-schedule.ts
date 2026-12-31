@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { appendFileSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { GROW_MS } from "./heavy-capacity.ts";
 import { HEAVY_LIMIT_MS, type HeavyWait, isKind, isoTime } from "./heavy-slots.ts";
 import { USE_TRUST_MS, useLoad } from "./heavy-use.ts";
 import { capLines, replaceFile } from "./runtime/replace-file.ts";
@@ -111,18 +112,21 @@ export interface WorkEntry {
 /** The gateway's facts about the waiting commands, by pid. */
 export type WorkOrder = ReadonlyMap<number, WorkEntry>;
 
-const ALARM_WRAPPER = /^(?:\S*\/)?perl -e alarm shift; exec @ARGV.*? \d+ /;
-const TEMP_PATH = /(?<=^|[\s=:'"])(?:\/private)?\/(?:tmp|var\/folders)\/\S*/g;
+export const ALARM_WRAPPER = /^(?:\S*\/)?perl -e alarm shift; exec @ARGV.*? \d+ /;
+/** The temp folders of macOS and Windows, there also below the home folder that commandText writes as `~`. */
+export const TEMP_FOLDER = String.raw`(?:(?:/private)?/(?:tmp|var/folders)|(?:~|[a-z]:(?:[\\/][^\\/\s]+)*?)[\\/]AppData[\\/]Local[\\/]Temp|[a-z]:[\\/]Windows[\\/]Temp)[\\/]`;
+const TEMP_PATH = new RegExp(String.raw`(?<=^|[\s=:'"])${TEMP_FOLDER}\S*`, "gi");
 
 /**
- * The alarm wrapper and temp folders are left out, a script name inside a temp folder is kept. An ending of more than four
- * letters is no script name: it may be the random part of a mktemp name.
+ * The alarm wrapper and temp folders are left out, a file name inside a temp folder is kept. An ending of more than four
+ * letters is no file name: it may be the random part of a mktemp name. A script that the command runs does not get here with its
+ * path: scriptText (src/heavy-command.ts) names it by its content.
  */
 export function bareCommand(text: string): string {
-	return text.replace(ALARM_WRAPPER, "").replace(TEMP_PATH, (path) => `<tmp>${/\/[^/]+\.[a-z]{1,4}$/.exec(path)?.[0] ?? ""}`);
+	return text.replace(ALARM_WRAPPER, "").replace(TEMP_PATH, (path) => `<tmp>${/[\\/][^\\/]+\.[a-z]{1,4}$/.exec(path)?.[0].replace("\\", "/") ?? ""}`);
 }
 
-export function textKey(text: string): string {
+export function textKey(text: string | Uint8Array): string {
 	return createHash("sha256").update(text).digest("hex").slice(0, 16);
 }
 
@@ -222,9 +226,11 @@ export interface Schedule {
 		readonly pid: number;
 		readonly position: number;
 		readonly expectedStart: number | null;
-		/** The basis of the run whose end frees the slot; null for a start now or an unknown start. */
+		/** The basis of the run whose end frees the slot; null for a start now, at a new slot or an unknown start. */
 		readonly basis: Basis | null;
 	}[];
+	/** When the first new slot is counted on; null when the times count on none. */
+	readonly growsAt: number | null;
 }
 
 /**
@@ -232,10 +238,11 @@ export interface Schedule {
  * 514 E). `alone` names the pids of a copy from before 514 E that run alone: its exclusive mutation run, which no other
  * command may join, and its exclusive waiter, which starts only when no command runs and keeps the others out while it
  * waits. For a memory drain we also plan for an empty pool, since we cannot predict free memory. Only later ranks
- * wait for it (bug 911); unlike an old exclusive run it cannot delay an earlier rank.
+ * wait for it (bug 911); unlike an old exclusive run it cannot delay an earlier rank. The slots grow from `total` to `most`, one
+ * every GROW_MS from now on (bug 992): after a cut the times would else count on fewer slots than there will be in a few minutes.
  */
-export function schedule(holders: readonly Holder[], ranked: readonly Ranked[], total: number, cap: (kind: string) => number, now: number,
-	alone: ReadonlySet<number>, draining: ReadonlySet<number> = new Set()): Schedule {
+export function schedule(holders: readonly Holder[], ranked: readonly Ranked[], total: number, cap: (kind: string, slots: number) => number, now: number,
+	alone: ReadonlySet<number>, draining: ReadonlySet<number> = new Set(), most = total): Schedule {
 	const ends = new Map(holders.map(({ pid, claimedAt, estimate: expected }) => {
 		const end = claimedAt === null || !expected ? null : claimedAt + expected.ms;
 		return [pid, end !== null && end > now ? end : null] as const;
@@ -243,18 +250,26 @@ export function schedule(holders: readonly Holder[], ranked: readonly Ranked[], 
 	let running = holders.map(({ pid, kind, estimate: expected }) => ({ pid, kind, end: ends.get(pid) ?? null, basis: expected?.basis ?? null }));
 	let remaining = [...ranked];
 	const starts = new Map<number, { readonly at: number; readonly basis: Basis | null }>();
+	let slots = total;
 	for (let time = now, basis: Basis | null = null; ;) {
 		for (const waiter of remaining) {
-			if (running.length >= total || running.some((run) => alone.has(run.pid) || draining.has(run.pid))) break;
+			if (running.length >= slots || running.some((run) => alone.has(run.pid) || draining.has(run.pid))) break;
 			if (!alone.has(waiter.pid) && remaining.some((other) => alone.has(other.pid) && !starts.has(other.pid))) continue;
-			if (running.filter((run) => run.kind === waiter.kind).length >= cap(waiter.kind)) continue;
+			if (running.filter((run) => run.kind === waiter.kind).length >= cap(waiter.kind, slots)) continue;
 			if ((alone.has(waiter.pid) || draining.has(waiter.pid)) && running.length > 0) break;
 			starts.set(waiter.pid, { at: time, basis });
 			running.push({ pid: waiter.pid, kind: waiter.kind, end: waiter.estimate && time + waiter.estimate.ms, basis: waiter.estimate?.basis ?? null });
 		}
 		remaining = remaining.filter((waiter) => !starts.has(waiter.pid));
 		const next = running.filter((run) => run.end !== null).sort((a, b) => a.end! - b.end!)[0];
-		if (remaining.length === 0 || !next) break;
+		const grows = slots < most ? now + (slots - total + 1) * GROW_MS : Infinity;
+		if (remaining.length === 0 || (!next && grows === Infinity)) break;
+		if (!next || grows < next.end!) {
+			time = grows;
+			basis = null;
+			slots++;
+			continue;
+		}
 		time = next.end!;
 		basis = next.basis;
 		running = running.filter((run) => run.end === null || run.end > time);
@@ -262,6 +277,7 @@ export function schedule(holders: readonly Holder[], ranked: readonly Ranked[], 
 	return {
 		ends,
 		waiters: ranked.map(({ pid }, index) => ({ pid, position: index + 1, expectedStart: starts.get(pid)?.at ?? null, basis: starts.get(pid)?.basis ?? null })),
+		growsAt: slots > total ? now + GROW_MS : null,
 	};
 }
 

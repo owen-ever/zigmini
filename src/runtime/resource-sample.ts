@@ -113,7 +113,7 @@ const VM_STAT = "/usr/bin/vm_stat";
 /** Every drive with its driver below it, which counts the bytes. iostat adds reads and writes together. */
 const DRIVES = ["/usr/sbin/ioreg", "-r", "-c", "IOBlockStorageDevice", "-d", "2", "-l", "-w", "0"];
 
-type HostMemory = Pick<HostSample, "memBytes" | "pressureLevel" | "availableBytes" | "swapUsedBytes">;
+export type HostMemory = Pick<HostSample, "memBytes" | "pressureLevel" | "availableBytes" | "swapUsedBytes">;
 
 /** The Mac kernel's number for warning pressure, between NORMAL_PRESSURE and CRITICAL_PRESSURE. */
 const WARNING_PRESSURE = 2;
@@ -124,7 +124,7 @@ function windowsPressure(availableBytes: number): number {
 }
 
 /** Asked of the kernel, not of PowerShell: the gateway reads this every few seconds as long as the switch is on. */
-function windowsMemory(kernel: WindowsKernel): HostMemory {
+export function windowsMemory(kernel: Pick<WindowsKernel, "memory" | "pageFileBytes">): HostMemory {
 	const memory = kernel.memory();
 	const availableBytes = availableMemory(memory);
 	return { memBytes: memory.totalBytes, pressureLevel: windowsPressure(availableBytes), availableBytes, swapUsedBytes: kernel.pageFileBytes() };

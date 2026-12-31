@@ -148,6 +148,10 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		ok(lines.join("\n").includes("--limit"), lines.join("\n"));
 		strictEqual(existsSync(slots), false);
 	}) },
+	{ name: "991-switch-off-takes-a-memory-limit-that-does-not-stop-a-small-command", run: async ({ heavy }) => withHome(async (_home, slots, env) => {
+		for (const limit of ["64", "off"]) strictEqual(await heavy.heavyCommand(["test", "--memory-limit", limit, "--", "sh", "-c", "exit 7"], env, recordingEngine(99).engine), 7);
+		onlyHistoryOf(slots);
+	}) },
 	{ name: "stop-signals-reach-the-unslotted-command-and-the-status-is-128-plus-the-first-signal", run: async ({ heavy }) => withHome(async (home, _slots, env) => {
 		const pidFile = join(home, "pid");
 		const written = new Promise<void>((resolve) => {

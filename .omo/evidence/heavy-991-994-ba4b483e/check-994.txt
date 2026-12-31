@@ -1,0 +1,16 @@
+TREE 005ce40436cca553479e18fd3eedf05f80e06e84 ea016159f3097609fcd4b43067f0ed005eedb9db
+TYPECHECK_EXIT 0
+(pass) a switched-off folder that cannot take its place is an error and leaves nothing behind [0.57ms]
+(pass) heavy slot: stopping-a-group-that-already-ended-is-quick-and-not-an-error [28.38ms]
+(pass) heavy slot: 514: an unexpected error while waiting fails the run instead of returning no status [12.77ms]
+(pass) heavy slot: 514 A: a signal this user may not send is an error, not a stopped group [0.11ms]
+(pass) heavy slot: 514 A: a cancel file that its runner takes away while the canceller looks is no error [1.10ms]
+(pass) guard (unmutated): an-error-status-an-unreadable-answer-and-no-connection-each-give-their-own-reason [5.65ms]
+error: expect(received).toEqual(expected)
+(fail) improvement 741 use: 994: the script that a command runs is read, whatever starts it, and a file that it is only given is not [0.32ms]
+(fail) improvement 741 use: 994: the script that a command runs is read, whatever starts it, and a file that it is only given is not [0.32ms]
+ 798 pass
+ 7 skip
+ 1 fail
+Ran 806 tests across 25 files. [52.27s]
+TESTS_EXIT 1

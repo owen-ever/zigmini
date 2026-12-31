@@ -262,6 +262,16 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual(short(woke).slice(0, 3), ["waiting", "reported_waiting", null]);
 		strictEqual(judge(m, { now: ended + 30 * MIN, recordAt: ended, lifecycle: "waiting_human", report: "waiting", ended: [end(ended)] }).reason, "reported_waiting");
 	} },
+	{ name: "991: when a run was stopped for its memory and the work did not go on, main hears why and how much it used", run: (m) => {
+		const ended = T0 + 30 * MIN, memory = { bytes: 18.2 * 1024 ** 3, limitBytes: 18 * 1024 ** 3 };
+		const v = (change: object) => judge(m, { now: ended + 10 * MIN, lifecycle: "waiting_human", report: "waiting", ended: [{ ...end(ended, null), ...change }] });
+		const stopped = v({ memory }), alert = stopped.alert ?? "";
+		ok(alert.includes("122") && alert.includes("18.2 GiB"), alert);
+		deepStrictEqual((stopped.evidence as { slot: unknown }).slot, { state: "ended", kind: "test", command: "bun run test:all", ended_at: iso(ended), exit_code: null, signal: null, timed_out: false,
+			memory_bytes: memory.bytes, memory_limit_bytes: memory.limitBytes });
+		// A run that ended in another way is told as before.
+		for (const [change, said] of [[{ exitCode: 7 }, "7"], [{ signal: "SIGTERM" }, "SIGTERM"], [{ timedOut: true }, "-"]] as const) ok((v(change).alert ?? "").includes(` ${said})`), v(change).alert ?? "");
+	} },
 	{ name: "the engine running the work outside any slot holds it without a status request until the outside-slot limit, then wakes main", run: (m) => {
 		const limit = m.watch.DEFAULT_WATCH.outsideSlotMs;
 		for (const lifecycle of ["running", "waiting_background", "waiting_children"] as const) {
@@ -437,6 +447,8 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: WATCH, anchor: "function lastRecord(live: Live" },
 	{ file: WATCH, anchor: "function slotFact(stall: StallFacts" },
 	{ file: WATCH, anchor: "function stallJudge(input: JudgeInput" },
+	{ file: WATCH, anchor: "function slotEvidence(slot: SlotFact)" },
+	{ file: WATCH, anchor: "function exitText(" },
 	{ file: WATCH, anchor: "function judgedCommand(commands" },
 	{ file: WATCH, anchor: "function reportOn(updates: readonly" },
 	{ file: WATCH, anchor: "// Work 567c0b80: a heavy slot run of the work, or its wait for a slot,", lines: 4 },
