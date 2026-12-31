@@ -1,0 +1,143 @@
+{
+  "target": "the phone connection in the settings (web/app.js)",
+  "seed": 1879084352,
+  "count": 12,
+  "candidates": 47,
+  "excluded": {},
+  "ms": 1500,
+  "results": [
+    {
+      "id": "web/app.js#equality-flip#0#if (over !== null) systemLine(over, true);",
+      "file": "web/app.js",
+      "line": 3228,
+      "operator": "equality-flip",
+      "before": "\t\t\tif (over !== null) systemLine(over, true);",
+      "after": "\t\t\tif (over === null) systemLine(over, true);",
+      "killedBy": "Allow and Deny send the answer of their own request, in the settings and above the chat; above the chat a request that is over is also said in the chat: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 52
+    },
+    {
+      "id": "web/app.js#equality-flip#0#enrollEls.message.hidden = view.message === \"\";",
+      "file": "web/app.js",
+      "line": 5899,
+      "operator": "equality-flip",
+      "before": "\tenrollEls.message.hidden = view.message === \"\";",
+      "after": "\tenrollEls.message.hidden = view.message !== \"\";",
+      "killedBy": "the enrollment area draws its view: the QR drawing only with a QR view, the note under a version 2 QR code, and the line above the list while a phone has to enroll again: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 46
+    },
+    {
+      "id": "web/app.js#negation-removal#0#accessEls.ask.hidden = !wall?.canAsk;",
+      "file": "web/app.js",
+      "line": 6124,
+      "operator": "negation-removal",
+      "before": "\taccessEls.ask.hidden = !wall?.canAsk;",
+      "after": "\taccessEls.ask.hidden = wall?.canAsk;",
+      "killedBy": "while the Windows firewall keeps the phone out, External access shows the gateway's sentence and gives no address for a port that waits; the sentence goes with the reason, another message stays: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 54
+    },
+    {
+      "id": "web/app.js#number-shift#0#if (rows.length === 0) {",
+      "file": "web/app.js",
+      "line": 5911,
+      "operator": "number-shift",
+      "before": "\tif (rows.length === 0) {",
+      "after": "\tif (rows.length === 1) {",
+      "killedBy": "the enrollment area draws its view: the QR drawing only with a QR view, the note under a version 2 QR code, and the line above the list while a phone has to enroll again: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 45
+    },
+    {
+      "id": "web/app.js#equality-flip#0#enrollEls.note.hidden = view.note === null;",
+      "file": "web/app.js",
+      "line": 5902,
+      "operator": "equality-flip",
+      "before": "\tenrollEls.note.hidden = view.note === null;",
+      "after": "\tenrollEls.note.hidden = view.note !== null;",
+      "killedBy": "the enrollment area draws its view: the QR drawing only with a QR view, the note under a version 2 QR code, and the line above the list while a phone has to enroll again: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 45
+    },
+    {
+      "id": "web/app.js#negation-removal#0#const off = !(body.appPort > 0);",
+      "file": "web/app.js",
+      "line": 6118,
+      "operator": "negation-removal",
+      "before": "\tconst off = !(body.appPort > 0);",
+      "after": "\tconst off = (body.appPort > 0);",
+      "killedBy": "External access shows the address of the answer with the name of the method, tells both phone QR codes that address, and says when no phone can connect yet: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 54
+    },
+    {
+      "id": "web/app.js#number-shift#0#node.tabIndex = -1;",
+      "file": "web/app.js",
+      "line": 3183,
+      "operator": "number-shift",
+      "before": "\t\t\tnode.tabIndex = -1;",
+      "after": "\t\t\tnode.tabIndex = -2;",
+      "killedBy": "a phone that asks to connect is one card in the place of the QR code, and stays the same node while it is drawn again: its texts follow, its buttons go off while an answer is on its way and go when the phone is allowed: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 47
+    },
+    {
+      "id": "web/app.js#boolean-flip#0#if (over !== null) systemLine(over, true);",
+      "file": "web/app.js",
+      "line": 3228,
+      "operator": "boolean-flip",
+      "before": "\t\t\tif (over !== null) systemLine(over, true);",
+      "after": "\t\t\tif (over !== null) systemLine(over, false);",
+      "killedBy": "Allow and Deny send the answer of their own request, in the settings and above the chat; above the chat a request that is over is also said in the chat: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 55
+    },
+    {
+      "id": "web/app.js#equality-flip#0#if (rows.length === 0) {",
+      "file": "web/app.js",
+      "line": 5911,
+      "operator": "equality-flip",
+      "before": "\tif (rows.length === 0) {",
+      "after": "\tif (rows.length !== 0) {",
+      "killedBy": "the enrollment area draws its view: the QR drawing only with a QR view, the note under a version 2 QR code, and the line above the list while a phone has to enroll again: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 43
+    },
+    {
+      "id": "web/app.js#boolean-flip#0#else if (before) showAccessMessage(\"\", false);",
+      "file": "web/app.js",
+      "line": 6126,
+      "operator": "boolean-flip",
+      "before": "\telse if (before) showAccessMessage(\"\", false);",
+      "after": "\telse if (before) showAccessMessage(\"\", true);",
+      "killedBy": "while the Windows firewall keeps the phone out, External access shows the gateway's sentence and gives no address for a port that waits; the sentence goes with the reason, another message stays: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 56
+    },
+    {
+      "id": "web/app.js#negation-removal#0#if (focused !== null && !focused.isConnected) next().focus();",
+      "file": "web/app.js",
+      "line": 3188,
+      "operator": "negation-removal",
+      "before": "\tif (focused !== null && !focused.isConnected) next().focus();",
+      "after": "\tif (focused !== null && focused.isConnected) next().focus();",
+      "killedBy": "the keyboard focus stays with a request whose button goes off, moves on when that request goes, and is never taken from a user who is somewhere else: Expected \"actual\" to be reference-equal to \"expected\":",
+      "verdict": "killed",
+      "ms": 57
+    },
+    {
+      "id": "web/app.js#logical-flip#0#if (focused !== null && !focused.isConnected) next().focus();",
+      "file": "web/app.js",
+      "line": 3188,
+      "operator": "logical-flip",
+      "before": "\tif (focused !== null && !focused.isConnected) next().focus();",
+      "after": "\tif (focused !== null || !focused.isConnected) next().focus();",
+      "killedBy": "the enrollment area draws its view: the QR drawing only with a QR view, the note under a version 2 QR code, and the line above the list while a phone has to enroll again: null is not an object (evaluating 'focused.isConnected')",
+      "verdict": "killed",
+      "ms": 44
+    }
+  ],
+  "survivors": []
+}

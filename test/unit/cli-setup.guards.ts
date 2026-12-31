@@ -650,7 +650,8 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		"service PATH on Windows splits on ';' and compares folders without case; the Mac keeps ':' and exact names",
 		"a Windows terminal says what the engine install is doing; a Mac's output stays as it was"),
 	...borrowed(windowsPhone, ({ setup }: Modules) => ({ setup }),
-		"setup asks for a new --access choice once the services run, does not wait for the answer, and asks nothing while the firewall is off"),
+		"setup asks for a new --access choice once the services run, does not wait for the answer, and asks nothing while the firewall is off",
+		"improvement 820: setup and pair say which networks the approval is for, and keep the switch while the method stays home Wi-Fi"),
 ];
 
 export const MUTATION_REGIONS: readonly MutationRegion[] = [

@@ -13,7 +13,10 @@ import * as setup from "../../src/cli/setup.ts";
 import * as appDownloadWeb from "../../web/app-download.js";
 import * as enrollWeb from "../../web/enroll.js";
 import * as i18n from "../../web/i18n.js";
+import mainStrings from "../../web/i18n/main.js";
 import { GUARDS } from "./windows-phone.guards.ts";
+
+i18n.registerStrings(mainStrings);
 
 afterEach(() => {
 	i18n.setWindows(false);
@@ -37,6 +40,15 @@ test("the program that waits for the approval does not work in the home folder, 
 	} finally {
 		await server.stop();
 		rmSync(root, { recursive: true, force: true });
+	}
+});
+
+test("the warning about a public network names the switch as the page writes it", () => {
+	for (const lang of ["en", "ko"] as const) {
+		i18n.setLanguage(lang, null);
+		const warning = messages.message(lang, "firewallPublic", { where: messages.message(lang, "publicSwitchInSettings") });
+		for (const key of ["settings.access.title", "settings.access.public.title"]) expect(warning).toContain(i18n.t(key));
+		for (const text of [messages.message(lang, "publicNeedsHomeWifi"), i18n.t("settings.access.public.leaves")]) expect(text).toContain(i18n.t("settings.access.homeWifi"));
 	}
 });
 

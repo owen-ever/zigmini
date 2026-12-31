@@ -721,6 +721,14 @@ With **Home Wi-Fi only**, you set nothing extra. Keep these points in mind.
 - If the computer cannot open the encrypted connection, no QR is made. This section shows why.
 - A phone that you registered before the connection was encrypted must be registered once more. The steps are in [4.2 Device registration](#42-device-registration).
 
+**On the Wi-Fi of a café or a hotel (Windows).** Windows treats such a network as public, so your phone can't connect there. On a Windows PC with **Home Wi-Fi only**, this section has the switch **Allow phones on public networks**. It's off at first. A Mac doesn't have it, and the phone app can't turn it on.
+
+- Windows asks for an administrator's approval each time you turn it on or off. Nothing changes until you choose Yes. The switch shows the rule that Windows has right now.
+- When it's on, devices on the same Wi-Fi can reach the port your phone uses, and that includes other people's devices. A new phone still connects only after you allow it on this computer, and the connection is encrypted. Turn it off when you're done there.
+- Some of these networks keep devices from reaching each other. Your phone can't connect there, even with the switch on.
+- If you change to another method and Windows allows the change, the switch is turned off.
+- You can't turn it on while the Windows firewall is off, because it would change nothing.
+
 #### Download the app
 
 Click **Create** to show a QR for the Android app (APK) and the app version. Scan the QR with the phone camera, get the APK and install it. The phone must allow installs from unknown sources. The QR stays for 10 minutes, and you can use it more than once in that time. When it's gone, click **Create** again.

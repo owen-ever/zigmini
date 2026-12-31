@@ -1,0 +1,185 @@
+{
+  "target": "windows-services",
+  "seed": 1391518789,
+  "count": 16,
+  "results": [
+    {
+      "id": "src/supervisor/commands.ts#boolean-flip#0#const plan = bridgePlan(deps, ctx, config, true);",
+      "file": "src/supervisor/commands.ts",
+      "line": 202,
+      "operator": "boolean-flip",
+      "before": "\tconst plan = bridgePlan(deps, ctx, config, true);",
+      "after": "\tconst plan = bridgePlan(deps, ctx, config, false);",
+      "killedBy": "borrowed: 842 on Windows restart and start move the saved port too, and the gateway restarts with the bridge: start",
+      "verdict": "killed",
+      "ms": 204
+    },
+    {
+      "id": "src/supervisor/commands.ts#equality-flip#0#const names = win.saved().filter(({ process }) => process !== null && win.alive(process.pid)).map(({ spec }) => spec.name);",
+      "file": "src/supervisor/commands.ts",
+      "line": 403,
+      "operator": "equality-flip",
+      "before": "\t\tconst names = win.saved().filter(({ process }) => process !== null && win.alive(process.pid)).map(({ spec }) => spec.name);",
+      "after": "\t\tconst names = win.saved().filter(({ process }) => process === null && win.alive(process.pid)).map(({ spec }) => spec.name);",
+      "killedBy": "status-tells-services-that-run-without-their-supervisor-from-stopped-ones: gateway: not running (last exit code -)",
+      "verdict": "killed",
+      "ms": 172
+    },
+    {
+      "id": "src/supervisor/commands.ts#logical-flip#0#if (!same && target === \"gateway\") menuStep(win, deps, ctx);",
+      "file": "src/supervisor/commands.ts",
+      "line": 291,
+      "operator": "logical-flip",
+      "before": "\t\t\tif (!same && target === \"gateway\") menuStep(win, deps, ctx);",
+      "after": "\t\t\tif (!same || target === \"gateway\") menuStep(win, deps, ctx);",
+      "killedBy": "840-restart-hands-a-changed-service-its-new-settings-and-leaves-the-other-alone: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 175
+    },
+    {
+      "id": "src/supervisor/commands.ts#negation-removal#0#const env = { ...Object.fromEntries(Object.entries(own).filter(([key]) => !(key in values))), ZIGMINI_HOME: home };",
+      "file": "src/supervisor/commands.ts",
+      "line": 162,
+      "operator": "negation-removal",
+      "before": "\tconst env = { ...Object.fromEntries(Object.entries(own).filter(([key]) => !(key in values))), ZIGMINI_HOME: home };",
+      "after": "\tconst env = { ...Object.fromEntries(Object.entries(own).filter(([key]) => (key in values))), ZIGMINI_HOME: home };",
+      "killedBy": "838-the-sign-in-start-keeps-the-shells-settings-and-none-of-config-env: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 184
+    },
+    {
+      "id": "src/supervisor/commands.ts#equality-flip#0#if (found !== null && found.record.pid !== previous) return found;",
+      "file": "src/supervisor/commands.ts",
+      "line": 101,
+      "operator": "equality-flip",
+      "before": "\t\tif (found !== null && found.record.pid !== previous) return found;",
+      "after": "\t\tif (found === null && found.record.pid !== previous) return found;",
+      "killedBy": "start-brings-the-supervisor-up-and-leaves-running-services-alone: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 183
+    },
+    {
+      "id": "src/supervisor/commands.ts#literal-swap#0#return supervisor !== null && win.alive(supervisor.pid) ? \"unknown\" : \"stopped\";",
+      "file": "src/supervisor/commands.ts",
+      "line": 449,
+      "operator": "literal-swap",
+      "before": "\treturn supervisor !== null && win.alive(supervisor.pid) ? \"unknown\" : \"stopped\";",
+      "after": "\treturn supervisor !== null && win.alive(supervisor.pid) ? \"live\" : \"stopped\";",
+      "killedBy": "bug-835-the-supervisor-or-the-saved-services-tell-whether-the-update-helper-runs: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 184
+    },
+    {
+      "id": "src/supervisor/commands.ts#equality-flip#0#if (connection === null) {",
+      "file": "src/supervisor/commands.ts",
+      "line": 198,
+      "operator": "equality-flip",
+      "before": "\tif (connection === null) {",
+      "after": "\tif (connection !== null) {",
+      "killedBy": "start-brings-the-supervisor-up-and-leaves-running-services-alone: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 185
+    },
+    {
+      "id": "src/supervisor/commands.ts#statement-deletion#0#return false;",
+      "file": "src/supervisor/commands.ts",
+      "line": 406,
+      "operator": "statement-deletion",
+      "before": "\t\t\treturn false;",
+      "after": "",
+      "killedBy": "status-tells-services-that-run-without-their-supervisor-from-stopped-ones: The program that keeps zigmini running is off. These still run without it: bridge, gateway. `zigmini doctor --fix` starts it again and interrupts nothing.",
+      "verdict": "killed",
+      "ms": 224
+    },
+    {
+      "id": "src/supervisor/commands.ts#statement-deletion#0#return own(saved) === own(wanted);",
+      "file": "src/supervisor/commands.ts",
+      "line": 125,
+      "operator": "statement-deletion",
+      "before": "\treturn own(saved) === own(wanted);",
+      "after": "",
+      "killedBy": "start-brings-the-supervisor-up-and-leaves-running-services-alone: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 169
+    },
+    {
+      "id": "src/supervisor/commands.ts#logical-flip#0#const names = win.saved().filter(({ process }) => process !== null && win.alive(process.pid)).map(({ spec }) => spec.name);",
+      "file": "src/supervisor/commands.ts",
+      "line": 403,
+      "operator": "logical-flip",
+      "before": "\t\tconst names = win.saved().filter(({ process }) => process !== null && win.alive(process.pid)).map(({ spec }) => spec.name);",
+      "after": "\t\tconst names = win.saved().filter(({ process }) => process !== null || win.alive(process.pid)).map(({ spec }) => spec.name);",
+      "killedBy": "status-tells-services-that-run-without-their-supervisor-from-stopped-ones: The program that keeps zigmini running is off. These still run without it: bridge, gateway. `zigmini doctor --fix` starts it again and interrupts nothing.",
+      "verdict": "killed",
+      "ms": 171
+    },
+    {
+      "id": "src/supervisor/commands.ts#statement-deletion#0#return null;#copy3",
+      "file": "src/supervisor/commands.ts",
+      "line": 427,
+      "operator": "statement-deletion",
+      "before": "\t\treturn null;",
+      "after": "",
+      "killedBy": "the-jobs-run-once-beside-the-services-and-never-bring-a-supervisor-up: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 177
+    },
+    {
+      "id": "src/supervisor/commands.ts#logical-flip#0#if (left !== null && win.alive(left.pid)) return \"running\";",
+      "file": "src/supervisor/commands.ts",
+      "line": 447,
+      "operator": "logical-flip",
+      "before": "\tif (left !== null && win.alive(left.pid)) return \"running\";",
+      "after": "\tif (left !== null || win.alive(left.pid)) return \"running\";",
+      "killedBy": "bug-835-the-supervisor-or-the-saved-services-tell-whether-the-update-helper-runs: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 175
+    },
+    {
+      "id": "src/supervisor/commands.ts#logical-flip#2#const counts = (key: string) => (/^(ZGW|ZIGMINI)_/.test(key) || key in config) && (appPort || !APP_PORT_KEYS.has(key));",
+      "file": "src/supervisor/commands.ts",
+      "line": 123,
+      "operator": "logical-flip",
+      "before": "\tconst counts = (key: string) => (/^(ZGW|ZIGMINI)_/.test(key) || key in config) && (appPort || !APP_PORT_KEYS.has(key));",
+      "after": "\tconst counts = (key: string) => (/^(ZGW|ZIGMINI)_/.test(key) || key in config) && (appPort && !APP_PORT_KEYS.has(key));",
+      "killedBy": "start-restarts-only-what-the-settings-changed-and-the-app-port-is-not-the-bridges-concern: ZGW_X=1",
+      "verdict": "killed",
+      "ms": 182
+    },
+    {
+      "id": "src/supervisor/commands.ts#gone-supervisor-answers#0#if (record === null || !win.alive(record.pid)) return null;",
+      "file": "src/supervisor/commands.ts",
+      "line": 85,
+      "operator": "gone-supervisor-answers",
+      "before": "\tif (record === null || !win.alive(record.pid)) return null;",
+      "after": "\tif (record === null || false) return null;",
+      "killedBy": "bug-835-the-supervisor-or-the-saved-services-tell-whether-the-update-helper-runs: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 182
+    },
+    {
+      "id": "src/supervisor/commands.ts#logical-flip#0#if (found !== null && found.record.pid !== previous) return found;",
+      "file": "src/supervisor/commands.ts",
+      "line": 101,
+      "operator": "logical-flip",
+      "before": "\t\tif (found !== null && found.record.pid !== previous) return found;",
+      "after": "\t\tif (found !== null || found.record.pid !== previous) return found;",
+      "killedBy": "start-starts-a-stopped-service-and-reports-a-supervisor-that-never-answers: null is not an object (evaluating 'found.record')",
+      "verdict": "killed",
+      "ms": 227
+    },
+    {
+      "id": "src/supervisor/commands.ts#equality-flip#0#if (!same && target === \"gateway\") menuStep(win, deps, ctx);",
+      "file": "src/supervisor/commands.ts",
+      "line": 291,
+      "operator": "equality-flip",
+      "before": "\t\t\tif (!same && target === \"gateway\") menuStep(win, deps, ctx);",
+      "after": "\t\t\tif (!same && target !== \"gateway\") menuStep(win, deps, ctx);",
+      "killedBy": "840-restart-hands-a-changed-service-its-new-settings-and-leaves-the-other-alone: undefined == true",
+      "verdict": "killed",
+      "ms": 190
+    }
+  ],
+  "survivors": [],
+  "excluded": {}
+}

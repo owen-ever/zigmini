@@ -21,7 +21,7 @@ import { badPort, parseConfigEnv, startCommand, systemContext, systemDeps } from
 import { isLanguage, LANGUAGE_QUESTION, type Language, localize, message, resolveLanguage, saveLanguage } from "./messages.ts";
 import { engineInUse } from "./engine-in-use.ts";
 import { SYSTEM_NETWORK, type Network } from "../enroll.ts";
-import { phonePorts, phoneUrl, portNumbers } from "../phone-ports.ts";
+import { choseHomeWifi, phonePorts, phoneUrl, portNumbers } from "../phone-ports.ts";
 import {
 	ACCESS_CHOICES, ACCESS_PATH, type AccessChoice, type AccessRecord, appPortEnv, parseDomain, PING_TIMEOUT_MS, pingAccess, type PingResult, proxyGuide, readAccess,
 	resolveAccess, systemTailscale, type TailscaleRun, writeAccess,
@@ -454,6 +454,7 @@ async function finishSetup(options: SetupOptions, deps: SetupDeps): Promise<numb
 	deps.out(message(lang, "agent", { path: agent, kind: message(lang, dedicated ? "dedicated" : "shared") }));
 	accountStep(deps, agent);
 
+	const accessBefore = readAccess(paths.home);
 	const access = await accessStep(options, deps);
 	if (typeof access === "number") return access;
 
@@ -479,7 +480,7 @@ async function finishSetup(options: SetupOptions, deps: SetupDeps): Promise<numb
 	if (options.access !== undefined && deps.firewall !== undefined) {
 		const { app, appTls } = paths.ports;
 		const ports = phonePorts({ appPort: app, access, encryptedPhone: false, platform: deps.platform.platform });
-		await firewallAskStep(portNumbers(ports, app, appTls), deps.firewall, lang, deps);
+		await firewallAskStep(portNumbers(ports, app, appTls), choseHomeWifi(accessBefore) && choseHomeWifi(access), deps.firewall, lang, deps);
 	}
 	phoneStep(access, deps);
 	return 0;

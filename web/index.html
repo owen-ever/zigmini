@@ -439,6 +439,14 @@
           <p class="enroll-message" id="access-note" data-i18n="settings.access.homeWifi.note" hidden>Home Wi-Fi only: the connection between the phone and this computer is encrypted, and the phone checks that it is this computer. A new phone connects only after you allow it on this computer.</p>
           <p class="enroll-message" id="access-message" role="status" aria-live="polite"></p>
           <button type="button" class="text-btn" id="access-ask" data-i18n="settings.access.askAgain" hidden>Ask again</button>
+          <div class="set-row" id="access-public" hidden>
+            <div class="set-text">
+              <div class="set-name"><span class="switch-label" id="toggle-public-network-label" data-i18n="settings.access.public.title">Allow phones on public networks</span></div>
+              <p class="switch-summary" id="toggle-public-network-summary" data-i18n="settings.access.public.summary">When on, your phone also connects over the Wi-Fi of a café or a hotel. Other people's devices on that Wi-Fi can reach the port of the phone, too. A new phone still connects only after you allow it on this computer, and the connection is encrypted. Turn it off when you're done there. Some of these networks keep devices from reaching each other, and then your phone can't connect.</p>
+              <p class="enroll-message" id="access-public-status" role="status" aria-live="polite"></p>
+            </div>
+            <button type="button" class="switch" id="toggle-public-network" role="switch" aria-checked="false" aria-labelledby="toggle-public-network-label" aria-describedby="toggle-public-network-summary access-public-status"></button>
+          </div>
         </div>
       </section>
       <section class="settings-section" id="enroll" data-pane="phone" aria-labelledby="enroll-title">

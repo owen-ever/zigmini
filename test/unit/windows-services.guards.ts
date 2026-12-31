@@ -1,4 +1,6 @@
 import { deepStrictEqual, ok, rejects, strictEqual, throws } from "node:assert/strict";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type * as Cli from "../../src/cli/main.ts";
 import type * as Launchd from "../../src/cli/launchd.ts";
@@ -370,8 +372,33 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			ok(removed.out.join("").includes("administrator") && removed.err.length === 0, removed.err.join(""));
 			const kept = world(m, { up: true, rule: "kept" });
 			strictEqual(await m.launchd.stopCommand(kept.deps, kept.ctx, true, "win32"), 0);
-			ok(kept.err.join("").includes("netsh advfirewall firewall delete rule name=zigmini-phone"), kept.err.join(""));
+			ok(kept.err.join("").includes(": netsh advfirewall firewall delete rule name=zigmini-phone; netsh advfirewall firewall delete rule name=zigmini-phone-public\n"), kept.err.join(""));
 			deepStrictEqual(kept.account.removed, [MENU_ENTRY, FOLDER]);
+		},
+	},
+	{
+		name: "uninstall-waits-for-the-answer-to-an-approval-window-that-is-open-because-a-later-yes-would-bring-the-rules-back",
+		run: async (m) => {
+			const folder = mkdtempSync(join(tmpdir(), "zgw-win-uninstall-")), askFile = join(folder, "firewall-ask");
+			try {
+				// An empty note: a window is just being opened.
+				writeFileSync(askFile, "");
+				const w = world(m, { up: true, rule: "removed" }), windows = await w.deps.windows!(w.ctx);
+				const removedBefore: number[] = [];
+				const sleep = async () => {
+					removedBefore.push(w.elevated.length);
+					rmSync(askFile);
+				};
+				strictEqual(await m.launchd.stopCommand({ ...w.deps, windows: async () => ({ ...windows, firewall: { ...windows.firewall, askFile, sleep } }) }, w.ctx, true, "win32"), 0);
+				deepStrictEqual([removedBefore, w.elevated.length], [[0], 1]);
+				const said = w.out.join("");
+				ok(said.indexOf("Answer that window first") >= 0 && said.indexOf("Answer that window first") < said.indexOf("to remove the firewall rule"), said);
+			} finally {
+				rmSync(folder, { recursive: true, force: true });
+			}
+			const none = world(m, { up: true, rule: "removed" });
+			strictEqual(await m.launchd.stopCommand(none.deps, none.ctx, true, "win32"), 0);
+			ok(!none.out.join("").includes("Answer that window first"));
 		},
 	},
 	{
