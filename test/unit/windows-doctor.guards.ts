@@ -6,7 +6,7 @@ import type * as Doctor from "../../src/cli/doctor.ts";
 import type * as DoctorWindows from "../../src/cli/doctor-windows.ts";
 import type * as Rotate from "../../src/cli/rotate-main.ts";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
-import { FOLDER, HOME, load as loadServices, type Modules as ServiceModules, sent, world, type World } from "./windows-services.guards.ts";
+import { FOLDER, HOME, load as loadServices, type Modules as ServiceModules, sent, VERSION, world, type World } from "./windows-services.guards.ts";
 
 // Improvement 700: `zigmini doctor` and `zigmini rotate-main` on Windows, on the fake PC of windows-services.guards.ts. Nothing here
 // starts a program: a dependency that would reach the system throws.
@@ -47,7 +47,7 @@ function doctorDeps(w: World, options: PcOptions = {}): Doctor.DoctorDeps {
 		schema: () => ({ state: "ok", store: 7, supported: 7, globalVersion: null, message: null }), diskFree: () => 50 * 1024 ** 3,
 		consent: () => ({ state: "valid", version: 1, noticeVersion: 1 }),
 		windowsChecks: {
-			gitBash: () => "D:\\Git\\bin\\bash.exe", bridgeEngine: async () => "running", access: () => LAN,
+			gitBash: () => "D:\\Git\\bin\\bash.exe", bridgeEngine: async () => "running", access: () => LAN, installedVersion: () => VERSION,
 			firewall: { platform: "win32", systemRoot: "C:\\Windows", askFile: join(HOME, "run", "firewall-ask"), open: () => null, alive: () => false, sleep: async () => {}, run: async (command) => {
 				options.asked?.push(command);
 				return { code: 0, stdout: options.firewall ?? FIREWALL };
@@ -123,6 +123,13 @@ export const GUARDS: readonly Guard<Modules>[] = [
 				for (const item of items) ok(!word.test(item.label + item.detail) && item.detail !== "", `${lang} ${JSON.stringify(item)}`);
 				ok(!word.test(own.hostsUnknown));
 			}
+			for (const [version, updates] of [["4.0.0-beta", false], [null, false], [null, true]] as const) for (const [lang, word] of [["en", /[가-힣]|supervisor|process/i], ["ko", /launchd|this Mac|맥|감독|프로세스|supervisor|process|—/i]] as const) {
+				const w = world(m, { up: true, version });
+				if (updates) w.services = [...w.services, { name: "updater", pid: 9, state: "running", oneShot: true, lastExit: null }];
+				const own = await m.windows.inspectWindows({ ...doctorDeps(w), readText: (path) => path === join(HOME, "language") ? lang : w.deps.readText(path) }, w.ctx);
+				const item = own.services.find(({ id }) => id === "supervisor.version")!;
+				ok(!word.test(item.label + item.detail) && item.label !== "" && item.detail !== "" && !item.detail.includes("{"), `${lang} ${JSON.stringify(item)}`);
+			}
 		},
 	},
 	{
@@ -137,6 +144,61 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			const down = await collect(m, stopped);
 			deepStrictEqual(status(down, "supervisor", "service.gateway", "service.bridge"), ["ok", "ok", "bad"]);
 			ok(find(down, "service.bridge")!.detail.includes("3"));
+		},
+	},
+	{
+		name: "970-a-supervisor-of-another-version-or-of-none-warns-and-changes-nothing-else",
+		run: async (m) => {
+			for (const [version, installedVersion] of [["4.0.0-beta", VERSION], [null, VERSION], ["4.0.0-beta", null], [null, null]] as const) {
+				const w = await installed(m, { version });
+				const options = { checks: { installedVersion: () => installedVersion } };
+				const report = await collect(m, w, options);
+				const at = report.items.findIndex(({ id }) => id === "supervisor");
+				const item = report.items[at + 1]!;
+				const seen = JSON.stringify([version, installedVersion, item]);
+				deepStrictEqual([report.items[at]!.status, report.items[at]!.detail, item.id, item.status], ["ok", "pid 700", "supervisor.version", "warn"], seen);
+				ok(item.detail.includes("`zigmini stop`") && item.detail.includes("`zigmini start`") && !item.detail.includes("--fix") && !item.detail.includes("null"), seen);
+				for (const named of [version, installedVersion]) ok(named === null || item.detail.includes(named), seen);
+				deepStrictEqual([report.ok, m.windows.windowsTargets(report)], [true, []]);
+				strictEqual(await run(m, w, ["--fix"], options), 0);
+				deepStrictEqual([w.requests, w.launched, w.err], [[], [], []]);
+			}
+		},
+	},
+	{
+		name: "970-while-an-update-runs-the-old-supervisor-is-information-and-asks-for-nothing",
+		run: async (m) => {
+			for (const [state, want] of [["running", "info"], ["waiting", "info"], ["ended", "warn"]] as const) {
+				const w = await installed(m, { version: "4.0.0-beta" });
+				w.services = [...w.services, { name: "updater", pid: state === "running" ? 9 : null, state, oneShot: true, lastExit: null }];
+				const item = find(await collect(m, w), "supervisor.version")!;
+				deepStrictEqual([item.status, item.detail.includes("zigmini stop")], [want, want === "warn"], state);
+				const view = await m.commands.inspectServices(w.deps, w.ctx);
+				deepStrictEqual([view.supervisorVersion, view.updating], ["4.0.0-beta", want === "info"], state);
+			}
+		},
+	},
+	{
+		name: "970-without-an-answering-supervisor-there-is-no-version-item",
+		run: async (m) => {
+			const w = await installed(m, { up: false, gone: true });
+			strictEqual(find(await collect(m, w), "supervisor.version"), undefined);
+			const view = await m.commands.inspectServices(w.deps, w.ctx);
+			deepStrictEqual([view.supervisor, view.supervisorVersion, view.updating], [null, null, false]);
+		},
+	},
+	{
+		name: "970-the-installed-version-the-doctor-compares-with-is-the-one-of-its-package",
+		run: async (m) => {
+			const root = mkdtempSync(join(tmpdir(), "zgw-win-doctor-"));
+			try {
+				writeFileSync(join(root, "package.json"), '{"version":"7.7.7"}');
+				const w = await installed(m);
+				const checks = m.doctor.systemDoctorDeps(w.deps, { ...w.ctx, packageRoot: root }, "checkout", "win32").windowsChecks!;
+				strictEqual(checks.installedVersion(), "7.7.7");
+			} finally {
+				rmSync(root, { recursive: true, force: true });
+			}
 		},
 	},
 	{
@@ -437,6 +499,10 @@ export const GUARDS: readonly Guard<Modules>[] = [
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/cli/doctor.ts", anchor: "heavySlots: () => heavySlotsItem(", lines: 2 },
 	{ file: "src/cli/doctor-windows.ts", anchor: "async function serviceItems(" },
+	{ file: "src/cli/doctor-windows.ts", anchor: "function versionItems(" },
+	{ file: "src/cli/doctor-windows.ts", anchor: "services: await serviceItems(", lines: 1 },
+	{ file: "src/cli/doctor.ts", anchor: "installedVersion: () => installedVersion(ctx.packageRoot),", lines: 1 },
+	{ file: "src/supervisor/commands.ts", anchor: "export async function inspectServices(" },
 	{ file: "src/cli/doctor-windows.ts", anchor: "async function accountItems(" },
 	{ file: "src/cli/doctor-windows.ts", anchor: "async function firewallItems(" },
 	{ file: "src/cli/doctor-windows.ts", anchor: "async function engineItems(" },

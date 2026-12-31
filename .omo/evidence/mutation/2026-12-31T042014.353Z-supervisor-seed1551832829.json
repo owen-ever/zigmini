@@ -1,0 +1,119 @@
+{
+  "target": "supervisor",
+  "seed": 1551832829,
+  "count": 16,
+  "results": [
+    {
+      "id": "src/supervisor/control.ts#equality-flip#0#...typeof record.version === \"string\" ? { version: record.version } : {} } : null;",
+      "file": "src/supervisor/control.ts",
+      "line": 104,
+      "operator": "equality-flip",
+      "before": "\t\t\t...typeof record.version === \"string\" ? { version: record.version } : {} } : null;",
+      "after": "\t\t\t...typeof record.version !== \"string\" ? { version: record.version } : {} } : null;",
+      "killedBy": "970-a-control-record-keeps-its-version-is-valid-without-one-and-drops-one-that-is-not-text: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 215
+    },
+    {
+      "id": "src/supervisor/services.ts#literal-swap#0#const version = installedVersion(ctx.packageRoot) ?? \"unknown\";",
+      "file": "src/supervisor/services.ts",
+      "line": 28,
+      "operator": "literal-swap",
+      "before": "\tconst version = installedVersion(ctx.packageRoot) ?? \"unknown\";",
+      "after": "\tconst version = installedVersion(ctx.packageRoot) ?? \"live\";",
+      "killedBy": "a-new-home-runs-its-bridge-from-a-copy-as-slot-a-and-a-slot-record-is-followed-as-it-is: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 202
+    },
+    {
+      "id": "src/supervisor/main.ts#equality-flip#0#const record: ControlRecord = { pid: process.pid, port: server.port!, token, protocol: SUPERVISOR_PROTOCOL, ...version === null ? {} : { version } };",
+      "file": "src/supervisor/main.ts",
+      "line": 222,
+      "operator": "equality-flip",
+      "before": "\tconst record: ControlRecord = { pid: process.pid, port: server.port!, token, protocol: SUPERVISOR_PROTOCOL, ...version === null ? {} : { version } };",
+      "after": "\tconst record: ControlRecord = { pid: process.pid, port: server.port!, token, protocol: SUPERVISOR_PROTOCOL, ...version !== null ? {} : { version } };",
+      "killedBy": "970-the-supervisor-writes-the-version-of-its-package-and-none-when-that-cannot-be-read: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 224
+    },
+    {
+      "id": "src/supervisor/control.ts#logical-flip#0#return typeof record.pid === \"number\" && typeof record.port === \"number\" && typeof record.token === \"string\" && typeof record.protocol === \"number\"",
+      "file": "src/supervisor/control.ts",
+      "line": 102,
+      "operator": "logical-flip",
+      "before": "\treturn typeof record.pid === \"number\" && typeof record.port === \"number\" && typeof record.token === \"string\" && typeof record.protocol === \"number\"",
+      "after": "\treturn typeof record.pid === \"number\" || typeof record.port === \"number\" && typeof record.token === \"string\" && typeof record.protocol === \"number\"",
+      "killedBy": "970-a-control-record-keeps-its-version-is-valid-without-one-and-drops-one-that-is-not-text: pid",
+      "verdict": "killed",
+      "ms": 206
+    },
+    {
+      "id": "src/supervisor/control.ts#logical-flip#1#return typeof record.pid === \"number\" && typeof record.port === \"number\" && typeof record.token === \"string\" && typeof record.protocol === \"number\"",
+      "file": "src/supervisor/control.ts",
+      "line": 102,
+      "operator": "logical-flip",
+      "before": "\treturn typeof record.pid === \"number\" && typeof record.port === \"number\" && typeof record.token === \"string\" && typeof record.protocol === \"number\"",
+      "after": "\treturn typeof record.pid === \"number\" && typeof record.port === \"number\" || typeof record.token === \"string\" && typeof record.protocol === \"number\"",
+      "killedBy": "970-a-control-record-keeps-its-version-is-valid-without-one-and-drops-one-that-is-not-text: pid",
+      "verdict": "killed",
+      "ms": 213
+    },
+    {
+      "id": "src/supervisor/control.ts#equality-flip#2#return typeof record.pid === \"number\" && typeof record.port === \"number\" && typeof record.token === \"string\" && typeof record.protocol === \"number\"",
+      "file": "src/supervisor/control.ts",
+      "line": 102,
+      "operator": "equality-flip",
+      "before": "\treturn typeof record.pid === \"number\" && typeof record.port === \"number\" && typeof record.token === \"string\" && typeof record.protocol === \"number\"",
+      "after": "\treturn typeof record.pid === \"number\" && typeof record.port === \"number\" && typeof record.token !== \"string\" && typeof record.protocol === \"number\"",
+      "killedBy": "970-a-control-record-keeps-its-version-is-valid-without-one-and-drops-one-that-is-not-text: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 212
+    },
+    {
+      "id": "src/supervisor/control.ts#logical-flip#2#return typeof record.pid === \"number\" && typeof record.port === \"number\" && typeof record.token === \"string\" && typeof record.protocol === \"number\"",
+      "file": "src/supervisor/control.ts",
+      "line": 102,
+      "operator": "logical-flip",
+      "before": "\treturn typeof record.pid === \"number\" && typeof record.port === \"number\" && typeof record.token === \"string\" && typeof record.protocol === \"number\"",
+      "after": "\treturn typeof record.pid === \"number\" && typeof record.port === \"number\" && typeof record.token === \"string\" || typeof record.protocol === \"number\"",
+      "killedBy": "970-a-control-record-keeps-its-version-is-valid-without-one-and-drops-one-that-is-not-text: pid",
+      "verdict": "killed",
+      "ms": 214
+    },
+    {
+      "id": "src/supervisor/control.ts#equality-flip#0#return typeof record.pid === \"number\" && typeof record.port === \"number\" && typeof record.token === \"string\" && typeof record.protocol === \"number\"",
+      "file": "src/supervisor/control.ts",
+      "line": 102,
+      "operator": "equality-flip",
+      "before": "\treturn typeof record.pid === \"number\" && typeof record.port === \"number\" && typeof record.token === \"string\" && typeof record.protocol === \"number\"",
+      "after": "\treturn typeof record.pid !== \"number\" && typeof record.port === \"number\" && typeof record.token === \"string\" && typeof record.protocol === \"number\"",
+      "killedBy": "970-a-control-record-keeps-its-version-is-valid-without-one-and-drops-one-that-is-not-text: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 211
+    },
+    {
+      "id": "src/supervisor/control.ts#equality-flip#1#return typeof record.pid === \"number\" && typeof record.port === \"number\" && typeof record.token === \"string\" && typeof record.protocol === \"number\"",
+      "file": "src/supervisor/control.ts",
+      "line": 102,
+      "operator": "equality-flip",
+      "before": "\treturn typeof record.pid === \"number\" && typeof record.port === \"number\" && typeof record.token === \"string\" && typeof record.protocol === \"number\"",
+      "after": "\treturn typeof record.pid === \"number\" && typeof record.port !== \"number\" && typeof record.token === \"string\" && typeof record.protocol === \"number\"",
+      "killedBy": "970-a-control-record-keeps-its-version-is-valid-without-one-and-drops-one-that-is-not-text: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 217
+    },
+    {
+      "id": "src/supervisor/control.ts#equality-flip#3#return typeof record.pid === \"number\" && typeof record.port === \"number\" && typeof record.token === \"string\" && typeof record.protocol === \"number\"",
+      "file": "src/supervisor/control.ts",
+      "line": 102,
+      "operator": "equality-flip",
+      "before": "\treturn typeof record.pid === \"number\" && typeof record.port === \"number\" && typeof record.token === \"string\" && typeof record.protocol === \"number\"",
+      "after": "\treturn typeof record.pid === \"number\" && typeof record.port === \"number\" && typeof record.token === \"string\" && typeof record.protocol !== \"number\"",
+      "killedBy": "970-a-control-record-keeps-its-version-is-valid-without-one-and-drops-one-that-is-not-text: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 215
+    }
+  ],
+  "survivors": [],
+  "excluded": {}
+}

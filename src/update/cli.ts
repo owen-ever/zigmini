@@ -195,17 +195,22 @@ export function spawnHandoff(ctx: LaunchdContext): (requestId: string) => Handof
 	};
 }
 
-/** Improvement 700: the same three steps through the Windows supervisor. A stop that failed is an error there: the DB file cannot be put back while the gateway holds it. */
-function windowsServices(launchd: LaunchdDeps, ctx: LaunchdContext): Pick<HelperDeps, "restart" | "stop" | "start"> {
+/**
+ * Improvement 700: the same three steps through the Windows supervisor. A stop that failed is an error there: the DB file cannot be put back while the gateway holds it.
+ * Bug 970: `prepare` has loaded commands.ts, and with it all it needs, so these steps and the probe's gatewayPort stay on this version's files.
+ */
+function windowsServices(launchd: LaunchdDeps, ctx: LaunchdContext): Pick<HelperDeps, "prepare" | "restart" | "stop" | "start" | "renewSupervisor"> {
 	const commands = () => import("../supervisor/commands.ts");
 	const restart = async (target: RestartTarget) => await (await commands()).restartService(launchd, ctx, target);
 	return {
+		prepare: async () => { await commands(); },
 		restart,
 		start: restart,
 		stop: async (target) => {
 			const error = await (await commands()).stopService(launchd, ctx, target);
 			if (error !== null) throw new Error(error);
 		},
+		renewSupervisor: async () => await (await commands()).renewSupervisor(launchd, ctx),
 	};
 }
 
@@ -230,6 +235,9 @@ export function systemHelperDeps(launchd: LaunchdDeps, ctx: LaunchdContext, plat
 		registry: ctx.env.ZIGMINI_REGISTRY_URL || null,
 		dataDir: ctx.paths.data,
 		omoCurrent: ctx.paths.omoCurrent,
+		// On a Mac no step loads a file late, and launchd is no part of the package.
+		prepare: async () => {},
+		renewSupervisor: async () => null,
 		run: runCommand,
 		restart: async (target) => {
 			const elsewhere = registeredElsewhere(launchd, ctx, [label(target)]);
@@ -272,12 +280,7 @@ export async function helperCommand(launchd: LaunchdDeps, ctx: LaunchdContext, p
 		launchd.out(`이미 끝난 업데이트라 아무것도 바꾸지 않았습니다: ${request.from} → ${request.to}\n`);
 		return 0;
 	}
-	const result = await runHelper(request, systemHelperDeps(launchd, ctx));
+	const result = await runHelper(request, systemHelperDeps(launchd, ctx, platform));
 	launchd.out(`${result.message}\n`);
-	if (result.ok && isWindows(platform)) {
-		// Last, because this job runs under the supervisor that is replaced; the new one takes the job over with the services.
-		const error = await (await import("../supervisor/commands.ts")).renewSupervisor(launchd, ctx);
-		if (error !== null) launchd.err(`${error}\n`);
-	}
 	return result.ok ? 0 : EXIT_FAILED;
 }

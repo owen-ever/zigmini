@@ -17,6 +17,7 @@ import { reasonWord } from "../heavy-words.ts";
 import { readVoiceSetting } from "../voice-setting.ts";
 import { voiceInstalled, voiceLayout } from "../voice/install.ts";
 import { parseUpdateStatus, UPDATE_STATUS_PATH, type UpdateStatus } from "../update/check.ts";
+import { installedVersion } from "../update/helper.ts";
 import { runCommand } from "../update/cli.ts";
 import { clearStaleSlots } from "../update/handoff.ts";
 import { type SlotControl, slotControl } from "../update/handoff-system.ts";
@@ -70,6 +71,8 @@ export interface WindowsChecks {
 	readonly access: () => SavedAccess;
 	/** What the active bridge says of its engine; null when it does not answer. */
 	readonly bridgeEngine: () => Promise<"running" | "exited" | null>;
+	/** The version of the installed package; null when it cannot be read. */
+	readonly installedVersion: () => string | null;
 }
 
 export interface DoctorDeps extends LaunchdDeps {
@@ -505,6 +508,7 @@ export function systemDoctorDeps(base: LaunchdDeps, ctx: LaunchdContext, kind: I
 		heavySlots: () => heavySlotsItem(heavySlotsDir(ctx.env), Date.now()),
 		...isWindows(platform) ? { windowsChecks: {
 			gitBash: () => findGitBash(ctx.env, existsSync) ?? null,
+			installedVersion: () => installedVersion(ctx.packageRoot),
 			firewall: systemFirewallDeps(ctx.paths.run, platform),
 			access: () => readAccess(ctx.paths.home),
 			bridgeEngine: async () => {

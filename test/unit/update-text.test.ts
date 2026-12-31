@@ -27,7 +27,7 @@ function temp(): string {
 function remote(home: string, id: string): helper.HelperDeps {
 	return { home, packageRoot: join(home, "pkg"), bunPath: "bun", bunInstall: join(home, "bun"), registry: null, dataDir: join(home, "data"), omoCurrent: join(home, "omo", "current"),
 		run: async (args) => args[1] === "pm" ? { code: 1, stdout: "", stderr: id } : { code: 1, stdout: "", stderr: "x" },
-		restart: async () => null, stop: async () => {}, start: async () => null, probe: async () => null,
+		prepare: async () => {}, restart: async () => null, stop: async () => {}, start: async () => null, renewSupervisor: async () => null, probe: async () => null,
 		strategy: { name: "test", run: async () => null }, sleep: async () => {}, now: () => 0, readyWaitMs: 0 };
 }
 

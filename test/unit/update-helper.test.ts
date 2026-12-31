@@ -44,7 +44,7 @@ test("the helper keeps the running package with the real `bun pm pack` on a PATH
 			{
 				home, packageRoot: root, bunPath: process.execPath, bunInstall: join(home, "bun"), registry: null, dataDir: join(home, "data"), omoCurrent: join(home, "omo", "current"),
 				run: async (args, cwd, env) => args[1] === "pm" ? await cli.runCommand(args, cwd, { ...env, PATH: noTools }) : { code: 1, stdout: "", stderr: "stop here" },
-				restart: async () => null, stop: async () => {}, start: async () => null, probe: async () => null,
+				prepare: async () => {}, restart: async () => null, stop: async () => {}, start: async () => null, renewSupervisor: async () => null, probe: async () => null,
 				strategy: { name: "test", run: async () => null }, sleep: async () => {}, now: () => 0, readyWaitMs: 0,
 			},
 		);
@@ -182,6 +182,7 @@ test("the web update texts follow the gateway's answers", () => {
 	expect(web.progressLine({ from: "1.0.0", to: "1.0.1", phase: "install", label: "새 버전을 설치하는 중", result: null })).toBe("업데이트 중 (1.0.0 → 1.0.1): 새 버전을 설치하는 중");
 	expect(web.progressLine(null)).toBeNull();
 	expect(web.resultLine({ ok: true, from: "1.0.0", to: "1.0.1" })).toBe("업데이트를 마쳤습니다: 1.0.0 → 1.0.1. 페이지를 새로 고치세요.");
+	expect(web.resultLine({ ok: true, from: "1.0.0", to: "1.0.1", message: "x", supervisorError: "y" })).toBe(web.resultLine({ ok: true, from: "1.0.0", to: "1.0.1" }));
 	expect(web.resultLine({ ok: false, message: "되돌렸습니다.", logPath: "/l" })).toBe("되돌렸습니다. (로그: /l)");
 	expect(web.progressLine({ phase: "done", result: { ok: false, message: "x", logPath: "" } })).toBe("x");
 });

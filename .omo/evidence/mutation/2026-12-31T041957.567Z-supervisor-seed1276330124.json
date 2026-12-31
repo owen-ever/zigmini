@@ -1,0 +1,185 @@
+{
+  "target": "supervisor",
+  "seed": 1276330124,
+  "count": 16,
+  "results": [
+    {
+      "id": "src/supervisor/control.ts#boolean-flip#0#if (body?.version !== SUPERVISOR_PROTOCOL) return Response.json({ ok: false, error: \"protocol_version\", version: SUPERVISOR_PROTOCOL }, { status: 409 });",
+      "file": "src/supervisor/control.ts",
+      "line": 86,
+      "operator": "boolean-flip",
+      "before": "\t\t\tif (body?.version !== SUPERVISOR_PROTOCOL) return Response.json({ ok: false, error: \"protocol_version\", version: SUPERVISOR_PROTOCOL }, { status: 409 });",
+      "after": "\t\t\tif (body?.version !== SUPERVISOR_PROTOCOL) return Response.json({ ok: true, error: \"protocol_version\", version: SUPERVISOR_PROTOCOL }, { status: 409 });",
+      "killedBy": "control-takes-only-versioned-requests-with-the-token: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 207
+    },
+    {
+      "id": "src/supervisor/core.ts#negation-removal#0#await Promise.all(all.filter((slot) => !gateway.includes(slot)).map((slot) => serial(slot.spec.name, () => end(slot))));",
+      "file": "src/supervisor/core.ts",
+      "line": 424,
+      "operator": "negation-removal",
+      "before": "\t\t\tawait Promise.all(all.filter((slot) => !gateway.includes(slot)).map((slot) => serial(slot.spec.name, () => end(slot))));",
+      "after": "\t\t\tawait Promise.all(all.filter((slot) => gateway.includes(slot)).map((slot) => serial(slot.spec.name, () => end(slot))));",
+      "killedBy": "a-saved-pid-that-now-belongs-to-another-program-is-never-ended: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 97
+    },
+    {
+      "id": "src/supervisor/core.ts#logical-flip#0#const same = async (ref: ProcessRef) => ref.started !== \"\" && deps.alive(ref.pid) && await deps.processStart(ref.pid) === ref.started;",
+      "file": "src/supervisor/core.ts",
+      "line": 287,
+      "operator": "logical-flip",
+      "before": "\tconst same = async (ref: ProcessRef) => ref.started !== \"\" && deps.alive(ref.pid) && await deps.processStart(ref.pid) === ref.started;",
+      "after": "\tconst same = async (ref: ProcessRef) => ref.started !== \"\" || deps.alive(ref.pid) && await deps.processStart(ref.pid) === ref.started;",
+      "killedBy": "a-one-shot-job-that-was-cut-off-runs-again-and-one-that-ended-does-not: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 90
+    },
+    {
+      "id": "src/supervisor/core.ts#logical-flip#0#if (slot.ending || slot.stopped) slot.state = \"stopped\";",
+      "file": "src/supervisor/core.ts",
+      "line": 226,
+      "operator": "logical-flip",
+      "before": "\t\tif (slot.ending || slot.stopped) slot.state = \"stopped\";",
+      "after": "\t\tif (slot.ending && slot.stopped) slot.state = \"stopped\";",
+      "killedBy": "restart-starts-the-new-gateway-only-after-the-old-one-ended: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 89
+    },
+    {
+      "id": "src/supervisor/core.ts#negation-removal#0#if (typeof env !== \"object\" || env === null || !Object.values(env).every((item) => typeof item === \"string\")) throw new SupervisorError(\"bad_spec\", \"env\");",
+      "file": "src/supervisor/core.ts",
+      "line": 81,
+      "operator": "negation-removal",
+      "before": "\tif (typeof env !== \"object\" || env === null || !Object.values(env).every((item) => typeof item === \"string\")) throw new SupervisorError(\"bad_spec\", \"env\");",
+      "after": "\tif (typeof env !== \"object\" || env === null || Object.values(env).every((item) => typeof item === \"string\")) throw new SupervisorError(\"bad_spec\", \"env\");",
+      "killedBy": "bug-837-a-one-shot-service-that-cannot-start-is-an-error-for-the-caller: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 88
+    },
+    {
+      "id": "src/supervisor/core.ts#equality-flip#0#if (slot.proc === proc) save();",
+      "file": "src/supervisor/core.ts",
+      "line": 266,
+      "operator": "equality-flip",
+      "before": "\t\tif (slot.proc === proc) save();",
+      "after": "\t\tif (slot.proc !== proc) save();",
+      "killedBy": "a-restarted-service-is-kept-running-again-and-a-removed-one-never-comes-back: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 91
+    },
+    {
+      "id": "src/supervisor/core.ts#equality-flip#0#slot.spec = spec ?? store.read().find((record) => record.spec.name === name)?.spec ?? slot.spec;",
+      "file": "src/supervisor/core.ts",
+      "line": 395,
+      "operator": "equality-flip",
+      "before": "\t\t\tslot.spec = spec ?? store.read().find((record) => record.spec.name === name)?.spec ?? slot.spec;",
+      "after": "\t\t\tslot.spec = spec ?? store.read().find((record) => record.spec.name !== name)?.spec ?? slot.spec;",
+      "killedBy": "restarting-the-gateway-leaves-both-bridges-and-the-updater-running: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 89
+    },
+    {
+      "id": "src/supervisor/core.ts#posix-delimiter#0#const searchPath = [command, ...folders.split(path.delimiter).filter((folder) => folder.toLowerCase() !== command.toLowerCase())].join(path.delimiter);",
+      "file": "src/supervisor/core.ts",
+      "line": 133,
+      "operator": "posix-delimiter",
+      "before": "\tconst searchPath = [command, ...folders.split(path.delimiter).filter((folder) => folder.toLowerCase() !== command.toLowerCase())].join(path.delimiter);",
+      "after": "\tconst searchPath = [command, ...folders.split(path.delimiter).filter((folder) => folder.toLowerCase() !== command.toLowerCase())].join(\":\");",
+      "killedBy": "windows-environment-has-one-path-with-bun-first-and-a-mac-keeps-the-plist-environment: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 196
+    },
+    {
+      "id": "src/supervisor/core.ts#logical-flip#1#const running = (slot: Slot | undefined) => slot !== undefined && (slot.proc !== null || slot.state === \"waiting\");",
+      "file": "src/supervisor/core.ts",
+      "line": 322,
+      "operator": "logical-flip",
+      "before": "\tconst running = (slot: Slot | undefined) => slot !== undefined && (slot.proc !== null || slot.state === \"waiting\");",
+      "after": "\tconst running = (slot: Slot | undefined) => slot !== undefined && (slot.proc !== null && slot.state === \"waiting\");",
+      "killedBy": "a-one-shot-service-never-starts-again-and-runs-once-more-only-when-ended: Missing expected rejection.",
+      "verdict": "killed",
+      "ms": 90
+    },
+    {
+      "id": "src/supervisor/core.ts#logical-flip#0#if (typeof spec.name !== \"string\" || !NAME.test(spec.name)) throw new SupervisorError(\"bad_spec\", \"name\");",
+      "file": "src/supervisor/core.ts",
+      "line": 76,
+      "operator": "logical-flip",
+      "before": "\tif (typeof spec.name !== \"string\" || !NAME.test(spec.name)) throw new SupervisorError(\"bad_spec\", \"name\");",
+      "after": "\tif (typeof spec.name !== \"string\" && !NAME.test(spec.name)) throw new SupervisorError(\"bad_spec\", \"name\");",
+      "killedBy": "a-spec-must-run-in-the-zigmini-home-with-a-plain-name: Missing expected exception.",
+      "verdict": "killed",
+      "ms": 196
+    },
+    {
+      "id": "src/supervisor/core.ts#negation-removal#0#if (!isWindows(platform)) return { ...spec, env: agent.env };",
+      "file": "src/supervisor/core.ts",
+      "line": 128,
+      "operator": "negation-removal",
+      "before": "\tif (!isWindows(platform)) return { ...spec, env: agent.env };",
+      "after": "\tif (isWindows(platform)) return { ...spec, env: agent.env };",
+      "killedBy": "windows-environment-has-one-path-with-bun-first-and-a-mac-keeps-the-plist-environment: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 199
+    },
+    {
+      "id": "src/supervisor/core.ts#path-case#0#const inherited = Object.entries(base).find(([key]) => key.toUpperCase() === \"PATH\")?.[1];",
+      "file": "src/supervisor/core.ts",
+      "line": 130,
+      "operator": "path-case",
+      "before": "\tconst inherited = Object.entries(base).find(([key]) => key.toUpperCase() === \"PATH\")?.[1];",
+      "after": "\tconst inherited = Object.entries(base).find(([key]) => key === \"PATH\")?.[1];",
+      "killedBy": "windows-environment-has-one-path-with-bun-first-and-a-mac-keeps-the-plist-environment: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 197
+    },
+    {
+      "id": "src/runtime/shutdown-request.ts#statement-deletion#0#if (!isWindows(platform) || request.action !== ACTION) return null;",
+      "file": "src/runtime/shutdown-request.ts",
+      "line": 20,
+      "operator": "statement-deletion",
+      "before": "\tif (!isWindows(platform) || request.action !== ACTION) return null;",
+      "after": "",
+      "killedBy": "only-the-named-windows-process-takes-an-end-request-and-ends-after-its-answer: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 91
+    },
+    {
+      "id": "src/supervisor/core.ts#boolean-flip#0#const fresh = (spec: ServiceSpec, previous?: Slot): Slot => ({ spec, proc: null, state: \"waiting\", stopped: false, ending: false,",
+      "file": "src/supervisor/core.ts",
+      "line": 319,
+      "operator": "boolean-flip",
+      "before": "\tconst fresh = (spec: ServiceSpec, previous?: Slot): Slot => ({ spec, proc: null, state: \"waiting\", stopped: false, ending: false,",
+      "after": "\tconst fresh = (spec: ServiceSpec, previous?: Slot): Slot => ({ spec, proc: null, state: \"waiting\", stopped: true, ending: false,",
+      "killedBy": "bridge-exit-0-stays-down-and-exit-1-starts-again-10-seconds-after-its-last-start: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 90
+    },
+    {
+      "id": "src/supervisor/core.ts#equality-flip#0#if (typeof spec.log !== \"string\" || spec.log === \"\") throw new SupervisorError(\"bad_spec\", \"log\");",
+      "file": "src/supervisor/core.ts",
+      "line": 79,
+      "operator": "equality-flip",
+      "before": "\tif (typeof spec.log !== \"string\" || spec.log === \"\") throw new SupervisorError(\"bad_spec\", \"log\");",
+      "after": "\tif (typeof spec.log === \"string\" || spec.log === \"\") throw new SupervisorError(\"bad_spec\", \"log\");",
+      "killedBy": "bug-837-a-one-shot-service-that-cannot-start-is-an-error-for-the-caller: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 89
+    },
+    {
+      "id": "src/supervisor/control.ts#statement-deletion#0#return Response.json({ ok: true, result: await handle(parseRequest(body, home)) ?? null });",
+      "file": "src/supervisor/control.ts",
+      "line": 88,
+      "operator": "statement-deletion",
+      "before": "\t\t\t\treturn Response.json({ ok: true, result: await handle(parseRequest(body, home)) ?? null });",
+      "after": "",
+      "killedBy": "bug-837-a-one-shot-service-that-cannot-start-is-an-error-for-the-caller: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 87
+    }
+  ],
+  "survivors": [],
+  "excluded": {}
+}

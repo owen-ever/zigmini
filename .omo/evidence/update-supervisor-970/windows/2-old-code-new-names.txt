@@ -1,0 +1,59 @@
+# state
+GUARD home=<다른 설치의 사용자 폴더>\zgw970\home port=28700 prefix=com.zigmini-test-970 bun=<다른 설치의 사용자 폴더>\zgw970\bun
+installed 9.70.0-beta | health HTTP 200 omo=ready version=9.70.1-beta
+supervisor pid=11984 started=13:07:49 version=(none written)
+service bridge pid=17420 started=13:07:49 stopped=false
+service gateway pid=15312 started=13:08:05 stopped=false
+service updater pid=- started=- stopped=false
+service bridge-b pid=13704 started=13:08:00 stopped=false
+update {
+ "id": "umyb1mn2n",
+ "from": "9.70.0-beta",
+ "to": "9.70.1-beta",
+ "phase": "rollback",
+ "at": "2026-12-31T04:08:06.625Z",
+ "result": null
+}
+STEP_EXIT 0
+
+# logs 30
+GUARD home=<다른 설치의 사용자 폴더>\zgw970\home port=28700 prefix=com.zigmini-test-970 bun=<다른 설치의 사용자 폴더>\zgw970\bun
+--- updater.log
+2026-12-31T04:08:00.039Z handoff umyb1mn2n 자원: 압박 1, 여유 15551340544, 스왑 0, 이전 세대 283062272, 새 세대 null
+2026-12-31T04:08:00.039Z handoff umyb1mn2n 최대 겹침 마감 2026-12-31T10:07:54.486Z (자원 충분: 최대 6시간)
+2026-12-31T04:08:05.172Z handoff umyb1mn2n 새 세대 슬롯 b 준비됨 (9.70.1-beta-c70c01ff0539, 엔진 0.0.5-beta)
+2026-12-31T04:08:06.620Z handoff umyb1mn2n 승격: 슬롯 b이 활성, 슬롯 a은 배수 (main moved)
+SyntaxError: Export named 'nameOfVersionA' not found in module '<T>\bun\install\global\node_modules\zigmini\src\cli\launchd.ts'.
+
+Bun v1.5.0 (Windows x64)
+
+--- supervisor.log
+2026-12-31T04:07:49.936Z bridge started (pid 17420)
+2026-12-31T04:07:50.312Z gateway started (pid 8128)
+zigmini supervisor: running (pid 11984, control port 57388)
+2026-12-31T04:07:52.429Z gateway started (pid 1352)
+2026-12-31T04:07:53.451Z updater started (pid 9304)
+2026-12-31T04:08:00.407Z bridge-b started (pid 13704)
+2026-12-31T04:08:05.293Z gateway started (pid 15312)
+2026-12-31T04:08:07.495Z updater ended (code 1); not started again
+
+--- update-umyb1mn2n.log
+2026-12-31T04:07:53.507Z 업데이트 9.70.0-beta → 9.70.1-beta (출처 <T>\p2.tgz, 요청 cli, 전략 auto)
+2026-12-31T04:07:53.507Z 단계: pack
+2026-12-31T04:07:53.509Z 설치 목록(업데이트 전): file, 의존 <사용자 폴더>/zgw970/p1.tgz, bun.lock 줄 1, 설치 9.70.0-beta
+2026-12-31T04:07:53.744Z $ bun pm pack -> 0
+2026-12-31T04:07:53.744Z 단계: install
+2026-12-31T04:07:54.405Z $ bun add -g <T>\p2.tgz -> 0
+2026-12-31T04:07:54.405Z 단계: restart
+2026-12-31T04:07:54.407Z 전략: generationHandoff
+2026-12-31T04:08:06.621Z handoff: ZGW_HANDOFF PROMOTED
+2026-12-31T04:08:06.621Z 단계: health
+2026-12-31T04:08:06.625Z 실패: Export named 'nameOfVersionA' not found in module '<T>\bun\install\global\node_modules\zigmini\src\cli\launchd.ts'.
+2026-12-31T04:08:06.625Z 단계: rollback
+2026-12-31T04:08:06.627Z 되돌리기 정지 실패: 정지: Export named 'nameOfVersionA' not found in module '<T>\bun\install\global\node_modules\zigmini\src\cli\launchd.ts'.
+2026-12-31T04:08:06.650Z DB: unchanged
+2026-12-31T04:08:07.487Z $ bun add -g <T>\home\update\prev-9.70.0-beta.tgz -> 0
+2026-12-31T04:08:07.488Z 설치 목록(되돌린 뒤): file, 의존 <사용자 폴더>/zgw970/home/update/prev-9.70.0-beta.tgz, bun.lock 줄 1, 설치 9.70.0-beta
+2026-12-31T04:08:07.489Z 되돌리기 시작 실패: 시작: Export named 'nameOfVersionA' not found in module '<T>\bun\install\global\node_modules\zigmini\src\cli\launchd.ts'.
+
+STEP_EXIT 0
