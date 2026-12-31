@@ -393,7 +393,7 @@
 | 951 | [저사양을 골라도 작업이 돌 때 웹의 CPU가 기본과 같음](#951-저사양을-골라도-작업이-돌-때-웹의-cpu가-기본과-같음) | 원인 모름, 미착수 | 다음 버전 | 미배정 |
 | 952 | [엔진이 끝난 하위 작업의 기록 파일을 닫지 않음](#952-엔진이-끝난-하위-작업의-기록-파일을-닫지-않음) | 원인 확인, 수정은 미착수 | 미정 | 미배정 |
 | 962 | [`test:parked`가 도는 동안 작업 명령들의 디스크 쓰기가 macOS의 한도 34GB를 넘음](#962-testparked가-도는-동안-작업-명령들의-디스크-쓰기가-macos의-한도-34gb를-넘음) | 원인 모름, 수정은 미착수 | 미정 | 미배정 |
-| 968 | [터미널에서 띄운 엔진이 원래 OMO의 업데이트를 안내함](#968-터미널에서-띄운-엔진이-원래-omo의-업데이트를-안내함) | 원인 확인, 수정은 미착수 | 정하지 않음(운영자에게 묻는 중) | 미배정 |
+| 968 | [터미널에서 띄운 엔진이 원래 OMO의 업데이트를 안내함](#968-터미널에서-띄운-엔진이-원래-omo의-업데이트를-안내함) | 수정 완료, 엔진 묶기와 배포 대기 | 다음 버전의 그다음 버전(새 엔진 0.0.6-beta) | 9bc7933e |
 
 ### 278. CI의 hash-only 보안 기준 설정을 보안검사 코드가 읽지 않아 시험 15건이 실패함
 
@@ -4003,14 +4003,16 @@
   - 확인됨(코드): 맥에서는 `~/.zigmini/omo`에 새 버전 폴더를 만든 뒤 `current`를 그 폴더로 바꾸는 순서입니다(`versioned-install.js:182-217`).
   - 추정: 맥에서는 `current`를 바꾸기 전에 설치가 실패합니다. 엔진은 새 폴더에 `package.json`만 만듭니다. 이 파일은 `packs/` 폴더의 꾸러미를 가리키는데, 새 폴더에는 `packs/`가 없습니다. 설치가 실패하면 `current`는 그대로입니다(`versioned-install.js:77-93,200`).
   - Windows에서는 버전 폴더를 쓰지 않습니다(`versioned-install.js:33`). 코드대로면 `npm i -g omo-ai@<버전>`을 실행합니다. 그 결과는 추정입니다. 원래 OMO가 따로 설치될 것으로 봅니다.
-  - 확인하지 않음: 엔진의 SDK에 있는 `install.update`를 에이전트가 부를 수 있는지입니다. 이 호출은 `update` 명령과 같은 함수를 씁니다.
-- **고치는 방향(제안):** 지그미니가 묶는 엔진을 고칩니다. 엔진을 다시 묶어야 합니다.
-  1. 실행 파일이 넘기는 제품 정보에서 `update` 항목을 뺍니다(`engine-environment.js:52-57`). 엔진은 이 항목이 없으면 업데이트를 확인하지 않습니다(`version-check.ts:134-140`).
-  2. `update` 명령과 `install.update`가 아무것도 설치하지 않게 합니다. 대신 지그미니의 업데이트(웹 설정의 "업데이트" 또는 `zigmini update`)를 쓰라고 알려 줍니다.
-  3. 설치가 깨졌을 때 안내하는 명령(`OMO_REINSTALL_COMMAND`, `engine-environment.js:124`)도 같은 `npm i -g`입니다. 함께 바꿉니다.
-  4. `zigmini doctor`의 경고가 npm의 전역 폴더도 읽게 할지는 고칠 때 정합니다.
-- **담당 / 예정 버전 / 상태:** 미배정 / 정하지 않음(운영자에게 묻는 중) / 미착수. 급하지 않습니다. 코드는 바꾸지 않았습니다(작업 53af43bb는 기록만 함).
-- **근거:** 위의 파일과 줄입니다. 게이트웨이 파일은 dev `488adc882` 기준입니다. `interactive-mode.ts`와 `version-check.ts`는 엔진 원본 senpi `v2026.12.23-4`(`7f6a3391`)의 `packages/coding-agent/src/modes/interactive/`와 `packages/coding-agent/src/utils/`에 있습니다. 나머지 `.js` 파일은 설치된 엔진 0.0.5-beta의 `omo-ai/bin/lib/`에 있고, `omo-task.js`만 `omo-ai/plugin/extensions/`에 있습니다.
+  - 확인됨(코드, 시험): 엔진의 SDK에 있는 `install.update`는 에이전트가 부를 수 없습니다. 엔진은 `PI_CODING_AGENT`, `AI_AGENT`, `CI` 표시가 있는 프로세스의 호출을 거절합니다(`omo-sdk/root/agent-gate.ts`). 사람이 만든 스크립트는 부를 수 있습니다. 이 호출은 `update` 명령과 같은 함수를 씁니다.
+- **고친 것(작업 9bc7933e):** 엔진 패치 `host/omo-check/source/omo/updated-with-zigmini.patch`입니다. 지그미니가 묶는 엔진에만 들어갑니다. 따로 설치한 원래 OMO는 바뀌지 않습니다.
+  1. 안내 상자: 실행 파일이 넘기는 제품 정보에서 `update` 항목을 뺐습니다(`engine-environment.js`). 엔진은 npm에 묻지 않고 상자도 그리지 않습니다(`version-check.ts:134-140`).
+  2. `omo update`: npm을 읽지 않고 아무것도 설치하지 않습니다. 지그미니의 업데이트(웹 설정의 "업데이트" 또는 `zigmini update`)를 영어와 한국어로 알려 주고 종료 코드 1로 끝납니다. 엔진은 사용자의 언어를 모르므로 두 언어를 함께 보여 줍니다. `install.update`는 같은 답을 오류(`unsupported`)로 줍니다.
+  3. 설치가 깨졌을 때의 안내: `npm i -g` 대신 `zigmini stop`, `~/.zigmini/omo` 삭제, `zigmini setup` 순서를 알려 줍니다. 이 폴더에는 엔진과 사용권 동의 기록만 있습니다. 대화, 로그인, 설정, 기억은 없습니다. 이 안내는 엔진의 영어 문장 안에 들어가므로 영어로만 나옵니다.
+  4. `omo doctor`: 같은 버그가 있어서 함께 고쳤습니다. npm의 최신 버전을 보여 주지 않고 `zigmini update`를 알려 줍니다.
+- **고치지 않은 것:** `zigmini doctor`의 "전역 OMO" 경고는 여전히 Bun의 전역 폴더만 읽습니다. 이 버그와 다른 일입니다.
+- **담당 / 예정 버전 / 상태:** 9bc7933e / 다음 버전의 그다음 버전(새 엔진 0.0.6-beta) / 수정 완료, 엔진 묶기와 배포 대기. 엔진은 작업 310cfef5가 버그 965와 함께 한 번만 묶습니다.
+- **검증:** 시험은 `test/engine-source/omo-updated-with-zigmini.test.ts`, 뮤테이션 시험은 `test/mutation/engine-source-omo-updated-with-zigmini.test.ts`입니다. 임시 폴더의 가짜 설치에서 실제 실행 파일을 띄웁니다. 가짜 npm이 5.1.190을 답합니다. 고치기 전에는 npm을 읽고 `bun install`이나 `npm i -g`를 시작했습니다. 고친 뒤에는 둘 다 하지 않습니다.
+- **근거:** 위의 파일과 줄입니다. 고치기 전 코드의 줄입니다. 게이트웨이 파일은 dev `488adc882` 기준입니다. `interactive-mode.ts`와 `version-check.ts`는 엔진 원본 senpi `v2026.12.23-4`(`7f6a3391`)의 `packages/coding-agent/src/modes/interactive/`와 `packages/coding-agent/src/utils/`에 있습니다. 나머지 `.js` 파일은 설치된 엔진 0.0.5-beta의 `omo-ai/bin/lib/`에 있고, `omo-task.js`만 `omo-ai/plugin/extensions/`에 있습니다.
 
 ## 버그: 0.9.0-beta.1 업데이트 실패 조사
 
