@@ -58,6 +58,8 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		await r.next();
 		deepStrictEqual(await r.watch.view(), FULL);
 		deepStrictEqual([r.reads, r.intervals, r.logs], [2, [EVERY], []]);
+		await r.next({ ...LATER, cpu: { idleMs: 2_750, totalMs: 9_000 } });
+		deepStrictEqual((await r.watch.view()).cpu, { share: 0.833, cores: 10 }, "five of six parts");
 	} },
 	{ name: "a value that cannot be read is null and takes no other value with it", run: async (m) => {
 		const r = rig(m);
@@ -93,6 +95,13 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		r.host = () => Promise.resolve({ ...LATER, diskWrittenBytes: 9_000 });
 		await r.watch.tick();
 		strictEqual((await r.watch.view()).diskWrites, null);
+		r.now += 1;
+		r.host = () => Promise.resolve({ ...LATER, diskWrittenBytes: 9_003 });
+		await r.watch.tick();
+		deepStrictEqual((await r.watch.view()).diskWrites, { bytesPerSecond: 3_000 }, "a millisecond between two reads is time");
+		await r.next({ ...LATER, diskWrittenBytes: null });
+		await r.next();
+		strictEqual((await r.watch.view()).diskWrites, null, "the first count after an unknown one");
 	} },
 	{ name: "values older than a minute are not given", run: async (m) => {
 		const r = rig(m);
@@ -112,6 +121,17 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		resolve(HOST);
 		await first;
 		deepStrictEqual([r.reads, await asked, await r.watch.sample()], [1, HOST, HOST]);
+	} },
+	{ name: "who listens hears of every read but the first until it stops", run: async (m) => {
+		const r = rig(m);
+		const heard: number[] = [];
+		const stop = r.watch.onSample(() => heard.push(r.reads));
+		await r.start();
+		await r.next();
+		await r.next();
+		stop();
+		await r.next();
+		deepStrictEqual([heard, r.reads], [[2, 3], 4]);
 	} },
 	{ name: "an answer right after the start waits for the first read, and later ones do not wait", run: async (m) => {
 		const r = rig(m);
@@ -140,6 +160,9 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		await r.next();
 		await r.next({ ...LATER, diskWrittenBytes: null });
 		deepStrictEqual(r.logs.slice(2), ["resources: disk writes not read: no drive tells", "resources: disk writes not read: no drive tells"]);
+		r.engine = failing("no bridge");
+		await r.next();
+		deepStrictEqual(r.logs.slice(4), ["resources: engine not read: no bridge"]);
 	} },
 	{ name: "one start gives one clock, a stop ends it, and Windows is measured too", run: async (m) => {
 		for (const platform of ["darwin", "win32"]) {
@@ -201,7 +224,8 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		await written(40 * MB);
 		strictEqual(lines(), first, "unknown, known again, a drive taken out");
 		await written(41 * MB);
-		strictEqual(lines(), `${first}{"at":"2026-12-31T01:01:30.000Z","writtenMb":1}\n`);
+		await written(1_041 * MB);
+		strictEqual(lines(), `${first}{"at":"2026-12-31T01:01:30.000Z","writtenMb":1}\n{"at":"2026-12-31T01:01:45.000Z","writtenMb":1000}\n`);
 	}) },
 	{ name: "a record that cannot be written is logged and stops nothing", run: ({ resources: m }) => inHome(async (home) => {
 		writeFileSync(join(home, "logs"), "a file, not a folder");
