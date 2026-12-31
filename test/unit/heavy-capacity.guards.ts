@@ -18,6 +18,7 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	...["ceiling", "memoryShort", "classify", "initialState", "resumeState", "step", "busyShare", "mutationCap", "kindCap", "capacityFile", "writeCapacity", "readCapacity"]
 		.map((name) => ({ file: FILE, anchor: `export function ${name}` })),
 	{ file: FILE, anchor: "function nextTotal" },
+	{ file: FILE, anchor: "export function growsTo" },
 ];
 
 const G = 1024 ** 3;
@@ -54,8 +55,8 @@ function totals(c: Modules["capacity"], from: CapacityState, samples: readonly S
 export const GUARDS: readonly Guard<Modules>[] = [
 	{ name: "the policy constants keep their values", run: ({ capacity: c }) => {
 		expect([c.DEFAULT_TOTAL, c.MIN_TOTAL, c.MAX_TOTAL, c.CORES_PER_SLOT, c.GIB_PER_SLOT, c.CRITICAL_AVAILABLE_BYTES, c.GROW_BUSY,
-			c.SHRINK_BUSY, c.GROW_SAMPLES, c.SWAP_SAMPLES, c.SAMPLE_MS, c.STALE_MS, c.DISK_ONE_GIB, c.DISK_BLOCK_GIB, c.HEAVY_RULES, c.CAPACITY_FILE])
-			.toEqual([2, 1, 8, 3, 4, G, 0.6, 0.9, 4, 4, 15_000, 60_000, 28, 15, 1, ".capacity.json"]);
+			c.SHRINK_BUSY, c.GROW_SAMPLES, c.SWAP_SAMPLES, c.SAMPLE_MS, c.STALE_MS, c.DISK_ONE_GIB, c.DISK_BLOCK_GIB, c.HEAVY_RULES, c.CAPACITY_FILE, c.GROW_MS])
+			.toEqual([2, 1, 8, 3, 4, G, 0.6, 0.9, 4, 4, 15_000, 60_000, 28, 15, 1, ".capacity.json", 60_000]);
 	} },
 	{ name: "the ceiling follows cores and memory between 1 and 8", run: ({ capacity: c }) => {
 		const of = (logicalCores: number, gib: number) => c.ceiling({ ...GOOD, logicalCores, memBytes: gib * G });
@@ -157,13 +158,13 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			v: 1, rules: 1, total: 3, ceiling: 4, reason: "normal", at: "2026-12-22T00:00:00.000Z", pid: 42,
 			sample: { cores: 14, cpuPercent: 46, pressure: 1, availableGiB: 7.5, swapGiB: 2, diskGiB: 100 },
 		});
-		expect(c.readCapacity(dir, NOW + 60_000)).toEqual({ total: 3, reason: "normal", source: "published", rules: 1 });
+		expect(c.readCapacity(dir, NOW + 60_000)).toEqual({ total: 3, ceiling: 4, reason: "normal", source: "published", rules: 1 });
 		expect(c.resumeState(c.readCapacity(dir, NOW))).toEqual(state(3, 0, [], null));
 		expect(c.capacityFile({ state: state(3), reason: "normal", busy: null }, sample, NOW, 42).sample.cpuPercent).toBeNull();
 		expect(c.capacityFile({ state: state(3), reason: "normal", busy: 0.75 }, sample, NOW, 42).sample.cpuPercent).toBe(75);
 	}) },
 	{ name: "a missing, stale, future, unknown or malformed file falls back to two slots", run: ({ capacity: c }) => inDir((dir) => {
-		const fallback = { total: 2, reason: null, source: "default", rules: 1 } as const;
+		const fallback = { total: 2, ceiling: 2, reason: null, source: "default", rules: 1 } as const;
 		expect(c.readCapacity(dir, NOW)).toEqual(fallback);
 		expect(c.resumeState(c.readCapacity(dir, NOW))).toBeNull();
 		const good = c.capacityFile({ state: state(3), reason: "normal", busy: 0.2 }, GOOD, NOW, 42);
@@ -179,10 +180,22 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			expect([text, c.readCapacity(dir, NOW)]).toEqual([text, fallback]);
 		}
 	}) },
+	{ name: "992: the total is expected to grow to the ceiling only while no limit holds it down, and a file without a usable ceiling tells of no growth", run: ({ capacity: c }) => inDir((dir) => {
+		const good = c.capacityFile({ state: state(2), reason: "normal", busy: 0.2 }, GOOD, NOW, 42);
+		const read = (change: object) => {
+			writeFileSync(join(dir, ".capacity.json"), JSON.stringify({ ...good, ...change }));
+			const capacity = c.readCapacity(dir, NOW);
+			return [capacity.total, capacity.ceiling, c.growsTo(capacity)];
+		};
+		expect([read({}), read({ ceiling: 8 }), read({ ceiling: 2 })]).toEqual([[2, 4, 4], [2, 8, 8], [2, 2, 2]]);
+		for (const reason of ["cpu_busy", "memory_low", "swap_growth", "disk_low", "a newer word"]) expect([reason, read({ reason })]).toEqual([reason, [2, 4, 2]]);
+		for (const ceiling of [1, 9, 2.5, "4", null, undefined]) expect([ceiling, read({ ceiling })]).toEqual([ceiling, [2, 2, 2]]);
+		expect(c.growsTo(c.readCapacity(dir, NOW + 60_001))).toBe(2);
+	}) },
 	{ name: "a blocked total and newer rules are read as published", run: ({ capacity: c }) => inDir((dir) => {
 		const file = c.capacityFile({ state: state(0), reason: "disk_blocked", busy: 0.2 }, GOOD, NOW, 42);
 		c.writeCapacity(dir, { ...file, rules: 2 });
-		expect(c.readCapacity(dir, NOW)).toEqual({ total: 0, reason: "disk_blocked", source: "published", rules: 2 });
+		expect(c.readCapacity(dir, NOW)).toEqual({ total: 0, ceiling: 4, reason: "disk_blocked", source: "published", rules: 2 });
 		c.writeCapacity(dir, { ...file, total: 8 });
 		expect(c.readCapacity(dir, NOW).total).toBe(8);
 	}) },

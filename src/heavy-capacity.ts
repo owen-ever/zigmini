@@ -36,6 +36,9 @@ export const HEAVY_RULES = 1;
 
 export const CAPACITY_FILE = ".capacity.json";
 
+/** The total grows by one after this long, while the samples are good and a command waits for it. */
+export const GROW_MS = GROW_SAMPLES * SAMPLE_MS;
+
 /** The CPU time of all cores since the computer started. */
 export interface CpuTimes {
 	readonly idleMs: number;
@@ -195,26 +198,37 @@ export function writeCapacity(dir: string, file: CapacityFile): void {
 
 export interface Capacity {
 	readonly total: number;
+	/** The most slots this computer allows, never less than the total; the total itself where the file does not tell. */
+	readonly ceiling: number;
 	/** A CapacityReason, or the word of a newer gateway; null without a published file. */
 	readonly reason: string | null;
 	readonly source: "published" | "default";
 	readonly rules: number;
 }
 
-const FALLBACK: Capacity = { total: DEFAULT_TOTAL, reason: null, source: "default", rules: HEAVY_RULES };
+const FALLBACK: Capacity = { total: DEFAULT_TOTAL, ceiling: DEFAULT_TOTAL, reason: null, source: "default", rules: HEAVY_RULES };
 
 /** The published total, or DEFAULT_TOTAL when the file is missing, malformed, of another version or not within STALE_MS of `now`. */
 export function readCapacity(dir: string, now: number): Capacity {
-	let value: Readonly<Partial<Record<"v" | "rules" | "total" | "reason" | "at", unknown>>>;
+	let value: Readonly<Partial<Record<"v" | "rules" | "total" | "ceiling" | "reason" | "at", unknown>>>;
 	try {
 		value = JSON.parse(readFileSync(join(dir, CAPACITY_FILE), "utf8")) ?? {};
 	} catch {
 		return FALLBACK;
 	}
-	const { v, rules, total, reason, at } = value;
+	const { v, rules, total, ceiling: most, reason, at } = value;
 	if (v !== 1 || typeof rules !== "number" || !Number.isInteger(rules) || rules < 1) return FALLBACK;
 	if (typeof total !== "number" || !Number.isInteger(total) || total < 0 || total > MAX_TOTAL) return FALLBACK;
 	if (typeof reason !== "string" || typeof at !== "string") return FALLBACK;
 	const fresh = Math.abs(now - Date.parse(at)) <= STALE_MS;
-	return fresh ? { total, reason, source: "published", rules } : FALLBACK;
+	const known = typeof most === "number" && Number.isInteger(most) && most >= total && most <= MAX_TOTAL;
+	return fresh ? { total, ceiling: known ? most : total, reason, source: "published", rules } : FALLBACK;
+}
+
+/**
+ * Bug 992: up to which total the slots are expected to come back, one every GROW_MS. While a limit holds the total down, nobody knows when
+ * that ends, so the total then counts as staying as it is.
+ */
+export function growsTo({ total, ceiling: most, reason }: Capacity): number {
+	return reason === "normal" ? most : total;
 }

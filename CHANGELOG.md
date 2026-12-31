@@ -4,6 +4,10 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- Fixed (bug 992, work ba4b483e): after the gateway has cut the number of heavy slots, the expected start of a waiting command is no longer far too late. Why: the gateway adds the slots back one a minute as soon as the computer has room, but the expected start assumed that the number stays as it is. In a replay the card said 60 minutes, or gave no estimate, and the command started in under two.
+  - The expected start now counts on one more slot each minute, up to the most this computer allows. If a slot doesn't come when it was expected, the time is worked out again. While memory, CPU, swap or disk holds the number down, nothing is assumed, as before.
+  - The cards on the web and in the app, the wait line and main's order tool all show the new time. When and in which order commands start hasn't changed.
+  - There's nothing to set or to migrate, and you don't need a new app.
 - Heavy slots stop a command that takes almost all of the memory (improvement 991, work ba4b483e). Why: on 2026-12-31 one mutation run grew to 28.3 GiB on a Mac with 24 GiB. Nothing stopped it and nobody was told, and the other commands had to wait because the computer ran short.
   - A command in a heavy slot is stopped when it uses more than 75% of the computer's memory and the computer is short of memory at that moment. One of the two alone stops nothing. Of 862 measured runs on this Mac only two ever passed 75%, and the large normal ones use up to 9.8 GiB, so they go on.
   - Everything the command started is stopped, and nothing else. It prints how much it used and why, and ends with exit code 122 (the time limit gives 124). If the work doesn't go on after that, the alert to main says it too.

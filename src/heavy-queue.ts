@@ -1,5 +1,5 @@
 import { join } from "node:path";
-import { type Capacity, kindCap, readCapacity } from "./heavy-capacity.ts";
+import { type Capacity, growsTo, kindCap, readCapacity } from "./heavy-capacity.ts";
 import {
 	type Basis, commandEstimate, type DurationLine, type Estimate, type Holder, rank, readDurations, readRunOrder, readWorkOrder, runOrderName, schedule,
 	waiterOf,
@@ -38,6 +38,8 @@ export interface HeavyQueue {
 	readonly waiting: readonly QueuedWait[];
 	/** First rank keeping later ranks back, or 0 for an exclusive waiter from before 514 E. */
 	readonly barrier: number | null;
+	/** When the first new slot that the times count on should be there; null when they count on none. */
+	readonly growsAt: number | null;
 	/** The running commands with their claim times and estimates, as the times were computed from them. */
 	readonly holders: readonly Holder[];
 	/** The inputs the times were computed from. */
@@ -57,14 +59,16 @@ function holderOf(dir: string, { pid, kind, slots, command, claimedAt }: HeavyHo
  * `previous`: the view the caller published last. Times computed at the clock would move with it on every call (a start
  * that is possible now is `now`, and the starts behind it follow), so a feed that publishes only on change would publish
  * for ever. The view of the same inputs is therefore kept, with the clock of the call that first saw them, until an
- * expected end passes: then the times are computed once more at that call's clock. The inputs are the total, the running
- * commands with their estimates and the ranked waiters (rank order, request times, estimates, overtakes), so a reused pid
- * or a rank that changes when a waiter's overtake time runs out counts as a change. A call made for another reason gets
- * the same view. The capacity reason is not an input: a new reason shows at once and moves no time.
+ * expected end passes or a slot that the times count on has not come (bug 992): then the times are computed once more at that call's
+ * clock. The inputs are the total and the one it is expected to grow to, the running commands with their estimates and the ranked
+ * waiters (rank order, request times, estimates, overtakes), so a reused pid or a rank that changes when a waiter's overtake time
+ * runs out counts as a change. A call made for another reason gets the same view. A new capacity reason shows at once, and moves the
+ * times only when it changes whether the total is expected to grow.
  */
 export function heavyQueue(dir: string, snapshot: HeavySnapshot, now: number, previous?: HeavyQueue): HeavyQueue {
 	const capacity = readCapacity(dir, now);
 	const { total } = capacity;
+	const most = growsTo(capacity);
 	const history = readDurations(dir);
 	const order = readWorkOrder(dir);
 	// A waiter counts in its own record only the holders it sees at a poll. A run that starts and ends between two polls is in
@@ -84,24 +88,24 @@ export function heavyQueue(dir: string, snapshot: HeavySnapshot, now: number, pr
 	const waiter = slotOwner(join(dir, EXCLUSIVE_WAIT));
 	const alone = new Set([...snapshot.holders.filter(({ slots }) => holdsAlone(slots)).map(({ pid }) => pid),
 		...snapshot.waiting.filter(({ pid, kind }) => (pid === waiter || kind === "mutation") && records.get(pid) === null).map(({ pid }) => pid)]);
-	const cap = (kind: string) => isKind(kind) ? kindCap(kind, total) : kindCap("build", total);
+	const cap = (kind: string, slots: number) => kindCap(isKind(kind) ? kind : "build", slots);
 	const draining = new Set<number>();
 	const held = new Set<number>();
 	for (const { pid, kind } of ranked) {
 		const record = records.get(pid);
-		if (!record || holders.filter((run) => run.kind === kind).length >= cap(kind)) continue;
+		if (!record || holders.filter((run) => run.kind === kind).length >= cap(kind, total)) continue;
 		if (record.held) held.add(pid);
 		if (record.drain || pid === waiter) draining.add(pid);
 	}
 	const first = ranked.findIndex(({ pid }) => draining.has(pid));
 	const barrier = waiter !== null && records.get(waiter) === null ? 0 : first < 0 ? null : first + 1;
 	// `alone` is an input too: an older copy's holder that takes total-2 changes no other input.
-	const key = JSON.stringify([total, holders, ranked, [...order], [...alone].sort((a, b) => a - b), [...held], [...draining], barrier]);
-	if (previous?.key === key && ![...previous.ends.values()].some((end) => end !== null && end <= now)) return { ...previous, capacity };
+	const key = JSON.stringify([total, most, holders, ranked, [...order], [...alone].sort((a, b) => a - b), [...held], [...draining], barrier]);
+	if (previous?.key === key && ![...previous.ends.values(), previous.growsAt].some((time) => time !== null && time <= now)) return { ...previous, capacity };
 	const waits = new Map(snapshot.waiting.map((wait) => [wait.pid, wait]));
-	const planned = schedule(holders, ranked, total, cap, now, alone, draining);
+	const planned = schedule(holders, ranked, total, cap, now, alone, draining, most);
 	return {
-		total, capacity, ends: planned.ends, key, holders, barrier,
+		total, capacity, ends: planned.ends, key, holders, barrier, growsAt: planned.growsAt,
 		endBases: new Map(holders.map(({ pid, estimate: expected }) => [pid, (planned.ends.get(pid) ?? null) === null ? null : expected?.basis ?? null])),
 		waiting: planned.waiters.map(({ pid, position, ...start }, index) => {
 			const { startedAt, passedBy, estimate: expected } = ranked[index]!;
