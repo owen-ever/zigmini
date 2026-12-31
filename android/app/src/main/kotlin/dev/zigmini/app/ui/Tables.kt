@@ -38,7 +38,7 @@ private val TABLE_SHAPE = RoundedCornerShape(8.dp)
  * A zigmini answer part: [markdownLite] text, with every Markdown table in it shown as a [MarkdownTable]. With [copyable], in the
  * chat, its code blocks and quotes have copy buttons. The question cards and the manual have none: an option is a button itself.
  * [typed]: my own message in its bubble, by the rules of [markdownBlocks] for it. There a block is as wide as its words, and code
- * scrolls sideways. [serverUrl] is for its pictures; [AnswerText] draws those of an answer.
+ * scrolls sideways. [serverUrl]: the gateway its pictures come from. An answer without one shows none: a question card, the manual.
  */
 @Composable
 fun AnswerMarkdown(
@@ -49,9 +49,10 @@ fun AnswerMarkdown(
     style: AnswerTextStyle = AnswerTextStyle.Body,
     copyable: Boolean = false,
     typed: Boolean = false,
-    serverUrl: String = "",
+    serverUrl: String? = null,
 ) {
-    val blocks = remember(text, copyable, typed) { markdownBlocks(text, copyable, typed) }
+    val pictures = serverUrl != null
+    val blocks = remember(text, copyable, typed, pictures, streaming) { markdownBlocks(text, copyable, typed, pictures, growing = streaming) }
     val cursor = if (streaming) " ▍" else ""
     val only = blocks.singleOrNull() as? MarkdownBlock.Text
     if (only != null && !only.asTyped) {
@@ -68,7 +69,10 @@ fun AnswerMarkdown(
                 is MarkdownBlock.Table -> MarkdownTable(block, typed)
                 is MarkdownBlock.Diagram -> MarkdownDiagram(block)
                 is MarkdownBlock.DiagramInvalid -> MarkdownDiagramInvalid(block)
-                is MarkdownBlock.Picture -> ChatImage(block.words, resolveImageUrl(block.address, serverUrl), block.address)
+                is MarkdownBlock.Picture -> {
+                    ChatImage(block.words, resolveImageUrl(block.address, serverUrl.orEmpty()), block.address)
+                    if (growing) AnswerLines(cursor, style = style)
+                }
                 is MarkdownBlock.Code -> AnswerCode(block.text, ready = !growing, inBubble = typed)
                 is MarkdownBlock.Quote -> AnswerQuote(block.text, ready = !growing, inBubble = typed) {
                     // In a typed text a `>` is only a mark at the start of a quote, so its lines come without one and take the colour here.
@@ -77,7 +81,8 @@ fun AnswerMarkdown(
                 }
             }
         }
-        if (streaming && blocks.lastOrNull() !is MarkdownBlock.Text) AnswerParagraph(cursor)
+        val last = blocks.lastOrNull()
+        if (streaming && last !is MarkdownBlock.Text && last !is MarkdownBlock.Picture) AnswerParagraph(cursor)
     }
 }
 

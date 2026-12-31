@@ -4,6 +4,10 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- Fixed (bugs 976 and 977, the Android app, work 53574039): code in the agent's answers looks like code again in two places.
+  - 976: code inside bold words kept its backticks and didn't look like code. Why: the app reads the inside of bold words once more, and it did that with a switch that keeps every mark as written. Now code looks the same inside and outside bold words, also in headings, lists, quotes, tables and the names of links. Your own messages already did this.
+  - 977: when an answer explained how to write a picture in Markdown, the app turned the example into a picture. The code block fell apart, its **Copy** button copied only the first part, and the phone asked the example's address for a picture. Why: the app looked for pictures before it looked for code. Now it finds code first, by the same rule that the copy buttons use, so an example stays text and nothing is requested. While an answer is still being written, a picture behind an unfinished backtick waits until its line ends.
+  - Real pictures keep their place and size, and question cards and the manual still show none. **Install the new app to get both fixes.** There's nothing to migrate.
 - Release evidence: the publish records of 4.0.1-beta (work 2aa35073): the release pack (`pack.json`), the publish metadata (`publish.json`), and the checks before the publish, a fresh install 9/0, the setup page 11/0 and the update from 4.0.0-beta 10/0. Why: they show which package was published and that it installs and updates in an isolated home. Docs only; no behavior change.
 
 ## 4.0.1-beta - 2026-12-31

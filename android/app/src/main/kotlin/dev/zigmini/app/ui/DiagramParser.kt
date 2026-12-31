@@ -48,7 +48,7 @@ data class DiagramMessagePart(val text: String, val diagramSource: Boolean)
 internal fun markdownLineStarts(text: String): List<Int> =
     listOf(0) + Regex("\\r\\n|\\n|\\r").findAll(text).map { it.range.last + 1 }.toList()
 
-/** Shield complete, invalid and unfinished diagram source from the older image splitter. */
+/** Shield complete, invalid and unfinished diagram source from the pictures of an answer: its labels are no picture marks. */
 fun diagramMessageParts(text: String): List<DiagramMessagePart> {
     if ("```zigmini-diagram" !in text) return listOf(DiagramMessagePart(text, false))
     val lines = text.lines()
