@@ -79,6 +79,9 @@ volume_users() {
 
 run() {
 	local status=0
+	# 버그 941: 컴파일한 Gradle은 끝날 때까지 2.7GiB쯤을 쥐고 있습니다. 시험 프로세스와 겹치면 컨테이너의 한도를 넘어 끊기거나, 그
+	# 전에 Docker의 4GiB 가상 머신이 차서 멈춥니다. 그래서 앱 시험은 컴파일하는 Gradle이 끝난 뒤에 새 Gradle로 시작합니다.
+	case " $* " in *" :app:testDebugUnitTest "*) set -- sh -c 'gradle --console=plain :core:testClasses :app:compileDebugUnitTestKotlin && exec "$@"' sh "$@" ;; esac
 	acquire_lock
 	docker_run "$@" || status=$?
 	rm -rf "$LOCK"

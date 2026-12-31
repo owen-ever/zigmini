@@ -73,3 +73,23 @@ android/build.sh
 ```
 
 앱과 핵심의 소스와 시험은 `3af764513`과 같습니다. 돌린 Gradle 작업도 `./android/build.sh test`의 것(`:core:test :app:testDebugUnitTest :app:assembleDebug`)과 같습니다. 컨테이너의 최고값은 3,182MiB이고 `oom_kill`은 0입니다(`app-final-memory.txt`).
+
+## 버그 941의 고침
+
+브랜치 `fix/app-test-memory-941-4db80d6c`에 있습니다. 이 묶음에는 넣지 않았습니다.
+
+- 새 시험 두 개는 고치기 전의 `android/build.sh`에서 실패하고(`Gradle runs of test: expected 2, got 1`, `exit code: expected 3, got 0`), 고친 것에서 통과합니다.
+- 빌드 스크립트에 닿는 시험 7개 파일: 통과 275, 실패 0.
+- 고친 스크립트로 빈 빌드 폴더에서 돌린 앱 전체 테스트는 통과했습니다(위의 "앱 소스의 비교").
+
+| 뮤테이션 시험 | 잡은 변이 | 시드 |
+|---|---|---|
+| android-docker-preflight(고친 줄을 포함한 후보 모두) | 17/17 | 1913076628 |
+| android-docker-preflight | 10/10 | 1323188685 |
+| android-build-lock-cleanup | 6/6 | 1300131647 |
+| android-build-lock | 10/10 | 1086183705 |
+| android-mutation-evidence | 10/10 | 1701144974 |
+| android-release-signing | 10/10 | 1427242768 |
+| agent-android | 12/12 | 991635976 |
+
+`agent-android`는 처음에 실패했습니다(시드 281740689, 종료 코드 143). 이 시험의 240초에는 앱 빌드의 잠금을 기다리는 시간도 들어갑니다. 같은 때에 이 작업의 앱 전체 테스트가 잠금을 쥐고 있었습니다. 잠금이 빈 때에 다시 돌리자 40초에 통과했습니다.
