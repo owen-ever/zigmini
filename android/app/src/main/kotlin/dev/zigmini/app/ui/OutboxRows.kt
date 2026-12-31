@@ -40,7 +40,7 @@ private fun OutboxRow(entry: OutboxEntry, serverUrl: String, actions: AppActions
         MineRow(LocalProfile.current.userName, clock(entry.createdAt), stateText, mode = entry.mode, attention = !sending) {
             entry.references.forEach { ReferenceTag(it) }
             if (entry.images.isNotEmpty()) UserImages(entry.images, serverUrl)
-            if (entry.text.isNotBlank()) Bubble(entry.text, waiting = sending)
+            if (entry.text.isNotBlank()) Bubble(entry.text, serverUrl, waiting = sending)
             if (!sending) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 PillButton(tr(ScreensStrings, "screens.outbox.resend"), ButtonKind.Main, modifier = Modifier.testTag("outbox-resend-${entry.id}")) { actions.resendText(entry.id) }
                 PillButton(tr(ScreensStrings, "screens.outbox.discard"), ButtonKind.Plain, modifier = Modifier.testTag("outbox-discard-${entry.id}")) { actions.discardText(entry.id) }

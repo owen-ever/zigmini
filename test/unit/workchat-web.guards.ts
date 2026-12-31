@@ -124,7 +124,7 @@ const WORK = {
 };
 const workOf = (change: Partial<WorkChatWork> = {}) => ({ ...WORK, ...change }) as WorkChatWork;
 const picture = (name: string, kind: string) => new File(["x"], name, { type: `image/${kind}` });
-const png = (name: string) => picture(name, "png");
+export const png = (name: string) => picture(name, "png");
 
 interface Call { readonly path: string; readonly init: RequestInit; readonly body: unknown; answer(status: number, body: unknown): void; lost(): void }
 interface Upload { readonly file: File; done(name: string): void; fail(reason: string): void }
@@ -158,7 +158,7 @@ function mailbox<T extends object>() {
 const ROW_PX = 300;
 
 /** The view over a page of stand-ins that note what the view asks of them. */
-function world(m: Modules, language: Language = "en") {
+export function world(m: Modules, language: Language = "en") {
 	const doc = new Doc();
 	const host = doc.createElement("section");
 	doc.body.append(host);
@@ -208,6 +208,11 @@ function world(m: Modules, language: Language = "en") {
 			},
 			text(body, value, streaming = false) {
 				const node = part(streaming ? "msg-text streaming" : "msg-text", value);
+				body.append(node);
+				return node;
+			},
+			ownText(body, value) {
+				const node = part("msg-text", value);
 				body.append(node);
 				return node;
 			},
@@ -358,7 +363,7 @@ function connected(m: Modules, { phone = false, clock = null as { now: number } 
 			return true;
 		},
 		fetch: fetchInto(fetches),
-		renderMessage: (node: El, text: string) => { node.textContent = text; },
+		renderMessage: (node: El, text: string) => { node.textContent = text; }, typedMarkdown: () => ({}),
 		scrollToBottom: () => void scrolled.push(1),
 		renderCardBody: (card: El, decision: { id: string }) => {
 			card.dataset.decisionId = decision.id;
@@ -378,7 +383,7 @@ function connected(m: Modules, { phone = false, clock = null as { now: number } 
 		get: (own, name) => typeof name === "string" ? own[name] : undefined,
 	});
 	const own = [/^const progressEls = new Map\(\);$/m.exec(app)![0], ...app.match(/^const PROGRESS_\w+ = .*;$/gm)!];
-	const functions = ["make", "out", "messageRow", "textBlock", "renderProgress", "systemLine", "imageStrip", "answeredMark"].map((name) => appFunction(app, name));
+	const functions = ["make", "out", "messageRow", "textBlock", "ownText", "renderProgress", "systemLine", "imageStrip", "answeredMark"].map((name) => appFunction(app, name));
 	const section = /^\/\/ ---- the conversation of a work [\s\S]*?(?=^renderSide\(\);$)/m.exec(app)![0];
 	const page = new Function("scope", `with (scope) { {
 		let sink = null, sinkSkip = null, renderSeq = null, liveOut = false;

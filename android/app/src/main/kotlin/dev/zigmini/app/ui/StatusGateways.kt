@@ -2,10 +2,10 @@ package dev.zigmini.app.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -27,8 +27,8 @@ import dev.zigmini.core.strings.MorePageStrings
 import dev.zigmini.core.strings.StatusGatewaysStrings
 
 /**
- * Improvement 173: the work status screen (the settings window) lists the enrolled gateways only when there is a choice to make.
- * With one gateway the header already names it, so the list stays hidden.
+ * Improvement 173: the work page shows the gateways only when there is a choice to make. With one gateway the header already
+ * names it.
  */
 internal fun statusGatewaysShown(count: Int): Boolean = count > 1
 
@@ -41,7 +41,19 @@ internal fun statusGatewayLine(active: Boolean, connection: GatewaySocket.State,
     when {
         !active -> "gateway.switch"
         connection == GatewaySocket.State.OPEN -> "gateway.activeOpen"
+        connection == GatewaySocket.State.CONNECTING -> "gateway.activeConnecting"
         else -> "gateway.activeClosed"
+    },
+    lang,
+)
+
+/** The connection in the one row of the gateway in use. After a switch the app connects first, which is no lost connection. */
+internal fun statusGatewayWord(connection: GatewaySocket.State, lang: UiLanguage): String = I18n.t(
+    StatusGatewaysStrings,
+    when (connection) {
+        GatewaySocket.State.OPEN -> "gateway.open"
+        GatewaySocket.State.CONNECTING -> "gateway.connecting"
+        GatewaySocket.State.CLOSED, GatewaySocket.State.UNAUTHORIZED -> "gateway.closed"
     },
     lang,
 )
@@ -73,24 +85,46 @@ internal fun InUseChip() {
     MoreChip(tr(MorePageStrings, "more.gateway.inUse"), Zig.okWash, Zig.okInk)
 }
 
-/** The gateway list of the work page and of the screen of a gateway that cannot be reached; a tap switches the chat with [onSelect]. */
+/** Wide enough for a name beside the chip, and narrow enough to leave the edges of a small phone free. */
+internal val GATEWAY_LIST_WIDTH = 320.dp
+
+/** Five gateways and a half: the cut row says that the list goes on. */
+private val GATEWAY_LIST_HEIGHT = 305.dp
+
+/**
+ * The gateway in use as one row, on the work page and on the screen of a gateway that cannot be reached (improvement 959): ten
+ * gateways take the room of two. A press opens the list of them all, and a press there switches the chat with [onSelect].
+ */
 @Composable
-internal fun StatusGatewayList(state: UiState, onSelect: (String) -> Unit, modifier: Modifier = Modifier) {
-    if (!statusGatewaysShown(state.gateways.size)) return
-    Column(modifier.fillMaxWidth().testTag("status-gateways").padding(horizontal = 18.dp, vertical = 4.dp)) {
-        state.gateways.forEachIndexed { index, entry ->
+internal fun StatusGatewayPicker(state: UiState, onSelect: (String) -> Unit, modifier: Modifier = Modifier) {
+    val inUse = state.gateways.firstOrNull { it.gatewayId == state.activeGateway }
+    if (inUse == null || !statusGatewaysShown(state.gateways.size)) return
+    Picker(
+        inUse.name ?: inUse.baseUrl,
+        dot = when (state.connection) {
+            GatewaySocket.State.OPEN -> Zig.ok
+            GatewaySocket.State.CONNECTING -> Zig.icon
+            GatewaySocket.State.CLOSED, GatewaySocket.State.UNAUTHORIZED -> Zig.danger
+        },
+        tag = "status-gateways",
+        modifier = modifier,
+        state = statusGatewayWord(state.connection, LocalUiLanguage.current),
+        enabled = !state.busy,
+        listHeight = GATEWAY_LIST_HEIGHT,
+    ) { close ->
+        for (entry in state.gateways) {
             val active = entry.gatewayId == state.activeGateway
-            if (index > 0) MoreLine()
-            Row(
-                Modifier.fillMaxWidth().heightIn(min = 56.dp)
-                    .pressable(MORE_ROW_CORNER, enabled = !state.busy) { statusSwitchTarget(entry.gatewayId, state.activeGateway)?.let(onSelect) }
-                    .semantics { selected = active }.padding(vertical = 8.dp).testTag("status-gateway-${entry.gatewayId}"),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                GatewayLabel(entry, state, Modifier.weight(1f))
-                if (active) InUseChip()
-            }
+            DropdownMenuItem(
+                text = { GatewayLabel(entry, state) },
+                trailingIcon = if (active) ({ InUseChip() }) else null,
+                enabled = !state.busy,
+                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
+                onClick = {
+                    close()
+                    statusSwitchTarget(entry.gatewayId, state.activeGateway)?.let(onSelect)
+                },
+                modifier = Modifier.width(GATEWAY_LIST_WIDTH).semantics { selected = active }.testTag("status-gateway-${entry.gatewayId}"),
+            )
         }
     }
 }

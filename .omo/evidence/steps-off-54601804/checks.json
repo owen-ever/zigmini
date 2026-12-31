@@ -1,0 +1,173 @@
+[
+	{
+		"name": "Aside went through and closed its tabs",
+		"pass": true,
+		"seen": "closed"
+	},
+	{
+		"name": "a new browser: both switches off, no step, nothing stored",
+		"pass": true,
+		"seen": {
+			"switches": [
+				"false",
+				"false"
+			],
+			"kept": [
+				null,
+				null
+			],
+			"main": false,
+			"work": false
+		}
+	},
+	{
+		"name": "a browser of 4.0.0-beta with both on: off, and the old words are gone",
+		"pass": true,
+		"seen": {
+			"switches": [
+				"false",
+				"false"
+			],
+			"kept": [
+				"0",
+				"0"
+			],
+			"main": false,
+			"work": false
+		}
+	},
+	{
+		"name": "the conversation of a work shows no step either",
+		"pass": true,
+		"seen": false
+	},
+	{
+		"name": "both turned on, then reloaded: still on, and the main chat shows its steps",
+		"pass": true,
+		"seen": {
+			"switches": [
+				"true",
+				"true"
+			],
+			"kept": [
+				"on",
+				"on"
+			],
+			"main": true,
+			"work": false
+		}
+	},
+	{
+		"name": "the conversation of a work shows its steps",
+		"pass": true,
+		"seen": true
+	},
+	{
+		"name": "a second tab turns nothing off",
+		"pass": true,
+		"seen": [
+			[
+				"true",
+				"true"
+			],
+			[
+				"true",
+				"true"
+			]
+		]
+	},
+	{
+		"name": "off in the second tab: the first follows at once, for that chat alone",
+		"pass": true,
+		"seen": [
+			{
+				"switches": [
+					"false",
+					"true"
+				],
+				"kept": [
+					"0",
+					"on"
+				],
+				"main": false,
+				"work": true
+			},
+			[
+				"false",
+				"true"
+			]
+		]
+	},
+	{
+		"name": "no frame shows a step while a new browser opens",
+		"pass": true,
+		"seen": [
+			0,
+			false,
+			0,
+			null,
+			null
+		]
+	},
+	{
+		"name": "nor while a browser of 4.0.0-beta with them on opens",
+		"pass": true,
+		"seen": [
+			0,
+			false,
+			0,
+			"0",
+			"0"
+		]
+	},
+	{
+		"name": "nor while one with them off opens",
+		"pass": true,
+		"seen": [
+			0,
+			false,
+			0,
+			"0",
+			"0"
+		]
+	},
+	{
+		"name": "a browser that turned them on here shows them",
+		"pass": true,
+		"seen": [
+			true,
+			0,
+			"on",
+			"on"
+		]
+	},
+	{
+		"name": "the page of 4.0.0-beta shows them, as it did",
+		"pass": true,
+		"seen": [
+			true,
+			0,
+			"1",
+			"1"
+		]
+	},
+	{
+		"name": "a tab of this version beside it: both are off",
+		"pass": true,
+		"seen": [
+			[
+				"false",
+				"false"
+			],
+			[
+				"false",
+				"false"
+			]
+		]
+	},
+	{
+		"name": "on in the tab of this version: the old tab shows them too",
+		"pass": true,
+		"seen": "true"
+	}
+]

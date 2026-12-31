@@ -1,7 +1,4 @@
 import { expect, test } from "bun:test";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 import { kindCap } from "../../src/heavy-capacity.ts";
 import { type DurationLine, MAX_OVERTAKES, rank, type Waiter } from "../../src/heavy-schedule.ts";
 import * as turn from "../../src/heavy-turn.ts";
@@ -9,55 +6,6 @@ import { GUARDS } from "./heavy-turn.guards.ts";
 
 // The mutation guards also run here against the real code as regression tests; the mutant run is test/mutation only.
 for (const guard of GUARDS) test(`improvement 514 turn: ${guard.name}`, () => guard.run({ turn }));
-
-async function git(cwd: string, ...args: string[]): Promise<void> {
-	const child = Bun.spawn(["git", "-c", "user.name=t", "-c", "user.email=t@example.com", "-c", "commit.gpgsign=false", ...args], { cwd, stdout: "ignore", stderr: "pipe" });
-	const [code, error] = await Promise.all([child.exited, new Response(child.stderr).text()]);
-	if (code !== 0) throw new Error(`git ${args.join(" ")}: ${error}`);
-}
-
-async function inRepo(body: (dir: string) => Promise<void>): Promise<void> {
-	const dir = mkdtempSync(join(tmpdir(), "zgw-heavy-turn-"));
-	try {
-		await git(dir, "init", "-q", "-b", "main");
-		for (const name of ["a.ts", "b.ts", "keep.ts"]) writeFileSync(join(dir, name), `${name}\n`);
-		await git(dir, "add", ".");
-		await git(dir, "commit", "-q", "-m", "base");
-		await body(dir);
-	} finally {
-		rmSync(dir, { recursive: true, force: true });
-	}
-}
-
-test("real git: committed since origin/dev plus uncommitted and untracked files, each once, from any folder", () => inRepo(async (dir) => {
-	await git(dir, "update-ref", "refs/remotes/origin/dev", "HEAD");
-	writeFileSync(join(dir, "a.ts"), "changed\n");
-	await git(dir, "commit", "-q", "-am", "work");
-	writeFileSync(join(dir, "a.ts"), "changed again\n");
-	writeFileSync(join(dir, "b.ts"), "uncommitted\n");
-	mkdirSync(join(dir, "sub"));
-	writeFileSync(join(dir, "sub", "new.ts"), "untracked\n");
-	expect([await turn.changedFiles(dir), await turn.changedFiles(join(dir, "sub"))]).toEqual([3, 3]);
-}));
-
-test("real git: origin/HEAD stands in for origin/dev, and without both only uncommitted files count", () => inRepo(async (dir) => {
-	writeFileSync(join(dir, "a.ts"), "committed\n");
-	await git(dir, "commit", "-q", "-am", "work");
-	writeFileSync(join(dir, "b.ts"), "uncommitted\n");
-	const alone = await turn.changedFiles(dir);
-	await git(dir, "update-ref", "refs/remotes/origin/main", "HEAD~1");
-	await git(dir, "symbolic-ref", "refs/remotes/origin/HEAD", "refs/remotes/origin/main");
-	expect([alone, await turn.changedFiles(dir)]).toEqual([1, 2]);
-}));
-
-test("real git: a folder outside any git tree has no change size", async () => {
-	const dir = mkdtempSync(join(tmpdir(), "zgw-heavy-turn-plain-"));
-	try {
-		expect(await turn.changedFiles(dir)).toBeNull();
-	} finally {
-		rmSync(dir, { recursive: true, force: true });
-	}
-});
 
 /** The engine polls every 500 ms (POLL_MS in src/heavy-slot.ts); the simulation steps in the same ticks. */
 const TICK = 500;
@@ -142,7 +90,7 @@ function simulate(seed: number): Outcome {
 		holders = holders.filter((h) => h.end > now);
 		const live = waiters.filter((w) => w.arrives <= tick && w.startedAt === null);
 		if (live.every((w) => w.stuck) && waiters.every((w) => w.stuck || w.startedAt !== null)) return { ...outcome, failure: null };
-		const asWaiter = (w: SimWaiter): Waiter => ({ pid: w.pid, kind: w.kind, startedAt: w.requestedAt, key: w.known ? `k${w.pid}` : null, files: null, passedBy: w.passedBy });
+		const asWaiter = (w: SimWaiter): Waiter => ({ pid: w.pid, kind: w.kind, startedAt: w.requestedAt, key: w.known ? `k${w.pid}` : null, passedBy: w.passedBy });
 		for (const w of [...live].sort(() => random() - 0.5)) {
 			if (w.stuck) continue;
 			const seenNow = turn.overtakes(w.requestedAt, w.seen, holders.map((h) => ({ pid: h.pid, startedAt: new Date(h.requestedAt).toISOString() })));

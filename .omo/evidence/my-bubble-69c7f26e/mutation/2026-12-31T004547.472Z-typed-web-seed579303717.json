@@ -1,0 +1,190 @@
+{
+  "target": "my own message (web/typed.js, web/app.js, web/workchat.js)",
+  "seed": 579303717,
+  "count": 16,
+  "candidates": 142,
+  "excluded": {
+    "web/typed.js#number-shift#0#return at < 0 ? src.length : at + 1;": "It differs only for a line break at the very start. The rule for blank lines comes first and takes those, and every other call begins behind the first character.",
+    "web/typed.js#number-shift#0#let end = lineEnd(src, 0);": "It differs only for a line break at the very start, which the rule for blank lines has taken before a paragraph begins."
+  },
+  "ms": 2384,
+  "results": [
+    {
+      "id": "web/typed.js#equality-flip#0#if (part === \"|\") cells.push(\"\");",
+      "file": "web/typed.js",
+      "line": 41,
+      "operator": "equality-flip",
+      "before": "\t\tif (part === \"|\") cells.push(\"\");",
+      "after": "\t\tif (part !== \"|\") cells.push(\"\");",
+      "killedBy": "every-case-of-the-shared-table-shows-its-words: a table",
+      "verdict": "killed",
+      "ms": 104
+    },
+    {
+      "id": "web/typed.js#number-shift#0#const raw = TABLE.exec(src)?.[0];",
+      "file": "web/typed.js",
+      "line": 51,
+      "operator": "number-shift",
+      "before": "\tconst raw = TABLE.exec(src)?.[0];",
+      "after": "\tconst raw = TABLE.exec(src)?.[1];",
+      "killedBy": "every-case-of-the-shared-table-shows-its-words: a table",
+      "verdict": "killed",
+      "ms": 79
+    },
+    {
+      "id": "web/typed.js#number-shift#0#return found ? { type: \"heading\", raw: found[0], depth: found[1].length, tokens: this.lexer.inline(found[2]) } : undefined;",
+      "file": "web/typed.js",
+      "line": 85,
+      "operator": "number-shift",
+      "before": "\t\treturn found ? { type: \"heading\", raw: found[0], depth: found[1].length, tokens: this.lexer.inline(found[2]) } : undefined;",
+      "after": "\t\treturn found ? { type: \"heading\", raw: found[1], depth: found[1].length, tokens: this.lexer.inline(found[2]) } : undefined;",
+      "killedBy": "every-case-of-the-shared-table-shows-its-words: a heading",
+      "verdict": "killed",
+      "ms": 71
+    },
+    {
+      "id": "web/typed.js#number-shift#0#const raw = BLANK.exec(src)?.[0];",
+      "file": "web/typed.js",
+      "line": 162,
+      "operator": "number-shift",
+      "before": "\t\tconst raw = BLANK.exec(src)?.[0];",
+      "after": "\t\tconst raw = BLANK.exec(src)?.[1];",
+      "killedBy": "every-case-of-the-shared-table-shows-its-words: line breaks and blank lines",
+      "verdict": "killed",
+      "ms": 72
+    },
+    {
+      "id": "web/typed.js#number-shift#0#const FENCE_LINE = /^ {0,3}(`{3,})[^`\\n]*(?:\\n|$)/;",
+      "file": "web/typed.js",
+      "line": 6,
+      "operator": "number-shift",
+      "before": "const FENCE_LINE = /^ {0,3}(`{3,})[^`\\n]*(?:\\n|$)/;",
+      "after": "const FENCE_LINE = /^ {1,3}(`{3,})[^`\\n]*(?:\\n|$)/;",
+      "killedBy": "every-case-of-the-shared-table-shows-its-words: marks in a code block that does not end",
+      "verdict": "killed",
+      "ms": 81
+    },
+    {
+      "id": "web/typed.js#number-shift#2#return found?.[2].trim() ? { type: \"codespan\", raw: found[0], text: found[2] } : undefined;",
+      "file": "web/typed.js",
+      "line": 143,
+      "operator": "number-shift",
+      "before": "\t\treturn found?.[2].trim() ? { type: \"codespan\", raw: found[0], text: found[2] } : undefined;",
+      "after": "\t\treturn found?.[2].trim() ? { type: \"codespan\", raw: found[0], text: found[3] } : undefined;",
+      "killedBy": "every-case-of-the-shared-table-shows-its-words: code in a line",
+      "verdict": "killed",
+      "ms": 76
+    },
+    {
+      "id": "web/typed.js#number-shift#2#const FENCE = /^ {0,3}(`{3,})[ \\t]*([\\w+#.-]*)[ \\t]*\\n(?:([\\s\\S]*?)\\n)?? {0,3}\\1`*[ \\t]*(?:\\n|$)/;",
+      "file": "web/typed.js",
+      "line": 5,
+      "operator": "number-shift",
+      "before": "const FENCE = /^ {0,3}(`{3,})[ \\t]*([\\w+#.-]*)[ \\t]*\\n(?:([\\s\\S]*?)\\n)?? {0,3}\\1`*[ \\t]*(?:\\n|$)/;",
+      "after": "const FENCE = /^ {0,3}(`{4,})[ \\t]*([\\w+#.-]*)[ \\t]*\\n(?:([\\s\\S]*?)\\n)?? {0,3}\\1`*[ \\t]*(?:\\n|$)/;",
+      "killedBy": "every-case-of-the-shared-table-shows-its-words: a code block",
+      "verdict": "killed",
+      "ms": 74
+    },
+    {
+      "id": "web/typed.js#statement-deletion#0#if (raw === undefined) return undefined;",
+      "file": "web/typed.js",
+      "line": 52,
+      "operator": "statement-deletion",
+      "before": "\tif (raw === undefined) return undefined;",
+      "after": "",
+      "killedBy": "every-case-of-the-shared-table-shows-its-words: undefined is not an object (evaluating 'raw.replace')",
+      "verdict": "killed",
+      "ms": 76
+    },
+    {
+      "id": "web/typed.js#number-shift#0#return close ? src.slice(0, close.index + close[0].length) : src;",
+      "file": "web/typed.js",
+      "line": 63,
+      "operator": "number-shift",
+      "before": "\t\treturn close ? src.slice(0, close.index + close[0].length) : src;",
+      "after": "\t\treturn close ? src.slice(1, close.index + close[0].length) : src;",
+      "killedBy": "every-case-of-the-shared-table-shows-its-words: words behind the marks of a code block",
+      "verdict": "killed",
+      "ms": 83
+    },
+    {
+      "id": "web/typed.js#equality-flip#0#|| quoteAt(src) !== undefined || tableAt(src) !== undefined;",
+      "file": "web/typed.js",
+      "line": 70,
+      "operator": "equality-flip",
+      "before": "\t|| quoteAt(src) !== undefined || tableAt(src) !== undefined;",
+      "after": "\t|| quoteAt(src) === undefined || tableAt(src) !== undefined;",
+      "killedBy": "what-the-table-leaves-open-keeps-its-characters-too: \"글\\n> 인용\\n>_<\"",
+      "verdict": "killed",
+      "ms": 83
+    },
+    {
+      "id": "web/typed.js#equality-flip#0#if (raw === undefined) return undefined;",
+      "file": "web/typed.js",
+      "line": 52,
+      "operator": "equality-flip",
+      "before": "\tif (raw === undefined) return undefined;",
+      "after": "\tif (raw !== undefined) return undefined;",
+      "killedBy": "every-case-of-the-shared-table-shows-its-words: undefined is not an object (evaluating 'raw.replace')",
+      "verdict": "killed",
+      "ms": 76
+    },
+    {
+      "id": "web/typed.js#statement-deletion#0#return table?.long ? table.raw : undefined;",
+      "file": "web/typed.js",
+      "line": 66,
+      "operator": "statement-deletion",
+      "before": "\treturn table?.long ? table.raw : undefined;",
+      "after": "",
+      "killedBy": "every-case-of-the-shared-table-shows-its-words: marks in a table with more cells than its head",
+      "verdict": "killed",
+      "ms": 76
+    },
+    {
+      "id": "web/typed.js#statement-deletion#0#return token && WEB_OR_MAIL.test(token.href) ? token : undefined;",
+      "file": "web/typed.js",
+      "line": 152,
+      "operator": "statement-deletion",
+      "before": "\t\treturn token && WEB_OR_MAIL.test(token.href) ? token : undefined;",
+      "after": "",
+      "killedBy": "the-marks-that-apply-draw-their-elements: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 88
+    },
+    {
+      "id": "web/typed.js#number-shift#0#let at = 0;",
+      "file": "web/typed.js",
+      "line": 93,
+      "operator": "number-shift",
+      "before": "\t\tlet at = 0;",
+      "after": "\t\tlet at = 1;",
+      "killedBy": "every-case-of-the-shared-table-shows-its-words: a list",
+      "verdict": "killed",
+      "ms": 79
+    },
+    {
+      "id": "web/typed.js#marked-rule#5#code: none, hr: none, html: none, def: none, lheading: none, tag: none, del: none,",
+      "file": "web/typed.js",
+      "line": 78,
+      "operator": "marked-rule",
+      "before": "\tcode: none, hr: none, html: none, def: none, lheading: none, tag: none, del: none,",
+      "after": "\tcode: none, hr: none, html: none, def: none, lheading: none, tag: () => false, del: none,",
+      "killedBy": "every-case-of-the-shared-table-shows-its-words: a tag",
+      "verdict": "killed",
+      "ms": 83
+    },
+    {
+      "id": "web/typed.js#logical-flip#0#const beginsBlock = (src) => BLANK.test(src) || FENCE_LINE.test(src) || HEADING.test(src) || BULLET.test(src)",
+      "file": "web/typed.js",
+      "line": 69,
+      "operator": "logical-flip",
+      "before": "const beginsBlock = (src) => BLANK.test(src) || FENCE_LINE.test(src) || HEADING.test(src) || BULLET.test(src)",
+      "after": "const beginsBlock = (src) => BLANK.test(src) && FENCE_LINE.test(src) || HEADING.test(src) || BULLET.test(src)",
+      "killedBy": "every-case-of-the-shared-table-shows-its-words: marks in a code block that does not end",
+      "verdict": "killed",
+      "ms": 78
+    }
+  ],
+  "survivors": []
+}

@@ -1,0 +1,1196 @@
+{
+ "before 488adc882": [
+  {
+   "variant": "real history",
+   "memoryGiB": 12.36,
+   "total": null,
+   "waits": {
+    "runs": 723,
+    "totalHours": 97.17,
+    "medianMin": 2.68,
+    "longestMin": 81.58,
+    "over60Min": 4
+   },
+   "waitsByKind": {
+    "android": {
+     "runs": 138,
+     "totalHours": 29.38,
+     "medianMin": 6.38,
+     "longestMin": 72.46,
+     "over60Min": 2
+    },
+    "build": {
+     "runs": 8,
+     "totalHours": 1.08,
+     "medianMin": 8.02,
+     "longestMin": 23.47,
+     "over60Min": 0
+    },
+    "mutation": {
+     "runs": 85,
+     "totalHours": 19.16,
+     "medianMin": 10.15,
+     "longestMin": 81.58,
+     "over60Min": 1
+    },
+    "omo-check": {
+     "runs": 1,
+     "totalHours": 0,
+     "medianMin": 0.02,
+     "longestMin": 0.02,
+     "over60Min": 0
+    },
+    "test": {
+     "runs": 491,
+     "totalHours": 47.55,
+     "medianMin": 1.54,
+     "longestMin": 63.45,
+     "over60Min": 1
+    }
+   },
+   "hours": {
+    "simulated": 33.07,
+    "withWaiters": 20.22,
+    "oneRunWhileOthersWait": 15.8
+   },
+   "lowestAvailableGiB": {
+    "gib": -2.85,
+    "at": "12-30 12:05:05"
+   },
+   "usedPlusReservedGiB": {
+    "largest": {
+     "sum": 17.2,
+     "had": 8.61,
+     "at": "12-30 12:05:05"
+    },
+    "leastRoom": {
+     "left": -8.58,
+     "sum": 17.2,
+     "had": 8.61,
+     "at": "12-30 12:05:05"
+    },
+    "passedWhatTheMacHad": true,
+    "passedMin": 41.58,
+    "leastRoomAsTheOldCodeCounts": {
+     "left": -8.58,
+     "sum": 17.2,
+     "had": 8.61,
+     "at": "12-30 12:05:05"
+    }
+   },
+   "firstRuns": {
+    "starts": 469,
+    "within3MinOfAnother": 279,
+    "within3MinBesideARunningOne": 3
+   },
+   "newStartsKeptBackHours": null
+  },
+  {
+   "variant": "base/2",
+   "memoryGiB": 12.36,
+   "total": "2",
+   "waits": {
+    "runs": 723,
+    "totalHours": 76.78,
+    "medianMin": 2,
+    "longestMin": 63.13,
+    "over60Min": 4
+   },
+   "waitsByKind": {
+    "android": {
+     "runs": 138,
+     "totalHours": 26.25,
+     "medianMin": 5.08,
+     "longestMin": 63.09,
+     "over60Min": 2
+    },
+    "build": {
+     "runs": 8,
+     "totalHours": 0.72,
+     "medianMin": 4.91,
+     "longestMin": 11.28,
+     "over60Min": 0
+    },
+    "mutation": {
+     "runs": 85,
+     "totalHours": 17.23,
+     "medianMin": 8.02,
+     "longestMin": 51.93,
+     "over60Min": 0
+    },
+    "omo-check": {
+     "runs": 1,
+     "totalHours": 0,
+     "medianMin": 0.28,
+     "longestMin": 0.28,
+     "over60Min": 0
+    },
+    "test": {
+     "runs": 491,
+     "totalHours": 32.58,
+     "medianMin": 1.08,
+     "longestMin": 63.13,
+     "over60Min": 2
+    }
+   },
+   "hours": {
+    "simulated": 33.12,
+    "withWaiters": 18.62,
+    "oneRunWhileOthersWait": 13.09
+   },
+   "lowestAvailableGiB": {
+    "gib": -1.49,
+    "at": "12-31 08:12:00"
+   },
+   "usedPlusReservedGiB": {
+    "largest": {
+     "sum": 17.02,
+     "had": 12.36,
+     "at": "12-30 12:01:25"
+    },
+    "leastRoom": {
+     "left": -5.42,
+     "sum": 14.03,
+     "had": 8.61,
+     "at": "12-31 03:03:50"
+    },
+    "passedWhatTheMacHad": true,
+    "passedMin": 33.17,
+    "leastRoomAsTheOldCodeCounts": {
+     "left": -5.42,
+     "sum": 14.03,
+     "had": 8.61,
+     "at": "12-31 03:03:50"
+    }
+   },
+   "firstRuns": {
+    "starts": 468,
+    "within3MinOfAnother": 275,
+    "within3MinBesideARunningOne": 0
+   },
+   "newStartsKeptBackHours": 5.37
+  },
+  {
+   "variant": "tight/2",
+   "memoryGiB": 9.36,
+   "total": "2",
+   "waits": {
+    "runs": 723,
+    "totalHours": 513.01,
+    "medianMin": 41.73,
+    "longestMin": 149.52,
+    "over60Min": 139
+   },
+   "waitsByKind": {
+    "android": {
+     "runs": 138,
+     "totalHours": 112.71,
+     "medianMin": 47.06,
+     "longestMin": 149.52,
+     "over60Min": 43
+    },
+    "build": {
+     "runs": 8,
+     "totalHours": 5.03,
+     "medianMin": 28.48,
+     "longestMin": 136.62,
+     "over60Min": 1
+    },
+    "mutation": {
+     "runs": 85,
+     "totalHours": 71.85,
+     "medianMin": 46.34,
+     "longestMin": 134.09,
+     "over60Min": 23
+    },
+    "omo-check": {
+     "runs": 1,
+     "totalHours": 0.34,
+     "medianMin": 20.12,
+     "longestMin": 20.12,
+     "over60Min": 0
+    },
+    "test": {
+     "runs": 491,
+     "totalHours": 323.09,
+     "medianMin": 39.76,
+     "longestMin": 139.96,
+     "over60Min": 72
+    }
+   },
+   "hours": {
+    "simulated": 33.23,
+    "withWaiters": 29.59,
+    "oneRunWhileOthersWait": 26.02
+   },
+   "lowestAvailableGiB": {
+    "gib": -5.73,
+    "at": "12-30 12:33:30"
+   },
+   "usedPlusReservedGiB": {
+    "largest": {
+     "sum": 17.02,
+     "had": 5.61,
+     "at": "12-30 12:33:30"
+    },
+    "leastRoom": {
+     "left": -11.41,
+     "sum": 17.02,
+     "had": 5.61,
+     "at": "12-30 12:33:30"
+    },
+    "passedWhatTheMacHad": true,
+    "passedMin": 425.42,
+    "leastRoomAsTheOldCodeCounts": {
+     "left": -11.41,
+     "sum": 17.02,
+     "had": 5.61,
+     "at": "12-30 12:33:30"
+    }
+   },
+   "firstRuns": {
+    "starts": 472,
+    "within3MinOfAnother": 287,
+    "within3MinBesideARunningOne": 0
+   },
+   "newStartsKeptBackHours": 20.99
+  },
+  {
+   "variant": "loose/2",
+   "memoryGiB": 15.36,
+   "total": "2",
+   "waits": {
+    "runs": 723,
+    "totalHours": 54.22,
+    "medianMin": 0.97,
+    "longestMin": 66.42,
+    "over60Min": 6
+   },
+   "waitsByKind": {
+    "android": {
+     "runs": 138,
+     "totalHours": 22.52,
+     "medianMin": 4.28,
+     "longestMin": 66.42,
+     "over60Min": 5
+    },
+    "build": {
+     "runs": 8,
+     "totalHours": 0.31,
+     "medianMin": 2.06,
+     "longestMin": 4.87,
+     "over60Min": 0
+    },
+    "mutation": {
+     "runs": 85,
+     "totalHours": 9.95,
+     "medianMin": 3.12,
+     "longestMin": 39.55,
+     "over60Min": 0
+    },
+    "omo-check": {
+     "runs": 1,
+     "totalHours": 0,
+     "medianMin": 0.12,
+     "longestMin": 0.12,
+     "over60Min": 0
+    },
+    "test": {
+     "runs": 491,
+     "totalHours": 21.43,
+     "medianMin": 0.26,
+     "longestMin": 63.13,
+     "over60Min": 1
+    }
+   },
+   "hours": {
+    "simulated": 32.92,
+    "withWaiters": 16.89,
+    "oneRunWhileOthersWait": 10.97
+   },
+   "lowestAvailableGiB": {
+    "gib": 1.39,
+    "at": "12-31 03:03:10"
+   },
+   "usedPlusReservedGiB": {
+    "largest": {
+     "sum": 17.02,
+     "had": 15.36,
+     "at": "12-30 12:01:25"
+    },
+    "leastRoom": {
+     "left": -3.81,
+     "sum": 15.43,
+     "had": 11.61,
+     "at": "12-31 03:03:10"
+    },
+    "passedWhatTheMacHad": true,
+    "passedMin": 27.5,
+    "leastRoomAsTheOldCodeCounts": {
+     "left": -4.35,
+     "sum": 15.96,
+     "had": 11.61,
+     "at": "12-30 10:36:55"
+    }
+   },
+   "firstRuns": {
+    "starts": 469,
+    "within3MinOfAnother": 270,
+    "within3MinBesideARunningOne": 0
+   },
+   "newStartsKeptBackHours": 3.83
+  },
+  {
+   "variant": "base/step",
+   "memoryGiB": 12.36,
+   "total": "step",
+   "waits": {
+    "runs": 723,
+    "totalHours": 76.18,
+    "medianMin": 1.88,
+    "longestMin": 63.13,
+    "over60Min": 4
+   },
+   "waitsByKind": {
+    "android": {
+     "runs": 138,
+     "totalHours": 26.37,
+     "medianMin": 5.33,
+     "longestMin": 63.09,
+     "over60Min": 2
+    },
+    "build": {
+     "runs": 8,
+     "totalHours": 0.52,
+     "medianMin": 3.33,
+     "longestMin": 14.87,
+     "over60Min": 0
+    },
+    "mutation": {
+     "runs": 85,
+     "totalHours": 16.22,
+     "medianMin": 7.74,
+     "longestMin": 51.93,
+     "over60Min": 0
+    },
+    "omo-check": {
+     "runs": 1,
+     "totalHours": 0,
+     "medianMin": 0.12,
+     "longestMin": 0.12,
+     "over60Min": 0
+    },
+    "test": {
+     "runs": 491,
+     "totalHours": 33.07,
+     "medianMin": 0.73,
+     "longestMin": 63.13,
+     "over60Min": 2
+    }
+   },
+   "hours": {
+    "simulated": 33.12,
+    "withWaiters": 18.76,
+    "oneRunWhileOthersWait": 13.96
+   },
+   "lowestAvailableGiB": {
+    "gib": -1.22,
+    "at": "12-31 09:00:25"
+   },
+   "usedPlusReservedGiB": {
+    "largest": {
+     "sum": 17.02,
+     "had": 12.36,
+     "at": "12-30 12:01:25"
+    },
+    "leastRoom": {
+     "left": -5.42,
+     "sum": 14.03,
+     "had": 8.61,
+     "at": "12-31 03:03:50"
+    },
+    "passedWhatTheMacHad": true,
+    "passedMin": 32.17,
+    "leastRoomAsTheOldCodeCounts": {
+     "left": -5.42,
+     "sum": 14.03,
+     "had": 8.61,
+     "at": "12-31 03:03:50"
+    }
+   },
+   "firstRuns": {
+    "starts": 469,
+    "within3MinOfAnother": 266,
+    "within3MinBesideARunningOne": 0
+   },
+   "newStartsKeptBackHours": 3.91
+  },
+  {
+   "variant": "tight/step",
+   "memoryGiB": 9.36,
+   "total": "step",
+   "waits": {
+    "runs": 723,
+    "totalHours": 494.45,
+    "medianMin": 43.23,
+    "longestMin": 167.11,
+    "over60Min": 98
+   },
+   "waitsByKind": {
+    "android": {
+     "runs": 138,
+     "totalHours": 105.84,
+     "medianMin": 43.96,
+     "longestMin": 167.11,
+     "over60Min": 34
+    },
+    "build": {
+     "runs": 8,
+     "totalHours": 6.53,
+     "medianMin": 49.46,
+     "longestMin": 136.12,
+     "over60Min": 1
+    },
+    "mutation": {
+     "runs": 85,
+     "totalHours": 69.11,
+     "medianMin": 47.52,
+     "longestMin": 139.65,
+     "over60Min": 22
+    },
+    "omo-check": {
+     "runs": 1,
+     "totalHours": 0.02,
+     "medianMin": 1.45,
+     "longestMin": 1.45,
+     "over60Min": 0
+    },
+    "test": {
+     "runs": 491,
+     "totalHours": 312.94,
+     "medianMin": 42.06,
+     "longestMin": 141.5,
+     "over60Min": 41
+    }
+   },
+   "hours": {
+    "simulated": 33.24,
+    "withWaiters": 29.23,
+    "oneRunWhileOthersWait": 26.14
+   },
+   "lowestAvailableGiB": {
+    "gib": -5.73,
+    "at": "12-30 12:38:25"
+   },
+   "usedPlusReservedGiB": {
+    "largest": {
+     "sum": 17.02,
+     "had": 5.61,
+     "at": "12-30 12:38:25"
+    },
+    "leastRoom": {
+     "left": -11.41,
+     "sum": 17.02,
+     "had": 5.61,
+     "at": "12-30 12:38:25"
+    },
+    "passedWhatTheMacHad": true,
+    "passedMin": 420.92,
+    "leastRoomAsTheOldCodeCounts": {
+     "left": -11.41,
+     "sum": 17.02,
+     "had": 5.61,
+     "at": "12-30 12:38:25"
+    }
+   },
+   "firstRuns": {
+    "starts": 469,
+    "within3MinOfAnother": 288,
+    "within3MinBesideARunningOne": 0
+   },
+   "newStartsKeptBackHours": 17.94
+  },
+  {
+   "variant": "loose/step",
+   "memoryGiB": 15.36,
+   "total": "step",
+   "waits": {
+    "runs": 723,
+    "totalHours": 48.11,
+    "medianMin": 0.35,
+    "longestMin": 69.36,
+    "over60Min": 3
+   },
+   "waitsByKind": {
+    "android": {
+     "runs": 138,
+     "totalHours": 22.52,
+     "medianMin": 3.91,
+     "longestMin": 69.36,
+     "over60Min": 2
+    },
+    "build": {
+     "runs": 8,
+     "totalHours": 0.19,
+     "medianMin": 1.63,
+     "longestMin": 2.62,
+     "over60Min": 0
+    },
+    "mutation": {
+     "runs": 85,
+     "totalHours": 7.41,
+     "medianMin": 2.16,
+     "longestMin": 25.51,
+     "over60Min": 0
+    },
+    "omo-check": {
+     "runs": 1,
+     "totalHours": 0,
+     "medianMin": 0.12,
+     "longestMin": 0.12,
+     "over60Min": 0
+    },
+    "test": {
+     "runs": 491,
+     "totalHours": 17.99,
+     "medianMin": 0.14,
+     "longestMin": 63.13,
+     "over60Min": 1
+    }
+   },
+   "hours": {
+    "simulated": 32.93,
+    "withWaiters": 16.57,
+    "oneRunWhileOthersWait": 11.71
+   },
+   "lowestAvailableGiB": {
+    "gib": 0.27,
+    "at": "12-30 12:01:25"
+   },
+   "usedPlusReservedGiB": {
+    "largest": {
+     "sum": 17.02,
+     "had": 11.61,
+     "at": "12-30 12:01:25"
+    },
+    "leastRoom": {
+     "left": -5.41,
+     "sum": 17.02,
+     "had": 11.61,
+     "at": "12-30 12:01:25"
+    },
+    "passedWhatTheMacHad": true,
+    "passedMin": 28,
+    "leastRoomAsTheOldCodeCounts": {
+     "left": -7.81,
+     "sum": 19.43,
+     "had": 11.61,
+     "at": "12-31 03:03:05"
+    }
+   },
+   "firstRuns": {
+    "starts": 470,
+    "within3MinOfAnother": 267,
+    "within3MinBesideARunningOne": 0
+   },
+   "newStartsKeptBackHours": 1.4
+  }
+ ],
+ "after 908 910 911 967": [
+  {
+   "variant": "real history",
+   "memoryGiB": 12.36,
+   "total": null,
+   "waits": {
+    "runs": 723,
+    "totalHours": 97.17,
+    "medianMin": 2.68,
+    "longestMin": 81.58,
+    "over60Min": 4
+   },
+   "waitsByKind": {
+    "android": {
+     "runs": 138,
+     "totalHours": 29.38,
+     "medianMin": 6.38,
+     "longestMin": 72.46,
+     "over60Min": 2
+    },
+    "build": {
+     "runs": 8,
+     "totalHours": 1.08,
+     "medianMin": 8.02,
+     "longestMin": 23.47,
+     "over60Min": 0
+    },
+    "mutation": {
+     "runs": 85,
+     "totalHours": 19.16,
+     "medianMin": 10.15,
+     "longestMin": 81.58,
+     "over60Min": 1
+    },
+    "omo-check": {
+     "runs": 1,
+     "totalHours": 0,
+     "medianMin": 0.02,
+     "longestMin": 0.02,
+     "over60Min": 0
+    },
+    "test": {
+     "runs": 491,
+     "totalHours": 47.55,
+     "medianMin": 1.54,
+     "longestMin": 63.45,
+     "over60Min": 1
+    }
+   },
+   "hours": {
+    "simulated": 33.07,
+    "withWaiters": 20.22,
+    "oneRunWhileOthersWait": 15.8
+   },
+   "lowestAvailableGiB": {
+    "gib": -2.85,
+    "at": "12-30 12:05:05"
+   },
+   "usedPlusReservedGiB": {
+    "largest": {
+     "sum": 17.2,
+     "had": 8.61,
+     "at": "12-30 12:05:05"
+    },
+    "leastRoom": {
+     "left": -8.58,
+     "sum": 17.2,
+     "had": 8.61,
+     "at": "12-30 12:05:05"
+    },
+    "passedWhatTheMacHad": true,
+    "passedMin": 41.58,
+    "leastRoomAsTheOldCodeCounts": {
+     "left": -8.58,
+     "sum": 17.2,
+     "had": 8.61,
+     "at": "12-30 12:05:05"
+    }
+   },
+   "firstRuns": {
+    "starts": 469,
+    "within3MinOfAnother": 279,
+    "within3MinBesideARunningOne": 3
+   },
+   "newStartsKeptBackHours": null
+  },
+  {
+   "variant": "base/2",
+   "memoryGiB": 12.36,
+   "total": "2",
+   "waits": {
+    "runs": 723,
+    "totalHours": 59.1,
+    "medianMin": 1.45,
+    "longestMin": 72.02,
+    "over60Min": 4
+   },
+   "waitsByKind": {
+    "android": {
+     "runs": 138,
+     "totalHours": 22.09,
+     "medianMin": 3.82,
+     "longestMin": 72.02,
+     "over60Min": 2
+    },
+    "build": {
+     "runs": 8,
+     "totalHours": 0.3,
+     "medianMin": 2.27,
+     "longestMin": 5.72,
+     "over60Min": 0
+    },
+    "mutation": {
+     "runs": 85,
+     "totalHours": 11.57,
+     "medianMin": 5.48,
+     "longestMin": 35.97,
+     "over60Min": 0
+    },
+    "omo-check": {
+     "runs": 1,
+     "totalHours": 0,
+     "medianMin": 0.12,
+     "longestMin": 0.12,
+     "over60Min": 0
+    },
+    "test": {
+     "runs": 491,
+     "totalHours": 25.13,
+     "medianMin": 0.55,
+     "longestMin": 63.13,
+     "over60Min": 2
+    }
+   },
+   "hours": {
+    "simulated": 33.1,
+    "withWaiters": 16.44,
+    "oneRunWhileOthersWait": 10.74
+   },
+   "lowestAvailableGiB": {
+    "gib": -1.61,
+    "at": "12-31 03:03:10"
+   },
+   "usedPlusReservedGiB": {
+    "largest": {
+     "sum": 17.02,
+     "had": 12.36,
+     "at": "12-30 12:01:25"
+    },
+    "leastRoom": {
+     "left": -6.81,
+     "sum": 15.43,
+     "had": 8.61,
+     "at": "12-31 03:03:10"
+    },
+    "passedWhatTheMacHad": true,
+    "passedMin": 38.58,
+    "leastRoomAsTheOldCodeCounts": {
+     "left": -6.81,
+     "sum": 15.43,
+     "had": 8.61,
+     "at": "12-31 03:03:10"
+    }
+   },
+   "firstRuns": {
+    "starts": 468,
+    "within3MinOfAnother": 273,
+    "within3MinBesideARunningOne": 0
+   },
+   "newStartsKeptBackHours": 3.23
+  },
+  {
+   "variant": "tight/2",
+   "memoryGiB": 9.36,
+   "total": "2",
+   "waits": {
+    "runs": 723,
+    "totalHours": 477.11,
+    "medianMin": 43.25,
+    "longestMin": 129.35,
+    "over60Min": 75
+   },
+   "waitsByKind": {
+    "android": {
+     "runs": 138,
+     "totalHours": 98.82,
+     "medianMin": 43.31,
+     "longestMin": 125.36,
+     "over60Min": 25
+    },
+    "build": {
+     "runs": 8,
+     "totalHours": 5.25,
+     "medianMin": 49.79,
+     "longestMin": 62.37,
+     "over60Min": 1
+    },
+    "mutation": {
+     "runs": 85,
+     "totalHours": 67.84,
+     "medianMin": 45.18,
+     "longestMin": 129.35,
+     "over60Min": 15
+    },
+    "omo-check": {
+     "runs": 1,
+     "totalHours": 0.03,
+     "medianMin": 1.78,
+     "longestMin": 1.78,
+     "over60Min": 0
+    },
+    "test": {
+     "runs": 491,
+     "totalHours": 305.17,
+     "medianMin": 42.58,
+     "longestMin": 121.17,
+     "over60Min": 34
+    }
+   },
+   "hours": {
+    "simulated": 33.22,
+    "withWaiters": 29.02,
+    "oneRunWhileOthersWait": 25.44
+   },
+   "lowestAvailableGiB": {
+    "gib": -5.73,
+    "at": "12-30 12:33:30"
+   },
+   "usedPlusReservedGiB": {
+    "largest": {
+     "sum": 17.02,
+     "had": 5.61,
+     "at": "12-30 12:33:30"
+    },
+    "leastRoom": {
+     "left": -11.41,
+     "sum": 17.02,
+     "had": 5.61,
+     "at": "12-30 12:33:30"
+    },
+    "passedWhatTheMacHad": true,
+    "passedMin": 424.67,
+    "leastRoomAsTheOldCodeCounts": {
+     "left": -11.41,
+     "sum": 17.02,
+     "had": 5.61,
+     "at": "12-30 12:33:30"
+    }
+   },
+   "firstRuns": {
+    "starts": 469,
+    "within3MinOfAnother": 287,
+    "within3MinBesideARunningOne": 0
+   },
+   "newStartsKeptBackHours": 20.77
+  },
+  {
+   "variant": "loose/2",
+   "memoryGiB": 15.36,
+   "total": "2",
+   "waits": {
+    "runs": 723,
+    "totalHours": 47.25,
+    "medianMin": 0.87,
+    "longestMin": 72.02,
+    "over60Min": 4
+   },
+   "waitsByKind": {
+    "android": {
+     "runs": 138,
+     "totalHours": 21.44,
+     "medianMin": 3.37,
+     "longestMin": 72.02,
+     "over60Min": 3
+    },
+    "build": {
+     "runs": 8,
+     "totalHours": 0.31,
+     "medianMin": 2.1,
+     "longestMin": 4.89,
+     "over60Min": 0
+    },
+    "mutation": {
+     "runs": 85,
+     "totalHours": 7.96,
+     "medianMin": 2.75,
+     "longestMin": 24.76,
+     "over60Min": 0
+    },
+    "omo-check": {
+     "runs": 1,
+     "totalHours": 0,
+     "medianMin": 0.12,
+     "longestMin": 0.12,
+     "over60Min": 0
+    },
+    "test": {
+     "runs": 491,
+     "totalHours": 17.54,
+     "medianMin": 0.24,
+     "longestMin": 63.13,
+     "over60Min": 1
+    }
+   },
+   "hours": {
+    "simulated": 32.9,
+    "withWaiters": 15.47,
+    "oneRunWhileOthersWait": 9.51
+   },
+   "lowestAvailableGiB": {
+    "gib": 1.39,
+    "at": "12-31 03:03:10"
+   },
+   "usedPlusReservedGiB": {
+    "largest": {
+     "sum": 17.02,
+     "had": 15.36,
+     "at": "12-30 12:01:25"
+    },
+    "leastRoom": {
+     "left": -3.81,
+     "sum": 15.43,
+     "had": 11.61,
+     "at": "12-31 03:03:10"
+    },
+    "passedWhatTheMacHad": true,
+    "passedMin": 27.5,
+    "leastRoomAsTheOldCodeCounts": {
+     "left": -4.35,
+     "sum": 15.96,
+     "had": 11.61,
+     "at": "12-30 10:36:55"
+    }
+   },
+   "firstRuns": {
+    "starts": 468,
+    "within3MinOfAnother": 270,
+    "within3MinBesideARunningOne": 0
+   },
+   "newStartsKeptBackHours": 2.17
+  },
+  {
+   "variant": "base/step",
+   "memoryGiB": 12.36,
+   "total": "step",
+   "waits": {
+    "runs": 723,
+    "totalHours": 62.21,
+    "medianMin": 1.01,
+    "longestMin": 69.44,
+    "over60Min": 4
+   },
+   "waitsByKind": {
+    "android": {
+     "runs": 138,
+     "totalHours": 24.16,
+     "medianMin": 4.36,
+     "longestMin": 69.44,
+     "over60Min": 2
+    },
+    "build": {
+     "runs": 8,
+     "totalHours": 0.48,
+     "medianMin": 2.62,
+     "longestMin": 14.87,
+     "over60Min": 0
+    },
+    "mutation": {
+     "runs": 85,
+     "totalHours": 10.57,
+     "medianMin": 2.99,
+     "longestMin": 35.47,
+     "over60Min": 0
+    },
+    "omo-check": {
+     "runs": 1,
+     "totalHours": 0,
+     "medianMin": 0.12,
+     "longestMin": 0.12,
+     "over60Min": 0
+    },
+    "test": {
+     "runs": 491,
+     "totalHours": 26.99,
+     "medianMin": 0.35,
+     "longestMin": 63.13,
+     "over60Min": 2
+    }
+   },
+   "hours": {
+    "simulated": 33.09,
+    "withWaiters": 17.82,
+    "oneRunWhileOthersWait": 12.8
+   },
+   "lowestAvailableGiB": {
+    "gib": -1.73,
+    "at": "12-31 03:03:05"
+   },
+   "usedPlusReservedGiB": {
+    "largest": {
+     "sum": 17.02,
+     "had": 12.36,
+     "at": "12-30 12:01:25"
+    },
+    "leastRoom": {
+     "left": -6.94,
+     "sum": 15.55,
+     "had": 8.61,
+     "at": "12-31 03:03:05"
+    },
+    "passedWhatTheMacHad": true,
+    "passedMin": 34.58,
+    "leastRoomAsTheOldCodeCounts": {
+     "left": -10.81,
+     "sum": 19.43,
+     "had": 8.61,
+     "at": "12-31 03:03:05"
+    }
+   },
+   "firstRuns": {
+    "starts": 469,
+    "within3MinOfAnother": 267,
+    "within3MinBesideARunningOne": 0
+   },
+   "newStartsKeptBackHours": 1.61
+  },
+  {
+   "variant": "tight/step",
+   "memoryGiB": 9.36,
+   "total": "step",
+   "waits": {
+    "runs": 723,
+    "totalHours": 472.43,
+    "medianMin": 43.39,
+    "longestMin": 125.77,
+    "over60Min": 70
+   },
+   "waitsByKind": {
+    "android": {
+     "runs": 138,
+     "totalHours": 97.35,
+     "medianMin": 43.27,
+     "longestMin": 121.77,
+     "over60Min": 25
+    },
+    "build": {
+     "runs": 8,
+     "totalHours": 5.13,
+     "medianMin": 47.88,
+     "longestMin": 61.28,
+     "over60Min": 1
+    },
+    "mutation": {
+     "runs": 85,
+     "totalHours": 67.94,
+     "medianMin": 45.65,
+     "longestMin": 125.77,
+     "over60Min": 14
+    },
+    "omo-check": {
+     "runs": 1,
+     "totalHours": 0.41,
+     "medianMin": 24.78,
+     "longestMin": 24.78,
+     "over60Min": 0
+    },
+    "test": {
+     "runs": 491,
+     "totalHours": 301.61,
+     "medianMin": 42.69,
+     "longestMin": 117.58,
+     "over60Min": 30
+    }
+   },
+   "hours": {
+    "simulated": 33.23,
+    "withWaiters": 28.95,
+    "oneRunWhileOthersWait": 25.81
+   },
+   "lowestAvailableGiB": {
+    "gib": -5.73,
+    "at": "12-30 12:34:25"
+   },
+   "usedPlusReservedGiB": {
+    "largest": {
+     "sum": 17.02,
+     "had": 5.61,
+     "at": "12-30 12:34:25"
+    },
+    "leastRoom": {
+     "left": -11.41,
+     "sum": 17.02,
+     "had": 5.61,
+     "at": "12-30 12:34:25"
+    },
+    "passedWhatTheMacHad": true,
+    "passedMin": 422.75,
+    "leastRoomAsTheOldCodeCounts": {
+     "left": -11.41,
+     "sum": 17.02,
+     "had": 5.61,
+     "at": "12-30 12:34:25"
+    }
+   },
+   "firstRuns": {
+    "starts": 470,
+    "within3MinOfAnother": 287,
+    "within3MinBesideARunningOne": 0
+   },
+   "newStartsKeptBackHours": 16.4
+  },
+  {
+   "variant": "loose/step",
+   "memoryGiB": 15.36,
+   "total": "step",
+   "waits": {
+    "runs": 723,
+    "totalHours": 47.23,
+    "medianMin": 0.32,
+    "longestMin": 69.44,
+    "over60Min": 3
+   },
+   "waitsByKind": {
+    "android": {
+     "runs": 138,
+     "totalHours": 22.41,
+     "medianMin": 3.37,
+     "longestMin": 69.44,
+     "over60Min": 2
+    },
+    "build": {
+     "runs": 8,
+     "totalHours": 0.19,
+     "medianMin": 1.71,
+     "longestMin": 2.95,
+     "over60Min": 0
+    },
+    "mutation": {
+     "runs": 85,
+     "totalHours": 6.99,
+     "medianMin": 1.67,
+     "longestMin": 25.59,
+     "over60Min": 0
+    },
+    "omo-check": {
+     "runs": 1,
+     "totalHours": 0,
+     "medianMin": 0.12,
+     "longestMin": 0.12,
+     "over60Min": 0
+    },
+    "test": {
+     "runs": 491,
+     "totalHours": 17.62,
+     "medianMin": 0.13,
+     "longestMin": 63.13,
+     "over60Min": 1
+    }
+   },
+   "hours": {
+    "simulated": 32.92,
+    "withWaiters": 16.31,
+    "oneRunWhileOthersWait": 11.46
+   },
+   "lowestAvailableGiB": {
+    "gib": 0.27,
+    "at": "12-30 12:01:25"
+   },
+   "usedPlusReservedGiB": {
+    "largest": {
+     "sum": 17.02,
+     "had": 11.61,
+     "at": "12-30 12:01:25"
+    },
+    "leastRoom": {
+     "left": -5.41,
+     "sum": 17.02,
+     "had": 11.61,
+     "at": "12-30 12:01:25"
+    },
+    "passedWhatTheMacHad": true,
+    "passedMin": 28,
+    "leastRoomAsTheOldCodeCounts": {
+     "left": -7.81,
+     "sum": 19.43,
+     "had": 11.61,
+     "at": "12-31 03:03:05"
+    }
+   },
+   "firstRuns": {
+    "starts": 470,
+    "within3MinOfAnother": 265,
+    "within3MinBesideARunningOne": 0
+   },
+   "newStartsKeptBackHours": 0.71
+  }
+ ]
+}

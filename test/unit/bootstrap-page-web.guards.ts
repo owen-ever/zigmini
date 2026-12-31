@@ -387,6 +387,8 @@ export const GUARDS: readonly Guard<Files>[] = [
 		// The name stays as the page's heading, and the logo is drawn beside it.
 		deepStrictEqual([root.querySelector(".setup-brand h1")!.className, root.querySelector(".setup-brand")!.textContent], ["logo-name", "zigmini"]);
 		ok(files.html.includes('import { mountLogo } from "/logo.js";\nmountLogo(document.querySelector(".setup-brand"), { win: window });'));
+		// Words of this page that the mouse selects are copied too, as on every screen of the web app.
+		ok(files.html.includes('import { setupAutoCopy } from "/autocopy.js";') && files.html.includes("\nsetupAutoCopy();\n"));
 	} },
 	{ name: "style-every-colour-and-icon-of-the-page-is-a-name-of-the-web-app's-theme", run: (files) => {
 		const css = files.style.replace(/\/\*[\s\S]*?\*\//g, "");

@@ -36,6 +36,8 @@ export interface HeavyQueue {
 	/** What each expected end rests on, by pid; null beside an unknown end. */
 	readonly endBases: ReadonlyMap<number, Basis | null>;
 	readonly waiting: readonly QueuedWait[];
+	/** First rank keeping later ranks back, or 0 for an exclusive waiter from before 514 E. */
+	readonly barrier: number | null;
 	/** The running commands with their claim times and estimates, as the times were computed from them. */
 	readonly holders: readonly Holder[];
 	/** The inputs the times were computed from. */
@@ -47,8 +49,8 @@ function holderOf(dir: string, { pid, kind, slots, command, claimedAt }: HeavyHo
 	const claimed = claimedAt === null ? null : Date.parse(claimedAt);
 	const slot = kind === null ? undefined : slots.find((name) => name.startsWith(`${kind}-`));
 	if (kind === null || slot === undefined) return { pid, kind, claimedAt: claimed, estimate: null };
-	const { key, files } = waiterOf({ pid, kind, command, startedAt: null }, readRunOrder(join(dir, slot, SLOT_ORDER_FILE)));
-	return { pid, kind, claimedAt: claimed, estimate: commandEstimate(history, { kind, key, files }) };
+	const { key } = waiterOf({ pid, kind, command, startedAt: null }, readRunOrder(join(dir, slot, SLOT_ORDER_FILE)));
+	return { pid, kind, claimedAt: claimed, estimate: commandEstimate(history, { kind, key }) };
 }
 
 /**
@@ -77,23 +79,29 @@ export function heavyQueue(dir: string, snapshot: HeavySnapshot, now: number, pr
 	});
 	const ranked = rank(waiters, history, now, order);
 	const holders = snapshot.holders.map((holder) => holderOf(dir, holder, history));
-	// Alone are an exclusive run of a copy from before 514 E (total-1 with total-2), the waiter in exclusive-wait (such a copy's, or
-	// one the memory rule holds back, improvement 741) and every other mutation waiter of such a copy, which waits for
-	// exclusive-wait. Such a waiter is known by its missing record: this engine
-	// writes the record before its wait marker and removes it after the marker (src/heavy-slot.ts acquire), so a waiter of
-	// this engine is without it only after a failed write (HEAVY_ORDER_UNWRITABLE). It then shows as alone in the times of
-	// this view, but no claim reads them: claims go by rank order, the counts and the exclusive-wait folder (turn, slotUsable).
+	// Only pre-514 E commands run alone. A missing record also follows a failed write, so only the actual folder
+	// owner without a record blocks all claims. A recorded owner stands for a drain even on copies without that field.
 	const waiter = slotOwner(join(dir, EXCLUSIVE_WAIT));
 	const alone = new Set([...snapshot.holders.filter(({ slots }) => holdsAlone(slots)).map(({ pid }) => pid),
-		...snapshot.waiting.filter(({ pid, kind }) => pid === waiter || (kind === "mutation" && records.get(pid) === null)).map(({ pid }) => pid)]);
+		...snapshot.waiting.filter(({ pid, kind }) => (pid === waiter || kind === "mutation") && records.get(pid) === null).map(({ pid }) => pid)]);
+	const cap = (kind: string) => isKind(kind) ? kindCap(kind, total) : kindCap("build", total);
+	const draining = new Set<number>();
+	const held = new Set<number>();
+	for (const { pid, kind } of ranked) {
+		const record = records.get(pid);
+		if (!record || holders.filter((run) => run.kind === kind).length >= cap(kind)) continue;
+		if (record.held) held.add(pid);
+		if (record.drain || pid === waiter) draining.add(pid);
+	}
+	const first = ranked.findIndex(({ pid }) => draining.has(pid));
+	const barrier = waiter !== null && records.get(waiter) === null ? 0 : first < 0 ? null : first + 1;
 	// `alone` is an input too: an older copy's holder that takes total-2 changes no other input.
-	const held = new Set(snapshot.waiting.filter(({ pid }) => records.get(pid)?.held).map(({ pid }) => pid));
-	const key = JSON.stringify([total, holders, ranked, [...order], [...alone].sort((a, b) => a - b), [...held].sort((a, b) => a - b)]);
+	const key = JSON.stringify([total, holders, ranked, [...order], [...alone].sort((a, b) => a - b), [...held], [...draining], barrier]);
 	if (previous?.key === key && ![...previous.ends.values()].some((end) => end !== null && end <= now)) return { ...previous, capacity };
 	const waits = new Map(snapshot.waiting.map((wait) => [wait.pid, wait]));
-	const planned = schedule(holders, ranked, total, (kind) => isKind(kind) ? kindCap(kind, total) : kindCap("build", total), now, alone);
+	const planned = schedule(holders, ranked, total, cap, now, alone, draining);
 	return {
-		total, capacity, ends: planned.ends, key, holders,
+		total, capacity, ends: planned.ends, key, holders, barrier,
 		endBases: new Map(holders.map(({ pid, estimate: expected }) => [pid, (planned.ends.get(pid) ?? null) === null ? null : expected?.basis ?? null])),
 		waiting: planned.waiters.map(({ pid, position, ...start }, index) => {
 			const { startedAt, passedBy, estimate: expected } = ranked[index]!;

@@ -12,20 +12,21 @@ import kotlin.random.Random
 /**
  * Improvement 173 mutation run, like [VoiceAvailabilityMutationTest]: each run picks [MUTANTS] bytecode mutants of the
  * status-screen gateway functions at random (ZGW_MUTATION_SEED replays, ZGW_MUTANTS=all runs every mutant) and runs the
- * three guards of [StatusGatewaysGuardTest] on each. A surviving mutant fails the run; log: build/mutation/status-gateways.txt.
+ * four guards of [StatusGatewaysGuardTest] on each. A surviving mutant fails the run; log: build/mutation/status-gateways.txt.
  */
 class StatusGatewaysMutationTest {
     @Test
     fun seededCodeMutantsOfTheStatusGatewayRulesAreKilledByTheGuardTests() {
         val seed = testSeed("statusGatewaysMutants", env = "ZGW_MUTATION_SEED")
         val random = Random(seed)
-        val all = StatusGatewaysMutator.all()
+        val all = StatusGatewaysMutator.all() + StatusGatewaysMutator.textMutants()
         val (excluded, candidates) = all.partition { StatusGatewaysMutator.excludedReason(it) != null }
         val chosen = if (System.getenv("ZGW_MUTANTS") == "all") candidates else candidates.shuffled(random).take(MUTANTS)
         fun guards(rule: StatusGatewayRule) {
             guardStatusGatewaysShown(rule)
             guardStatusSwitchTarget(rule)
             guardStatusGatewayLine(rule)
+            guardStatusGatewayWord(rule)
         }
         guards(statusGatewayRuleOf(StatusGatewaysMutator.original))
         val log = StringBuilder("seed=$seed mutants=${all.size} excluded=${excluded.size} chosen=${chosen.size}\n")

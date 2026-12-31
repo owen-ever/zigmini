@@ -1,0 +1,88 @@
+{
+  "target": "web/look.js",
+  "seed": 892696955,
+  "count": 12,
+  "candidates": 7,
+  "excluded": {},
+  "ms": 695,
+  "results": [
+    {
+      "id": "web/look.js#statement-deletion#0#return storage.getItem(STEPS_KEYS[chat]) === \"on\";",
+      "file": "web/look.js",
+      "line": 37,
+      "operator": "statement-deletion",
+      "before": "\treturn storage.getItem(STEPS_KEYS[chat]) === \"on\";",
+      "after": "",
+      "killedBy": "L04 a chat hides its steps until the user turns them on, and each of the two chats has a choice of its own: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 46
+    },
+    {
+      "id": "web/look.js#equality-flip#0#return { theme: THEMES.includes(theme) ? theme : \"system\", spec: Object.keys(SPECS).find((spec) => SPECS[spec] === kept) ?? \"basic\" };",
+      "file": "web/look.js",
+      "line": 20,
+      "operator": "equality-flip",
+      "before": "\treturn { theme: THEMES.includes(theme) ? theme : \"system\", spec: Object.keys(SPECS).find((spec) => SPECS[spec] === kept) ?? \"basic\" };",
+      "after": "\treturn { theme: THEMES.includes(theme) ? theme : \"system\", spec: Object.keys(SPECS).find((spec) => SPECS[spec] !== kept) ?? \"basic\" };",
+      "killedBy": "L01 a browser that chose nothing, or holds a word this version does not know, follows the device and has the standard effects: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 47
+    },
+    {
+      "id": "web/look.js#equality-flip#0#root.toggleAttribute(\"data-high\", look.spec === \"high\");",
+      "file": "web/look.js",
+      "line": 49,
+      "operator": "equality-flip",
+      "before": "\troot.toggleAttribute(\"data-high\", look.spec === \"high\");",
+      "after": "\troot.toggleAttribute(\"data-high\", look.spec !== \"high\");",
+      "killedBy": "L03 the page carries the chosen colours and the mark of its effects, and carries neither once it follows the device with the standard effects: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 44
+    },
+    {
+      "id": "web/look.js#statement-deletion#0#return { theme: THEMES.includes(theme) ? theme : \"system\", spec: Object.keys(SPECS).find((spec) => SPECS[spec] === kept) ?? \"basic\" };",
+      "file": "web/look.js",
+      "line": 20,
+      "operator": "statement-deletion",
+      "before": "\treturn { theme: THEMES.includes(theme) ? theme : \"system\", spec: Object.keys(SPECS).find((spec) => SPECS[spec] === kept) ?? \"basic\" };",
+      "after": "",
+      "killedBy": "L01 a browser that chose nothing, or holds a word this version does not know, follows the device and has the standard effects: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 45
+    },
+    {
+      "id": "web/look.js#equality-flip#0#if (look.theme === \"system\") root.removeAttribute(\"data-theme\");",
+      "file": "web/look.js",
+      "line": 46,
+      "operator": "equality-flip",
+      "before": "\tif (look.theme === \"system\") root.removeAttribute(\"data-theme\");",
+      "after": "\tif (look.theme !== \"system\") root.removeAttribute(\"data-theme\");",
+      "killedBy": "L03 the page carries the chosen colours and the mark of its effects, and carries neither once it follows the device with the standard effects: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 43
+    },
+    {
+      "id": "web/look.js#equality-flip#0#return storage.getItem(STEPS_KEYS[chat]) === \"on\";",
+      "file": "web/look.js",
+      "line": 37,
+      "operator": "equality-flip",
+      "before": "\treturn storage.getItem(STEPS_KEYS[chat]) === \"on\";",
+      "after": "\treturn storage.getItem(STEPS_KEYS[chat]) !== \"on\";",
+      "killedBy": "L04 a chat hides its steps until the user turns them on, and each of the two chats has a choice of its own: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 45
+    },
+    {
+      "id": "web/look.js#equality-flip#0#root.toggleAttribute(\"data-lite\", look.spec === \"low\");",
+      "file": "web/look.js",
+      "line": 48,
+      "operator": "equality-flip",
+      "before": "\troot.toggleAttribute(\"data-lite\", look.spec === \"low\");",
+      "after": "\troot.toggleAttribute(\"data-lite\", look.spec !== \"low\");",
+      "killedBy": "L03 the page carries the chosen colours and the mark of its effects, and carries neither once it follows the device with the standard effects: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 49
+    }
+  ],
+  "survivors": []
+}

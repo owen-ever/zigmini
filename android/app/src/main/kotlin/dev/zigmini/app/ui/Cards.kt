@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.selection.DisableSelection
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.OutlinedTextField
@@ -173,11 +174,13 @@ internal fun CardLink(label: String, modifier: Modifier = Modifier, color: Color
         val trim = if (inline) LINK_TRIM.roundToPx() else 0
         layout((placeable.width - 2 * side).coerceAtLeast(0), (placeable.height - 2 * trim).coerceAtLeast(0)) { placeable.place(-side, -trim) }
     }
-    Box(
-        modifier.then(place).heightIn(min = LINK_TOUCH).pressable(LINK_SIDE, enabled, onClick).padding(horizontal = LINK_SIDE),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(label, color = if (enabled) color else color.copy(alpha = 0.42f), fontSize = 12.sp, lineHeight = 17.sp, fontWeight = FontWeight.SemiBold)
+    DisableSelection {
+        Box(
+            modifier.then(place).heightIn(min = LINK_TOUCH).pressable(LINK_SIDE, enabled, onClick).padding(horizontal = LINK_SIDE),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(label, color = if (enabled) color else color.copy(alpha = 0.42f), fontSize = 12.sp, lineHeight = 17.sp, fontWeight = FontWeight.SemiBold)
+        }
     }
 }
 
@@ -503,10 +506,12 @@ private const val ANSWER_MAX_LINES = 8
 @Composable
 private fun AnswerField(value: String, onChange: (String) -> Unit, enabled: Boolean, modifier: Modifier = Modifier, placeholder: String? = null, minLines: Int = 1) {
     val hint: (@Composable () -> Unit)? = if (placeholder == null) null else ({ Text(placeholder) })
-    OutlinedTextField(
-        value, onChange, modifier.fillMaxWidth(), enabled = enabled, placeholder = hint,
-        minLines = minLines, maxLines = ANSWER_MAX_LINES, shape = BLOCK_SHAPE, colors = fieldColors(),
-    )
+    DisableSelection {
+        OutlinedTextField(
+            value, onChange, modifier.fillMaxWidth(), enabled = enabled, placeholder = hint,
+            minLines = minLines, maxLines = ANSWER_MAX_LINES, shape = BLOCK_SHAPE, colors = fieldColors(),
+        )
+    }
 }
 
 /** The glass of a choice is at least this high, and its words stand this far inside it (the web's `.approval-options .btn`). */

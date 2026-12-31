@@ -8,6 +8,7 @@ import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { Store } from "../../../../src/store.ts";
 import { startInboxServer } from "../../../../test/fixtures/inbox-server.ts";
+import { calm, watchOthers } from "../cpu/quiet.ts";
 
 const [apk, oldApk, emulator, out, API = "33", only, otherApk] = process.argv.slice(2) as [string, string, string, string, string?, string?, string?];
 // The fourth part of "costs:film:1:clip,slash" names the parts to film; without it all of them are. No variable can say it: loading the test gateway empties the environment.
@@ -189,12 +190,18 @@ async function costs(): Promise<void> {
 		return sums;
 	};
 	const sideButtons = new Map<string, Node>();
-	const measure = async (round: number, app: string, state: string, during: () => Promise<unknown> = () => Bun.sleep(SECONDS * 1000)) => {
+	const measure = async (round: number, app: string, state: string, during: () => Promise<unknown> = () => Bun.sleep(SECONDS * 1000)): Promise<void> => {
+		await calm();
 		await Bun.sleep(3000);
+		const watch = watchOthers();
 		await shell(`dumpsys gfxinfo ${PKG} reset > /dev/null`);
 		const before = await threads(), from = await spent();
 		await during();
-		const to = await spent(), seconds = (to.at - from.at) / 1000, after = await threads();
+		const to = await spent(), seconds = (to.at - from.at) / 1000, after = await threads(), met = watch.stop();
+		if (met.length > 0) {
+			console.log(`DROPPED ${JSON.stringify({ round, app, state, met })}`);
+			return measure(round, app, state, during);
+		}
 		const frames = Number(/Total frames rendered: (\d+)/.exec(await shell(`dumpsys gfxinfo ${PKG}`))?.[1] ?? 0);
 		const info = await shell(`dumpsys meminfo ${PKG}`), megabytes = Math.round(Number(/TOTAL PSS:\s+(\d+)/.exec(info)?.[1]) / 1024);
 		// The app summary of dumpsys: what the memory is made of, in megabytes.

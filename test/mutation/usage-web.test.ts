@@ -5,9 +5,9 @@ import { enumerateMutants, type GuardSpec, type MutantResult, NUMBER_SHIFT, over
 import { MUTATION_REGIONS } from "../unit/usage-web.guards.ts";
 
 // Local only (bun run test:mutation, before a dev merge); not part of test:all or CI. ZGW_MUTATION_SEED replays a run.
-// The mutant tree holds web/usage.js and the files it imports (importClosure).
+// The mutant tree holds web/usage.js, web/app.js and the files they import (importClosure).
 
-const SPEC: GuardSpec = { module: join(import.meta.dir, "../unit/usage-web.guards.ts"), copy: ["web/usage.js"] };
+const SPEC: GuardSpec = { module: join(import.meta.dir, "../unit/usage-web.guards.ts"), copy: ["web/usage.js", "web/app.js"] };
 
 /** Mutants that cannot change behavior, with the reason. A surviving mutant not listed here fails the run. */
 const EQUIVALENT: Record<string, string> = {};

@@ -30,7 +30,7 @@ data class UsageWindow(val label: String, val model: String?, val seconds: Long?
 
 data class UsageAccount(
     val provider: UsageProvider,
-    /** The account's place among the accounts of its provider, from 1. */
+    /** The account's place among the accounts of its provider, from 1, as in the settings. The gateway gives it, and the accounts come in that order. */
     val number: Int,
     val name: String,
     val pinned: Boolean,

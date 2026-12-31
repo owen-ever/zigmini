@@ -10,6 +10,7 @@ import androidx.compose.ui.text.style.TextDecoration
 import dev.zigmini.app.ui.ZigColors
 import dev.zigmini.app.ui.inlineLite
 import dev.zigmini.app.ui.markdownLite
+import dev.zigmini.app.ui.typedInline
 import dev.zigmini.app.ui.typedLite
 import dev.zigmini.core.webAddress
 import dev.zigmini.core.webUrl
@@ -48,7 +49,7 @@ internal fun guardWebUrl(url: (String) -> String) {
     assertEquals("http://example.com", url("http://example.com"))
 }
 
-/** Mutation guard 3: the user's text stays as typed, and its web addresses outside of code open. */
+/** Mutation guard 3: a text that is shown as written stays so, and its web addresses outside of code open. */
 internal fun guardTypedLinks(typed: (String) -> AnnotatedString) {
     val asTyped = listOf(
         "$GITHUB 여기 주인장 조사좀 해봐" to listOf(GITHUB to GITHUB),
@@ -131,6 +132,22 @@ internal fun guardSectionLinks(typed: (String) -> AnnotatedString, inline: (Stri
     assertEquals(listOf("가 나" to GITHUB), linksOf(inline("[[가](#a) 나]($GITHUB)")))
 }
 
+/**
+ * Mutation guard 7: a line the user typed has the bold, code and links of an answer, with code inside the bold too, and keeps
+ * every mark that is none: of an empty or a loose pair, of a section, of a link with a title.
+ */
+internal fun guardTypedMarks(typed: (String) -> AnnotatedString, colors: ZigColors) {
+    val shown = typed("**굵게 `코드`** `x` [글]($GITHUB) $FLYWHEEL")
+    assertEquals("굵게 코드 x 글 $FLYWHEEL", shown.text)
+    assertEquals(listOf("글" to GITHUB, FLYWHEEL to FLYWHEEL), linksOf(shown))
+    fun shownWith(style: (SpanStyle) -> Boolean) = shown.spanStyles.filter { style(it.item) }.map { shown.text.substring(it.start, it.end) }
+    assertEquals(listOf("굵게 코드"), shownWith { it.fontWeight == FontWeight.Bold })
+    assertEquals(listOf("코드", "x"), shownWith { it.fontFamily == FontFamily.Monospace && it.color == colors.warnInk })
+    for (text in listOf("f(**a, **b)", "** a**", "``a``", "``a`b``", "*a* _b_ __c__", "[글](#절)", "[글]($GITHUB \"제목\")", "arr[i](x)")) {
+        assertEquals(text, typed(text).text)
+    }
+}
+
 private const val DEFAULTED = "the default mask fills this argument in, and the value the call passes for it is that same default"
 private const val NO_DEFAULT_BIT = "mask bit 1 stands for a parameter that has no default, so nobody reads it"
 private const val STAYS_TRUE = "a boolean that is only tested against zero stays true"
@@ -154,7 +171,7 @@ internal object LinkTextMutator : CodeMutator(
         Regex("typedLite@ICONST_0#8:0to-?1|typedLite@ICONST_2#0:2to[13]") to "ignoreCase of `startsWith`: $DEFAULTED",
         Regex("typedLite@ICONST_1#2:1to2") to "the line number is only tested against zero",
         Regex("typedLite@ICONST_1#[34]:1to2|inline-[^@$]*@ICONST_1#[35]:1to2") to STAYS_TRUE,
-        Regex("inline-[^@]*[$]default@(ICONST_4#0:4to[35]|IFEQ#0:negate)") to "typed: $DEFAULTED",
+        Regex("inline-[^@]*[$]default@(ICONST_4#0:4to[35]|IFEQ#0:negate)") to "keepMarks: $DEFAULTED",
         Regex("webLink-[^@]*@ICONST_4#0:4to5") to NO_DEFAULT_BIT,
     ),
 )
@@ -171,7 +188,7 @@ private fun <T> CodeMutator.functionOf(bytes: ByteArray, name: String): (String)
     }
 }
 
-/** `typedLite` or `inlineLite` of [bytes]: a text builder takes the palette it writes its colours from. */
+/** `typedLite`, `inlineLite` or `typedInline` of [bytes]: a text builder takes the palette it writes its colours from. */
 private fun CodeMutator.textOf(bytes: ByteArray, name: String, colors: ZigColors): (String) -> AnnotatedString {
     val method = load(bytes).getDeclaredMethod(name, String::class.java, ZigColors::class.java)
     return { text ->
@@ -200,6 +217,7 @@ internal fun linkTextGuards(bytes: ByteArray) {
         guardRefusedAddresses(typed)
         guardRefusedAddresses(inline)
         guardSectionLinks(typed, inline)
+        guardTypedMarks(LinkTextMutator.textOf(bytes, "typedInline", colors), colors)
     }
 }
 
@@ -210,7 +228,12 @@ class LinkGuardTest {
 
     private val dark = ZigColors.Dark
 
-    @Test fun theUsersTextStaysAsTypedAndItsAddressesAreLinks() = guardTypedLinks { typedLite(it, dark) }
+    @Test fun aTextShownAsWrittenKeepsItsMarksAndItsAddressesAreLinks() = guardTypedLinks { typedLite(it, dark) }
+
+    @Test
+    fun aLineTheUserTypedLosesOnlyItsRealMarks() {
+        for (colors in PALETTES) guardTypedMarks({ typedInline(it, colors) }, colors)
+    }
 
     @Test
     fun anAnswerShowsLinksNextToItsBoldAndCodeInTheColoursOfItsPalette() {

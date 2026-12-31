@@ -152,6 +152,7 @@ class MainActivity : ComponentActivity() {
             dismissNotice = model::dismissNotice,
             dismissVersionNotice = model::dismissVersionNotice,
             updateGateway = model::updateGateway,
+            closeUpdateLine = model::closeUpdateLine,
             downloadApp = model::downloadApp,
             loadOlder = model::loadOlder,
             dismissWorkSlot = model::dismissWorkSlot,

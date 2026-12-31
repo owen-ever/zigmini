@@ -71,7 +71,7 @@ import { AgentToolBindings, AgentToolInternalApi, compactionFailureLog, Hub, rot
 import { parseSummaryModels, SpeechSummarizer } from "./speech-summary.ts";
 import { MEDIA_MAX_BYTES, saveUpload, serveMedia } from "./media.ts";
 import { COMPACTION_FAILURE_KINDS, OmoClient } from "./omo/client.ts";
-import { bridgeLiveness, GenerationRouter, startupGenerations } from "./omo/generations.ts";
+import { bridgeLiveness, bridgeStatus, GenerationRouter, startupGenerations } from "./omo/generations.ts";
 import { type MainState, MainMover } from "./omo/main-move.ts";
 import { activeRecord, readRegistry, slotUrl } from "./runtime/slots.ts";
 import { NATIVE_LIFECYCLE_PREFIX } from "./omo/lifecycle.ts";
@@ -81,7 +81,7 @@ import { SCHEDULED_RUNS_PATH, ScheduledRunsApi } from "./schedule/api.ts";
 import { ScheduleProposals } from "./schedule/proposals.ts";
 import { ScheduledRunLoop, type ScheduledRunEvent } from "./schedule/runs.ts";
 import { runScheduleContent, stopAllScheduleScripts } from "./schedule/script-runner.ts";
-import { type ClientMessage, type Envelope, FORCE_AGENT_REFUSED, FORCE_AGENT_UNSUPPORTED, PROTOCOL_VERSION, type Source, type TextReceipt } from "./protocol.ts";
+import { ACCOUNTS_UPDATED, type ClientMessage, type Envelope, FORCE_AGENT_REFUSED, FORCE_AGENT_UNSUPPORTED, PROTOCOL_VERSION, type Source, type TextReceipt } from "./protocol.ts";
 import { QuestionNotifications } from "./question-notifications.ts";
 import { NotificationSettingsApi, ReplyNotifications } from "./reply-notifications.ts";
 import { DecisionStoreError, Store } from "./store.ts";
@@ -96,7 +96,9 @@ import { HeavyCapacityPublisher, openWorks } from "./heavy-capacity-publisher.ts
 import { HeavyOrder } from "./heavy-order.ts";
 import { SessionActivityReader } from "./engine/session-activity.ts";
 import { WorkChecks } from "./work-check.ts";
+import { ENGINE_MEMORY_FILE, recordEngineMemory, SAMPLE_MS } from "./engine-memory.ts";
 import { sampleHost } from "./runtime/resource-sample.ts";
+import { processReader } from "./runtime/tree-use.ts";
 import { watchConfigFromEnv, WorkWatcher } from "./work-watch.ts";
 import { DEFAULT_CACHE_WARM, workRuns } from "./cache-warm.ts";
 import { recoverWorks } from "./work-recovery.ts";
@@ -122,7 +124,7 @@ import { message } from "./cli/messages.ts";
 import { ensureWatchAgent, launchGatewayRestart, launchUpdater, systemContext, systemDeps, updaterJob } from "./cli/launchd.ts";
 import { takeWatchNotice } from "./cli/service-watch.ts";
 import { acceptUpdateConsent, CONSENT_ONLY_ON_MAC_MESSAGE, requestUpdate, type UpdateApiDeps } from "./update/request.ts";
-import { phaseLabel, readState, UPDATE_CONSENT_PATH, UPDATE_RESULT, UPDATE_PATH, UPDATE_STATE_PATH, updateDir, updateRunning, updateUnfinished, UpdateWatcher } from "./update/state.ts";
+import { clientState, phaseLabel, readState, UPDATE_CONSENT_PATH, UPDATE_RESULT, UPDATE_PATH, UPDATE_STATE_PATH, updateDir, updateRunning, updateUnfinished, UpdateWatcher } from "./update/state.ts";
 import { UpdateCleanup } from "./update/cleanup.ts";
 import { CLEANUP_ITEMS } from "./update/cleanup-items.ts";
 import { resolveTarget, tarEntry } from "./update/target.ts";
@@ -500,6 +502,7 @@ const omo = new GenerationRouter(startup.endpoints, startup.active, {
 		void Promise.resolve(hub.onEvent(e)).catch((error) => console.error("native event:", error)).then(() => mainMover.event(e));
 	},
 	onStatus: (s, d) => {
+		if (s === "ready") noteEngineMemory();
 		accounts.onStatus(s);
 		accountsChanged();
 		const generation = ++connectionGeneration;
@@ -521,6 +524,12 @@ const omo = new GenerationRouter(startup.endpoints, startup.active, {
 			return new Response();
 		}).catch(reportWorkRecovery);
 	},
+});
+// Bug 949: what the engine processes use, written down when an engine is ready and every SAMPLE_MS after that.
+const noteEngineMemory = () => void recordEngineMemory({
+	engines: () => omo.engines(), bridge: (url) => bridgeStatus(url, omoToken), reader: processReader,
+	file: join(runtime.logs, ENGINE_MEMORY_FILE), works: () => openWorks(store).filter((item) => workRuns(watcher.verdict(item))).length,
+	now: Date.now, log: (line) => console.error(line),
 });
 // Web onboarding todo 2: model accounts and sign-in on a dedicated engine session (src/accounts/service.ts).
 let accountsChecker: ReturnType<typeof defaultChecker> | undefined;
@@ -565,7 +574,7 @@ const accountsApi = new AccountsApi({
 });
 function accountsChanged(): void {
 	accountsApi.invalidate();
-	usageReader.invalidate();
+	if (usageReader.invalidate()) publish({ v: PROTOCOL_VERSION, id: crypto.randomUUID(), ts: new Date().toISOString(), conv: "*", type: ACCOUNTS_UPDATED, data: {} });
 }
 const mainMover = new MainMover({
 	onActive: (sessionId) => omo.ownerOf(sessionId) === omo.activeSlot,
@@ -1340,7 +1349,7 @@ async function handle(req: Request, srv: Server<Conn>, trusted: boolean, encrypt
 		return Response.json(answer.body, { status: answer.status });
 	}
 	if (url.pathname === UPDATE_STATE_PATH && req.method === "GET") {
-		const state = readState(runtime.home, "client");
+		const state = clientState(runtime.home, Date.now());
 		return Response.json(state === null ? null : { ...state, label: phaseLabel(state.phase) });
 	}
 	requestContexts.set(req, { trusted, device });
@@ -1652,7 +1661,7 @@ voiceSetting.start((enabled) => {
 });
 void syncVoiceAgents(voiceSetting.enabled());
 updateChecker.start();
-const updateWatcher = new UpdateWatcher({ read: () => readState(runtime.home, "client"), publish: (e) => {
+const updateWatcher = new UpdateWatcher({ read: () => clientState(runtime.home, Date.now()), publish: (e) => {
 	publish(e);
 	// The update result is announced by the gateway the update left running: housekeeping's update_end trigger.
 	if (e.type === UPDATE_RESULT) {
@@ -1664,6 +1673,7 @@ const updateWatcher = new UpdateWatcher({ read: () => readState(runtime.home, "c
 const updateTick = setInterval(() => updateWatcher.tick(), 1000);
 const sessionSweep = setInterval(() => void hub.sweepSessions(), config.sessionSweepMs);
 const daemonLook = setInterval(() => housekeepingScan("daemon_look"), config.daemonLookMs);
+const engineMemory = setInterval(noteEngineMemory, SAMPLE_MS);
 heavySlots.start();
 capacityPublisher.start();
 // Bug 73: one web/app notice per bridge refusal the schema guard recorded.
@@ -1709,6 +1719,7 @@ function shutdown(code: number): void {
 	shuttingDown = true;
 	clearInterval(sessionSweep);
 	clearInterval(daemonLook);
+	clearInterval(engineMemory);
 	clearInterval(minuteTick);
 	// Improvement 477: scheduled script groups end and their temp folders go before the exit (bounded, never rejects).
 	void stopAllScheduleScripts().finally(() => finishShutdown(code));

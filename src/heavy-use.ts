@@ -1,6 +1,7 @@
 import { GIB_PER_SLOT } from "./heavy-capacity.ts";
 import type { DurationLine } from "./heavy-schedule.ts";
 import { GIB, MIN_AVAILABLE_BYTES } from "./runtime/overlap-policy.ts";
+import type { Machine } from "./runtime/tree-use.ts";
 
 /**
  * Improvement 741: what the measured runs of a command say about the next one. The history (heavy-schedule.ts) keeps the
@@ -39,7 +40,7 @@ export const OUTSIDE_BYTES = GIB_PER_SLOT * GIB;
 /** After aloneMs a first run counts as this many times the most it has reached so far. */
 export const FIRST_RUN_GROWTH = 1.5;
 
-/** A command without room lets others pass for HOLD_MS, then keeps new starts back for DRAIN_MS, and so on. */
+/** A command without room lets others pass for HOLD_MS, then holds later ranks back for DRAIN_MS while its kind has room. */
 export const HOLD_MS = 10 * 60_000;
 export const DRAIN_MS = 15 * 60_000;
 /** Once it has been held this long it keeps them back until it starts, so it never waits for ever. */
@@ -58,6 +59,8 @@ export interface CommandUse {
 	readonly first: boolean;
 	/** The memory to have free for it. */
 	readonly need: number;
+	/** The part of `need` that stands for a virtual machine, and the machine of the runs behind it; `by` is null when they do not agree. */
+	readonly machine: { readonly by: string | null; readonly bytes: number } | null;
 }
 
 /**
@@ -69,14 +72,18 @@ export function commandUse(history: readonly DurationLine[], cmd: string | null,
 	const succeeded = runs.filter((line) => line.exit === 0).slice(-USE_RUNS);
 	const used = [...succeeded, ...runs.filter((line) => line.exit !== 0 && useLoad(line) > 1).slice(-USE_RUNS)];
 	const first = succeeded.length === 0;
-	if (used.length === 0) return { verdict: "none", measured: null, first, need: policy.besideBytes };
+	if (used.length === 0) return { verdict: "none", measured: null, first, need: policy.besideBytes, machine: null };
 	const mem = Math.max(...used.map((line) => line.mem!));
-	const outside = used.some((line) => line.out === true);
-	const needs = [Math.ceil(mem * USE_MARGIN)];
-	if (outside) needs.push(OUTSIDE_BYTES);
-	if (first) needs.push(policy.besideBytes);
+	const external = used.filter((line) => line.out);
+	const outside = external.length > 0;
+	const owner = external[0]?.by;
+	const by = owner && external.every((line) => line.by === owner) ? owner : null;
+	const measured = Math.ceil(mem * USE_MARGIN);
+	const own = first ? Math.max(measured, policy.besideBytes) : measured;
+	const need = outside ? Math.max(own, OUTSIDE_BYTES) : own;
 	return {
-		verdict: used.some((line) => useLoad(line) > 1) ? "heavy" : "light", first, need: Math.max(...needs),
+		verdict: used.some((line) => useLoad(line) > 1) ? "heavy" : "light", first, need,
+		machine: need > own ? { by, bytes: need - own } : null,
 		measured: { mem, cpu: Math.max(...used.map((line) => line.cpu!)), at: used.map((line) => line.at).sort().at(-1)!, runs: used.length, outside },
 	};
 }
@@ -92,6 +99,8 @@ export interface Running {
 	readonly peak: number;
 	/** Null while its claim is still going on. */
 	readonly claimedAt: number | null;
+	/** As in CommandUse; `from` is the size of the machine when the run claimed. */
+	readonly machine?: { readonly by: string | null; readonly bytes: number; readonly from: number } | null;
 }
 
 /** Why a command may not start now: a first run is alone, it must be alone itself, or `bytes` do not fit. */
@@ -105,22 +114,66 @@ function expectedPeak({ need, bytes, peak }: Running, alone: boolean, policy: Fi
 	return alone ? Math.max(grown, policy.besideBytes) : grown;
 }
 
+/** The machine of `by`; undefined also when that program runs several, because nothing tells which one does the work. */
+export function machineOf(machines: readonly Machine[], by: string): Machine | undefined {
+	const matches = machines.filter((machine) => machine.by === by);
+	return matches.length === 1 ? matches[0] : undefined;
+}
+
+/** What a command may still take from the available memory; `machine` is the part of it that a virtual machine takes. */
+interface Taking {
+	readonly bytes: number;
+	readonly machine?: { readonly by: string | null; readonly share: number; readonly bytes: number; readonly from: number } | null;
+}
+
+function takingOf(run: Running, alone: boolean, policy: FirstRunPolicy): Taking {
+	const peak = expectedPeak(run, alone, policy);
+	const bytes = peak - run.bytes;
+	const vm = run.machine;
+	if (!vm || run.need === null) return { bytes };
+	// A command that takes more itself than its history says uses up its share, because `need` covers both.
+	return { bytes, machine: { by: vm.by, share: vm.bytes, bytes: peak - Math.max(run.need - vm.bytes, run.bytes, run.peak), from: vm.from } };
+}
+
+/**
+ * What the commands may still take together. A virtual machine keeps its memory whether a command works in it or not, so what it
+ * holds has already left the available memory (bug 910). The shares that stand for one machine therefore count once: less what it
+ * has grown since the first of them claimed, and no more than it can still grow. Without a known machine they count in full.
+ */
+function stillTaken(takings: readonly Taking[], machines: readonly Machine[]): number {
+	const total = (values: readonly number[]) => values.reduce((sum, value) => sum + value, 0);
+	let bytes = total(takings.map((taking) => taking.bytes));
+	for (const machine of machines) {
+		if (machineOf(machines, machine.by) === undefined) continue;
+		const served = takings.flatMap((taking) => taking.machine?.by === machine.by ? [taking.machine] : []);
+		const counted = total(served.map((part) => part.bytes));
+		const grown = Math.max(0, machine.bytes - Math.min(...served.map((part) => part.from)));
+		const left = total(served.map((part) => part.share)) - grown;
+		bytes -= counted - Math.max(0, Math.min(counted, machine.limit - machine.bytes, left));
+	}
+	return bytes;
+}
+
 /**
  * Null when a command may start beside `running`: what it needs fits into the available memory after what those commands may
  * still take and MIN_AVAILABLE_BYTES. While one of them uses more than it was counted with and more than the share of a first
  * run, nothing starts, however much is free. With nothing running a command always may start, whatever its size.
  */
-export function holdOf({ first, need }: Pick<CommandUse, "first" | "need">, running: readonly Running[], available: number, now: number, policy: FirstRunPolicy = FIRST_RUN): Hold | null {
+export function holdOf(command: Pick<CommandUse, "first" | "need"> & Partial<Pick<CommandUse, "machine">>, running: readonly Running[], available: number, now: number,
+	policy: FirstRunPolicy = FIRST_RUN, machines: readonly Machine[] = []): Hold | null {
+	const { first, need, machine } = command;
 	if (running.length === 0) return null;
 	const isAlone = (run: Running) => run.first && (run.claimedAt === null || now - run.claimedAt < policy.aloneMs);
 	if (running.some(isAlone) && (first || !policy.admitMeasured)) return { why: "first_run" };
 	const over = running.some(({ bytes, need: counted }) => bytes > policy.besideBytes && (counted === null || bytes > counted));
-	const growth = running.reduce((sum, run) => sum + expectedPeak(run, isAlone(run), policy) - run.bytes, 0);
-	if (!over && need <= available - growth - MIN_AVAILABLE_BYTES) return null;
+	// Nothing that its machine has grown by is its own yet.
+	const asking: Taking = { bytes: need, machine: machine && { by: machine.by, share: machine.bytes, bytes: machine.bytes, from: Infinity } };
+	const taken = stillTaken([asking, ...running.map((run) => takingOf(run, isAlone(run), policy))], machines);
+	if (!over && taken <= available - MIN_AVAILABLE_BYTES) return null;
 	return need === Infinity ? { why: "alone" } : { why: "memory", bytes: need };
 }
 
-/** Whether a command held back since `heldSince` keeps new starts back now. */
+/** The clock keeps running while the kind is full; acquire suspends the drain, not the wait (bug 911). */
 export function drains(heldSince: number, now: number): boolean {
 	const held = now - heldSince;
 	return held >= HOLD_LIMIT_MS || held % (HOLD_MS + DRAIN_MS) >= HOLD_MS;

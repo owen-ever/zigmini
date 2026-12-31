@@ -90,7 +90,9 @@ private fun stateAt(atMs: Long?, result: String = "null") = Json.parseToJsonElem
 /** Mutation guard 5: after a reconnect the wait ends on a recorded result or when no update runs (none, unreadable, or stale). */
 internal fun guardUpdateSettled(rule: GatewayUpdateRule) {
     val result = """{"ok":false,"from":"1","to":"2","rolledBack":true,"message":"되돌렸습니다"}"""
-    assertEquals(UpdateSettled(Json.parseToJsonElement(result).jsonObject), rule.settled(stateAt(NOW - 1000, result), NOW))
+    val frame = Json.parseToJsonElement(result.replaceFirst("{", """{"id":"u1",""")).jsonObject
+    assertEquals("the result names its update like the frame does", UpdateSettled(frame), rule.settled(stateAt(NOW - 1000, result), NOW))
+    assertEquals(UpdateSettled(Json.parseToJsonElement(result).jsonObject), rule.settled(Json.parseToJsonElement("""{"result":$result}"""), NOW))
     assertNull("a fresh state without a result still runs", rule.settled(stateAt(NOW - 60_000), NOW))
     assertNull("one millisecond before stale it still runs", rule.settled(stateAt(NOW - STALE + 1), NOW))
     assertNull("a result that is not an object is no result", rule.settled(stateAt(NOW - 1000, "\"x\""), NOW))

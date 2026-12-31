@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.selection.DisableSelection
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Text
@@ -599,5 +600,7 @@ private fun SkillWord(word: String, ink: Color, modifier: Modifier) {
         val wide = measurer.measure(word, style, softWrap = false, maxLines = 1).size.width
         with(density) { style.copy(fontSize = (size * min(1f, WORD_ROOM.toPx() / wide)).toSp()) }
     }
-    Text(word, color = ink, style = fitted, maxLines = 1, softWrap = false, modifier = modifier)
+    DisableSelection {
+        Text(word, color = ink, style = fitted, maxLines = 1, softWrap = false, modifier = modifier)
+    }
 }

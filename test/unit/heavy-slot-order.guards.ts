@@ -47,11 +47,11 @@ class Queue {
 		for (const _ of [0, 1]) appendDuration(this.dir, { v: 1, kind, key, ms: minutes * MIN, waitMs: 0, exit: 0, at: iso(NOW - MIN) });
 	}
 
-	wait(pid: number, kind: Kind, key: string | null, requestedAt = this.t, files?: Promise<number | null>): void {
+	wait(pid: number, kind: Kind, key: string | null, requestedAt = this.t): void {
 		this.live.add(pid);
 		const sleep = () => new Promise<void>((resolve) => this.sleepers.push(resolve));
 		const notice = (line: string) => { this.notices.push([pid, line]); };
-		const options = { pid, alive: this.alive, now: () => this.t, sleep, notice, random: () => 0.5, key, ...(files ? { files } : {}) };
+		const options = { pid, alive: this.alive, now: () => this.t, sleep, notice, random: () => 0.5, key };
 		void this.hs.acquire(this.dir, kind, options, info(pid, kind, requestedAt))
 			.then((slot) => {
 				this.claims.push(pid);
@@ -416,21 +416,6 @@ export const ORDER_GUARDS: readonly Guard<Modules>[] = [
 		} finally {
 			clearInterval(ticker);
 		}
-	}) },
-	{ name: "514 B: a record that cannot be written at the late file count is told once and the waiter still gets its slot", run: ({ hs }) => withQueue(hs, async (q) => {
-		q.hold(11);
-		q.hold(12);
-		const files = Promise.withResolvers<number | null>();
-		q.wait(21, "mutation", null, NOW, files.promise);
-		await q.tick();
-		mkdirSync(join(q.dir, ".wait-21.order.tmp"));
-		files.resolve(3);
-		await q.tick(2);
-		q.release(11);
-		q.release(12);
-		await q.until(() => q.claims.length === 1);
-		deepStrictEqual([q.claims, q.notices.filter(([, line]) => line.startsWith("HEAVY_ORDER_UNWRITABLE")).length, existsSync(join(q.dir, runOrderName(21))),
-			existsSync(join(q.dir, ".wait-21.order.tmp"))], [[21], 1, false, false]);
 	}) },
 	{ name: "514 B: a record that cannot be written at an overtake is told once and the waiter still gets its slot", run: ({ hs }) => withQueue(hs, async (q) => {
 		q.hold(11);

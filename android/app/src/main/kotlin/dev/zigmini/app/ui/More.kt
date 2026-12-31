@@ -24,6 +24,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.selection.DisableSelection
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -230,14 +231,16 @@ internal fun MoreGroup(title: String, modifier: Modifier = Modifier, build: More
 /** A row that leads somewhere: its icon, its name over its present state, and an arrow. The whole row is the press. [alert]: what asks for the user, under the state in the danger ink. */
 @Composable
 private fun MoreRow(icon: ImageVector, title: String, line: String?, tag: String, alert: String? = null, onClick: () -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().heightIn(min = ROW_HEIGHT).pressable(MORE_ROW_CORNER, onClick = onClick).padding(vertical = 8.dp).testTag(tag),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(14.dp),
-    ) {
-        MoreRowIcon(icon)
-        MoreRowText(title, line, alert, Modifier.weight(1f))
-        Icon(ZigIcons.ChevronRight, contentDescription = null, tint = Zig.icon, modifier = Modifier.size(18.dp))
+    DisableSelection {
+        Row(
+            Modifier.fillMaxWidth().heightIn(min = ROW_HEIGHT).pressable(MORE_ROW_CORNER, onClick = onClick).padding(vertical = 8.dp).testTag(tag),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            MoreRowIcon(icon)
+            MoreRowText(title, line, alert, Modifier.weight(1f))
+            Icon(ZigIcons.ChevronRight, contentDescription = null, tint = Zig.icon, modifier = Modifier.size(18.dp))
+        }
     }
 }
 
@@ -303,18 +306,20 @@ internal fun MoreChoiceRow(title: String, chosen: Boolean, tag: String, enabled:
     val pressed by source.collectIsPressedAsState()
     val focused by source.collectIsFocusedAsState()
     val ring = if (focused) Modifier.focusRing(Zig.focus, MORE_ROW_CORNER) else Modifier
-    Row(
-        ring.fillMaxWidth().heightIn(min = CHOICE_ROW_HEIGHT).background(if (pressed) Zig.hover else Color.Transparent, RoundedCornerShape(MORE_ROW_CORNER))
-            .selectable(selected = chosen, interactionSource = source, indication = null, enabled = enabled, role = Role.RadioButton, onClick = onChoose)
-            .alpha(if (enabled) 1f else CHOICE_OFF_ALPHA).padding(vertical = 8.dp).testTag(tag),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(14.dp),
-    ) {
-        Text(title, color = Zig.strong, fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-        Box(
-            Modifier.size(22.dp).clip(CircleShape).background(if (chosen) Zig.accent else Color.Transparent).border(1.5.dp, if (chosen) Zig.accent else Zig.neutral, CircleShape),
-            contentAlignment = Alignment.Center,
-        ) { if (chosen) Box(Modifier.size(10.dp).clip(CircleShape).background(Zig.onFill)) }
+    DisableSelection {
+        Row(
+            ring.fillMaxWidth().heightIn(min = CHOICE_ROW_HEIGHT).background(if (pressed) Zig.hover else Color.Transparent, RoundedCornerShape(MORE_ROW_CORNER))
+                .selectable(selected = chosen, interactionSource = source, indication = null, enabled = enabled, role = Role.RadioButton, onClick = onChoose)
+                .alpha(if (enabled) 1f else CHOICE_OFF_ALPHA).padding(vertical = 8.dp).testTag(tag),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            Text(title, color = Zig.strong, fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+            Box(
+                Modifier.size(22.dp).clip(CircleShape).background(if (chosen) Zig.accent else Color.Transparent).border(1.5.dp, if (chosen) Zig.accent else Zig.neutral, CircleShape),
+                contentAlignment = Alignment.Center,
+            ) { if (chosen) Box(Modifier.size(10.dp).clip(CircleShape).background(Zig.onFill)) }
+        }
     }
 }
 
