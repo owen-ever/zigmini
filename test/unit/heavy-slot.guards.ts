@@ -5,6 +5,7 @@ import { join } from "node:path";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
 import { DEFAULT_TOTAL, kindCap } from "../../src/heavy-capacity.ts";
 import { END_KEEP_MS, HEAVY_LIMIT_MS, readHeavySlots, type HeavyEnd, type Kind, type SlotInfo } from "../../src/heavy-slots.ts";
+import { FIRST_RUN } from "../../src/heavy-use.ts";
 import { CANCEL_GUARDS } from "./heavy-cancel.guards.ts";
 import { MEMORY_GUARDS } from "./heavy-slot-memory.guards.ts";
 import { ORDER_GUARDS } from "./heavy-slot-order.guards.ts";
@@ -40,7 +41,7 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 		// Improvement 514 todo 10: the waiting order, backfill, history and the run without a slot (ORDER_GUARDS).
 		"function exclusiveWaiting", "function slotUsable", "export async function runUnslotted", "function clockTime",
 		// Improvement 741: the memory rule, the measured history and check (MEMORY_GUARDS).
-		"function reachedBytes", "function memoryHold", "function sizeText", "function holdText", "function readerOf", "function addHistory", "export function useWriter",
+		"function reachedUse", "function memoryHold", "function sizeText", "function holdText", "function readerOf", "function addHistory", "export function useWriter",
 		"function knownRuns", "export async function checkHeavy",
 	].map((anchor) => ({ file: ENGINE_FILE, anchor })),
 	...["const USE_STEP", "const CHECK_EXIT"].map((anchor) => ({ file: ENGINE_FILE, anchor, lines: 1 })),
@@ -966,7 +967,7 @@ const RACES: readonly Guard<Modules>[] = [
 		const now = Date.parse(INFO.startedAt);
 		const need = 5 * 1024 ** 3;
 		const use = { first: false, need };
-		const gate = { expected: () => use, available: () => 2 * need, bytesOf: () => 0, policy: { aloneMs: 180_000, besideBytes: 4 * 1024 ** 3, admitMeasured: true } };
+		const gate = { expected: () => use, available: () => 2 * need, bytesOf: () => 0, policy: FIRST_RUN };
 		const order = { v: 1, key: null, files: null, passedBy: 0, mem: need } as const;
 		const claimers = [1, 2].map((pid) => ({ ...test(pid), order, memory: { use, now, gate } }));
 		const prepare = (dir: string) => {
