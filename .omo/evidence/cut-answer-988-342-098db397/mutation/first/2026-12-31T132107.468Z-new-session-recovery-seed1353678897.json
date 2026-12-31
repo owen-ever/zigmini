@@ -1,0 +1,236 @@
+{
+  "target": "bug 342 (src/hub.ts admitWorkRecovery, recover, rotateSession, endContinuation)",
+  "seed": 1353678897,
+  "count": 20,
+  "candidates": 43,
+  "excluded": {},
+  "ms": 22629,
+  "results": [
+    {
+      "id": "src/hub.ts#logical-flip#0#const blockers = reason === null ? await this.plainRotationBlockers(convId, holds.filter((hold) => !own || hold.kind !== \"main_turn\"), carry) : [];",
+      "file": "src/hub.ts",
+      "line": 3667,
+      "operator": "logical-flip",
+      "before": "\t\tconst blockers = reason === null ? await this.plainRotationBlockers(convId, holds.filter((hold) => !own || hold.kind !== \"main_turn\"), carry) : [];",
+      "after": "\t\tconst blockers = reason === null ? await this.plainRotationBlockers(convId, holds.filter((hold) => !own && hold.kind !== \"main_turn\"), carry) : [];",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 393
+    },
+    {
+      "id": "src/hub.ts#boolean-flip#0#again = false;",
+      "file": "src/hub.ts",
+      "line": 2134,
+      "operator": "boolean-flip",
+      "before": "\t\t\tagain = false;",
+      "after": "\t\t\tagain = true;",
+      "killedBy": "timeout: no verdict in 10000 ms (SIGKILL)",
+      "verdict": "timeout",
+      "ms": 10042
+    },
+    {
+      "id": "src/hub.ts#equality-flip#0#if (rt.sessionId === null || rt.rotating) return;",
+      "file": "src/hub.ts",
+      "line": 5642,
+      "operator": "equality-flip",
+      "before": "\t\tif (rt.sessionId === null || rt.rotating) return;",
+      "after": "\t\tif (rt.sessionId !== null || rt.rotating) return;",
+      "killedBy": "the new session wins over a continuation that is on its way to the engine: turn_running",
+      "verdict": "killed",
+      "ms": 352
+    },
+    {
+      "id": "src/hub.ts#boolean-flip#0#if (!rt.running && rt.continuing === null) return false;",
+      "file": "src/hub.ts",
+      "line": 5630,
+      "operator": "boolean-flip",
+      "before": "\t\tif (!rt.running && rt.continuing === null) return false;",
+      "after": "\t\tif (!rt.running && rt.continuing === null) return true;",
+      "killedBy": "the new session wins over a cut answer that is looked at: session_ownership_unknown:native_run",
+      "verdict": "killed",
+      "ms": 323
+    },
+    {
+      "id": "src/hub.ts#equality-flip#1#if (this.omoStatus !== \"ready\" || generation !== this.generation) return;",
+      "file": "src/hub.ts",
+      "line": 2137,
+      "operator": "equality-flip",
+      "before": "\t\t\tif (this.omoStatus !== \"ready\" || generation !== this.generation) return;",
+      "after": "\t\t\tif (this.omoStatus !== \"ready\" || generation === this.generation) return;",
+      "killedBy": "a new session asked for while main's session is being opened waits for that open: no open_session number 2",
+      "verdict": "killed",
+      "ms": 2276
+    },
+    {
+      "id": "src/hub.ts#logical-flip#0#if (this.omoStatus !== \"ready\" || generation !== this.generation) return;",
+      "file": "src/hub.ts",
+      "line": 2137,
+      "operator": "logical-flip",
+      "before": "\t\t\tif (this.omoStatus !== \"ready\" || generation !== this.generation) return;",
+      "after": "\t\t\tif (this.omoStatus !== \"ready\" && generation !== this.generation) return;",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 479
+    },
+    {
+      "id": "src/hub.ts#equality-flip#0#return this.store.eventsOf(convId, [\"notice\"], since).some((event) => (event.data as { kind?: string }).kind === \"auto-continue\");",
+      "file": "src/hub.ts",
+      "line": 5632,
+      "operator": "equality-flip",
+      "before": "\t\treturn this.store.eventsOf(convId, [\"notice\"], since).some((event) => (event.data as { kind?: string }).kind === \"auto-continue\");",
+      "after": "\t\treturn this.store.eventsOf(convId, [\"notice\"], since).some((event) => (event.data as { kind?: string }).kind !== \"auto-continue\");",
+      "killedBy": "the new session wins over a continuation that is on its way to the engine: session_ownership_unknown:native_run",
+      "verdict": "killed",
+      "ms": 359
+    },
+    {
+      "id": "src/hub.ts#negation-removal#0#if (!rt.running && rt.continuing === null) return false;",
+      "file": "src/hub.ts",
+      "line": 5630,
+      "operator": "negation-removal",
+      "before": "\t\tif (!rt.running && rt.continuing === null) return false;",
+      "after": "\t\tif (rt.running && rt.continuing === null) return false;",
+      "killedBy": "the new session wins over the answer that goes on, and nothing of it goes on in the new one: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 403
+    },
+    {
+      "id": "src/hub.ts#statement-deletion#0#return this.store.eventsOf(convId, [\"notice\"], since).some((event) => (event.data as { kind?: string }).kind === \"auto-continue\");",
+      "file": "src/hub.ts",
+      "line": 5632,
+      "operator": "statement-deletion",
+      "before": "\t\treturn this.store.eventsOf(convId, [\"notice\"], since).some((event) => (event.data as { kind?: string }).kind === \"auto-continue\");",
+      "after": "",
+      "killedBy": "the new session wins over a continuation that is on its way to the engine: session_ownership_unknown:native_run",
+      "verdict": "killed",
+      "ms": 361
+    },
+    {
+      "id": "src/hub.ts#number-shift#0#if (this.admissions > 0 || this.recoveries > 0) return \"maintenance_admission_pending\";",
+      "file": "src/hub.ts",
+      "line": 1642,
+      "operator": "number-shift",
+      "before": "\t\tif (this.admissions > 0 || this.recoveries > 0) return \"maintenance_admission_pending\";",
+      "after": "\t\tif (this.admissions > 1 || this.recoveries > 0) return \"maintenance_admission_pending\";",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 500
+    },
+    {
+      "id": "src/hub.ts#equality-flip#0#if (reason === \"manual\") await this.endContinuation(convId);",
+      "file": "src/hub.ts",
+      "line": 3033,
+      "operator": "equality-flip",
+      "before": "\t\tif (reason === \"manual\") await this.endContinuation(convId);",
+      "after": "\t\tif (reason !== \"manual\") await this.endContinuation(convId);",
+      "killedBy": "the new session wins over a continuation that is on its way to the engine: session_ownership_unknown:native_run",
+      "verdict": "killed",
+      "ms": 369
+    },
+    {
+      "id": "src/hub.ts#equality-flip#0#if (this.omoStatus !== \"ready\" || generation !== this.generation) return;",
+      "file": "src/hub.ts",
+      "line": 2137,
+      "operator": "equality-flip",
+      "before": "\t\t\tif (this.omoStatus !== \"ready\" || generation !== this.generation) return;",
+      "after": "\t\t\tif (this.omoStatus === \"ready\" || generation !== this.generation) return;",
+      "killedBy": "a new session asked for while main's session is being opened waits for that open: no open_session number 2",
+      "verdict": "killed",
+      "ms": 2317
+    },
+    {
+      "id": "src/hub.ts#logical-flip#0#if (!rt.running && rt.continuing === null) return false;",
+      "file": "src/hub.ts",
+      "line": 5630,
+      "operator": "logical-flip",
+      "before": "\t\tif (!rt.running && rt.continuing === null) return false;",
+      "after": "\t\tif (!rt.running || rt.continuing === null) return false;",
+      "killedBy": "the new session wins over a continuation that is on its way to the engine: session_ownership_unknown:native_run",
+      "verdict": "killed",
+      "ms": 373
+    },
+    {
+      "id": "src/hub.ts#number-shift#0#if (replacing.length === 0) break;",
+      "file": "src/hub.ts",
+      "line": 2407,
+      "operator": "number-shift",
+      "before": "\t\t\tif (replacing.length === 0) break;",
+      "after": "\t\t\tif (replacing.length === 1) break;",
+      "killedBy": "maintenance waits for the recovery of the works, and a recovery waits for maintenance: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 271
+    },
+    {
+      "id": "src/hub.ts#equality-flip#0#const blockers = reason === null ? await this.plainRotationBlockers(convId, holds.filter((hold) => !own || hold.kind !== \"main_turn\"), carry) : [];",
+      "file": "src/hub.ts",
+      "line": 3667,
+      "operator": "equality-flip",
+      "before": "\t\tconst blockers = reason === null ? await this.plainRotationBlockers(convId, holds.filter((hold) => !own || hold.kind !== \"main_turn\"), carry) : [];",
+      "after": "\t\tconst blockers = reason !== null ? await this.plainRotationBlockers(convId, holds.filter((hold) => !own || hold.kind !== \"main_turn\"), carry) : [];",
+      "killedBy": "an answer to the owner's own message still holds a new session back: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 456
+    },
+    {
+      "id": "src/hub.ts#logical-flip#2#(hold.state === \"unfinished_turn\" || hold.state === \"opening\" || (hold.state === \"waking\" && rt.waking === null)));",
+      "file": "src/hub.ts",
+      "line": 3178,
+      "operator": "logical-flip",
+      "before": "\t\t\t(hold.state === \"unfinished_turn\" || hold.state === \"opening\" || (hold.state === \"waking\" && rt.waking === null)));",
+      "after": "\t\t\t(hold.state === \"unfinished_turn\" || hold.state === \"opening\" || (hold.state === \"waking\" || rt.waking === null)));",
+      "killedBy": "an answer to the owner's own message still holds a new session back: The input did not match the regular expression /turn_running/. Input:",
+      "verdict": "killed",
+      "ms": 453
+    },
+    {
+      "id": "src/hub.ts#statement-deletion#0#if (this.maintenanceId) return Response.json({ error: \"maintenance_held\" }, { status: 503 });",
+      "file": "src/hub.ts",
+      "line": 2410,
+      "operator": "statement-deletion",
+      "before": "\t\tif (this.maintenanceId) return Response.json({ error: \"maintenance_held\" }, { status: 503 });",
+      "after": "",
+      "killedBy": "maintenance waits for the recovery of the works, and a recovery waits for maintenance: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 223
+    },
+    {
+      "id": "src/hub.ts#equality-flip#2#(hold.state === \"unfinished_turn\" || hold.state === \"opening\" || (hold.state === \"waking\" && rt.waking === null)));",
+      "file": "src/hub.ts",
+      "line": 3178,
+      "operator": "equality-flip",
+      "before": "\t\t\t(hold.state === \"unfinished_turn\" || hold.state === \"opening\" || (hold.state === \"waking\" && rt.waking === null)));",
+      "after": "\t\t\t(hold.state === \"unfinished_turn\" || hold.state === \"opening\" || (hold.state !== \"waking\" && rt.waking === null)));",
+      "killedBy": "an answer to the owner's own message still holds a new session back: The input did not match the regular expression /turn_running/. Input:",
+      "verdict": "killed",
+      "ms": 360
+    },
+    {
+      "id": "src/hub.ts#equality-flip#3#(hold.state === \"unfinished_turn\" || hold.state === \"opening\" || (hold.state === \"waking\" && rt.waking === null)));",
+      "file": "src/hub.ts",
+      "line": 3178,
+      "operator": "equality-flip",
+      "before": "\t\t\t(hold.state === \"unfinished_turn\" || hold.state === \"opening\" || (hold.state === \"waking\" && rt.waking === null)));",
+      "after": "\t\t\t(hold.state === \"unfinished_turn\" || hold.state === \"opening\" || (hold.state === \"waking\" && rt.waking !== null)));",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 428
+    },
+    {
+      "id": "src/hub.ts#equality-flip#0#(hold.state === \"unfinished_turn\" || hold.state === \"opening\" || (hold.state === \"waking\" && rt.waking === null)));",
+      "file": "src/hub.ts",
+      "line": 3178,
+      "operator": "equality-flip",
+      "before": "\t\t\t(hold.state === \"unfinished_turn\" || hold.state === \"opening\" || (hold.state === \"waking\" && rt.waking === null)));",
+      "after": "\t\t\t(hold.state !== \"unfinished_turn\" || hold.state === \"opening\" || (hold.state === \"waking\" && rt.waking === null)));",
+      "killedBy": "the new session wins over a cut answer that is looked at: turn_running",
+      "verdict": "killed",
+      "ms": 278
+    }
+  ],
+  "survivors": [
+    "src/hub.ts#logical-flip#0#const blockers = reason === null ? await this.plainRotationBlockers(convId, holds.filter((hold) => !own || hold.kind !== \"main_turn\"), carry) : [];",
+    "src/hub.ts#logical-flip#0#if (this.omoStatus !== \"ready\" || generation !== this.generation) return;",
+    "src/hub.ts#number-shift#0#if (this.admissions > 0 || this.recoveries > 0) return \"maintenance_admission_pending\";",
+    "src/hub.ts#equality-flip#3#(hold.state === \"unfinished_turn\" || hold.state === \"opening\" || (hold.state === \"waking\" && rt.waking === null)));"
+  ]
+}

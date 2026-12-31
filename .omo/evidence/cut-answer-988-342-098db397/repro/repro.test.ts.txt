@@ -1,0 +1,132 @@
+import { config } from "./zz098db397.config.ts";
+import { test } from "bun:test";
+import { appendFileSync, existsSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { type Entry, type Scenario, scenario, until } from "./zz098db397.harness.ts";
+
+// Work 098db397 (bugs 988 and 342): the real gateway, bridge and engine with a fake model. Each case cuts main and records what follows.
+const clean = (text: string) => text.replaceAll(config.realHome, "~");
+const lines = (path: string) => existsSync(path) ? readFileSync(path, "utf8").trim().split("\n").filter(Boolean) : [];
+const QUIET = new Set(["message.delta", "progress.update", "history", "thinking.delta", "activity.updated", "work.status", "state.snapshot"]);
+const brief = (e: Entry) => `${e.timestamp?.slice(11, 23)} ${e.customType ?? e.message?.role ?? e.type}${e.message?.stopReason ? "/" + e.message.stopReason : ""} ${clean(JSON.stringify(e.message?.content ?? e.data ?? "")).slice(0, 220)}`;
+
+async function record(name: string, s: Scenario, zero: number, extra: Record<string, unknown>) {
+	const { probe } = s, end = Date.now() - zero;
+	const at = s.timeline.filter((e) => e.conv === "main");
+	const open = (at.filter((e) => e.type === "turn.started").at(-1)?.t ?? 0) > (at.filter((e) => e.type === "turn.completed").at(-1)?.t ?? 0);
+	const out = { case: name, watchedMs: end, stillAnswering: open, ...extra,
+		notices: s.timeline.filter((e) => e.t >= zero && (e.type === "notice" || e.type === "error")).map((e) => ({ ms: e.t - zero, type: e.type, kind: e.data?.kind ?? e.data?.code, message: String(e.data?.message).slice(0, 200) })),
+		turns: at.filter((e) => e.type.startsWith("turn.")).map((e) => ({ ms: e.t - zero, type: e.type, status: e.data?.status })),
+		events: s.timeline.filter((e) => e.t >= zero - 500 && !QUIET.has(e.type)).map((e) => ({ ms: e.t - zero, type: e.type, conv: e.conv, data: clean(JSON.stringify(e.data ?? null)).slice(0, 260) })),
+		toolRuns: lines(join(probe, "tool.runs")).length, streams: lines(join(probe, "stream.turns")),
+		finals: at.filter((e) => e.type === "message.final" && e.t >= zero - 1_000).map((e) => ({ ms: e.t - zero, text: String(e.data?.text).slice(0, 160), length: String(e.data?.text).length })),
+		requests: lines(join(probe, "requests.jsonl")).map((line) => { const r = JSON.parse(line); return { ms: r.at - zero, kind: r.kind, work: r.work, count: r.count, last: clean(JSON.stringify(r.tail.at(-1))).slice(0, 420) }; }),
+		main: s.mainEntries().slice(-16).map(brief), log: clean(s.log()).split("\n").filter((l) => /recover|error|fail|refus/i.test(l)).slice(-12) };
+	appendFileSync(config.out, JSON.stringify(out) + "\n");
+	console.log("Z098_CASE " + JSON.stringify({ case: name, stillAnswering: open, ...extra, notices: out.notices, turns: out.turns, toolRuns: out.toolRuns, streams: out.streams }));
+}
+const till = async (what: () => boolean | Promise<boolean>, ms: number) => { const end = Date.now() + ms; while (Date.now() < end) { if (await what()) return true; await Bun.sleep(25); } return false; };
+
+for (const name of config.cases) test(name, async () => {
+	const has = (word: string) => name.split(".").includes(word);
+	const busyWork = has("work"), report = has("report"), tool = has("tool");
+	const stream = (s: Scenario) => lines(join(s.probe, "stream.ticks")).length;
+	await scenario({ foregroundSeconds: 600, ...(busyWork || report ? { instructions: (probe: string) => {
+		writeFileSync(join(probe, "tool-seconds"), "40");
+		if (report) { writeFileSync(join(probe, "report-stream"), ""); return "report at once"; }
+		return `REPRO_TOOL ${probe}`;
+	} } : {}) } as never, async (s) => {
+		const { probe } = s, status = (from: number, wanted: string) => s.timeline.some((e) => e.t >= from && e.type === "omo.status" && e.data?.status === wanted);
+		const socketSend = (s as unknown as { send: (frame: unknown) => void }).send;
+		if (has("goal")) s.post(`ZGW_TEST_TOOL ${JSON.stringify({ name: "create_goal", id: "call_goal", args: { objective: `REPRO_GOAL ${probe}` } })}`);
+		if (tool) writeFileSync(join(probe, "tool-seconds"), has("update") ? "25" : "20");
+		if (has("update")) writeFileSync(join(probe, "stream-ms"), "600");
+		if (has("ask")) s.post("please ask me something");
+		else if (!report && !has("goal") && !has("idle")) s.post(`${tool ? "REPRO_TOOL" : "REPRO_STREAM"} ${probe}`);
+		if (has("idle")) await until("the work runs", [probe], () => lines(join(probe, "tool.ticks")).length >= 2 || undefined, 60_000);
+		else if (has("ask")) await s.nextCard();
+		else await until("main is in the middle", [probe], () => (tool ? lines(join(probe, "tool.ticks")).length >= 2 : stream(s) >= 8) || undefined, 60_000);
+		const rotate = async (zero: number) => {
+			const asked: Record<string, unknown>[] = [];
+			await till(() => status(zero, "ready"), 30_000);
+			const ready = Date.now();
+			for (let n = 0; n < 60 && !s.timeline.some((e) => e.t >= zero && e.type === "session.rotated" && e.conv === "main"); n++) {
+				const from = s.timeline.length, sent = Date.now();
+				socketSend({ type: "conversation.force.preview", conv: "main" });
+				await till(() => s.timeline.slice(from).some((e) => e.type === "conversation.force.preview"), 8_000);
+				const preview = s.timeline.slice(from).find((e) => e.type === "conversation.force.preview")?.data as { blockers?: unknown; reason?: unknown } | undefined;
+				const again = s.timeline.length;
+				socketSend({ type: "conversation.rotate", conv: "main" });
+				await till(() => s.timeline.slice(again).some((e) => (e.type === "error" && e.conv === "main") || e.type === "session.rotated"), 15_000);
+				const answer = s.timeline.slice(again).find((e) => (e.type === "error" && e.conv === "main") || e.type === "session.rotated");
+				asked.push({ afterReadyMs: sent - ready, blockers: preview?.blockers, reason: preview?.reason, answer: answer?.type, code: answer?.data?.code, message: answer?.type === "error" ? String(answer.data?.message).slice(0, 120) : undefined, tookMs: Date.now() - sent });
+				await Bun.sleep(100);
+			}
+			return { ready: ready - zero, asked: asked.length, refused: asked.filter((one) => one.answer !== "session.rotated" || (one.blockers as unknown[] | undefined)?.length).length, first: asked[0], last: asked.at(-1), all: asked };
+		};
+		if (has("update")) {
+			// An update moves the session in the middle of the answer: the gateway must not go on with it by itself.
+			const zero = Date.now(), update = s.update();
+			const pressed: Record<string, unknown>[] = [];
+			if (has("rotate")) {
+				// The tool still runs in the old engine: a new session must be refused while it does.
+				await Promise.race([update.mainAsked, Bun.sleep(20_000)]);
+				for (let n = 0; n < 3; n++) {
+					const from = s.timeline.length;
+					(s as unknown as { send: (frame: unknown) => void }).send({ type: "conversation.rotate", conv: "main" });
+					await till(() => s.timeline.slice(from).some((e) => (e.type === "error" && e.conv === "main") || e.type === "session.rotated"), 15_000);
+					const answer = s.timeline.slice(from).find((e) => (e.type === "error" && e.conv === "main") || e.type === "session.rotated");
+					pressed.push({ ms: Date.now() - zero, answer: answer?.type, code: answer?.data?.code, message: String(answer?.data?.message).slice(0, 90), toolEnded: lines(join(probe, "tool.ends")).length });
+					await Bun.sleep(1_500);
+				}
+			}
+			const result = await Promise.race([update.done, Bun.sleep(100_000).then(() => "not finished in 100 s")]);
+			await till(() => s.timeline.some((e) => e.t > zero && e.type === "turn.completed" && e.conv === "main"), 20_000);
+			await Bun.sleep(1_500);
+			await record(name, s, zero, { update: result, pressed, toolEnds: lines(join(probe, "tool.ends")).length });
+			return;
+		}
+		if (has("atfinal")) await till(() => s.timeline.some((e) => e.conv === "main" && e.type === "message.final"), 30_000);
+		if (has("bridge")) {
+			const zero = Date.now(), port = new URL(s.h.url).port;
+			await s.h.stopBridge();
+			const bridge = await s.h.spawnBridge({ ZGW_OMO_PORT: port }, "bridge-again");
+			await till(() => status(zero, "ready"), 30_000);
+			await till(() => s.timeline.some((e) => e.t > zero && e.type === "turn.completed" && e.conv === "main"), 16_000);
+			await Bun.sleep(1_500);
+			await record(name, s, zero, {});
+			await bridge.stop();
+			return;
+		}
+		if (has("stopfirst")) { socketSend({ type: "input.interrupt", conv: "main" }); }
+		const killed = await s.killEngine("SIGKILL"), zero = killed.at;
+		if (has("stopdown")) { await till(() => status(zero, "disconnected") || status(zero, "connecting") || s.timeline.some((e) => e.t >= zero && e.type === "omo.status"), 10_000); socketSend({ type: "input.interrupt", conv: "main" }); }
+		if (has("newmsg")) { await till(() => s.timeline.some((e) => e.t >= zero && e.type === "omo.status"), 10_000); s.post(`REPRO_NEXT ${probe}`); }
+		let extra: Record<string, unknown> = {};
+		if (has("rotate")) extra = { rotate: await rotate(zero) };
+		if (has("limit")) {
+			const cuts: number[] = [];
+			for (let n = 0; n < 4; n++) {
+				const from = stream(s);
+				if (!await till(() => stream(s) >= from + 6, 15_000)) break;
+				const again = await s.killEngine("SIGKILL");
+				cuts.push(again.at - zero);
+			}
+			extra = { cuts };
+		}
+		await till(() => status(zero, "ready"), 30_000);
+		await till(() => s.timeline.some((e) => e.t > zero && e.type === "turn.completed" && e.conv === "main"), has("rotate") ? 4_000 : 14_000);
+		await Bun.sleep(has("work") || report || has("goal") ? 5_000 : 1_500);
+		if (busyWork) extra.workItem = await s.workItem();
+		if (has("ask")) {
+			const before = s.timeline.filter((e) => e.t >= zero && e.type === "notice").map((e) => e.data?.kind);
+			const card = (await s.cards())[0] as unknown as { id: string; revision: number; allowedActions?: string[]; payload?: { questions?: { id: string; options: { label: string }[] }[] } } | undefined;
+			const question = card?.payload?.questions?.[0];
+			const status = card && question ? (await s.api(`/api/decisions/${card.id}/answer`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ expectedRevision: card.revision, submissionId: crypto.randomUUID(),
+				mode: card.allowedActions?.includes("answer") ? "answer" : "resume", response: { answers: { [question.id]: { selected: [question.options[0]!.label] } } } }) })).status : null;
+			await Bun.sleep(4_000);
+			extra = { ask: { before, card: card === undefined ? null : { allowed: card.allowedActions }, answered: status } };
+		}
+		await record(name, s, zero, extra);
+	});
+}, 180_000);
