@@ -236,11 +236,10 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			const receipt = join(f.omo, "LICENSE-ACCEPTED.json");
 			try {
 				if (before !== null) writeFileSync(receipt, JSON.stringify({ license: "Sustainable Use License 1.0", sha256: hash(before) }));
-				strictEqual(m.engineLicenseChanged(f.home), before !== null);
 				strictEqual(m.engineLicenseAccepted(f.home), false);
 				await accept(m, f.home, { engineOnly: true, ...options });
 				strictEqual(JSON.parse(readFileSync(receipt, "utf8")).sha256, authoritativeHash);
-				deepStrictEqual([m.engineLicenseChanged(f.home), m.engineLicenseAccepted(f.home)], [false, true]);
+				strictEqual(m.engineLicenseAccepted(f.home), true);
 			} finally { f.clean(); }
 		}
 	} },
@@ -585,7 +584,7 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/engine/install.ts", anchor: "if (!manifest) throw", lines: 1 },
 	{ file: "src/engine/install.ts", anchor: "if (!manifest.files.some", lines: 1 },
 	{ file: "src/engine/install.ts", anchor: "function acceptedText(" },
-	{ file: "src/engine/install.ts", anchor: "export function engineLicenseChanged(" },
+	{ file: "src/engine/license-receipt.ts", anchor: "export function hasLicenseReceipt(" },
 	{ file: "src/engine/install.ts", anchor: "export function acceptNextEngineLicense(" },
 	{ file: "src/engine/install.ts", anchor: "export function recordEngineLicense(" },
 	{ file: "src/engine/install.ts", anchor: "if (engineLicenseAccepted(home)) return;", lines: 1 },

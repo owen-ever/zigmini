@@ -6,7 +6,8 @@ import { dirname, join, resolve } from "node:path";
 import { engine, engineExecutable } from "../engine/index.ts";
 import { engineBuildId } from "../engine/build-id.ts";
 import { findGitBash } from "../engine/git-bash.ts";
-import { ENGINE_LICENSE_PATH, engineLicenseAccepted, engineLicenseChanged, type EnginePhase, installEngine, manifestOf, readEngineLicense } from "../engine/install.ts";
+import { ENGINE_LICENSE_PATH, engineLicenseAccepted, type EnginePhase, installEngine, manifestOf, readEngineLicense } from "../engine/install.ts";
+import { hasLicenseReceipt } from "../engine/license-receipt.ts";
 import { ensureInstallRules, INSTALL_RULES_FILE } from "../agent-rules.ts";
 import { ensureConsent, EXIT_DECLINED, loadNotice, type PermissionNotice, startRefusal } from "../consent/consent.ts";
 import { type DoneStep, type Onboarding, type OnboardingSpec, pidAlive, startOnboarding } from "./onboarding-server.ts";
@@ -237,10 +238,10 @@ function engineAgentDir(options: SetupOptions, deps: SetupDeps): string {
 
 async function engineStep(options: SetupOptions, deps: SetupDeps): Promise<number> {
 	const lang = deps.lang ?? "en";
-	// The summary comes last, right above the question or the note, because the whole text fills more than one screen.
+	// Only for a text that is not accepted yet. The summary comes last, right above the question or the note, because the whole text fills more than one screen.
 	const showLicense = (summary: string) => {
 		deps.out(`\n${readEngineLicense()}\n${localize(summary, lang)}\n`);
-		if (engineLicenseChanged(deps.paths.home)) deps.out(message(lang, "engineLicenseRenewed"));
+		if (hasLicenseReceipt(deps.paths.home)) deps.out(message(lang, "engineLicenseRenewed"));
 	};
 	if (options.acceptLicense && !engineLicenseAccepted(deps.paths.home)) {
 		showLicense(message(lang, "engineSummary", { path: ENGINE_LICENSE_PATH }));

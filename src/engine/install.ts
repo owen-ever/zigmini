@@ -10,6 +10,7 @@ import { applyPatch, patchPath } from "./apply-patch.ts";
 import type { EngineInfo } from "./artifact.ts";
 import { type ArtifactRequest, type ArtifactSource, artifactSource, type ArtifactTools, installArtifact } from "./artifact-install.ts";
 import { type EngineBuild, engineBuild, engineBuildId } from "./build-id.ts";
+import { hasLicenseReceipt, LICENSE_RECEIPT } from "./license-receipt.ts";
 import { readStoreSchema, storeIncompatibility, unreadableReason } from "./schema-guard.ts";
 import { supportedSchema } from "./thread-schema.ts";
 import { engineExecutable } from "./omo-ai.ts";
@@ -235,7 +236,6 @@ export async function installStock(version: string, omoDir: string, registry = n
 
 export const ENGINE_LICENSE_PATH = fileURLToPath(new URL("./omo-ai-LICENSE.md", import.meta.url));
 
-const LICENSE_RECEIPT = "omo/LICENSE-ACCEPTED.json";
 /** The consent to the license of a version that an update is about to install; it says no more than which text was accepted. */
 const NEXT_LICENSE_RECEIPT = "omo/LICENSE-ACCEPTED.next.json";
 
@@ -253,11 +253,6 @@ function acceptedText(home: string, receipt: string): string | null {
 /** The SHA-256 of every engine license text the user has accepted. */
 export function acceptedLicenses(home: string): string[] {
 	return [LICENSE_RECEIPT, NEXT_LICENSE_RECEIPT].map((receipt) => acceptedText(home, receipt)).filter((text) => text !== null);
-}
-
-/** Whether the user accepted an engine license whose text is not the shipped one. */
-export function engineLicenseChanged(home: string): boolean {
-	return existsSync(join(home, LICENSE_RECEIPT)) && !engineLicenseAccepted(home);
 }
 
 /** Whether the user has accepted the shipped license text, so setup can skip its license step. */
@@ -291,7 +286,7 @@ export async function confirmEngineLicense(home: string, options: {
 	readEngineLicense();
 	if (engineLicenseAccepted(home)) return;
 	if (options.engineOnly && !options.acceptLicense && options.confirmLicense === undefined) {
-		throw new Error(message("ko", engineLicenseChanged(home) ? "engineLicenseChanged" : "engineLicenseMissing"));
+		throw new Error(message("ko", hasLicenseReceipt(home) ? "engineLicenseChanged" : "engineLicenseMissing"));
 	}
 	if (!options.acceptLicense && !await options.confirmLicense?.(message("ko", "engineSummary", { path: ENGINE_LICENSE_PATH }), ENGINE_LICENSE_PATH)) throw new Error("engine_license_declined");
 }
