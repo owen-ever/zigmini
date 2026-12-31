@@ -1,0 +1,187 @@
+{
+  "target": "order of the memo's reads, saves and notices (web/memo.js)",
+  "seed": 1236497212,
+  "count": 16,
+  "candidates": 138,
+  "excluded": {},
+  "ms": 1544,
+  "results": [
+    {
+      "id": "web/memo.js#statement-drop#0#show();",
+      "file": "web/memo.js",
+      "line": 105,
+      "operator": "statement-drop",
+      "before": "\t\tshow();",
+      "after": "",
+      "killedBy": "opening-shows-what-another-device-saved-meanwhile: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 52
+    },
+    {
+      "id": "web/memo.js#statement-drop#0#fail(t(\"memo.saveFailed\"), error);#copy2",
+      "file": "web/memo.js",
+      "line": 149,
+      "operator": "statement-drop",
+      "before": "\t\t\tfail(t(\"memo.saveFailed\"), error);",
+      "after": "",
+      "killedBy": "words-whose-save-failed-stay-and-go-with-the-next-save: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 54
+    },
+    {
+      "id": "web/memo.js#statement-drop#0#handle.addEventListener(\"pointerup\", end);",
+      "file": "web/memo.js",
+      "line": 300,
+      "operator": "statement-drop",
+      "before": "\t\thandle.addEventListener(\"pointerup\", end);",
+      "after": "",
+      "killedBy": "a-size-that-changes-here-stays-until-its-save-is-answered: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 54
+    },
+    {
+      "id": "web/memo.js#count-flip#0#sizing -= 1;",
+      "file": "web/memo.js",
+      "line": 292,
+      "operator": "count-flip",
+      "before": "\t\t\t\tsizing -= 1;",
+      "after": "\t\t\t\tsizing += 1;",
+      "killedBy": "a-size-that-changes-here-stays-until-its-save-is-answered: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 55
+    },
+    {
+      "id": "web/memo.js#statement-drop#0#toggle.setAttribute(\"aria-pressed\", String(value));",
+      "file": "web/memo.js",
+      "line": 212,
+      "operator": "statement-drop",
+      "before": "\t\ttoggle.setAttribute(\"aria-pressed\", String(value));",
+      "after": "",
+      "killedBy": "closing-the-memo-saves-its-words: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 54
+    },
+    {
+      "id": "web/memo.js#equality-flip#1#if (!unsaved && saving === 0 && text.value !== known.text) text.value = known.text;",
+      "file": "web/memo.js",
+      "line": 89,
+      "operator": "equality-flip",
+      "before": "\t\tif (!unsaved && saving === 0 && text.value !== known.text) text.value = known.text;",
+      "after": "\t\tif (!unsaved && saving === 0 && text.value === known.text) text.value = known.text;",
+      "killedBy": "opening-shows-what-another-device-saved-meanwhile: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 52
+    },
+    {
+      "id": "web/memo.js#negation-removal#0#if (!known.text && legacy.text && !unsaved && saving === 0) {",
+      "file": "web/memo.js",
+      "line": 238,
+      "operator": "negation-removal",
+      "before": "\t\tif (!known.text && legacy.text && !unsaved && saving === 0) {",
+      "after": "\t\tif (known.text && legacy.text && !unsaved && saving === 0) {",
+      "killedBy": "what-an-old-version-kept-in-the-browser-goes-to-an-empty-gateway: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 55
+    },
+    {
+      "id": "web/memo.js#statement-drop#0#fail(t(\"memo.saveFailed\"), error);",
+      "file": "web/memo.js",
+      "line": 133,
+      "operator": "statement-drop",
+      "before": "\t\t\t\tfail(t(\"memo.saveFailed\"), error);",
+      "after": "",
+      "killedBy": "a-memo-that-could-not-be-read-is-read-before-words-are-saved: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 53
+    },
+    {
+      "id": "web/memo.js#statement-drop#0#rememberOpen(value);",
+      "file": "web/memo.js",
+      "line": 213,
+      "operator": "statement-drop",
+      "before": "\t\trememberOpen(value);",
+      "after": "",
+      "killedBy": "closing-the-memo-saves-its-words: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 61
+    },
+    {
+      "id": "web/memo.js#number-shift#0#timer = setTimeout(flush, 400);",
+      "file": "web/memo.js",
+      "line": 273,
+      "operator": "number-shift",
+      "before": "\t\ttimer = setTimeout(flush, 400);",
+      "after": "\t\ttimer = setTimeout(flush, 401);",
+      "killedBy": "a-read-answered-after-the-save-does-not-bring-back-the-older-words: undefined is not an object (evaluating '[id, entry]')",
+      "verdict": "killed",
+      "ms": 61
+    },
+    {
+      "id": "web/memo.js#equality-flip#0#if (known === null) await ask();",
+      "file": "web/memo.js",
+      "line": 190,
+      "operator": "equality-flip",
+      "before": "\t\t\tif (known === null) await ask();",
+      "after": "\t\t\tif (known !== null) await ask();",
+      "killedBy": "a-late-read-does-not-bring-back-the-older-images: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 58
+    },
+    {
+      "id": "web/memo.js#logical-flip#1#if (!known.text && legacy.text && !unsaved && saving === 0) {",
+      "file": "web/memo.js",
+      "line": 238,
+      "operator": "logical-flip",
+      "before": "\t\tif (!known.text && legacy.text && !unsaved && saving === 0) {",
+      "after": "\t\tif (!known.text && legacy.text || !unsaved && saving === 0) {",
+      "killedBy": "a-read-answered-after-the-save-does-not-bring-back-the-older-words: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 54
+    },
+    {
+      "id": "web/memo.js#number-shift#0#if (!known.text && legacy.text && !unsaved && saving === 0) {",
+      "file": "web/memo.js",
+      "line": 238,
+      "operator": "number-shift",
+      "before": "\t\tif (!known.text && legacy.text && !unsaved && saving === 0) {",
+      "after": "\t\tif (!known.text && legacy.text && !unsaved && saving === 1) {",
+      "killedBy": "what-an-old-version-kept-in-the-browser-goes-to-an-empty-gateway: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 56
+    },
+    {
+      "id": "web/memo.js#boolean-flip#0#function put(patch, keepalive = false) {",
+      "file": "web/memo.js",
+      "line": 114,
+      "operator": "boolean-flip",
+      "before": "\tfunction put(patch, keepalive = false) {",
+      "after": "\tfunction put(patch, keepalive = true) {",
+      "killedBy": "a-size-that-changes-here-stays-until-its-save-is-answered: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 61
+    },
+    {
+      "id": "web/memo.js#statement-drop#0#clearTimeout(timer);",
+      "file": "web/memo.js",
+      "line": 127,
+      "operator": "statement-drop",
+      "before": "\t\tclearTimeout(timer);",
+      "after": "",
+      "killedBy": "one-save-of-the-words-is-under-way-at-a-time: no timer is left for words that are on their way",
+      "verdict": "killed",
+      "ms": 54
+    },
+    {
+      "id": "web/memo.js#statement-deletion#0#if (!response.ok) throw new Error(`memo_${response.status}`);",
+      "file": "web/memo.js",
+      "line": 111,
+      "operator": "statement-deletion",
+      "before": "\t\tif (!response.ok) throw new Error(`memo_${response.status}`);",
+      "after": "",
+      "killedBy": "words-whose-save-failed-stay-and-go-with-the-next-save: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 54
+    }
+  ],
+  "survivors": []
+}
