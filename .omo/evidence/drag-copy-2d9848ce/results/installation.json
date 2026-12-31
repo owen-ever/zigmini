@@ -1,0 +1,97 @@
+{
+	"passed": 15,
+	"failed": 0,
+	"results": [
+		{
+			"name": "probe: the page copies",
+			"ok": true,
+			"got": true
+		},
+		{
+			"name": "probe: it reads its own copy back",
+			"ok": true,
+			"got": "probe of work 2d9848ce"
+		},
+		{
+			"name": "first installation wide: some words are selected",
+			"ok": true,
+			"got": true
+		},
+		{
+			"name": "first installation wide: the clipboard has them",
+			"ok": true,
+			"got": "zigmini는 에이전트가"
+		},
+		{
+			"name": "first installation wide: the notice",
+			"ok": true,
+			"got": {
+				"words": "복사했습니다",
+				"top": true,
+				"inside": true
+			}
+		},
+		{
+			"name": "first installation wide: the answer: some words are selected",
+			"ok": true,
+			"got": true
+		},
+		{
+			"name": "first installation wide: the answer: the clipboard",
+			"ok": true,
+			"got": "동의합니다"
+		},
+		{
+			"name": "first installation wide: the answer: the notice",
+			"ok": true,
+			"got": {
+				"words": "복사했습니다",
+				"top": true,
+				"inside": true
+			}
+		},
+		{
+			"name": "first installation phone: some words are selected",
+			"ok": true,
+			"got": true
+		},
+		{
+			"name": "first installation phone: the clipboard has them",
+			"ok": true,
+			"got": "zigmini는 에이전트가"
+		},
+		{
+			"name": "first installation phone: the notice",
+			"ok": true,
+			"got": {
+				"words": "복사했습니다",
+				"top": true,
+				"inside": true
+			}
+		},
+		{
+			"name": "first installation phone: the answer: some words are selected",
+			"ok": true,
+			"got": true
+		},
+		{
+			"name": "first installation phone: the answer: the clipboard",
+			"ok": true,
+			"got": "동의합니다"
+		},
+		{
+			"name": "first installation phone: the answer: the notice",
+			"ok": true,
+			"got": {
+				"words": "복사했습니다",
+				"top": true,
+				"inside": true
+			}
+		},
+		{
+			"name": "the Mac's clipboard did not change",
+			"ok": true,
+			"got": 1854
+		}
+	]
+}
