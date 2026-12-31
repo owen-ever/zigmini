@@ -4,6 +4,12 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- Fix (bug 975, work 5d951726): your phone now tells you about every inbox card that waits for your answer, not only about questions. Why: with **Inbox notifications only**, a security check, a permission to run a command or use a tool, a new scheduled run or a broken work waited in the inbox and the phone stayed silent. The gateway looked at the events of the chat and let only questions through; some of these cards have no such event at all.
+  - The gateway now reads the stored inbox and announces each card that waits for an answer, whatever its kind, so a new kind of card can't be forgotten. Cards that are answered, closed or past their time limit don't ring, and a card you just answered on another screen doesn't either.
+  - An alert shows the card's title and a short description in the gateway's language. A security check shows the repository and how many values of each kind were found, never the values. A permission never shows the command.
+  - When Zig runs git again with changed files, the new security card updates the alert you already have. Your phone doesn't ring twice while that alert is still there.
+  - App: a tap on the alert of a held message opens that card, also when newer cards are below it. The list went to another card before.
+  - The alerts also work with the 4.0.0-beta and 4.0.1-beta apps. Nothing to set or move. The first time your phone connects after the update, it rings once for each card that still waits in your inbox. As before, a restart of the gateway sends the alerts of unanswered cards again.
 - Fixed (bug 984, work 4f2a71d0): on Windows, the engine's memory is now the engine's. Why: there the program that starts the engine stays and waits for it, and the gateway measured that program: 40 MB while the engine used 229 MB.
   - The bridge now takes the process number from the engine itself, which names it when the bridge connects. It looks through no process list and starts no extra program.
   - While the number isn't known, the value is empty and the app shows "-". That's also so for the short time an update keeps an older bridge running on Windows.

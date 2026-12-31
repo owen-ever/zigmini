@@ -5,7 +5,6 @@ import { join } from "node:path";
 import type * as GuardModule from "../../src/engine/schema-guard.ts";
 import type * as ManualModule from "../../src/manual.ts";
 import type * as FilesModule from "../../src/agent/files.ts";
-import type * as QuestionModule from "../../src/question-notifications.ts";
 import type * as RepoModule from "../../src/repo-security-setting.ts";
 import type * as SecurityModule from "../../src/security-check.ts";
 import type * as ServerTextModule from "../../src/server-text.ts";
@@ -14,7 +13,7 @@ import type * as VoiceModule from "../../src/voice-setting.ts";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
 import { makeStore } from "./thread-gateway-schema.guards.ts";
 
-// Mutation guard tests for the small server texts of improvement 253 (manual, question notification title, schema guard
+// Mutation guard tests for the small server texts of improvement 253 (manual, schema guard
 // notice, repository check notice, security check labels and hold message, untitled question, agent copy suffix). They
 // take the modules as parameters so the mutation run can execute them against a mutated copy of src/. Every text is
 // checked in both languages.
@@ -22,7 +21,6 @@ import { makeStore } from "./thread-gateway-schema.guards.ts";
 export interface Modules {
 	readonly text: typeof ServerTextModule;
 	readonly manual: typeof ManualModule;
-	readonly question: typeof QuestionModule;
 	readonly guard: typeof GuardModule;
 	readonly repo: typeof RepoModule;
 	readonly voice: typeof VoiceModule;
@@ -64,16 +62,6 @@ async function manualMessages(m: Modules, lang: "en" | "ko"): Promise<{ readonly
 	}
 }
 
-function defaultTitle(m: Modules, lang: "en" | "ko", given = "  "): string {
-	return inLanguage(m, lang, () => {
-		const sent: QuestionModule.QuestionNotification[] = [];
-		const notifications = new m.question.QuestionNotifications<object>((_connection, notification) => { sent.push(notification); });
-		notifications.connectDevice({}, "device");
-		notifications.onEnvelope({ type: "action.request", conv: "main", data: { actionId: "q1", method: "question", title: given, detail: "" } });
-		return sent[0]!.title;
-	});
-}
-
 const SAVED_AT = "2026-10-15T00:00:00.000Z";
 function refusal(m: Modules, lang: "en" | "ko", version: string | null): { readonly message: string; readonly title: string } {
 	return inLanguage(m, lang, () => {
@@ -100,12 +88,6 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			unknown: "lang은 ko 또는 en입니다.",
 			missing: "이 설치에는 매뉴얼 파일이 없습니다. 게이트웨이를 업데이트하세요.",
 		});
-	} },
-	{ name: "question-notification-default-title-follows-the-server-language", run: (m) => {
-		strictEqual(defaultTitle(m, "en"), "An answer is needed");
-		strictEqual(defaultTitle(m, "ko"), "답변이 필요합니다");
-		strictEqual(defaultTitle(m, "en", " Database "), "Database");
-		strictEqual(defaultTitle(m, "ko", " Database "), "Database");
 	} },
 	{ name: "schema-guard-notice-and-message-follow-the-server-language", run: (m) => {
 		const en = refusal(m, "en", null);
@@ -187,7 +169,6 @@ export const GUARDS: readonly Guard<Modules>[] = [
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/manual.ts", anchor: "message: say(UNKNOWN_LANG)", lines: 1 },
 	{ file: "src/manual.ts", anchor: "message: say(MANUAL_MISSING)", lines: 1 },
-	{ file: "src/question-notifications.ts", anchor: "say(DEFAULT_TITLE)", lines: 1 },
 	{ file: "src/engine/schema-guard.ts", anchor: "export function tooNewMessage(" },
 	{ file: "src/engine/schema-guard.ts", anchor: "title: say(saved.state", lines: 1 },
 	{ file: "src/security-check.ts", anchor: "export function countFindings(" },
@@ -201,7 +182,6 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 export const load = async (src: string): Promise<Modules> => ({
 	text: await import(join(src, "server-text.ts")),
 	manual: await import(join(src, "manual.ts")),
-	question: await import(join(src, "question-notifications.ts")),
 	guard: await import(join(src, "engine/schema-guard.ts")),
 	repo: await import(join(src, "repo-security-setting.ts")),
 	voice: await import(join(src, "voice-setting.ts")),

@@ -82,6 +82,7 @@ import { ScheduleProposals } from "./schedule/proposals.ts";
 import { ScheduledRunLoop, type ScheduledRunEvent } from "./schedule/runs.ts";
 import { runScheduleContent, stopAllScheduleScripts } from "./schedule/script-runner.ts";
 import { ACCOUNTS_UPDATED, type ClientMessage, type Envelope, FORCE_AGENT_REFUSED, FORCE_AGENT_UNSUPPORTED, PROTOCOL_VERSION, type Source, type TextReceipt } from "./protocol.ts";
+import { waitingCards } from "./card-notices.ts";
 import { QuestionNotifications } from "./question-notifications.ts";
 import { NotificationSettingsApi, ReplyNotifications } from "./reply-notifications.ts";
 import { DecisionStoreError, Store } from "./store.ts";
@@ -799,11 +800,20 @@ function envelope(type: string, data: unknown, conv = "*"): string {
 type Conn = { trusted: boolean; deviceId: string | null; notifyOnly: boolean; webClient: boolean; attachmentPrincipal: string | null };
 const TRUSTED_TOPIC = "trusted";
 const deviceSockets = new Map<string, Set<ServerWebSocket<Conn>>>();
+const omoCheckNotifications = new OmoCheckNotifications(store, (event) => publish(event));
+/** After a start the stored cards ring no phone before the engine was ready once: some of them may have ended meanwhile. */
+let cardsCurrent = false;
 const questionNotifications = new QuestionNotifications<ServerWebSocket<Conn>>((ws, notification) => {
 	ws.send(envelope("question.notification", notification, notification.conv));
+}, {
+	waiting: () => {
+		cardsCurrent ||= omo.currentStatus === "ready";
+		return cardsCurrent ? waitingCards({ store, night: omoCheckNotifications,
+			held: (id) => messageGuard.list().find((message) => message.id === id)?.findings ?? [] }) : [];
+	},
+	open: (id) => ["pending", "submitted", "needs_review"].includes(store.getDecision(id)?.status ?? ""),
 });
-const omoCheckNotifications = new OmoCheckNotifications(store, (event) => publish(event));
-syncQuestionNotifications = () => questionNotifications.sync(omoCheckNotifications.filterApprovals(hub.snapshot().approvals));
+syncQuestionNotifications = () => questionNotifications.refresh();
 
 /** Phone notices go only to paired app devices; one the phone misses is re-sent on its next hello. */
 const reminders = new PhoneReminders(
@@ -882,9 +892,6 @@ async function handleClient(ws: ServerWebSocket<Conn>, raw: string): Promise<voi
 			if (!showsThinking(msg.data?.client)) ws.unsubscribe(THINKING_TOPIC);
 			const state = hub.snapshot();
 			const snapshot = { ...state, approvals: omoCheckNotifications.filterApprovals(state.approvals) };
-			// While omo is reconnecting, Hub intentionally clears its in-memory question cards until
-			// open_session replays the authoritative pending list. Keep our last-known notices until then.
-			if (state.omo === "ready") questionNotifications.sync(snapshot.approvals);
 			if (ws.data.notifyOnly) {
 				if (ws.data.deviceId) questionNotifications.connectDevice(ws, ws.data.deviceId);
 				if (ws.data.deviceId) replyNotifications.connectDevice(ws, ws.data.deviceId);
@@ -1655,7 +1662,8 @@ if (phonePortProblem !== null) console.error(`phone ports: ${phonePortProblem}`)
 publish = (e) => {
 	const sensitiveHeld = e.type === "security-check.held";
 	if (!sensitiveHeld && !omoCheckNotifications.allow(e)) return;
-	if (!sensitiveHeld) questionNotifications.onEnvelope(e);
+	// Every change of an inbox card is a decision.updated. A card held for the morning comes out as its action.request.
+	if (e.type === "decision.updated" || e.type === "action.request") questionNotifications.refresh();
 	const text = JSON.stringify(e);
 	const topic = topicOf(e.type);
 	trustedServer.publish(topic, text);

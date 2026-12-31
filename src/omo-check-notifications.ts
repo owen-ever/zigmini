@@ -69,15 +69,22 @@ export class OmoCheckNotifications {
 	}
 
 	/** Expiry is not resolution: an expired native wait can still require an inbox resume. */
+	private releasable(event: Envelope): Decision | null {
+		const decision = this.decision(event.data);
+		return decision && decision.bindingState !== "closed"
+			&& (decision.status === "pending" || decision.status === "needs_review") ? decision : null;
+	}
+
+	/** The held cards whose request goes out now (tick), also one whose wait ended during the night. */
+	due(): Decision[] {
+		return omoCheckDaytime(this.clock()) ? this.pending.flatMap((event) => this.releasable(event) ?? []) : [];
+	}
+
 	tick(): void {
 		if (!omoCheckDaytime(this.clock()) || this.pending.length === 0) return;
 		const due = this.pending;
 		for (const event of due) {
-			const decision = this.decision(event.data);
-			if (decision && decision.bindingState !== "closed"
-				&& (decision.status === "pending" || decision.status === "needs_review")) {
-				this.publish(event);
-			}
+			if (this.releasable(event)) this.publish(event);
 			// Retain an undelivered event if publication throws; replay keeps the original event/action IDs.
 			this.pending = this.pending.filter((held) => held.id !== event.id);
 			this.save();

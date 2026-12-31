@@ -1104,7 +1104,9 @@ Slot states include **In progress**, **Waiting for input**, **Waiting**, **Waiti
 
 - Each registered gateway has its own notification connection.
 - Open web settings to choose the app notification level. In the app, choose it in **More > Language and notifications**.
-- **Inbox notifications only** is the default. It keeps the existing confirmation notifications.
+- **Inbox notifications only** is the default. Your phone tells you about every inbox card that waits for your answer: questions, security checks, permission to run a command or use a tool, new scheduled runs and broken works.
+- An inbox notification shows only the card's title and a short description. For a security check that's the repository and how many values of each kind were found. You see the values and the command only in the inbox.
+- Tap an inbox notification to open that card in the inbox.
 - **All reply notifications** includes confirmation notifications and each completed main/work agent reply. User messages and streaming fragments do not alert.
 - Both screens edit the same saved gateway value. The app edits only its active gateway. Changing the value does not replay old replies.
 - If saving fails, the last confirmed choice stays selected. Retry reloads the saved value. Select the desired choice after reloading.

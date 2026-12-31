@@ -1,0 +1,69 @@
+$ bun host/heavy-slot.ts run test --clean-env --limit "10" -- bun test ./test/contract/inbox-card-alerts.contract.test.ts
+bun test v1.4.2 (744846f84)
+
+test/contract/inbox-card-alerts.contract.test.ts:
+165 | 	await r.card("held message", (card) => (card.payload as { heldId?: string }).heldId !== undefined);
+166 | 	await r.barrier(phone);
+167 | 
+168 | 	const waiting = (await r.inbox()).filter((card) => card.status === "pending" && card.submissionId === null && card.bindingState !== "expired");
+169 | 	const alerts = alertsOf(phone);
+170 | 	expect(alerts.map((alert) => alert.actionId).sort()).toEqual(waiting.map(actionIdOf).sort());
+                                                            ^
+error: expect(received).toEqual(expected)
+
+  [
+-   "2ffa0a5b-72a4-4357-bd27-3c7bd118aa93",
+-   "41203b87-353c-4f67-b1b5-989a626efaed",
+-   "cb61661d-ebd7-4f49-9de8-6ea691f509dc",
+-   "ce903d68-105b-4410-9bd6-4830ba27a3c1",
+-   "conv:main::confirm-1",
+-   "conv:main::guard-1",
+-   "conv:main::permission-1",
+    "conv:main::question-1",
+  ]
+
+- Expected  - 7
++ Received  + 0
+
+      at <anonymous> (~/Developer/zigmini-gateway-wt/inbox-card-alerts-red-5d951726/test/contract/inbox-card-alerts.contract.test.ts:170:55)
+(fail) bug 975: every inbox card that waits for an answer reaches the phone once, without the found values or the command [826.37ms]
+195 | 	await raiseGuard(r, "guard-1", 1, CARD(1));
+196 | 	await raiseGuard(r, "guard-2", 3, CARD(2), [CARD(1)]);
+197 | 	await r.barrier(phone);
+198 | 	const alerts = alertsOf(phone);
+199 | 	// The app shows an alert of the same id in place of the first one and does not ring again for it.
+200 | 	expect(alerts.map((alert) => [alert.id, alert.actionId, alert.text])).toEqual([
+                                                                             ^
+error: expect(received).toEqual(expected)
+
+- [
+-   [
+-     "question:conv:main::guard-1",
+-     "conv:main::guard-1",
+-     
+- "저장소: alerts-demo
+- 찾은 것: 이메일 주소 1건"
+- ,
+-   ],
+-   [
+-     "question:conv:main::guard-1",
+-     "conv:main::guard-2",
+-     
+- "저장소: alerts-demo
+- 찾은 것: 이메일 주소 3건"
+- ,
+-   ],
+- ]
++ []
+
+- Expected  - 18
++ Received  + 1
+
+      at <anonymous> (~/Developer/zigmini-gateway-wt/inbox-card-alerts-red-5d951726/test/contract/inbox-card-alerts.contract.test.ts:200:72)
+(fail) bug 975: a newer security card takes the place of the older alert, and a settled or expired card reaches no phone [613.11ms]
+
+ 0 pass
+ 2 fail
+ 3 expect() calls
+Ran 2 tests across 1 file. [1476.00ms]
+error: script "heavy" exited with code 1
