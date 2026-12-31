@@ -1,0 +1,88 @@
+{
+  "target": "bug 342 (src/hub.ts admitWorkRecovery, recover, rotateSession, endContinuation)",
+  "seed": 645104269,
+  "count": 20,
+  "candidates": 43,
+  "excluded": {},
+  "ms": 5754,
+  "results": [
+    {
+      "id": "src/hub.ts#equality-flip#0#const blockers = reason === null ? await this.plainRotationBlockers(convId, holds.filter((hold) => !own || hold.kind !== \"main_turn\"), carry) : [];",
+      "file": "src/hub.ts",
+      "line": 3712,
+      "operator": "equality-flip",
+      "before": "\t\tconst blockers = reason === null ? await this.plainRotationBlockers(convId, holds.filter((hold) => !own || hold.kind !== \"main_turn\"), carry) : [];",
+      "after": "\t\tconst blockers = reason !== null ? await this.plainRotationBlockers(convId, holds.filter((hold) => !own || hold.kind !== \"main_turn\"), carry) : [];",
+      "killedBy": "an answer the gateway sees holds a new session back although the engine says it is ready: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 471
+    },
+    {
+      "id": "src/hub.ts#logical-flip#0#if (starting || rt.running) await this.within(ended, performance.now() + CONTINUATION_STOP_MS).catch(() => undefined);",
+      "file": "src/hub.ts",
+      "line": 5707,
+      "operator": "logical-flip",
+      "before": "\t\tif (starting || rt.running) await this.within(ended, performance.now() + CONTINUATION_STOP_MS).catch(() => undefined);",
+      "after": "\t\tif (starting && rt.running) await this.within(ended, performance.now() + CONTINUATION_STOP_MS).catch(() => undefined);",
+      "killedBy": "the new session waits for the end of a run that the engine stops later, even if the gateway has not seen it start: session_ownership_unknown:native_run",
+      "verdict": "killed",
+      "ms": 433
+    },
+    {
+      "id": "src/hub.ts#negation-removal#0#if (!rt.running && rt.continuing === null) return false;",
+      "file": "src/hub.ts",
+      "line": 5693,
+      "operator": "negation-removal",
+      "before": "\t\tif (!rt.running && rt.continuing === null) return false;",
+      "after": "\t\tif (rt.running && rt.continuing === null) return false;",
+      "killedBy": "a new session that waited for the end of an answer does not pass maintenance: The input did not match the regular expression /maintenance_held/. Input:",
+      "verdict": "killed",
+      "ms": 340
+    },
+    {
+      "id": "src/hub.ts#logical-flip#0#if (this.omoStatus !== \"ready\" || generation !== this.generation) return;",
+      "file": "src/hub.ts",
+      "line": 2175,
+      "operator": "logical-flip",
+      "before": "\t\t\tif (this.omoStatus !== \"ready\" || generation !== this.generation) return;",
+      "after": "\t\t\tif (this.omoStatus !== \"ready\" && generation !== this.generation) return;",
+      "killedBy": "a recovery without an engine asks for nothing: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 305
+    },
+    {
+      "id": "src/hub.ts#logical-flip#2#(hold.state === \"unfinished_turn\" || hold.state === \"opening\" || (hold.state === \"waking\" && rt.waking === null)));",
+      "file": "src/hub.ts",
+      "line": 3223,
+      "operator": "logical-flip",
+      "before": "\t\t\t(hold.state === \"unfinished_turn\" || hold.state === \"opening\" || (hold.state === \"waking\" && rt.waking === null)));",
+      "after": "\t\t\t(hold.state === \"unfinished_turn\" || hold.state === \"opening\" || (hold.state === \"waking\" || rt.waking === null)));",
+      "killedBy": "an answer the gateway sees holds a new session back although the engine says it is ready: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 479
+    },
+    {
+      "id": "src/hub.ts#logical-flip#0#const blockers = reason === null ? await this.plainRotationBlockers(convId, holds.filter((hold) => !own || hold.kind !== \"main_turn\"), carry) : [];",
+      "file": "src/hub.ts",
+      "line": 3712,
+      "operator": "logical-flip",
+      "before": "\t\tconst blockers = reason === null ? await this.plainRotationBlockers(convId, holds.filter((hold) => !own || hold.kind !== \"main_turn\"), carry) : [];",
+      "after": "\t\tconst blockers = reason === null ? await this.plainRotationBlockers(convId, holds.filter((hold) => !own && hold.kind !== \"main_turn\"), carry) : [];",
+      "killedBy": "an answer the gateway sees holds a new session back although the engine says it is ready: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 481
+    },
+    {
+      "id": "src/hub.ts#equality-flip#1#if (this.omoStatus !== \"ready\" || generation !== this.generation) return;",
+      "file": "src/hub.ts",
+      "line": 2175,
+      "operator": "equality-flip",
+      "before": "\t\t\tif (this.omoStatus !== \"ready\" || generation !== this.generation) return;",
+      "after": "\t\t\tif (this.omoStatus !== \"ready\" || generation === this.generation) return;",
+      "killedBy": "a new session asked for while main's session is being opened waits for that open: no open_session number 2",
+      "verdict": "killed",
+      "ms": 2292
+    }
+  ],
+  "survivors": []
+}

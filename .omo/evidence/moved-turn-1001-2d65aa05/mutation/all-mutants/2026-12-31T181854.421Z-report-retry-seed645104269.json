@@ -1,0 +1,55 @@
+{
+  "target": "bug 997 (src/hub.ts notifyWorkUpdates, retryReports)",
+  "seed": 645104269,
+  "count": 20,
+  "candidates": 26,
+  "excluded": {},
+  "ms": 1913,
+  "results": [
+    {
+      "id": "src/hub.ts#equality-flip#0#if (failures === REPORT_RETRY_TELL) this.emit(convId, \"notice\", { kind: \"work-reports-waiting\", level: \"error\", message: say(HUB_TEXT.workReportsWaiting, { error }) });",
+      "file": "src/hub.ts",
+      "line": 2538,
+      "operator": "equality-flip",
+      "before": "\t\tif (failures === REPORT_RETRY_TELL) this.emit(convId, \"notice\", { kind: \"work-reports-waiting\", level: \"error\", message: say(HUB_TEXT.workReportsWaiting, { error }) });",
+      "after": "\t\tif (failures !== REPORT_RETRY_TELL) this.emit(convId, \"notice\", { kind: \"work-reports-waiting\", level: \"error\", message: say(HUB_TEXT.workReportsWaiting, { error }) });",
+      "killedBy": "the chat gets the first failure and once what to do; the log gets every failure: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 242
+    },
+    {
+      "id": "src/hub.ts#equality-flip#0#if (retry !== null && retry.timer !== null && retry.session === rt.sessionId && waiting.every((id) => retry.tried.has(id))) return Promise.resolve();",
+      "file": "src/hub.ts",
+      "line": 2512,
+      "operator": "equality-flip",
+      "before": "\t\tif (retry !== null && retry.timer !== null && retry.session === rt.sessionId && waiting.every((id) => retry.tried.has(id))) return Promise.resolve();",
+      "after": "\t\tif (retry === null && retry.timer !== null && retry.session === rt.sessionId && waiting.every((id) => retry.tried.has(id))) return Promise.resolve();",
+      "killedBy": "a refused open is tried again after waits that double up to a minute, and never without one: null is not an object (evaluating 'retry.timer')",
+      "verdict": "killed",
+      "ms": 233
+    },
+    {
+      "id": "src/hub.ts#number-shift#0#if (failures === 1) this.emit(convId, \"error\", { message: say(HUB_TEXT.workNotifyFailed, { error }) });",
+      "file": "src/hub.ts",
+      "line": 2537,
+      "operator": "number-shift",
+      "before": "\t\tif (failures === 1) this.emit(convId, \"error\", { message: say(HUB_TEXT.workNotifyFailed, { error }) });",
+      "after": "\t\tif (failures === 2) this.emit(convId, \"error\", { message: say(HUB_TEXT.workNotifyFailed, { error }) });",
+      "killedBy": "the report is kept and given once the engine opens the session, and the waits start again from the beginning: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 266
+    },
+    {
+      "id": "src/hub.ts#equality-flip#0#if (failures === 1) this.emit(convId, \"error\", { message: say(HUB_TEXT.workNotifyFailed, { error }) });",
+      "file": "src/hub.ts",
+      "line": 2537,
+      "operator": "equality-flip",
+      "before": "\t\tif (failures === 1) this.emit(convId, \"error\", { message: say(HUB_TEXT.workNotifyFailed, { error }) });",
+      "after": "\t\tif (failures !== 1) this.emit(convId, \"error\", { message: say(HUB_TEXT.workNotifyFailed, { error }) });",
+      "killedBy": "the chat gets the first failure and once what to do; the log gets every failure: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 551
+    }
+  ],
+  "survivors": []
+}

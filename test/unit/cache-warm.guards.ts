@@ -25,7 +25,7 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/cache-warm.ts", anchor: "export function hiddenAfter(", lines: 3 },
 	{ file: "src/reply-notifications.ts", anchor: "const hidden = hiddenAfter(", lines: 4 },
 	{ file: "src/engine/sdk.ts", anchor: "export function loadEngineCacheTtl<T>(" },
-	{ file: HUB, anchor: "const main = runtime.running && !runtime.hidden;", lines: 1 },
+	{ file: HUB, anchor: "const main = (runtime.running && !runtime.hidden) || moves;", lines: 1 },
 	{ file: HUB, anchor: "refreshCacheWarm(): void {" },
 	{ file: HUB, anchor: "private cachePlan(convId: string)", lines: 5 },
 	{ file: HUB, anchor: "private cacheWarmBlocked(" },

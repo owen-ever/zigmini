@@ -1270,6 +1270,8 @@ The conversation may keep going while a question waits. If you can't tell whethe
 - Web: click **Update** in settings (2.8).
 - Mac terminal: run `zigmini update`. For a given version, run `zigmini update <version>`.
 
+If main is using a tool when you update, main goes on with that work on the new version. Until the answer is there, main shows as answering, and you can stop it. A message you send in the meantime waits until the tool has ended, about two minutes at most. It stays in the chat, and a gray line says why it waits. Main reads it after what it's writing. **Stop** ends only the older work, so main still answers the message that waits.
+
 A new version can replace something that main's memories or your rule files still tell main to do. After such an update, once main has given its first answer, the gateway looks for those sentences. If it finds some, main corrects its own memories and tells you in a sentence or two. Main doesn't change a rule file (`~/.zigmini/rules.md`, `~/.omo/agent/AGENTS.md`) without asking: one inbox card shows each sentence before and after the change. If you say no, the file stays as it is and main doesn't ask again. This happens once for each replaced feature. A new installation doesn't get it.
 
 ### 5.4 Common problems
