@@ -5,7 +5,6 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -49,7 +48,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
@@ -387,9 +385,7 @@ private fun WaitingRow(message: WorkMessage<Attachment>, actions: AppActions) {
     val tag = if (failure == null) directTag("workchat.delivery.${message.delivery.name}") else directTag("workchat.delivery.Refused")
     MineRow(LocalProfile.current.userName, clock(message.at), tag, attention = failure != null, scrolls = false) {
         if (message.photos.isNotEmpty()) FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            for (photo in message.photos) {
-                Image(photo.thumb, contentDescription = tr(WorkChatStrings, "workchat.picture"), contentScale = ContentScale.Crop, modifier = Modifier.size(104.dp, 64.dp).clip(RoundedCornerShape(8.dp)))
-            }
+            for (photo in message.photos) WholePhoto(photo.thumb, tr(WorkChatStrings, "workchat.picture"))
         }
         if (message.text.isNotBlank()) Bubble(message.text, waiting = failure == null, scrolls = false)
         if (failure != null) {

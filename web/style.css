@@ -588,9 +588,17 @@ blockquote > .block-copy { float: right; margin: 4px 0 4px 8px; }
 .security-card .security-actions { display: flex; gap: 8px; }
 .security-card.done { opacity: 0.75; }
 .attach-tray { display: flex; gap: 8px; align-items: center; margin: 0 16px 6px; flex-wrap: wrap; }
-.attach-thumb { position: relative; width: 64px; height: 64px; border-radius: 8px; overflow: hidden; background: var(--bar); }
-.attach-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.attach-thumb button { position: absolute; top: 2px; right: 2px; width: 20px; height: 20px; border: 0; border-radius: 50%; background: rgba(0, 0, 0, 0.7); color: var(--on-fill); cursor: pointer; line-height: 20px; padding: 0; }
+/* A picture that waits to be sent, in the input of the chat and in that of a work's conversation (bug 957): all of it in its own shape,
+   never a part cut out of its middle. A small one is drawn larger, a big one smaller; only one much taller than wide gets room at its
+   sides. Its edge shows on either page, and behind see-through parts lies a pattern on which dark and light lines both read. */
+.attach-picture { display: block; box-sizing: border-box; min-width: 36px; max-width: 240px; max-height: 80px; object-fit: contain; border: 1px solid var(--icon); border-radius: 8px; background: var(--see-through); }
+/* Its ✕ stands beside it: over it, the ✕ hid what a small picture shows. */
+.attach-thumb { --remove-w: 28px; position: relative; flex: none; display: flex; align-items: center; min-height: 36px; padding-right: var(--remove-w); border-radius: 8px; background: var(--bar); }
+.attach-thumb button { position: absolute; inset: 0 0 0 auto; width: var(--remove-w); min-width: 0; min-height: 0; border: 0; border-radius: 8px; background: none; color: var(--ink-soft); cursor: pointer; font: inherit; font-size: 16px; line-height: 1; padding: 0; }
+.attach-thumb button:hover:not(:disabled) { background: var(--hover); color: var(--ink); }
+.attach-thumb button:disabled { opacity: 0.6; cursor: default; }
+.attach-thumb button:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+@media (max-width: 640px), (pointer: coarse) { .attach-thumb { --remove-w: 44px; min-height: 44px; } }
 .attach-note { font-size: 12px; color: var(--ink-soft); }
 .msg-images { display: flex; gap: 6px; flex-wrap: wrap; margin: 4px 0; }
 .msg-images img { max-width: 240px; max-height: 240px; border-radius: 8px; display: block; }

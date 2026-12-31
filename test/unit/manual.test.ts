@@ -3,6 +3,8 @@ import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import * as manual from "../../src/manual.ts";
 import * as i18n from "../../web/i18n.js";
+import pageStrings from "../../web/i18n/main.js";
+import todoStrings from "../../web/i18n/worktodo.js";
 import * as web from "../../web/manual.js";
 import { TOUR_STEPS } from "../../web/tour.js";
 import { GUARDS } from "./manual.guards.ts";
@@ -39,6 +41,15 @@ test("every manual section the first-run tour links to is a heading of the manua
 	const links = TOUR_STEPS.flatMap((step) => step.link ? [step.link] : []);
 	expect(links.length).toBeGreaterThan(0);
 	for (const link of links) for (const lang of ["en", "ko"] as const) expect(headings[lang]).toContain(link[lang]);
+});
+
+test("the tab with a work's to-do list has a word that no other list on the page has, and both manuals call it by that word", () => {
+	for (const [lang, file, named] of [["en", "docs/manual.md", (word: string) => `(**${word}**)`], ["ko", "docs/manual.ko.md", (word: string) => `("${word}")`]] as const) {
+		const word = todoStrings[lang]["worktodo.tab"]!, text = read(file);
+		expect(word).not.toBe(pageStrings[lang]["agents.list"]);
+		expect(text).toContain(`\n- **${word}**: `);
+		expect(text).toContain(named(word));
+	}
 });
 
 test("the npm package ships both manuals", () => {

@@ -69,6 +69,8 @@
 	--chatgpt: light-dark(#10a37f, #0a7a5e);
 	--pace: light-dark(#8a8f9d, #a9aeb8);
 	--switch-off: light-dark(#7d8290, #6a6e79);
+	/* What lies behind the see-through parts of a picture: two greys on which black and white lines both stand 3:1 or more, on either page. */
+	--see-through: repeating-conic-gradient(#7d8290 0 25%, #8a8f9d 0 50%) 0 0 / 12px 12px;
 
 	--shadow-low: 0 1px 4px light-dark(rgb(31 33 40 / 0.059), rgb(0 0 0 / 0.149));
 	--shadow-pop: 0 3px 12px light-dark(rgb(31 33 40 / 0.09), rgb(0 0 0 / 0.22));

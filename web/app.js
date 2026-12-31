@@ -2972,6 +2972,7 @@ function renderTray() {
 		const box = document.createElement("div");
 		box.className = "attach-thumb";
 		const img = document.createElement("img");
+		img.className = "attach-picture";
 		img.src = item.url;
 		img.alt = item.file.name || t("attach.imageAlt");
 		const remove = document.createElement("button");

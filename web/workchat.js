@@ -158,7 +158,8 @@ export function mountWorkChat(element, page) {
 		jump.hidden = true;
 	}
 
-	const thumb = (picture) => Object.assign(part("img", ""), { src: picture.url, alt: t("workchat.picture.alt") });
+	/** A picture before the gateway has it, drawn as in the input of the page's own chat (web/style.css). */
+	const thumb = (picture) => Object.assign(part("img", "attach-picture"), { src: picture.url, alt: t("workchat.picture.alt") });
 
 	/** The part of a work's id that tells it from the others. */
 	const shortId = (id) => id.slice(0, 8);
@@ -414,14 +415,14 @@ export function mountWorkChat(element, page) {
 
 	function drawTray() {
 		tray.replaceChildren(...chat.draft().images.map((picture) => {
-			const remove = worded(button("", () => {
+			const remove = worded(button("wc-bare", () => {
 				URL.revokeObjectURL(picture.url);
 				chat.setDraft({ images: chat.draft().images.filter((other) => other !== picture) });
 				drawTray();
 				input.focus();
 			}), "×");
 			remove.setAttribute("aria-label", t("workchat.picture.remove"));
-			return part("div", "wc-thumb", thumb(picture), remove);
+			return part("div", "attach-thumb", thumb(picture), remove);
 		}));
 	}
 
