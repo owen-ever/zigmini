@@ -91,7 +91,10 @@ The gateway opens engine sessions with `retain_on_disconnect`, so the engine con
 
 - Still in progress: it attaches to that session again and continues to receive the following answers.
 - Finished while the gateway was down: it fills in the answers it missed from the session records and completes the turn.
-- Also cut on the engine side (bridge restart and so on): it automatically sends the instruction "continue from the point where you were cut". It does this at most 2 times per instruction. If the turn still does not finish, it leaves a notice and stops.
+- Also cut on the engine side (the engine died, a bridge restart and so on): the chat says "Continuing the work a restart interrupted (1/2)." and main goes on. What it had written stays in its place. This happens at most 2 times without a finished answer. If the answer is cut again, the gateway closes the turn and asks you to check it and give the instruction again (bug 988).
+  - A message the engine has taken is not sent again, and the gateway runs no tool again. If the engine left a mark on the session (`interrupted-run`), it goes on with `resume_session`; without a mark (a bridge restart) it gets the instruction to continue. Both tell the model to check first what is already done. The model can still call the same tool again.
+  - The same holds when main is cut while it answers a work report or works on its goal (auto-continue). For a report without a mark, the gateway gives main that report again.
+  - It does not go on in these cases. An answer you stopped, also while the connection was down, is closed as stopped. A new message written in the meantime takes the place of the continuation. A session that an update moved goes on by itself on the new engine. An answer that ended with a model error is closed with that error.
 
 It finds the missed answers from the session entry id cursor (`conversations.omo_cursor`). The chat screen shows what it did in a gray notice line.
 

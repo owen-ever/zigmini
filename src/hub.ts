@@ -491,6 +491,8 @@ export const HUB_TEXT = {
 	recovered: { en: "Fetched the work results that finished while the gateway was off.{recovered}", ko: "게이트웨이가 꺼져 있던 동안 끝난 작업 결과를 가져왔습니다.{recovered}" },
 	interrupted: { en: "The work was interrupted. It was continued automatically {tries} times but did not finish. Check it, then give the instruction again.",
 		ko: "작업이 끊겨 자동으로 {tries}번 이어 보냈지만 끝나지 않았습니다. 확인 후 다시 지시해 주세요." },
+	notContinued: { en: "The answer was cut off and could not be continued. Check what is already done, then give the instruction again.",
+		ko: "답이 끊겼고 이어 가지 못했습니다. 어디까지 됐는지 확인한 뒤 다시 지시해 주세요." },
 	autoContinue: { en: "Continuing the work a restart interrupted ({attempt}/{limit}).{recovered}", ko: "재시작으로 끊긴 작업을 이어서 진행합니다 ({attempt}/{limit}).{recovered}" },
 	recoveredOne: { en: " Filled in 1 missed answer.", ko: " 놓친 답변 1개를 채웠습니다." },
 	recoveredMany: { en: " Filled in {count} missed answers.", ko: " 놓친 답변 {count}개를 채웠습니다." },
@@ -732,6 +734,10 @@ interface ConvRuntime {
 	notified: Set<string>;
 	rotationDone: Promise<void> | null;
 	finishRotation: (() => void) | null;
+	/** Bug 988: an update took the session from the engine that ran it, and no run was seen on the new one yet. */
+	handedOver: boolean;
+	/** Bug 988: a run without a turn here went on when the engine was lost. */
+	cutRun: "own" | "hidden" | null;
 	itemId: string | null;
 	itemText: string;
 	/** Set only by the engine's structured start event; never inferred from arrival timing. */
@@ -837,6 +843,10 @@ export const WORK_QUESTION_RELEASED =
 	"that depends on this answer and do not ask it again; handle the newer instruction and every other message as usual.";
 const PERMISSION_PREFIX = "Permission required:";
 const AUTO_CONTINUE_LIMIT = 2;
+/** Bug 988: the owner pressed Stop on the open turn. The engine may be gone at that moment, and then nothing else knows of it. */
+const TURN_STOP = "main.turn.stop";
+/** The hold senpi puts on a session whose run ended with the engine's process (INTERRUPTED_RUN_HOLD_KEY). */
+const INTERRUPTED_RUN = "interrupted-run";
 const CONTINUE_PROMPT =
 	"[게이트웨이 알림] 게이트웨이나 엔진이 재시작되면서 이전 작업이 중간에 끊겼습니다. 세션 기록에서 마지막으로 한 일을 확인하고, 이미 끝난 단계는 반복하지 말고 끊긴 지점부터 이어서 마무리해 주세요.";
 
@@ -2052,7 +2062,9 @@ export class Hub {
 				rt.statsTurnId = null;
 				rt.statsMessageIndex = 0;
 				rt.opening = null;
+				if (rt.running && this.store.mainTurn(conv) === null) rt.cutRun = rt.hidden ? "hidden" : "own";
 				rt.running = false;
+				rt.handedOver = false;
 				rt.waking = null;
 				rt.wake?.release?.();
 				rt.wake = null;
@@ -2079,7 +2091,7 @@ export class Hub {
 	/**
 	 * omo 연결이 (다시) 준비되면 끝나지 않은 턴이 남은 대화를 세션에 다시 붙입니다.
 	 * 게이트웨이가 꺼져 있던 동안 나온 답은 세션 기록에서 채우고, 그 사이 끝난 턴은 마무리 표시를 하고,
-	 * omo 쪽에서도 끊긴 턴은 자동으로 이어서 하라고 지시합니다(한 지시당 최대 AUTO_CONTINUE_LIMIT 번).
+	 * omo 쪽에서도 끊긴 턴은 알린 뒤 자동으로 이어 갑니다(끝난 답 없이 최대 AUTO_CONTINUE_LIMIT 번, continueCutTurn).
 	 */
 	async recover(): Promise<void> {
 		if (this.maintenanceId) return;
@@ -2095,9 +2107,11 @@ export class Hub {
 				}
 				const current = this.store.getConversation(conv.id) ?? conv;
 				if (this.store.pendingMainUsers(conv.id).length > 0) {
-					await this.ensureSession(current);
+					const { streaming } = await this.ensureSession(current);
+					if (!streaming) this.keepCutText(conv.id);
 					await this.drainLine(conv.id);
 				} else if (this.hasUnfinishedTurn(conv.id)) await this.recoverConversation(current);
+				else if (this.rt(conv.id).cutRun !== null) await this.recoverOwnRun(current);
 				else if (this.openQuestionCards(conv.id, this.conversationScope(conv.id)).size > 0) await this.ensureSession(current);
 				else if (this.store.unreportedWorkUpdates(conv.id).length > 0 || this.workSummary(conv.id).length > 0) await this.ensureSession(current);
 				if (conv.id === "main" && this.reconnectProviderRetry && current.threadId) {
@@ -4371,6 +4385,7 @@ export class Hub {
 		// owner's last message, so the next one lifts it; peer and artifact-read inputs for the agent wait (queued) while it stands.
 		const agent = Boolean(this.store.getConversation(convId)?.agentId);
 		if (agent) this.store.appendEvent(convId, OWNER_STOP, { owner_input_revision: this.store.lastSeq(convId, "message.user") });
+		if (this.store.mainTurn(convId) !== null) this.store.appendEvent(convId, TURN_STOP, {});
 		// F4 (operator Q1 decision): Stop ends the agent's requests parked or waiting on their own 294 card; their requesters are told once.
 		if (agent) {
 			this.store.endHeldOnOwnerStop(convId);
@@ -4683,6 +4698,8 @@ export class Hub {
 				if (!rt.hidden) rt.warmHold = false;
 				rt.run++;
 				rt.running = true;
+				rt.handedOver = false;
+				rt.cutRun = null;
 				this.endWakeStart(conv, rt.wakeStarting);
 				this.publishActivity(conv);
 				this.startMainTurn(conv);
@@ -4897,6 +4914,7 @@ export class Hub {
 				this.collaborationIncarnations.delete(conv);
 				this.sessionToConv.delete(sessionId);
 				this.releaseScopedUiOwner(owner, event.type === "session_parked" || event.reason === "handoff_parked");
+				rt.handedOver = event.type === "session_parked" || event.reason === "handoff_parked";
 				rt.sessionId = null;
 				this.endAnswerWaits(conv);
 				rt.modelOrigin = { source: "unknown", dedicated: null };
@@ -5315,6 +5333,8 @@ export class Hub {
 		if (streaming) {
 			rt.running = true;
 			this.publishActivity(conv.id);
+			// Only the connection was gone, so a Stop pressed meanwhile did not reach the run.
+			if (this.turnStopped(conv.id)) await this.stopSession(conv.id, sessionId, "owner");
 		}
 		const ledger = await this.currentLedger(conv.id, sessionId, generation);
 		if (generation !== this.generation || this.omoStatus !== "ready" || rt.sessionId !== sessionId) return;
@@ -5372,16 +5392,9 @@ export class Hub {
 				if (consumed) this.publishStored(consumed);
 			}
 			const afterInput = anchor ? this.ledgerAfter(ledger, anchor) : null;
-			this.emitMissedAnswers(conv.id, assistantTexts(afterInput ?? []));
-			if (!rt.running && afterInput && turnFinished(afterInput)) {
-				this.startMainTurn(conv.id);
-				const pending = turn.inputs.filter((input) => !this.store.mainInputConsumed(input));
-				this.completeTurn(conv.id, "completed", pending.map((input) => input.seq));
-				if (rt.wake && this.store.mainInputConsumed(rt.wake.input)) {
-					rt.wake.release?.();
-					rt.wake = null;
-				}
-			}
+			const recovered = this.emitMissedAnswers(conv.id, assistantTexts(afterInput ?? []));
+			// The end of a run that goes on looks at the inputs.
+			if (!rt.running && afterInput && await this.continueCutTurn(conv.id, sessionId, generation, afterInput, recovered) === "goes_on") return;
 			await this.reconcileMainUsers(conv.id, sessionId, generation);
 			return;
 		}
@@ -5396,6 +5409,13 @@ export class Hub {
 			return;
 		}
 		if (turn.source.origin === "work_update") {
+			if (currentEntries.length > 0) {
+				if (await this.continueCutTurn(conv.id, sessionId, generation, currentEntries, recovered, true) !== "left") return;
+				if (generation !== this.generation || rt.sessionId !== sessionId || rt.running) return;
+				// Below, main gets a report it has not published once more. That is told and counted as going on.
+				if (turn.reportEventSeq === null && !rt.handedOver && !turnFinished(currentEntries) && !turnFailed(currentEntries) &&
+					!this.announceContinue(conv.id, recovered)) return this.closeRecoveredTurn(conv.id, "interrupted");
+			}
 			this.completeTurn(conv.id, turn.reportEventSeq === null ? "interrupted" : "completed");
 			rt.wake?.release?.();
 			rt.wake = null;
@@ -5425,11 +5445,7 @@ export class Hub {
 			rt.wake = null;
 			return;
 		}
-		const tries = this.store
-			.eventsOf(conv.id, ["notice"], this.store.lastSeq(conv.id, "message.user"))
-			.filter((e) => (e.data as { kind?: string }).kind === "auto-continue").length;
-		if (tries >= AUTO_CONTINUE_LIMIT) {
-			this.emit(conv.id, "notice", { kind: "interrupted", level: "warning", message: say(HUB_TEXT.interrupted, { tries }) });
+		if (!this.announceContinue(conv.id, recovered)) {
 			this.completeTurn(conv.id, "interrupted");
 			rt.wake?.release?.();
 			rt.wake = null;
@@ -5441,9 +5457,123 @@ export class Hub {
 		// Bug 357: re-sending the accepted text is a replay of that original; the continue notice is not one. A mode message keeps its directive.
 		const replayed = promptReached || !lastUser?.text ? null : lastUser.text;
 		const message = replayed === null ? CONTINUE_PROMPT : sendModePrompt(replayed, lastUser?.mode);
-		this.emit(conv.id, "notice", { kind: "auto-continue", level: "warning", message: say(HUB_TEXT.autoContinue, { attempt: tries + 1, limit: AUTO_CONTINUE_LIMIT, recovered: recoveredNote(recovered) }) });
 		await this.prompt(conv.id, message, { images: promptReached ? [] : lastUser?.images ?? [], messageSeq: turn.source.input_ref.message_seq,
 			...(replayed !== null ? { originalText: replayed } : {}) });
+	}
+
+	/**
+	 * Bug 988: the engine or its bridge ended in the middle of main's answer. The owner is told, and main goes on from its session file.
+	 * What the engine took is never sent again and the gateway runs no tool again (b8788de40); the engine's own note, or CONTINUE_PROMPT
+	 * where the engine marked nothing, tells the model to look first at what is already done. The owner's Stop, a newer message and a new
+	 * session win over it. `report`: the turn answers a work report, which recovery itself gives main again where the engine marked
+	 * nothing; a marked session takes no report before it goes on. Answers whether a run goes on that ends the turn, or the turn is closed.
+	 */
+	private async continueCutTurn(convId: string, sessionId: string, generation: number, after: readonly LedgerEntry[], recovered: number,
+		report = false): Promise<"goes_on" | "closed" | "left"> {
+		const rt = this.rt(convId);
+		const state = await this.requireOmo().command<{ isStreaming?: boolean; holds?: { key?: string }[]; pause?: { pauseSeq?: number };
+			pendingQuestions?: { waitForAnswer?: boolean }[] }>("get_state", { sessionId });
+		if (generation !== this.generation || this.omoStatus !== "ready" || rt.sessionId !== sessionId || rt.rotating || rt.running ||
+			state.isStreaming === true || this.store.pendingMainUsers(convId).length > 0) return "left";
+		// The engine asks a required question again by itself, and its answer lets this turn go on (bug 32).
+		if (state.pendingQuestions?.some((question) => question.waitForAnswer === true)) return "left";
+		this.keepCutText(convId, after);
+		const marked = state.holds?.some((hold) => hold.key === INTERRUPTED_RUN) === true;
+		const stopped = this.turnStopped(convId);
+		if (stopped || (turnFinished(after) && !(marked && ranOn(after)))) {
+			if (marked) await this.liftCutMark(sessionId);
+			if (stopped) this.emit(convId, "notice", { message: say(HUB_TEXT.stopped), level: "info" });
+			else if (report) return "left";
+			this.closeRecoveredTurn(convId, stopped ? "interrupted" : "completed");
+			return "closed";
+		}
+		if (!marked) {
+			// An update moved the session: the new engine goes on by itself.
+			if (report || rt.handedOver) return "left";
+			if (turnFailed(after)) {
+				this.emit(convId, "error", this.turnError(say(HUB_TEXT.modelResponseError)));
+				this.closeRecoveredTurn(convId, "completed");
+				return "closed";
+			}
+		}
+		if (!this.announceContinue(convId, recovered)) {
+			this.closeRecoveredTurn(convId, "interrupted");
+			return "closed";
+		}
+		if (!marked) {
+			await this.prompt(convId, CONTINUE_PROMPT, { messageSeq: this.store.lastSeq(convId, "message.user") });
+			return "goes_on";
+		}
+		const answer = await this.requireOmo().command<{ resumed?: boolean; reason?: string }>("resume_session", {
+			sessionId, mode: "interrupted", unlessStopped: true, expectedSeq: state.pause?.pauseSeq });
+		// `not_paused` and `stale`: a newer input has already let the session go on, and its run ends this turn.
+		if (answer.resumed === true || answer.reason === "not_paused" || answer.reason === "stale" ||
+			generation !== this.generation || rt.sessionId !== sessionId) return "goes_on";
+		console.error(`cut answer not resumed (${convId}): ${answer.reason}`);
+		this.emit(convId, "notice", { kind: "interrupted", level: "warning", message: say(HUB_TEXT.notContinued) });
+		this.closeRecoveredTurn(convId, "interrupted");
+		return "closed";
+	}
+
+	/** Nothing of the cut run is left to do; under its mark the engine would hold every work report back until the next message. */
+	private async liftCutMark(sessionId: string): Promise<void> {
+		await this.requireOmo().command("resume_session", { sessionId, mode: "release", unlessStopped: true });
+	}
+
+	/** A run the engine started by itself (main's goal, a keep-alive) has no turn here, but the engine's end cut it all the same. */
+	private async recoverOwnRun(conv: ConversationInfo): Promise<void> {
+		const rt = this.rt(conv.id), generation = this.generation;
+		const { sessionId, streaming } = await this.ensureSession(conv);
+		const run = rt.cutRun;
+		rt.cutRun = null;
+		if (streaming || run === null) return;
+		if (run === "hidden") await this.liftCutMark(sessionId);
+		else await this.continueCutTurn(conv.id, sessionId, generation, [], 0);
+	}
+
+	/** What the model had written when it was cut stays in its place. Only a whole message is stored otherwise, so a reload lost it. */
+	private keepCutText(convId: string, after: readonly LedgerEntry[] = []): void {
+		const rt = this.rt(convId);
+		const { itemId, itemText } = rt;
+		rt.itemId = null;
+		rt.itemText = "";
+		if (itemId === null || !itemText || assistantTexts(after).some((text) => text.startsWith(itemText))) return;
+		this.emit(convId, "message.final", { itemId, text: itemText });
+	}
+
+	/** Tells the owner that main goes on by itself, or that it stopped after AUTO_CONTINUE_LIMIT tries without a finished answer (false). */
+	private announceContinue(convId: string, recovered: number): boolean {
+		let tries = 0;
+		for (const event of this.store.eventsOf(convId, ["notice", "turn.completed"], this.store.lastSeq(convId, "message.user"))) {
+			const data = event.data as { kind?: string; status?: string };
+			if (data.kind === "auto-continue") tries++;
+			else if (data.status === "completed") tries = 0;
+		}
+		if (tries >= AUTO_CONTINUE_LIMIT) {
+			this.emit(convId, "notice", { kind: "interrupted", level: "warning", message: say(HUB_TEXT.interrupted, { tries }) });
+			return false;
+		}
+		this.emit(convId, "notice", { kind: "auto-continue", level: "warning", message: say(HUB_TEXT.autoContinue, { attempt: tries + 1, limit: AUTO_CONTINUE_LIMIT, recovered: recoveredNote(recovered) }) });
+		return true;
+	}
+
+	/** Closes a turn that no engine run will end any more. An input the engine never read goes on to the next turn. */
+	private closeRecoveredTurn(convId: string, status: "completed" | "interrupted"): void {
+		const rt = this.rt(convId);
+		if (this.store.mainTurn(convId) === null) return;
+		this.startMainTurn(convId);
+		const pending = (this.store.mainTurn(convId)?.inputs ?? []).filter((input) => !this.store.mainInputConsumed(input));
+		this.completeTurn(convId, status, pending.map((input) => input.seq));
+		if (rt.wake && this.store.mainInputConsumed(rt.wake.input)) {
+			rt.wake.release?.();
+			rt.wake = null;
+		}
+	}
+
+	/** The owner stopped the open turn and wrote nothing since. */
+	private turnStopped(convId: string): boolean {
+		const stop = this.store.lastSeq(convId, TURN_STOP);
+		return stop > this.store.lastSeq(convId, "turn.completed") && stop > this.store.lastSeq(convId, "message.user");
 	}
 
 	private hasUnfinishedTurn(conv: string): boolean {
@@ -5982,7 +6112,7 @@ export class Hub {
 				modelOrigin: { source: "unknown", dedicated: null },
 				waking: null, wake: null, warming: false, hidden: this.store.getPromptCache(conv)?.hidden ?? false, warmHold: false, notified: new Set(), promptAdmissions: new Set(), stopAdmissions: new Set(),
 				itemId: null, itemText: "", statsTurnId: null, statsMessageIndex: 0,
-				rotationDone: null, finishRotation: null,
+				rotationDone: null, finishRotation: null, handedOver: false, cutRun: null,
 			};
 			this.runtime.set(conv, rt);
 		}
@@ -6246,6 +6376,18 @@ function assistantTexts(entries: readonly LedgerEntry[]): string[] {
 function turnFinished(entries: readonly LedgerEntry[]): boolean {
 	const last = entries.filter((entry) => entry.type === "message").at(-1);
 	return last?.role === "assistant" && last.stopReason === "stop";
+}
+
+/** After its last whole answer something started the model again, such as its goal, and that run has no answer yet. */
+function ranOn(entries: readonly LedgerEntry[]): boolean {
+	const last = entries.map((entry) => entry.type === "message" && entry.role === "assistant").lastIndexOf(true);
+	return entries.slice(last + 1).some((entry) => entry.type === "custom_message");
+}
+
+/** The model's last answer on the segment ended with an error: that run is over, nothing cut it. */
+function turnFailed(entries: readonly LedgerEntry[]): boolean {
+	const last = entries.filter((entry) => entry.type === "message").at(-1);
+	return last?.role === "assistant" && last.stopReason !== "toolUse" && last.stopReason !== "aborted";
 }
 
 function turnAborted(entries: readonly LedgerEntry[]): boolean {
