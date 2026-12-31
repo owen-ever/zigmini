@@ -63,4 +63,8 @@ val WorkStatusUiStrings: Map<String, Pair<String, String>> = mapOf(
     "ws.heavyReason.disk_low" to ("low disk space" to "디스크 여유 적음"),
     "ws.heavyReason.disk_blocked" to ("disk nearly full, new commands held" to "디스크 부족, 새 명령 멈춤"),
     "ws.heavyReason.default" to ("default" to "기본값"),
+    "ws.heavyGrowth.nothing" to ("can grow back to {ceiling}" to "최대 {ceiling}개까지 다시 늘릴 수 있음"),
+    "ws.heavyGrowth.memory" to ("too little free memory to grow back to {ceiling} yet" to "빈 메모리가 적어 최대 {ceiling}개까지 아직 늘리지 못함"),
+    "ws.heavyGrowth.cpu" to ("CPU too busy to grow back to {ceiling} yet" to "CPU 사용이 많아 최대 {ceiling}개까지 아직 늘리지 못함"),
+    "ws.heavyOver" to ("commands that already run go on to their end" to "먼저 시작한 명령은 끝까지 돕니다"),
 )

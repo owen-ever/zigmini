@@ -1,0 +1,95 @@
+{
+  "seed": 1808860894,
+  "ms": 929,
+  "results": [
+    {
+      "id": "src/heavy-slots.ts#equality-flip#0#return Number.isFinite(time.valueOf()) && time.toISOString() === value ? value : null;",
+      "file": "src/heavy-slots.ts",
+      "line": 200,
+      "operator": "equality-flip",
+      "before": "\treturn Number.isFinite(time.valueOf()) && time.toISOString() === value ? value : null;",
+      "after": "\treturn Number.isFinite(time.valueOf()) && time.toISOString() !== value ? value : null;",
+      "killedBy": "reads each holder's claim time and deadline from the run record of its kind slot only: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 64
+    },
+    {
+      "id": "src/heavy-slots.ts#equality-flip#0#if (record && name === endRecordName(record.startedAt, Number(end[2])) && now - Date.parse(record.endedAt) <= END_KEEP_MS) {",
+      "file": "src/heavy-slots.ts",
+      "line": 391,
+      "operator": "equality-flip",
+      "before": "\t\t\tif (record && name === endRecordName(record.startedAt, Number(end[2])) && now - Date.parse(record.endedAt) <= END_KEEP_MS) {",
+      "after": "\t\t\tif (record && name !== endRecordName(record.startedAt, Number(end[2])) && now - Date.parse(record.endedAt) <= END_KEEP_MS) {",
+      "killedBy": "reads valid end records within the keep time in end order and nothing else: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 80
+    },
+    {
+      "id": "src/heavy-slots.ts#equality-flip#1#if (!value || typeof value !== \"object\" || !(\"type\" in value) || value.type !== \"session\") return { id: null, root: null };",
+      "file": "src/heavy-slots.ts",
+      "line": 154,
+      "operator": "equality-flip",
+      "before": "\t\tif (!value || typeof value !== \"object\" || !(\"type\" in value) || value.type !== \"session\") return { id: null, root: null };",
+      "after": "\t\tif (!value || typeof value !== \"object\" || !(\"type\" in value) || value.type === \"session\") return { id: null, root: null };",
+      "killedBy": "bug 558: reads the session id and the root of a spawned session from the first line only: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 57
+    },
+    {
+      "id": "src/heavy-slots.ts#equality-flip#0#if (!(\"v\" in value && \"limitMs\" in value && \"deadline\" in value) || value.v !== 1 || !isLimit(value.limitMs)) return NO_RUN;",
+      "file": "src/heavy-slots.ts",
+      "line": 259,
+      "operator": "equality-flip",
+      "before": "\t\tif (!(\"v\" in value && \"limitMs\" in value && \"deadline\" in value) || value.v !== 1 || !isLimit(value.limitMs)) return NO_RUN;",
+      "after": "\t\tif (!(\"v\" in value && \"limitMs\" in value && \"deadline\" in value) || value.v === 1 || !isLimit(value.limitMs)) return NO_RUN;",
+      "killedBy": "reads each holder's claim time and deadline from the run record of its kind slot only: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 65
+    },
+    {
+      "id": "src/heavy-slots.ts#equality-flip#1#if (keys !== 5 && !(keys === 6 && \"root\" in value)) return null;",
+      "file": "src/heavy-slots.ts",
+      "line": 234,
+      "operator": "equality-flip",
+      "before": "\tif (keys !== 5 && !(keys === 6 && \"root\" in value)) return null;",
+      "after": "\tif (keys !== 5 && !(keys !== 6 && \"root\" in value)) return null;",
+      "killedBy": "bug 558: records the root only for a spawned session and reads it back as the sixth key: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 66
+    },
+    {
+      "id": "src/heavy-slots.ts#logical-flip#0#return typeof value === \"string\" && value !== \"\" && basename(value) === value ? value : null;",
+      "file": "src/heavy-slots.ts",
+      "line": 133,
+      "operator": "logical-flip",
+      "before": "\treturn typeof value === \"string\" && value !== \"\" && basename(value) === value ? value : null;",
+      "after": "\treturn typeof value === \"string\" || value !== \"\" && basename(value) === value ? value : null;",
+      "killedBy": "ignores malformed info as a whole and never uses total-slot metadata as a fallback: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 82
+    },
+    {
+      "id": "src/heavy-slots.ts#equality-flip#1#if (keys === 6 && root === null) return null;",
+      "file": "src/heavy-slots.ts",
+      "line": 238,
+      "operator": "equality-flip",
+      "before": "\tif (keys === 6 && root === null) return null;",
+      "after": "\tif (keys === 6 && root !== null) return null;",
+      "killedBy": "bug 558: records the root only for a spawned session and reads it back as the sixth key: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 59
+    },
+    {
+      "id": "src/heavy-slots.ts#equality-flip#1#if (info === null || ended === null || typeof timedOut !== \"boolean\" || !isLimit(limitMs)) return null;",
+      "file": "src/heavy-slots.ts",
+      "line": 308,
+      "operator": "equality-flip",
+      "before": "\t\tif (info === null || ended === null || typeof timedOut !== \"boolean\" || !isLimit(limitMs)) return null;",
+      "after": "\t\tif (info === null || ended !== null || typeof timedOut !== \"boolean\" || !isLimit(limitMs)) return null;",
+      "killedBy": "reads valid end records within the keep time in end order and nothing else: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 68
+    }
+  ],
+  "survivors": []
+}

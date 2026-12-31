@@ -202,18 +202,18 @@ The [user manual](manual.md) describes every screen.
 
 ## Phone
 
-You need an Android phone. With **Home Wi-Fi only**, the phone connects to the encrypted port (TCP 8702) of the PC. The other methods use the app port (TCP 8701). While the Windows firewall is on, the phone needs one firewall rule for that port, and an administrator has to approve it. Another method uses another port, so Windows may ask again after a change. The rule covers private and domain networks only. If the firewall is off, Windows asks nothing.
+You need an Android phone. With **Home Wi-Fi only**, the phone connects to the encrypted port (TCP 8702) of the PC. The other methods use the app port (TCP 8701). While the Windows firewall is on, the phone needs one firewall rule for that port, and an administrator has to approve it. Another method uses another port, so Windows may ask again after a change. The rule covers private and domain networks only. On public networks your phone connects [only if you allow it](#in-a-café-or-a-hotel). If the firewall is off, Windows asks nothing.
 
-We checked this with the firewall on, on a test computer with Windows Server 2025. Without the rule the port stays closed. With it, another device on a private network connects. With **Home Wi-Fi only**, a new device connects after you allow it on the PC.
+We checked this with the firewall on, on a test computer with Windows Server 2025. Without the rule the port stays closed. With it, another device on a private network connects. With **Home Wi-Fi only**, a new device connects after you allow it on the PC. We checked the switch for public networks on the same computer. When it's on, a device on the same network connects, and a device on another subnet is blocked. Its rule goes away when you turn the switch off or uninstall zigmini.
 
-We haven't tried these on Windows yet: a real phone and its camera with **Home Wi-Fi only**, Windows 11, **Tailscale**, and choosing Yes in the approval window. The test computer approves without showing that window. If something looks different from these steps, stop and check the message on the web page.
+We haven't tried these on Windows yet: a real phone and its camera with **Home Wi-Fi only**, Windows 11, **Tailscale**, and choosing Yes or No in the approval window. The test computer approves without showing that window. If something looks different from these steps, stop and check the message on the web page.
 
 1. If you want **Home Wi-Fi only**, or your proxy runs on another computer: check that Windows treats your home network as private. For **Tailscale**, go to step 2. Tailscale makes its own network private, so the PC's Wi-Fi may stay public. We read this in Tailscale's source and haven't tried it on Windows yet.
    ```powershell
    Get-NetConnectionProfile | Select-Object Name, NetworkCategory
    ```
    - If `NetworkCategory` is `Private` or `DomainAuthenticated`, go to step 2.
-   - If it is `Public`, and this is your own home network, open the Windows settings, then the network settings, then the properties of this network, and choose the private network profile. Leave a network in a café or a hotel on public.
+   - If it is `Public`, and this is your own home network, open the Windows settings, then the network settings, then the properties of this network, and choose the private network profile. Leave a network in a café or a hotel on public. If you want to use your phone there, see [In a café or a hotel](#in-a-café-or-a-hotel) below.
 2. On the PC, open http://127.0.0.1:8700 and open **Settings**.
 3. Find **External access**, pick one of the choices and press **Change**.
    - **Home Wi-Fi only**: the phone connects when it is on the same network as the PC. The connection is encrypted, and a new phone connects only after you allow it on the PC.
@@ -229,6 +229,23 @@ We haven't tried these on Windows yet: a real phone and its camera with **Home W
 7. With **Home Wi-Fi only**, the web page on the PC then shows a request from the new phone. Check that the phone and the PC show the same number and click **Allow**. If the numbers differ, click **Deny**.
 
 A sleeping PC can't answer the phone, and neither can a PC where you have signed out. If you want to use the phone while you are away, stay signed in and set the PC so that it doesn't go to sleep.
+
+### In a café or a hotel
+
+Windows treats the Wi-Fi of a café or a hotel as a public network. With **Home Wi-Fi only**, this is how your phone connects there, too:
+
+1. On the web page of the PC, open **Settings** and find **External access**.
+2. Turn on **Allow phones on public networks**. It's off at first.
+3. When Windows asks for an administrator's approval, choose Yes. If you choose No, nothing changes and the switch stays off.
+4. Turn the switch off when you're done there. Windows asks for approval again.
+
+Good to know:
+
+- Turning it on adds one more firewall rule, `zigmini-phone-public`. It opens only the encrypted port (TCP 8702), and only to devices on the same network (subnet). That includes other people's devices on the same Wi-Fi. A new phone still connects only after you allow it on the PC.
+- The unencrypted app port (TCP 8701) is never opened on public networks, so you can't turn the switch on with another method. If you change the method and Windows allows the change, the rule is removed.
+- In some places your phone can't connect even with the switch on. Some networks keep devices from reaching each other. It's the same if Windows is set to block all incoming connections on public networks.
+- If your antivirus program has a firewall of its own, allow this port there, too.
+- Turn the switch off before you go back to a version that doesn't have it. That version doesn't know the rule and leaves it behind when you uninstall.
 
 ## Update
 
@@ -261,7 +278,9 @@ You can update while an agent is writing. The answer is not cut off. If question
      ```
   2. Wait a minute, then run `zigmini doctor`. The gateway starts the new engine by itself.
   3. If the command says that the engine is running, it changed nothing. Wait until no work is running, because the next step cuts off running work. Then run `zigmini stop`, the command from step 1, and `zigmini start`.
-  4. If the command ends with `engine_hash_mismatch`, or if it says that it's done and the engine still doesn't work, the content of a file was probably changed, and Bun's download cache has the same damaged file. Wait until no work is running, and run `zigmini stop`. Delete the folder `.bun\install\cache` in your user folder. Then run the command from step 1 and `zigmini start`. The cache holds only downloads, and Bun gets them again.
+  4. If the command says that it couldn't download the files again, the engine you had is still there, unchanged. Check the internet connection and run the command from step 1 again.
+
+  When a file is damaged, the command downloads all files of the engine again. It leaves Bun's download cache out, because the cache can hold the same damaged file. Up to 4.1.0-beta the command couldn't repair a file whose content had changed. With such a version, install the latest update first, then run the command.
 - **The agent doesn't answer.** Open **Settings**, then **Model accounts**, and check that an account is signed in.
 - **The phone can't connect.** Check that the PC is awake and that you are signed in to Windows with the account that installed zigmini. Signing out stops the gateway. For **Home Wi-Fi only**, check that the phone is on the same network and that Windows has the network set to private. Then press **Change** under **External access** again, and choose Yes when Windows asks.
 - **Nothing helps.** The logs are in the folder `.zigmini\logs` of your user folder. This command opens it:
@@ -278,7 +297,7 @@ An AI may do steps 1 and 2 when you ask it to. Decide about step 3 yourself, bec
    ```powershell
    zigmini stop --uninstall
    ```
-   - If you connected a phone, Windows asks for an administrator's approval to remove the firewall rule. Press "Yes". If you press "No", everything else is still removed, and the command that removes the rule later appears on the screen.
+   - If you connected a phone, Windows asks for an administrator's approval to remove the firewall rule. Press "Yes". The rule for public networks is removed with it. If you press "No", everything else is still removed, and the command that removes the rule later appears on the screen.
 2. Remove the package.
    ```powershell
    bun remove -g zigmini

@@ -16,6 +16,10 @@ val AppStrings: Map<String, Pair<String, String>> = mapOf(
         ),
     "app.notEnrollQr" to ("This is not a Zigmini device enrollment QR code." to "지그미니 기기 등록 QR이 아닙니다."),
     "app.newerEnrollQr" to ("This QR code needs a newer app. Update the app." to "이 QR 코드는 더 새로운 앱이 필요합니다. 앱을 업데이트하세요."),
+    "app.homeWifiQr" to (
+        "This QR code uses the old, unencrypted home Wi-Fi connection, which the app no longer accepts. Update zigmini on the computer, make a new QR code and scan it." to
+            "이 QR 코드는 암호화하지 않는 예전 집 Wi-Fi 연결을 씁니다. 앱은 이제 이 연결을 받지 않습니다. 컴퓨터의 zigmini를 업데이트한 뒤 QR 코드를 새로 만들어 찍으세요."
+        ),
     "app.enroll.token_used" to (
         "This QR code was used already. If it was not you, deny the request on the computer." to
             "이미 사용한 QR 코드입니다. 직접 등록한 것이 아니면 컴퓨터에서 요청을 거절하세요."
@@ -78,6 +82,7 @@ val AppStrings: Map<String, Pair<String, String>> = mapOf(
             "원문은 '{conv}' 대화에 있습니다. 앱은 main 대화만 보여 주므로 웹에서 확인해 주세요."
         ),
     "app.originalMissing" to ("The original card is not in the loaded chat history." to "원문 카드가 불러온 대화 기록에 없습니다."),
+    "app.bookmarkMissing" to ("The bookmarked message is not in the loaded chat history." to "북마크한 메시지가 불러온 대화 기록에 없습니다."),
     "app.referenceLimit" to ("You can send up to {max} references at a time." to "참조는 한 번에 {max}개까지 보낼 수 있습니다."),
     "app.referenceImageLimit" to (
         "The referenced images are more than {max}. Remove some references." to
@@ -133,6 +138,7 @@ val AppStrings: Map<String, Pair<String, String>> = mapOf(
     "app.action.manual" to ("Loading the manual" to "매뉴얼 불러오기"),
     "app.action.notificationsRead" to ("Reading the notification setting" to "알림 설정 읽기"),
     "app.action.notificationsSave" to ("Saving the notification setting" to "알림 설정 저장"),
+    "app.action.bookmark" to ("Saving the bookmark" to "북마크 저장"),
     "app.action.languageSave" to ("Saving the language setting" to "언어 설정 저장"),
     "app.action.fontSave" to ("Saving the font setting" to "폰트 설정 저장"),
     "app.font.font_not_found" to ("This font is no longer on the gateway." to "이 폰트는 이제 게이트웨이에 없습니다."),

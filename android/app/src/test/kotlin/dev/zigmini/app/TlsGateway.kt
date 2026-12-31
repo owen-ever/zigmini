@@ -10,7 +10,9 @@ import java.net.ServerSocket
 import java.net.Socket
 import java.nio.file.Files
 import java.security.KeyStore
+import java.security.MessageDigest
 import java.security.cert.X509Certificate
+import java.util.Base64
 import java.util.concurrent.ConcurrentLinkedQueue
 import java.util.concurrent.Executors
 import java.util.concurrent.LinkedBlockingQueue
@@ -69,12 +71,17 @@ internal class TlsAnswer(val code: Int, val body: ByteArray, val type: String = 
     constructor(code: Int, json: String) : this(code, json.toByteArray())
 }
 
+/** The answer that opens the chat socket: the connection stays until the phone ends it or [TlsGateway.cut] does. */
+internal val CHAT_OPENS = TlsAnswer(101, "")
+
 /** A gateway on a real socket, encrypted with [identity] or plain without one. Each connection carries at most one request. */
-internal class TlsGateway(private val identity: TlsIdentity?, private val answer: (TlsRequest) -> TlsAnswer) : Closeable {
-    private val server = ServerSocket(0, 50, InetAddress.getByName("127.0.0.1"))
+internal class TlsGateway(private val identity: TlsIdentity?, port: Int = 0, private val answer: (TlsRequest) -> TlsAnswer) : Closeable {
+    private val server = ServerSocket(port, 50, InetAddress.getByName("127.0.0.1"))
     private val pool = Executors.newCachedThreadPool { Thread(it, "tls-gateway").apply { isDaemon = true } }
     private val finished = LinkedBlockingQueue<Result<Boolean>>()
+    private val chats = ConcurrentLinkedQueue<Socket>()
     val requests = ConcurrentLinkedQueue<TlsRequest>()
+    val port: Int = server.localPort
     val url = "${if (identity == null) "http" else "https"}://127.0.0.1:${server.localPort}"
 
     init {
@@ -110,7 +117,7 @@ internal class TlsGateway(private val identity: TlsIdentity?, private val answer
                 val request = TlsRequest(first.substringBefore(' '), first.split(' ')[1], headers, body.toString(Charsets.UTF_8))
                 requests += request
                 val reply = answer(request)
-                it.getOutputStream().apply {
+                if (reply === CHAT_OPENS) chat(it, input, headers.getValue("sec-websocket-key")) else it.getOutputStream().apply {
                     write("HTTP/1.1 ${reply.code} x\r\nContent-Type: ${reply.type}\r\nContent-Length: ${reply.body.size}\r\nConnection: close\r\n\r\n".toByteArray())
                     write(reply.body)
                     flush()
@@ -120,6 +127,32 @@ internal class TlsGateway(private val identity: TlsIdentity?, private val answer
         }
     } catch (_: IOException) {
         false // The phone ended the handshake: no HTTP byte arrived.
+    }
+
+    private fun chat(socket: Socket, input: BufferedInputStream, key: String) {
+        val accept = MessageDigest.getInstance("SHA-1").digest("${key}258EAFA5-E914-47DA-95CA-C5AB0DC85B11".toByteArray())
+        chats += socket
+        socket.getOutputStream().apply {
+            write("HTTP/1.1 101 x\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: ${Base64.getEncoder().encodeToString(accept)}\r\n\r\n".toByteArray())
+            flush()
+        }
+        while (input.read() >= 0) Unit // What the phone says is not looked at.
+    }
+
+    /** Sends [event] to every open chat as one text frame. */
+    fun say(event: String) {
+        val body = event.toByteArray()
+        require(body.size in 126..0xffff) { "this frame header is for 126 to 65535 bytes" }
+        for (chat in chats) chat.getOutputStream().apply {
+            write(byteArrayOf(0x81.toByte(), 126, (body.size shr 8).toByte(), body.size.toByte()) + body)
+            flush()
+        }
+    }
+
+    /** The port closes: new connections are refused, and the open chats end without a closing handshake. */
+    fun cut() {
+        server.close()
+        chats.forEach { it.close() }
     }
 
     private fun line(input: BufferedInputStream): String? {

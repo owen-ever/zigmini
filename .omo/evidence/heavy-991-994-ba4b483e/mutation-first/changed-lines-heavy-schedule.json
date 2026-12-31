@@ -1,0 +1,238 @@
+{
+  "target": "every mutant of heavy-schedule on a changed line",
+  "base": "005ce40436cca553479e18fd3eedf05f80e06e84",
+  "results": [
+    {
+      "id": "src/heavy-schedule.ts#logical-flip#0#if (running.length >= slots || running.some((run) => alone.has(run.pid) || draining.has(run.pid))) break;",
+      "file": "src/heavy-schedule.ts",
+      "line": 256,
+      "operator": "logical-flip",
+      "before": "\t\t\tif (running.length >= slots || running.some((run) => alone.has(run.pid) || draining.has(run.pid))) break;",
+      "after": "\t\t\tif (running.length >= slots && running.some((run) => alone.has(run.pid) || draining.has(run.pid))) break;",
+      "killedBy": "with every slot taken a waiter of a free kind waits for the first end: expect(received).toBe(expected)",
+      "verdict": "killed",
+      "ms": 86
+    },
+    {
+      "id": "src/heavy-schedule.ts#logical-flip#1#if (running.length >= slots || running.some((run) => alone.has(run.pid) || draining.has(run.pid))) break;",
+      "file": "src/heavy-schedule.ts",
+      "line": 256,
+      "operator": "logical-flip",
+      "before": "\t\t\tif (running.length >= slots || running.some((run) => alone.has(run.pid) || draining.has(run.pid))) break;",
+      "after": "\t\t\tif (running.length >= slots || running.some((run) => alone.has(run.pid) && draining.has(run.pid))) break;",
+      "killedBy": "an older copy's exclusive run starts only on an empty pool, runs alone, and holds back the commands behind it: expect(received).toEqual(expected)",
+      "verdict": "killed",
+      "ms": 83
+    },
+    {
+      "id": "src/heavy-schedule.ts#relational-flip#0#if (running.length >= slots || running.some((run) => alone.has(run.pid) || draining.has(run.pid))) break;",
+      "file": "src/heavy-schedule.ts",
+      "line": 256,
+      "operator": "relational-flip",
+      "before": "\t\t\tif (running.length >= slots || running.some((run) => alone.has(run.pid) || draining.has(run.pid))) break;",
+      "after": "\t\t\tif (running.length > slots || running.some((run) => alone.has(run.pid) || draining.has(run.pid))) break;",
+      "killedBy": "with every slot taken a waiter of a free kind waits for the first end: expect(received).toBe(expected)",
+      "verdict": "killed",
+      "ms": 72
+    },
+    {
+      "id": "src/heavy-schedule.ts#equality-flip#0#if (running.filter((run) => run.kind === waiter.kind).length >= cap(waiter.kind, slots)) continue;",
+      "file": "src/heavy-schedule.ts",
+      "line": 258,
+      "operator": "equality-flip",
+      "before": "\t\t\tif (running.filter((run) => run.kind === waiter.kind).length >= cap(waiter.kind, slots)) continue;",
+      "after": "\t\t\tif (running.filter((run) => run.kind !== waiter.kind).length >= cap(waiter.kind, slots)) continue;",
+      "killedBy": "992: slots that come back one a minute start the waiters before the running commands end, under the caps of the grown total: expect(received).toEqual(expected)",
+      "verdict": "killed",
+      "ms": 71
+    },
+    {
+      "id": "src/heavy-schedule.ts#relational-flip#0#if (running.filter((run) => run.kind === waiter.kind).length >= cap(waiter.kind, slots)) continue;",
+      "file": "src/heavy-schedule.ts",
+      "line": 258,
+      "operator": "relational-flip",
+      "before": "\t\t\tif (running.filter((run) => run.kind === waiter.kind).length >= cap(waiter.kind, slots)) continue;",
+      "after": "\t\t\tif (running.filter((run) => run.kind === waiter.kind).length > cap(waiter.kind, slots)) continue;",
+      "killedBy": "992: slots that come back one a minute start the waiters before the running commands end, under the caps of the grown total: expect(received).toEqual(expected)",
+      "verdict": "killed",
+      "ms": 79
+    },
+    {
+      "id": "src/heavy-schedule.ts#relational-flip#0#const grows = slots < most ? now + (slots - total + 1) * GROW_MS : Infinity;",
+      "file": "src/heavy-schedule.ts",
+      "line": 265,
+      "operator": "relational-flip",
+      "before": "\t\tconst grows = slots < most ? now + (slots - total + 1) * GROW_MS : Infinity;",
+      "after": "\t\tconst grows = slots <= most ? now + (slots - total + 1) * GROW_MS : Infinity;",
+      "killedBy": "waiters start as slots free, each with the run it waits for as its basis: expect(received).toEqual(expected)",
+      "verdict": "killed",
+      "ms": 81
+    },
+    {
+      "id": "src/heavy-schedule.ts#number-shift#0#const grows = slots < most ? now + (slots - total + 1) * GROW_MS : Infinity;",
+      "file": "src/heavy-schedule.ts",
+      "line": 265,
+      "operator": "number-shift",
+      "before": "\t\tconst grows = slots < most ? now + (slots - total + 1) * GROW_MS : Infinity;",
+      "after": "\t\tconst grows = slots < most ? now + (slots - total + 2) * GROW_MS : Infinity;",
+      "killedBy": "992: slots that come back one a minute start the waiters before the running commands end, under the caps of the grown total: expect(received).toEqual(expected)",
+      "verdict": "killed",
+      "ms": 74
+    },
+    {
+      "id": "src/heavy-schedule.ts#equality-flip#0#if (remaining.length === 0 || (!next && grows === Infinity)) break;",
+      "file": "src/heavy-schedule.ts",
+      "line": 266,
+      "operator": "equality-flip",
+      "before": "\t\tif (remaining.length === 0 || (!next && grows === Infinity)) break;",
+      "after": "\t\tif (remaining.length !== 0 || (!next && grows === Infinity)) break;",
+      "killedBy": "waiters start as slots free, each with the run it waits for as its basis: expect(received).toEqual(expected)",
+      "verdict": "killed",
+      "ms": 468
+    },
+    {
+      "id": "src/heavy-schedule.ts#equality-flip#1#if (remaining.length === 0 || (!next && grows === Infinity)) break;",
+      "file": "src/heavy-schedule.ts",
+      "line": 266,
+      "operator": "equality-flip",
+      "before": "\t\tif (remaining.length === 0 || (!next && grows === Infinity)) break;",
+      "after": "\t\tif (remaining.length === 0 || (!next && grows !== Infinity)) break;",
+      "killedBy": "992: slots that come back one a minute start the waiters before the running commands end, under the caps of the grown total: expect(received).toEqual(expected)",
+      "verdict": "killed",
+      "ms": 470
+    },
+    {
+      "id": "src/heavy-schedule.ts#logical-flip#0#if (remaining.length === 0 || (!next && grows === Infinity)) break;",
+      "file": "src/heavy-schedule.ts",
+      "line": 266,
+      "operator": "logical-flip",
+      "before": "\t\tif (remaining.length === 0 || (!next && grows === Infinity)) break;",
+      "after": "\t\tif (remaining.length === 0 && (!next && grows === Infinity)) break;",
+      "killedBy": "992: slots that come back one a minute start the waiters before the running commands end, under the caps of the grown total: expect(received).toEqual(expected)",
+      "verdict": "killed",
+      "ms": 153
+    },
+    {
+      "id": "src/heavy-schedule.ts#logical-flip#1#if (remaining.length === 0 || (!next && grows === Infinity)) break;",
+      "file": "src/heavy-schedule.ts",
+      "line": 266,
+      "operator": "logical-flip",
+      "before": "\t\tif (remaining.length === 0 || (!next && grows === Infinity)) break;",
+      "after": "\t\tif (remaining.length === 0 || (!next || grows === Infinity)) break;",
+      "killedBy": "waiters start as slots free, each with the run it waits for as its basis: expect(received).toEqual(expected)",
+      "verdict": "killed",
+      "ms": 84
+    },
+    {
+      "id": "src/heavy-schedule.ts#negation-removal#0#if (remaining.length === 0 || (!next && grows === Infinity)) break;",
+      "file": "src/heavy-schedule.ts",
+      "line": 266,
+      "operator": "negation-removal",
+      "before": "\t\tif (remaining.length === 0 || (!next && grows === Infinity)) break;",
+      "after": "\t\tif (remaining.length === 0 || (next && grows === Infinity)) break;",
+      "killedBy": "waiters start as slots free, each with the run it waits for as its basis: expect(received).toEqual(expected)",
+      "verdict": "killed",
+      "ms": 69
+    },
+    {
+      "id": "src/heavy-schedule.ts#number-shift#0#if (remaining.length === 0 || (!next && grows === Infinity)) break;",
+      "file": "src/heavy-schedule.ts",
+      "line": 266,
+      "operator": "number-shift",
+      "before": "\t\tif (remaining.length === 0 || (!next && grows === Infinity)) break;",
+      "after": "\t\tif (remaining.length === 1 || (!next && grows === Infinity)) break;",
+      "killedBy": "waiters start as slots free, each with the run it waits for as its basis: expect(received).toEqual(expected)",
+      "verdict": "killed",
+      "ms": 73
+    },
+    {
+      "id": "src/heavy-schedule.ts#logical-flip#0#if (!next || grows < next.end!) {",
+      "file": "src/heavy-schedule.ts",
+      "line": 267,
+      "operator": "logical-flip",
+      "before": "\t\tif (!next || grows < next.end!) {",
+      "after": "\t\tif (!next && grows < next.end!) {",
+      "killedBy": "992: slots that come back one a minute start the waiters before the running commands end, under the caps of the grown total: undefined is not an object (evaluating 'next.end')",
+      "verdict": "killed",
+      "ms": 81
+    },
+    {
+      "id": "src/heavy-schedule.ts#negation-removal#0#if (!next || grows < next.end!) {",
+      "file": "src/heavy-schedule.ts",
+      "line": 267,
+      "operator": "negation-removal",
+      "before": "\t\tif (!next || grows < next.end!) {",
+      "after": "\t\tif (next || grows < next.end!) {",
+      "killedBy": "timeout: no verdict in 10000 ms (SIGKILL)",
+      "verdict": "timeout",
+      "ms": 10064
+    },
+    {
+      "id": "src/heavy-schedule.ts#relational-flip#0#if (!next || grows < next.end!) {",
+      "file": "src/heavy-schedule.ts",
+      "line": 267,
+      "operator": "relational-flip",
+      "before": "\t\tif (!next || grows < next.end!) {",
+      "after": "\t\tif (!next || grows <= next.end!) {",
+      "killedBy": "992: slots that come back one a minute start the waiters before the running commands end, under the caps of the grown total: expect(received).toEqual(expected)",
+      "verdict": "killed",
+      "ms": 108
+    },
+    {
+      "id": "src/heavy-schedule.ts#relational-flip#0#growsAt: slots > total ? now + GROW_MS : null,",
+      "file": "src/heavy-schedule.ts",
+      "line": 280,
+      "operator": "relational-flip",
+      "before": "\t\tgrowsAt: slots > total ? now + GROW_MS : null,",
+      "after": "\t\tgrowsAt: slots >= total ? now + GROW_MS : null,",
+      "killedBy": "waiters start as slots free, each with the run it waits for as its basis: expect(received).toEqual(expected)",
+      "verdict": "killed",
+      "ms": 129
+    },
+    {
+      "id": "src/heavy-schedule.ts#number-shift#0#return text.replace(ALARM_WRAPPER, \"\").replace(TEMP_PATH, (path) => `<tmp>${/[\\\\/][^\\\\/]+\\.[a-z]{1,4}$/.exec(path)?.[0].replace(\"\\\\\", \"/\") ?? \"\"}`);",
+      "file": "src/heavy-schedule.ts",
+      "line": 126,
+      "operator": "number-shift",
+      "before": "\treturn text.replace(ALARM_WRAPPER, \"\").replace(TEMP_PATH, (path) => `<tmp>${/[\\\\/][^\\\\/]+\\.[a-z]{1,4}$/.exec(path)?.[0].replace(\"\\\\\", \"/\") ?? \"\"}`);",
+      "after": "\treturn text.replace(ALARM_WRAPPER, \"\").replace(TEMP_PATH, (path) => `<tmp>${/[\\\\/][^\\\\/]+\\.[a-z]{2,4}$/.exec(path)?.[0].replace(\"\\\\\", \"/\") ?? \"\"}`);",
+      "killedBy": "guards B: a script name in a temp folder tells commands apart, the random part of a mktemp name does not: expect(received).toEqual(expected)",
+      "verdict": "killed",
+      "ms": 73
+    },
+    {
+      "id": "src/heavy-schedule.ts#number-shift#1#return text.replace(ALARM_WRAPPER, \"\").replace(TEMP_PATH, (path) => `<tmp>${/[\\\\/][^\\\\/]+\\.[a-z]{1,4}$/.exec(path)?.[0].replace(\"\\\\\", \"/\") ?? \"\"}`);",
+      "file": "src/heavy-schedule.ts",
+      "line": 126,
+      "operator": "number-shift",
+      "before": "\treturn text.replace(ALARM_WRAPPER, \"\").replace(TEMP_PATH, (path) => `<tmp>${/[\\\\/][^\\\\/]+\\.[a-z]{1,4}$/.exec(path)?.[0].replace(\"\\\\\", \"/\") ?? \"\"}`);",
+      "after": "\treturn text.replace(ALARM_WRAPPER, \"\").replace(TEMP_PATH, (path) => `<tmp>${/[\\\\/][^\\\\/]+\\.[a-z]{1,5}$/.exec(path)?.[0].replace(\"\\\\\", \"/\") ?? \"\"}`);",
+      "killedBy": "guards B: a script name in a temp folder tells commands apart, the random part of a mktemp name does not: expect(received).toEqual(expected)",
+      "verdict": "killed",
+      "ms": 71
+    },
+    {
+      "id": "src/heavy-schedule.ts#number-shift#2#return text.replace(ALARM_WRAPPER, \"\").replace(TEMP_PATH, (path) => `<tmp>${/[\\\\/][^\\\\/]+\\.[a-z]{1,4}$/.exec(path)?.[0].replace(\"\\\\\", \"/\") ?? \"\"}`);",
+      "file": "src/heavy-schedule.ts",
+      "line": 126,
+      "operator": "number-shift",
+      "before": "\treturn text.replace(ALARM_WRAPPER, \"\").replace(TEMP_PATH, (path) => `<tmp>${/[\\\\/][^\\\\/]+\\.[a-z]{1,4}$/.exec(path)?.[0].replace(\"\\\\\", \"/\") ?? \"\"}`);",
+      "after": "\treturn text.replace(ALARM_WRAPPER, \"\").replace(TEMP_PATH, (path) => `<tmp>${/[\\\\/][^\\\\/]+\\.[a-z]{1,4}$/.exec(path)?.[1].replace(\"\\\\\", \"/\") ?? \"\"}`);",
+      "killedBy": "guards B: a script name in a temp folder tells commands apart, the random part of a mktemp name does not: undefined is not an object (evaluating '/[\\\\/][^\\\\/]+\\.[a-z]{1,4}$/.exec(path)?.[1].replace')",
+      "verdict": "killed",
+      "ms": 79
+    },
+    {
+      "id": "src/heavy-schedule.ts#statement-deletion#0#return text.replace(ALARM_WRAPPER, \"\").replace(TEMP_PATH, (path) => `<tmp>${/[\\\\/][^\\\\/]+\\.[a-z]{1,4}$/.exec(path)?.[0].replace(\"\\\\\", \"/\") ?? \"\"}`);",
+      "file": "src/heavy-schedule.ts",
+      "line": 126,
+      "operator": "statement-deletion",
+      "before": "\treturn text.replace(ALARM_WRAPPER, \"\").replace(TEMP_PATH, (path) => `<tmp>${/[\\\\/][^\\\\/]+\\.[a-z]{1,4}$/.exec(path)?.[0].replace(\"\\\\\", \"/\") ?? \"\"}`);",
+      "after": "",
+      "killedBy": "guards B: a script name in a temp folder tells commands apart, the random part of a mktemp name does not: The \"data\" argument must be of type string or an instance of Buffer, TypedArray, or DataView. Received undefined",
+      "verdict": "killed",
+      "ms": 86
+    }
+  ],
+  "survivors": []
+}

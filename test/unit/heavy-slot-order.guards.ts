@@ -383,6 +383,33 @@ export const ORDER_GUARDS: readonly Guard<Modules>[] = [
 			"Heavy slot wait: mutation, position 1 (in use 2/2, no estimate, operator priority)",
 		]);
 	} },
+	{ name: "993: below the most slots the wait line says that they can come back or what is lacking, and that running commands go on", run: ({ hs }) => {
+		const view = { kind: "test", position: 1, used: 1, total: 1, ceiling: 4, reason: "normal", expectedStart: null, prioritized: false } as const;
+		const part = (change: Partial<Parameters<Hs["waitLine"]>[0]>, lang: "ko" | "en" = "en") => /\((.*)\)$/.exec(hs.waitLine({ ...view, ...change }, lang))![1];
+		deepStrictEqual([part({ used: 2 }, "ko"), part({ used: 2 })], [
+			"사용 중 2/1, 최대 4개까지 다시 늘릴 수 있음, 먼저 시작한 명령은 끝까지 돕니다, 예상 없음",
+			"in use 2/1, can grow back to 4, commands that already run go on to their end, no estimate",
+		]);
+		deepStrictEqual([part({ lacks: "memory" }), part({ lacks: "cpu" }), part({ lacks: "a newer word" }), part({ lacks: "toString" })],
+			["too little free memory to grow back to 4 yet", "CPU too busy to grow back to 4 yet", "normal", "normal"].map((why) => `in use 1/1, ${why}, no estimate`));
+		deepStrictEqual([part({ total: 4 }), part({ ceiling: undefined }), part({ reason: "memory_low", used: 3 }), part({ reason: "x", used: 2 })], ["in use 1/4, normal, no estimate", "in use 1/1, normal, no estimate",
+			"in use 3/1, low memory, commands that already run go on to their end, no estimate", "in use 2/1, commands that already run go on to their end, no estimate"]);
+	} },
+	{ name: "992, 993: with one of four slots left and two commands running, the engine's wait line tells of the slots to come and starts the waiter with them", run: ({ hs }) => withQueue(hs, async (q) => {
+		const publish = (total: number, more: object = {}) =>
+			writeFileSync(join(q.dir, ".capacity.json"), JSON.stringify({ v: 1, rules: 1, total, ceiling: 4, reason: "normal", ...more, at: iso(NOW), pid: 1 }));
+		q.hold(11);
+		q.hold(12);
+		publish(1);
+		q.wait(21, "test", null);
+		await flush();
+		publish(1, { lacks: "cpu" });
+		q.wait(22, "test", null);
+		await flush();
+		const view = { kind: "test", used: 2, total: 1, ceiling: 4, reason: "normal", prioritized: false } as const;
+		// The second slot only makes up for the two that run already.
+		deepStrictEqual(q.notices, [[21, hs.waitLine({ ...view, position: 1, expectedStart: NOW + 2 * MIN }, "ko")], [22, hs.waitLine({ ...view, position: 2, lacks: "cpu", expectedStart: null }, "ko")]]);
+	}) },
 	{ name: "514 todo 16: the reason words are one list for the wait line and doctor, in both languages", run: () => {
 		deepStrictEqual([reasonWord("disk_blocked", "ko"), reasonWord("disk_blocked", "en"), reasonWord("default", "en"), reasonWord("toString", "en"), reasonWord("x", "ko")],
 			["디스크 부족, 새 명령 멈춤", "disk nearly full, new commands held", "default", null, null]);

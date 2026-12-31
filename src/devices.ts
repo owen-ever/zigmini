@@ -3,7 +3,7 @@ import type { DeviceRecord, Store } from "./store.ts";
 
 export const DEVICE_COOKIE = "zgw_device";
 
-/** `reenroll`: enrolled on the plain port, which home Wi-Fi keeps open for one more version only. */
+/** `reenroll`: enrolled on the plain port, which home Wi-Fi closes, so this phone cannot connect until it is enrolled again. The web list marks it. */
 export type PublicDevice = Omit<DeviceRecord, "secretHash" | "replaces"> & { readonly reenroll?: true };
 
 export function hashSecret(secret: string): string {

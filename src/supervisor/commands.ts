@@ -1,5 +1,5 @@
 import { join, win32 } from "node:path";
-import { FIREWALL_RULE, type FirewallDeps, firewallRuleExists, removeFirewallRule, systemFirewallDeps } from "../cli/firewall.ts";
+import { askAnswered, askOpen, deleteRule, type FirewallDeps, firewallRules, removeFirewallRules, systemFirewallDeps } from "../cli/windows-firewall.ts";
 import { type AgentSpec, bridgePlan, followBridgePort, type LaunchdContext, type LaunchdDeps, readConfigEnv, RUN_SERVICES, serviceEnvironment, slotBridgeSpec } from "../cli/launchd.ts";
 import { type MessageKey, message, resolveLanguage } from "../cli/messages.ts";
 import { engineExecutable } from "../engine/index.ts";
@@ -256,9 +256,15 @@ export async function stopServices(deps: Deps, ctx: LaunchdContext, uninstall: b
 		return 1;
 	}
 	deps.out(text("accountRemoved"));
-	if (await firewallRuleExists(win.firewall)) {
+	// A yes to a window that is still open would bring the rules back after they are removed.
+	if (await askOpen(win.firewall)) {
+		deps.out(text("firewallAnswerFirst"));
+		await askAnswered(win.firewall);
+	}
+	if ((await firewallRules(win.firewall)).length > 0) {
 		deps.out(text("firewallRemoving"));
-		if (!await removeFirewallRule(win.firewall)) deps.err(text("firewallLeft", { rule: FIREWALL_RULE }));
+		const left = await removeFirewallRules(win.firewall);
+		if (left.length > 0) deps.err(text("firewallLeft", { commands: left.map((name) => `netsh ${deleteRule(name)}`).join("; ") }));
 	}
 	return 0;
 }

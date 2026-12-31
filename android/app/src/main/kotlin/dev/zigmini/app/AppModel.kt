@@ -12,6 +12,11 @@ import androidx.lifecycle.viewModelScope
 import androidx.compose.ui.graphics.ImageBitmap
 import dev.zigmini.core.ActionAnswer
 import dev.zigmini.core.AgentProfile
+import dev.zigmini.core.Bookmark
+import dev.zigmini.core.MAIN_CONV
+import dev.zigmini.core.bookmarkOf
+import dev.zigmini.core.rowInFocus
+import dev.zigmini.core.snapshotBookmark
 import dev.zigmini.core.mergeProfile
 import dev.zigmini.core.CardGate
 import dev.zigmini.core.ChatItem
@@ -99,6 +104,7 @@ import dev.zigmini.core.NotifyTarget
 import dev.zigmini.core.isAllowedGatewayUrl
 import dev.zigmini.core.isEnrollToken
 import dev.zigmini.core.decodeEnrollValue
+import dev.zigmini.core.isHomeWifiEnrollPayload
 import dev.zigmini.core.isNewerEnrollPayload
 import dev.zigmini.core.isPinMismatch
 import dev.zigmini.core.isServerUrl
@@ -275,8 +281,6 @@ data class UiState(
     val pairingMessage: String? = null,
     /** Shown alone while it waits; the state below it stays as it was, and so does the connection to the active gateway. */
     val enrollWait: EnrollWait? = null,
-    /** The active gateway wants this phone enrolled again (`reenroll` of `/api/device/status`); the notice stays until it is. */
-    val reenroll: Boolean = false,
     val busy: Boolean = false,
     val connection: GatewaySocket.State = GatewaySocket.State.CLOSED,
     val chat: ChatState = ChatState(),
@@ -360,6 +364,10 @@ data class UiState(
     val inboxError: String? = null,
     /** The chat card to bring into view after the inbox's 원문 보기. */
     val focusAction: String? = null,
+    /** The other thing the chat can be asked to bring into view: the message with this stored seq, after a press on the bookmark button. */
+    val focusBookmark: Long? = null,
+    /** The bookmark of the main chat as the gateway tells it (`state.snapshot`, `bookmark.updated`). Null: it is older and has none to offer. */
+    val bookmark: Bookmark? = null,
     /** The action id of the question a tapped notification asked for: the inbox scrolls it into view (improvement 88). */
     val inboxFocus: String? = null,
     /**
@@ -423,6 +431,8 @@ data class UiState(
 ) {
     val references: List<MessageReference> get() = draftReferences.takeIf { referenceConv == chat.conv }.orEmpty()
     val hostDraft: HostDraft? get() = hostDrafts[chat.conv]
+    /** The bookmark for the conversation that shows: only the main one has it. */
+    val chatBookmark: Bookmark? get() = bookmark.takeIf { chat.conv == MAIN_CONV }
     /** Current gateways include opaque security rows in their generic counters; render each held identity only once. */
     val confirmationBadge: Int get() {
         val listed = inbox.items.values.filter { it.securityCheck && it.status in setOf("pending", "needs_review") }.map { it.id }
@@ -501,6 +511,8 @@ internal data class AppModelTestHooks(
     val memo: suspend () -> Memo = { Memo() },
     /** `PUT /api/memo` as the model sends it: the text or the photo list, never both in one request. */
     val saveMemo: suspend (String?, List<String>?) -> Memo = { text, images -> Memo(text = text.orEmpty(), images = images.orEmpty()) },
+    /** `PUT /api/bookmark` with the seq to mark, or null. */
+    val saveBookmark: suspend (Long?) -> Unit = {},
     val dismissWork: suspend (String) -> WorkStatus = { error("dismissWork is not used") },
     val upload: suspend (Attachment) -> String = { it.filename },
     val hostCreate: suspend (String, String) -> dev.zigmini.core.HostPicker = { _, _ -> error("host picker unavailable") },
@@ -791,6 +803,7 @@ class AppModel internal constructor(
             val external = address?.toHttpUrlOrNull() != null && !isAllowedGatewayUrl(address)
             val notice = when {
                 isNewerEnrollPayload(text) -> "app.newerEnrollQr"
+                isHomeWifiEnrollPayload(text) -> "app.homeWifiQr"
                 external -> "app.externalHttp"
                 else -> "app.notEnrollQr"
             }
@@ -1068,10 +1081,7 @@ class AppModel internal constructor(
 
     private fun onPairingStatus(status: PairingStatus) {
         when (status.state) {
-            "approved" -> {
-                _ui.update { it.copy(reenroll = status.reenroll) }
-                startChat()
-            }
+            "approved" -> startChat()
             "pending" -> {
                 _ui.update { it.copy(screen = Screen.Pairing, busy = false, gatewayFailure = null, pairingMessage = null) }
                 checkStatus(firstDelay = true)
@@ -1155,7 +1165,7 @@ class AppModel internal constructor(
             it.at(withoutGatewayData(it.page, it.morePage)).copy(
                 hostSupported = false, hostDrafts = emptyMap(), sentDocuments = emptyMap(),
                 sendModes = false, sessionChanges = emptySet(),
-                inbox = InboxState(), inboxLoading = false, inboxError = null, focusAction = null,
+                inbox = InboxState(), inboxLoading = false, inboxError = null, focusAction = null, focusBookmark = null, bookmark = null,
                 security = SecurityHolds(), allowedValues = SecurityAllowedValues(), securityBaseline = SecurityBaseline(),
                 commands = null, commandsLoading = false, commandsError = null, activity = null,
                 workStatus = null, manual = null, referenceConv = null, draftReferences = emptyList(),
@@ -1270,7 +1280,7 @@ class AppModel internal constructor(
             val supported = hostDocumentsSupported(e.data)
             _ui.update { it.copy(hostSupported = supported, hostDrafts = if (supported) it.hostDrafts else it.hostDrafts.mapValues { (_, d) ->
                 d.copy(open = false, busy = false, request = d.request + 1)
-            }, sendModes = sendModesSupported(e.data), sessionChanges = sessionChangesAfter(it.sessionChanges, e)) }
+            }, bookmark = snapshotBookmark(e.data), sendModes = sendModesSupported(e.data), sessionChanges = sessionChangesAfter(it.sessionChanges, e)) }
             if (_ui.value.hostSupported) refreshHostDocuments()
             accountsAttentionOf(e.obj["accountsAttention"])?.let(::applyAccountsAttention)
             flushOutbox()
@@ -1350,6 +1360,7 @@ class AppModel internal constructor(
             "memo.updated" -> if (e.str("clientId") != memoClientId) {
                 runCatching { GatewayJson.decodeFromJsonElement(Memo.serializer(), e.data) }.onSuccess(memos::noticed)
             }
+            "bookmark.updated" -> bookmarkOf(e.data)?.let { mark -> _ui.update { it.copy(bookmark = mark) } }
             "profile.updated" -> (e.data as? JsonObject)?.let { data ->
                 profileEvents++
                 applyProfile(mergeProfile(currentProfile(), data))
@@ -1604,12 +1615,15 @@ class AppModel internal constructor(
         requestOlder()
     }
 
-    /** Asks for the page before the oldest loaded event; false when there is none, one is on its way or the socket is down. */
+    /**
+     * Asks for the page before the oldest loaded event; false when there is none, one is on its way or the socket is down. The bookmark may
+     * be far back, so the way to it takes the largest pages the gateway gives.
+     */
     private fun requestOlder(): Boolean {
         val state = _ui.value
         val oldest = loaded.firstOrNull()?.seq ?: return false
         if (!state.hasOlder || state.loadingOlder) return false
-        val sent = socket?.send(ClientMessages.historyGet(state.chat.conv, before = oldest, limit = HISTORY_PAGE)) == true
+        val sent = transmit(ClientMessages.historyGet(state.chat.conv, before = oldest, limit = if (state.focusBookmark != null) BOOKMARK_PAGE else HISTORY_PAGE))
         if (sent) _ui.update { it.copy(loadingOlder = true) }
         return sent
     }
@@ -1804,18 +1818,31 @@ class AppModel internal constructor(
             _ui.update { it.copy(notice = tx("app.originalElsewhere", "conv" to decision.ownerConv)) }
             return
         }
-        goTo { pageShown(it, AppPage.Chat).copy(focusAction = decision.originalActionId) }
+        goTo { pageShown(it, AppPage.Chat).copy(focusAction = decision.originalActionId, focusBookmark = null) }
         seekFocus()
     }
 
-    fun focusHandled() = _ui.update { it.copy(focusAction = null) }
+    /** Marks the message with the stored [seq], or removes the mark. The answer only says whether it went well: what shows comes with `bookmark.updated`, so an answer that is late never brings an old mark back. */
+    fun setBookmark(seq: Long?) {
+        io({ tx("app.action.bookmark") }) { if (testHooks != null) testHooks.saveBookmark(seq) else remote { saveBookmark(seq) } }
+    }
 
-    /** While a card is asked for and not loaded, pages back; when history has no more, says so. The list scrolls once it is loaded. */
+    /** Brings the message with the bookmark into view, as [openOriginal] does with a card. */
+    fun openBookmark() {
+        val seq = _ui.value.bookmark?.seq ?: return
+        _ui.update { it.copy(focusAction = null, focusBookmark = seq) }
+        seekFocus()
+    }
+
+    fun focusHandled() = _ui.update { it.copy(focusAction = null, focusBookmark = null) }
+
+    /** While a card or the bookmark is asked for and not loaded, pages back; when history has no more, says so. The list scrolls once it is loaded. */
     private fun seekFocus() {
         val state = _ui.value
-        val key = state.focusAction ?: return
-        if (state.chat.items.any { it.key == key } || state.loadingOlder) return
-        if (!requestOlder()) _ui.update { it.copy(focusAction = null, notice = tx("app.originalMissing")) }
+        if (state.focusAction == null && state.focusBookmark == null) return
+        if (state.chat.items.rowInFocus(state.focusAction, state.focusBookmark) >= 0 || state.loadingOlder) return
+        val missing = if (state.focusBookmark != null) "app.bookmarkMissing" else "app.originalMissing"
+        if (!requestOlder()) _ui.update { it.copy(focusAction = null, focusBookmark = null, notice = tx(missing)) }
     }
 
     fun addReference(seq: Long) {
@@ -3877,6 +3904,9 @@ class AppModel internal constructor(
         const val KEY_CLOSED_UPDATE = "closed_update"
         const val POLL_MS = 2_000L
         const val HISTORY_PAGE = 100
+
+        /** The most the gateway gives in one page. */
+        const val BOOKMARK_PAGE = 500
 
         /** Bug 119: how long live answer deltas are held before they are applied together (about four 60 Hz frames). */
         const val DELTA_BATCH_MS = 64L

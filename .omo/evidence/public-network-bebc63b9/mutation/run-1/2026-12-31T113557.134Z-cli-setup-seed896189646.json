@@ -1,0 +1,234 @@
+{
+  "target": "plan todo 10 zigmini setup (src/cli/setup.ts, src/model-accounts.ts)",
+  "seed": 896189646,
+  "slice": null,
+  "count": 20,
+  "candidates": 192,
+  "excluded": {
+    "src/model-accounts.ts#statement-deletion#0#return 0;": "providerCount's catch branch: without it auth stays undefined, and the next line returns the same 0 for a non-object"
+  },
+  "ms": 26021,
+  "results": [
+    {
+      "id": "src/cli/setup.ts#number-shift#0#for (let i = 0; i < argv.length; i++) {",
+      "file": "src/cli/setup.ts",
+      "line": 108,
+      "operator": "number-shift",
+      "before": "\tfor (let i = 0; i < argv.length; i++) {",
+      "after": "\tfor (let i = 1; i < argv.length; i++) {",
+      "killedBy": "setup arguments parse the documented options and reject the rest with a reason: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 124
+    },
+    {
+      "id": "src/cli/setup.ts#logical-flip#2#if (dir === \"\" || key(dir).includes(`${path.sep}node_modules${path.sep}`) || key(dir) === omo || key(dir).startsWith(`${omo}${path.sep}`)) continue;",
+      "file": "src/cli/setup.ts",
+      "line": 159,
+      "operator": "logical-flip",
+      "before": "\t\tif (dir === \"\" || key(dir).includes(`${path.sep}node_modules${path.sep}`) || key(dir) === omo || key(dir).startsWith(`${omo}${path.sep}`)) continue;",
+      "after": "\t\tif (dir === \"\" || key(dir).includes(`${path.sep}node_modules${path.sep}`) || key(dir) === omo && key(dir).startsWith(`${omo}${path.sep}`)) continue;",
+      "killedBy": "the launchd PATH puts Bun first and drops empty, package, personal OMO, missing and repeated folders: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 199
+    },
+    {
+      "id": "src/cli/setup.ts#equality-flip#0#if (port !== null) {",
+      "file": "src/cli/setup.ts",
+      "line": 328,
+      "operator": "equality-flip",
+      "before": "\tif (port !== null) {",
+      "after": "\tif (port === null) {",
+      "killedBy": "the interactive --engine-only language question: an empty or missing answer keeps the saved language, a wrong answer asks again, 1/2/en/ko choose: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 164
+    },
+    {
+      "id": "src/cli/setup.ts#logical-flip#0#if (answer === null || answer.trim() === \"\") break;",
+      "file": "src/cli/setup.ts",
+      "line": 313,
+      "operator": "logical-flip",
+      "before": "\t\t\tif (answer === null || answer.trim() === \"\") break;",
+      "after": "\t\t\tif (answer === null && answer.trim() === \"\") break;",
+      "killedBy": "the interactive --engine-only language question: an empty or missing answer keeps the saved language, a wrong answer asks again, 1/2/en/ko choose: null is not an object (evaluating 'answer.trim')",
+      "verdict": "killed",
+      "ms": 143
+    },
+    {
+      "id": "src/cli/setup.ts#equality-flip#0#if (access !== null) Object.assign(updates, appPortEnv(paths.ports.app));",
+      "file": "src/cli/setup.ts",
+      "line": 464,
+      "operator": "equality-flip",
+      "before": "\tif (access !== null) Object.assign(updates, appPortEnv(paths.ports.app));",
+      "after": "\tif (access === null) Object.assign(updates, appPortEnv(paths.ports.app));",
+      "killedBy": "a first setup builds the home, a 0600 token, config.env, voice off, then starts the services: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 164
+    },
+    {
+      "id": "src/cli/setup.ts#number-shift#0#while ((newline = partial.indexOf(\"\\n\")) !== -1) {",
+      "file": "src/cli/setup.ts",
+      "line": 521,
+      "operator": "number-shift",
+      "before": "\t\t\twhile ((newline = partial.indexOf(\"\\n\")) !== -1) {",
+      "after": "\t\t\twhile ((newline = partial.indexOf(\"\\n\")) !== -2) {",
+      "killedBy": "timeout: no verdict in 10000 ms (SIGKILL)",
+      "verdict": "timeout",
+      "ms": 10047
+    },
+    {
+      "id": "src/model-accounts.ts#logical-flip#0#if (typeof auth !== \"object\" || auth === null || Array.isArray(auth)) return 0;",
+      "file": "src/model-accounts.ts",
+      "line": 20,
+      "operator": "logical-flip",
+      "before": "\tif (typeof auth !== \"object\" || auth === null || Array.isArray(auth)) return 0;",
+      "after": "\tif (typeof auth !== \"object\" && auth === null || Array.isArray(auth)) return 0;",
+      "killedBy": "provider counting reads only object entries of auth.json and health reports it for npm installs only: Object.values requires that input parameter not be null or undefined",
+      "verdict": "killed",
+      "ms": 306
+    },
+    {
+      "id": "src/cli/setup.ts#number-shift#0#return 0;#copy2",
+      "file": "src/cli/setup.ts",
+      "line": 486,
+      "operator": "number-shift",
+      "before": "\treturn 0;",
+      "after": "\treturn 1;",
+      "killedBy": "a first setup builds the home, a 0600 token, config.env, voice off, then starts the services: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 171
+    },
+    {
+      "id": "src/cli/setup.ts#equality-flip#0#if (folders.some((folder) => key(folder) === key(dir)) || !isDir(dir)) continue;",
+      "file": "src/cli/setup.ts",
+      "line": 160,
+      "operator": "equality-flip",
+      "before": "\t\tif (folders.some((folder) => key(folder) === key(dir)) || !isDir(dir)) continue;",
+      "after": "\t\tif (folders.some((folder) => key(folder) !== key(dir)) || !isDir(dir)) continue;",
+      "killedBy": "the launchd PATH puts Bun first and drops empty, package, personal OMO, missing and repeated folders: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 140
+    },
+    {
+      "id": "src/model-accounts.ts#logical-flip#1#if (typeof auth !== \"object\" || auth === null || Array.isArray(auth)) return 0;",
+      "file": "src/model-accounts.ts",
+      "line": 20,
+      "operator": "logical-flip",
+      "before": "\tif (typeof auth !== \"object\" || auth === null || Array.isArray(auth)) return 0;",
+      "after": "\tif (typeof auth !== \"object\" || auth === null && Array.isArray(auth)) return 0;",
+      "killedBy": "provider counting reads only object entries of auth.json and health reports it for npm installs only: Object.values requires that input parameter not be null or undefined",
+      "verdict": "killed",
+      "ms": 364
+    },
+    {
+      "id": "src/cli/setup.ts#equality-flip#0#if (options.access !== undefined && !(ACCESS_CHOICES as readonly unknown[]).includes(options.access)) return message(lang, \"badAccess\", { choices: ACCESS_CHOICES.join(\", \") });",
+      "file": "src/cli/setup.ts",
+      "line": 124,
+      "operator": "equality-flip",
+      "before": "\tif (options.access !== undefined && !(ACCESS_CHOICES as readonly unknown[]).includes(options.access)) return message(lang, \"badAccess\", { choices: ACCESS_CHOICES.join(\", \") });",
+      "after": "\tif (options.access === undefined && !(ACCESS_CHOICES as readonly unknown[]).includes(options.access)) return message(lang, \"badAccess\", { choices: ACCESS_CHOICES.join(\", \") });",
+      "killedBy": "setup arguments parse the documented options and reject the rest with a reason: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 334
+    },
+    {
+      "id": "src/cli/setup.ts#statement-deletion#0#return null;",
+      "file": "src/cli/setup.ts",
+      "line": 148,
+      "operator": "statement-deletion",
+      "before": "\treturn null;",
+      "after": "",
+      "killedBy": "the platform check accepts only arm64 macOS with Bun 1.4 or newer: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 314
+    },
+    {
+      "id": "src/cli/setup.ts#number-shift#0#lines.length = 0;",
+      "file": "src/cli/setup.ts",
+      "line": 539,
+      "operator": "number-shift",
+      "before": "\t\t\tlines.length = 0;",
+      "after": "\t\t\tlines.length = 1;",
+      "killedBy": "bug 441: on a terminal, an Enter or leftover text typed before the license question does not answer it; the line typed after it does: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 218
+    },
+    {
+      "id": "src/cli/setup.ts#statement-deletion#0#return answer?.trim().toLowerCase() === \"y\";",
+      "file": "src/cli/setup.ts",
+      "line": 253,
+      "operator": "statement-deletion",
+      "before": "\t\treturn answer?.trim().toLowerCase() === \"y\";",
+      "after": "",
+      "killedBy": "interactive --engine-only asks for the engine license in the terminal; y accepts, anything else declines: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 186
+    },
+    {
+      "id": "src/cli/setup.ts#equality-flip#0#if (access === null) deps.out(`${message(lang, \"setupAccessGuidance\")}\\n`);",
+      "file": "src/cli/setup.ts",
+      "line": 494,
+      "operator": "equality-flip",
+      "before": "\tif (access === null) deps.out(`${message(lang, \"setupAccessGuidance\")}\\n`);",
+      "after": "\tif (access !== null) deps.out(`${message(lang, \"setupAccessGuidance\")}\\n`);",
+      "killedBy": "a second setup leaves every file as it was and keeps operator keys and an existing PATH: false == true",
+      "verdict": "killed",
+      "ms": 251
+    },
+    {
+      "id": "src/cli/setup.ts#logical-flip#0#if (options.access !== undefined && deps.firewall !== undefined) {",
+      "file": "src/cli/setup.ts",
+      "line": 480,
+      "operator": "logical-flip",
+      "before": "\tif (options.access !== undefined && deps.firewall !== undefined) {",
+      "after": "\tif (options.access !== undefined || deps.firewall !== undefined) {",
+      "killedBy": "a first setup builds the home, a 0600 token, config.env, voice off, then starts the services: undefined is not an object (evaluating 'deps.platform')",
+      "verdict": "killed",
+      "ms": 154
+    },
+    {
+      "id": "src/cli/setup.ts#logical-flip#0#while (lines.length === 0 && !ended) await new Promise<void>((resolve) => { waiting = resolve; });",
+      "file": "src/cli/setup.ts",
+      "line": 543,
+      "operator": "logical-flip",
+      "before": "\t\twhile (lines.length === 0 && !ended) await new Promise<void>((resolve) => { waiting = resolve; });",
+      "after": "\t\twhile (lines.length === 0 || !ended) await new Promise<void>((resolve) => { waiting = resolve; });",
+      "killedBy": "timeout: no verdict in 10000 ms (SIGKILL)",
+      "verdict": "timeout",
+      "ms": 10048
+    },
+    {
+      "id": "src/cli/setup.ts#equality-flip#0#if (dir === \"\" || key(dir).includes(`${path.sep}node_modules${path.sep}`) || key(dir) === omo || key(dir).startsWith(`${omo}${path.sep}`)) continue;",
+      "file": "src/cli/setup.ts",
+      "line": 159,
+      "operator": "equality-flip",
+      "before": "\t\tif (dir === \"\" || key(dir).includes(`${path.sep}node_modules${path.sep}`) || key(dir) === omo || key(dir).startsWith(`${omo}${path.sep}`)) continue;",
+      "after": "\t\tif (dir !== \"\" || key(dir).includes(`${path.sep}node_modules${path.sep}`) || key(dir) === omo || key(dir).startsWith(`${omo}${path.sep}`)) continue;",
+      "killedBy": "the launchd PATH puts Bun first and drops empty, package, personal OMO, missing and repeated folders: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 159
+    },
+    {
+      "id": "src/model-accounts.ts#number-shift#0#if (typeof auth !== \"object\" || auth === null || Array.isArray(auth)) return 0;",
+      "file": "src/model-accounts.ts",
+      "line": 20,
+      "operator": "number-shift",
+      "before": "\tif (typeof auth !== \"object\" || auth === null || Array.isArray(auth)) return 0;",
+      "after": "\tif (typeof auth !== \"object\" || auth === null || Array.isArray(auth)) return 1;",
+      "killedBy": "provider counting reads only object entries of auth.json and health reports it for npm installs only: [1,2]",
+      "verdict": "killed",
+      "ms": 310
+    },
+    {
+      "id": "src/cli/setup.ts#logical-flip#0#if (folders.some((folder) => key(folder) === key(dir)) || !isDir(dir)) continue;",
+      "file": "src/cli/setup.ts",
+      "line": 160,
+      "operator": "logical-flip",
+      "before": "\t\tif (folders.some((folder) => key(folder) === key(dir)) || !isDir(dir)) continue;",
+      "after": "\t\tif (folders.some((folder) => key(folder) === key(dir)) && !isDir(dir)) continue;",
+      "killedBy": "the launchd PATH puts Bun first and drops empty, package, personal OMO, missing and repeated folders: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 156
+    }
+  ],
+  "survivors": []
+}

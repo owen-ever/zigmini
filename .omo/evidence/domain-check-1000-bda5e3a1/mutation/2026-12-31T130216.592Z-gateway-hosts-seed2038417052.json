@@ -1,0 +1,234 @@
+{
+  "target": "gateway Host check (src/gateway-hosts.ts)",
+  "seed": 2038417052,
+  "count": 20,
+  "candidates": 97,
+  "excluded": {
+    "src/cli/access.ts#boolean-flip#0#const child = Bun.spawn([bin, \"status\", \"--json\"], { stdin: \"ignore\", stdout: \"pipe\", stderr: \"ignore\", detached: !isWindows(), env, windowsHide: true });": "windowsHide only keeps a console window from showing on Windows; the program that runs, its output and its exit code are the same, and a Mac ignores the option (test/unit/windows-hide.test.ts requires it at every site)",
+    "src/gateway-hosts.ts#number-shift#0#const parsed = parseTailscale(run.stdout, 1, \"en\");": "tailscaleName(): the port only completes the URL parseTailscale returns; the result is new URL(url).hostname, which no port value 1..65535 changes, so no input observes a different port."
+  },
+  "ms": 10117,
+  "results": [
+    {
+      "id": "src/gateway-hosts.ts#statement-deletion#0#this.warn(line);",
+      "file": "src/gateway-hosts.ts",
+      "line": 184,
+      "operator": "statement-deletion",
+      "before": "\t\t\tthis.warn(line);",
+      "after": "",
+      "killedBy": "the entry refuses a foreign Host first, then a page of another site, and logs each refused path once a minute, without its query and 20 lines at most: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 640
+    },
+    {
+      "id": "src/gateway-hosts.ts#equality-flip#1#return url.pathname === \"/\" && url.search === \"\" && url.hash === \"\" && url.username === \"\" ? url.hostname : null;",
+      "file": "src/gateway-hosts.ts",
+      "line": 57,
+      "operator": "equality-flip",
+      "before": "\treturn url.pathname === \"/\" && url.search === \"\" && url.hash === \"\" && url.username === \"\" ? url.hostname : null;",
+      "after": "\treturn url.pathname === \"/\" && url.search !== \"\" && url.hash === \"\" && url.username === \"\" ? url.hostname : null;",
+      "killedBy": "V2-1 the agent's protected targets come from the Host guard's names: proxy names on every scheme and port, local names on every gateway port: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 90
+    },
+    {
+      "id": "src/gateway-hosts.ts#return-change#0#if (!URL.canParse(`http://${header}`)) return null;",
+      "file": "src/gateway-hosts.ts",
+      "line": 19,
+      "operator": "return-change",
+      "before": "\tif (!URL.canParse(`http://${header}`)) return null;",
+      "after": "\tif (!URL.canParse(`http://${header}`)) return \"context_changed\";",
+      "killedBy": "V20-1 host names: lower-case, no port, brackets or trailing dot; a malformed Host is null: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 623
+    },
+    {
+      "id": "src/gateway-hosts.ts#logical-flip#1#return url.pathname === \"/\" && url.search === \"\" && url.hash === \"\" && url.username === \"\" ? url.hostname : null;",
+      "file": "src/gateway-hosts.ts",
+      "line": 57,
+      "operator": "logical-flip",
+      "before": "\treturn url.pathname === \"/\" && url.search === \"\" && url.hash === \"\" && url.username === \"\" ? url.hostname : null;",
+      "after": "\treturn url.pathname === \"/\" && url.search === \"\" || url.hash === \"\" && url.username === \"\" ? url.hostname : null;",
+      "killedBy": "V2-5 a malformed Tailscale DNS name names nothing, and a refresh that throws (even synchronously) leaves no name and does not reject: a/b.example",
+      "verdict": "killed",
+      "ms": 90
+    },
+    {
+      "id": "src/gateway-hosts.ts#return-change#0#if (run === null || run.code !== 0) return null;",
+      "file": "src/gateway-hosts.ts",
+      "line": 52,
+      "operator": "return-change",
+      "before": "\tif (run === null || run.code !== 0) return null;",
+      "after": "\tif (run === null || run.code !== 0) return \"context_changed\";",
+      "killedBy": "V2-3/V2-4 the CLI is found at a standard install location with a launchd PATH; no CLI runs nothing; a hanging wrapper is stopped at the limit: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 636
+    },
+    {
+      "id": "src/gateway-hosts.ts#statement-deletion#0#return Response.json({ error: \"forbidden_origin\" }, { status: 403 });",
+      "file": "src/gateway-hosts.ts",
+      "line": 186,
+      "operator": "statement-deletion",
+      "before": "\t\treturn Response.json({ error: \"forbidden_origin\" }, { status: 403 });",
+      "after": "",
+      "killedBy": "the entry refuses a foreign Host first, then a page of another site, and logs each refused path once a minute, without its query and 20 lines at most: undefined is not an object (evaluating 'refused.status')",
+      "verdict": "killed",
+      "ms": 625
+    },
+    {
+      "id": "src/gateway-hosts.ts#statement-deletion#0#if (run === null || run.code !== 0) return null;",
+      "file": "src/gateway-hosts.ts",
+      "line": 52,
+      "operator": "statement-deletion",
+      "before": "\tif (run === null || run.code !== 0) return null;",
+      "after": "",
+      "killedBy": "V20-1 Tailscale: the running node's DNS name is a machine name; no CLI, a failed run or no name names nothing; a failed refresh clears it: null is not an object (evaluating 'run.stdout')",
+      "verdict": "killed",
+      "ms": 617
+    },
+    {
+      "id": "src/gateway-hosts.ts#logical-flip#1#if (name && name !== \"0.0.0.0\" && name !== \"::\") into.add(name);",
+      "file": "src/gateway-hosts.ts",
+      "line": 75,
+      "operator": "logical-flip",
+      "before": "\t\tif (name && name !== \"0.0.0.0\" && name !== \"::\") into.add(name);",
+      "after": "\t\tif (name && name !== \"0.0.0.0\" || name !== \"::\") into.add(name);",
+      "killedBy": "V2-1 the agent's protected targets come from the Host guard's names: proxy names on every scheme and port, local names on every gateway port: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 90
+    },
+    {
+      "id": "src/cli/access.ts#statement-deletion#0#if (bin === null) return null;",
+      "file": "src/cli/access.ts",
+      "line": 426,
+      "operator": "statement-deletion",
+      "before": "\tif (bin === null) return null;",
+      "after": "",
+      "killedBy": "V2-3/V2-4 the CLI is found at a standard install location with a launchd PATH; no CLI runs nothing; a hanging wrapper is stopped at the limit: Executable not found in $PATH: \"null\"",
+      "verdict": "killed",
+      "ms": 326
+    },
+    {
+      "id": "src/cli/access.ts#equality-flip#0#return (path === \"\" ? null : Bun.which(\"tailscale\", { PATH: path })) ?? TAILSCALE_LOCATIONS.map((location) => `${root}${location}`).find((location) => existsSync(location)) ?? null;",
+      "file": "src/cli/access.ts",
+      "line": 401,
+      "operator": "equality-flip",
+      "before": "\treturn (path === \"\" ? null : Bun.which(\"tailscale\", { PATH: path })) ?? TAILSCALE_LOCATIONS.map((location) => `${root}${location}`).find((location) => existsSync(location)) ?? null;",
+      "after": "\treturn (path !== \"\" ? null : Bun.which(\"tailscale\", { PATH: path })) ?? TAILSCALE_LOCATIONS.map((location) => `${root}${location}`).find((location) => existsSync(location)) ?? null;",
+      "killedBy": "V3-1 with a root the lookup finds only stand-ins inside it (on PATH or under a standard location); without one, PATH decides: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 98
+    },
+    {
+      "id": "src/cli/access.ts#return-change#0#if (bin === null) return null;",
+      "file": "src/cli/access.ts",
+      "line": 426,
+      "operator": "return-change",
+      "before": "\tif (bin === null) return null;",
+      "after": "\tif (bin === null) return \"context_changed\";",
+      "killedBy": "V2-3/V2-4 the CLI is found at a standard install location with a launchd PATH; no CLI runs nothing; a hanging wrapper is stopped at the limit: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 320
+    },
+    {
+      "id": "src/gateway-hosts.ts#relational-flip#0#if (this.now() - this.tailscaleAt < maxAgeMs) return Promise.resolve();",
+      "file": "src/gateway-hosts.ts",
+      "line": 151,
+      "operator": "relational-flip",
+      "before": "\t\tif (this.now() - this.tailscaleAt < maxAgeMs) return Promise.resolve();",
+      "after": "\t\tif (this.now() - this.tailscaleAt <= maxAgeMs) return Promise.resolve();",
+      "killedBy": "V2-1 a fresh Tailscale name is read again only when older than its age, one read for concurrent callers: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 91
+    },
+    {
+      "id": "src/gateway-hosts.ts#number-shift#0#const name = value ? hostName(isIP(value) === 6 ? `[${value}]` : value) : null;",
+      "file": "src/gateway-hosts.ts",
+      "line": 74,
+      "operator": "number-shift",
+      "before": "\t\tconst name = value ? hostName(isIP(value) === 6 ? `[${value}]` : value) : null;",
+      "after": "\t\tconst name = value ? hostName(isIP(value) === 7 ? `[${value}]` : value) : null;",
+      "killedBy": "V20-1 machine names come from loopback, listener hosts (not wildcards), interfaces, the machine name and access.json only: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 654
+    },
+    {
+      "id": "src/cli/access.ts#statement-deletion#0#return (path === \"\" ? null : Bun.which(\"tailscale\", { PATH: path })) ?? TAILSCALE_LOCATIONS.map((location) => `${root}${location}`).find((location) => existsSync(location)) ?? null;",
+      "file": "src/cli/access.ts",
+      "line": 401,
+      "operator": "statement-deletion",
+      "before": "\treturn (path === \"\" ? null : Bun.which(\"tailscale\", { PATH: path })) ?? TAILSCALE_LOCATIONS.map((location) => `${root}${location}`).find((location) => existsSync(location)) ?? null;",
+      "after": "",
+      "killedBy": "V3-1 with a root the lookup finds only stand-ins inside it (on PATH or under a standard location); without one, PATH decides: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 95
+    },
+    {
+      "id": "src/gateway-hosts.ts#negation-removal#0#if (!foreignPage(req)) return null;",
+      "file": "src/gateway-hosts.ts",
+      "line": 176,
+      "operator": "negation-removal",
+      "before": "\t\tif (!foreignPage(req)) return null;",
+      "after": "\t\tif (foreignPage(req)) return null;",
+      "killedBy": "the entry refuses a foreign Host first, then a page of another site, and logs each refused path once a minute, without its query and 20 lines at most: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 623
+    },
+    {
+      "id": "src/gateway-hosts.ts#number-shift#1#const line = `gateway host guard: refused, sent by a page of another site: ${req.method} ${new URL(req.url).pathname.slice(0, 200)}`;",
+      "file": "src/gateway-hosts.ts",
+      "line": 177,
+      "operator": "number-shift",
+      "before": "\t\tconst line = `gateway host guard: refused, sent by a page of another site: ${req.method} ${new URL(req.url).pathname.slice(0, 200)}`;",
+      "after": "\t\tconst line = `gateway host guard: refused, sent by a page of another site: ${req.method} ${new URL(req.url).pathname.slice(0, 201)}`;",
+      "killedBy": "the entry refuses a foreign Host first, then a page of another site, and logs each refused path once a minute, without its query and 20 lines at most: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 625
+    },
+    {
+      "id": "src/gateway-hosts.ts#negation-removal#1#if (!(\"url\" in parsed) || !URL.canParse(parsed.url)) return null;",
+      "file": "src/gateway-hosts.ts",
+      "line": 55,
+      "operator": "negation-removal",
+      "before": "\tif (!(\"url\" in parsed) || !URL.canParse(parsed.url)) return null;",
+      "after": "\tif (!(\"url\" in parsed) || URL.canParse(parsed.url)) return null;",
+      "killedBy": "V2-1 the agent's protected targets come from the Host guard's names: proxy names on every scheme and port, local names on every gateway port: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 100
+    },
+    {
+      "id": "src/gateway-hosts.ts#boolean-flip#0#if (!this.allows(req.headers.get(\"host\")) && ownQuestion?.(req) !== true) return forbiddenHost();",
+      "file": "src/gateway-hosts.ts",
+      "line": 175,
+      "operator": "boolean-flip",
+      "before": "\t\tif (!this.allows(req.headers.get(\"host\")) && ownQuestion?.(req) !== true) return forbiddenHost();",
+      "after": "\t\tif (!this.allows(req.headers.get(\"host\")) && ownQuestion?.(req) !== false) return forbiddenHost();",
+      "killedBy": "bug 1000: the gateway's own question passes under a Host this Mac doesn't know, nothing else does, and a page of another site stays refused: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 628
+    },
+    {
+      "id": "src/gateway-hosts.ts#relational-flip#0#if (this.refusedLines.size < REFUSED_LOG_LINES && !this.refusedLines.has(line)) {",
+      "file": "src/gateway-hosts.ts",
+      "line": 182,
+      "operator": "relational-flip",
+      "before": "\t\tif (this.refusedLines.size < REFUSED_LOG_LINES && !this.refusedLines.has(line)) {",
+      "after": "\t\tif (this.refusedLines.size <= REFUSED_LOG_LINES && !this.refusedLines.has(line)) {",
+      "killedBy": "the entry refuses a foreign Host first, then a page of another site, and logs each refused path once a minute, without its query and 20 lines at most: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 621
+    },
+    {
+      "id": "src/gateway-hosts.ts#statement-deletion#0#this.refusedLines.clear();",
+      "file": "src/gateway-hosts.ts",
+      "line": 179,
+      "operator": "statement-deletion",
+      "before": "\t\t\tthis.refusedLines.clear();",
+      "after": "",
+      "killedBy": "the entry refuses a foreign Host first, then a page of another site, and logs each refused path once a minute, without its query and 20 lines at most: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 636
+    }
+  ],
+  "survivors": []
+}

@@ -4,7 +4,7 @@ import { RELEASE_PROBLEMS, type ReleaseProblem } from "../app-download.ts";
 import type { OpenRequest } from "../enroll-approval.ts";
 import { isWindows } from "../runtime/platform.ts";
 import type { AccessChoice } from "./access.ts";
-import { type FirewallDeps, firewallStep } from "./firewall.ts";
+import { type FirewallDeps, firewallStep } from "./windows-firewall.ts";
 import { type Language, message } from "./messages.ts";
 
 /**

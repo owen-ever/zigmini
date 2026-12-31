@@ -1,0 +1,189 @@
+{
+  "target": "installer of the engine zigmini builds itself (src/engine/artifact-install.ts)",
+  "seed": 912126088,
+  "count": 16,
+  "candidates": 119,
+  "excluded": {},
+  "ms": 28560,
+  "results": [
+    {
+      "id": "src/engine/artifact-install.ts#npm-check-deletion#0#if (damaged !== null) throw mismatch(damaged);",
+      "file": "src/engine/artifact-install.ts",
+      "line": 221,
+      "operator": "npm-check-deletion",
+      "before": "\tif (damaged !== null) throw mismatch(damaged);",
+      "after": "\tvoid 0;",
+      "killedBy": "bug-971-a-folder-with-any-damage-is-replaced-by-a-finished-one-when-no-engine-runs-from-it: node_modules/from-npm/index.js",
+      "verdict": "killed",
+      "ms": 1347
+    },
+    {
+      "id": "src/engine/artifact-install.ts#statement-deletion#0#return info;#copy2",
+      "file": "src/engine/artifact-install.ts",
+      "line": 322,
+      "operator": "statement-deletion",
+      "before": "\t\treturn info;",
+      "after": "",
+      "killedBy": "the-artifact-becomes-one-finished-folder-with-a-receipt-and-relative-links: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 136
+    },
+    {
+      "id": "src/engine/artifact-install.ts#equality-flip#1#if (typeof packages !== \"object\" || packages === null || !Object.values(packages).every(isHash)) throw new Error(\"engine_manifest_invalid:artifact.packages\");",
+      "file": "src/engine/artifact-install.ts",
+      "line": 73,
+      "operator": "equality-flip",
+      "before": "\tif (typeof packages !== \"object\" || packages === null || !Object.values(packages).every(isHash)) throw new Error(\"engine_manifest_invalid:artifact.packages\");",
+      "after": "\tif (typeof packages !== \"object\" || packages !== null || !Object.values(packages).every(isHash)) throw new Error(\"engine_manifest_invalid:artifact.packages\");",
+      "killedBy": "the-artifact-field-of-a-manifest-needs-a-sha256-a-size-and-web-addresses: engine_manifest_invalid:artifact.packages",
+      "verdict": "killed",
+      "ms": 4214
+    },
+    {
+      "id": "src/engine/artifact-install.ts#equality-flip#0#if (!hasRun || installed !== ENTRY || !found?.equals(startedEntry(content))) throw mismatch(installed);",
+      "file": "src/engine/artifact-install.ts",
+      "line": 207,
+      "operator": "equality-flip",
+      "before": "\t\t\tif (!hasRun || installed !== ENTRY || !found?.equals(startedEntry(content))) throw mismatch(installed);",
+      "after": "\t\t\tif (!hasRun || installed === ENTRY || !found?.equals(startedEntry(content))) throw mismatch(installed);",
+      "killedBy": "an-engine-with-a-version-of-its-own-gets-the-folder-of-that-version-and-states-both-versions: engine_hash_mismatch:node_modules/omo-ai/bin/omo.js",
+      "verdict": "killed",
+      "ms": 167
+    },
+    {
+      "id": "src/engine/artifact-install.ts#absolute-links-kept#0#tools.relocate(folder, folder);",
+      "file": "src/engine/artifact-install.ts",
+      "line": 317,
+      "operator": "absolute-links-kept",
+      "before": "\t\ttools.relocate(folder, folder);",
+      "after": "\t\tvoid 0;",
+      "killedBy": "the-artifact-becomes-one-finished-folder-with-a-receipt-and-relative-links: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 126
+    },
+    {
+      "id": "src/engine/artifact-install.ts#logical-flip#0#if (tools.inUse !== undefined && existsSync(target)) await replaceEngine(target, folder, partial + REPLACED, id, tools);",
+      "file": "src/engine/artifact-install.ts",
+      "line": 320,
+      "operator": "logical-flip",
+      "before": "\t\tif (tools.inUse !== undefined && existsSync(target)) await replaceEngine(target, folder, partial + REPLACED, id, tools);",
+      "after": "\t\tif (tools.inUse !== undefined || existsSync(target)) await replaceEngine(target, folder, partial + REPLACED, id, tools);",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 3762
+    },
+    {
+      "id": "src/engine/artifact-install.ts#equality-flip#0#if (damaged !== null) throw mismatch(damaged);",
+      "file": "src/engine/artifact-install.ts",
+      "line": 221,
+      "operator": "equality-flip",
+      "before": "\tif (damaged !== null) throw mismatch(damaged);",
+      "after": "\tif (damaged === null) throw mismatch(damaged);",
+      "killedBy": "the-artifact-becomes-one-finished-folder-with-a-receipt-and-relative-links: engine_hash_mismatch:null",
+      "verdict": "killed",
+      "ms": 141
+    },
+    {
+      "id": "src/engine/artifact-install.ts#boolean-flip#0#mkdirSync(omoDir, { recursive: true });",
+      "file": "src/engine/artifact-install.ts",
+      "line": 289,
+      "operator": "boolean-flip",
+      "before": "\tmkdirSync(omoDir, { recursive: true });",
+      "after": "\tmkdirSync(omoDir, { recursive: false });",
+      "killedBy": "the-artifact-becomes-one-finished-folder-with-a-receipt-and-relative-links: EEXIST: file already exists, mkdir '/tmp/zgw-mutant-run-OEiRch/zgw-engine-artifact-2PET1q/omo'",
+      "verdict": "killed",
+      "ms": 86
+    },
+    {
+      "id": "src/engine/artifact-install.ts#statement-deletion#0#return name === undefined ? null : new URL(`${registry.replace(/\\/+$/, \"\")}/${name}/-/${name.slice(name.lastIndexOf(\"/\") + 1)}-${version}.tgz`);",
+      "file": "src/engine/artifact-install.ts",
+      "line": 94,
+      "operator": "statement-deletion",
+      "before": "\treturn name === undefined ? null : new URL(`${registry.replace(/\\/+$/, \"\")}/${name}/-/${name.slice(name.lastIndexOf(\"/\") + 1)}-${version}.tgz`);",
+      "after": "",
+      "killedBy": "the-artifact-becomes-one-finished-folder-with-a-receipt-and-relative-links: engine_download_failed: 127.0.0.1:64539: ERR_INVALID_URL",
+      "verdict": "killed",
+      "ms": 89
+    },
+    {
+      "id": "src/engine/artifact-install.ts#equality-flip#0#if (typeof size !== \"number\" || !Number.isSafeInteger(size) || size < 1) throw new Error(\"engine_manifest_invalid:artifact.size\");",
+      "file": "src/engine/artifact-install.ts",
+      "line": 71,
+      "operator": "equality-flip",
+      "before": "\tif (typeof size !== \"number\" || !Number.isSafeInteger(size) || size < 1) throw new Error(\"engine_manifest_invalid:artifact.size\");",
+      "after": "\tif (typeof size === \"number\" || !Number.isSafeInteger(size) || size < 1) throw new Error(\"engine_manifest_invalid:artifact.size\");",
+      "killedBy": "the-artifact-field-of-a-manifest-needs-a-sha256-a-size-and-web-addresses: engine_manifest_invalid:artifact.size",
+      "verdict": "killed",
+      "ms": 3782
+    },
+    {
+      "id": "src/engine/artifact-install.ts#boolean-flip#0#if (repair || !await whole().then(() => true, () => false)) {",
+      "file": "src/engine/artifact-install.ts",
+      "line": 308,
+      "operator": "boolean-flip",
+      "before": "\t\tif (repair || !await whole().then(() => true, () => false)) {",
+      "after": "\t\tif (repair || !await whole().then(() => false, () => false)) {",
+      "killedBy": "the-artifact-becomes-one-finished-folder-with-a-receipt-and-relative-links: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 135
+    },
+    {
+      "id": "src/engine/artifact-install.ts#negation-removal#1#if (!Array.isArray(urls) || !urls.every((url) => typeof url === \"string\" && (NPM_ADDRESS.test(url) || (/^https?:\\/\\//.test(url) && URL.canParse(url))))) throw new Error(\"engine_manifest_invalid:artifact.urls\");",
+      "file": "src/engine/artifact-install.ts",
+      "line": 72,
+      "operator": "negation-removal",
+      "before": "\tif (!Array.isArray(urls) || !urls.every((url) => typeof url === \"string\" && (NPM_ADDRESS.test(url) || (/^https?:\\/\\//.test(url) && URL.canParse(url))))) throw new Error(\"engine_manifest_invalid:artifact.urls\");",
+      "after": "\tif (!Array.isArray(urls) || urls.every((url) => typeof url === \"string\" && (NPM_ADDRESS.test(url) || (/^https?:\\/\\//.test(url) && URL.canParse(url))))) throw new Error(\"engine_manifest_invalid:artifact.urls\");",
+      "killedBy": "the-artifact-field-of-a-manifest-needs-a-sha256-a-size-and-web-addresses: engine_manifest_invalid:artifact.urls",
+      "verdict": "killed",
+      "ms": 3788
+    },
+    {
+      "id": "src/engine/artifact-install.ts#equality-flip#1#if (bytes === null || sha256(bytes) !== pack.sha256) throw mismatch(pack.file);",
+      "file": "src/engine/artifact-install.ts",
+      "line": 202,
+      "operator": "equality-flip",
+      "before": "\t\tif (bytes === null || sha256(bytes) !== pack.sha256) throw mismatch(pack.file);",
+      "after": "\t\tif (bytes === null || sha256(bytes) === pack.sha256) throw mismatch(pack.file);",
+      "killedBy": "the-artifact-becomes-one-finished-folder-with-a-receipt-and-relative-links: engine_hash_mismatch:packs/code-yeongyu-senpi-2026.1.1-1.zgw.1-196eec8ed8ff.tgz",
+      "verdict": "killed",
+      "ms": 133
+    },
+    {
+      "id": "src/engine/artifact-install.ts#statement-deletion#0#if (addresses.length === 0) throw new Error(`engine_artifact_no_address: the engine manifest names no address and ${ARTIFACT_VARIABLE} is not set`);",
+      "file": "src/engine/artifact-install.ts",
+      "line": 151,
+      "operator": "statement-deletion",
+      "before": "\tif (addresses.length === 0) throw new Error(`engine_artifact_no_address: the engine manifest names no address and ${ARTIFACT_VARIABLE} is not set`);",
+      "after": "",
+      "killedBy": "the-override-comes-from-the-environment-and-no-address-at-all-has-its-own-error: The input did not match the regular expression /^engine_artifact_no_address: .*ZIGMINI_ENGINE_ARTIFACT/. Input:",
+      "verdict": "killed",
+      "ms": 3872
+    },
+    {
+      "id": "src/engine/artifact-install.ts#statement-deletion#0#if (bytes === null || sha256(bytes) !== pack.sha256) throw mismatch(pack.file);",
+      "file": "src/engine/artifact-install.ts",
+      "line": 202,
+      "operator": "statement-deletion",
+      "before": "\t\tif (bytes === null || sha256(bytes) !== pack.sha256) throw mismatch(pack.file);",
+      "after": "",
+      "killedBy": "a-damaged-or-foreign-folder-is-refused-and-left-as-it-is: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 956
+    },
+    {
+      "id": "src/engine/artifact-install.ts#logical-flip#1#if (!hasRun || installed !== ENTRY || !found?.equals(startedEntry(content))) throw mismatch(installed);",
+      "file": "src/engine/artifact-install.ts",
+      "line": 207,
+      "operator": "logical-flip",
+      "before": "\t\t\tif (!hasRun || installed !== ENTRY || !found?.equals(startedEntry(content))) throw mismatch(installed);",
+      "after": "\t\t\tif (!hasRun || installed !== ENTRY && !found?.equals(startedEntry(content))) throw mismatch(installed);",
+      "killedBy": "an-engine-that-has-run-is-reused-and-no-change-but-its-own-is-accepted: \"#!/bin/bash\\n\\\":\\\" //; exec bun \\\"$0\\\" \\\"$@\\\"\\nimport { createServer\"",
+      "verdict": "killed",
+      "ms": 691
+    }
+  ],
+  "survivors": [
+    "src/engine/artifact-install.ts#logical-flip#0#if (tools.inUse !== undefined && existsSync(target)) await replaceEngine(target, folder, partial + REPLACED, id, tools);"
+  ]
+}

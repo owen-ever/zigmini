@@ -1,0 +1,15 @@
+# Before the change (src of 4.1.0-beta): the new tests fail
+(fail) home Wi-Fi: the QR code carries the fingerprint the connection shows, also after a restart, and the phone enrolls encrypted
+(fail) another program on the encrypted port, or a damaged identity file, is a problem with a text; the gateway runs and gives no QR code
+(fail) changing the method opens and closes both ports while the gateway runs, and an encrypted phone stays connected
+(fail) home Wi-Fi to own domain and back while the gateway runs: a proxy on another device gets in only with the domain, and a chat that was open through it ends, while an encrypted phone goes on
+(fail) while a domain is checked the closed app port answers that one question alone, and it closes after a failure, a time-out, a check nobody waits for and a pass
+(fail) `zigmini setup` checks a new domain on a gateway that runs with home Wi-Fi: the app port is open for it by then
+(fail) phone ports guard: every access method opens the phone ports the contract names
+(fail) phone ports guard: a port that closes ends its open connections once its answers are out, so no chat stays that would get no event any more; the other port is left alone
+(fail) todo 20 guard: with the encrypted connection the link is the GitHub address alone, never an http one and no path on this gateway
+(fail) guard (unmutated): a domain is checked on the closed app port by a listener of its own, which answers the one question of this check and is cut off however the check ends
+(pass) guard (unmutated): a change request from another origin is refused with 403 and writes nothing; own origin and no origin pass
+ 71 pass
+ 10 fail
+Ran 81 tests across 4 files. [10.02s]

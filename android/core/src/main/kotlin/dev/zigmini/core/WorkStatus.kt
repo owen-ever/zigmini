@@ -51,8 +51,11 @@ sealed interface HeavyEstimate {
     data class At(val at: String, val basis: HeavyBasis?) : HeavyEstimate
 }
 
-/** Improvement 514: how many heavy slots exist now, how many hold a command, and why the total is what it is. */
-data class HeavyCapacity(val total: Int, val used: Int, val reason: String)
+/**
+ * Improvement 514: how many heavy slots exist now, how many hold a command, and why the total is what it is. Improvement 993:
+ * [ceiling] is the most this computer allows and [lacks] what it has too little of for one more; an older gateway sends neither.
+ */
+data class HeavyCapacity(val total: Int, val used: Int, val reason: String, val ceiling: Int? = null, val lacks: String? = null)
 
 /**
  * One heavy command. Improvement 514 adds [expectedEnd] and [inputChangedAt] for a holder and [position],
@@ -119,7 +122,7 @@ private fun heavyCapacityOf(element: JsonElement?): HeavyCapacity? {
     val total = capacity["total"].intAtLeast(0) ?: return null
     val used = capacity["used"].intAtLeast(0) ?: return null
     val reason = (capacity["reason"] as? JsonPrimitive)?.takeIf { it.isString }?.content ?: return null
-    return HeavyCapacity(total, used, reason)
+    return HeavyCapacity(total, used, reason, capacity["ceiling"].intAtLeast(0), capacity["lacks"].nonBlankString())
 }
 
 /** Improvement 349: the model the engine actually applied, not the requested model. */

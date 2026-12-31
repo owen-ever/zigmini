@@ -1,0 +1,116 @@
+{
+	"before": [
+		{
+			"name": "ko-light-1440",
+			"shown": true,
+			"lines": [
+				"맡긴 모델: opus-5-5 · high",
+				"헤비슬롯 사용 중: test-1, total-1 · bun run test · 12분 전 · 예상 끝 21:19 (지난 5회 중간값)",
+				"헤비슬롯 2/1 · 정상"
+			],
+			"outside": false,
+			"wide": false
+		},
+		{
+			"name": "ko-dark-1440",
+			"shown": true,
+			"lines": [
+				"맡긴 모델: opus-5-5 · high",
+				"헤비슬롯 사용 중: test-1, total-1 · bun run test · 12분 전 · 예상 끝 21:20 (지난 5회 중간값)",
+				"헤비슬롯 2/1 · 정상"
+			],
+			"outside": false,
+			"wide": false
+		},
+		{
+			"name": "en-light-1440",
+			"shown": true,
+			"lines": [
+				"Assigned model: opus-5-5 · high",
+				"Using a heavy slot: test-1, total-1 · bun run test · 12 min ago · expected end 21:20 (median of the last 5 runs)",
+				"Heavy slots 2/1 · normal"
+			],
+			"outside": false,
+			"wide": false
+		},
+		{
+			"name": "ko-light-360",
+			"shown": true,
+			"lines": [
+				"맡긴 모델: opus-5-5 · high",
+				"헤비슬롯 사용 중: test-1, total-1 · bun run test · 12분 전 · 예상 끝 21:20 (지난 5회 중간값)",
+				"헤비슬롯 2/1 · 정상"
+			],
+			"outside": false,
+			"wide": false
+		},
+		{
+			"name": "ko-light-1440-memory",
+			"shown": true,
+			"lines": [
+				"맡긴 모델: opus-5-5 · high",
+				"헤비슬롯 사용 중: test-1, total-1 · bun run test · 12분 전 · 예상 끝 21:20 (지난 5회 중간값)",
+				"헤비슬롯 2/2 · 정상"
+			],
+			"outside": false,
+			"wide": false
+		}
+	],
+	"after": [
+		{
+			"name": "ko-light-1440",
+			"shown": true,
+			"lines": [
+				"맡긴 모델: opus-5-5 · high",
+				"헤비슬롯 사용 중: test-1, total-1 · bun run test · 12분 전 · 예상 끝 21:20 (지난 5회 중간값)",
+				"헤비슬롯 2/1 · 최대 4개까지 다시 늘릴 수 있음 · 먼저 시작한 명령은 끝까지 돕니다"
+			],
+			"outside": false,
+			"wide": false
+		},
+		{
+			"name": "ko-dark-1440",
+			"shown": true,
+			"lines": [
+				"맡긴 모델: opus-5-5 · high",
+				"헤비슬롯 사용 중: test-1, total-1 · bun run test · 12분 전 · 예상 끝 21:20 (지난 5회 중간값)",
+				"헤비슬롯 2/1 · 최대 4개까지 다시 늘릴 수 있음 · 먼저 시작한 명령은 끝까지 돕니다"
+			],
+			"outside": false,
+			"wide": false
+		},
+		{
+			"name": "en-light-1440",
+			"shown": true,
+			"lines": [
+				"Assigned model: opus-5-5 · high",
+				"Using a heavy slot: test-1, total-1 · bun run test · 12 min ago · expected end 21:20 (median of the last 5 runs)",
+				"Heavy slots 2/1 · can grow back to 4 · commands that already run go on to their end"
+			],
+			"outside": false,
+			"wide": false
+		},
+		{
+			"name": "ko-light-360",
+			"shown": true,
+			"lines": [
+				"맡긴 모델: opus-5-5 · high",
+				"헤비슬롯 사용 중: test-1, total-1 · bun run test · 12분 전 · 예상 끝 21:20 (지난 5회 중간값)",
+				"헤비슬롯 2/1 · 최대 4개까지 다시 늘릴 수 있음 · 먼저 시작한 명령은 끝까지 돕니다"
+			],
+			"outside": false,
+			"wide": false
+		},
+		{
+			"name": "ko-light-1440-memory",
+			"shown": true,
+			"lines": [
+				"맡긴 모델: opus-5-5 · high",
+				"헤비슬롯 사용 중: test-1, total-1 · bun run test · 12분 전 · 예상 끝 21:20 (지난 5회 중간값)",
+				"헤비슬롯 2/2 · 빈 메모리가 적어 최대 4개까지 아직 늘리지 못함"
+			],
+			"outside": false,
+			"wide": false
+		}
+	]
+}

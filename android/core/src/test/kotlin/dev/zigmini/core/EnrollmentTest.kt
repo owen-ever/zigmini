@@ -36,13 +36,13 @@ class EnrollmentTest {
     private val token = "A".repeat(43)
     private val id = "0123456789abcdef0123456789abcdef"
 
-    private fun payload(u: String = "http://192.168.0.7:8701", v: String = "1", t: String = token, g: String = id, n: String? = "지그") =
+    private fun payload(u: String = "http://100.101.102.103:8701", v: String = "1", t: String = token, g: String = id, n: String? = "지그") =
         "zigmini://enroll?" + listOfNotNull("v" to v, "u" to u, "t" to t, "g" to g, n?.let { "n" to it })
             .joinToString("&") { (k, value) -> "$k=${URLEncoder.encode(value, Charsets.UTF_8)}" }
 
     @Test
     fun theGatewaysPayloadParsesIntoAddressTokenIdAndName() {
-        assertEquals(EnrollPayload("http://192.168.0.7:8701", token, id, "지그"), parseEnrollPayload(payload()))
+        assertEquals(EnrollPayload("http://100.101.102.103:8701", token, id, "지그"), parseEnrollPayload(payload()))
         assertEquals("https://zig.example.com", parseEnrollPayload(payload(u = "https://zig.example.com/"))?.baseUrl, "trailing slash is dropped")
         assertNull(parseEnrollPayload(payload(n = null))?.agentName)
         assertEquals("지그 미니", parseEnrollPayload(payload(n = "지그 미니"))?.agentName, "a space in the name arrives as +")
@@ -61,6 +61,21 @@ class EnrollmentTest {
         assertNull(parseEnrollPayload(payload() + "&=x"), "empty key")
         assertNull(parseEnrollPayload(payload().replace("&g=$id", "")), "missing gateway id")
         assertNull(parseEnrollPayload("지그미니"), "plain text")
+    }
+
+    @Test
+    fun aVersionOneTextNeedsHttpsOrATailscaleAddress() {
+        fun tailscale(third: String, rest: String) = "http://[${listOf("fd7a", "115c", third).joinToString(":")}:$rest]:8701"
+        val home = listOf(
+            "http://10.0.0.1:8701", "http://172.16.0.1:8701", "http://172.31.255.1:8701", "http://192.168.1.10:8701", "http://mac-mini.local:8701",
+            "http://[fd12:3456::1]:8701", "http://[fc00::1]:8701", tailscale("a1e1", ":1"),
+        )
+        assertEquals(emptyList(), home.filter { parseEnrollPayload(payload(u = it)) != null }, "an unencrypted home address is refused")
+        assertEquals(emptyList(), home.filterNot(::isAllowedGatewayUrl), "an enrolled phone and an address typed by hand still use it")
+        for (ok in listOf(
+            "https://zig.example.com", "https://192.168.1.10:8702", "http://zig.tail1234.ts.net:8701", "http://100.64.0.1:8701", "http://100.127.255.254:8701",
+            tailscale("a1e0", ":1"), tailscale("a1e0", "ab12:4843:cd96:6258:b240"),
+        )) assertEquals(ok, parseEnrollPayload(payload(u = ok))?.baseUrl)
     }
 
     @Test

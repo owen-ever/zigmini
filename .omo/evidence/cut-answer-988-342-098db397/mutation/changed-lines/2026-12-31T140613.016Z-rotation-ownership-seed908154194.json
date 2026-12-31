@@ -1,0 +1,189 @@
+{
+  "target": "bugs 86/72 main session readiness and rotation holds (host/omo-bridge/continuity-control.ts, src/hub.ts)",
+  "seed": 908154194,
+  "count": 16,
+  "candidates": 52,
+  "excluded": {
+    "src/hub.ts#boolean-flip#0#return this.rotationBlockers(conv, false).filter((blocker) =>": "The flag only adds decision blockers, and the filter keeps main_turn, dialog and question; the result is the same."
+  },
+  "ms": 4694,
+  "results": [
+    {
+      "id": "host/omo-bridge/continuity-control.ts#logical-flip#0#if (typeof part.id === \"string\" && (results.has(part.id) || lost.has(part.id))) continue;",
+      "file": "host/omo-bridge/continuity-control.ts",
+      "line": 178,
+      "operator": "logical-flip",
+      "before": "\t\t\tif (typeof part.id === \"string\" && (results.has(part.id) || lost.has(part.id))) continue;",
+      "after": "\t\t\tif (typeof part.id === \"string\" || (results.has(part.id) || lost.has(part.id))) continue;",
+      "killedBy": "a tool call that an engine which is gone left without a result holds nothing; one of this engine does: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 176
+    },
+    {
+      "id": "host/omo-bridge/continuity-control.ts#logical-flip#1#if (typeof part.id === \"string\" && (results.has(part.id) || lost.has(part.id))) continue;",
+      "file": "host/omo-bridge/continuity-control.ts",
+      "line": 178,
+      "operator": "logical-flip",
+      "before": "\t\t\tif (typeof part.id === \"string\" && (results.has(part.id) || lost.has(part.id))) continue;",
+      "after": "\t\t\tif (typeof part.id === \"string\" && (results.has(part.id) && lost.has(part.id))) continue;",
+      "killedBy": "a tool call that an engine which is gone left without a result holds nothing; one of this engine does: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 176
+    },
+    {
+      "id": "src/hub.ts#statement-deletion#0#return this.rotationHoldsFor(conv, forced).length > 0;",
+      "file": "src/hub.ts",
+      "line": 3565,
+      "operator": "statement-deletion",
+      "before": "\t\treturn this.rotationHoldsFor(conv, forced).length > 0;",
+      "after": "",
+      "killedBy": "an-age-or-manual-rotation-waits-only-for-a-main-turn: a running main turn is not a safe point",
+      "verdict": "killed",
+      "ms": 234
+    },
+    {
+      "id": "src/hub.ts#logical-flip#1#if (this.sessionFile(conv) === null || this.closeUncertain(conv.id) || this.rotationHeldFor(conv.id, false)) return false;",
+      "file": "src/hub.ts",
+      "line": 3914,
+      "operator": "logical-flip",
+      "before": "\t\tif (this.sessionFile(conv) === null || this.closeUncertain(conv.id) || this.rotationHeldFor(conv.id, false)) return false;",
+      "after": "\t\tif (this.sessionFile(conv) === null || this.closeUncertain(conv.id) && this.rotationHeldFor(conv.id, false)) return false;",
+      "killedBy": "an-unconfirmed-session-close-holds-an-age-rotation-without-trying: no attempt, so no failure line",
+      "verdict": "killed",
+      "ms": 296
+    },
+    {
+      "id": "src/hub.ts#relational-flip#0#return this.rotationHoldsFor(conv, forced).length > 0;",
+      "file": "src/hub.ts",
+      "line": 3565,
+      "operator": "relational-flip",
+      "before": "\t\treturn this.rotationHoldsFor(conv, forced).length > 0;",
+      "after": "\t\treturn this.rotationHoldsFor(conv, forced).length >= 0;",
+      "killedBy": "an-age-rotation-carries-open-works-reports-and-decisions-to-the-next-session: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 211
+    },
+    {
+      "id": "src/hub.ts#relational-flip#0#const used = this.store.lastSeq(conv.id, \"message.user\") > this.store.lastSeq(conv.id, \"session.rotated\");",
+      "file": "src/hub.ts",
+      "line": 3916,
+      "operator": "relational-flip",
+      "before": "\t\tconst used = this.store.lastSeq(conv.id, \"message.user\") > this.store.lastSeq(conv.id, \"session.rotated\");",
+      "after": "\t\tconst used = this.store.lastSeq(conv.id, \"message.user\") >= this.store.lastSeq(conv.id, \"session.rotated\");",
+      "killedBy": "a-session-main-never-used-is-not-rotated-by-age: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 248
+    },
+    {
+      "id": "host/omo-bridge/continuity-control.ts#equality-flip#1#open.push({ id: typeof part.id === \"string\" ? part.id : \"\", name: typeof part.name === \"string\" ? part.name : \"\", args: clip(JSON.stringify(part.arguments ?? null), ARGS_MAX) });",
+      "file": "host/omo-bridge/continuity-control.ts",
+      "line": 179,
+      "operator": "equality-flip",
+      "before": "\t\t\topen.push({ id: typeof part.id === \"string\" ? part.id : \"\", name: typeof part.name === \"string\" ? part.name : \"\", args: clip(JSON.stringify(part.arguments ?? null), ARGS_MAX) });",
+      "after": "\t\t\topen.push({ id: typeof part.id === \"string\" ? part.id : \"\", name: typeof part.name !== \"string\" ? part.name : \"\", args: clip(JSON.stringify(part.arguments ?? null), ARGS_MAX) });",
+      "killedBy": "a tool call that an engine which is gone left without a result holds nothing; one of this engine does: this engine asks the question again",
+      "verdict": "killed",
+      "ms": 176
+    },
+    {
+      "id": "src/hub.ts#negation-removal#0#blocker.kind === \"main_turn\" || (!forced && (blocker.kind === \"dialog\" || blocker.kind === \"question\")));",
+      "file": "src/hub.ts",
+      "line": 3575,
+      "operator": "negation-removal",
+      "before": "\t\t\tblocker.kind === \"main_turn\" || (!forced && (blocker.kind === \"dialog\" || blocker.kind === \"question\")));",
+      "after": "\t\t\tblocker.kind === \"main_turn\" || (forced && (blocker.kind === \"dialog\" || blocker.kind === \"question\")));",
+      "killedBy": "an-open-main-question-holds-age-and-manual-rotation-and-shows-in-the-health: only main's own question",
+      "verdict": "killed",
+      "ms": 312
+    },
+    {
+      "id": "src/hub.ts#statement-deletion#0#if (!used) return false;",
+      "file": "src/hub.ts",
+      "line": 3917,
+      "operator": "statement-deletion",
+      "before": "\t\tif (!used) return false;",
+      "after": "",
+      "killedBy": "an-age-or-manual-rotation-waits-only-for-a-main-turn: no user message in the new session yet: no age rotation",
+      "verdict": "killed",
+      "ms": 216
+    },
+    {
+      "id": "host/omo-bridge/continuity-control.ts#equality-flip#0#if (typeof part.id === \"string\" && (results.has(part.id) || lost.has(part.id))) continue;",
+      "file": "host/omo-bridge/continuity-control.ts",
+      "line": 178,
+      "operator": "equality-flip",
+      "before": "\t\t\tif (typeof part.id === \"string\" && (results.has(part.id) || lost.has(part.id))) continue;",
+      "after": "\t\t\tif (typeof part.id !== \"string\" && (results.has(part.id) || lost.has(part.id))) continue;",
+      "killedBy": "a tool call that an engine which is gone left without a result holds nothing; one of this engine does: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 169
+    },
+    {
+      "id": "src/hub.ts#relational-flip#0#now - started >= (this.options.rotation?.maxAgeMs ?? ROTATE_MAX_AGE_MS) &&",
+      "file": "src/hub.ts",
+      "line": 3922,
+      "operator": "relational-flip",
+      "before": "\t\t\tnow - started >= (this.options.rotation?.maxAgeMs ?? ROTATE_MAX_AGE_MS) &&",
+      "after": "\t\t\tnow - started > (this.options.rotation?.maxAgeMs ?? ROTATE_MAX_AGE_MS) &&",
+      "killedBy": "an-age-rotation-waits-the-full-session-age: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 258
+    },
+    {
+      "id": "src/hub.ts#equality-flip#0#blocker.kind === \"main_turn\" || (!forced && (blocker.kind === \"dialog\" || blocker.kind === \"question\")));",
+      "file": "src/hub.ts",
+      "line": 3575,
+      "operator": "equality-flip",
+      "before": "\t\t\tblocker.kind === \"main_turn\" || (!forced && (blocker.kind === \"dialog\" || blocker.kind === \"question\")));",
+      "after": "\t\t\tblocker.kind !== \"main_turn\" || (!forced && (blocker.kind === \"dialog\" || blocker.kind === \"question\")));",
+      "killedBy": "an-age-rotation-carries-open-works-reports-and-decisions-to-the-next-session: works, reports and decisions do not hold rotation",
+      "verdict": "killed",
+      "ms": 196
+    },
+    {
+      "id": "src/hub.ts#boolean-flip#0#const holds = this.rotationHoldsFor(conv, false);",
+      "file": "src/hub.ts",
+      "line": 3493,
+      "operator": "boolean-flip",
+      "before": "\t\tconst holds = this.rotationHoldsFor(conv, false);",
+      "after": "\t\tconst holds = this.rotationHoldsFor(conv, true);",
+      "killedBy": "an-open-main-question-holds-age-and-manual-rotation-and-shows-in-the-health: only main's own question",
+      "verdict": "killed",
+      "ms": 313
+    },
+    {
+      "id": "host/omo-bridge/continuity-control.ts#equality-flip#0#if (record(event) && event.reason === \"reload\") return;",
+      "file": "host/omo-bridge/continuity-control.ts",
+      "line": 224,
+      "operator": "equality-flip",
+      "before": "\t\tif (record(event) && event.reason === \"reload\") return;",
+      "after": "\t\tif (record(event) && event.reason !== \"reload\") return;",
+      "killedBy": "a tool call that an engine which is gone left without a result holds nothing; one of this engine does: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 170
+    },
+    {
+      "id": "host/omo-bridge/continuity-control.ts#logical-flip#0#if (record(event) && event.reason === \"reload\") return;",
+      "file": "host/omo-bridge/continuity-control.ts",
+      "line": 224,
+      "operator": "logical-flip",
+      "before": "\t\tif (record(event) && event.reason === \"reload\") return;",
+      "after": "\t\tif (record(event) || event.reason === \"reload\") return;",
+      "killedBy": "a tool call that an engine which is gone left without a result holds nothing; one of this engine does: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 163
+    },
+    {
+      "id": "host/omo-bridge/continuity-control.ts#negation-removal#0#if (live !== null || !ctx) return result(live);",
+      "file": "host/omo-bridge/continuity-control.ts",
+      "line": 274,
+      "operator": "negation-removal",
+      "before": "\t\tif (live !== null || !ctx) return result(live);",
+      "after": "\t\tif (live !== null || ctx) return result(live);",
+      "killedBy": "a tool call that an engine which is gone left without a result holds nothing; one of this engine does: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 162
+    }
+  ],
+  "survivors": []
+}

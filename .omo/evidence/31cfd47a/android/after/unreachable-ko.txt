@@ -1,0 +1,19 @@
+== the failure screen: screen=Unreachable failure=Refused page=Chat/null gateway=a
+   tag=null text=이 게이트웨이에 연결할 수 없어요 press=false Rect.fromLTRB(130.0, 646.0, 693.0, 704.0)
+   tag=null text=게이트웨이가 연결을 받지 않아요. 실행 중인지 확인해 주세요. press=false Rect.fromLTRB(48.0, 728.0, 774.0, 816.0)
+   tag=gateway-unreachable-retry text=null press=true Rect.fromLTRB(332.0, 840.0, 490.0, 928.0)
+   tag=null text=다시 시도 press=false Rect.fromLTRB(364.0, 866.0, 458.0, 902.0)
+   tag=gateway-unreachable-enroll text=null press=true Rect.fromLTRB(271.0, 952.0, 551.0, 1040.0)
+   tag=null text=이 기기 다시 등록하기 press=false Rect.fromLTRB(303.0, 978.0, 519.0, 1014.0)
+   tag=gateway-unreachable-hint text=컴퓨터가 켜져 있는데도 계속 연결되지 않으면 이 기기를 다시 등록하세요. 새 등록이 끝날 때까지 지금 등록은 그대로 남아요. press=false Rect.fromLTRB(48.0, 1064.0, 774.0, 1136.0)
+   gateway-unreachable-retry=1, gateway-unreachable-enroll=1, status-gateways=0, page-bar=0, page-rail=0, page-more=0, more=0, scan=0, server=0, token=0
+== after a press on Try again: screen=Unreachable failure=Refused page=Chat/null gateway=a
+   tag=null text=이 게이트웨이에 연결할 수 없어요 press=false Rect.fromLTRB(130.0, 646.0, 693.0, 704.0)
+   tag=null text=게이트웨이가 연결을 받지 않아요. 실행 중인지 확인해 주세요. press=false Rect.fromLTRB(48.0, 728.0, 774.0, 816.0)
+   tag=gateway-unreachable-retry text=null press=true Rect.fromLTRB(332.0, 840.0, 490.0, 928.0)
+   tag=null text=다시 시도 press=false Rect.fromLTRB(364.0, 866.0, 458.0, 902.0)
+   tag=gateway-unreachable-enroll text=null press=true Rect.fromLTRB(271.0, 952.0, 551.0, 1040.0)
+   tag=null text=이 기기 다시 등록하기 press=false Rect.fromLTRB(303.0, 978.0, 519.0, 1014.0)
+   tag=gateway-unreachable-hint text=컴퓨터가 켜져 있는데도 계속 연결되지 않으면 이 기기를 다시 등록하세요. 새 등록이 끝날 때까지 지금 등록은 그대로 남아요. press=false Rect.fromLTRB(48.0, 1064.0, 774.0, 1136.0)
+   gateway-unreachable-retry=1, gateway-unreachable-enroll=1, status-gateways=0, page-bar=0, page-rail=0, page-more=0, more=0, scan=0, server=0, token=0
+== Back: a screen of the app takes it=false the app closes=true

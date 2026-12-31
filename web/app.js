@@ -1,7 +1,7 @@
 import { ClapDetector } from "./clap.js";
 import { hostFileRequest, mountHostFiles, replaceAttachmentQuery, sentDocumentBlock, validDocument, visibleOwnerText } from "./attachments.js";
 import { renderDiagramMarkdown } from "./diagram.js";
-import { firewallView, untilAnswered } from "./access-firewall.js";
+import { firewallView, mountPublicNetwork, untilAnswered } from "./access-firewall.js";
 import { setupMemo } from "./memo.js";
 import { setupAutoCopy } from "./autocopy.js";
 import { setupWorkIdCopy } from "./workid.js";
@@ -62,6 +62,7 @@ import {
 	addReference, clearReferences, createReferences, inputData, markReferenceable, planSend, referenceSeqs, referenceSource, removeReference,
 	renderReferenceTray, ROLE_LABELS, rowSource, sentReferenceBlock, sentReferences,
 } from "./reference.js";
+import { createBookmark } from "./bookmark.js";
 import { encodeWav, isCancelWord, isTripleHey, matchWake } from "./wake.js";
 import {
 	CLAP_KEY, fetchVoiceSetting, installStatusWith, mountVoiceBlock, needsVoice, optionStatusLine, refusalText, restorePlan, supportedCommands, TTS_KEY, unsupportedReply,
@@ -227,6 +228,8 @@ const activity = createActivity();
 const wake = { vad: null, armedUntil: 0, queue: Promise.resolve(), status: "off" };
 const turnStats = createTurnStats();
 const HISTORY_PAGE = 100;
+// The most the gateway sends at once: the way back to a bookmark can be long.
+const HISTORY_SEEK_PAGE = 500;
 // Loaded window of the current conversation's stored events (by seq), for resuming after a reconnect and paging back.
 let hist = { conv: null, oldest: null, newest: 0, hasMore: false, loading: false, seen: new Set() };
 const historyRequests = [];
@@ -742,8 +745,12 @@ els.messages.addEventListener("scroll", () => {
 	updateScrollNav();
 	if (els.messages.scrollTop < 400) loadOlder();
 });
+const listView = { width: els.messages.clientWidth, height: els.messages.clientHeight };
 new ResizeObserver(() => {
-	if (scroll.pinned) scroll.toEnd();
+	const { clientWidth: width, clientHeight: height } = els.messages;
+	// The room for the button to the bookmark comes and goes inside the list. That moves nothing the user reads; the next message goes to the end.
+	if (scroll.pinned && (width !== listView.width || height !== listView.height)) scroll.toEnd();
+	Object.assign(listView, { width, height });
 	updateScrollNav();
 }).observe(els.messages);
 
@@ -1648,7 +1655,10 @@ function renderEvent(e, fromHistory = false) {
 			const source = referenceSource(e) ?? (documents.length ? {
 				seq: e.seq, role: "user", text: documents.map(d => d.name).join(", "), images: [],
 			} : null);
-			if (source) markReferenceable(body.parentElement, source);
+			if (source) {
+				markReferenceable(body.parentElement, source);
+				bookmark.offer(body.parentElement);
+			}
 			setLastSent(nextLastSent(lastSent.rec, e));
 			rememberSent(e);
 			markRead(body, e.seq);
@@ -1694,7 +1704,10 @@ function renderEvent(e, fromHistory = false) {
 				textBlock(body, e.data.text);
 			}
 			const source = referenceSource(e);
-			if (source) markReferenceable(body.parentElement, source);
+			if (source) {
+				markReferenceable(body.parentElement, source);
+				bookmark.offer(body.parentElement);
+			}
 			body.parentElement.dataset.answered = "";
 			if (!sink) arrangeRows();
 			turnStats.accept(e, body);
@@ -1870,6 +1883,7 @@ function selectConversation(requested, resume = false) {
 		resetSlashCommands();
 	}
 	state.current = id;
+	bookmark.show();
 	void loadModels();
 	if (changing) restoreDocumentDraftView();
 	documents.close();
@@ -1955,12 +1969,12 @@ function applyHistoryPage(page) {
 		if (card.dataset.decisionId !== undefined) referencedIds.add(card.dataset.decisionId);
 	}
 	pruneDetails(inbox.state, referencedIds);
-	locateOriginal();
+	locate();
 }
 
-function loadOlder() {
+function loadOlder(limit = HISTORY_PAGE) {
 	if (!hist.hasMore || hist.loading || hist.oldest === null) return;
-	hist.loading = sendHistory({ conv: state.current, before: hist.oldest, limit: HISTORY_PAGE });
+	hist.loading = sendHistory({ conv: state.current, before: hist.oldest, limit });
 }
 
 /** Keeps paging back while the loaded history is too short to scroll. */
@@ -2032,7 +2046,11 @@ function onServerEvent(e, generation, statusGeneration) {
 			setOmo(e.data.omo);
 			void syncInbox({ reset: true });
 			void loadAgents();
+			bookmark.receive(e.data.bookmark ?? null);
 			selectConversation(state.current, true);
+			return;
+		case "bookmark.updated":
+			bookmark.receive(e.data.seq);
 			return;
 		case "attachment.updated":
 			documents.event(e);
@@ -2737,6 +2755,24 @@ els.messages.addEventListener("click", (ev) => {
 	const button = ev.target instanceof Element ? ev.target.closest(".msg-ref-btn") : null;
 	if (button) addReferenceFromRow(button.closest(".msg"));
 });
+
+const bookmark = createBookmark({
+	list: els.messages,
+	jump: $("nav-mark"),
+	open: () => state.current === "main",
+	save: saveBookmark,
+	seek: seekBookmarked,
+});
+
+async function saveBookmark(seq) {
+	try {
+		const res = await fetch("/api/bookmark", { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ seq }) });
+		if (!res.ok) throw new Error(`http_${res.status}`);
+	} catch (error) {
+		console.warn("bookmark save:", error);
+		systemLine(t("bookmark.saveFailed"), true);
+	}
+}
 
 /**
  * Bug 890: a press sends the text as it stands in the field. The keyboard may still compose its last syllable, as it does with the end of
@@ -4584,7 +4620,6 @@ const inbox = {
 	error: null,
 	online: false,
 	returnFocus: null,
-	locate: null,
 	forms: new Map(),
 	notes: new Map(),
 	nodes: new Map(),
@@ -5747,39 +5782,59 @@ function openInboxAt(id) {
 	(item.querySelector("button, textarea") ?? inbox.title).focus({ preventScroll: true });
 }
 
+/**
+ * What the chat goes to as soon as its history has brought it: `find` gives its element, `show` puts that in place, `missing` is said
+ * when the history ends without it, and `page` is how much of the history one step asks for.
+ */
+let sought = null;
+
 /** Jumps to the original card in its conversation, paging back through history until it is on screen. */
 function showOriginal(decision) {
-	inbox.locate = { conv: decision.ownerConv, actionId: originalActionId(decision) };
+	const actionId = originalActionId(decision);
+	sought = { conv: decision.ownerConv, find: () => cardFor(actionId), show: showCard, missing: "inbox.originalMissing" };
 	closeInbox();
 	if (state.current !== decision.ownerConv) {
 		selectConversation(decision.ownerConv);
 		return;
 	}
-	locateOriginal();
+	locate();
 }
 
-function locateOriginal() {
-	const target = inbox.locate;
+function showCard(card) {
+	scroll.pinned = false;
+	card.scrollIntoView({ block: "center" });
+	card.classList.add("located");
+	card.addEventListener("blur", () => card.classList.remove("located"), { once: true });
+}
+
+/** Back to the marked message (web/bookmark.js). It comes to the top, where ▲ puts a message too, and new ones leave it there. */
+function seekBookmarked(seq) {
+	sought = {
+		conv: "main", page: HISTORY_SEEK_PAGE, missing: "bookmark.missing",
+		find: () => els.messages.querySelector(`.msg[data-ref-seq="${seq}"]`), show: (row) => scroll.jumpTo(rowTop(row)),
+	};
+	locate();
+}
+
+function locate() {
+	const target = sought;
 	if (!target || state.current !== target.conv || hist.conv !== target.conv) return;
-	const card = cardFor(target.actionId);
-	if (card) {
-		inbox.locate = null;
-		scroll.pinned = false;
-		card.scrollIntoView({ block: "center" });
-		card.tabIndex = -1;
-		card.focus({ preventScroll: true });
-		card.classList.add("located");
-		card.addEventListener("blur", () => card.classList.remove("located"), { once: true });
+	const found = target.find();
+	if (found) {
+		sought = null;
+		target.show(found);
+		found.tabIndex = -1;
+		found.focus({ preventScroll: true });
 		updateScrollNav();
 		return;
 	}
 	if (hist.loading) return;
 	if (hist.hasMore && hist.oldest !== null) {
-		loadOlder();
+		loadOlder(target.page);
 		return;
 	}
-	inbox.locate = null;
-	systemLine(t("inbox.originalMissing"), true);
+	sought = null;
+	systemLine(t(target.missing), true);
 }
 
 const FOCUSABLE = 'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])';
@@ -6086,6 +6141,14 @@ const enrollment = createEnrollment({
 // todo 12: while the app port is off, a choice turns it on; the server answers 202 {restarting:true} and restarts the gateway alone.
 const accessEls = { current: $("access-current"), problem: $("access-problem"), form: $("access-form"), choice: $("access-choice"), domain: $("access-domain"), save: $("access-save"), note: $("access-note"), message: $("access-message"), ask: $("access-ask"), body: null };
 const ACCESS_CHOICES = ["lan", "tailscale", "domain"];
+const publicNetwork = mountPublicNetwork({
+	row: $("access-public"), button: $("toggle-public-network"), status: $("access-public-status"), t,
+	draw: (button, on, locked) => {
+		renderSwitch(button, on, locked);
+		landFirst(button);
+	},
+	submit: (payload) => submitAccess(payload, ""),
+});
 
 function showAccessMessage(text, error) {
 	accessEls.message.textContent = text;
@@ -6098,10 +6161,11 @@ function setPhoneAddress(address) {
 	appDownload.setAddress(address);
 }
 
-/** What follows from the method in the field alone: the domain box, and the line that says what Home Wi-Fi only does. */
+/** What follows from the method in the field: the domain box, the line that says what Home Wi-Fi only does, and what the switch for public networks says. */
 function renderAccessChoice() {
 	accessEls.domain.hidden = accessEls.choice.value !== "domain";
 	accessEls.note.hidden = accessEls.choice.value !== "lan";
+	publicNetwork.render(accessEls.body, accessEls.choice.value);
 }
 
 /** The last GET /api/access answer, drawn again in a new language. */
@@ -6177,20 +6241,25 @@ function accessSettled() {
 
 let approvalWait = 0;
 
-/** Improvement 700: shows what the answer to the Windows approval window led to. After a yes the gateway opens the port when it is asked. */
+/**
+ * Improvement 700: shows what the answer to the Windows approval window led to. After a yes the gateway opens the port when it is asked.
+ * The switch for public networks says itself what became of it.
+ */
 async function followApproval() {
 	const wait = ++approvalWait;
+	const { switching } = firewallView(accessEls.body);
 	const body = await untilAnswered({
 		read: async () => await (await fetch("/api/access", { cache: "no-store" })).json(),
 		sleep: () => new Promise((resolve) => setTimeout(resolve, 2 * ACCESS_POLL_MS)), gone: () => wait !== approvalWait,
 	});
 	if (body === null) return;
 	renderAccess(body);
-	accessSettled();
+	if (!switching) accessSettled();
 }
 
 accessEls.choice.onchange = renderAccessChoice;
-async function submitAccess(payload) {
+/** Sends a change and draws what the gateway says then; `done` is said when nothing is left to wait for. False when the gateway did not take it. */
+async function submitAccess(payload, done = t("settings.access.changed")) {
 	accessEls.save.disabled = accessEls.ask.disabled = true;
 	showAccessMessage(t("settings.access.checking"), false);
 	try {
@@ -6198,13 +6267,17 @@ async function submitAccess(payload) {
 		const body = await res.json();
 		if (!res.ok) {
 			showAccessMessage(body.message ?? t("settings.access.failedHttp", { status: res.status }), true);
-			return;
+			return false;
 		}
-		if (res.status === 202 && body.restarting === true) return await appPortOpens();
-		await loadAccess();
-		if (!firewallView(accessEls.body)) showAccessMessage(t("settings.access.changed"), false);
+		if (res.status === 202 && body.restarting === true) await appPortOpens();
+		else {
+			await loadAccess();
+			if (!firewallView(accessEls.body)) showAccessMessage(done, false);
+		}
+		return true;
 	} catch (err) {
 		showAccessMessage(t("settings.access.failed", { error: err.message }), true);
+		return false;
 	} finally {
 		accessEls.save.disabled = accessEls.ask.disabled = false;
 	}
@@ -9291,7 +9364,7 @@ function rerenderLanguage() {
 	renderUpdate(updateStatus);
 	// The gateway wrote the update's step and the firewall's sentence, so they are read again in the new language.
 	if (!$("update-progress").hidden) loadUpdateStatus();
-	if (accessEls.body?.firewall) void loadAccess();
+	if (accessEls.body?.firewall || accessEls.body?.publicNetwork) void loadAccess();
 	else if (accessEls.body) renderAccess(accessEls.body);
 	if (settings.open) {
 		enrollment.paint();

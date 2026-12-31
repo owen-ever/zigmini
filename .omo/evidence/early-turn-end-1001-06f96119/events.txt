@@ -1,0 +1,437 @@
+Bug 1001: what the gateway got from the engines, and what it told the web.
+Times are milliseconds from the start of the update. slot = the engine that sent the event, active = the engine new sessions open on (a = old, b = new).
+engine> = an event of the engine, hub> = a record line in the hub, web> = an event the web got.
+
+==== dev c306d62b9: main.tool.update.base
+ -2576  engine> agent_start slot=a active=a turnOpen=true
+ -2576  hub> startMainTurn source=null
+ -2576  web> activity.updated {"main":true,"works":0,"state":"busy","rev":3}
+ -2575  engine> message_end slot=a active=a role=user turnOpen=true
+ -2575  hub> startMainTurn source=user
+ -2574  web> turn.started {"origin":"user","input_ref":{"message_seq":1}}
+ -2565  engine> message_end slot=a active=a role=assistant stop=toolUse turnOpen=true
+ -2565  engine> tool_execution_start slot=a active=a turnOpen=true
+  1553  web> activity.updated {"main":true,"works":0,"state":"unknown","rev":2}
+  1556  web> activity.updated {"main":true,"works":0,"state":"busy","rev":3}
+  1611  engine> session_paused slot=a active=b turnOpen=true
+  1626  engine> tool_execution_end slot=a active=b turnOpen=true
+  1630  engine> message_end slot=a active=b role=toolResult turnOpen=true
+  1630  engine> turn_end slot=a active=b role=assistant stop=toolUse turnOpen=true
+  1631  engine> agent_end slot=a active=b turnOpen=true
+  1718  engine> agent_settled slot=a active=b turnOpen=true
+  1719  hub> startMainTurn source=user
+  1719  hub> completeTurn completed by at settleMainTurn (src/hub.ts:2760:9) < at onEvent (src/hub.ts:4877:26)
+  1720  engine> agent_idle slot=a active=b turnOpen=false
+  1720  web> activity.updated {"main":false,"works":0,"state":"idle","rev":4}
+  1720  web> turn.completed {"status":"completed"}
+ 26382  engine> session_closed slot=- active=b reason=handoff_parked turnOpen=false
+ 27257  engine> agent_start slot=b active=b turnOpen=false
+ 27257  hub> startMainTurn source=null
+ 27258  web> activity.updated {"main":true,"works":0,"state":"busy","rev":5}
+ 27262  engine> message_end slot=b active=b role=custom custom=zgw:engine-handoff turnOpen=false
+ 27263  engine> message_end slot=b active=b role=assistant stop=stop turnOpen=false
+ 27264  web> message.final REPRO_TOOL_ANSWER 5: 도구를 뒤로 돌렸습니다. 끝나면 이어 갑니다. 
+ 27271  engine> turn_end slot=b active=b role=assistant stop=stop turnOpen=false
+ 27279  engine> agent_end slot=b active=b turnOpen=false
+ 27305  engine> agent_settled slot=b active=b turnOpen=false
+ 27307  web> activity.updated {"main":false,"works":0,"state":"idle","rev":6}
+ 27311  engine> agent_idle slot=b active=b turnOpen=false
+ 27329  engine> agent_start slot=b active=b turnOpen=false
+ 27330  hub> startMainTurn source=null
+ 27330  web> activity.updated {"main":true,"works":0,"state":"busy","rev":7}
+ 27331  engine> message_end slot=b active=b role=custom custom=senpi-codemode:notification turnOpen=false
+ 27332  engine> message_end slot=b active=b role=assistant stop=stop turnOpen=false
+ 27332  web> message.final REPRO_TOOL_ANSWER 7: 기차표는 저녁 일곱 시 것으로 바꿨어요. SAW_TOOL_END
+ 27336  engine> turn_end slot=b active=b role=assistant stop=stop turnOpen=false
+ 27340  engine> agent_end slot=b active=b turnOpen=false
+ 27345  engine> agent_settled slot=b active=b turnOpen=false
+ 27349  engine> agent_idle slot=b active=b turnOpen=false
+ 27349  web> activity.updated {"main":false,"works":0,"state":"idle","rev":8}
+
+==== dev c306d62b9: main.tool.update.msg
+pressed at 5517: ticks of the running tool 6 -> 11 (10519)
+ -2566  engine> agent_start slot=a active=a turnOpen=true
+ -2566  hub> startMainTurn source=null
+ -2566  web> activity.updated {"main":true,"works":0,"state":"busy","rev":3}
+ -2565  engine> message_end slot=a active=a role=user turnOpen=true
+ -2565  hub> startMainTurn source=user
+ -2565  web> turn.started {"origin":"user","input_ref":{"message_seq":1}}
+ -2549  engine> message_end slot=a active=a role=assistant stop=toolUse turnOpen=true
+ -2549  engine> tool_execution_start slot=a active=a turnOpen=true
+  1344  web> activity.updated {"main":true,"works":0,"state":"unknown","rev":2}
+  1347  web> activity.updated {"main":true,"works":0,"state":"busy","rev":3}
+  1402  engine> session_paused slot=a active=b turnOpen=true
+  1417  engine> tool_execution_end slot=a active=b turnOpen=true
+  1420  engine> message_end slot=a active=b role=toolResult turnOpen=true
+  1420  engine> turn_end slot=a active=b role=assistant stop=toolUse turnOpen=true
+  1421  engine> agent_end slot=a active=b turnOpen=true
+  1488  engine> agent_settled slot=a active=b turnOpen=true
+  1489  hub> startMainTurn source=user
+  1489  hub> completeTurn completed by at settleMainTurn (src/hub.ts:2760:9) < at onEvent (src/hub.ts:4877:26)
+  1490  engine> agent_idle slot=a active=b turnOpen=false
+  1490  web> activity.updated {"main":false,"works":0,"state":"idle","rev":4}
+  1490  web> turn.completed {"status":"completed"}
+  5519  web> message.user REPRO_NEXT <probe>
+  5534  web> notice The message is still in the engine queue. It will not be sent again automatically.
+  5547  engine> agent_start slot=a active=b turnOpen=true
+  5547  hub> startMainTurn source=null
+  5548  engine> message_end slot=a active=b role=user turnOpen=true
+  5548  hub> startMainTurn source=user
+  5548  web> activity.updated {"main":true,"works":0,"state":"busy","rev":5}
+  5548  web> turn.started {"origin":"user","input_ref":{"message_seq":13}}
+  5552  engine> message_end slot=a active=b role=assistant stop=stop turnOpen=true
+  5553  engine> turn_end slot=a active=b role=assistant stop=stop turnOpen=true
+  5553  web> message.final REPRO_NEXT_ANSWER {\"users\":2,\"partial\":false,\"tools\":[\"Eval cell repro_tool detache
+  5554  engine> agent_end slot=a active=b turnOpen=true
+  5568  engine> agent_settled slot=a active=b turnOpen=true
+  5569  hub> startMainTurn source=user
+  5569  hub> completeTurn completed by at settleMainTurn (src/hub.ts:2760:9) < at onEvent (src/hub.ts:4877:26)
+  5570  engine> agent_idle slot=a active=b turnOpen=false
+  5570  web> activity.updated {"main":false,"works":0,"state":"idle","rev":6}
+  5570  web> turn.completed {"status":"completed"}
+ 18402  engine> session_closed slot=- active=b reason=handoff_parked turnOpen=false
+ 19264  engine> agent_start slot=b active=b turnOpen=false
+ 19264  hub> startMainTurn source=null
+ 19265  web> activity.updated {"main":true,"works":0,"state":"busy","rev":7}
+ 19269  engine> message_end slot=b active=b role=custom custom=zgw:engine-handoff turnOpen=false
+ 19273  engine> message_end slot=b active=b role=assistant stop=stop turnOpen=false
+ 19274  web> message.final REPRO_NEXT_ANSWER {\"users\":3,\"partial\":false,\"tools\":[\"Eval cell repro_tool detache
+ 19278  engine> turn_end slot=b active=b role=assistant stop=stop turnOpen=false
+ 19286  engine> agent_end slot=b active=b turnOpen=false
+ 19296  engine> agent_settled slot=b active=b turnOpen=false
+ 19297  web> activity.updated {"main":false,"works":0,"state":"idle","rev":8}
+ 19318  engine> agent_start slot=b active=b turnOpen=false
+ 19318  hub> startMainTurn source=null
+ 19319  web> activity.updated {"main":true,"works":0,"state":"busy","rev":9}
+ 19320  engine> message_end slot=b active=b role=custom custom=ttsr-injection turnOpen=false
+ 19320  engine> message_end slot=b active=b role=assistant stop=stop turnOpen=false
+ 19321  web> message.final REPRO_NEXT_ANSWER {\"users\":4,\"partial\":false,\"tools\":[\"Eval cell repro_tool detache
+ 19325  engine> turn_end slot=b active=b role=assistant stop=stop turnOpen=false
+ 19328  engine> agent_end slot=b active=b turnOpen=false
+ 19331  web> notice The repetitive-turns stream rule flagged the reply again after its correction, so no furth
+ 19335  engine> agent_settled slot=b active=b turnOpen=false
+ 19336  web> activity.updated {"main":false,"works":0,"state":"idle","rev":10}
+ 19338  engine> agent_idle slot=b active=b turnOpen=false
+ 19353  engine> agent_start slot=b active=b turnOpen=false
+ 19354  hub> startMainTurn source=null
+ 19354  web> activity.updated {"main":true,"works":0,"state":"busy","rev":11}
+ 19355  engine> message_end slot=b active=b role=custom custom=senpi-codemode:notification turnOpen=false
+ 19355  engine> message_end slot=b active=b role=assistant stop=stop turnOpen=false
+ 19356  web> message.final REPRO_NEXT_ANSWER {\"users\":5,\"partial\":false,\"tools\":[\"Eval cell repro_tool detache
+ 19360  engine> turn_end slot=b active=b role=assistant stop=stop turnOpen=false
+ 19364  engine> agent_end slot=b active=b turnOpen=false
+ 19367  web> notice The repetitive-turns stream rule flagged the reply again after its correction, so no furth
+ 19370  engine> agent_settled slot=b active=b turnOpen=false
+ 19371  engine> agent_idle slot=b active=b turnOpen=false
+ 19371  web> activity.updated {"main":false,"works":0,"state":"idle","rev":12}
+
+==== dev c306d62b9: main.tool.update.stop
+pressed at 5540: ticks of the running tool 6 -> 11 (10542)
+ -2712  engine> agent_start slot=a active=a turnOpen=true
+ -2712  hub> startMainTurn source=null
+ -2712  web> activity.updated {"main":true,"works":0,"state":"busy","rev":3}
+ -2711  engine> message_end slot=a active=a role=user turnOpen=true
+ -2711  hub> startMainTurn source=user
+ -2711  web> turn.started {"origin":"user","input_ref":{"message_seq":1}}
+ -2704  engine> message_end slot=a active=a role=assistant stop=toolUse turnOpen=true
+ -2703  engine> tool_execution_start slot=a active=a turnOpen=true
+  1354  web> activity.updated {"main":true,"works":0,"state":"unknown","rev":2}
+  1357  web> activity.updated {"main":true,"works":0,"state":"busy","rev":3}
+  1413  engine> session_paused slot=a active=b turnOpen=true
+  1428  engine> tool_execution_end slot=a active=b turnOpen=true
+  1431  engine> message_end slot=a active=b role=toolResult turnOpen=true
+  1432  engine> turn_end slot=a active=b role=assistant stop=toolUse turnOpen=true
+  1432  engine> agent_end slot=a active=b turnOpen=true
+  1537  engine> agent_settled slot=a active=b turnOpen=true
+  1537  hub> startMainTurn source=user
+  1537  hub> completeTurn completed by at settleMainTurn (src/hub.ts:2760:9) < at onEvent (src/hub.ts:4877:26)
+  1538  web> activity.updated {"main":false,"works":0,"state":"idle","rev":4}
+  1538  web> turn.completed {"status":"completed"}
+  1539  engine> agent_idle slot=a active=b turnOpen=false
+  5541  hub> interrupt running=false turnOpen=false
+ 18390  engine> session_closed slot=- active=b reason=handoff_parked turnOpen=false
+ 19157  engine> agent_start slot=b active=b turnOpen=false
+ 19157  hub> startMainTurn source=null
+ 19158  web> activity.updated {"main":true,"works":0,"state":"busy","rev":5}
+ 19162  engine> message_end slot=b active=b role=custom custom=zgw:engine-handoff turnOpen=false
+ 19162  engine> message_end slot=b active=b role=assistant stop=stop turnOpen=false
+ 19163  web> message.final REPRO_TOOL_ANSWER 5: 도구를 뒤로 돌렸습니다. 끝나면 이어 갑니다. 
+ 19168  engine> turn_end slot=b active=b role=assistant stop=stop turnOpen=false
+ 19176  engine> agent_end slot=b active=b turnOpen=false
+ 19198  engine> agent_settled slot=b active=b turnOpen=false
+ 19199  web> activity.updated {"main":false,"works":0,"state":"idle","rev":6}
+ 19204  engine> agent_idle slot=b active=b turnOpen=false
+ 19223  engine> agent_start slot=b active=b turnOpen=false
+ 19223  hub> startMainTurn source=null
+ 19224  web> activity.updated {"main":true,"works":0,"state":"busy","rev":7}
+ 19225  engine> message_end slot=b active=b role=custom custom=senpi-codemode:notification turnOpen=false
+ 19225  engine> message_end slot=b active=b role=assistant stop=stop turnOpen=false
+ 19226  web> message.final REPRO_TOOL_ANSWER 7: 기차표는 저녁 일곱 시 것으로 바꿨어요. SAW_TOOL_END
+ 19230  engine> turn_end slot=b active=b role=assistant stop=stop turnOpen=false
+ 19242  engine> agent_end slot=b active=b turnOpen=false
+ 19245  engine> agent_settled slot=b active=b turnOpen=false
+ 19246  web> activity.updated {"main":false,"works":0,"state":"idle","rev":8}
+ 19247  engine> agent_idle slot=b active=b turnOpen=false
+
+==== dev c306d62b9: main.tool.update.steps
+pressed at 12376: ticks of the running tool 4 -> 4 (16378)
+ -2560  engine> agent_start slot=a active=a turnOpen=true
+ -2560  hub> startMainTurn source=null
+ -2560  engine> message_end slot=a active=a role=user turnOpen=true
+ -2560  web> activity.updated {"main":true,"works":0,"state":"busy","rev":3}
+ -2559  hub> startMainTurn source=user
+ -2559  web> turn.started {"origin":"user","input_ref":{"message_seq":1}}
+ -2550  engine> message_end slot=a active=a role=assistant stop=toolUse turnOpen=true
+ -2550  engine> tool_execution_start slot=a active=a turnOpen=true
+  1229  web> activity.updated {"main":true,"works":0,"state":"unknown","rev":2}
+  1231  web> activity.updated {"main":true,"works":0,"state":"busy","rev":3}
+  1286  engine> session_paused slot=a active=b turnOpen=true
+  1300  engine> tool_execution_end slot=a active=b turnOpen=true
+  1303  engine> message_end slot=a active=b role=toolResult turnOpen=true
+  1303  engine> turn_end slot=a active=b role=assistant stop=toolUse turnOpen=true
+  1304  engine> agent_end slot=a active=b turnOpen=true
+  1382  engine> agent_settled slot=a active=b turnOpen=true
+  1383  hub> startMainTurn source=user
+  1383  hub> completeTurn completed by at settleMainTurn (src/hub.ts:2760:9) < at onEvent (src/hub.ts:4877:26)
+  1383  web> activity.updated {"main":false,"works":0,"state":"idle","rev":4}
+  1383  web> turn.completed {"status":"completed"}
+  1384  engine> agent_idle slot=a active=b turnOpen=false
+  6926  engine> session_closed slot=- active=b reason=handoff_parked turnOpen=false
+  7699  engine> agent_start slot=b active=b turnOpen=false
+  7699  hub> startMainTurn source=null
+  7700  web> activity.updated {"main":true,"works":0,"state":"busy","rev":5}
+  7707  engine> message_end slot=b active=b role=custom custom=zgw:engine-handoff turnOpen=false
+  7709  engine> message_end slot=b active=b role=assistant stop=toolUse turnOpen=false
+  7710  engine> tool_execution_start slot=b active=b turnOpen=false
+ 12379  hub> interrupt running=true turnOpen=false
+ 12380  hub> stopSession
+ 12409  engine> tool_execution_end slot=b active=b turnOpen=false
+ 12409  engine> message_end slot=b active=b role=toolResult turnOpen=false
+ 12425  engine> turn_end slot=b active=b role=assistant stop=toolUse turnOpen=false
+ 12437  engine> agent_end slot=b active=b turnOpen=false
+ 12442  engine> agent_settled slot=b active=b turnOpen=false
+ 12444  web> activity.updated {"main":false,"works":0,"state":"idle","rev":6}
+ 12446  engine> agent_idle slot=b active=b turnOpen=false
+
+==== dev c306d62b9: work.tool.update
+work card: 2 running, 2418 waiting, 32753 running, 33156 unknown
+ -3055  engine> agent_start slot=a active=a turnOpen=true
+ -3055  hub> startMainTurn source=null
+ -3054  engine> message_end slot=a active=a role=user turnOpen=true
+ -3054  hub> startMainTurn source=user
+ -3054  web> activity.updated {"main":true,"works":0,"state":"busy","rev":3}
+ -3053  web> turn.started {"origin":"user","input_ref":{"message_seq":1}}
+ -3046  engine> message_end slot=a active=a role=assistant stop=toolUse turnOpen=true
+ -3045  engine> tool_execution_start slot=a active=a turnOpen=true
+ -3012  engine> tool_execution_end slot=a active=a turnOpen=true
+ -3012  engine> message_end slot=a active=a role=toolResult turnOpen=true
+ -3012  engine> turn_end slot=a active=a role=assistant stop=toolUse turnOpen=true
+ -3005  engine> message_end slot=a active=a role=assistant stop=stop turnOpen=true
+ -3005  web> message.final ZGW_TOOL_RESULT {\"work\":{\"id\":\"b4af7c30-8aa2-43eb-9eb5-8a112485148e\",\"ownerConv\":\
+ -2999  engine> turn_end slot=a active=a role=assistant stop=stop turnOpen=true
+ -2997  engine> agent_end slot=a active=a turnOpen=true
+ -2573  engine> agent_settled slot=a active=a turnOpen=true
+ -2572  hub> startMainTurn source=user
+ -2572  hub> completeTurn completed by at settleMainTurn (src/hub.ts:2760:9) < at onEvent (src/hub.ts:4877:26)
+ -2571  engine> agent_idle slot=a active=a turnOpen=false
+ -2570  web> activity.updated {"main":false,"works":0,"state":"idle","rev":4}
+ -2570  web> turn.completed {"status":"completed"}
+ -2528  web> activity.updated {"main":false,"works":1,"state":"busy","rev":5}
+  1386  web> activity.updated {"main":false,"works":1,"state":"unknown","rev":3}
+  1386  web> activity.updated {"main":false,"works":1,"state":"busy","rev":4}
+  1432  engine> session_paused slot=a active=b turnOpen=false
+  1454  engine> session_closed slot=- active=b reason=handoff_parked turnOpen=false
+ 32869  web> activity.updated {"main":false,"works":0,"state":"unknown","rev":5}
+ 32935  engine> agent_start slot=b active=b turnOpen=true
+ 32935  hub> startMainTurn source=null
+ 32936  web> activity.updated {"main":true,"works":0,"state":"busy","rev":6}
+ 32938  engine> message_end slot=b active=b role=custom custom=zgw.work_update turnOpen=true
+ 32938  hub> startMainTurn source=work_update
+ 32938  web> turn.started {"origin":"work_update","input_ref":{"update_ids":["dd789676-095b-461e-bb27-af05baec067d"]
+ 32940  engine> message_end slot=b active=b role=assistant stop=stop turnOpen=true
+ 32941  web> message.final ZGW_TOOL_RESULT {\"work\":{\"id\":\"b4af7c30-8aa2-43eb-9eb5-8a112485148e\",\"ownerConv\":\
+ 32943  engine> turn_end slot=b active=b role=assistant stop=stop turnOpen=true
+ 32946  engine> agent_end slot=b active=b turnOpen=true
+ 32987  engine> agent_settled slot=b active=b turnOpen=true
+ 32987  hub> startMainTurn source=work_update
+ 32987  hub> completeTurn completed by at settleMainTurn (src/hub.ts:2760:9) < at onEvent (src/hub.ts:4877:26)
+ 32989  web> activity.updated {"main":false,"works":0,"state":"unknown","rev":7}
+ 32989  web> turn.completed {"status":"completed"}
+ 33016  engine> agent_start slot=b active=b turnOpen=false
+ 33017  hub> startMainTurn source=null
+ 33017  web> activity.updated {"main":true,"works":0,"state":"busy","rev":8}
+ 33018  engine> message_end slot=b active=b role=custom custom=ttsr-injection turnOpen=false
+ 33018  engine> message_end slot=b active=b role=assistant stop=stop turnOpen=false
+ 33019  web> message.final ZGW_TOOL_RESULT {\"work\":{\"id\":\"b4af7c30-8aa2-43eb-9eb5-8a112485148e\",\"ownerConv\":\
+ 33023  engine> turn_end slot=b active=b role=assistant stop=stop turnOpen=false
+ 33026  engine> agent_end slot=b active=b turnOpen=false
+ 33029  web> notice The repetitive-turns stream rule flagged the reply again after its correction, so no furth
+ 33068  engine> agent_settled slot=b active=b turnOpen=false
+ 33068  engine> agent_idle slot=b active=b turnOpen=false
+ 33069  web> activity.updated {"main":false,"works":0,"state":"unknown","rev":9}
+
+==== dev c306d62b9: agent.tool.update
+not reproduced: the test agent never called the model (warning agent_not_ready), so its tool did not start
+
+==== dev + ed29ca6f6 (the fix of bug 988): main.tool.update.base
+ -2563  engine> agent_start slot=a active=a turnOpen=true
+ -2562  hub> startMainTurn source=null
+ -2562  engine> message_end slot=a active=a role=user turnOpen=true
+ -2562  web> activity.updated {"main":true,"works":0,"state":"busy","rev":3}
+ -2561  hub> startMainTurn source=user
+ -2561  web> turn.started {"origin":"user","input_ref":{"message_seq":1}}
+ -2553  engine> message_end slot=a active=a role=assistant stop=toolUse turnOpen=true
+ -2552  engine> tool_execution_start slot=a active=a turnOpen=true
+  1300  web> activity.updated {"main":true,"works":0,"state":"unknown","rev":2}
+  1303  web> activity.updated {"main":true,"works":0,"state":"busy","rev":3}
+  1358  engine> session_paused slot=a active=b turnOpen=true
+  1371  engine> tool_execution_end slot=a active=b turnOpen=true
+  1375  engine> message_end slot=a active=b role=toolResult turnOpen=true
+  1375  engine> turn_end slot=a active=b role=assistant stop=toolUse turnOpen=true
+  1376  engine> agent_end slot=a active=b turnOpen=true
+  1453  engine> agent_settled slot=a active=b turnOpen=true
+  1454  hub> startMainTurn source=user
+  1454  hub> completeTurn completed by at settleMainTurn (src/hub.ts:2850:9) < at onEvent (src/hub.ts:4979:26)
+  1455  engine> agent_idle slot=a active=b turnOpen=false
+  1455  web> activity.updated {"main":false,"works":0,"state":"idle","rev":4}
+  1455  web> turn.completed {"status":"completed"}
+ 26091  engine> session_closed slot=- active=b reason=handoff_parked turnOpen=false
+ 26803  engine> agent_start slot=b active=b turnOpen=false
+ 26803  hub> startMainTurn source=null
+ 26803  web> activity.updated {"main":true,"works":0,"state":"busy","rev":5}
+ 26807  engine> message_end slot=b active=b role=custom custom=zgw:engine-handoff turnOpen=false
+ 26808  engine> message_end slot=b active=b role=assistant stop=stop turnOpen=false
+ 26808  web> message.final REPRO_TOOL_ANSWER 5: 도구를 뒤로 돌렸습니다. 끝나면 이어 갑니다. 
+ 26813  engine> turn_end slot=b active=b role=assistant stop=stop turnOpen=false
+ 26820  engine> agent_end slot=b active=b turnOpen=false
+ 26840  engine> agent_settled slot=b active=b turnOpen=false
+ 26842  web> activity.updated {"main":false,"works":0,"state":"idle","rev":6}
+ 26846  engine> agent_idle slot=b active=b turnOpen=false
+ 26865  engine> agent_start slot=b active=b turnOpen=false
+ 26865  hub> startMainTurn source=null
+ 26866  web> activity.updated {"main":true,"works":0,"state":"busy","rev":7}
+ 26867  engine> message_end slot=b active=b role=custom custom=senpi-codemode:notification turnOpen=false
+ 26867  engine> message_end slot=b active=b role=assistant stop=stop turnOpen=false
+ 26868  web> message.final REPRO_TOOL_ANSWER 7: 기차표는 저녁 일곱 시 것으로 바꿨어요. SAW_TOOL_END
+ 26871  engine> turn_end slot=b active=b role=assistant stop=stop turnOpen=false
+ 26875  engine> agent_end slot=b active=b turnOpen=false
+ 26880  engine> agent_settled slot=b active=b turnOpen=false
+ 26880  web> activity.updated {"main":false,"works":0,"state":"idle","rev":8}
+ 26881  engine> agent_idle slot=b active=b turnOpen=false
+
+==== dev + ed29ca6f6 (the fix of bug 988): main.tool.update.msg
+pressed at 5391: ticks of the running tool 6 -> 11 (10394)
+ -2577  engine> agent_start slot=a active=a turnOpen=true
+ -2577  hub> startMainTurn source=null
+ -2577  web> activity.updated {"main":true,"works":0,"state":"busy","rev":3}
+ -2576  engine> message_end slot=a active=a role=user turnOpen=true
+ -2576  hub> startMainTurn source=user
+ -2576  web> turn.started {"origin":"user","input_ref":{"message_seq":1}}
+ -2567  engine> message_end slot=a active=a role=assistant stop=toolUse turnOpen=true
+ -2566  engine> tool_execution_start slot=a active=a turnOpen=true
+  1212  web> activity.updated {"main":true,"works":0,"state":"unknown","rev":2}
+  1214  web> activity.updated {"main":true,"works":0,"state":"busy","rev":3}
+  1269  engine> session_paused slot=a active=b turnOpen=true
+  1284  engine> tool_execution_end slot=a active=b turnOpen=true
+  1286  engine> message_end slot=a active=b role=toolResult turnOpen=true
+  1287  engine> turn_end slot=a active=b role=assistant stop=toolUse turnOpen=true
+  1287  engine> agent_end slot=a active=b turnOpen=true
+  1369  engine> agent_settled slot=a active=b turnOpen=true
+  1369  hub> startMainTurn source=user
+  1370  hub> completeTurn completed by at settleMainTurn (src/hub.ts:2850:9) < at onEvent (src/hub.ts:4979:26)
+  1370  web> activity.updated {"main":false,"works":0,"state":"idle","rev":4}
+  1370  web> turn.completed {"status":"completed"}
+  1371  engine> agent_idle slot=a active=b turnOpen=false
+  5404  web> message.user REPRO_NEXT <probe>
+  5445  web> notice The message is still in the engine queue. It will not be sent again automatically.
+  5462  engine> agent_start slot=a active=b turnOpen=true
+  5462  hub> startMainTurn source=null
+  5462  web> activity.updated {"main":true,"works":0,"state":"busy","rev":5}
+  5463  engine> message_end slot=a active=b role=user turnOpen=true
+  5463  hub> startMainTurn source=user
+  5463  web> turn.started {"origin":"user","input_ref":{"message_seq":13}}
+  5468  engine> message_end slot=a active=b role=assistant stop=stop turnOpen=true
+  5468  engine> turn_end slot=a active=b role=assistant stop=stop turnOpen=true
+  5469  web> message.final REPRO_NEXT_ANSWER {\"users\":2,\"partial\":false,\"tools\":[\"Eval cell repro_tool detache
+  5470  engine> agent_end slot=a active=b turnOpen=true
+  5483  engine> agent_settled slot=a active=b turnOpen=true
+  5484  hub> startMainTurn source=user
+  5484  hub> completeTurn completed by at settleMainTurn (src/hub.ts:2850:9) < at onEvent (src/hub.ts:4979:26)
+  5485  engine> agent_idle slot=a active=b turnOpen=false
+  5485  web> activity.updated {"main":false,"works":0,"state":"idle","rev":6}
+  5485  web> turn.completed {"status":"completed"}
+ 18314  engine> session_closed slot=- active=b reason=handoff_parked turnOpen=false
+ 18907  engine> agent_start slot=b active=b turnOpen=false
+ 18907  hub> startMainTurn source=null
+ 18908  web> activity.updated {"main":true,"works":0,"state":"busy","rev":7}
+ 18913  engine> message_end slot=b active=b role=custom custom=zgw:engine-handoff turnOpen=false
+ 18917  engine> message_end slot=b active=b role=assistant stop=stop turnOpen=false
+ 18917  web> message.final REPRO_NEXT_ANSWER {\"users\":3,\"partial\":false,\"tools\":[\"Eval cell repro_tool detache
+ 18922  engine> turn_end slot=b active=b role=assistant stop=stop turnOpen=false
+ 18929  engine> agent_end slot=b active=b turnOpen=false
+ 18940  engine> agent_settled slot=b active=b turnOpen=false
+ 18941  web> activity.updated {"main":false,"works":0,"state":"idle","rev":8}
+ 18962  engine> agent_start slot=b active=b turnOpen=false
+ 18962  hub> startMainTurn source=null
+ 18963  web> activity.updated {"main":true,"works":0,"state":"busy","rev":9}
+ 18964  engine> message_end slot=b active=b role=custom custom=ttsr-injection turnOpen=false
+ 18964  engine> message_end slot=b active=b role=assistant stop=stop turnOpen=false
+ 18965  web> message.final REPRO_NEXT_ANSWER {\"users\":4,\"partial\":false,\"tools\":[\"Eval cell repro_tool detache
+ 18969  engine> turn_end slot=b active=b role=assistant stop=stop turnOpen=false
+ 18972  engine> agent_end slot=b active=b turnOpen=false
+ 18974  web> notice The repetitive-turns stream rule flagged the reply again after its correction, so no furth
+ 18978  engine> agent_settled slot=b active=b turnOpen=false
+ 18979  web> activity.updated {"main":false,"works":0,"state":"idle","rev":10}
+ 18981  engine> agent_idle slot=b active=b turnOpen=false
+ 18996  engine> agent_start slot=b active=b turnOpen=false
+ 18996  hub> startMainTurn source=null
+ 18996  web> activity.updated {"main":true,"works":0,"state":"busy","rev":11}
+ 18997  engine> message_end slot=b active=b role=custom custom=senpi-codemode:notification turnOpen=false
+ 18997  engine> message_end slot=b active=b role=assistant stop=stop turnOpen=false
+ 18998  web> message.final REPRO_NEXT_ANSWER {\"users\":5,\"partial\":false,\"tools\":[\"Eval cell repro_tool detache
+ 19002  engine> turn_end slot=b active=b role=assistant stop=stop turnOpen=false
+ 19006  engine> agent_end slot=b active=b turnOpen=false
+ 19009  web> notice The repetitive-turns stream rule flagged the reply again after its correction, so no furth
+ 19012  engine> agent_settled slot=b active=b turnOpen=false
+ 19013  web> activity.updated {"main":false,"works":0,"state":"idle","rev":12}
+ 19014  engine> agent_idle slot=b active=b turnOpen=false
+
+==== dev + ed29ca6f6 (the fix of bug 988): main.tool.update.steps
+pressed at 12330: ticks of the running tool 4 -> 4 (16332)
+ -2576  engine> agent_start slot=a active=a turnOpen=true
+ -2576  hub> startMainTurn source=null
+ -2575  engine> message_end slot=a active=a role=user turnOpen=true
+ -2575  hub> startMainTurn source=user
+ -2575  web> activity.updated {"main":true,"works":0,"state":"busy","rev":3}
+ -2574  web> turn.started {"origin":"user","input_ref":{"message_seq":1}}
+ -2567  engine> message_end slot=a active=a role=assistant stop=toolUse turnOpen=true
+ -2566  engine> tool_execution_start slot=a active=a turnOpen=true
+  1196  web> activity.updated {"main":true,"works":0,"state":"unknown","rev":2}
+  1199  web> activity.updated {"main":true,"works":0,"state":"busy","rev":3}
+  1254  engine> session_paused slot=a active=b turnOpen=true
+  1268  engine> tool_execution_end slot=a active=b turnOpen=true
+  1271  engine> message_end slot=a active=b role=toolResult turnOpen=true
+  1272  engine> turn_end slot=a active=b role=assistant stop=toolUse turnOpen=true
+  1272  engine> agent_end slot=a active=b turnOpen=true
+  1365  engine> agent_settled slot=a active=b turnOpen=true
+  1366  hub> startMainTurn source=user
+  1366  hub> completeTurn completed by at settleMainTurn (src/hub.ts:2850:9) < at onEvent (src/hub.ts:4979:26)
+  1367  web> activity.updated {"main":false,"works":0,"state":"idle","rev":4}
+  1367  web> turn.completed {"status":"completed"}
+  1368  engine> agent_idle slot=a active=b turnOpen=false
+  6956  engine> session_closed slot=- active=b reason=handoff_parked turnOpen=false
+  7553  engine> agent_start slot=b active=b turnOpen=false
+  7554  hub> startMainTurn source=null
+  7554  web> activity.updated {"main":true,"works":0,"state":"busy","rev":5}
+  7561  engine> message_end slot=b active=b role=custom custom=zgw:engine-handoff turnOpen=false
+  7564  engine> message_end slot=b active=b role=assistant stop=toolUse turnOpen=false
+  7564  engine> tool_execution_start slot=b active=b turnOpen=false
+ 12331  hub> interrupt running=true turnOpen=false
+ 12332  hub> stopSession
+ 12361  engine> tool_execution_end slot=b active=b turnOpen=false
+ 12361  engine> message_end slot=b active=b role=toolResult turnOpen=false
+ 12375  engine> turn_end slot=b active=b role=assistant stop=toolUse turnOpen=false
+ 12387  engine> agent_end slot=b active=b turnOpen=false
+ 12392  engine> agent_settled slot=b active=b turnOpen=false
+ 12393  web> activity.updated {"main":false,"works":0,"state":"idle","rev":6}
+ 12394  engine> agent_idle slot=b active=b turnOpen=false

@@ -1,0 +1,186 @@
+{
+  "target": "improvement 933 built-in picture",
+  "seed": 563187358,
+  "count": 16,
+  "candidates": 39,
+  "ms": 2844,
+  "results": [
+    {
+      "id": "web/workchat.css#view-misspelled#0#.workchat .wc-avatar img[src=\"zigmini-profile.svg\"] { content: url(\"zigmini-prof",
+      "file": "web/workchat.css",
+      "line": 136,
+      "operator": "view-misspelled",
+      "before": ".workchat .wc-avatar img[src=\"zigmini-profile.svg\"] { content: url(\"zigmini-profile.svg#ground\"); color-scheme: light; }",
+      "after": ".workchat .wc-avatar img[src=\"zigmini-profile.svg\"] { content: url(\"zigmini-profile.svg#groundx\"); color-scheme: light; }",
+      "killedBy": "Z01 every view a style sheet names exists in the picture: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 69
+    },
+    {
+      "id": "web/zigmini-profile.svg#bolt-ground-swapped#0#<g transform=\"translate(0 0)\"><use href=\"#body\"/><path fill=\"#1E1838\" d=\"M-0.585",
+      "file": "web/zigmini-profile.svg",
+      "line": 10,
+      "operator": "bolt-ground-swapped",
+      "before": "\t<g transform=\"translate(0 0)\"><use href=\"#body\"/><path fill=\"#1E1838\" d=\"M-0.585 0.1a0.201 0.201 0 1 0 0.402 0a0.201 0.201 0 1 0 -0.402 0zM0.183 0.1a0.201 0.201 0 1 0 0.402 0a0.201 0.201 0 1 0 -0.402 0z\"/><path fill=\"#fff\" d=\"M-0.466 0.1a0.082 0.082 0 1 0 0.164 0a0.082 0.082 0 1 0 -0.164 0zM0.302 0.1a0.082 0.082 0 1 0 0.164 0a0.082 0.082 0 1 0 -0.164 0z\"/><path fill=\"none\" stroke=\"#1E1838\" stroke-width=\"0.079\" stroke-linecap=\"round\" stroke-linejoin=\"round\" d=\"M-0.152 0.304L-0.151 0.321L-0.148 0.337L-0.142 0.353L-0.135 0.367L-0.125 0.379L-0.114 0.389L-0.102 0.396L-0.089 0.4L-0.076 0.402L-0.063 0.4L-0.05 0.396L-0.038 0.389L-0.027 0.379L-0.018 0.367L-0.01 0.353L-0.005 0.337L-0.001 0.321L0 0.304L0.001 0.321L0.005 0.337L0.01 0.353L0.018 0.367L0.027 0.379L0.038 0.389L0.05 0.396L0.063 0.4L0.076 0.402L0.089 0.4L0.102 0.396L0.114 0.389L0.125 0.379L0.135 0.367L0.142 0.353L0.148 0.337L0.151 0.321L0.152 0.304\"/><use href=\"#bolt\" fill=\"#FFD02E\" transform=\"translate(0.07 -0.98) scale(0.47)\"/></g>",
+      "after": "\t<g transform=\"translate(0 0)\"><use href=\"#body\"/><path fill=\"#1E1838\" d=\"M-0.585 0.1a0.201 0.201 0 1 0 0.402 0a0.201 0.201 0 1 0 -0.402 0zM0.183 0.1a0.201 0.201 0 1 0 0.402 0a0.201 0.201 0 1 0 -0.402 0z\"/><path fill=\"#fff\" d=\"M-0.466 0.1a0.082 0.082 0 1 0 0.164 0a0.082 0.082 0 1 0 -0.164 0zM0.302 0.1a0.082 0.082 0 1 0 0.164 0a0.082 0.082 0 1 0 -0.164 0z\"/><path fill=\"none\" stroke=\"#1E1838\" stroke-width=\"0.079\" stroke-linecap=\"round\" stroke-linejoin=\"round\" d=\"M-0.152 0.304L-0.151 0.321L-0.148 0.337L-0.142 0.353L-0.135 0.367L-0.125 0.379L-0.114 0.389L-0.102 0.396L-0.089 0.4L-0.076 0.402L-0.063 0.4L-0.05 0.396L-0.038 0.389L-0.027 0.379L-0.018 0.367L-0.01 0.353L-0.005 0.337L-0.001 0.321L0 0.304L0.001 0.321L0.005 0.337L0.01 0.353L0.018 0.367L0.027 0.379L0.038 0.389L0.05 0.396L0.063 0.4L0.076 0.402L0.089 0.4L0.102 0.396L0.114 0.389L0.125 0.379L0.135 0.367L0.142 0.353L0.148 0.337L0.151 0.321L0.152 0.304\"/><use href=\"#bolt\" fill=\"#F5B700\" transform=\"translate(0.07 -0.98) scale(0.47)\"/></g>",
+      "killedBy": "Z03 the bolt of a ground view is the darker one on a light page alone, the others keep the lighter, and the body is one colour: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 70
+    },
+    {
+      "id": "web/zigmini-profile.svg#default-box-moved#0#<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"512\" height=\"512\" viewBox=\"-1.2 -",
+      "file": "web/zigmini-profile.svg",
+      "line": 1,
+      "operator": "default-box-moved",
+      "before": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"512\" height=\"512\" viewBox=\"-1.2 -1.57 2.4 2.4\" role=\"img\" aria-labelledby=\"zigmini-title\">",
+      "after": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"512\" height=\"512\" viewBox=\"-0.5 -1.57 2.4 2.4\" role=\"img\" aria-labelledby=\"zigmini-title\">",
+      "killedBy": "Z02 the box of each view holds one whole Zig, and it fills most of the box: view \"\" cuts Zig",
+      "verdict": "killed",
+      "ms": 69
+    },
+    {
+      "id": "web/style.css#another-view#0#.icon-editor-preview[src=\"zigmini-profile.svg\"] { content: url(\"zigmini-profile.",
+      "file": "web/style.css",
+      "line": 100,
+      "operator": "another-view",
+      "before": ".icon-editor-preview[src=\"zigmini-profile.svg\"] { content: url(\"zigmini-profile.svg#ground\"); }",
+      "after": ".icon-editor-preview[src=\"zigmini-profile.svg\"] { content: url(\"zigmini-profile.svg\"); }",
+      "killedBy": "Z05 each place shows its view, with the bolt that fits its ground on a light and on a dark page: the rows of both conversations have a mouth, and the menu has none: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 75
+    },
+    {
+      "id": "web/zigmini-profile.svg#mouth-removed#0#<g transform=\"translate(3 0)\"><use href=\"#body\"/><path fill=\"#1E1838\" d=\"M-0.585",
+      "file": "web/zigmini-profile.svg",
+      "line": 11,
+      "operator": "mouth-removed",
+      "before": "\t<g transform=\"translate(3 0)\"><use href=\"#body\"/><path fill=\"#1E1838\" d=\"M-0.585 0.1a0.201 0.201 0 1 0 0.402 0a0.201 0.201 0 1 0 -0.402 0zM0.183 0.1a0.201 0.201 0 1 0 0.402 0a0.201 0.201 0 1 0 -0.402 0z\"/><path fill=\"#fff\" d=\"M-0.466 0.1a0.082 0.082 0 1 0 0.164 0a0.082 0.082 0 1 0 -0.164 0zM0.302 0.1a0.082 0.082 0 1 0 0.164 0a0.082 0.082 0 1 0 -0.164 0z\"/><path fill=\"none\" stroke=\"#1E1838\" stroke-width=\"0.079\" stroke-linecap=\"round\" stroke-linejoin=\"round\" d=\"M-0.152 0.304L-0.151 0.321L-0.148 0.337L-0.142 0.353L-0.135 0.367L-0.125 0.379L-0.114 0.389L-0.102 0.396L-0.089 0.4L-0.076 0.402L-0.063 0.4L-0.05 0.396L-0.038 0.389L-0.027 0.379L-0.018 0.367L-0.01 0.353L-0.005 0.337L-0.001 0.321L0 0.304L0.001 0.321L0.005 0.337L0.01 0.353L0.018 0.367L0.027 0.379L0.038 0.389L0.05 0.396L0.063 0.4L0.076 0.402L0.089 0.4L0.102 0.396L0.114 0.389L0.125 0.379L0.135 0.367L0.142 0.353L0.148 0.337L0.151 0.321L0.152 0.304\"/><use href=\"#bolt\" class=\"ground\" transform=\"translate(0.07 -0.98) scale(0.47)\"/></g>",
+      "after": "\t<g transform=\"translate(3 0)\"><use href=\"#body\"/><path fill=\"#1E1838\" d=\"M-0.585 0.1a0.201 0.201 0 1 0 0.402 0a0.201 0.201 0 1 0 -0.402 0zM0.183 0.1a0.201 0.201 0 1 0 0.402 0a0.201 0.201 0 1 0 -0.402 0z\"/><path fill=\"#fff\" d=\"M-0.466 0.1a0.082 0.082 0 1 0 0.164 0a0.082 0.082 0 1 0 -0.164 0zM0.302 0.1a0.082 0.082 0 1 0 0.164 0a0.082 0.082 0 1 0 -0.164 0z\"/><use href=\"#bolt\" class=\"ground\" transform=\"translate(0.07 -0.98) scale(0.47)\"/></g>",
+      "killedBy": "Z04 the small view has no mouth and the others have one: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 71
+    },
+    {
+      "id": "web/zigmini-profile.svg#mouth-added#0#<g transform=\"translate(6 0)\"><use href=\"#body\"/><path fill=\"#1E1838\" d=\"M-0.654",
+      "file": "web/zigmini-profile.svg",
+      "line": 12,
+      "operator": "mouth-added",
+      "before": "\t<g transform=\"translate(6 0)\"><use href=\"#body\"/><path fill=\"#1E1838\" d=\"M-0.654 0.1a0.225 0.225 0 1 0 0.45 0a0.225 0.225 0 1 0 -0.45 0zM0.204 0.1a0.225 0.225 0 1 0 0.45 0a0.225 0.225 0 1 0 -0.45 0z\"/><path fill=\"#fff\" d=\"M-0.52 0.1a0.091 0.091 0 1 0 0.182 0a0.091 0.091 0 1 0 -0.182 0zM0.338 0.1a0.091 0.091 0 1 0 0.182 0a0.091 0.091 0 1 0 -0.182 0z\"/><use href=\"#bolt\" class=\"ground\" transform=\"translate(0.07 -0.98) scale(0.52)\"/></g>",
+      "after": "\t<g transform=\"translate(6 0)\"><use href=\"#body\"/><path fill=\"none\" stroke=\"#1E1838\" d=\"M0 0.3L0.1 0.4\"/><path fill=\"#1E1838\" d=\"M-0.654 0.1a0.225 0.225 0 1 0 0.45 0a0.225 0.225 0 1 0 -0.45 0zM0.204 0.1a0.225 0.225 0 1 0 0.45 0a0.225 0.225 0 1 0 -0.45 0z\"/><path fill=\"#fff\" d=\"M-0.52 0.1a0.091 0.091 0 1 0 0.182 0a0.091 0.091 0 1 0 -0.182 0zM0.338 0.1a0.091 0.091 0 1 0 0.182 0a0.091 0.091 0 1 0 -0.182 0z\"/><use href=\"#bolt\" class=\"ground\" transform=\"translate(0.07 -0.98) scale(0.52)\"/></g>",
+      "killedBy": "Z04 the small view has no mouth and the others have one: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 72
+    },
+    {
+      "id": "web/index.html#tab-icon-misspelled#0#<link rel=\"icon\" type=\"image/svg+xml\" href=\"/zigmini-tab.svg\">",
+      "file": "web/index.html",
+      "line": 7,
+      "operator": "tab-icon-misspelled",
+      "before": "<link rel=\"icon\" type=\"image/svg+xml\" href=\"/zigmini-tab.svg\">",
+      "after": "<link rel=\"icon\" type=\"image/svg+xml\" href=\"/zigmini-tabx.svg\">",
+      "killedBy": "Z09 every page names the icon of its tab, where Zig stands on a dark ground of its own, without a mouth: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 78
+    },
+    {
+      "id": "web/workchat.css#own-look-lost#0#.workchat .wc-avatar img[src=\"zigmini-profile.svg\"] { content: url(\"zigmini-prof",
+      "file": "web/workchat.css",
+      "line": 136,
+      "operator": "own-look-lost",
+      "before": ".workchat .wc-avatar img[src=\"zigmini-profile.svg\"] { content: url(\"zigmini-profile.svg#ground\"); color-scheme: light; }",
+      "after": ".workchat .wc-avatar img[src=\"zigmini-profile.svg\"] { content: url(\"zigmini-profile.svg#ground\"); }",
+      "killedBy": "Z05 each place shows its view, with the bolt that fits its ground on a light and on a dark page: the rows of both conversations have a mouth, and the menu has none: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 76
+    },
+    {
+      "id": "web/style.css#view-misspelled#0#.agent-avatar img[src=\"zigmini-profile.svg\"] { content: url(\"zigmini-profile.svg",
+      "file": "web/style.css",
+      "line": 99,
+      "operator": "view-misspelled",
+      "before": ".agent-avatar img[src=\"zigmini-profile.svg\"] { content: url(\"zigmini-profile.svg#small-ground\"); }",
+      "after": ".agent-avatar img[src=\"zigmini-profile.svg\"] { content: url(\"zigmini-profile.svg#small-groundx\"); }",
+      "killedBy": "Z01 every view a style sheet names exists in the picture: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 67
+    },
+    {
+      "id": "web/zigmini-tab.svg#ground-lightened#0#<linearGradient id=\"ground\" x1=\".3\" y1=\"0\" x2=\".7\" y2=\"1\"><stop offset=\"0\" stop-",
+      "file": "web/zigmini-tab.svg",
+      "line": 5,
+      "operator": "ground-lightened",
+      "before": "\t\t<linearGradient id=\"ground\" x1=\".3\" y1=\"0\" x2=\".7\" y2=\"1\"><stop offset=\"0\" stop-color=\"#4F3AA0\"/><stop offset=\"1\" stop-color=\"#322566\"/></linearGradient>",
+      "after": "\t\t<linearGradient id=\"ground\" x1=\".3\" y1=\"0\" x2=\".7\" y2=\"1\"><stop offset=\"0\" stop-color=\"#E4DFFF\"/><stop offset=\"1\" stop-color=\"#322566\"/></linearGradient>",
+      "killedBy": "Z09 every page names the icon of its tab, where Zig stands on a dark ground of its own, without a mouth: the ground is 226,44 bright",
+      "verdict": "killed",
+      "ms": 80
+    },
+    {
+      "id": "web/style.css#no-built-in-address#0#.icon-editor-preview[src=\"zigmini-profile.svg\"] { content: url(\"zigmini-profile.",
+      "file": "web/style.css",
+      "line": 100,
+      "operator": "no-built-in-address",
+      "before": ".icon-editor-preview[src=\"zigmini-profile.svg\"] { content: url(\"zigmini-profile.svg#ground\"); }",
+      "after": ".icon-editor-preview { content: url(\"zigmini-profile.svg#ground\"); }",
+      "killedBy": "Z06 every rule that replaces the picture names the built-in address, so a user's own picture stays: .icon-editor-preview reaches other pictures",
+      "verdict": "killed",
+      "ms": 81
+    },
+    {
+      "id": "web/workchat.css#own-look-swapped#0#.workchat .wc-avatar img[src=\"zigmini-profile.svg\"] { content: url(\"zigmini-prof",
+      "file": "web/workchat.css",
+      "line": 136,
+      "operator": "own-look-swapped",
+      "before": ".workchat .wc-avatar img[src=\"zigmini-profile.svg\"] { content: url(\"zigmini-profile.svg#ground\"); color-scheme: light; }",
+      "after": ".workchat .wc-avatar img[src=\"zigmini-profile.svg\"] { content: url(\"zigmini-profile.svg#ground\"); color-scheme: dark; }",
+      "killedBy": "Z05 each place shows its view, with the bolt that fits its ground on a light and on a dark page: the rows of both conversations have a mouth, and the menu has none: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 74
+    },
+    {
+      "id": "web/zigmini-profile.svg#zig-moved#0#<g transform=\"translate(3 0)\"><use href=\"#body\"/><path fill=\"#1E1838\" d=\"M-0.585",
+      "file": "web/zigmini-profile.svg",
+      "line": 11,
+      "operator": "zig-moved",
+      "before": "\t<g transform=\"translate(3 0)\"><use href=\"#body\"/><path fill=\"#1E1838\" d=\"M-0.585 0.1a0.201 0.201 0 1 0 0.402 0a0.201 0.201 0 1 0 -0.402 0zM0.183 0.1a0.201 0.201 0 1 0 0.402 0a0.201 0.201 0 1 0 -0.402 0z\"/><path fill=\"#fff\" d=\"M-0.466 0.1a0.082 0.082 0 1 0 0.164 0a0.082 0.082 0 1 0 -0.164 0zM0.302 0.1a0.082 0.082 0 1 0 0.164 0a0.082 0.082 0 1 0 -0.164 0z\"/><path fill=\"none\" stroke=\"#1E1838\" stroke-width=\"0.079\" stroke-linecap=\"round\" stroke-linejoin=\"round\" d=\"M-0.152 0.304L-0.151 0.321L-0.148 0.337L-0.142 0.353L-0.135 0.367L-0.125 0.379L-0.114 0.389L-0.102 0.396L-0.089 0.4L-0.076 0.402L-0.063 0.4L-0.05 0.396L-0.038 0.389L-0.027 0.379L-0.018 0.367L-0.01 0.353L-0.005 0.337L-0.001 0.321L0 0.304L0.001 0.321L0.005 0.337L0.01 0.353L0.018 0.367L0.027 0.379L0.038 0.389L0.05 0.396L0.063 0.4L0.076 0.402L0.089 0.4L0.102 0.396L0.114 0.389L0.125 0.379L0.135 0.367L0.142 0.353L0.148 0.337L0.151 0.321L0.152 0.304\"/><use href=\"#bolt\" class=\"ground\" transform=\"translate(0.07 -0.98) scale(0.47)\"/></g>",
+      "after": "\t<g transform=\"translate(4 0)\"><use href=\"#body\"/><path fill=\"#1E1838\" d=\"M-0.585 0.1a0.201 0.201 0 1 0 0.402 0a0.201 0.201 0 1 0 -0.402 0zM0.183 0.1a0.201 0.201 0 1 0 0.402 0a0.201 0.201 0 1 0 -0.402 0z\"/><path fill=\"#fff\" d=\"M-0.466 0.1a0.082 0.082 0 1 0 0.164 0a0.082 0.082 0 1 0 -0.164 0zM0.302 0.1a0.082 0.082 0 1 0 0.164 0a0.082 0.082 0 1 0 -0.164 0z\"/><path fill=\"none\" stroke=\"#1E1838\" stroke-width=\"0.079\" stroke-linecap=\"round\" stroke-linejoin=\"round\" d=\"M-0.152 0.304L-0.151 0.321L-0.148 0.337L-0.142 0.353L-0.135 0.367L-0.125 0.379L-0.114 0.389L-0.102 0.396L-0.089 0.4L-0.076 0.402L-0.063 0.4L-0.05 0.396L-0.038 0.389L-0.027 0.379L-0.018 0.367L-0.01 0.353L-0.005 0.337L-0.001 0.321L0 0.304L0.001 0.321L0.005 0.337L0.01 0.353L0.018 0.367L0.027 0.379L0.038 0.389L0.05 0.396L0.063 0.4L0.076 0.402L0.089 0.4L0.102 0.396L0.114 0.389L0.125 0.379L0.135 0.367L0.142 0.353L0.148 0.337L0.151 0.321L0.152 0.304\"/><use href=\"#bolt\" class=\"ground\" transform=\"translate(0.07 -0.98) scale(0.47)\"/></g>",
+      "killedBy": "Z02 the box of each view holds one whole Zig, and it fills most of the box: view \"ground\" cuts Zig",
+      "verdict": "killed",
+      "ms": 70
+    },
+    {
+      "id": "web/index.html#tab-icon-removed#0#<link rel=\"icon\" type=\"image/svg+xml\" href=\"/zigmini-tab.svg\">",
+      "file": "web/index.html",
+      "line": 7,
+      "operator": "tab-icon-removed",
+      "before": "<link rel=\"icon\" type=\"image/svg+xml\" href=\"/zigmini-tab.svg\">",
+      "after": "",
+      "killedBy": "Z09 every page names the icon of its tab, where Zig stands on a dark ground of its own, without a mouth: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 77
+    },
+    {
+      "id": "web/zigmini-tab.svg#body-recoloured#0#<g transform=\"translate(50 70) scale(46)\"><path fill=\"#A99CFF\" d=\"M-0.88 0.057A0",
+      "file": "web/zigmini-tab.svg",
+      "line": 10,
+      "operator": "body-recoloured",
+      "before": "\t\t<g transform=\"translate(50 70) scale(46)\"><path fill=\"#A99CFF\" d=\"M-0.88 0.057A0.3 0.3 0 0 1 -0.609 -0.241L0.551 -0.353A0.3 0.3 0 0 1 0.88 -0.055L0.88 1.13A0.27 0.27 0 0 1 0.61 1.4L-0.61 1.4A0.27 0.27 0 0 1 -0.88 1.13Z\"/><path fill=\"#1E1838\" d=\"M-0.725 0.177a0.25 0.25 0 1 0 0.5 0a0.25 0.25 0 1 0 -0.5 0zM0.225 0.177a0.25 0.25 0 1 0 0.5 0a0.25 0.25 0 1 0 -0.5 0z\"/><path fill=\"#fff\" d=\"M-0.576 0.177a0.101 0.101 0 1 0 0.202 0a0.101 0.101 0 1 0 -0.202 0zM0.374 0.177a0.101 0.101 0 1 0 0.202 0a0.101 0.101 0 1 0 -0.202 0z\"/><path fill=\"#FFD02E\" d=\"M0.235 -0.6A0.067 0.067 0 0 0 0.125 -0.672L-0.456 -0.027A0.136 0.136 0 0 0 -0.355 0.2L-0.269 0.2A0.14 0.14 0 0 1 -0.142 0.399L-0.235 0.6A0.067 0.067 0 0 0 -0.125 0.672L0.456 0.027A0.136 0.136 0 0 0 0.355 -0.2L0.269 -0.2A0.14 0.14 0 0 1 0.142 -0.399Z\" transform=\"translate(0.03 -0.84) scale(0.62)\"/></g>",
+      "after": "\t\t<g transform=\"translate(50 70) scale(46)\"><path fill=\"#A99C00\" d=\"M-0.88 0.057A0.3 0.3 0 0 1 -0.609 -0.241L0.551 -0.353A0.3 0.3 0 0 1 0.88 -0.055L0.88 1.13A0.27 0.27 0 0 1 0.61 1.4L-0.61 1.4A0.27 0.27 0 0 1 -0.88 1.13Z\"/><path fill=\"#1E1838\" d=\"M-0.725 0.177a0.25 0.25 0 1 0 0.5 0a0.25 0.25 0 1 0 -0.5 0zM0.225 0.177a0.25 0.25 0 1 0 0.5 0a0.25 0.25 0 1 0 -0.5 0z\"/><path fill=\"#fff\" d=\"M-0.576 0.177a0.101 0.101 0 1 0 0.202 0a0.101 0.101 0 1 0 -0.202 0zM0.374 0.177a0.101 0.101 0 1 0 0.202 0a0.101 0.101 0 1 0 -0.202 0z\"/><path fill=\"#FFD02E\" d=\"M0.235 -0.6A0.067 0.067 0 0 0 0.125 -0.672L-0.456 -0.027A0.136 0.136 0 0 0 -0.355 0.2L-0.269 0.2A0.14 0.14 0 0 1 -0.142 0.399L-0.235 0.6A0.067 0.067 0 0 0 -0.125 0.672L0.456 0.027A0.136 0.136 0 0 0 0.355 -0.2L0.269 -0.2A0.14 0.14 0 0 1 0.142 -0.399Z\" transform=\"translate(0.03 -0.84) scale(0.62)\"/></g>",
+      "killedBy": "Z09 every page names the icon of its tab, where Zig stands on a dark ground of its own, without a mouth: false == true",
+      "verdict": "killed",
+      "ms": 78
+    },
+    {
+      "id": "web/onboarding-bootstrap/index.html#tab-icon-removed#0#<link rel=\"icon\" type=\"image/svg+xml\" href=\"/zigmini-tab.svg\">",
+      "file": "web/onboarding-bootstrap/index.html",
+      "line": 7,
+      "operator": "tab-icon-removed",
+      "before": "<link rel=\"icon\" type=\"image/svg+xml\" href=\"/zigmini-tab.svg\">",
+      "after": "",
+      "killedBy": "Z09 every page names the icon of its tab, where Zig stands on a dark ground of its own, without a mouth: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 79
+    }
+  ],
+  "survivors": []
+}

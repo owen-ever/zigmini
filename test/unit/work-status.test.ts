@@ -4,7 +4,7 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
 import type { HeavyHolder, HeavySnapshot, HeavyWait } from "../../src/heavy-slots.ts";
-import { type CapacityReason, writeCapacity } from "../../src/heavy-capacity.ts";
+import { type CapacityLack, type CapacityReason, writeCapacity } from "../../src/heavy-capacity.ts";
 import { appendDuration, commandKey, DURATIONS_FILE, runOrderName, writeRunOrder, writeWorkOrder } from "../../src/heavy-schedule.ts";
 import { heavySwitchFile } from "../../src/heavy-switch.ts";
 import { writeVoiceSetting } from "../../src/voice-setting.ts";
@@ -481,8 +481,8 @@ function runsOf(dir: string, minutes: number): void {
 	for (const day of [1, 2]) appendDuration(dir, { v: 1, kind: "test", key: commandKey(TEST_ALL)!, ms: minutes * MINUTE, waitMs: 0, exit: 0, at: hiso(HEAVY_NOW - day * 86_400_000) });
 }
 
-function capacity(dir: string, total: number, reason: CapacityReason, at: number): void {
-	writeCapacity(dir, { v: 1, rules: 1, total, ceiling: 4, reason, at: hiso(at), pid: 1,
+function capacity(dir: string, total: number, reason: CapacityReason, at: number, lacks?: CapacityLack): void {
+	writeCapacity(dir, { v: 1, rules: 1, total, ceiling: 4, reason, lacks, at: hiso(at), pid: 1,
 		sample: { cores: 14, cpuPercent: 50, pressure: 1, availableGiB: 10, swapGiB: 0, diskGiB: 100 } });
 }
 
@@ -509,7 +509,7 @@ test("improvement 514: the feed carries the heavy-slot total, queue positions, e
 	writeRunOrder(join(dir, runOrderName(103)), { v: 1, key: commandKey(TEST_ALL), files: null, passedBy: 2 });
 	const snapshot: HeavySnapshot = { holders: [held(101, session, 10)], waiting: [queued(102, session, 2), queued(103, "main.jsonl", 1)], ended: [] };
 	const frame = new WorkStatusFeed(store, { activity: idle }, judge(store), () => {}, () => snapshot, { dir, now: () => HEAVY_NOW }).refresh();
-	expect(frame.heavyCapacity).toEqual({ total: 2, used: 1, reason: "cpu_busy" });
+	expect(frame.heavyCapacity).toEqual({ total: 2, used: 1, reason: "cpu_busy", ceiling: 4 });
 	const owned = {
 		holding: [{ kind: "test", slots: ["test-1", "total-1"], command: TEST_ALL, startedAt: hiso(HEAVY_NOW - 10 * MINUTE),
 			expectedEndAt: hiso(HEAVY_NOW + 20 * MINUTE), basis: { runs: 2 }, inputChangedAt: null }],
@@ -569,10 +569,13 @@ test("improvement 514: heavyCapacity is absent with the switch off and says defa
 	expect(frameOf(slotFolder(false))).not.toHaveProperty("heavyCapacity");
 	expect(frameOf(join(slotFolder(null), "missing"))).not.toHaveProperty("heavyCapacity");
 	const on = slotFolder(null);
-	expect(frameOf(on).heavyCapacity).toEqual({ total: 2, used: 0, reason: "default" });
+	expect(frameOf(on).heavyCapacity).toEqual({ total: 2, used: 0, reason: "default", ceiling: 2 });
 	capacity(on, 3, "normal", HEAVY_NOW);
-	expect(frameOf(on).heavyCapacity).toEqual({ total: 3, used: 0, reason: "normal" });
-	expect(frameOf(on, HEAVY_NOW + 2 * MINUTE).heavyCapacity).toEqual({ total: 2, used: 0, reason: "default" });
+	expect(frameOf(on).heavyCapacity).toEqual({ total: 3, used: 0, reason: "normal", ceiling: 4 });
+	// Improvement 993: what the computer lacks for one more slot goes with it.
+	capacity(on, 3, "normal", HEAVY_NOW, "cpu");
+	expect(frameOf(on).heavyCapacity).toEqual({ total: 3, used: 0, reason: "normal", ceiling: 4, lacks: "cpu" });
+	expect(frameOf(on, HEAVY_NOW + 2 * MINUTE).heavyCapacity).toEqual({ total: 2, used: 0, reason: "default", ceiling: 2 });
 });
 
 test("improvement 514: rev stays while the clock moves with no slot change, also on a refresh for another reason; a passed end changes it once", () => {

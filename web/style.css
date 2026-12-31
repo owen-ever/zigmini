@@ -248,6 +248,11 @@ button:disabled { cursor: default; }
 .scroll-nav { position: absolute; right: 20px; bottom: 12px; z-index: 3; display: flex; flex-direction: column; gap: 6px; pointer-events: none; }
 .nav-btn { pointer-events: auto; width: 34px; height: 34px; padding: 0; border-radius: 50%; color: var(--ink-strong); font-size: 12px; }
 .nav-btn.unread { --under: var(--accent); color: var(--on-fill); }
+/* The way back to the bookmark (improvement 996) stands over ▲, which keeps its place, and the last row of the chat stands above all three.
+   The words behind it show through, as the operator wants it for these buttons, but fainter than behind ▲, and its picture has the colour of
+   the mark on the message, so it doesn't look like one of their letters. */
+.nav-btn.nav-mark { --under: color-mix(in srgb, var(--page) 40%, transparent); --i: var(--i-bookmark-filled); --i-size: 14px; display: grid; place-items: center; color: var(--accent-ink); }
+.chat:has(.nav-mark:not([hidden])) .messages { padding-bottom: 138px; }
 
 /* The memo: a note over the messages that the user drags to size. */
 .memo { position: absolute; left: 28px; bottom: 8px; z-index: 5; display: flex; flex-direction: column; width: 400px; height: 400px; min-width: 220px; min-height: 160px; max-width: calc(100% - 80px); max-height: calc(100% - 16px); border-radius: 14px; background: var(--pop); box-shadow: inset 0 0 0 1px var(--line-strong), var(--shadow-pop); }
@@ -633,6 +638,24 @@ blockquote > .block-copy { float: right; margin: 4px 0 4px 8px; }
 	.ref-tag-remove { min-width: 44px; min-height: 44px; }
 }
 .ref-tag:focus-visible, .ref-tag-remove:focus-visible, .msg-ref-btn:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+/* The bookmark (improvement 996): a button beside 참조 that shows when that one does. On the marked message it is filled and always shows. A later
+   row of a reply has its heading over its words, so there the button stands alone, in the room an answer leaves at the right (.msg-text):
+   nothing in the chat moves when a message is marked. */
+.msg-mark-btn { --i: var(--i-bookmark); --i-size: 13px; flex: none; display: inline-grid; place-items: center; min-height: 19px; padding: 0 6px; border: 1px solid var(--line-strong); border-radius: 8px; background: none; color: var(--ink-soft); opacity: 0; }
+.msg:hover .msg-mark-btn, .msg:focus-within .msg-mark-btn, .bookmarked .msg-mark-btn { opacity: 1; }
+.msg-mark-btn:hover { color: var(--ink); background: var(--field); }
+.msg-mark-btn:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.bookmarked .msg-mark-btn { --i: var(--i-bookmark-filled); color: var(--accent-ink); }
+.msg.mine .msg-mark-btn { order: -1; }
+.msg.follow.bookmarked .msg-head { opacity: 1; }
+.msg.follow.bookmarked:not(:hover, :has(:focus-visible)) .msg-head { background: none; }
+.msg.follow.bookmarked:not(:hover, :has(:focus-visible)) .msg-head > :not(.msg-mark-btn) { visibility: hidden; }
+@media (hover: none) { .msg-mark-btn { opacity: 1; } }
+@media (max-width: 640px) {
+	.msg-mark-btn { opacity: 1; min-width: 44px; min-height: 44px; }
+	.msg:not(.mine) .msg-mark-btn { position: relative; min-height: 22px; }
+	.msg:not(.mine) .msg-mark-btn::after { content: ""; position: absolute; inset: -12px -1px; }
+}
 .msg-refs { display: flex; flex-direction: column; gap: 4px; margin: 4px 0; max-width: 640px; }
 .msg-ref { display: flex; align-items: baseline; gap: 6px; min-width: 0; font-size: 12px; color: var(--ink-soft); border: 1px dashed var(--line-strong); border-radius: 8px; padding: 4px 8px; }
 .msg-ref-role { flex: none; font-weight: 600; }
@@ -1569,18 +1592,19 @@ body[data-tip-quiet] .zgw-tip { display: none; }
    The side column, the event log and the last-sent line have their rules where they stand; they follow the same pace.
 
    A part over the page that the hidden attribute closes: it fades, and comes from --from, the side of its button. */
-:is(.menu, .slash-menu, .host-file-menu, .memo, .layer) {
+:is(.menu, .slash-menu, .host-file-menu, .memo, .layer, .nav-mark) {
 	--from: none;
 	transition: opacity var(--move-open) var(--move-ease), transform var(--move-open) var(--move-ease), display var(--move-open) allow-discrete;
 	@starting-style { opacity: 0; transform: var(--from); }
 }
-:is(.menu, .slash-menu, .host-file-menu, .memo, .layer)[hidden] { opacity: 0; transform: var(--from); transition-duration: var(--move-close); pointer-events: none; interactivity: inert; }
+:is(.menu, .slash-menu, .host-file-menu, .memo, .layer, .nav-mark)[hidden] { opacity: 0; transform: var(--from); transition-duration: var(--move-close); pointer-events: none; interactivity: inert; }
 .head-menu { --from: translateY(-6px) scale(0.97); transform-origin: 100% 0; }
 .attach-menu { --from: translateY(6px) scale(0.97); transform-origin: 0 100%; }
 :is(.slash-menu, .host-file-menu) { --from: translateY(6px); }
 /* The rows of the @ file menu are taken out as it closes (web/attachments.js): it has no picture to let go, and closes at once. */
 .host-file-menu:empty { transition: none; }
 .memo { --from: translateY(8px) scale(0.98); transform-origin: 0 100%; }
+.nav-mark { --from: translateY(6px); }
 /* A layer's shade fades, and its card rises into its place. */
 .layer > .settings-card { transition: transform var(--move-open) var(--move-ease); @starting-style { transform: translateY(8px); } }
 .layer[hidden] > .settings-card { transform: translateY(8px); transition-duration: var(--move-close); }
@@ -1706,6 +1730,7 @@ details:not([open])::details-content { block-size: 0; overflow-y: clip; pointer-
 	.notice .text-btn::after { content: ""; position: absolute; inset: -6px 0; }
 	.notice:not([hidden]) ~ .notice:not([hidden]) { flex-basis: 100%; margin: 6px 0 0; padding: 6px 0 0; border-left: 0; border-top: 1px solid var(--warn-line); }
 	.messages { padding-inline: 18px; padding-bottom: 118px; }
+	.chat:has(.nav-mark:not([hidden])) .messages { padding-bottom: 168px; }
 	.msg:not(.mine) .msg-text { margin-right: 48px; }
 	.msg:not(.mine) .msg-body > :not(.msg-head) { margin-left: 14px; }
 	.collaboration-card, .security-card { margin-left: 14px; }

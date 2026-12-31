@@ -1,0 +1,185 @@
+{
+  "target": "windows-phone",
+  "seed": 796522522,
+  "count": 16,
+  "results": [
+    {
+      "id": "web/app.js#equality-flip#0#if (res.status === 202 && body.restarting === true) await appPortOpens();",
+      "file": "web/app.js",
+      "line": 6217,
+      "operator": "equality-flip",
+      "before": "\t\tif (res.status === 202 && body.restarting === true) await appPortOpens();",
+      "after": "\t\tif (res.status !== 202 && body.restarting === true) await appPortOpens();",
+      "killedBy": "the page says that Windows asks until the answer comes, names what it led to, and offers to ask again after a no: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 163
+    },
+    {
+      "id": "src/cli/firewall.ts#statement-deletion#0#return null;",
+      "file": "src/cli/firewall.ts",
+      "line": 167,
+      "operator": "statement-deletion",
+      "before": "\t\treturn null;",
+      "after": "",
+      "killedBy": "the firewall is read in numbers, without administrator rights, and a Mac is asked nothing: null is not an object (evaluating 'match[1]')",
+      "verdict": "killed",
+      "ms": 134
+    },
+    {
+      "id": "web/app.js#boolean-flip#0#return false;",
+      "file": "web/app.js",
+      "line": 6215,
+      "operator": "boolean-flip",
+      "before": "\t\t\treturn false;",
+      "after": "\t\t\treturn true;",
+      "killedBy": "the page says that Windows asks until the answer comes, names what it led to, and offers to ask again after a no: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 182
+    },
+    {
+      "id": "src/cli/firewall.ts#statement-deletion#0#return await firewallRules(deps);",
+      "file": "src/cli/firewall.ts",
+      "line": 134,
+      "operator": "statement-deletion",
+      "before": "\treturn await firewallRules(deps);",
+      "after": "",
+      "killedBy": "uninstall removes the rule, asks nobody when there is none, waits without a limit, and reports a declined prompt: {\"rule\":{\"ports\":[18702],\"networks\":3}}",
+      "verdict": "killed",
+      "ms": 144
+    },
+    {
+      "id": "src/cli/pair.ts#logical-flip#0#for (let second = 1; !opened && second <= APP_PORT_SECONDS; second++) {",
+      "file": "src/cli/pair.ts",
+      "line": 282,
+      "operator": "logical-flip",
+      "before": "\tfor (let second = 1; !opened && second <= APP_PORT_SECONDS; second++) {",
+      "after": "\tfor (let second = 1; !opened || second <= APP_PORT_SECONDS; second++) {",
+      "killedBy": "pair asks before it makes the QR code, waits for the answer and the app port, and makes none after a no: the QR code is made last, for the open port",
+      "verdict": "killed",
+      "ms": 192
+    },
+    {
+      "id": "src/cli/access.ts#equality-flip#0#if (wanted && view.on === 0) return refuse(\"firewall_off\", \"publicFirewallOff\");",
+      "file": "src/cli/access.ts",
+      "line": 292,
+      "operator": "equality-flip",
+      "before": "\t\tif (wanted && view.on === 0) return refuse(\"firewall_off\", \"publicFirewallOff\");",
+      "after": "\t\tif (wanted && view.on !== 0) return refuse(\"firewall_off\", \"publicFirewallOff\");",
+      "killedBy": "improvement 820: the switch for public networks shows the rule that Windows has: it moves only after a yes, in both directions, and opens the encrypted port alone: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 168
+    },
+    {
+      "id": "src/cli/firewall.ts#negation-removal#0#if (!held() || await askOpen(deps)) {",
+      "file": "src/cli/firewall.ts",
+      "line": 290,
+      "operator": "negation-removal",
+      "before": "\t\tif (!held() || await askOpen(deps)) {",
+      "after": "\t\tif (held() || await askOpen(deps)) {",
+      "killedBy": "a gateway opens a held port right after a yes, whoever asked, and looks again every minute in case the firewall changed: no port is held",
+      "verdict": "killed",
+      "ms": 133
+    },
+    {
+      "id": "src/cli/firewall.ts#equality-flip#0#return staysHomeWifi && view !== null && view.publicPorts.length > 0 ? ports[0]! : null;",
+      "file": "src/cli/firewall.ts",
+      "line": 180,
+      "operator": "equality-flip",
+      "before": "\treturn staysHomeWifi && view !== null && view.publicPorts.length > 0 ? ports[0]! : null;",
+      "after": "\treturn staysHomeWifi && view === null && view.publicPorts.length > 0 ? ports[0]! : null;",
+      "killedBy": "improvement 820: another approval keeps the switch for public networks as the user set it, and a change of the method takes the rule away: {\"ask\":true}",
+      "verdict": "killed",
+      "ms": 160
+    },
+    {
+      "id": "web/access-firewall.js#equality-flip#0#return { text, problem: chosen && !waiting, canAsk: chosen && state === \"needed\", waiting, switching, held: chosen && held };",
+      "file": "web/access-firewall.js",
+      "line": 14,
+      "operator": "equality-flip",
+      "before": "\treturn { text, problem: chosen && !waiting, canAsk: chosen && state === \"needed\", waiting, switching, held: chosen && held };",
+      "after": "\treturn { text, problem: chosen && !waiting, canAsk: chosen && state !== \"needed\", waiting, switching, held: chosen && held };",
+      "killedBy": "the page asks again only for a saved choice, and waits for an answer through a restart of the gateway: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 155
+    },
+    {
+      "id": "src/cli/pair.ts#negation-removal#0#for (let second = 1; !opened && second <= APP_PORT_SECONDS; second++) {",
+      "file": "src/cli/pair.ts",
+      "line": 282,
+      "operator": "negation-removal",
+      "before": "\tfor (let second = 1; !opened && second <= APP_PORT_SECONDS; second++) {",
+      "after": "\tfor (let second = 1; opened && second <= APP_PORT_SECONDS; second++) {",
+      "killedBy": "pair asks before it makes the QR code, waits for the answer and the app port, and makes none after a no: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 184
+    },
+    {
+      "id": "src/phone-ports.ts#negation-removal#0#if (!wanted.encrypted) return this.closeEncrypted();",
+      "file": "src/phone-ports.ts",
+      "line": 91,
+      "operator": "negation-removal",
+      "before": "\t\tif (!wanted.encrypted) return this.closeEncrypted();",
+      "after": "\t\tif (wanted.encrypted) return this.closeEncrypted();",
+      "killedBy": "while the firewall is off the web asks nobody, and a choice turns the app port on as on a Mac: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 144
+    },
+    {
+      "id": "src/cli/firewall.ts#equality-flip#0#...(publicPort === null ? [] : [add(PUBLIC_RULE, [publicPort], \"profile=public remoteip=localsubnet\")]),",
+      "file": "src/cli/firewall.ts",
+      "line": 104,
+      "operator": "equality-flip",
+      "before": "\t\t...(publicPort === null ? [] : [add(PUBLIC_RULE, [publicPort], \"profile=public remoteip=localsubnet\")]),",
+      "after": "\t\t...(publicPort !== null ? [] : [add(PUBLIC_RULE, [publicPort], \"profile=public remoteip=localsubnet\")]),",
+      "killedBy": "the elevated command makes the rules anew: the ports of the method on private and domain networks, and the encrypted port on public ones for the same subnet only when that was asked for: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 118
+    },
+    {
+      "id": "src/cli/access.ts#statement-deletion#0#if (view === null) return refuse(\"firewall_unread\", \"publicUnread\");",
+      "file": "src/cli/access.ts",
+      "line": 288,
+      "operator": "statement-deletion",
+      "before": "\tif (view === null) return refuse(\"firewall_unread\", \"publicUnread\");",
+      "after": "",
+      "killedBy": "improvement 820: the switch for public networks shows the rule that Windows has: it moves only after a yes, in both directions, and opens the encrypted port alone: null is not an object (evaluating 'view.publicPorts')",
+      "verdict": "killed",
+      "ms": 168
+    },
+    {
+      "id": "src/cli/pair.ts#boolean-flip#0#if (firewall === undefined || !isWindows(firewall.platform)) return true;",
+      "file": "src/cli/pair.ts",
+      "line": 271,
+      "operator": "boolean-flip",
+      "before": "\tif (firewall === undefined || !isWindows(firewall.platform)) return true;",
+      "after": "\tif (firewall === undefined || !isWindows(firewall.platform)) return false;",
+      "killedBy": "pair asks before it makes the QR code, waits for the answer and the app port, and makes none after a no: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 212
+    },
+    {
+      "id": "web/access-firewall.js#equality-flip#1#const switching = state === \"switching\", waiting = switching || state === \"asking\";",
+      "file": "web/access-firewall.js",
+      "line": 13,
+      "operator": "equality-flip",
+      "before": "\tconst switching = state === \"switching\", waiting = switching || state === \"asking\";",
+      "after": "\tconst switching = state === \"switching\", waiting = switching || state !== \"asking\";",
+      "killedBy": "the page asks again only for a saved choice, and waits for an answer through a restart of the gateway: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 171
+    },
+    {
+      "id": "src/phone-ports.ts#boolean-flip#0#const held = (port: PhonePort) => wanted[port] && this[port] === null && mayOpen?.(port) === false;",
+      "file": "src/phone-ports.ts",
+      "line": 86,
+      "operator": "boolean-flip",
+      "before": "\t\tconst held = (port: PhonePort) => wanted[port] && this[port] === null && mayOpen?.(port) === false;",
+      "after": "\t\tconst held = (port: PhonePort) => wanted[port] && this[port] === null && mayOpen?.(port) === true;",
+      "killedBy": "the web answers while the approval window is open, says what the answer led to, and asks again only on request: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 139
+    }
+  ],
+  "survivors": [],
+  "excluded": {}
+}

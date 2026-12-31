@@ -304,6 +304,20 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			strictEqual(lines.at(-1), line("POST", "/later"));
 		});
 	} },
+	{ name: "bug 1000: the gateway's own question passes under a Host this Mac doesn't know, nothing else does, and a page of another site stays refused", run: (m) => inHome(null, async (home) => {
+		const guard = new m.GatewayHostGuard({ listenerHosts: [], home, interfaces: () => ({}) as never, hostname: () => "box.example" }, 60_000, () => 0, () => {});
+		const asked: string[] = [];
+		const ask = async (host: string, own: boolean, headers: Record<string, string> = {}) => {
+			const refused = guard.refusal(new Request("http://localhost:8701/api/enroll/ping", { headers: { host, ...headers } }), () => { asked.push(host); return own; });
+			return refused === null ? null : [refused.status, (await refused.json() as { error: string }).error];
+		};
+		strictEqual(await ask("new.example.com", true), null);
+		deepStrictEqual(await ask("new.example.com", false), [403, "forbidden_host"]);
+		deepStrictEqual(asked.splice(0), ["new.example.com", "new.example.com"]);
+		strictEqual(await ask("localhost:8701", false), null);
+		deepStrictEqual(asked, [], "a Host this Mac knows needs no question");
+		deepStrictEqual(await ask("new.example.com", true, { origin: "https://www.example.com" }), [403, "forbidden_origin"]);
+	}) },
 	{ name: "V20-1 gateway origins pair every name with every port (IPv6 in brackets); the refusal is forbidden_host 403", run: async (m) => {
 		deepStrictEqual(m.gatewayOrigins(["localhost", "::1"], [8700, 8701]), ["http://localhost:8700", "http://localhost:8701", "http://[::1]:8700", "http://[::1]:8701"]);
 		deepStrictEqual(m.gatewayOrigins([], [8700]), []);

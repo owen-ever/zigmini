@@ -1,15 +1,16 @@
+import { randomBytes } from "node:crypto";
 import { chmodSync, existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join, win32 } from "node:path";
 import { APP_IDENTITY_FILE, AppIdentityError, readAppIdentity, trustOnly } from "../app-tls.ts";
-import { isPrivateIPv4, type Network } from "../enroll.ts";
+import { ENROLL_PING_PATH, isPrivateIPv4, type Network } from "../enroll.ts";
 import { pageOrigin } from "../page-origin.ts";
-import { encryptedUrl, enrollsEncrypted, phoneUrl, type SavedAccess } from "../phone-ports.ts";
+import { choseHomeWifi, encryptedUrl, enrollsEncrypted, phoneUrl, type SavedAccess } from "../phone-ports.ts";
 import { DEFAULT_PORTS, type RuntimePorts } from "../runtime/paths.ts";
 import { insideFolder, isWindows } from "../runtime/platform.ts";
 import { endTree, envValue } from "../runtime/windows-process.ts";
-import { askApproval, type FirewallDeps, type FirewallGate, lookAtFirewall } from "./firewall.ts";
+import { askApproval, type FirewallDeps, type FirewallGate, firewallState, type FirewallView, judgeFirewall, keptPublicPort } from "./windows-firewall.ts";
 import { ConfigEnvError, parseConfigEnv } from "./launchd.ts";
-import { type Language, message, resolveLanguage } from "./messages.ts";
+import { type Language, message, type MessageKey, resolveLanguage } from "./messages.ts";
 
 /**
  * External access choice (plan Todo 27). Setup and the web 설정 panel pick how the phone reaches the app port:
@@ -153,6 +154,61 @@ export async function pingAccess(fetcher: Fetch, url: string, timeoutMs = PING_T
 	}
 }
 
+interface CheckListener { stop(cut: boolean): unknown }
+
+/**
+ * The check of a domain before it is saved: the gateway asks itself through the domain, whose proxy has to reach the app port. The question
+ * carries a word made for this one check. Bug 1000: the port, when it is open, refuses a name that is not saved yet, so it asks `takes` whether
+ * the question is the gateway's own. While home Wi-Fi keeps the port closed (a Mac), a listener of its own stands there for the time of the check.
+ * It leads nowhere into the gateway: it answers the question of its check and refuses everything else, so no phone gets in without encryption.
+ * The port is closed again however the check ends.
+ */
+export class DomainCheck {
+	private listener: CheckListener | null = null;
+	/** The words of the checks that run now. A proxy may log the address, so a word is gone with its first answer or with the end of its check. */
+	private readonly words = new Set<string>();
+
+	/** `listen` opens the app port for a check, or returns null while the gateway's own listener is open there. */
+	constructor(private readonly listen: (answer: (req: Request) => Response) => CheckListener | null) {}
+
+	/** Whether the request is the question of a running check (`only`: of this one). It is taken once. */
+	takes(req: Request, only?: string): boolean {
+		// With a broken Host the address of the request cannot be read.
+		const url = req.method === "GET" ? URL.parse(req.url) : null;
+		const word = url?.pathname === ENROLL_PING_PATH ? url.searchParams.get("check") : null;
+		return word !== null && (only === undefined || only === word) && this.words.delete(word);
+	}
+
+	async ping(fetcher: Fetch, url: string): Promise<PingResult> {
+		const word = randomBytes(32).toString("base64url");
+		const answer = (req: Request): Response =>
+			this.takes(req, word) ? Response.json({ ok: true }) : new Response(null, { status: 503, headers: { connection: "close" } });
+		this.end();
+		let mine: CheckListener | null;
+		try {
+			mine = this.listen(answer);
+		} catch (error) {
+			return { ok: false, detail: error instanceof Error ? error.message : String(error) };
+		}
+		this.listener = mine;
+		this.words.add(word);
+		try {
+			const result = await pingAccess((target, init) => fetcher(`${target}?check=${word}`, init), url);
+			// Some errors of fetch quote the whole address, and the web page shows them.
+			return result.ok ? result : { ok: false, detail: result.detail.replaceAll(word, "...") };
+		} finally {
+			this.words.delete(word);
+			if (this.listener === mine) this.end();
+		}
+	}
+
+	/** Gives the port up at once: the check is over, another one begins, or the gateway opens the port itself. */
+	end(): void {
+		this.listener?.stop(true);
+		this.listener = null;
+	}
+}
+
 export interface AccessItem { readonly id: "access"; readonly label: string; readonly status: "ok" | "bad" | "off"; readonly detail: string }
 
 export async function accessItem(record: AccessRecord | null | "invalid", ping: (url: string) => Promise<PingResult>, lang: Language = "ko"): Promise<AccessItem> {
@@ -222,11 +278,27 @@ export interface AccessFirewall {
 	readonly appPortOpen: () => boolean;
 }
 
-interface OpenedPorts { readonly problem: string | null; readonly firewall?: { readonly state: FirewallGate; readonly ports: readonly number[]; readonly held: boolean; readonly text: string } }
+/** The switch for public networks (improvement 820): what the rules of Windows say, never what was pressed. `note` says why it cannot be turned, or that it changes nothing. */
+interface PublicNetwork { readonly on: boolean; readonly canChange: boolean; readonly note: string | null }
+
+interface OpenedPorts {
+	readonly problem: string | null;
+	/** "switching": the open prompt is about the switch for public networks alone, because the ports of the method are allowed already. */
+	readonly firewall?: { readonly state: FirewallGate | "switching"; readonly ports: readonly number[]; readonly held: boolean; readonly text: string };
+	readonly publicNetwork?: PublicNetwork;
+}
 
 /** The saved choice with the address the phone uses. */
 function shown(record: AccessRecord, deps: AccessApiDeps): AccessRecord {
 	return enrollsEncrypted(record) ? { choice: record.choice, url: encryptedUrl(record.url, deps.tlsPort(Number(new URL(record.url).port))) } : record;
+}
+
+/** The switch is there with home Wi-Fi while the app port is on; with everything else only as long as a rule still opens a port, so that it can go. */
+function publicNetwork(homeWifi: boolean, view: FirewallView | null, lang: Language): PublicNetwork | undefined {
+	const on = view !== null && view.publicPorts.length > 0;
+	if (!homeWifi && !on) return undefined;
+	if (view === null) return { on, canChange: false, note: message(lang, "publicUnread") };
+	return view.on === 0 ? { on, canChange: on, note: message(lang, "publicFirewallOff") } : { on, canChange: true, note: null };
 }
 
 /**
@@ -238,14 +310,46 @@ async function openPorts(saved: SavedAccess, appPort: number, lang: Language, de
 	if (firewall === undefined) return { problem: deps.openPorts() };
 	const access = saved === "invalid" ? null : saved;
 	const ports = firewall.ports(saved, appPort);
-	const { gate: state, allowed } = await lookAtFirewall(ports, firewall.deps, access?.choice);
+	const now = await firewallState(firewall.deps);
+	const { gate, allowed } = judgeFirewall(ports, now, access?.choice);
 	const problem = deps.openPorts(allowed);
-	if (state === null) return { problem };
+	const onPublic = publicNetwork(choseHomeWifi(saved), now.view, lang);
+	const opened = { problem, ...(onPublic === undefined ? {} : { publicNetwork: onPublic }) };
+	if (gate === null) return opened;
+	const state = gate === "asking" && allowed.length === ports.length ? "switching" : gate;
 	const held = firewall.held();
 	// An open port may let the phone in without the rule, through Tailscale's own rule or a proxy on this PC. After the next start it stays closed.
 	const needed = access === null ? "firewallAsk" : held || access.choice === "lan" ? "firewallNeeded" : "firewallNextStart";
-	const key = { asking: "firewallAsking", needed, public: "firewallPublic" } as const;
-	return { problem, firewall: { state, ports, held, text: message(lang, key[state], { port: ports.join(", ") }) } };
+	const key = { asking: "firewallAsking", switching: "firewallSwitching", needed, public: "firewallPublic" } as const;
+	return { ...opened, firewall: { state, ports, held, text: message(lang, key[state], { port: ports.join(", "), networks: message(lang, "firewallNetworks"), where: message(lang, "publicSwitchBelow") }) } };
+}
+
+/** The answer of GET: the saved choice, and what keeps a phone out. */
+async function accessState(lang: Language, deps: AccessApiDeps) {
+	const saved = readAccess(deps.home);
+	const access = saved === "invalid" ? null : saved;
+	const opened = deps.appPort > 0 ? await openPorts(saved, deps.appPort, lang, deps) : await openPorts(null, deps.defaultAppPort, lang, deps);
+	return { access: access === null ? null : shown(access, deps), invalid: saved === "invalid", appPort: deps.appPort, ...opened };
+}
+
+/**
+ * Improvement 820: turns the switch for public networks. An administrator has to allow it both ways, so the answer, like every GET, says
+ * what the rules are now and not what was asked for. It can be turned on only with home Wi-Fi, whose port is encrypted.
+ */
+async function switchPublicNetwork(wanted: boolean, lang: Language, deps: AccessApiDeps, firewall: AccessFirewall): Promise<Response> {
+	const refuse = (error: string, key: MessageKey) => Response.json({ error, message: message(lang, key) }, { status: 409 });
+	const saved = readAccess(deps.home);
+	const { asking, view } = await firewallState(firewall.deps);
+	if (asking) return refuse("asking", "firewallSwitching");
+	if (view === null) return refuse("firewall_unread", "publicUnread");
+	if (wanted && !(deps.appPort > 0 && choseHomeWifi(saved))) return refuse("home_wifi_only", "publicNeedsHomeWifi");
+	const change = wanted !== view.publicPorts.length > 0;
+	if (change) {
+		if (wanted && view.on === 0) return refuse("firewall_off", "publicFirewallOff");
+		const appPort = deps.appPort > 0 ? deps.appPort : deps.defaultAppPort;
+		await askApproval(firewall.ports(saved, appPort), wanted ? deps.tlsPort(appPort) : null, firewall.deps);
+	}
+	return Response.json(await accessState(lang, deps), { status: change ? 202 : 200 });
 }
 
 /**
@@ -256,21 +360,18 @@ async function openPorts(saved: SavedAccess, appPort: number, lang: Language, de
  * saved without a ping, because the proxy cannot reach the app port before the restart (setup also checks it only after start).
  * Improvement 700: while the Windows firewall keeps a phone out, GET and POST say so in `firewall`. POST opens the administrator
  * prompt once the choice is saved and answers 202 without waiting for the user; the port opens after the answer, at the next GET or
- * by watchPhonePorts (src/cli/firewall.ts). POST {ask:true} asks again for the saved choice. There the app port is closed with home Wi-Fi
+ * by watchPhonePorts (src/cli/windows-firewall.ts). POST {ask:true} asks again for the saved choice. There the app port is closed with home Wi-Fi
  * and while the firewall holds it, and it opens only for a saved domain; so a domain is saved without a ping then, too.
  * The answers carry the address the phone uses, which for home Wi-Fi is the encrypted one and not the one in access.json.
+ * Improvement 820: `publicNetwork` is the switch for public networks on Windows, and POST {publicNetwork:true|false} turns it.
  */
 export async function handleAccessApi(req: Request, deps: AccessApiDeps, platform: string = process.platform): Promise<Response> {
 	const lang = resolveLanguage(deps.home, process.env);
-	if (req.method === "GET") {
-		const saved = readAccess(deps.home);
-		const access = saved === "invalid" ? null : saved;
-		const opened = deps.appPort > 0 ? await openPorts(saved, deps.appPort, lang, deps) : await openPorts(null, deps.defaultAppPort, lang, deps);
-		return Response.json({ access: access === null ? null : shown(access, deps), invalid: saved === "invalid", appPort: deps.appPort, ...opened });
-	}
+	if (req.method === "GET") return Response.json(await accessState(lang, deps));
 	if (req.method !== "POST") return Response.json({ error: "method_not_allowed" }, { status: 405 });
 	if (foreignOrigin(req.headers, deps.webPort)) return Response.json({ error: "forbidden_origin" }, { status: 403 });
-	const body = await req.json().catch(() => null) as { choice?: unknown; domain?: unknown; ask?: unknown } | null;
+	const body = await req.json().catch(() => null) as { choice?: unknown; domain?: unknown; ask?: unknown; publicNetwork?: unknown } | null;
+	if (deps.firewall !== undefined && typeof body?.publicNetwork === "boolean") return await switchPublicNetwork(body.publicNetwork, lang, deps, deps.firewall);
 	const saved = body?.ask === true ? readAccess(deps.home) : null;
 	if (saved !== null && saved !== "invalid") return await applyAccess(saved, lang, deps, platform);
 	if (!isAccessChoice(body?.choice)) return Response.json({ error: "bad_choice", message: message(lang, "apiChoice", { choices: ACCESS_CHOICES.join(", ") }) }, { status: 400 });
@@ -298,6 +399,7 @@ async function applyAccess(wanted: AccessRecord | { readonly choice: AccessChoic
 			return Response.json({ error: "ping_failed", message: message(lang, "apiPing", { url: resolved.record.url, detail: result.detail, guide: proxyGuide(resolved.record.url, appPort, lang, platform) }) }, { status: 502 });
 		}
 	}
+	const before = readAccess(deps.home);
 	writeAccess(deps.home, resolved.record);
 	if (!running) {
 		// Loaded on use: setup.ts imports this module, so a static import would be a cycle.
@@ -307,7 +409,10 @@ async function applyAccess(wanted: AccessRecord | { readonly choice: AccessChoic
 	}
 	if (deps.firewall !== undefined) {
 		const ports = deps.firewall.ports(resolved.record, appPort);
-		if ((await lookAtFirewall(ports, deps.firewall.deps)).gate === "needed") await askApproval(ports, deps.firewall.deps);
+		const now = await firewallState(deps.firewall.deps);
+		if (judgeFirewall(ports, now).gate === "needed") {
+			await askApproval(ports, keptPublicPort(ports, now.view, choseHomeWifi(before) && choseHomeWifi(resolved.record)), deps.firewall.deps);
+		}
 	}
 	const access = shown(resolved.record, deps);
 	if (running) {

@@ -1,0 +1,23 @@
+userPath 110FC17FF62C7AF0
+userEnvNames OneDrive,Path,TEMP,TMP
+machinePath D65D62EA26814449
+run com.zigmini BB07FBAE884658A4
+run MicrosoftEdgeAutoLaunch_<masked> 6448590A4A9A79BB
+run OneDrive 6D138FF7E1621E39
+menu ABF6BA250157C10B 2026-12-28T10:47:24.8786958+09:00
+firewall E7503D30A0CE5FFC
+bunfig False
+file <REAL>\.omo\omo.jsonc none
+file <REAL>\.omo\agent\settings.json none
+file <REAL>\.omo\agent\models.json none
+file <REAL>\.omo\agent\auth.json C34998A891EF87B0 2026-12-29T21:20:25.0571604+09:00
+file <REAL>\.zigmini\config.env 190AB62D52ADB947 2026-12-26T23:54:13.3823658+09:00
+file <REAL>\.zigmini\run\runtime-slots.json E8554D01ED3F4BBF 2026-12-31T10:51:04.5563461+09:00
+file <REAL>\.zigmini\run\supervisor.json F94D317872C2F33A 2026-12-28T10:47:25.4779001+09:00
+file <REAL>\.bun\install\global\package.json 8DBB138D93FD8612 2026-12-31T10:49:36.3998067+09:00
+pipe 8BD00E4044D54D18 \\.\pipe\senpi-rpc-<id>
+proc 2744 2026-12-31T10:50:24.9992792+09:00 <REAL>\.bun\bin\bun.exe
+proc 4080 2026-12-31T10:50:39.7786515+09:00 <REAL>\.bun\bin\bun.exe
+proc 13300 2026-12-31T10:50:25.0700846+09:00 <REAL>\.bun\bin\bun.exe
+proc 13496 2026-12-28T10:47:24.9894997+09:00 <REAL>\.bun\bin\bun.exe
+proc 13764 2026-12-31T10:50:24.8253054+09:00 <REAL>\.bun\bin\bun.exe

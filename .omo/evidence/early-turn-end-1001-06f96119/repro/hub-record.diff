@@ -1,0 +1,55 @@
+diff --git a/src/hub.ts b/src/hub.ts
+index 7ce15284a..69fd26d4c 100644
+--- a/src/hub.ts
++++ b/src/hub.ts
+@@ -1,4 +1,4 @@
+-import { scopedActionId, type DialogAnswer, type DialogGate, type DialogMethod, type DialogRequest, type DialogResolution } from "./approvals.ts";
++import { appendFileSync as z1001Append } from "node:fs"; const z1001 = (line: Record<string, unknown>) => { const file = process.env.REPRO1001_LOG; if (file) z1001Append(file, JSON.stringify({ t: Date.now(), ...line }) + "\n"); }; import { scopedActionId, type DialogAnswer, type DialogGate, type DialogMethod, type DialogRequest, type DialogResolution } from "./approvals.ts";
+ import { GIT_GUARD_CLEARED, PERMISSION_WITHDRAWN, type DecisionOwner, type DecisionService } from "./decisions.ts";
+ import { judgeMainQuestion, openWorkQuestions } from "./main-question-guard.ts";
+ import { MAIN_WAITS_HEARD_MS, MAIN_WAITS_RPC, MAIN_WAITS_WANTED } from "./main-waits.ts";
+@@ -2676,7 +2676,7 @@ export class Hub {
+ 	}
+ 
+ 	private startMainTurn(conv: string): void {
+-		const source = this.store.mainConsumedSource(conv);
++		const source = this.store.mainConsumedSource(conv); z1001({ at: "startMainTurn", conv, source: source?.origin ?? null });
+ 		if (!source) return;
+ 		if (this.store.lastSeq(conv, "turn.started") > this.store.lastSeq(conv, "turn.completed")) return;
+ 		this.emit(conv, "turn.started", source);
+@@ -4359,7 +4359,7 @@ export class Hub {
+ 		}
+ 	}
+ 
+-	async interrupt(convId: string): Promise<void> {
++	async interrupt(convId: string): Promise<void> { z1001({ at: "interrupt", conv: convId, hasSession: this.rt(convId).sessionId !== null, running: this.rt(convId).running, turnOpen: this.store.mainTurn(convId) !== null });
+ 		if (this.maintenanceId) throw new MaintenanceError("maintenance_held");
+ 		const rt = this.rt(convId);
+ 		if (convId === "main") this.providerRetries.cancel(convId);
+@@ -4471,7 +4471,7 @@ export class Hub {
+ 	 * background work that run started (`background: "stop"`), never another activation's. A receipt that names an execution the
+ 	 * engine could not stop is logged with the conversation; nothing treats the Stop as complete from the answer alone.
+ 	 */
+-	private async stopSession(convId: string, sessionId: string, scope: "owner" | "run"): Promise<void> {
++	private async stopSession(convId: string, sessionId: string, scope: "owner" | "run"): Promise<void> { z1001({ at: "stopSession", conv: convId, scope });
+ 		if (!this.store.getConversation(convId)?.agentId) {
+ 			await this.requireOmo().command("abort", { sessionId });
+ 			return;
+@@ -4627,7 +4627,7 @@ export class Hub {
+ 		this.eventCount += 1;
+ 		if (event.type === "auth_accounts_changed") this.refreshAttention();
+ 		const sessionId = typeof event.sessionId === "string" ? event.sessionId : null;
+-		const conv = sessionId ? this.sessionToConv.get(sessionId) : undefined;
++		const conv = sessionId ? this.sessionToConv.get(sessionId) : undefined; if (sessionId && !["message_update", "tool_execution_update", "queue_update"].includes(event.type)) { const z = event as Record<string, any>, omo = this.omo as any; z1001({ at: "event", type: event.type, conv: conv ?? null, session: sessionId.slice(-6), slot: omo?.ownerOf?.(sessionId), active: omo?.activeSlot, reason: z.reason, name: z.name, role: z.message?.role, custom: z.message?.customType ?? z.entry?.customType, stop: z.message?.stopReason, tool: z.toolCallId, continuation: z.continuation, willRetry: z.willRetry, running: conv ? this.rt(conv).running : undefined, turnOpen: conv ? this.store.mainTurn(conv) !== null : undefined, lifecycle: z.lifecycle?.state }); }
+ 		if (!conv || !sessionId) return;
+ 		const owner = this.ownerForConversation(conv, sessionId);
+ 		if (!owner) return;
+@@ -5491,7 +5491,7 @@ export class Hub {
+ 		}
+ 	}
+ 
+-	private completeTurn(conv: string, status: "completed" | "interrupted", pendingInputSeqs: number[] = []): void {
++	private completeTurn(conv: string, status: "completed" | "interrupted", pendingInputSeqs: number[] = []): void { z1001({ at: "completeTurn", conv, status, by: String(new Error().stack).split("\n").slice(2, 6).map((l) => l.trim().replace(/\(.*\/src\//, "(src/")) });
+ 		const turn = this.store.mainTurn(conv);
+ 		const source = this.store.mainConsumedSource(conv);
+ 		this.emit(conv, "turn.completed", {

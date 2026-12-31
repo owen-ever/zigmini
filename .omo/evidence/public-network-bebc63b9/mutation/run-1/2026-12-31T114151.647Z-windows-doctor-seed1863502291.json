@@ -1,0 +1,185 @@
+{
+  "target": "windows-doctor",
+  "seed": 1863502291,
+  "count": 16,
+  "results": [
+    {
+      "id": "src/supervisor/account.ts#logical-flip#1#const starts = io.exists(starter) && settings?.version === LOGIN_VERSION && JSON.stringify(settings.args) === JSON.stringify(loginArgs);",
+      "file": "src/supervisor/account.ts",
+      "line": 175,
+      "operator": "logical-flip",
+      "before": "\tconst starts = io.exists(starter) && settings?.version === LOGIN_VERSION && JSON.stringify(settings.args) === JSON.stringify(loginArgs);",
+      "after": "\tconst starts = io.exists(starter) && settings?.version === LOGIN_VERSION || JSON.stringify(settings.args) === JSON.stringify(loginArgs);",
+      "killedBy": "every-windows-item-speaks-both-languages-without-a-word-about-a-mac: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 207
+    },
+    {
+      "id": "src/cli/doctor-windows.ts#equality-flip#0#return item(\"ok\", publicPorts.length === 0 ? `TCP ${port}` : say(\"doctorFirewallPublic\", { port, open: publicPorts.join(\", \") }));",
+      "file": "src/cli/doctor-windows.ts",
+      "line": 102,
+      "operator": "equality-flip",
+      "before": "\treturn item(\"ok\", publicPorts.length === 0 ? `TCP ${port}` : say(\"doctorFirewallPublic\", { port, open: publicPorts.join(\", \") }));",
+      "after": "\treturn item(\"ok\", publicPorts.length !== 0 ? `TCP ${port}` : say(\"doctorFirewallPublic\", { port, open: publicPorts.join(\", \") }));",
+      "killedBy": "git-bash-is-needed-and-the-firewall-counts-only-while-the-phone-connection-is-on: TCP 8702",
+      "verdict": "killed",
+      "ms": 179
+    },
+    {
+      "id": "src/supervisor/account.ts#logical-flip#0#login: run === \"ok\" && !starts ? \"old\" : run,",
+      "file": "src/supervisor/account.ts",
+      "line": 179,
+      "operator": "logical-flip",
+      "before": "\t\tlogin: run === \"ok\" && !starts ? \"old\" : run,",
+      "after": "\t\tlogin: run === \"ok\" || !starts ? \"old\" : run,",
+      "killedBy": "a-healthy-pc-shows-the-mac-items-that-apply-and-its-own-and-nothing-of-launchd-or-voice: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 205
+    },
+    {
+      "id": "src/supervisor/commands.ts#statement-deletion#0#return { target, label, service: connection?.services.find((entry) => entry.name === label) };",
+      "file": "src/supervisor/commands.ts",
+      "line": 319,
+      "operator": "statement-deletion",
+      "before": "\t\t\treturn { target, label, service: connection?.services.find((entry) => entry.name === label) };",
+      "after": "",
+      "killedBy": "a-healthy-pc-shows-the-mac-items-that-apply-and-its-own-and-nothing-of-launchd-or-voice: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 169
+    },
+    {
+      "id": "src/cli/doctor-windows.ts#equality-flip#0#if (on === 0) return item(\"ok\", say(\"doctorFirewallOff\"));",
+      "file": "src/cli/doctor-windows.ts",
+      "line": 101,
+      "operator": "equality-flip",
+      "before": "\tif (on === 0) return item(\"ok\", say(\"doctorFirewallOff\"));",
+      "after": "\tif (on !== 0) return item(\"ok\", say(\"doctorFirewallOff\"));",
+      "killedBy": "git-bash-is-needed-and-the-firewall-counts-only-while-the-phone-connection-is-on: not needed, because the Windows firewall is off",
+      "verdict": "killed",
+      "ms": 292
+    },
+    {
+      "id": "src/cli/rotate-main.ts#throwing-stop-passes#0#return 1;",
+      "file": "src/cli/rotate-main.ts",
+      "line": 463,
+      "operator": "throwing-stop-passes",
+      "before": "\t\t\treturn 1;",
+      "after": "\t\t\treturn 0;",
+      "killedBy": "a-stop-that-throws-is-a-failed-stop-so-the-runner-turns-the-gateway-on-again: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 184
+    },
+    {
+      "id": "src/cli/doctor-windows.ts#boolean-flip#0#const ports = portNumbers(phonePorts({ appPort: Number(ctx.env.ZGW_LAN_PORT), access, encryptedPhone: false, platform: \"win32\" }), app, appTls);",
+      "file": "src/cli/doctor-windows.ts",
+      "line": 92,
+      "operator": "boolean-flip",
+      "before": "\tconst ports = portNumbers(phonePorts({ appPort: Number(ctx.env.ZGW_LAN_PORT), access, encryptedPhone: false, platform: \"win32\" }), app, appTls);",
+      "after": "\tconst ports = portNumbers(phonePorts({ appPort: Number(ctx.env.ZGW_LAN_PORT), access, encryptedPhone: true, platform: \"win32\" }), app, appTls);",
+      "killedBy": "git-bash-is-needed-and-the-firewall-counts-only-while-the-phone-connection-is-on: 4 3 8701 {\"choice\":\"tailscale\",\"url\":\"http://pc.example.com:8701\"}",
+      "verdict": "killed",
+      "ms": 180
+    },
+    {
+      "id": "src/supervisor/commands.ts#equality-flip#0#const binary = engineExecutable(engine === null ? omoCurrent : join(omo, engine), \"win32\");",
+      "file": "src/supervisor/commands.ts",
+      "line": 377,
+      "operator": "equality-flip",
+      "before": "\t\tconst binary = engineExecutable(engine === null ? omoCurrent : join(omo, engine), \"win32\");",
+      "after": "\t\tconst binary = engineExecutable(engine !== null ? omoCurrent : join(omo, engine), \"win32\");",
+      "killedBy": "an-engine-is-left-while-its-pipe-answers-or-hangs-and-gone-when-it-refuses: The \"paths[1]\" property must be of type string, got object",
+      "verdict": "killed",
+      "ms": 181
+    },
+    {
+      "id": "src/supervisor/commands.ts#statement-deletion#0#return { failed: targets, changed };#copy2",
+      "file": "src/supervisor/commands.ts",
+      "line": 365,
+      "operator": "statement-deletion",
+      "before": "\t\treturn { failed: targets, changed };",
+      "after": "",
+      "killedBy": "fix-names-a-service-it-could-not-restart-and-one-that-was-never-started: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 179
+    },
+    {
+      "id": "src/supervisor/commands.ts#statement-deletion#0#return { failed: targets, changed };",
+      "file": "src/supervisor/commands.ts",
+      "line": 341,
+      "operator": "statement-deletion",
+      "before": "\t\t\t\treturn { failed: targets, changed };",
+      "after": "",
+      "killedBy": "fix-brings-a-dead-supervisor-back-and-leaves-the-services-it-took-over-running: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 191
+    },
+    {
+      "id": "src/cli/doctor-windows.ts#equality-flip#0#if (ports.length === 0) return [];",
+      "file": "src/cli/doctor-windows.ts",
+      "line": 93,
+      "operator": "equality-flip",
+      "before": "\tif (ports.length === 0) return [];",
+      "after": "\tif (ports.length !== 0) return [];",
+      "killedBy": "a-healthy-pc-shows-the-mac-items-that-apply-and-its-own-and-nothing-of-launchd-or-voice: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 167
+    },
+    {
+      "id": "src/cli/doctor-windows.ts#logical-flip#1#const bridge = has(\"service.bridge\", \"bad\") || has(\"bridge.port\", \"bad\") || has(\"bridge.engine\", \"bad\");",
+      "file": "src/cli/doctor-windows.ts",
+      "line": 135,
+      "operator": "logical-flip",
+      "before": "\tconst bridge = has(\"service.bridge\", \"bad\") || has(\"bridge.port\", \"bad\") || has(\"bridge.engine\", \"bad\");",
+      "after": "\tconst bridge = has(\"service.bridge\", \"bad\") || has(\"bridge.port\", \"bad\") && has(\"bridge.engine\", \"bad\");",
+      "killedBy": "a-gateway-without-its-engine-restarts-the-bridge-only-when-the-bridges-engine-is-gone: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 189
+    },
+    {
+      "id": "src/cli/doctor-windows.ts#statement-deletion#0#if (allowed.length < ports.length) return item(\"warn\", say(\"doctorFirewallMissing\", { port }));",
+      "file": "src/cli/doctor-windows.ts",
+      "line": 98,
+      "operator": "statement-deletion",
+      "before": "\tif (allowed.length < ports.length) return item(\"warn\", say(\"doctorFirewallMissing\", { port }));",
+      "after": "",
+      "killedBy": "git-bash-is-needed-and-the-firewall-counts-only-while-the-phone-connection-is-on: 2 {\"choice\":\"lan\",\"url\":\"http://192.0.2.5:8701\"}",
+      "verdict": "killed",
+      "ms": 176
+    },
+    {
+      "id": "src/cli/doctor-windows.ts#logical-flip#0#if (supervisor === null || (running !== null && running === installed)) return [];",
+      "file": "src/cli/doctor-windows.ts",
+      "line": 27,
+      "operator": "logical-flip",
+      "before": "\tif (supervisor === null || (running !== null && running === installed)) return [];",
+      "after": "\tif (supervisor === null && (running !== null && running === installed)) return [];",
+      "killedBy": "a-healthy-pc-shows-the-mac-items-that-apply-and-its-own-and-nothing-of-launchd-or-voice: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 182
+    },
+    {
+      "id": "src/cli/doctor-windows.ts#logical-flip#1#if (omo === \"ready\" || omo === SCHEMA_TOO_NEW || !bridgeOpen) return [];",
+      "file": "src/cli/doctor-windows.ts",
+      "line": 67,
+      "operator": "logical-flip",
+      "before": "\tif (omo === \"ready\" || omo === SCHEMA_TOO_NEW || !bridgeOpen) return [];",
+      "after": "\tif (omo === \"ready\" || omo === SCHEMA_TOO_NEW && !bridgeOpen) return [];",
+      "killedBy": "a-gateway-without-its-engine-restarts-the-bridge-only-when-the-bridges-engine-is-gone: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 172
+    },
+    {
+      "id": "src/supervisor/commands.ts#boolean-flip#0#changed = true;",
+      "file": "src/supervisor/commands.ts",
+      "line": 343,
+      "operator": "boolean-flip",
+      "before": "\t\t\tchanged = true;",
+      "after": "\t\t\tchanged = false;",
+      "killedBy": "fix-brings-a-dead-supervisor-back-and-leaves-the-services-it-took-over-running: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 185
+    }
+  ],
+  "survivors": [],
+  "excluded": {}
+}

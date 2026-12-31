@@ -94,6 +94,7 @@
 - 대상: 작업 상태 배치 코드(`WorkStatus.kt`의 `geometry`와 기본값 브리지). 실행마다 새 시드가 변이체 20개를 골라, 가드 테스트(`WorkStatusLayoutGuardTest`의 두 테스트)를 각 변이체에 돌립니다. 살아남은 변이체가 있으면 실패합니다. 변이체당 제한 시간은 2초입니다.
 - 대상 2: 왼쪽 밀기 참조 규칙(`ReferenceSwipe.kt`의 `referenceSwipeAdds`·`referenceSwipeCancels`·`referenceSwipeOffset`·`referenceSwipeStarted`). 실행마다 같은 시드로 변이체 12개를 골라 `ReferenceSwipeGuardTest`의 네 가드를 돌립니다. 기록은 `android-reference-swipe-<시각>-seed<시드>.txt`입니다.
 - 대상 3: 선택 끝 자동 복사 toolbar(`AutoCopy.kt`의 `AutoCopyToolbar.showTextContextMenu`)와 입력칸에서 무엇을 복사할지 정하는 규칙(같은 파일의 `FieldCopies`). 실행마다 같은 시드로 변이체를 12개씩 골라 `AutoCopyGuardTest`의 여덟 가드를 돌립니다. 기록은 `android-auto-copy-<시각>-seed<시드>.txt`와 `android-auto-copy-fields-<시각>-seed<시드>.txt`입니다.
+- 대상 4: 북마크(개선 996). 양쪽 밀기의 규칙(`ReferenceSwipe.kt`의 `messageSwipeEnd`·`messageSwipeOffset`·`messageSwipeMarks`)과, 게이트웨이가 알린 북마크와 그 메시지의 자리를 읽는 규칙(`core`의 `Bookmark.kt`)입니다. 실행마다 같은 시드로 변이체를 12개씩 골라 `BookmarkGuardTest`의 여섯 가드를 돌립니다. 기록은 `android-bookmark-swipe-<시각>-seed<시드>.txt`와 `android-bookmark-state-<시각>-seed<시드>.txt`입니다.
 - 재현: 출력의 `seed=`를 `./android/build.sh mutation <시드>`(또는 `ZGW_MUTATION_SEED`)로 넘기면 같은 변이체와 결과가 나옵니다. `ZGW_MUTANTS=all`은 모든 변이체를 돌립니다.
 - 기록: 시드, 변이체와 결과, 제외한 동등 변이체와 이유를 `.omo/evidence/mutation/android-work-status-layout-<시각>-seed<시드>.txt`에 남깁니다.
 - 도구: 작은 자체 바이트코드 변이기(ASM)입니다. PIT 1.19.5(`pl.droidsonroids.pitest` 0.2.27)도 이 도커 환경에서 같은 가드 테스트로 돌아갑니다(2026-10-09 확인, `geometry` 변이체 29개 모두 제거). 하지만 PIT에는 실행마다 시드로 일부 변이체를 무작위로 고르는 기능이 없습니다. 그래서 자체 변이기를 씁니다.
@@ -108,7 +109,7 @@ Google의 aapt2가 x86_64 리눅스용만 있어서 빌드 컨테이너는 `linu
 
 1. APK를 폰에 받습니다. 새로 설치할 때는 앱 내려받기 QR(`zigmini pair --apk` 또는 웹 설정의 "앱 내려받기")을 폰 카메라로 찍습니다. 이미 설치된 앱을 업데이트할 때는 앱의 새 앱 버전 알림에 있는 "내려받기" 버튼이나 아래 "무선 디버깅으로 업데이트 (맥의 adb)" 절차를 씁니다.
 2. 폰에서 APK를 열고, "출처를 알 수 없는 앱 설치"를 허용해 설치합니다.
-3. 앱 첫 화면에서 **QR로 등록**을 누르고 폰 등록 QR(`zigmini pair`, 또는 웹 설정의 "기기 등록"에서 "생성"을 누르면 나옵니다)을 찍습니다. 카메라 없이 등록하려면 맥에서 "등록 글 복사"를 누르고, 복사한 글을 폰으로 보내 **등록 글 붙여 넣기**에 붙여 넣습니다. 주소 칸은 비워 두어도 됩니다. 집 Wi-Fi만에서는 그다음 앱에 번호가 보입니다. 컴퓨터에 같은 번호가 보이면 컴퓨터에서 "허용"을 누릅니다. 연결을 암호화하기 전에 집 Wi-Fi만으로 등록한 폰에는 **다시 등록**이 보입니다. 앱을 먼저 업데이트한 뒤 새 QR을 찍습니다.
+3. 앱 첫 화면에서 **QR로 등록**을 누르고 폰 등록 QR(`zigmini pair`, 또는 웹 설정의 "기기 등록"에서 "생성"을 누르면 나옵니다)을 찍습니다. 카메라 없이 등록하려면 맥에서 "등록 글 복사"를 누르고, 복사한 글을 폰으로 보내 **등록 글 붙여 넣기**에 붙여 넣습니다. 주소 칸은 비워 두어도 됩니다. 집 Wi-Fi만에서는 그다음 앱에 번호가 보입니다. 컴퓨터에 같은 번호가 보이면 컴퓨터에서 "허용"을 누릅니다. 예전 zigmini 버전이 만든 집 Wi-Fi QR은 연결을 암호화하지 않아 앱이 받지 않습니다. 컴퓨터의 zigmini를 업데이트하고 QR을 새로 만드세요. 그 연결로 등록한 폰은 이제 연결되지 않습니다. 앱을 업데이트한 뒤 앱 화면에서 **이 기기 다시 등록하기**를 누르고 새 QR을 찍습니다.
 4. 말하기 버튼을 처음 누를 때 마이크 권한을 허용합니다.
 
 등록 QR의 주소는 설치 화면, 웹 설정의 "외부 접속", 또는 `zigmini setup --access`에서 고른 외부 접속 주소(Tailscale, 집 Wi-Fi, 자기 도메인)입니다. 집 Wi-Fi만에서는 암호화 포트의 `https` 주소이고 컴퓨터의 지문도 함께 담습니다. 자기 도메인을 쓰면 리버스 프록시에서 WebSocket 지원을 켜 두어야 채팅이 실시간으로 옵니다.

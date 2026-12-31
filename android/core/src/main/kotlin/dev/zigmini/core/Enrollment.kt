@@ -1,6 +1,7 @@
 package dev.zigmini.core
 
 import kotlinx.serialization.Serializable
+import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import java.net.URLDecoder
 import java.security.MessageDigest
@@ -110,12 +111,25 @@ private fun enrollFields(text: String): Map<String, String>? {
 /** An enrollment text of a later version than this app reads: the app must be updated first. */
 fun isNewerEnrollPayload(text: String): Boolean = (enrollFields(text)?.get("v")?.toLongOrNull() ?: 0L) > ENROLL_VERSION
 
+/** A version 1 text that is refused only for its unencrypted home Wi-Fi address: the computer must be updated and make a new one. */
+fun isHomeWifiEnrollPayload(text: String): Boolean {
+    val payload = readEnrollPayload(text) ?: return false
+    return isHomeWifiUrl(payload.baseUrl)
+}
+
 /**
  * `zigmini://enroll?v=1&u=<address>&t=<token>&g=<gateway id>&n=<agent name>` (the gateway's `enrollPayload`), or version 2
- * with the computer's fingerprint as `f` and an `https` address. Null for any other text: another scheme or version, a
- * repeated or missing field, a fingerprint in version 1, or an address [isAllowedGatewayUrl] refuses.
+ * with the computer's fingerprint as `f` and an `https` address. The address of version 1 is `https` or a Tailscale address,
+ * which Tailscale encrypts. Null for any other text: another scheme or version, a repeated or missing field, a fingerprint in
+ * version 1, an unencrypted home Wi-Fi address ([isHomeWifiUrl]), or an address [isAllowedGatewayUrl] refuses.
  */
 fun parseEnrollPayload(text: String): EnrollPayload? {
+    val payload = readEnrollPayload(text) ?: return null
+    return if (isHomeWifiUrl(payload.baseUrl)) null else payload
+}
+
+/** The payload of a well-formed enrollment text, with any address [isAllowedGatewayUrl] takes. */
+private fun readEnrollPayload(text: String): EnrollPayload? {
     val fields = enrollFields(text) ?: return null
     val pin = fields["f"]
     when (fields["v"]) {
@@ -135,17 +149,39 @@ fun parseEnrollPayload(text: String): EnrollPayload? {
  * Whether the app may talk to a gateway at [url]: any `https://` address, and `http://` only inside a home or private
  * network: a private IPv4 address (10/8, 172.16/12, 192.168/16), the Tailscale range 100.64/10, a private IPv6
  * address (fc00::/7), a `*.ts.net` name or a `.local` name. Plain HTTP to anything else would send the credential in the clear.
+ * It is the rule for a phone that is enrolled already and for an address typed by hand; an enrollment text has a stricter one
+ * ([parseEnrollPayload]).
  */
 fun isAllowedGatewayUrl(url: String): Boolean {
     val parsed = url.trim().toHttpUrlOrNull() ?: return false
     if (parsed.isHttps) return true
     val host = parsed.host
-    if (host.endsWith(".ts.net") || host.endsWith(".local")) return true
+    if (isTailscaleHost(host) || host.endsWith(".local")) return true
     if (host.contains(':')) return isPrivateIPv6(host)
-    val octets = host.split('.').map { it.toIntOrNull() ?: return false }
-    if (octets.size != 4) return false
-    val (a, b) = octets
-    return a == 10 || (a == 172 && b in 16..31) || (a == 192 && b == 168) || (a == 100 && b in 64..127)
+    val (a, b) = ipv4Octets(host) ?: return false
+    return a == 10 || (a == 172 && b in 16..31) || (a == 192 && b == 168)
+}
+
+/** Whether [url], which [isAllowedGatewayUrl] took, is an unencrypted address in the home network: neither `https` nor in Tailscale. */
+private fun isHomeWifiUrl(url: String): Boolean {
+    val parsed = url.toHttpUrl()
+    return !parsed.isHttps && !isTailscaleHost(parsed.host)
+}
+
+/** How every IPv6 address of Tailscale starts: its /48, in the public documents of Tailscale. */
+private val TAILSCALE_IPV6 = listOf("fd7a", "115c", "a1e0", "").joinToString(":")
+
+/** A Tailscale address, whose traffic Tailscale encrypts: a `*.ts.net` name, IPv4 100.64/10 or [TAILSCALE_IPV6]. [host] is as OkHttp writes it. */
+private fun isTailscaleHost(host: String): Boolean {
+    if (host.endsWith(".ts.net") || host.startsWith(TAILSCALE_IPV6)) return true
+    val (a, b) = ipv4Octets(host) ?: return false
+    return a == 100 && b in 64..127
+}
+
+/** The four numbers of an IPv4 address; null for a name or an IPv6 address. */
+private fun ipv4Octets(host: String): List<Int>? {
+    val octets = host.split('.').map { it.toIntOrNull() ?: return null }
+    return if (octets.size == 4) octets else null
 }
 
 /** fc00::/7: the first byte of the address is 0xfc or 0xfd. [host] is an IPv6 literal as OkHttp writes it (no brackets). */

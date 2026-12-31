@@ -1,0 +1,96 @@
+# 이름 확인과 재현: 옛 버전이 도는 중에 새 패키지의 파일을 처음 불러올 수 있나 (버그 970과 같은 틀)
+# 이름 확인 도구는 저장소 밖의 check-970.ts입니다. 재현은 swap.ts로 했습니다. 게이트웨이와 서비스는 띄우지 않았습니다.
+
+## 고치기 전 (6a21ca745), 이름 확인
+  - src/cli/firewall.ts in memory has no askAnswered, wanted by the new src/supervisor/commands.ts (loaded through src/cli/doctor-windows.ts) [src/cli/main.ts]
+  - src/cli/firewall.ts in memory has no deleteRule, wanted by the new src/supervisor/commands.ts (loaded through src/cli/doctor-windows.ts) [src/cli/main.ts]
+  - src/cli/firewall.ts in memory has no firewallRules, wanted by the new src/supervisor/commands.ts (loaded through src/cli/doctor-windows.ts) [src/cli/main.ts]
+  - src/cli/firewall.ts in memory has no removeFirewallRules, wanted by the new src/supervisor/commands.ts (loaded through src/cli/doctor-windows.ts) [src/cli/main.ts]
+  - src/runtime/move-folder.ts in memory has no isBusy, wanted by the new src/engine/install-folder.ts (loaded through src/cli/setup.ts) [src/main.ts]
+v4.0.0-beta: names compared 453, MISMATCH 11
+  - src/cli/firewall.ts in memory has no askAnswered, wanted by the new src/supervisor/commands.ts (loaded through src/supervisor/commands.ts) [src/cli/main.ts, src/main.ts]
+  - src/cli/firewall.ts in memory has no deleteRule, wanted by the new src/supervisor/commands.ts (loaded through src/supervisor/commands.ts) [src/cli/main.ts, src/main.ts]
+  - src/cli/firewall.ts in memory has no firewallRules, wanted by the new src/supervisor/commands.ts (loaded through src/supervisor/commands.ts) [src/cli/main.ts, src/main.ts]
+  - src/cli/firewall.ts in memory has no removeFirewallRules, wanted by the new src/supervisor/commands.ts (loaded through src/supervisor/commands.ts) [src/cli/main.ts, src/main.ts]
+  - src/cli/firewall.ts in memory has no firewallState, wanted by the new src/cli/doctor-windows.ts (loaded through src/cli/doctor-windows.ts) [src/cli/main.ts]
+  - src/cli/firewall.ts in memory has no judgeFirewall, wanted by the new src/cli/doctor-windows.ts (loaded through src/cli/doctor-windows.ts) [src/cli/main.ts]
+  - src/cli/firewall.ts in memory has no askAnswered, wanted by the new src/supervisor/commands.ts (loaded through src/cli/doctor-windows.ts) [src/cli/main.ts]
+  - src/cli/firewall.ts in memory has no deleteRule, wanted by the new src/supervisor/commands.ts (loaded through src/cli/doctor-windows.ts) [src/cli/main.ts]
+  - src/cli/firewall.ts in memory has no firewallRules, wanted by the new src/supervisor/commands.ts (loaded through src/cli/doctor-windows.ts) [src/cli/main.ts]
+  - src/cli/firewall.ts in memory has no removeFirewallRules, wanted by the new src/supervisor/commands.ts (loaded through src/cli/doctor-windows.ts) [src/cli/main.ts]
+  - src/runtime/move-folder.ts in memory has no isBusy, wanted by the new src/engine/install-folder.ts (loaded through src/cli/setup.ts) [src/main.ts]
+v4.0.1-beta: names compared 453, MISMATCH 11
+  - src/cli/firewall.ts in memory has no askAnswered, wanted by the new src/supervisor/commands.ts (loaded through src/supervisor/commands.ts) [src/cli/main.ts, src/main.ts]
+  - src/cli/firewall.ts in memory has no deleteRule, wanted by the new src/supervisor/commands.ts (loaded through src/supervisor/commands.ts) [src/cli/main.ts, src/main.ts]
+  - src/cli/firewall.ts in memory has no firewallRules, wanted by the new src/supervisor/commands.ts (loaded through src/supervisor/commands.ts) [src/cli/main.ts, src/main.ts]
+  - src/cli/firewall.ts in memory has no removeFirewallRules, wanted by the new src/supervisor/commands.ts (loaded through src/supervisor/commands.ts) [src/cli/main.ts, src/main.ts]
+  - src/cli/firewall.ts in memory has no firewallState, wanted by the new src/cli/doctor-windows.ts (loaded through src/cli/doctor-windows.ts) [src/cli/main.ts]
+  - src/cli/firewall.ts in memory has no judgeFirewall, wanted by the new src/cli/doctor-windows.ts (loaded through src/cli/doctor-windows.ts) [src/cli/main.ts]
+  - src/cli/firewall.ts in memory has no askAnswered, wanted by the new src/supervisor/commands.ts (loaded through src/cli/doctor-windows.ts) [src/cli/main.ts]
+  - src/cli/firewall.ts in memory has no deleteRule, wanted by the new src/supervisor/commands.ts (loaded through src/cli/doctor-windows.ts) [src/cli/main.ts]
+  - src/cli/firewall.ts in memory has no firewallRules, wanted by the new src/supervisor/commands.ts (loaded through src/cli/doctor-windows.ts) [src/cli/main.ts]
+  - src/cli/firewall.ts in memory has no removeFirewallRules, wanted by the new src/supervisor/commands.ts (loaded through src/cli/doctor-windows.ts) [src/cli/main.ts]
+  - src/runtime/move-folder.ts in memory has no isBusy, wanted by the new src/engine/install-folder.ts (loaded through src/cli/setup.ts) [src/main.ts]
+v4.1.0-beta: names compared 455, MISMATCH 10
+  - src/cli/firewall.ts in memory has no askAnswered, wanted by the new src/supervisor/commands.ts (loaded through src/supervisor/commands.ts) [src/cli/main.ts, src/main.ts]
+  - src/cli/firewall.ts in memory has no deleteRule, wanted by the new src/supervisor/commands.ts (loaded through src/supervisor/commands.ts) [src/cli/main.ts, src/main.ts]
+  - src/cli/firewall.ts in memory has no firewallRules, wanted by the new src/supervisor/commands.ts (loaded through src/supervisor/commands.ts) [src/cli/main.ts, src/main.ts]
+  - src/cli/firewall.ts in memory has no removeFirewallRules, wanted by the new src/supervisor/commands.ts (loaded through src/supervisor/commands.ts) [src/cli/main.ts, src/main.ts]
+  - src/cli/firewall.ts in memory has no firewallState, wanted by the new src/cli/doctor-windows.ts (loaded through src/cli/doctor-windows.ts) [src/cli/main.ts]
+  - src/cli/firewall.ts in memory has no judgeFirewall, wanted by the new src/cli/doctor-windows.ts (loaded through src/cli/doctor-windows.ts) [src/cli/main.ts]
+  - src/cli/firewall.ts in memory has no askAnswered, wanted by the new src/supervisor/commands.ts (loaded through src/cli/doctor-windows.ts) [src/cli/main.ts]
+  - src/cli/firewall.ts in memory has no deleteRule, wanted by the new src/supervisor/commands.ts (loaded through src/cli/doctor-windows.ts) [src/cli/main.ts]
+  - src/cli/firewall.ts in memory has no firewallRules, wanted by the new src/supervisor/commands.ts (loaded through src/cli/doctor-windows.ts) [src/cli/main.ts]
+  - src/cli/firewall.ts in memory has no removeFirewallRules, wanted by the new src/supervisor/commands.ts (loaded through src/cli/doctor-windows.ts) [src/cli/main.ts]
+exit=1
+## 고치기 전, 재현
+v3.3.1-beta | the update helper or a command, supervisor/commands.ts: FAILED Export named 'askAnswered' not found in module '/private<pkg>/src/cli/firewall.ts'.
+v3.3.1-beta | a command, doctor-windows.ts: FAILED Export named 'askAnswered' not found in module '/private<pkg>/src/cli/firewall.ts'.
+v3.3.1-beta | the running gateway, supervisor/commands.ts: FAILED Export named 'askAnswered' not found in module '/private<pkg>/src/cli/firewall.ts'.
+v3.3.1-beta | the running gateway, cli/setup.ts: FAILED Export named 'isBusy' not found in module '/private<pkg>/src/runtime/move-folder.ts'.
+v3.3.2-beta | the update helper or a command, supervisor/commands.ts: FAILED Export named 'askAnswered' not found in module '/private<pkg>/src/cli/firewall.ts'.
+v3.3.2-beta | a command, doctor-windows.ts: FAILED Export named 'askAnswered' not found in module '/private<pkg>/src/cli/firewall.ts'.
+v3.3.2-beta | the running gateway, supervisor/commands.ts: FAILED Export named 'askAnswered' not found in module '/private<pkg>/src/cli/firewall.ts'.
+v3.3.2-beta | the running gateway, cli/setup.ts: FAILED Export named 'isBusy' not found in module '/private<pkg>/src/runtime/move-folder.ts'.
+v4.0.0-beta | the update helper or a command, supervisor/commands.ts: FAILED Export named 'askAnswered' not found in module '/private<pkg>/src/cli/firewall.ts'.
+v4.0.0-beta | a command, doctor-windows.ts: FAILED Export named 'askAnswered' not found in module '/private<pkg>/src/cli/firewall.ts'.
+v4.0.0-beta | the running gateway, supervisor/commands.ts: FAILED Export named 'askAnswered' not found in module '/private<pkg>/src/cli/firewall.ts'.
+v4.0.0-beta | the running gateway, cli/setup.ts: FAILED Export named 'isBusy' not found in module '/private<pkg>/src/runtime/move-folder.ts'.
+v4.0.1-beta | the update helper or a command, supervisor/commands.ts: FAILED Export named 'askAnswered' not found in module '/private<pkg>/src/cli/firewall.ts'.
+v4.0.1-beta | a command, doctor-windows.ts: FAILED Export named 'askAnswered' not found in module '/private<pkg>/src/cli/firewall.ts'.
+v4.0.1-beta | the running gateway, supervisor/commands.ts: FAILED Export named 'askAnswered' not found in module '/private<pkg>/src/cli/firewall.ts'.
+v4.0.1-beta | the running gateway, cli/setup.ts: FAILED Export named 'isBusy' not found in module '/private<pkg>/src/runtime/move-folder.ts'.
+v4.1.0-beta | the update helper or a command, supervisor/commands.ts: FAILED Export named 'askAnswered' not found in module '/private<pkg>/src/cli/firewall.ts'.
+v4.1.0-beta | a command, doctor-windows.ts: FAILED Export named 'askAnswered' not found in module '/private<pkg>/src/cli/firewall.ts'.
+v4.1.0-beta | the running gateway, supervisor/commands.ts: FAILED Export named 'askAnswered' not found in module '/private<pkg>/src/cli/firewall.ts'.
+v4.1.0-beta | the running gateway, cli/setup.ts: loaded
+
+## 고친 뒤 (트리 81759ff6e88f2790fbeb3b0d8d24767baeb49214), 이름 확인
+to 트리 
+v3.3.1-beta: names compared 445, no mismatch
+v3.3.2-beta: names compared 447, no mismatch
+v4.0.0-beta: names compared 447, no mismatch
+v4.0.1-beta: names compared 447, no mismatch
+v4.1.0-beta: names compared 449, no mismatch
+exit=0
+## 고친 뒤, 재현
+v3.3.1-beta | the update helper or a command, supervisor/commands.ts: loaded
+v3.3.1-beta | a command, doctor-windows.ts: loaded
+v3.3.1-beta | the running gateway, supervisor/commands.ts: loaded
+v3.3.1-beta | the running gateway, cli/setup.ts: loaded
+v3.3.2-beta | the update helper or a command, supervisor/commands.ts: loaded
+v3.3.2-beta | a command, doctor-windows.ts: loaded
+v3.3.2-beta | the running gateway, supervisor/commands.ts: loaded
+v3.3.2-beta | the running gateway, cli/setup.ts: loaded
+v4.0.0-beta | the update helper or a command, supervisor/commands.ts: loaded
+v4.0.0-beta | a command, doctor-windows.ts: loaded
+v4.0.0-beta | the running gateway, supervisor/commands.ts: loaded
+v4.0.0-beta | the running gateway, cli/setup.ts: loaded
+v4.0.1-beta | the update helper or a command, supervisor/commands.ts: loaded
+v4.0.1-beta | a command, doctor-windows.ts: loaded
+v4.0.1-beta | the running gateway, supervisor/commands.ts: loaded
+v4.0.1-beta | the running gateway, cli/setup.ts: loaded
+v4.1.0-beta | the update helper or a command, supervisor/commands.ts: loaded
+v4.1.0-beta | a command, doctor-windows.ts: loaded
+v4.1.0-beta | the running gateway, supervisor/commands.ts: loaded
+v4.1.0-beta | the running gateway, cli/setup.ts: loaded

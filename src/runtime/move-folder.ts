@@ -1,15 +1,10 @@
 import { renameSync } from "node:fs";
+import { isBusy } from "./file-busy.ts";
 import { isWindows } from "./platform.ts";
 
-const BUSY = new Set(["EPERM", "EACCES", "EBUSY"]);
 export const MOVE_RETRY_MS = 10_000;
 export interface FolderIo { readonly rename: (from: string, to: string) => void; readonly sleep: (ms: number) => void; readonly now: () => number }
 export const FOLDER_IO: FolderIo = { rename: (from, to) => renameSync(from, to), sleep: Bun.sleepSync, now: Date.now };
-
-/** Whether Windows refused a step because a program has a file of it open. The same codes on a Mac are missing rights. */
-export function isBusy(error: unknown, platform: string = process.platform): boolean {
-	return isWindows(platform) && BUSY.has((error as NodeJS.ErrnoException).code ?? "");
-}
 
 /** Runs a step on files. On Windows a step that another program's open file refuses is tried again for a bounded time; a Mac runs it once. */
 export function whileBusy(step: () => void, io: Pick<FolderIo, "sleep" | "now">, platform: string, limitMs: number): void {

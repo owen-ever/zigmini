@@ -245,7 +245,7 @@ function conversationRig(locked: boolean) {
 		"renderAgentHeader", "renderConversations", "renderAgentProfile", "renderComposerMode", "renderInterrupt", "renderOmo", "renderSessionTransition", "clearMessages",
 	].map((name) => [name, noop]));
 	const fns = appFunctions<{ selectConversation(requested: string, resume?: boolean): void }>(app, ["selectConversation"], {
-		...stubs, state, els, agentState: { locked }, refs: { state: {} }, documents: { close: noop, render: noop }, hist: { conv: "main", newest: 0 }, HISTORY_PAGE: 100,
+		...stubs, state, els, agentState: { locked }, refs: { state: {} }, documents: { close: noop, render: noop }, bookmark: { show: noop }, hist: { conv: "main", newest: 0 }, HISTORY_PAGE: 100,
 		shownConversation: agents.shownConversation, selectableWhileLocked: lock.selectableWhileLocked,
 		sendHistory: (request: unknown) => { history.push(request); },
 	});

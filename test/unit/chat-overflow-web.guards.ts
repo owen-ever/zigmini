@@ -9,6 +9,9 @@ export interface Guard {
 	run(css: string): void;
 }
 
+/** The messages while the button to the bookmark shows. */
+const BOOKMARKED = ".chat:has(.nav-mark:not([hidden])) .messages";
+
 /** Declarations of every plain rule whose selector list names `selector`, later rules overriding earlier ones. */
 export function declarations(css: string, selector: string): Record<string, string> {
 	const out: Record<string, string> = {};
@@ -57,6 +60,9 @@ export const GUARDS: readonly Guard[] = [
 			ok(text >= beside, `${page}: the lines end ${text}px before the edge, the buttons take ${beside}px`);
 			const stack = px(of(".scroll-nav", "bottom")) + 2 * px(of(".nav-btn", "height")) + px(of(".scroll-nav", "gap"));
 			ok(px(below) >= stack, `${page}: ${below} below the last row, the buttons take ${stack}px`);
+			// The way back to the bookmark (improvement 996) is a third button over them.
+			const three = stack + px(of(".nav-btn", "height")) + px(of(".scroll-nav", "gap")), room = of(BOOKMARKED, "padding-bottom");
+			ok(px(room) >= three, `${page}: ${room} below the last row, the three buttons take ${three}px`);
 		}
 	} },
 	{ name: "message-viewport-retains-bounded-vertical-scroll", run: (css) => {
@@ -76,6 +82,7 @@ export const MUTATION_TARGETS: Record<string, readonly string[]> = {
 	".msg-text pre": ["overflow-x"],
 	".msg-text table": ["display", "overflow-x"],
 	".messages": ["padding", "padding-bottom", "overflow-y", "min-height"],
+	[BOOKMARKED]: ["padding-bottom"],
 	".msg:not(.mine) .msg-text": ["margin-right"],
 	".messages-wrap": ["min-height"],
 };

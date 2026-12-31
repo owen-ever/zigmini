@@ -1,8 +1,11 @@
 import { expect } from "bun:test";
+import { chmodSync, mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { totalmem } from "node:os";
+import { join } from "node:path";
 import type { DurationLine } from "../../src/heavy-schedule.ts";
 import type { GitRunner } from "../../src/heavy-turn.ts";
 import type { FirstRunPolicy, Hold, Running } from "../../src/heavy-use.ts";
+import { type HostMemory, parseSwapUsedBytes } from "../../src/runtime/resource-sample.ts";
 import type { ProcessReader, ProcessUse } from "../../src/runtime/tree-use.ts";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
 
@@ -18,11 +21,11 @@ export interface Modules {
 const USE = "src/heavy-use.ts", COMMAND = "src/heavy-command.ts", TREE = "src/runtime/tree-use.ts";
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	...([["export const LIGHT_BYTES", 2], ["export const USE_TRUST_MS", 3], ["export const FIRST_RUN:", 1], ["const KIND_PART", 1], ["export const OUTSIDE_BYTES", 1],
-		["export const FIRST_RUN_GROWTH", 1], ["export const HOLD_MS", 2], ["export const HOLD_LIMIT_MS", 1]] as const).map(([anchor, lines]) => ({ file: USE, anchor, lines })),
-	...["export function useLoad(", "function telling(", "function firstNeed(", "function mayJoin(", "function isGrowing(", "export function commandUse(", "function expectedPeak(", "export function machineOf(", "function takingOf(", "function stillTaken(",
+		["export const MEMORY_SHARE", 1], ["export const MEMORY_STATUS", 1], ["export const FIRST_RUN_GROWTH", 1], ["export const HOLD_MS", 2], ["export const HOLD_LIMIT_MS", 1]] as const).map(([anchor, lines]) => ({ file: USE, anchor, lines })),
+	...["export class MemoryWatch", "export function useLoad(", "function telling(", "function firstNeed(", "function mayJoin(", "function isGrowing(", "export function commandUse(", "function expectedPeak(", "export function machineOf(", "function takingOf(", "function stillTaken(",
 		"export function holdOf(", "export function drains("].map((anchor) => ({ file: USE, anchor })),
 	{ file: COMMAND, anchor: "const LIMIT_WRAPPER", lines: 2 },
-	...["function escaped(", "export async function useKey("].map((anchor) => ({ file: COMMAND, anchor })),
+	...["function contentHash(", "export function scriptText(", "export function keyText(", "function escaped(", "export async function useKey("].map((anchor) => ({ file: COMMAND, anchor })),
 	{ file: TREE, anchor: "export const USE_SAMPLE_MS", lines: 2 },
 	...["const MACHINE_PROCESS", "const GUEST_MEMORY_TAG"].map((anchor) => ({ file: TREE, anchor, lines: 1 })),
 	...["export function machineList(", "export function processReader(", "function walk(", "export function childBytes(", "export class UseMeter"].map((anchor) => ({ file: TREE, anchor })),
@@ -56,6 +59,11 @@ function table(rows: () => Readonly<Record<number, Row>>): ProcessReader {
 	};
 }
 
+/** A Mac with `gib` GiB: enough free memory and no pressure, unless `change` says otherwise. */
+const mac = (gib: number, change: Partial<HostMemory> = {}): HostMemory =>
+	({ memBytes: gib * GIB, pressureLevel: 1, availableBytes: 8 * GIB, swapUsedBytes: 0, ...change });
+const PRESSED: Partial<HostMemory> = { pressureLevel: 2, availableBytes: 3 * GIB };
+
 const REPO = "/vol1/a/repo/.git\n";
 /** A git of one repository with two worktrees; `prefix` is the folder of the command inside it. */
 const git = (prefix = "", common = REPO): GitRunner => async (_cwd, args) => ({
@@ -63,6 +71,71 @@ const git = (prefix = "", common = REPO): GitRunner => async (_cwd, args) => ({
 });
 
 export const GUARDS: readonly Guard<Modules>[] = [
+	{ name: "991: a run is stopped only above three quarters of the computer and only while the computer is short of memory", run: ({ use: u }) => {
+		const check = (bytes: number, host: HostMemory, given?: number) => new u.MemoryWatch(() => host, given).check(bytes, NOW);
+		const over = { bytes: 18 * GIB + 1, limitBytes: 18 * GIB, totalBytes: 24 * GIB };
+		expect([check(18 * GIB + 1, mac(24, PRESSED)), check(18 * GIB, mac(24, PRESSED)), check(23 * GIB, mac(24))]).toEqual([{ ...over, reason: "memory_pressure" }, null, null]);
+		expect([check(18 * GIB + 1, mac(24, { availableBytes: GIB })), check(18 * GIB + 1, mac(24, { pressureLevel: 4 }))])
+			.toEqual([{ ...over, reason: "memory_low" }, { ...over, reason: "memory_critical" }]);
+		// The limit of one run, and none at all.
+		expect([check(2, mac(24, PRESSED), 1)?.limitBytes, check(20 * GIB, mac(24, PRESSED), 20 * GIB), check(60 * GIB, mac(24, PRESSED), Infinity)]).toEqual([1, null, null]);
+		expect(u.MEMORY_STATUS).toBe(122);
+	} },
+	{ name: "991: a large normal run goes on for hours on a Mac of 16 or 24 GiB that is short of memory all the time; the one of 2026-12-31 is stopped at its first reading above 18 GiB", run: ({ use: u }) => {
+		// test:parked uses about 9 GiB, and 9.8 GiB is the most of all 860 other measured runs.
+		for (const gib of [16, 24]) {
+			const watch = new u.MemoryWatch(() => mac(gib, { pressureLevel: 4, availableBytes: 100 * MIB }));
+			for (let at = 0; at < 2 * 60 * MIN; at += 200) if (watch.check(Math.min(at / MIN, 9.8) * GIB, NOW + at) !== null) throw new Error(`stopped at ${at} ms on ${gib} GiB`);
+		}
+		const watch = new u.MemoryWatch(() => mac(24, PRESSED));
+		let used = 0, stopped: unknown = null;
+		for (let at = NOW; stopped === null && used < 28.3 * GIB; at += 200) stopped = watch.check(used += 0.08 * GIB, at);
+		expect([stopped !== null, used > 18 * GIB, used <= 18.08 * GIB]).toEqual([true, true, true]);
+	} },
+	{ name: "991: swap that grew by more than 1 GiB within a minute counts as short memory, slower growth does not, and the computer is read every 15 seconds below the limit", run: ({ use: u }) => {
+		let swap = 0, reads = 0;
+		const started = (given?: number) => new u.MemoryWatch(() => { reads++; return mac(24, { swapUsedBytes: swap * GIB }); }, given);
+		const course = (perQuarterMinute: number) => {
+			const watch = started();
+			swap = 0;
+			for (let i = 0; i < 12; i++) {
+				if (watch.check(GIB, NOW + i * 15_000) !== null) throw new Error("stopped below its limit");
+				swap += perQuarterMinute;
+			}
+			return watch.check(19 * GIB, NOW + 12 * 15_000)?.reason ?? null;
+		};
+		expect([course(0.25), course(0.26), course(0)]).toEqual([null, "swap_growth", null]);
+		// Swap that was already there when the run started is not its growth.
+		swap = 5;
+		expect(started().check(19 * GIB, NOW)).toBeNull();
+		// The limit itself is still allowed.
+		for (const limit of [undefined, GIB]) {
+			reads = 0;
+			const watch = started(limit);
+			for (let at = 0; at < 60_000; at += 200) watch.check(GIB, NOW + at);
+			expect(reads).toBe(4);
+		}
+	} },
+	{ name: "991: a run stopped for its memory counts until its command succeeds again, and never for another command", run: ({ use: u }) => {
+		const stopped = line({ exit: 122, mem: 18 * GIB }), failed = line({ exit: 1, mem: 18 * GIB }), good = line({ mem: GIB });
+		// Records read from the file are never the same object twice.
+		const need = (...history: DurationLine[]) => u.commandUse(history.map((record) => ({ ...record })), "c", NOW).need / GIB;
+		expect([need(good, good), need(good, stopped), need(good, stopped, good), need(stopped, good, stopped)]).toEqual([1.25, 22.5, 1.25, 22.5]);
+		// Any other failed run keeps counting, as before.
+		expect(need(failed, good)).toBe(22.5);
+		const first = u.commandUse([stopped], "c", NOW);
+		expect([first.first, first.verdict, first.need]).toEqual([true, "heavy", 22.5 * GIB]);
+		// 20 commands of 100 MiB to 2 GiB need 2.2 GiB for the next first run, however many runaways there are beside them.
+		const kind = (exit: number) => u.commandUse([...commands(20), ...[1, 2, 3].map((i) => line({ cmd: `runaway${i}`, exit, mem: 18 * GIB }))], "new", NOW, u.FIRST_RUN, "test").need;
+		expect([kind(122), kind(1) > 20 * GIB]).toEqual([1_800 * MIB * 1.25, true]);
+	} },
+	{ name: "991: a meter tells what the tree uses now beside the most it has used", run: ({ tree: t }) => {
+		let bytes = 5;
+		const meter = new t.UseMeter(table(() => ({ 10: { ppid: 1, pgid: 10, bytes }, 11: { ppid: 10, pgid: 11, bytes: 2 } })), 10, NOW);
+		const seen = [meter.inUse, meter.sample(NOW), meter.inUse];
+		bytes = 1;
+		expect([...seen, meter.sample(NOW + 200), meter.inUse]).toEqual([0, 7, 7, 7, 3]);
+	} },
 	{ name: "910: only agreement across counted outside runs identifies the machine share", run: ({ use: u }) => {
 		const external = line({ mem: 800 * MIB, out: true, by: "a" });
 		const share = (...other: DurationLine[]) => u.commandUse([external, ...other], "c", NOW).machine;
@@ -333,6 +406,53 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			key("timeout --foreground -s KILL 30s bun test ~/repo/test/a.test.ts --timeout 7 --out /tmp/x"),
 		])).toEqual([plain, plain, plain, plain, plain, plain]);
 	} },
+	{ name: "994: a temp script counts by its content: the same in a new folder and under a new name, another one after one changed letter", run: ({ command: c }) => {
+		const files: Record<string, string> = { "/tmp/one/sweep.sh": "big", "/private/tmp/two/x.Qw3rty": "big", "/tmp/three/sweep.sh": "small" };
+		const text = (command: string) => c.scriptText(command, "/vol1/a", (path) => files[path] ?? null);
+		const big = text("bash /tmp/one/sweep.sh 3");
+		expect([big, text("bash /private/tmp/two/x.Qw3rty 3"), text("bash /tmp/three/sweep.sh 3"), text("zsh /tmp/one/sweep.sh 3")])
+			.toEqual(["bash <script big> 3", "bash <script big> 3", "bash <script small> 3", "zsh <script big> 3"]);
+		// A script that is gone is told by its name, as before.
+		expect(text("bash /tmp/four/sweep.sh 3")).toBe("bash /tmp/four/sweep.sh 3");
+	} },
+	{ name: "994: the script that a command runs is read, whatever starts it, and a file that it is only given is not", run: ({ command: c }) => {
+		const read = (command: string, home?: string) => {
+			const paths: string[] = [];
+			c.scriptText(command, home, (path) => { paths.push(path); return null; });
+			return paths;
+		};
+		const run = "/tmp/a/s";
+		for (const command of [`bash ${run}`, `${run} --fast`, `/bin/zsh ${run} 3 /tmp/out.log`, `sh -x ${run} /tmp/a/in.sh`, `bash -eo pipefail ${run}`, `python3 -I ${run} /tmp/data.json`, `python3.12 ${run}`,
+			`bun ${run}`, `bun run ${run}`, `bun test --timeout 5000 ${run}`, `perl -e alarm shift; exec @ARGV 900 ${run}`, `perl -e alarm shift; exec @ARGV 900 bash ${run}`, `timeout 30 ${run}`,
+			`gtimeout -k 9 1.5m bash ${run}`, `sh -c ${run} > /tmp/log`, `sh -c cd ~/x && bash ${run}; cat /tmp/log`, `bash -lc mkdir -p /tmp/q; ${run}`, `sh -c (${run})`, `nice -n 5 ${run}`, `/usr/bin/time -p env A=/tmp/q ${run}`,
+			`sh -c bash '${run}' x`]) expect([command, read(command)]).toEqual([command, [run]]);
+		for (const command of [`bun build.ts --out ${run}`, `bun test --reporter-outfile ${run} test/x.test.ts`, `sh -c bun run t > ${run}`, `sh -c bun run t >& ${run}`, `bash ~/x/run.sh ${run}`, `cat ${run}`,
+			`sh -c bun run t | tee ${run}`, `python3 - ${run}`, `sh -c TMPDIR=${run} bun test`, `bun .omo/x.ts ${run}`, `bash -c echo ${run}`, `bash ~/tmp/a/s`]) expect([command, read(command)]).toEqual([command, []]);
+		// Behind a long option the name decides.
+		expect([read(`bun --smol ${run}.ts`), read(`node --import ${run}.mjs x.js`), read(`bun --history ${run}.jsonl x.ts`)]).toEqual([[`${run}.ts`], [`${run}.mjs`], []]);
+		expect(read(`sh -c bash ${run} && bun ${run}.ts`)).toEqual([run, `${run}.ts`]);
+		// Windows: the home folder is written as ~, and a file is asked for by its whole path.
+		const home = "C:\\Users\\qa", temp = "\\AppData\\Local\\Temp\\a\\s.ps1";
+		expect(read(`powershell -NoProfile -ExecutionPolicy Bypass -File ~${temp} ~\\AppData\\Local\\Temp\\in.txt`, home)).toEqual([`${home}${temp}`]);
+		expect([read("cmd /c ~/AppData/Local/Temp/s.bat", home), read("bash.exe C:\\Windows\\Temp\\s.sh", home), read("bash D:\\q\\AppData\\Local\\Temp\\s.sh", home)])
+			.toEqual([[`${home}/AppData/Local/Temp/s.bat`], ["C:\\Windows\\Temp\\s.sh"], ["D:\\q\\AppData\\Local\\Temp\\s.sh"]]);
+	} },
+	{ name: "994: only a readable file has a content; a folder, a missing file and a file nobody may read are told by their names", run: ({ command: c }) => {
+		const dir = realpathSync(mkdtempSync("/tmp/zgw-heavy-script-"));
+		try {
+			const text = (name: string) => c.keyText(["bash", join(dir, name)], {});
+			const write = (name: string, content: string) => { writeFileSync(join(dir, name), content); return text(name); };
+			const first = write("a.sh", "echo 1\n");
+			expect(first).toMatch(/^bash <script [0-9a-f]{16}>$/);
+			expect([write("b", "echo 1\n") === first, write("a.sh", "echo 2\n") === first]).toEqual([true, false]);
+			mkdirSync(join(dir, "folder"));
+			write("locked.sh", "echo 1\n");
+			chmodSync(join(dir, "locked.sh"), 0);
+			for (const name of ["folder", "missing.sh", ...(process.getuid?.() === 0 || process.platform === "win32" ? [] : ["locked.sh"])]) expect(text(name)).toBe(`bash ${join(dir, name)}`);
+		} finally {
+			rmSync(dir, { recursive: true, force: true });
+		}
+	} },
 	{ name: "another file, another project, another folder of it and a look-alike path are other commands", run: async ({ command: c }) => {
 		const key = (text: string, run = git(), cwd = "/vol1/a/repo") => c.useKey(text, cwd, "/vol1/a", run);
 		const keys = await Promise.all([
@@ -436,6 +556,16 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			await child.exited;
 		}
 		expect([reader.use(child.pid), reader.children(child.pid)]).toEqual([null, []]);
+	} },
+	{ name: "991: the kernel of this Mac tells the memory of the computer as the programs of the gateway do", run: ({ tree: t }) => {
+		if (process.platform !== "darwin") return;
+		const host = t.processReader()!.host!;
+		const before = host();
+		const said = parseSwapUsedBytes(Bun.spawnSync(["/usr/sbin/sysctl", "vm.swapusage"]).stdout.toString());
+		const after = host();
+		expect([before.memBytes, [1, 2, 4].includes(before.pressureLevel), before.availableBytes > 0 && before.availableBytes < totalmem()]).toEqual([totalmem(), true, true]);
+		// The program rounds to a hundredth of a MiB, and swap may move between the readings.
+		expect([said >= Math.min(before.swapUsedBytes, after.swapUsedBytes) - MIB, said <= Math.max(before.swapUsedBytes, after.swapUsedBytes) + MIB]).toEqual([true, true]);
 	} },
 ];
 

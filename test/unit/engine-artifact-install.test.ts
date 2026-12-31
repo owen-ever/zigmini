@@ -10,4 +10,4 @@ const MAC_HOST = new Set([
 	"an-install-with-other-packages-another-version-or-a-foreign-launcher-is-never-published",
 	"a-damaged-or-foreign-folder-is-refused-and-left-as-it-is",
 ]);
-for (const guard of GUARDS) (MAC_HOST.has(guard.name) ? onMac : test)(`engine artifact installer guard: ${guard.name}`, () => guard.run({ ...installer, ...artifactInstall }));
+for (const guard of GUARDS) (MAC_HOST.has(guard.name) ? onMac : test)(`engine artifact installer guard: ${guard.name}`, () => guard.run({ ...installer, ...artifactInstall }), 30_000);

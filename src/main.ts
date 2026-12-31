@@ -3,7 +3,7 @@ import { homedir } from "node:os";
 import { AGENTS_LOCKED, agentFeatureLocked, agentRouteLocked, agentsLockedResponse } from "./agent/lock.ts";
 import { GatewayHostGuard } from "./gateway-hosts.ts";
 import { httpAnswers } from "./http-answers.ts";
-import { ACCESS_PATH, appPortToOpen, encryptedPortProblem, handleAccessApi, pingAccess, readAccess, systemTailscale, systemTailscaleAsync } from "./cli/access.ts";
+import { ACCESS_PATH, appPortToOpen, DomainCheck, encryptedPortProblem, handleAccessApi, readAccess, systemTailscale, systemTailscaleAsync } from "./cli/access.ts";
 import { AttachmentApi, snapshotCapabilities } from "./attachments/api.ts";
 import type { NativeDocumentBuild } from "./attachments/document-reader.ts";
 import { ManagedBindings } from "./attachments/managed-binding.ts";
@@ -64,6 +64,7 @@ import { APK_DIR, APK_PATH, APP_DOWNLOAD_LINK_PATH, APP_VERSION_PATH, ApkSource,
 import { choseHomeWifi, encryptedUrl, enrollsEncrypted, PhoneListeners, type PhonePort, phonePorts, portNumbers, type SavedAccess } from "./phone-ports.ts";
 import { loadConfig } from "./config.ts";
 import { memoUpdatedData, parseMemoPatch } from "./memo-images.ts";
+import { BOOKMARK_PATH, BOOKMARK_UPDATED, readBookmark, saveBookmark } from "./bookmark.ts";
 import { fixAgentName, readProfile, saveProfile } from "./profile.ts";
 import { FONTS_EVENT, FONTS_PATH, FontStore, handleFonts } from "./fonts.ts";
 import { handleProfileIcon, PROFILE_ICON_PATH, ProfileIcon, profileUpdated } from "./profile-icon.ts";
@@ -113,7 +114,7 @@ import { agentDir, healthProviders, providerCount } from "./model-accounts.ts";
 import { INSTALL_RULES_FILE } from "./agent-rules.ts";
 import { installKind } from "./runtime/install-kind.ts";
 import { type RuntimeSlot, runtimeHome, runtimePaths, runtimeSlot, slotSuffix } from "./runtime/paths.ts";
-import { lookAtFirewall, systemFirewallDeps, watchPhonePorts } from "./cli/firewall.ts";
+import { lookAtFirewall, systemFirewallDeps, watchPhonePorts } from "./cli/windows-firewall.ts";
 import { insideFolder, isWindows, unsupportedFeature } from "./runtime/platform.ts";
 import { answersLeft, shutdownAnswer } from "./runtime/shutdown-request.ts";
 import { accountsBusy, AccountsService } from "./accounts/service.ts";
@@ -122,6 +123,7 @@ import { bunInstallDir, globalEngineVersion, healthOmo, pendingNotice, readGuard
 import { loadNotice, readConsent, readPending, startRefusal } from "./consent/consent.ts";
 import { engine } from "./engine/index.ts";
 import { acceptedLicenses, manifestOf } from "./engine/install.ts";
+import { removeLeftovers } from "./engine/install-folder.ts";
 import { message } from "./cli/messages.ts";
 import { ensureWatchAgent, launchGatewayRestart, launchUpdater, systemContext, systemDeps, updaterJob } from "./cli/launchd.ts";
 import { takeWatchNotice } from "./cli/service-watch.ts";
@@ -899,7 +901,7 @@ async function handleClient(ws: ServerWebSocket<Conn>, raw: string): Promise<voi
 				for (const r of reminders.pending(Date.now())) ws.send(envelope("reminder", r));
 				return;
 			}
-			ws.send(envelope("state.snapshot", { ...snapshot, workStatus: workStatus.refresh(), ...(workChat ? { workChat: true } : {}), ...(workTodo ? { workTodo: true } : {}), ...snapshotCapabilities(msg.data, documentSelector !== null) }));
+			ws.send(envelope("state.snapshot", { ...snapshot, bookmark: readBookmark(store), workStatus: workStatus.refresh(), ...(workChat ? { workChat: true } : {}), ...(workTodo ? { workTodo: true } : {}), ...snapshotCapabilities(msg.data, documentSelector !== null) }));
 			if (ws.data.trusted) {
 				ws.send(envelope("device.list", deviceList()));
 			}
@@ -1212,7 +1214,7 @@ async function handle(req: Request, srv: Server<Conn>, trusted: boolean, encrypt
 			if (isWindows()) srv.timeout(req, 60);
 			return handleAccessApi(req, {
 				home: runtimeHome(), webPort: config.port, appPort: config.lanPort, defaultAppPort: appPortToOpen(systemContext().paths.ports), network: SYSTEM_NETWORK, tailscale: systemTailscale,
-				ping: (target) => pingAccess((u, init) => fetch(u, init), target),
+				ping: (target) => domainCheck.ping((u, init) => fetch(u, init), target),
 				tlsPort,
 				openPorts: openPhonePorts,
 				// Web onboarding todo 12: the app port was turned on in config.env; only this gateway restarts (a one-shot launchd job).
@@ -1250,7 +1252,7 @@ async function handle(req: Request, srv: Server<Conn>, trusted: boolean, encrypt
 		if ("error" in gate) return Response.json({ error: gate.error }, { status: gate.status });
 		if (url.pathname.startsWith("/api/devices")) return Response.json({ error: "forbidden" }, { status: 403 });
 		// Apps from before QR enrollment poll this until they see `approved`.
-		if (url.pathname === "/api/device/status") return Response.json({ state: "approved", reenroll: publicDevice(gate.device, homeWifi()).reenroll });
+		if (url.pathname === "/api/device/status") return Response.json({ state: "approved" });
 		if (url.pathname === GATEWAY_INFO_PATH && req.method === "GET") {
 			return Response.json({ gatewayId: GATEWAY_ID, agentName: readProfile(store).agentName, agentIcon: profileIcon.version(), version: GATEWAY_VERSION });
 		}
@@ -1549,6 +1551,12 @@ async function routeApi(req: Request, url: URL): Promise<Response> {
 		});
 		return Response.json(saved);
 	}
+	if (url.pathname === BOOKMARK_PATH && req.method === "PUT") {
+		const saved = saveBookmark(store, await req.json().catch(() => null));
+		if ("error" in saved) return Response.json({ error: saved.error }, { status: saved.status });
+		publish({ v: PROTOCOL_VERSION, id: `s${Date.now().toString(36)}`, ts: new Date().toISOString(), conv: "*", type: BOOKMARK_UPDATED, data: saved });
+		return Response.json(saved);
+	}
 	if (url.pathname === "/api/profile" && req.method === "GET") {
 		return Response.json(fullProfile());
 	}
@@ -1635,9 +1643,11 @@ const hostGuard = new GatewayHostGuard({ listenerHosts: [config.host, config.lan
 await hostGuard.refreshTailscale(systemTailscaleAsync);
 setInterval(() => void hostGuard.refreshTailscale(systemTailscaleAsync), 60_000).unref();
 const firewall = systemFirewallDeps(runtime.run);
+/** Bug 1000: the domain that the web page chooses is tried before it is saved, so the phones' ports answer this one question under a name they don't know. */
+const ownQuestion = (req: Request) => domainCheck.takes(req);
 /** Both listeners: the check of the entry, then the path. No other site may show an answer inside its own page. */
 const entry = (trusted: boolean, encrypted = false) => httpAnswers<Conn>(async (req, srv) => {
-	const answer = hostGuard.refusal(req) ?? await handle(req, srv, trusted, encrypted);
+	const answer = hostGuard.refusal(req, trusted ? undefined : ownQuestion) ?? await handle(req, srv, trusted, encrypted);
 	return answer && ownFramesOnly(answer);
 });
 const trustedServer = Bun.serve<Conn>({ port: config.port, hostname: config.host, ...entry(true), websocket });
@@ -1646,10 +1656,14 @@ const servePhones = (port: number, identity: AppIdentity | null) => Bun.serve<Co
 	...entry(false, identity !== null), websocket });
 /** The fingerprint of the certificate the encrypted port shows. */
 let phonePin: string | null = null;
+const domainCheck = new DomainCheck((answer) => phones.isOpen("plain") ? null : Bun.serve({ port: config.lanPort, hostname: config.lanHost, fetch: answer }));
 const phones = new PhoneListeners({
 	wanted: () => portsWanted(readAccess(runtime.home), config.lanPort),
 	mayOpen: () => !isWindows(),
-	openPlain: () => servePhones(config.lanPort, null),
+	openPlain: () => {
+		domainCheck.end();
+		return servePhones(config.lanPort, null);
+	},
 	openEncrypted: () => {
 		const identity = appIdentity(runtime.secrets);
 		const server = servePhones(config.lanTlsPort, identity);
@@ -1785,4 +1799,5 @@ if (!leaving) {
 	if (phones.held.length > 0) console.log(`phone ports: ${phones.held.map(phonePortNumber).join(", ")} stays closed until an administrator allows it in the Windows firewall`);
 	if (isWindows()) void watchPhonePorts(() => phones.held.length > 0, openAllowedPorts, firewall);
 	housekeepingScan("start");
+	void removeLeftovers(runtime.omo).catch((error) => console.error("engine install leftovers:", error));
 }

@@ -174,7 +174,7 @@ zigmini setup --non-interactive --accept-license --access lan
 
 ## External access
 
-The web screen opens only inside the Mac (`127.0.0.1`). The phone app connects to a separate app port (default 8701). Pick one of three ways to reach the app port. The phone registration QR code contains the address you pick.
+The web screen opens only inside the Mac (`127.0.0.1`). The phone app connects to a separate port. With Tailscale or your own domain this is the app port (default 8701). With home Wi-Fi it is the encrypted port (default 8702), and the app port stays closed. Pick one of three ways to reach the Mac. The phone registration QR code contains the address you pick.
 
 | Method | Option | Where the phone works | Preparation |
 |---|---|---|---|
@@ -182,7 +182,7 @@ The web screen opens only inside the Mac (`127.0.0.1`). The phone app connects t
 | Home Wi-Fi | `--access lan` | On the same network as the Mac | None. It uses the private IP address of the Mac |
 | Your own domain | `--access domain --domain https://<domain>` | Anywhere | An HTTPS reverse proxy that forwards to the app port. Only `https://` addresses are accepted |
 
-To change it later, run `zigmini setup --access <method>` again, or change it in "External access" in the web screen settings. If you pick nothing, the phone cannot connect.
+To change it later, run `zigmini setup --access <method>` again, or change it in "External access" in the web screen settings. If you change to home Wi-Fi, phones that you registered with Tailscale or your own domain can't connect until you register them again. If you pick nothing, the phone cannot connect.
 
 ## Phone registration
 
@@ -339,7 +339,7 @@ Use these workarounds.
 
 - **The wizard shows only "no health response" in "Waiting for the gateway".** The gateway does not answer on the web port. The cause is not found yet. The wizard now shows the launchd state and the last log lines while it waits, and stops after 600 seconds. Run `zigmini status` and `zigmini doctor`, and read `~/.zigmini/logs/gateway.log` and `~/.zigmini/logs/bridge.log`. If the engine is missing or damaged, install it again as the next entry says.
 - **The terminal says "OMO remains disconnected", or files of the engine are missing or damaged.** This installs the engine again. Your conversations, settings and sign-ins stay.
-  1. Run this command. If it asks for the language, type 1 or 2. It shows the engine license if you haven't accepted it yet, and downloads the engine if its files are damaged. This can take a few minutes.
+  1. Run this command. If it asks for the language, type 1 or 2. It shows the engine license if you haven't accepted it yet, and downloads all files of the engine again if one is damaged. This can take a few minutes.
      ```sh
      zigmini setup --engine-only --accept-license
      ```

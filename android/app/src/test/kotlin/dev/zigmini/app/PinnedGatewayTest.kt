@@ -283,22 +283,18 @@ class PinnedGatewayTest {
     }
 
     @Test
-    fun theReenrollNoticeStaysUntilThePhoneIsEnrolledAgain() {
+    fun aPhoneOnAnUnencryptedAddressConnectsUntilItIsEnrolledWithEncryption() {
         status = """{"state":"approved","reenroll":true}"""
         val old = gateway(null)
         saved(old.url, null)
         val model = model()
         drainMain()
-        assertTrue(model.ui.value.reenroll)
-        model.dismissNotice()
-        model.refresh()
-        drainMain()
-        assertTrue(model.ui.value.reenroll)
-        status = """{"state":"approved"}"""
+        assertEquals(Screen.Chat, model.ui.value.screen)
+        assertEquals("Bearer old.secret", old.requests.first { it.path == "/api/device/status" }.headers["authorization"])
         val identity = TlsIdentity.create()
         model.enrollScanned(payload(gateway(identity).url, identity.pin))
         drainMain()
         assertEquals(identity.pin, store.list().activeEntry?.pin)
-        assertFalse(model.ui.value.reenroll)
+        assertEquals(Screen.Chat, model.ui.value.screen)
     }
 }

@@ -167,9 +167,12 @@ export class GatewayHostGuard {
 		return has(this.current(true));
 	}
 
-	/** The refusal of a request under a foreign Host or from a foreign page, or null. The log names the reason and the path, never the query or the body. */
-	refusal(req: Request): Response | null {
-		if (!this.allows(req.headers.get("host"))) return forbiddenHost();
+	/**
+	 * The refusal of a request under a foreign Host or from a foreign page, or null. The log names the reason and the path, never the query or the body.
+	 * `ownQuestion` knows the one request that is answered under any Host: the gateway tries a domain before it saves it (DomainCheck, bug 1000).
+	 */
+	refusal(req: Request, ownQuestion?: (req: Request) => boolean): Response | null {
+		if (!this.allows(req.headers.get("host")) && ownQuestion?.(req) !== true) return forbiddenHost();
 		if (!foreignPage(req)) return null;
 		const line = `gateway host guard: refused, sent by a page of another site: ${req.method} ${new URL(req.url).pathname.slice(0, 200)}`;
 		if (this.now() - this.refusedSince >= REFUSED_LOG_MS) {

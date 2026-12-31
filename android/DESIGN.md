@@ -359,8 +359,11 @@ around a 16dp icon, memo text field filling the chat area, chat image max width 
   arrow).
 - **Waiting and unreachable screens**: the wait for the computer is centred on the flat page: the hint (15sp), the number
   (44sp ExtraBold `strong`, the largest thing on the screen), the time left (12sp muted), 취소. The screen of a gateway that
-  cannot be reached has a 22sp ExtraBold title, the reason (15sp muted), the gateway picker below, 다시 시도 (Main) and, for a
-  refused device, 이 기기 다시 등록하기 (tag `gateway-unreachable-enroll`).
+  cannot be reached has a 22sp ExtraBold title, the reason (15sp muted), the gateway picker below, 다시 시도 (Main) and, under it,
+  이 기기 다시 등록하기 (Plain, tag `gateway-unreachable-enroll`), which opens the gateway screen of More. Both
+  stand there on every failure and for every gateway, because nothing else on this screen leads to the enrollment. Back leads
+  from the gateway screen to this one, and the saved enrollment changes only when a new one is complete. One centred hint (12sp
+  muted, tag `gateway-unreachable-hint`) under the buttons says so, and when to enroll again, in the same words for every failure.
 - **Gateway picker** (`StatusGatewayPicker`, the work page and the unreachable screen, improvement 959): a `Picker` with the
   gateway in use, so ten gateways take the room of two. The dot is `ok` with 연결됨, `icon` with 연결하는 중… (also right after a
   switch) and `danger` with 연결 끊김. Its list is 320dp wide and at most 305dp high, five rows and a half, so a longer list
@@ -464,7 +467,7 @@ around a 16dp icon, memo text field filling the chat area, chat image max width 
   is at 72%; "Not delivered" and "Delivery unknown" are attention tags and add "Send again" (Main) and "Remove" (Plain) under
   the bubble. Tags as before.
 - **Notices** (`ChatNotices`): what needs the user stands above the messages, under the head, in one box (`warnWash`,
-  1dp `warnLine`, 12dp corners): the re-enrollment (key icon, "Enroll again"), a new version of the gateway (download icon,
+  1dp `warnLine`, 12dp corners): a new version of the gateway (download icon,
   "Update" and a quiet close; a row "Open the inbox" while questions wait), an update that runs (without a button; it goes when
   the update ends, and only a failed one or a refused request leaves its reason, with a quiet close), a new session that is held
   (without a button), a new version of the app (phone icon, its hint as a second line, "Download"). Each row is at
@@ -502,7 +505,7 @@ around a 16dp icon, memo text field filling the chat area, chat image max width 
   (opens the list that typing @ opens; switched off on a gateway without Mac files), "Refer to a message" (says "Swipe a
   message to the left."; a press only closes the menu), "Pick a skill or command" (puts the lone "/" in an empty draft, which
   opens the slash menu; switched off while the draft has words or references). A press outside or Back closes it. Tags:
-  `attach-menu`, `attach`, `attach-file`, `attach-ref`, `attach-command`.
+  `attach-menu`, `attach`, `attach-file`, `attach-ref`, `attach-bookmark`, `attach-command`.
 - **Memo panel**: fills the chat area, `pop` with a 1dp `neutral` edge and 14dp corners. Head: the title over "Saved
   automatically", then Close, the clip with the photo count, Copy; a 1dp `line` under it; the photos; the field without a
   box. Behaviour and tags as before.
@@ -744,9 +747,13 @@ around a 16dp icon, memo text field filling the chat area, chat image max width 
   ("읽지 못함", "한도 정보 없음") or has a 로그인 button that opens the model accounts; a value kept from an earlier
   read says its time. "상세 보기" shows the accounts of that provider in the place of the rows, divided by lines, each
   with every limit, when it resets and when it was read, under a 돌아가기 button. Words above the rows tell the other
-  states: reading, no account (with 모델 계정 열기), a failed read (with 다시 시도) and values kept from an earlier
-  read. A gateway without `/api/usage` has no panel. The side is a choice of this device. The panel asks only while the
-  screen is started and the panel is composed: when it shows, on a new connection, and then at most every ten minutes.
+  states: no account (with 모델 계정 열기), a failed read (with 다시 시도), reading again after that, and values kept from an
+  earlier read. The first read of a gateway shows nothing: the panel unfolds once, when that read has ended (improvement 999),
+  and what stands under it moves along. So a gateway without `/api/usage` has no panel and moves nothing. The words after a failed
+  or refused read keep the height of a button (44dp), so reading again moves nothing until the answer unfolds. The panel folds away
+  when another gateway is chosen. New values, and the page that opens again, stand there at once. The side is a choice of this
+  device. The panel asks only while the screen is started and the panel is composed: when it shows, on a new connection, and then
+  at most every ten minutes.
   Tags: `usage-panel`, `usage-title`, `usage-side-used`, `usage-side-left`, `usage-limit`, `usage-cell`,
   `usage-details-<provider>`, `usage-details`, `usage-account`, `usage-window`, `usage-back`, `usage-signin`,
   `usage-notice`, `usage-retry`, `usage-accounts`, `usage-bar`, `usage-pace-bubble`.
@@ -804,6 +811,7 @@ around a 16dp icon, memo text field filling the chat area, chat image max width 
   auto-copy, table horizontal scroll and the chat's vertical scroll retain ownership.
 - There is no visible reference button (improvement 33). TalkBack has the action `참조` on the line with the name of the
   message, and the clip's menu says how to swipe. Gesture and action do the same; both work offline and are off during an upload.
+  The same gesture to the right is the bookmark (see Bookmark), and each side works without the other.
 - Composer references appear above the text field as full-width outline tags, separated by 4dp: `Zig.card`,
   1dp `Zig.neutral`, 8dp corners, 8dp inner padding, 13sp `Zig.text`,
   one line with the role followed by an ellipsized preview, so four tags leave room for chat and the keyboard.
@@ -824,6 +832,24 @@ around a 16dp icon, memo text field filling the chat area, chat image max width 
   long/multiple composer tags, sent snapshot tags and an offline retained draft. Parent runs and inspects captures;
   no visual pass is claimed before that run.
 
+### Bookmark
+
+- The main chat has one bookmark, which the gateway keeps for the web page and every app. A message that can be referred to can have it,
+  and nothing else can. What shows comes only from `state.snapshot` and `bookmark.updated`; a request that fails says so in the notice
+  line. A gateway that sends no `bookmark` offers none of this, and neither does the conversation of a work.
+- Swipe a message from LEFT to RIGHT: the mirror of the swipe for a reference, with its distance, its 64dp of travel and its rules
+  (`messageSwipeEnd`, `messageSwipeOffset`). It marks the message and takes the mark from the one before; on the marked message it
+  removes it. It works during an upload too. TalkBack has the action `북마크`, and `북마크 지우기` on the marked message, beside `참조`.
+  The clip's menu has a row of its own that says how to swipe, under the one for a reference.
+- The mark (`BookmarkMark`) is a filled 14dp bookmark in `accentInk` in a 44dp press that removes it: beside the time under my message,
+  at the right end of the head of a reply, and at the right end of the gap above a later row without a head. It never lies on words, and
+  no word moves when a message is marked: the press lies over the room around it and goes before what it covers (`zIndex`).
+- The button to it stands above ▲, with the look of the scroll buttons and the same filled 14dp bookmark in `accentInk`, only while
+  there is a bookmark. Its ground is that of ▲ and ▼, so the words behind it show through, and the colour keeps the picture from looking
+  like one of their letters. Those two stay where they are.
+  It goes the way of the inbox's 원문 보기: pages back until the message is loaded, here with 500 events at a time, and puts it at the top. A message that history does not have is a notice. The chat does not follow its end afterwards, however near that is.
+- Hooks: `bookmark-<seq>`, `nav-bookmark`.
+
 ## 6. Motion
 
 ### What opens and closes
@@ -837,8 +863,8 @@ screen. What is open when it first shows stands there without a glide.
 | How | Part | Used for |
 |---|---|---|
 | Sideways, like a curtain: only the left edge moves; column and strip stay where they are and fade into each other only in the last third before the strip | `PageSide` | The side column of the unfolded phone |
-| Floats: fades in while it rises 12dp to its place | `Floating`, `Modifier.floats` | Memo panel, slash menu, Mac file sheet, the clip's menu, the bubble of a usage bar, the conversation and the detail of a work |
-| Unfolds in place: its height grows and what stands under it moves along | `Unfolding`, `Modifier.unfolds` | Other providers, key field, the conversation before a question, a long detail, the source of a diagram, the revoke confirmation of a document, the question before an account is removed |
+| Floats: fades in while it rises 12dp to its place | `Floating`, `Modifier.floats` | Memo panel, slash menu, Mac file sheet, the clip's menu, the bubble of a usage bar, the conversation and the detail of a work, the button to the bookmark |
+| Unfolds in place: its height grows and what stands under it moves along | `Unfolding`, `Modifier.unfolds` | Other providers, key field, the conversation before a question, a long detail, the source of a diagram, the revoke confirmation of a document, the question before an account is removed, the subscription usage with the words above its rows, its number in the strip |
 | Takes the place of another: the height goes from the old one's to its own | `Swapping` | The accounts of one provider, the delete confirmation of an inbox item, a tool grant |
 | Goes to its new place, in 240 ms either way | `glidingMark` | The mark of the chosen page, sideways in the bar of a phone and up or down in the rail of a wide screen, the knob of a switch (`ZigSwitch`), the ground of the chosen word (`WordSwitch`) |
 | Goes down below the screen in 180 ms and comes up in 240 ms | `Modifier.makesWay` | The page bar of a phone, for the keyboard |
@@ -847,6 +873,9 @@ The chat takes its new width once, when the press comes, and the column glides o
 time instead of on every frame. A chat at its end stays there, and any other one keeps the words at its top (`Modifier.keepsPlace`).
 The same holds when the chat gets lower, for the keyboard, a longer draft, a photo, a reference or the line of the voice: its last line
 goes along with the composer on the same frame, also in a page that Android builds anew after a fold (bug 917).
+The work page and the side column keep their place too: when the usage unfolds or folds above what is on screen, the page goes along
+with it on the same frame (`keptScroll`). At its start, or while some of the usage shows, the page stays and what stands under the
+usage moves. What is still cut off on the way takes no press.
 Pages that change, new messages and pictures that always move are no part of this rule. The model menu keeps the motion of
 Material's own menu, and a dialog that of Android's windows.
 
@@ -1000,7 +1029,8 @@ itself and the More page needs none, so neither has a side column and the drawin
 The side column folds as on the web (`ui/SideColumn.kt`). The button that folds it and the one that unfolds it are one part
 (`SideButton`), so they have one size: an 18dp icon alone on a glass of 44 by 40dp with 11dp corners, in a 44dp press. The fold
 button (`panel-right-close`, tag `side-fold`) always stands at the right end of the first line of the usage, in every language and
-at every size of the text, and in a row of its own above the drawing on a gateway without the usage. The button of the strip is
+at every size of the text, and in a row of its own above the drawing on a gateway without the usage. It is one button for both, so
+it stands still while the usage unfolds behind it. The button of the strip is
 at the same place: 14dp from the edge of the screen, 8dp from the top (`SIDE_TOP`). Title, switch and button share the
 line while they fit; else the switch goes to the left end of the next line (`switchBeside`). The strip (tag `side-strip`, 10dp at the
 sides, 8dp above, 12dp between its parts) has the button that unfolds it (`panel-right-open`, tag `side-unfold`) and two numbers,
@@ -1086,5 +1116,5 @@ open a screen reader finds only what is in it, in this order: Plain, Swarm, Ultr
 ## 9. Accepted debt
 
 Sizes are dp/sp literals in the screen files rather than named constants; the scroll buttons
-keep the glyphs ▲ and ▼; the slash menu height is a fixed cap instead of a fraction of the chat area; table
+keep the glyphs ▲ and ▼ beside the icon of the bookmark; the slash menu height is a fixed cap instead of a fraction of the chat area; table
 cells hold inline text only (no images, lists or nested blocks) and are top-aligned in their row.

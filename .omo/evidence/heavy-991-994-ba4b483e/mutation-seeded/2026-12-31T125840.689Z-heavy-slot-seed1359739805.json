@@ -1,0 +1,193 @@
+{
+  "target": "improvement 40 src/heavy-slot.ts",
+  "seed": 1359739805,
+  "count": 16,
+  "candidates": 527,
+  "excluded": {
+    "src/heavy-slot.ts#boolean-flip#0#const top = Bun.spawnSync([\"git\", \"-C\", cwd, \"rev-parse\", \"--show-toplevel\"], { stdout: \"pipe\", stderr: \"ignore\", windowsHide: true });": "windowsHide only keeps a console window from showing on Windows; the program that runs, its output and its exit code are the same, and a Mac ignores the option (test/unit/windows-hide.test.ts requires it at every site)",
+    "src/heavy-slot.ts#statement-deletion#0#return false;#copy2": "isLeftover's catch: without it the function returns undefined, and both callers in reap() use the result only as a condition (`!isLeftover(...)` and `owner !== null || isLeftover(...)`), where undefined acts as false",
+    "src/heavy-slot.ts#number-shift#0#const outcome = await supervise(command, childEnv, limitMs, options.graceMs ?? KILL_GRACE_MS, () => notice(limitLine(kind, limitMs ?? 0, lang)), (bound) => {": "runUnslotted's onLimit callback is called only by supervise's limit timer, which exists only when limitMs !== null, and limitMs is a constant of the run; so `limitMs ?? 0` always takes limitMs and the fallback is only there for the type",
+    "src/heavy-slot.ts#number-shift#0#const first = owners.get(\"total-1\");": "exclusiveHolder: holdsAlone is true only when one pid owns both total-1 and total-2, and then owners.get(\"total-1\") and owners.get(\"total-2\") are that same pid; for every other owner map (one of them missing, or two different owners) both lookups lead to false. The map is built by liveOwners, so no content of the shared folder can make the two lookups differ in the result",
+    "src/heavy-slot.ts#boolean-flip#0#let restart = false;": "acquire's first restart value is read by turn() only while freeSince is still null: both are local variables that only the same branch sets (freeSince from turn(), restart right after it), so no file in the shared slot folder can set one without the other, and turn() takes `now` for a null freeSince either way, so true and false give the same claim decision"
+  },
+  "ms": 108807,
+  "results": [
+    {
+      "id": "src/heavy-slot.ts#logical-flip#0#kindFree = snapshot.holders.filter((holder) => holder.pid !== pid && holder.kind === kind).length < kindCap(kind, total);",
+      "file": "src/heavy-slot.ts",
+      "line": 824,
+      "operator": "logical-flip",
+      "before": "\t\t\t\tkindFree = snapshot.holders.filter((holder) => holder.pid !== pid && holder.kind === kind).length < kindCap(kind, total);",
+      "after": "\t\t\t\tkindFree = snapshot.holders.filter((holder) => holder.pid !== pid || holder.kind === kind).length < kindCap(kind, total);",
+      "killedBy": "514: an Android waiter beside one running test command at a total of 2 claims at once: heavy slot wait stopped by SIGTERM",
+      "verdict": "killed",
+      "ms": 8322
+    },
+    {
+      "id": "src/heavy-slot.ts#logical-flip#0#kind, position: order.indexOf(pid) + 1 || order.length + 1, used: slotsInUse(snapshot, total), total, ceiling, reason: reason ?? \"default\", lacks, expectedStart: null,",
+      "file": "src/heavy-slot.ts",
+      "line": 838,
+      "operator": "logical-flip",
+      "before": "\t\t\t\t\tkind, position: order.indexOf(pid) + 1 || order.length + 1, used: slotsInUse(snapshot, total), total, ceiling, reason: reason ?? \"default\", lacks, expectedStart: null,",
+      "after": "\t\t\t\t\tkind, position: order.indexOf(pid) + 1 && order.length + 1, used: slotsInUse(snapshot, total), total, ceiling, reason: reason ?? \"default\", lacks, expectedStart: null,",
+      "killedBy": "514: with unreadable order files the wait line shows the place in request order and no operator priority: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 8173
+    },
+    {
+      "id": "src/heavy-slot.ts#equality-flip#0#if (value !== undefined) clean[key] = value;",
+      "file": "src/heavy-slot.ts",
+      "line": 365,
+      "operator": "equality-flip",
+      "before": "\t\tif (value !== undefined) clean[key] = value;",
+      "after": "\t\tif (value === undefined) clean[key] = value;",
+      "killedBy": "bug 558: clean-env records the caller's session, then runs the command in the bug 97 minimal environment: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 368
+    },
+    {
+      "id": "src/heavy-cancel.ts#statement-deletion#0#return 2;#copy2",
+      "file": "src/heavy-cancel.ts",
+      "line": 109,
+      "operator": "statement-deletion",
+      "before": "\t\treturn 2;",
+      "after": "",
+      "killedBy": "514: the cancel word of the repository entry goes to the cancel command, not to a run: Heavy slot cancel: there is no matching heavy command.",
+      "verdict": "killed",
+      "ms": 8208
+    },
+    {
+      "id": "src/heavy-slot.ts#logical-flip#0#return queue.barrier !== null && (mine === undefined || mine.position > queue.barrier);",
+      "file": "src/heavy-slot.ts",
+      "line": 531,
+      "operator": "logical-flip",
+      "before": "\t\treturn queue.barrier !== null && (mine === undefined || mine.position > queue.barrier);",
+      "after": "\t\treturn queue.barrier !== null || (mine === undefined || mine.position > queue.barrier);",
+      "killedBy": "publishes-one-complete-wait-record-then-retains-info-in-each-claimed-slot: null == true",
+      "verdict": "killed",
+      "ms": 68
+    },
+    {
+      "id": "src/heavy-slot.ts#equality-flip#0#} else if (args[i] === LIMIT_OPTION) {",
+      "file": "src/heavy-slot.ts",
+      "line": 968,
+      "operator": "equality-flip",
+      "before": "\t\t} else if (args[i] === LIMIT_OPTION) {",
+      "after": "\t\t} else if (args[i] !== LIMIT_OPTION) {",
+      "killedBy": "parses-run-kind-and-command: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 97
+    },
+    {
+      "id": "src/heavy-cancel.ts#negation-removal#0#if (!commands.every((command) => owns(caller, command))) {",
+      "file": "src/heavy-cancel.ts",
+      "line": 111,
+      "operator": "negation-removal",
+      "before": "\tif (!commands.every((command) => owns(caller, command))) {",
+      "after": "\tif (commands.every((command) => owns(caller, command))) {",
+      "killedBy": "514 A: a cancel from another session exits 4 and writes no file: waited",
+      "verdict": "killed",
+      "ms": 64
+    },
+    {
+      "id": "src/heavy-slot.ts#number-shift#0#if (cancel.length === 0) return { cancel: null };",
+      "file": "src/heavy-slot.ts",
+      "line": 951,
+      "operator": "number-shift",
+      "before": "\t\tif (cancel.length === 0) return { cancel: null };",
+      "after": "\t\tif (cancel.length === 1) return { cancel: null };",
+      "killedBy": "514: the cancel word of the repository entry goes to the cancel command, not to a run: Heavy slot cancel: outside a session a pid is needed: cancel <pid>",
+      "verdict": "killed",
+      "ms": 8004
+    },
+    {
+      "id": "src/heavy-cancel.ts#equality-flip#0#const commands = [...holders, ...waiting].filter((command) => target === null ? command.session === caller.file : command.pid === target);",
+      "file": "src/heavy-cancel.ts",
+      "line": 106,
+      "operator": "equality-flip",
+      "before": "\tconst commands = [...holders, ...waiting].filter((command) => target === null ? command.session === caller.file : command.pid === target);",
+      "after": "\tconst commands = [...holders, ...waiting].filter((command) => target !== null ? command.session === caller.file : command.pid === target);",
+      "killedBy": "514 A: a cancel from another session exits 4 and writes no file: 3101",
+      "verdict": "killed",
+      "ms": 59
+    },
+    {
+      "id": "src/heavy-slot.ts#negation-removal#0#let usable = kindFree && slotUsable(snapshot, { pid, total }) && (!held || backfill);",
+      "file": "src/heavy-slot.ts",
+      "line": 853,
+      "operator": "negation-removal",
+      "before": "\t\t\t\tlet usable = kindFree && slotUsable(snapshot, { pid, total }) && (!held || backfill);",
+      "after": "\t\t\t\tlet usable = kindFree && slotUsable(snapshot, { pid, total }) && (held || backfill);",
+      "killedBy": "publishes-one-complete-wait-record-then-retains-info-in-each-claimed-slot: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 71
+    },
+    {
+      "id": "src/heavy-cancel.ts#statement-deletion#0#return unread.length > 0 ? 1 : 0;",
+      "file": "src/heavy-cancel.ts",
+      "line": 140,
+      "operator": "statement-deletion",
+      "before": "\treturn unread.length > 0 ? 1 : 0;",
+      "after": "",
+      "killedBy": "514 A: the same session, the same root and the caller's own session id as root may cancel, and the removed file is the answer: 3111",
+      "verdict": "killed",
+      "ms": 62
+    },
+    {
+      "id": "src/heavy-slot.ts#equality-flip#0#if (Number.isSafeInteger(pid) && !alive(pid, wait[1] === undefined ? undefined : join(dir, name))) rmSync(join(dir, name), { force: true });",
+      "file": "src/heavy-slot.ts",
+      "line": 459,
+      "operator": "equality-flip",
+      "before": "\t\t\tif (Number.isSafeInteger(pid) && !alive(pid, wait[1] === undefined ? undefined : join(dir, name))) rmSync(join(dir, name), { force: true });",
+      "after": "\t\t\tif (Number.isSafeInteger(pid) && !alive(pid, wait[1] !== undefined ? undefined : join(dir, name))) rmSync(join(dir, name), { force: true });",
+      "killedBy": "700: reap asks with the file a process wrote, so what a stranger's pid seems to hold is removed: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 8536
+    },
+    {
+      "id": "src/heavy-slot.ts#number-shift#0#return ms > 0 && ms <= MAX_LIMIT_MS ? ms : null;",
+      "file": "src/heavy-slot.ts",
+      "line": 925,
+      "operator": "number-shift",
+      "before": "\treturn ms > 0 && ms <= MAX_LIMIT_MS ? ms : null;",
+      "after": "\treturn ms > 1 && ms <= MAX_LIMIT_MS ? ms : null;",
+      "killedBy": "parses-a-limit-in-minutes-and-the-clean-option-in-any-order: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 94
+    },
+    {
+      "id": "src/heavy-slot.ts#logical-flip#0#if (holding.drain && !draining) draining = claim(dir, EXCLUSIVE_WAIT, pid, record);",
+      "file": "src/heavy-slot.ts",
+      "line": 883,
+      "operator": "logical-flip",
+      "before": "\t\t\tif (holding.drain && !draining) draining = claim(dir, EXCLUSIVE_WAIT, pid, record);",
+      "after": "\t\t\tif (holding.drain || !draining) draining = claim(dir, EXCLUSIVE_WAIT, pid, record);",
+      "killedBy": "514: after one failed write a waiter writes no order record any more: null == true",
+      "verdict": "killed",
+      "ms": 8238
+    },
+    {
+      "id": "src/heavy-cancel.ts#statement-deletion#0#if ((error as NodeJS.ErrnoException).code === \"ENOENT\") return false;",
+      "file": "src/heavy-cancel.ts",
+      "line": 65,
+      "operator": "statement-deletion",
+      "before": "\t\tif ((error as NodeJS.ErrnoException).code === \"ENOENT\") return false;",
+      "after": "",
+      "killedBy": "the-limit-stops-the-whole-command-group-records-a-timeout-and-releases-the-slot: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 3700
+    },
+    {
+      "id": "src/heavy-slot.ts#equality-flip#0#return waiter !== null && waiter !== pid;",
+      "file": "src/heavy-slot.ts",
+      "line": 534,
+      "operator": "equality-flip",
+      "before": "\treturn waiter !== null && waiter !== pid;",
+      "after": "\treturn waiter === null && waiter !== pid;",
+      "killedBy": "a-failed-mutation-wait-leaves-the-exclusive-lock-of-another-live-waiter: Missing expected rejection.",
+      "verdict": "killed",
+      "ms": 76
+    }
+  ],
+  "survivors": []
+}

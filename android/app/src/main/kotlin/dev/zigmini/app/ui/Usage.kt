@@ -55,6 +55,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.IntSize
@@ -143,9 +144,11 @@ internal val SIDE_TOP = 8.dp
 private val COLUMN_PADDING = PaddingValues(start = 16.dp, top = SIDE_TOP, end = 16.dp, bottom = 10.dp)
 private val SMALL_PADDING = PaddingValues(horizontal = 8.dp, vertical = 3.dp)
 
-/** Whether the gateway in use has a panel to show: its values, or a word in their place. */
-internal fun usagePanelShown(view: UsageView): Boolean =
-    view.supported != false && (view.usage != null || usageNoticeOf(view.usage, view.loading, view.failure) != null)
+/**
+ * Whether the gateway in use has a panel to show: its values, or why there are none. The first read of a gateway shows nothing yet, so the panel
+ * comes once, with what the read brought, and never for a gateway that turns out to have no usage (improvement 999).
+ */
+internal fun usagePanelShown(view: UsageView): Boolean = view.supported != false && (view.usage != null || view.failure != null)
 
 /**
  * The time of [clock], taken again every [LOOK_MS] while the screen is started. With each look the model hears that the usage
@@ -171,46 +174,57 @@ internal fun rememberUsageLook(online: Boolean, changes: Int, actions: AppAction
 
 /**
  * The usage of [view] with the [side] this device chose. [compact] is the side column of the unfolded mockup, with closer
- * rows, and [foldButton] the button of that column at the end of the head. The panel asks for the usage while it is seen
- * ([rememberUsageLook]), also before there is anything to show.
+ * rows, and [foldRoom] the room for the button of that column at the end of the head. The panel asks for the usage while it is
+ * seen ([rememberUsageLook]), also before there is anything to show.
+ *
+ * It never pushes away at one stroke what stands under it (improvement 999). It unfolds when the first read has ended and folds away
+ * when another gateway is chosen. Values that come after a failed read unfold under the head while the words about it fold away.
+ * New values take the place of the old ones without a move.
  */
 @Composable
 internal fun UsagePanel(
     view: UsageView, side: UsageSide, online: Boolean, actions: AppActions, modifier: Modifier = Modifier,
-    compact: Boolean = false, clock: () -> Long = System::currentTimeMillis, foldButton: (@Composable () -> Unit)? = null,
+    compact: Boolean = false, clock: () -> Long = System::currentTimeMillis, foldRoom: Dp = 0.dp,
 ) {
     val now = rememberUsageLook(online, view.changes, actions, clock)
-    if (!usagePanelShown(view)) return
-    val usage = view.usage
-    val notice = usageNoticeOf(usage, view.loading, view.failure)
-    var picked by rememberSaveable { mutableStateOf<UsageProvider?>(null) }
-    // The accounts of a provider that has none any more give their place back to the rows.
-    val details = picked?.takeIf { provider -> usage != null && usageAccounts(usage, provider).isNotEmpty() }
-    Column(modifier.fillMaxWidth().testTag("usage-panel")) {
-        Column(
-            Modifier.widthIn(max = PANEL_MAX).fillMaxWidth().padding(if (compact) COLUMN_PADDING else PAGE_PADDING),
-            verticalArrangement = Arrangement.spacedBy(if (compact) 4.dp else 9.dp),
-        ) {
-            UsageHead(side, actions.setUsageSide, foldButton)
-            if (notice != null) UsageNoticeLine(notice, usage, view.loading, now, actions)
-            if (usage != null) {
-                Swapping(details, opens = details != null) { provider ->
-                    if (provider != null) UsageDetails(usage, provider, side, now, actions) { picked = null }
-                    else UsageRows(usage, side, now, compact, actions) { picked = it }
+    val shown = usagePanelShown(view)
+    val seen = lastWhile(shown, view)
+    Unfolding(shown) {
+        val usage = seen.usage
+        val notice = usageNoticeOf(usage, seen.loading, seen.failure)
+        val word = lastWhile(notice != null, notice)
+        val values = lastWhile(usage != null, usage)
+        var picked by rememberSaveable { mutableStateOf<UsageProvider?>(null) }
+        // The accounts of a provider that has none any more give their place back to the rows. What folds away keeps its look, and the next gateway begins
+        // with the rows, also when it answers before that is over.
+        val details = lastWhile(shown, picked?.takeIf { provider -> values != null && usageAccounts(values, provider).isNotEmpty() })
+        LaunchedEffect(shown) { if (!shown) picked = null }
+        val gap = if (compact) 4.dp else 9.dp
+        Column(modifier.fillMaxWidth().testTag("usage-panel")) {
+            Column(Modifier.widthIn(max = PANEL_MAX).fillMaxWidth().padding(if (compact) COLUMN_PADDING else PAGE_PADDING)) {
+                UsageHead(side, actions.setUsageSide, foldRoom)
+                Unfolding(notice != null, gap) { if (word != null) UsageNoticeLine(word, usage, seen.loading, now, actions) }
+                Unfolding(usage != null, gap) {
+                    if (values != null) {
+                        Swapping(details, opens = details != null) { provider ->
+                            if (provider != null) UsageDetails(values, provider, side, now, actions) { picked = null }
+                            else UsageRows(values, side, now, compact, actions) { picked = it }
+                        }
+                    }
                 }
             }
+            Box(Modifier.fillMaxWidth().height(1.dp).background(Zig.line))
         }
-        Box(Modifier.fillMaxWidth().height(1.dp).background(Zig.line))
     }
 }
 
 /**
- * The title, the switch of the side and in the side column [foldButton], which always stands at the right end of the first line,
- * whatever the language and the size of the text: the strip has its button at the same place. A switch that has no room beside
- * the title goes under it (Pages.kt switchBeside).
+ * The title and the switch of the side. In the side column they leave [foldRoom] at the right end of the first line, as high as it is wide, for the button
+ * that stands there whatever the language and the size of the text (ui/SideColumn.kt). A switch that has no room beside the title goes under it
+ * (Pages.kt switchBeside).
  */
 @Composable
-private fun UsageHead(side: UsageSide, choose: (UsageSide) -> Unit, foldButton: (@Composable () -> Unit)?) {
+private fun UsageHead(side: UsageSide, choose: (UsageSide) -> Unit, foldRoom: Dp) {
     Layout(
         content = {
             Text(
@@ -218,25 +232,22 @@ private fun UsageHead(side: UsageSide, choose: (UsageSide) -> Unit, foldButton: 
                 modifier = Modifier.semantics { heading() }.testTag("usage-title"),
             )
             SideSwitch(side, choose)
-            foldButton?.invoke()
         },
         modifier = Modifier.fillMaxWidth(),
     ) { parts, constraints ->
         val width = constraints.maxWidth
         val gap = 10.dp.roundToPx()
-        val loose = Constraints(maxWidth = width)
-        val switch = parts[1].measure(loose)
-        val fold = parts.getOrNull(2)?.measure(loose)
-        val end = if (fold == null) width else (width - fold.width - gap).coerceAtLeast(0)
+        val room = foldRoom.roundToPx()
+        val switch = parts[1].measure(Constraints(maxWidth = width))
+        val end = if (room == 0) width else (width - room - gap).coerceAtLeast(0)
         val beside = switchBeside(end, parts[0].maxIntrinsicWidth(Constraints.Infinity), switch.width, gap)
         val title = parts[0].measure(Constraints(maxWidth = end))
         // A title of more than one line grows down; the button and what stands beside it stay on the first one.
-        val line = max(fold?.height ?: 0, TOOLS_HEIGHT.roundToPx())
+        val line = max(room, TOOLS_HEIGHT.roundToPx())
         val first = max(line, title.height)
         val under = first + 4.dp.roundToPx()
         layout(width, if (beside) first else under + switch.height) {
             title.place(0, ((line - title.height) / 2).coerceAtLeast(0))
-            fold?.place(width - fold.width, 0)
             if (beside) switch.place(end - switch.width, (line - switch.height) / 2) else switch.place(0, under)
         }
     }
@@ -249,7 +260,10 @@ private fun SideSwitch(side: UsageSide, choose: (UsageSide) -> Unit) {
     WordSwitch(tr(UsageStrings, "usage.side"), words, Modifier.testTag("usage-side"))
 }
 
-/** The words above the values, with what the user can do about them: read again, or open the model accounts to sign in. */
+/**
+ * The words above the values, with what the user can do about them: read again, or open the model accounts to sign in. All of them have the height of a
+ * button, so a press on Retry, which takes that button away while it reads, moves nothing.
+ */
 @Composable
 private fun UsageNoticeLine(notice: UsageNotice, usage: Usage?, loading: Boolean, now: Long, actions: AppActions) {
     val lang = LocalUiLanguage.current
@@ -260,7 +274,7 @@ private fun UsageNoticeLine(notice: UsageNotice, usage: Usage?, loading: Boolean
         UsageNotice.Kept -> usage?.readAt?.let { tr(UsageStrings, "usage.failed.kept", "time" to stampOf(it, now, lang)) } ?: tr(UsageStrings, "usage.failed")
         UsageNotice.Empty -> tr(UsageStrings, "usage.empty")
     }
-    Row(Modifier.fillMaxWidth().testTag("usage-notice"), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+    Row(Modifier.fillMaxWidth().heightIn(min = TOUCH_MIN).testTag("usage-notice"), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         Text(
             text, color = if (notice == UsageNotice.Reading) Zig.muted else Zig.text, fontSize = 12.sp, lineHeight = 18.sp,
             modifier = Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite },

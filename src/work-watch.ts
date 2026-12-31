@@ -14,6 +14,8 @@ import { STOP_MS } from "./housekeeping/reconcile/stall.ts";
 import type { StopRule } from "./work-hold.ts";
 import type { ReconcileConfirmReason } from "./housekeeping/reconcile/work.ts";
 import { HEAVY_LIMIT_MS, heavyOwned, holderDeadline, readSessionHeader, type HeavyEnd, type HeavyHolder, type HeavySnapshot, type HeavyWait } from "./heavy-slots.ts";
+import { MEMORY_STATUS } from "./heavy-use.ts";
+import { sizeText } from "./heavy-words.ts";
 
 /**
  * The work watcher: rule-based judgement of what a delegated work is doing, from the signals the gateway actually
@@ -490,6 +492,8 @@ const STALL_WHY: Readonly<Record<StallReason, Text>> = {
 	},
 	stall_stopped: { en: "The work reported progress, then the engine stopped (nothing runs), and no heavy command runs.", ko: "작업이 진행 중이라고 보고한 뒤 엔진이 멈췄고(실행 중인 것 없음) 무거운 명령도 없습니다." },
 };
+/** Improvement 991: the {exit} of a heavy command that was stopped for its memory. */
+const EXIT_MEMORY: Text = { en: "{status}, stopped for using {size} of memory", ko: "{status}, 메모리를 {size} 써서 헤비슬롯이 멈춤" };
 const STALL_ALERT: Text = {
 	en: "Work watcher: the work's last activity in its session record was at {last} ({quiet} ago). {why} Heavy command: {slot}. Engine lifecycle: {lifecycle}. " +
 		"The stored work status was not changed, and no automatic restart or cancel was done. Check the work; if it is stuck, send it a new instruction or a cancel.",
@@ -803,11 +807,17 @@ function slotEvidence(slot: SlotFact): Record<string, unknown> {
 	const base = { state: slot.state, kind: slot.kind, command: slot.command };
 	if (slot.state === "running" || slot.state === "waiting") return { ...base, until: Number.isFinite(slot.until) ? iso(slot.until) : null };
 	if (slot.state === "ended") {
-		const { endedAt, exitCode, signal, timedOut } = slot.end;
-		return { ...base, ended_at: endedAt, exit_code: exitCode, signal, timed_out: timedOut };
+		const { endedAt, exitCode, signal, timedOut, memory } = slot.end;
+		return { ...base, ended_at: endedAt, exit_code: exitCode, signal, timed_out: timedOut,
+			...(memory ? { memory_bytes: memory.bytes, memory_limit_bytes: memory.limitBytes } : {}) };
 	}
 	if (slot.state === "queued") return { ...base, waiting_since: iso(slot.since) };
 	return { ...base, deadline: iso(slot.deadline) };
+}
+
+/** How a heavy run ended, as the alert to main says it. */
+function exitText({ exitCode, signal, memory }: HeavyEnd): string | number {
+	return memory ? say(EXIT_MEMORY, { status: MEMORY_STATUS, size: sizeText(memory.bytes) }) : exitCode ?? signal ?? "-";
 }
 
 function slotNote(slot: SlotFact): string {
@@ -822,7 +832,7 @@ function stallVerdict(input: JudgeInput, config: WatchConfig, reason: StallReaso
 	const { live, now } = input;
 	const quiet = duration(now - record);
 	const why = reason === "stall_slot_ended" && slot?.state === "ended"
-		? say(STALL_WHY.stall_slot_ended, { kind: slot.kind, ended: slot.end.endedAt, exit: slot.end.exitCode ?? slot.end.signal ?? "-" })
+		? say(STALL_WHY.stall_slot_ended, { kind: slot.kind, ended: slot.end.endedAt, exit: exitText(slot.end) })
 		: blocked && unconfirmed ? say(WHY_BLOCKED, { blocked: blocked.seq, command: unconfirmed.seq, error: unconfirmed.error ?? unconfirmed.delivery })
 		: say(STALL_WHY[reason], { kind: slot?.kind ?? "-", deadline: slot?.state === "overdue" || slot?.state === "blocked" ? iso(slot.deadline) : "-", limit: duration(config.outsideSlotMs),
 			waited: slot?.state === "queued" ? duration(now - slot.since) : "-", command: unconfirmed?.seq ?? "-", error: unconfirmed?.error ?? unconfirmed?.delivery ?? "-" });

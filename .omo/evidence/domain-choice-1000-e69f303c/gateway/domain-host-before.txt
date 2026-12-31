@@ -1,0 +1,35 @@
+헤비슬롯 대기: test 7번째 (사용 중 2/4, 정상, 기록 없는 명령을 재는 중, 예상 없음)
+헤비슬롯 대기: test 7번째 (사용 중 2/4, 정상, 기록 없는 명령을 재는 중, 예상 없음)
+헤비슬롯 대기: test 7번째 (사용 중 2/4, 정상, 기록 없는 명령을 재는 중, 예상 없음)
+헤비슬롯 대기: test 7번째 (사용 중 2/4, 정상, 기록 없는 명령을 재는 중, 예상 없음)
+헤비슬롯 대기: test 5번째 (사용 중 3/4, 정상, 기록 없는 명령을 재는 중, 예상 없음)
+헤비슬롯 대기: test 5번째 (사용 중 2/4, 정상, 기록 없는 명령을 재는 중, 예상 없음)
+헤비슬롯 대기: test 5번째 (사용 중 2/4, 정상, 기록 없는 명령을 재는 중, 예상 없음)
+헤비슬롯 대기: test 5번째 (사용 중 2/4, 정상, 기록 없는 명령을 재는 중, 예상 없음)
+헤비슬롯 대기: test 5번째 (사용 중 2/4, 정상, 기록 없는 명령을 재는 중, 예상 없음)
+헤비슬롯 대기: test 4번째 (사용 중 2/4, 정상, 기록 없는 명령을 재는 중, 예상 없음)
+헤비슬롯 대기: test 4번째 (사용 중 2/4, 정상, 기록 없는 명령을 재는 중, 예상 없음)
+헤비슬롯 대기: test 3번째 (사용 중 1/4, 정상, 기록 없는 명령을 재는 중, 예상 없음)
+헤비슬롯 대기: test 2번째 (사용 중 1/4, 정상, 기록 없는 명령을 재는 중, 예상 없음)
+헤비슬롯 대기: test 2번째 (사용 중 1/4, 정상, 기록 없는 명령을 재는 중, 예상 없음)
+헤비슬롯 대기: test 2번째 (사용 중 1/4, 정상, 기록 없는 명령을 재는 중, 예상 없음)
+헤비슬롯 대기: test 2번째 (사용 중 1/4, 정상, 기록 없는 명령을 재는 중, 예상 없음)
+헤비슬롯 대기: test 2번째 (사용 중 1/4, 정상, 기록 없는 명령을 재는 중, 예상 없음)
+헤비슬롯 대기: test 2번째 (사용 중 1/4, 정상, 빈 메모리 2.4 GiB 필요, 예상 없음)
+헤비슬롯 대기: test 2번째 (사용 중 1/4, 정상, 빈 메모리 2.4 GiB 필요, 예상 없음)
+헤비슬롯 대기: test 2번째 (사용 중 1/4, 정상, 빈 메모리 2.4 GiB 필요, 예상 없음)
+헤비슬롯 대기: test 2번째 (사용 중 1/4, 정상, 빈 메모리 2.4 GiB 필요, 예상 없음)
+헤비슬롯 대기: test 2번째 (사용 중 1/4, 정상, 빈 메모리 2.4 GiB 필요, 예상 없음)
+헤비슬롯 대기: test 2번째 (사용 중 1/4, 정상, 빈 메모리 2.4 GiB 필요, 예상 없음)
+헤비슬롯 대기: test 2번째 (사용 중 1/4, 정상, 기록 없는 명령을 재는 중, 예상 없음)
+헤비슬롯 대기: test 2번째 (사용 중 1/4, 정상, 기록 없는 명령을 재는 중, 예상 없음)
+헤비슬롯 대기: test 2번째 (사용 중 1/4, 정상, 기록 없는 명령을 재는 중, 예상 없음)
+헤비슬롯 대기: test 2번째 (사용 중 1/4, 정상, 기록 없는 명령을 재는 중, 예상 없음)
+헤비슬롯 대기: test 2번째 (사용 중 1/4, 정상, 기록 없는 명령을 재는 중, 예상 없음)
+헤비슬롯 대기: test 2번째 (사용 중 1/4, 정상, 기록 없는 명령을 재는 중, 예상 없음)
+{"before":"tailscale","hostThatTheProxyPasses":"gw.example.com","theProxyGot":[[403,"{\"error\":\"forbidden_host\"}"]],"choosingTheDomain":[502,"ping_failed"]}
+{"before":"tailscale","hostThatTheProxyPasses":"the address of the computer","theProxyGot":[[200,"{\"ok\":true}"]],"choosingTheDomain":[200,"saved"]}
+{"before":"nothing chosen","hostThatTheProxyPasses":"gw.example.com","theProxyGot":[[403,"{\"error\":\"forbidden_host\"}"]],"choosingTheDomain":[502,"ping_failed"]}
+{"before":"nothing chosen","hostThatTheProxyPasses":"the address of the computer","theProxyGot":[[200,"{\"ok\":true}"]],"choosingTheDomain":[200,"saved"]}
+{"before":"home Wi-Fi","hostThatTheProxyPasses":"gw.example.com","theProxyGot":[[403,"{\"error\":\"forbidden_host\"}"]],"choosingTheDomain":[502,"ping_failed"]}
+{"before":"home Wi-Fi","hostThatTheProxyPasses":"the address of the computer","theProxyGot":[[200,"{\"ok\":true}"]],"choosingTheDomain":[200,"saved"]}

@@ -1,0 +1,83 @@
+AssertionError: Expected values to be strictly deep-equal:
++   publicNetwork: {
++     canChange: false,
++     note: 'The Windows firewall is off, so this switch changes nothing right now. If your antivirus program has a firewall of its own, allow the port of the phone there.',
++     on: false
++   }
+(fail) guard (unmutated): borrowed: while the firewall is off the web asks nobody, and a choice turns the app port on as on a Mac [2.81ms]
+AssertionError: the gateway that starts meanwhile finds the open window
++   publicNetwork: {
++     canChange: true,
++     note: null,
++     on: false
++   }
+(fail) guard (unmutated): borrowed: the web answers while the approval window is open, says what the answer led to, and asks again only on request [2.03ms]
+AssertionError: Expected values to be strictly deep-equal:
++     publicNetwork: {
++       canChange: true,
++       note: null,
++       on: false
++     }
+(fail) guard (unmutated): borrowed: a network that Windows treats as public is named, and the app port still opens [1.03ms]
+AssertionError: Expected values to be strictly deep-equal:
++   publicNetwork: {
++     canChange: false,
++     note: 'The Windows firewall is off, so this switch changes nothing right now. If your antivirus program has a firewall of its own, allow the port of the phone there.',
++     on: false
++   }
+(fail) guard (unmutated): borrowed: while the firewall is off the web asks nobody, and a choice turns the app port on as on a Mac [1.51ms]
+AssertionError: the gateway that starts meanwhile finds the open window
++   publicNetwork: {
++     canChange: true,
++     note: null,
++     on: false
++   }
+(fail) guard (unmutated): borrowed: the web answers while the approval window is open, says what the answer led to, and asks again only on request [1.65ms]
+AssertionError: Expected values to be strictly deep-equal:
++     publicNetwork: {
++       canChange: true,
++       note: null,
++       on: false
++     }
+(fail) guard (unmutated): borrowed: a network that Windows treats as public is named, and the app port still opens [1.04ms]
+AssertionError: the page
++     publicNetwork: {
++       canChange: true,
++       note: null,
++       on: false
++     }
+(fail) windows phone: bug 844: a public network is named only when Windows shows it, so the hidden one of Docker or WSL is no news, and only that answer changes [7.91ms]
+AssertionError: Expected values to be strictly deep-equal:
++   publicNetwork: {
++     canChange: false,
++     note: 'The Windows firewall is off, so this switch changes nothing right now. If your antivirus program has a firewall of its own, allow the port of the phone there.',
++     on: false
++   }
+(fail) windows phone: while the firewall is off the web asks nobody, and a choice turns the app port on as on a Mac [7.64ms]
+AssertionError: the gateway that starts meanwhile finds the open window
++   publicNetwork: {
++     canChange: true,
++     note: null,
++     on: false
++   }
+(fail) windows phone: the web answers while the approval window is open, says what the answer led to, and asks again only on request [8.22ms]
+AssertionError: Expected values to be strictly deep-equal:
++     publicNetwork: {
++       canChange: true,
++       note: null,
++       on: false
++     }
+(fail) windows phone: a network that Windows treats as public is named, and the app port still opens [6.90ms]
+(fail) guard (unmutated): borrowed: while the firewall is off the web asks nobody, and a choice turns the app port on as on a Mac [2.81ms]
+(fail) guard (unmutated): borrowed: the web answers while the approval window is open, says what the answer led to, and asks again only on request [2.03ms]
+(fail) guard (unmutated): borrowed: a network that Windows treats as public is named, and the app port still opens [1.03ms]
+(fail) guard (unmutated): borrowed: while the firewall is off the web asks nobody, and a choice turns the app port on as on a Mac [1.51ms]
+(fail) guard (unmutated): borrowed: the web answers while the approval window is open, says what the answer led to, and asks again only on request [1.65ms]
+(fail) guard (unmutated): borrowed: a network that Windows treats as public is named, and the app port still opens [1.04ms]
+(fail) windows phone: bug 844: a public network is named only when Windows shows it, so the hidden one of Docker or WSL is no news, and only that answer changes [7.91ms]
+(fail) windows phone: while the firewall is off the web asks nobody, and a choice turns the app port on as on a Mac [7.64ms]
+(fail) windows phone: the web answers while the approval window is open, says what the answer led to, and asks again only on request [8.22ms]
+(fail) windows phone: a network that Windows treats as public is named, and the app port still opens [6.90ms]
+ 1862 pass
+ 10 fail
+Ran 1884 tests across 90 files. [66.44s]

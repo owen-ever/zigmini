@@ -1,0 +1,40 @@
+{
+  "target": "every mutant of cli-heavy on a changed line",
+  "base": "005ce40436cca553479e18fd3eedf05f80e06e84",
+  "results": [
+    {
+      "id": "src/cli/heavy.ts#equality-flip#0#return runUnslotted(kind, command, { env, dir, lang, clean, memoryLimit, history: true, ...(limitMs === null ? {} : { limitMs }) });",
+      "file": "src/cli/heavy.ts",
+      "line": 26,
+      "operator": "equality-flip",
+      "before": "\treturn runUnslotted(kind, command, { env, dir, lang, clean, memoryLimit, history: true, ...(limitMs === null ? {} : { limitMs }) });",
+      "after": "\treturn runUnslotted(kind, command, { env, dir, lang, clean, memoryLimit, history: true, ...(limitMs !== null ? {} : { limitMs }) });",
+      "killedBy": "timeout: no verdict in 13080 ms (SIGKILL)",
+      "verdict": "timeout",
+      "ms": 13122
+    },
+    {
+      "id": "src/cli/heavy.ts#boolean-flip#0#return runUnslotted(kind, command, { env, dir, lang, clean, memoryLimit, history: true, ...(limitMs === null ? {} : { limitMs }) });",
+      "file": "src/cli/heavy.ts",
+      "line": 26,
+      "operator": "boolean-flip",
+      "before": "\treturn runUnslotted(kind, command, { env, dir, lang, clean, memoryLimit, history: true, ...(limitMs === null ? {} : { limitMs }) });",
+      "after": "\treturn runUnslotted(kind, command, { env, dir, lang, clean, memoryLimit, history: false, ...(limitMs === null ? {} : { limitMs }) });",
+      "killedBy": "switch-off-runs-the-command-at-once-keeps-its-status-and-leaves-only-its-history: ENOENT: no such file or directory, scandir '<tmp>/zgw-mutant-tmp-OrMr5j/zgw-cli-heavy-BcH8l3/heavy-slots'",
+      "verdict": "killed",
+      "ms": 80
+    },
+    {
+      "id": "src/cli/heavy.ts#statement-deletion#0#return runUnslotted(kind, command, { env, dir, lang, clean, memoryLimit, history: true, ...(limitMs === null ? {} : { limitMs }) });",
+      "file": "src/cli/heavy.ts",
+      "line": 26,
+      "operator": "statement-deletion",
+      "before": "\treturn runUnslotted(kind, command, { env, dir, lang, clean, memoryLimit, history: true, ...(limitMs === null ? {} : { limitMs }) });",
+      "after": "",
+      "killedBy": "switch-off-runs-the-command-at-once-keeps-its-status-and-leaves-only-its-history: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 132
+    }
+  ],
+  "survivors": []
+}

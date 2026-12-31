@@ -5,6 +5,8 @@ import android.content.Context
 import android.os.Looper
 import androidx.lifecycle.ViewModelStore
 import dev.zigmini.core.ChatItem
+import dev.zigmini.core.GatewayEntry
+import dev.zigmini.core.GatewayList
 import dev.zigmini.core.ResourceRead
 import dev.zigmini.core.Resources
 import dev.zigmini.core.TurnStats
@@ -36,7 +38,7 @@ import java.util.concurrent.TimeUnit
 import java.io.IOException
 
 /**
- * Plan Todo 16 QA through the real [AppModel]: two fake gateways, `gw-a.local` and `gw-b.local`, answered inside the
+ * Plan Todo 16 QA through the real [AppModel]: two fake gateways, `zig` and `mac` in a Tailscale network, answered inside the
  * shared OkHttp client (no sockets), each issuing its own credential. Gateway calls run in place (Dispatchers.Unconfined) so the main looper
  * alone orders the work.
  */
@@ -78,8 +80,9 @@ class GatewayIsolationTest {
         fun statusAuths() = seen.filter { it.path == "/api/device/status" }.map { it.auth }
     }
 
-    private val a = FakeGateway("gw-a.local", "a".repeat(32), "a1.secretA", "A".repeat(43))
-    private val b = FakeGateway("gw-b.local", "b".repeat(32), "b1.secretB", "B".repeat(43))
+    private val a = FakeGateway("zig.tail1234.ts.net", "a".repeat(32), "a1.secretA", "A".repeat(43))
+    private val b = FakeGateway("mac.tail1234.ts.net", "b".repeat(32), "b1.secretB", "B".repeat(43))
+    private val home = FakeGateway("192.168.0.7", "c".repeat(32), "c1.secretC", "C".repeat(43))
     private val models = ViewModelStore()
     private val finishHttpAssertions = CountDownLatch(1)
     private val sentTo = ConcurrentLinkedQueue<String>()
@@ -94,6 +97,7 @@ class GatewayIsolationTest {
             when (request.url.host) {
                 a.host -> a.answer(request)
                 b.host -> b.answer(request)
+                home.host -> home.answer(request)
                 else -> error("no request may leave for ${request.url.host}")
             }
         }
@@ -258,6 +262,46 @@ class GatewayIsolationTest {
         assertTrue(sentTo.toList().toString(), sentTo.isEmpty())
         assertTrue(store.list().entries.isEmpty())
         assertEquals(Screen.Pairing, model.ui.value.screen)
+    }
+
+    @Test
+    fun aVersionOneTextWithAnUnencryptedHomeAddressIsRefusedBeforeAnyRequest() {
+        val model = model()
+        val addresses = listOf(
+            "http://10.0.0.1:8701", "http://172.16.0.1:8701", "http://192.168.0.7:8701", "http://mac-mini.local:8701", "http://[fd12:3456::1]:8701",
+        )
+        val shown = addresses.associateWith { url ->
+            model.enrollScanned(payload(a, url = url))
+            drainMain()
+            model.ui.value.notice.also { model.dismissNotice() }
+        }
+        val words = "This QR code uses the old, unencrypted home Wi-Fi connection, which the app no longer accepts. Update zigmini on the computer, make a new QR code and scan it."
+        assertEquals(addresses.associateWith { words }, shown)
+        // Pasted into the enrollment form, the text goes the same way.
+        model.addGateway("", payload(home))
+        drainMain()
+        assertEquals(words, model.ui.value.notice)
+        assertTrue(sentTo.toList().toString(), sentTo.isEmpty())
+        assertTrue(store.list().entries.isEmpty())
+        assertEquals(Screen.Pairing, model.ui.value.screen)
+    }
+
+    @Test
+    fun anUnencryptedHomeAddressStillConnectsAnEnrolledPhoneAndOneEnrolledByHand() {
+        store.save(GatewayList(listOf(GatewayEntry(home.id, home.url, 1)), home.id))
+        store.secrets(home.id).save(home.credential)
+        val model = model()
+        drainMain()
+        assertEquals(Screen.Chat, model.ui.value.screen)
+        assertEquals(listOf("Bearer c1.secretC"), home.statusAuths())
+        model.removeGateway(home.id)
+        drainMain()
+        assertEquals(Screen.Pairing, model.ui.value.screen)
+        model.addGateway(home.url, home.token)
+        drainMain()
+        assertEquals(Screen.Chat, model.ui.value.screen)
+        assertEquals(home.url, store.list().entries.single().baseUrl)
+        assertOnlyOwnCredential(home)
     }
 
     @Test

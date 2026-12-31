@@ -13,7 +13,7 @@ import { isWindows } from "../runtime/platform.ts";
 import { readCapacity } from "../heavy-capacity.ts";
 import { heavySlotsDir, isAlive, readHeavySlots, slotsInUse } from "../heavy-slots.ts";
 import { heavySlotsEnabled } from "../heavy-switch.ts";
-import { reasonWord } from "../heavy-words.ts";
+import { capacityWords } from "../heavy-words.ts";
 import { readVoiceSetting } from "../voice-setting.ts";
 import { voiceInstalled, voiceLayout } from "../voice/install.ts";
 import { parseUpdateStatus, UPDATE_STATUS_PATH, type UpdateStatus } from "../update/check.ts";
@@ -29,7 +29,7 @@ import { readEngineLink } from "../runtime/engine-link.ts";
 import { unknownRuleIds } from "./rules.ts";
 import type { SavedAccess } from "../phone-ports.ts";
 import { phoneAccessItem, readAccess } from "./access.ts";
-import { type FirewallDeps, systemFirewallDeps } from "./firewall.ts";
+import { type FirewallDeps, systemFirewallDeps } from "./windows-firewall.ts";
 import { message } from "./messages.ts";
 import { loginHint, setupPageUrl } from "./setup.ts";
 import { agentState, bootstrap, bridgeAgents, bunInstallRoot, healthUrl, type LaunchdContext, type LaunchdDeps, ownership, plistPath, serviceLabels, updaterJob, waitReady } from "./launchd.ts";
@@ -167,7 +167,7 @@ async function voiceItems(deps: DoctorDeps, ctx: LaunchdContext, voice: string |
 }
 
 /**
- * Improvement 514 todo 16: the 헤비슬롯 (heavy slot) cap. ok with `<used>/<total> (<reason>)` from a fresh capacity file; warn when
+ * Improvement 514 todo 16: the 헤비슬롯 (heavy slot) cap. ok with `<used>/<total> (<why>)` from a fresh capacity file; warn when
  * the file is missing or stale, because every command then uses the default total. No item while the switch is off. Doctor
  * only reads here: it never creates the slot folder and never writes in it.
  */
@@ -176,8 +176,8 @@ export function heavySlotsItem(dir: string, now: number): DoctorItem | null {
 	const capacity = readCapacity(dir, now);
 	const used = slotsInUse(readHeavySlots(dir, isAlive, now), capacity.total);
 	if (capacity.source === "default") return { id: "heavy-slots", label: "헤비슬롯", status: "warn", detail: `기본값 ${capacity.total} 사용 (사용 중 ${used}/${capacity.total})` };
-	const word = capacity.reason === null ? null : reasonWord(capacity.reason, "ko");
-	return { id: "heavy-slots", label: "헤비슬롯", status: "ok", detail: `${used}/${capacity.total}${word === null ? "" : ` (${word})`}` };
+	const words = capacityWords({ ...capacity, used, reason: capacity.reason ?? "default" }, "ko");
+	return { id: "heavy-slots", label: "헤비슬롯", status: "ok", detail: `${used}/${capacity.total}${words.length === 0 ? "" : ` (${words.join(", ")})`}` };
 }
 
 export async function collect(deps: DoctorDeps, ctx: LaunchdContext, platform: string = process.platform): Promise<DoctorReport> {
