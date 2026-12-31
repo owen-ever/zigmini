@@ -5,7 +5,8 @@ enum class TableAlign { Start, Center, End }
 
 /** One piece of a zigmini answer: lines that [markdownLite] shows, or a table. */
 sealed interface MarkdownBlock {
-    data class Text(val text: String) : MarkdownBlock
+    /** [asTyped]: no mark in it counts, not even that of a heading: a code block the user did not close, or a table that would lose a cell. */
+    data class Text(val text: String, val asTyped: Boolean = false) : MarkdownBlock
     data class Diagram(val diagram: ChatDiagram, val source: String) : MarkdownBlock
 
     /** A complete exact `zigmini-diagram` fence whose body the format refuses: the notice shows why, and keeps the original fence. */
@@ -21,10 +22,23 @@ sealed interface MarkdownBlock {
 
     /** A quote of a chat answer: its lines without their first `>`. A quote or a code block inside it stays as written. */
     data class Quote(val text: String) : MarkdownBlock
+
+    /** A picture of a text the user typed: its [words] and its [address]. An answer is split at its pictures before it gets here ([AnswerText]). */
+    data class Picture(val words: String, val address: String) : MarkdownBlock
 }
 
 private val DELIMITER_CELL = Regex("^:?-+:?$")
 private val FENCE = Regex("^(\\s*)(`{3,})[^`]*$")
+
+/** The first line of a code block in a text the user typed: one word behind the marks is the language, and more are words to keep. */
+private val TYPED_FENCE = Regex("^\\s*`{3,}\\s*[A-Za-z0-9_+#.-]*\\s*$")
+private val TYPED_QUOTE = Regex("^> .*\\S.*$")
+
+/**
+ * Code in a line, found first so that a picture mark in it stays, or a picture of a text the user typed. Only an address that can be
+ * a picture counts, and none with a "title" behind it: a picture that cannot load would hide the words.
+ */
+private val TYPED_PICTURE = Regex("`+[^`]+`+|!\\[([^\\]]*)]\\(((?:https?://|/)[^\\s()<>]+(?:\\([^\\s()<>]*\\)[^\\s()<>]*)*)\\)", RegexOption.IGNORE_CASE)
 
 /**
  * Splits an answer into text and tables (DESIGN.md 5, MarkdownTable). A table starts where a line with an unescaped `|` is
@@ -33,10 +47,13 @@ private val FENCE = Regex("^(\\s*)(`{3,})[^`]*$")
  * a ``` fence is a table. An answer without a table comes back as its one unchanged text block, so it renders exactly as
  * before; around a table the text blocks lose their blank boundary lines, since the table keeps its own margin. With
  * [copyable], in a chat answer, a code block and a quote are blocks too, because each has its own copy button.
+ *
+ * [typed]: a text the user typed by hand. It has the blocks of [copyable] by the stricter rules of [typedBlockAt], and its text
+ * blocks keep every blank line, because nothing but a mark may vanish from it. Its pictures are blocks too.
  */
-fun markdownBlocks(text: String, copyable: Boolean = false): List<MarkdownBlock> {
+fun markdownBlocks(text: String, copyable: Boolean = false, typed: Boolean = false): List<MarkdownBlock> {
     // Every table row has an unescaped `|`; without any `|` the answer is its one text block, found without a line scan (bug 119).
-    if ('|' !in text && "```zigmini-diagram" !in text && !(copyable && ("```" in text || '>' in text))) return listOf(MarkdownBlock.Text(text))
+    if ('|' !in text && "```zigmini-diagram" !in text && !((copyable || typed) && ("```" in text || '>' in text)) && !(typed && "![" in text)) return listOf(MarkdownBlock.Text(text))
     val lines = text.lines()
     // Only diagrams need raw offsets: tables keep the existing line handling.
     val starts by lazy { markdownLineStarts(text) }
@@ -44,7 +61,8 @@ fun markdownBlocks(text: String, copyable: Boolean = false): List<MarkdownBlock>
     val pending = mutableListOf<String>()
     fun flush() {
         val first = pending.indexOfFirst { it.isNotBlank() }
-        if (first >= 0) blocks += MarkdownBlock.Text(pending.subList(first, pending.indexOfLast { it.isNotBlank() } + 1).joinToString("\n"))
+        if (typed) blocks += textAndPictures(pending)
+        else if (first >= 0) blocks += MarkdownBlock.Text(pending.subList(first, pending.indexOfLast { it.isNotBlank() } + 1).joinToString("\n"))
         pending.clear()
     }
     var inFence = false
@@ -67,15 +85,15 @@ fun markdownBlocks(text: String, copyable: Boolean = false): List<MarkdownBlock>
                 continue
             }
         }
-        val copied = if (copyable && !inFence) codeAt(lines, i) ?: quoteAt(lines, i) else null
+        val copied = if (typed) typedBlockAt(lines, i) else if (copyable && !inFence) codeAt(lines, i) ?: quoteAt(lines, i) else null
         if (copied != null) {
             flush()
             blocks += copied.first
             i = copied.second
             continue
         }
-        if (line.trimStart().startsWith("```")) inFence = !inFence
-        val table = if (inFence) null else tableAt(lines, i)
+        if (!typed && line.trimStart().startsWith("```")) inFence = !inFence
+        val table = if (inFence || typed) null else tableAt(lines, i)
         if (table == null) {
             pending += line
             i++
@@ -86,8 +104,67 @@ fun markdownBlocks(text: String, copyable: Boolean = false): List<MarkdownBlock>
         i = table.second
     }
     flush()
-    return if (blocks.any { it !is MarkdownBlock.Text }) blocks else listOf(MarkdownBlock.Text(text))
+    return if (typed || blocks.any { it !is MarkdownBlock.Text }) blocks else listOf(MarkdownBlock.Text(text))
 }
+
+/** The text and the pictures of [lines] the user typed. A picture stands on a line of its own, and every blank line beside it stays. */
+private fun textAndPictures(lines: List<String>): List<MarkdownBlock> {
+    val blocks = mutableListOf<MarkdownBlock>()
+    val pending = mutableListOf<String>()
+    fun flush() {
+        if (pending.isNotEmpty()) blocks += MarkdownBlock.Text(pending.joinToString("\n"))
+        pending.clear()
+    }
+    fun behindPicture(words: String) {
+        // These words do not begin a line, so a `#` or a `-` in front of them is no mark.
+        if (words.trimStart().first() in "#-") blocks += MarkdownBlock.Text(words, asTyped = true) else pending += words
+    }
+    for (line in lines) {
+        var at = 0
+        for (found in TYPED_PICTURE.findAll(line)) {
+            val (words, address) = found.destructured
+            if (address.isEmpty()) continue
+            val before = line.substring(at, found.range.first)
+            if (before.isNotBlank()) if (at == 0) pending += before else behindPicture(before)
+            flush()
+            blocks += MarkdownBlock.Picture(words, address)
+            at = found.range.last + 1
+        }
+        val rest = line.substring(at)
+        if (at == 0) pending += line else if (rest.isNotBlank()) behindPicture(rest)
+    }
+    flush()
+    return blocks
+}
+
+/** The code block, the quote or the table that starts at line [at] of a text the user typed, and the index of the first line after it. */
+private fun typedBlockAt(lines: List<String>, at: Int): Pair<MarkdownBlock, Int>? =
+    typedCodeAt(lines, at) ?: typedQuoteAt(lines, at) ?: typedTableAt(lines, at)
+
+/** [codeAt] for a typed text: a fence that is not closed, or has words behind its marks, stays as typed with all that is in it. */
+private fun typedCodeAt(lines: List<String>, at: Int): Pair<MarkdownBlock, Int>? {
+    val (code, after) = codeAt(lines, at) ?: return null
+    if (after <= lines.size && TYPED_FENCE.matches(lines[at])) return code to after
+    return typedAsIs(lines, at, minOf(after, lines.size))
+}
+
+/** [quoteAt] for a typed text: a quote begins with `> ` and words, so a face or a prompt is none, and ends at the first line without a `>` at its start. */
+private fun typedQuoteAt(lines: List<String>, at: Int): Pair<MarkdownBlock, Int>? {
+    if (!TYPED_QUOTE.matches(lines[at])) return null
+    var end = at
+    while (end < lines.size && lines[end].startsWith(">")) end++
+    return quoteAt(lines.subList(0, end), at)
+}
+
+/** [tableAt] for a typed text: a row with more cells than the head would lose words, so then the whole table stays as typed. */
+private fun typedTableAt(lines: List<String>, at: Int): Pair<MarkdownBlock, Int>? {
+    val (table, after) = tableAt(lines, at, typed = true) ?: return null
+    for (row in at until after) if (tableCells(lines[row]).orEmpty().size > table.columns) return typedAsIs(lines, at, after)
+    return table to after
+}
+
+private fun typedAsIs(lines: List<String>, at: Int, end: Int): Pair<MarkdownBlock, Int> =
+    MarkdownBlock.Text(lines.subList(at, end).joinToString("\n"), asTyped = true) to end
 
 /**
  * The code block whose opening fence is line [at] and the index of the first line after it, or null when none starts there. As on
@@ -111,8 +188,8 @@ private fun quoteAt(lines: List<String>, at: Int): Pair<MarkdownBlock.Quote, Int
 }
 
 /** The table whose header row is line [at] and the index of the first line after it, or null when no table starts there. */
-private fun tableAt(lines: List<String>, at: Int): Pair<MarkdownBlock.Table, Int>? {
-    val header = tableCells(lines[at]) ?: return null
+private fun tableAt(lines: List<String>, at: Int, typed: Boolean = false): Pair<MarkdownBlock.Table, Int>? {
+    val header = tableCells(lines[at], typed) ?: return null
     val delimiter = lines.getOrNull(at + 1)?.let(::tableCells) ?: return null
     if (delimiter.size != header.size || !delimiter.all(DELIMITER_CELL::matches)) return null
     val align = delimiter.map {
@@ -126,7 +203,7 @@ private fun tableAt(lines: List<String>, at: Int): Pair<MarkdownBlock.Table, Int
     var end = at + 2
     while (end < lines.size) {
         if (lines[end].trimStart().startsWith("```")) break
-        val cells = tableCells(lines[end]) ?: break
+        val cells = tableCells(lines[end], typed) ?: break
         rows += List(header.size) { cells.getOrElse(it) { "" } }
         end++
     }
@@ -135,9 +212,9 @@ private fun tableAt(lines: List<String>, at: Int): Pair<MarkdownBlock.Table, Int
 
 /**
  * The trimmed cells of a row, split on unescaped `|` (`\|` becomes a literal pipe), without the optional outer pipes; null
- * for a line without an unescaped pipe or with nothing but pipes.
+ * for a line without an unescaped pipe or with nothing but pipes. In a [typed] text the backslash stays, as everywhere in it.
  */
-private fun tableCells(line: String): List<String>? {
+private fun tableCells(line: String, typed: Boolean = false): List<String>? {
     val cells = mutableListOf<String>()
     val cell = StringBuilder()
     var pipes = 0
@@ -145,7 +222,7 @@ private fun tableCells(line: String): List<String>? {
     while (i < line.length) {
         val c = line[i]
         if (c == '\\' && i + 1 < line.length && line[i + 1] == '|') {
-            cell.append('|')
+            cell.append(if (typed) "\\|" else "|")
             i += 2
             continue
         }

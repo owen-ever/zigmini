@@ -7,6 +7,7 @@ import { setupAutoCopy } from "./autocopy.js";
 import { setupWorkIdCopy } from "./workid.js";
 import { copyWorkId, legacyCopy } from "./workid.js";
 import { addCopyButtons, copyableMarkdown } from "./blockcopy.js";
+import { typedMarkdown } from "./typed.js";
 import { parseOptionCommand } from "./commands.js";
 import {
 	askedWork, applyDecision, applyPage, applyUpdate, badgeCount, beginDetailGeneration, beginDetailLoad, beginPageReset, beginSubmit, buildRequest,
@@ -783,7 +784,7 @@ function outboxRow({ id, data, at, state: delivery }) {
 	if (mode) body.querySelector(".msg-head").append(sendModes.tag(mode));
 	if (data.references) body.append(make("div", "msg-refs", lastSentLabel({ text: "", images: 0, references: data.references.length })));
 	if (data.images) body.append(imageStrip(data.images));
-	textBlock(body, data.text);
+	ownText(body, data.text);
 	if (delivery !== "sending") {
 		const actions = make("div", "outbox-actions");
 		actions.append(outboxAction("outbox.retry", () => outbox.retry(id)), outboxAction("outbox.remove", () => outbox.remove(id)));
@@ -920,8 +921,8 @@ function renderMarkdown(el, text, markdown = marked) {
  * A chat message: Markdown with a copy button on each code block and quote. The question cards and the manual use
  * renderMarkdown alone: an option of a card is a button itself and cannot hold another one.
  */
-function renderMessage(el, text) {
-	const { markdown, texts } = copyableMarkdown(marked);
+function renderMessage(el, text, rules = marked) {
+	const { markdown, texts } = copyableMarkdown(rules);
 	renderMarkdown(el, text, markdown);
 	addCopyButtons(el, texts, copyBlock);
 }
@@ -959,12 +960,17 @@ function questionHead(parts) {
 	return head;
 }
 
-function textBlock(parent, text, streaming = false) {
+function textBlock(parent, text, streaming = false, rules = marked) {
 	const div = document.createElement("div");
 	div.className = `msg-text${streaming ? " streaming" : ""}`;
-	renderMessage(div, text);
+	renderMessage(div, text, rules);
 	parent.appendChild(div);
 	return div;
+}
+
+/** My own text, stored or still on its way: Markdown that keeps every character I typed (web/typed.js). */
+function ownText(parent, text) {
+	return textBlock(parent, text, false, typedMarkdown(marked));
 }
 
 function ensureLiveItem(itemId, ts, fromThinking = false) {
@@ -1636,7 +1642,7 @@ function renderEvent(e, fromHistory = false) {
 			if (quoted.length) body.appendChild(sentReferenceBlock(quoted, roleLabels()));
 			if (Array.isArray(e.data.images) && e.data.images.length) body.appendChild(imageStrip(e.data.images));
 			if (Array.isArray(e.data.attachments)) body.appendChild(sentDocumentBlock(e.data.attachments));
-			textBlock(body, visibleOwnerText(e.data));
+			ownText(body, visibleOwnerText(e.data));
 			const documents = (Array.isArray(e.data.attachments) ? e.data.attachments : []).filter(validDocument);
 			if (documents.length) documentSources.set(`${e.conv}:${e.seq}`, documents);
 			const source = referenceSource(e) ?? (documents.length ? {
@@ -9357,6 +9363,7 @@ const workChat = mountWorkChat(workChatHost, {
 	draw: {
 		row: (spec) => caught(() => messageRow(spec)),
 		text: textBlock,
+		ownText,
 		retext: renderMessage,
 		// imageStrip scrolls the message list when a picture has loaded. A copy of the picture does not.
 		pictures(names) {

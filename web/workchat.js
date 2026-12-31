@@ -181,7 +181,7 @@ export function mountWorkChat(element, page) {
 		// A text of this page has its pictures as files still; a row of the gateway has their names.
 		if (row.local && row.images.length > 0) body.append(part("div", "wc-pictures", ...row.images.map(thumb)));
 		else if (!row.local && row.images?.length) body.append(draw.pictures(row.images));
-		if (row.text) draw.text(body, row.text);
+		if (row.text) draw.ownText(body, row.text);
 		if (row.delivery !== "failed") {
 			body.querySelector(".msg-head").append(worded(part("span", "wc-delivery"), t(`workchat.delivery.${row.delivery}`)));
 			return body.parentElement;

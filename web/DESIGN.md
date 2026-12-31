@@ -750,6 +750,9 @@ the text draws the message again, so a button shown earlier would flicker and lo
 The notice is the one of the drag copy (`autocopy.*`, one toast for both), and the copy path is `copyText` of web/app.js, which
 also works on a plain-http address. The button's word is no part of a text selection. Its accessible name says what it copies
 (코드 복사 / Copy code, 인용 복사 / Copy quote).
+The user's own message is Markdown too, with fewer marks (`web/typed.js`): headings, `- ` bullets, `**bold**`, code, quotes, tables
+and web links. Everything else stands as typed, with its spaces and blank lines, because it was written by hand. A heading there is
+17, 16 or 15px beside the 15px text, and a wide table or code block scrolls inside the bubble.
 Only chat messages have the buttons. The question cards have none, since an answer option is a button itself and cannot hold
 another one, and the manual has none. No new tokens and no motion.
 The memo has one copy button for all of its words (improvement 955): a `text-btn` at the end of its head, beside 이미지 보관 / Keep

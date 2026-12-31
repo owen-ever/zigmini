@@ -211,6 +211,11 @@ export function world(m: Modules, language: Language = "en") {
 				body.append(node);
 				return node;
 			},
+			ownText(body, value) {
+				const node = part("msg-text", value);
+				body.append(node);
+				return node;
+			},
 			retext(node, value) { node.textContent = value; },
 			pictures: (names) => part("msg-images", names.join(",")),
 			// As renderProgress of web/app.js draws it: what came out is an element of its own at the end of the line.
@@ -358,7 +363,7 @@ function connected(m: Modules, { phone = false, clock = null as { now: number } 
 			return true;
 		},
 		fetch: fetchInto(fetches),
-		renderMessage: (node: El, text: string) => { node.textContent = text; },
+		renderMessage: (node: El, text: string) => { node.textContent = text; }, typedMarkdown: () => ({}),
 		scrollToBottom: () => void scrolled.push(1),
 		renderCardBody: (card: El, decision: { id: string }) => {
 			card.dataset.decisionId = decision.id;
@@ -378,7 +383,7 @@ function connected(m: Modules, { phone = false, clock = null as { now: number } 
 		get: (own, name) => typeof name === "string" ? own[name] : undefined,
 	});
 	const own = [/^const progressEls = new Map\(\);$/m.exec(app)![0], ...app.match(/^const PROGRESS_\w+ = .*;$/gm)!];
-	const functions = ["make", "out", "messageRow", "textBlock", "renderProgress", "systemLine", "imageStrip", "answeredMark"].map((name) => appFunction(app, name));
+	const functions = ["make", "out", "messageRow", "textBlock", "ownText", "renderProgress", "systemLine", "imageStrip", "answeredMark"].map((name) => appFunction(app, name));
 	const section = /^\/\/ ---- the conversation of a work [\s\S]*?(?=^renderSide\(\);$)/m.exec(app)![0];
 	const page = new Function("scope", `with (scope) { {
 		let sink = null, sinkSkip = null, renderSeq = null, liveOut = false;

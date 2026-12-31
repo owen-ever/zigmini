@@ -65,7 +65,7 @@ export class Doc extends FakeDocument {
 	override createElement(tag: string): El { return new El(this, tag); }
 }
 
-const FUNCTIONS = ["make", "botRow", "messageRow", "out", "arrangeRows", "answeredMark", "systemLine", "textBlock", "ensureLiveItem", "markHasText", "thinkingBlock",
+const FUNCTIONS = ["make", "botRow", "messageRow", "out", "arrangeRows", "answeredMark", "systemLine", "textBlock", "ownText", "ensureLiveItem", "markHasText", "thinkingBlock",
 	"renderProgress", "renderApproval", "renderEvent", "prependOlder", "myRows", "outboxAction", "outboxRow", "renderOutbox", "toggleDevPanel"];
 
 /** Stands for every page part a case does not look at: any read or call of it is allowed and does nothing. */
