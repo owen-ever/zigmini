@@ -263,16 +263,17 @@ class BookmarkScreenTest {
 
     private fun message(n: Int) = ChatItem.User("u$n", at, lines(n), voice = false, sourceSeq = n.toLong())
 
-    /** The marked message is the last but one: the list stands at its end after the way there, and still it does not follow. */
-    @Test fun nearTheEndTheChatStaysAtTheBookmarkWhenAMessageComes() {
-        state = chat((1..8).map(::message), Bookmark(7))
+    /** The marked message is the last one: the list stands at its end after the way there, and still it does not follow. */
+    @Test fun atTheEndTheChatStaysAtTheBookmarkWhenAMessageComes() {
+        state = chat((1..8).map(::message), Bookmark(8))
         open()
         rule.onNodeWithTag("nav-bookmark").performClick()
         rule.waitForIdle()
-        val there = place("reference-message-u7").top
+        rule.onNodeWithTag("nav-down").assertIsNotEnabled()
+        val there = place("reference-message-u8").top
         state = state.copy(chat = state.chat.copy(items = (1..9).map(::message)))
         rule.waitForIdle()
-        assertEquals(there, place("reference-message-u7").top)
+        assertEquals(there, place("reference-message-u8").top)
         rule.onNodeWithTag("nav-down").assertIsEnabled()
     }
 

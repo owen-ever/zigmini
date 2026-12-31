@@ -10,6 +10,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.getBoundsInRoot
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
@@ -23,6 +24,7 @@ import dev.zigmini.core.ChatItem
 import dev.zigmini.core.ChatState
 import dev.zigmini.core.GatewaySocket
 import dev.zigmini.core.UiLanguage
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -40,6 +42,7 @@ class BookmarkCaptureTest {
     @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
 
     private var theme by mutableStateOf(ThemeChoice.Light)
+    private var lowSpec by mutableStateOf(false)
     private var bookmark by mutableStateOf(Bookmark(null))
 
     private val items = listOf(
@@ -50,7 +53,7 @@ class BookmarkCaptureTest {
     )
 
     /** The screen with the clip's menu over it, which has a window of its own. */
-    private fun screen(name: String) {
+    private fun screen(name: String): Bitmap {
         rule.waitForIdle()
         val base = rule.activity.window.decorView
         val picture = Bitmap.createBitmap(base.width, base.height, Bitmap.Config.ARGB_8888)
@@ -64,6 +67,13 @@ class BookmarkCaptureTest {
             canvas.restore()
         }
         File("build/screenshots").apply { mkdirs() }.resolve("$name.png").outputStream().use { picture.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        return picture
+    }
+
+    /** The colour in the middle of the bookmark that the node with this [tag] draws. */
+    private fun Bitmap.colourOf(tag: String): Int {
+        val node = rule.onNodeWithTag(tag).getUnclippedBoundsInRoot()
+        return with(rule.density) { getPixel(((node.left + node.right) / 2).roundToPx(), ((node.top + node.bottom) / 2).roundToPx()) }
     }
 
     private fun pictures(size: String) {
@@ -83,7 +93,8 @@ class BookmarkCaptureTest {
                 rule.onNodeWithTag("nav-bookmark").assertIsDisplayed()
                 val mark = rule.onNodeWithTag("bookmark-$seq").assertIsDisplayed().getBoundsInRoot()
                 assertTrue("$size $what: the whole press $mark lies on the page $page", mark.left >= page.left && mark.right <= page.right)
-                screen("bookmark-$size-$what-${choice.name.lowercase()}")
+                val picture = screen("bookmark-$size-$what-${choice.name.lowercase()}")
+                if (what == "head") assertEquals("$size $choice: the button has the colour of the mark", picture.colourOf("bookmark-$seq"), picture.colourOf("nav-bookmark"))
             }
             rule.onNodeWithTag("attach-open").performClick()
             rule.onNodeWithTag("attach-bookmark").assertIsDisplayed()
@@ -103,13 +114,17 @@ class BookmarkCaptureTest {
                 screen = Screen.Chat, connection = GatewaySocket.State.OPEN, uiLanguage = UiLanguage.KO, bookmark = Bookmark(3L), focusBookmark = 3L,
                 chat = ChatState(items = long, omo = "ready", lang = UiLanguage.KO),
             )
-            ZigTheme(theme) { ZigApp(state, AppActions(), keyboardOpen = false) }
+            ZigTheme(theme, lowSpec = lowSpec) { ZigApp(state, AppActions(), keyboardOpen = false) }
         }
         for (choice in listOf(ThemeChoice.Light, ThemeChoice.Dark)) {
             theme = choice
+            lowSpec = false
             rule.waitForIdle()
             for (tag in listOf("bookmark-3", "nav-bookmark", "nav-up", "nav-down")) rule.onNodeWithTag(tag).assertIsDisplayed()
-            screen("bookmark-$size-words-${choice.name.lowercase()}")
+            val picture = screen("bookmark-$size-words-${choice.name.lowercase()}")
+            lowSpec = true
+            val plain = screen("bookmark-$size-words-${choice.name.lowercase()}-lowspec")
+            assertEquals("$size $choice: low-spec has the same colour", picture.colourOf("nav-bookmark"), plain.colourOf("nav-bookmark"))
         }
     }
 

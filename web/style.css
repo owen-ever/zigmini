@@ -249,8 +249,9 @@ button:disabled { cursor: default; }
 .nav-btn { pointer-events: auto; width: 34px; height: 34px; padding: 0; border-radius: 50%; color: var(--ink-strong); font-size: 12px; }
 .nav-btn.unread { --under: var(--accent); color: var(--on-fill); }
 /* The way back to the bookmark (improvement 996) stands over ▲, which keeps its place, and the last row of the chat stands above all three.
-   The words behind it show through, as the operator wants it for these buttons, but fainter than behind ▲: a picture is harder to make out. */
-.nav-btn.nav-mark { --under: color-mix(in srgb, var(--page) 40%, transparent); --i: var(--i-bookmark-filled); --i-size: 14px; display: grid; place-items: center; }
+   The words behind it show through, as the operator wants it for these buttons, but fainter than behind ▲, and its picture has the colour of
+   the mark on the message, so it doesn't look like one of their letters. */
+.nav-btn.nav-mark { --under: color-mix(in srgb, var(--page) 40%, transparent); --i: var(--i-bookmark-filled); --i-size: 14px; display: grid; place-items: center; color: var(--accent-ink); }
 .chat:has(.nav-mark:not([hidden])) .messages { padding-bottom: 138px; }
 
 /* The memo: a note over the messages that the user drags to size. */

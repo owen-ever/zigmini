@@ -84,7 +84,7 @@
 	{
 		"step": "a bookmark from another device, older than what is loaded: the jump loads back to it",
 		"pass": true,
-		"tookMs": 905,
+		"tookMs": 901,
 		"pages": [
 			500,
 			500,
@@ -131,12 +131,28 @@
 		}
 	},
 	{
+		"step": "wide, light: the button to the bookmark has the colour of the mark on the message",
+		"pass": true,
+		"colours": [
+			"rgb(85, 56, 209)",
+			"rgb(85, 56, 209)"
+		]
+	},
+	{
 		"step": "wide, dark: the time of a message stands right behind the button to the bookmark, for the picture",
 		"pass": true,
 		"put": {
 			"off": 0,
 			"behind": true
 		}
+	},
+	{
+		"step": "wide, dark: the button to the bookmark has the colour of the mark on the message",
+		"pass": true,
+		"colours": [
+			"rgb(194, 182, 251)",
+			"rgb(194, 182, 251)"
+		]
 	},
 	{
 		"step": "narrow: the last message ends above the three buttons, each 44px",
@@ -152,12 +168,28 @@
 		}
 	},
 	{
+		"step": "narrow, light: the button to the bookmark has the colour of the mark on the message",
+		"pass": true,
+		"colours": [
+			"rgb(85, 56, 209)",
+			"rgb(85, 56, 209)"
+		]
+	},
+	{
 		"step": "narrow, dark: the time of a message stands right behind the button to the bookmark, for the picture",
 		"pass": true,
 		"put": {
 			"off": 0,
 			"behind": true
 		}
+	},
+	{
+		"step": "narrow, dark: the button to the bookmark has the colour of the mark on the message",
+		"pass": true,
+		"colours": [
+			"rgb(194, 182, 251)",
+			"rgb(194, 182, 251)"
+		]
 	},
 	{
 		"step": "narrow: the bookmark of my own message is 44px and nothing is wider than the screen",
@@ -179,6 +211,14 @@
 			0,
 			0,
 			0
+		]
+	},
+	{
+		"step": "low-spec: the button to the bookmark has the colour of the mark on the message",
+		"pass": true,
+		"colours": [
+			"rgb(85, 56, 209)",
+			"rgb(85, 56, 209)"
 		]
 	},
 	{

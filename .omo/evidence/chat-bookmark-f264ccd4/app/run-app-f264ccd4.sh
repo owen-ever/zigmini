@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
 # The app's checks of the bookmark (improvement 996, work f264ccd4), in one android slot.
-#   usage, from the repository: zigmini heavy android --clean-env --limit 40 -- bash run-app-f264ccd4.sh <folder for the results>
+#   usage, from the repository: zigmini heavy android --clean-env --limit 40 -- bash run-app-f264ccd4.sh <folder for the results> [stays]
 # after: the tests of the bookmark and of the parts around it on the code as it is, with the pictures of BookmarkCaptureTest.
 # mutation: every code mutant that BookmarkMutationTest can make.
 # undone: the new tests on a copy in which three lines are as they would be without their care for the reader, one per behaviour. The new
 # tests use names that the old app doesn't have, so they don't compile there; this copy shows that they fail without the behaviour.
+# stays: only BookmarkScreenTest, on the code as it is, there with the pictures, and on a copy where the chat follows its end after the way back to the bookmark.
 # The container, its volume and its lock are those of android/build.sh. It ends with 0 when after and mutation pass and undone fails.
 set -euo pipefail
 HERE=$(cd "$(dirname "$0")/../../../../android" && pwd)
@@ -50,16 +51,28 @@ undo() { # <file> <line as it is> <line without the behaviour>
 	WAS=$2 IS=$3 perl -0pi -e 's/\Q$ENV{WAS}\E/$ENV{IS}/ or die "not found: $ENV{WAS}\n"' "$1"
 }
 
+copy=$(mktemp -d /tmp/zgw-f264ccd4-undone.XXXXXX)
+trap 'rm -rf "$copy"' EXIT
+app=$copy/android/app/src/main/kotlin/dev/zigmini/app
+stays() { undo "$app/ui/ChatScreen.kt" 'follows = focusBookmark == null && follow.atEnd()' 'follows = follow.atEnd()'; }
+
+if [ "${2:-}" = stays ]; then
+	one after-stays "$HERE" BookmarkScreenTest BookmarkCaptureTest
+	[ "$last" = 0 ] || exit "$last"
+	# With the build folders, which spare the copy most of the compiling.
+	tar -C "$(dirname "$HERE")" -cf - android | tar -x -C "$copy"
+	stays
+	one undone-stays "$copy/android" BookmarkScreenTest
+	[ "$last" != 0 ]
+	exit
+fi
 one after "$HERE" "${new[@]}" "${around[@]}"
 after=$last
 [ "$after" = 0 ] || exit "$after"
 mutate
 mutation=$last
-copy=$(mktemp -d /tmp/zgw-f264ccd4-undone.XXXXXX)
-trap 'rm -rf "$copy"' EXIT
 tar -C "$(dirname "$HERE")" --exclude build --exclude .gradle --exclude dist -cf - android | tar -x -C "$copy"
-app=$copy/android/app/src/main/kotlin/dev/zigmini/app
-undo "$app/ui/ChatScreen.kt" 'follows = focusBookmark == null && follow.atEnd()' 'follows = follow.atEnd()'
+stays
 undo "$app/ui/ChatScreen.kt" 'end = beside(Hand.Right)).then(meta)' 'end = beside(Hand.Right), bottom = if (marked == true) 14.dp else 0.dp).then(meta)'
 undo "$app/AppModel.kt" 'limit = if (state.focusBookmark != null) BOOKMARK_PAGE else HISTORY_PAGE' 'limit = HISTORY_PAGE'
 one undone "$copy/android" "${new[@]}"

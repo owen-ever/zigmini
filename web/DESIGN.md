@@ -807,7 +807,8 @@ A press on another message moves the bookmark there without a question, and a pr
 moves with that, also not at its end: whoever marks a message reads it.
 The way back is a third `nav-btn` over ▲ (`#nav-mark`), only while there is a bookmark and main's chat shows. ▲ and ▼ keep their
 places. Its ground is `--page` at 40%, the density the operator chose for these buttons (improvement 919): the words behind it show
-through, and the picture still stands out from them. ▲ and ▼ have no ground here. The list has 40px more room under
+through. The picture has the `--accent-ink` of the mark on the message, so it doesn't look like one of their letters. ▲ and ▼ have no
+ground here. The list has 40px more room under
 its last row then (50px on a phone), so that row ends above all three at the end of the chat. Marked at the very end, the chat goes there
 with the next message or the user's hand. The button brings the start of the message to the top, where ▲ puts a message too,
 at once and not as a smooth move, because the way can be thousands of messages long. The message takes the focus. An older one is

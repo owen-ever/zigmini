@@ -837,8 +837,9 @@ around a 16dp icon, memo text field filling the chat area, chat image max width 
 - The mark (`BookmarkMark`) is a filled 14dp bookmark in `accentInk` in a 44dp press that removes it: beside the time under my message,
   at the right end of the head of a reply, and at the right end of the gap above a later row without a head. It never lies on words, and
   no word moves when a message is marked: the press lies over the room around it and goes before what it covers (`zIndex`).
-- The button to it stands above ▲, with the look of the scroll buttons and the same filled 14dp bookmark, only while there is a
-  bookmark. Its ground is that of ▲ and ▼, so the words behind it show through. Those two stay where they are.
+- The button to it stands above ▲, with the look of the scroll buttons and the same filled 14dp bookmark in `accentInk`, only while
+  there is a bookmark. Its ground is that of ▲ and ▼, so the words behind it show through, and the colour keeps the picture from looking
+  like one of their letters. Those two stay where they are.
   It goes the way of the inbox's 원문 보기: pages back until the message is loaded, here with 500 events at a time, and puts it at the top. A message that history does not have is a notice. The chat does not follow its end afterwards, however near that is.
 - Hooks: `bookmark-<seq>`, `nav-bookmark`.
 

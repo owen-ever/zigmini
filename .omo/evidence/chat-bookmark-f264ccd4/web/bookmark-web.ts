@@ -118,7 +118,9 @@ const ROOM = '(() => { const rows = [...document.querySelectorAll("#messages .ms
 const at = await ctl("look", "light,0");
 const load = async (theme, lite) => { await ctl("look", theme + "," + lite); await open(); await until('document.querySelector(\'' + row(at.last) + '\') !== null && document.getElementById("messages").clientHeight > 0'); };
 const BEHIND = '(() => { const l = document.getElementById("messages"), b = document.getElementById("nav-mark").getBoundingClientRect(), times = [...l.querySelectorAll(".msg.mine .msg-time")], t = times[Math.floor(times.length / 2)], middle = (r) => (r.top + r.bottom) / 2; l.scrollTop += middle(t.getBoundingClientRect()) - middle(b); const r = t.getBoundingClientRect(); return { off: Math.round(middle(r) - middle(b)), behind: r.right > b.left && r.left < b.right }; })()';
-const wordsBehind = async (name, theme) => { await load(theme, "0"); await shows(); await click("#nav-mark"); await until(TOP(at.old) + " !== null && Math.abs(" + TOP(at.old) + ") < 80"); await hover("#input"); const put = await ev(BEHIND); await pause(); say({ step: name + ", " + theme + ": the time of a message stands right behind the button to the bookmark, for the picture", pass: Math.abs(put.off) <= 1 && put.behind, put }); await shot("behind-" + name + "-" + theme); };
+const COLOURS = '["#nav-mark > .i", ".bookmarked .msg-mark-btn > .i"].map((s) => getComputedStyle(document.querySelector(s)).backgroundColor)';
+const sameColour = async (where) => { const colours = await ev(COLOURS); say({ step: where + ": the button to the bookmark has the colour of the mark on the message", pass: colours[0] === colours[1], colours }); };
+const wordsBehind = async (name, theme) => { await load(theme, "0"); await shows(); await click("#nav-mark"); await until(TOP(at.old) + " !== null && Math.abs(" + TOP(at.old) + ") < 80"); await hover("#input"); const put = await ev(BEHIND); await pause(); say({ step: name + ", " + theme + ": the time of a message stands right behind the button to the bookmark, for the picture", pass: Math.abs(put.off) <= 1 && put.behind, put }); await shot("behind-" + name + "-" + theme); await sameColour(name + ", " + theme); };
 const later = async (count) => { for (let i = 0; i < count; i++) await ctl("answer"); };
 
 const shows = () => until('document.getElementById("nav-mark").getClientRects().length > 0 && document.getElementById("nav-mark").getAnimations().length === 0');
@@ -192,7 +194,7 @@ await ctl("mark", at.later); await until(MARKED + "[0] === " + at.later); await 
 const SPEED = 'getComputedStyle(document.getElementById("nav-mark")).transitionDuration.split(",").map(parseFloat)';
 const glides = await ev(SPEED); await load("light", "1"); const still = await ev(SPEED);
 say({ step: "the button glides in, and with low-spec it is there at once", pass: glides.some((s) => s > 0) && still.every((s) => s === 0), glides, still });
-await until('document.getElementById("nav-mark").getClientRects().length > 0'); await size(1440, 900); await pause(); await shot("wide-light-6-lite");
+await until('document.getElementById("nav-mark").getClientRects().length > 0'); await size(1440, 900); await pause(); await shot("wide-light-6-lite"); await sameColour("low-spec");
 await ctl("language", "en"); await load("light", "0"); await until('document.getElementById("nav-mark").getAttribute("aria-label") === "To the bookmarked message"');
 await hover(row(at.answer)); await shot("wide-light-7-english");
 say({ step: "English words", pass: await ev('(() => { const b = document.querySelector(\'' + button(at.answer) + '\'); return [b.getAttribute("aria-label"), b.getAttribute("aria-description")].join(" | "); })()') === "Bookmark | Bookmark this message. There's only one, so it takes the place of the last one.", said: await ev('document.querySelector(\'' + button(at.answer) + '\').outerHTML'), errors: await ev("window.__errors ?? null") });

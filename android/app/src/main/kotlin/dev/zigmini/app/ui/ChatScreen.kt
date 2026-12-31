@@ -961,7 +961,8 @@ private fun NavButton(label: String, tag: String, enabled: Boolean, onClick: () 
             .testTag("nav-$tag"),
         contentAlignment = Alignment.Center,
     ) {
-        if (icon != null) Icon(icon, contentDescription = label, tint = look.ink, modifier = Modifier.size(MARK_SIZE))
+        // The colour of the mark on the message: in the ink of ▲ the picture looks like a letter of the words behind it.
+        if (icon != null) Icon(icon, contentDescription = label, tint = if (enabled) Zig.accentInk else look.ink, modifier = Modifier.size(MARK_SIZE))
         else DisableSelection { Text(label, color = look.ink, fontSize = 13.sp, lineHeight = 19.sp) }
     }
 }
