@@ -3,12 +3,14 @@ package dev.zigmini.app
 import android.os.Bundle
 import android.os.Looper
 import android.util.SparseArray
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -246,6 +248,33 @@ class AccountsFlowTest {
         rule.onNodeWithTag("account-remove-consequence").assertDoesNotExist()
         rule.onNodeWithTag("account-removal-$CLAUDE_ACCOUNTS-work").assertDoesNotExist()
         assertEquals(1, removals().size)
+    }
+
+    /** Bug 966: only the web moves accounts. The gateway says that they moved, and no time passes until the phone shows it. */
+    @Test
+    fun aMoveOnTheWebChangesTheNumbersOfTheSeenUsageAndOfTheOpenAccountsAtOnce() {
+        val claude = fake.provider(CLAUDE_ACCOUNTS)
+        for ((name, used) in listOf("a" to 10, "b" to 70, "c" to 40)) {
+            fake.signedIn(CLAUDE_ACCOUNTS, name)
+            claude.used[name] = used
+        }
+        launch()
+        fun move(vararg names: String) {
+            claude.order(*names)
+            model.handleEnvelope(parseEnvelope("""{"type":"accounts.updated","conv":"*","data":{}}""")!!)
+            settle()
+        }
+        fun cells() = rule.onAllNodesWithTag("usage-cell").fetchSemanticsNodes().map { it.config[SemanticsProperties.ContentDescription].single() }
+        tap("status-toggle")
+        assertEquals(listOf("Account 1, 90% left", "Account 2, 30% left", "Account 3, 60% left"), cells())
+        move("b", "c", "a")
+        assertEquals(listOf("Account 1, 30% left", "Account 2, 60% left", "Account 3, 90% left"), cells())
+        tap("page-more")
+        scrollAndTap("settings-accounts")
+        fun rows() = listOf("a", "b", "c").sortedBy { rule.onNodeWithTag("account-row-$CLAUDE_ACCOUNTS-$it").fetchSemanticsNode().positionInRoot.y }
+        assertEquals(listOf("b", "c", "a"), rows())
+        move("a", "c", "b")
+        assertEquals(listOf("a", "c", "b"), rows())
     }
 
     @Test

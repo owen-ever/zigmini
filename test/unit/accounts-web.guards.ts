@@ -859,6 +859,20 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual([r.sent()[3], row(r.body, OAUTH).querySelectorAll("[data-account]"), one(r.body, '[data-part="summary"]').textContent, r.statuses.at(-1)],
 			[["owner", "POST", `${ACCOUNTS_PATH}/remove`, { provider: OAUTH, name: "default" }], [], t("accounts.summary.none"), status()]);
 	} },
+	{ name: "panel-a-change-made-elsewhere-reads-the-list-again-and-one-of-this-page-reads-it-only-once", run: async (m) => {
+		const pages = [["a", "b"], ["b", "a"], ["a", "b"]].map((names) => answer(listing({ [`${CLAUDE_PROVIDER}/oauth`]: { configured: true, accounts: names.map((name) => ({ name, pinned: false, canTest: false })) } })));
+		const r = rig(m, { [STATUS]: [answer(status({ [CLAUDE_PROVIDER]: "ok" }))], [LIST]: pages, [`POST ${ACCOUNTS_PATH}/order`]: [answer({ ok: true })] });
+		const shown = () => row(r.body, CLAUDE_PROVIDER).querySelectorAll("[data-account]").map((item) => `${one(item, ".account-number").textContent} ${item.getAttribute("data-account")}`);
+		const reads = () => r.calls.filter((call) => call.path === ACCOUNTS_PATH).length;
+		await r.controller.start();
+		// The gateway tells every page of a move, also the page that made it, and that before the move is answered.
+		const moved = press(one(account(r.body, CLAUDE_PROVIDER, "b"), '[data-action="up"]'));
+		await r.controller.reload();
+		await moved;
+		deepStrictEqual([shown(), reads()], [["1 b", "2 a"], 2]);
+		await r.controller.reload();
+		deepStrictEqual([shown(), reads()], [["1 a", "2 b"], 3]);
+	} },
 	{ name: "panel-sign-in-again-names-the-account-and-pin-unpin-order-and-test-send-their-requests", run: async (m) => {
 		const { t } = m.i18n;
 		const page = listing({ [`${CLAUDE_PROVIDER}/oauth`]: { configured: true, accounts: CLAUDE_ACCOUNTS } }, null);

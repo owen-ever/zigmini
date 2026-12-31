@@ -187,7 +187,7 @@ private fun SideButton(icon: ImageVector, label: String, tag: String, undo: Focu
 private fun SideStrip(state: UiState, actions: AppActions, undo: FocusRequester, unfold: (SidePart?) -> Unit) {
     val lang = LocalUiLanguage.current
     // The number needs the usage like the panel does.
-    rememberUsageLook(state.connection == GatewaySocket.State.OPEN, actions)
+    rememberUsageLook(state.connection == GatewaySocket.State.OPEN, state.usage.changes, actions)
     Column(
         Modifier.width(STRIP_WIDTH).fillMaxHeight().verticalScroll(rememberScrollState()).padding(start = 10.dp, top = SIDE_TOP, end = 10.dp, bottom = 20.dp).testTag("side-strip"),
         horizontalAlignment = Alignment.CenterHorizontally,

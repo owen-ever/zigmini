@@ -81,7 +81,7 @@ import { SCHEDULED_RUNS_PATH, ScheduledRunsApi } from "./schedule/api.ts";
 import { ScheduleProposals } from "./schedule/proposals.ts";
 import { ScheduledRunLoop, type ScheduledRunEvent } from "./schedule/runs.ts";
 import { runScheduleContent, stopAllScheduleScripts } from "./schedule/script-runner.ts";
-import { type ClientMessage, type Envelope, FORCE_AGENT_REFUSED, FORCE_AGENT_UNSUPPORTED, PROTOCOL_VERSION, type Source, type TextReceipt } from "./protocol.ts";
+import { ACCOUNTS_UPDATED, type ClientMessage, type Envelope, FORCE_AGENT_REFUSED, FORCE_AGENT_UNSUPPORTED, PROTOCOL_VERSION, type Source, type TextReceipt } from "./protocol.ts";
 import { QuestionNotifications } from "./question-notifications.ts";
 import { NotificationSettingsApi, ReplyNotifications } from "./reply-notifications.ts";
 import { DecisionStoreError, Store } from "./store.ts";
@@ -574,7 +574,7 @@ const accountsApi = new AccountsApi({
 });
 function accountsChanged(): void {
 	accountsApi.invalidate();
-	usageReader.invalidate();
+	if (usageReader.invalidate()) publish({ v: PROTOCOL_VERSION, id: crypto.randomUUID(), ts: new Date().toISOString(), conv: "*", type: ACCOUNTS_UPDATED, data: {} });
 }
 const mainMover = new MainMover({
 	onActive: (sessionId) => omo.ownerOf(sessionId) === omo.activeSlot,

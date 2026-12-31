@@ -157,6 +157,8 @@ export function createUsagePanel({ section, storage, now, fetchUsage, openAccoun
 	let problem = "loading";
 	let details = null;
 	let running = null;
+	/** The accounts changed while a read ran: its answer may be about the accounts before, so it is not shown and read once more. */
+	let outdated = false;
 
 	/** The head of the panel and its switch stay in the page through every draw, so the mark of the switch can slide (web/DESIGN.md 6). */
 	const headRow = el(doc, "div", "usage-head"), sides = sideSwitch();
@@ -394,10 +396,15 @@ export function createUsagePanel({ section, storage, now, fetchUsage, openAccoun
 		}
 	}
 
-	/** A read that is running is not started again: every caller gets the same one. */
-	function refresh() {
+	/** A read that is running is not started again: every caller gets the same one. `changed`: the accounts are others than at its start. */
+	function refresh(changed = false) {
+		if (running !== null && changed) outdated = true;
 		running ??= read().then((result) => {
 			running = null;
+			if (outdated) {
+				outdated = false;
+				return refresh();
+			}
 			if (typeof result === "string") {
 				problem = result;
 			} else {
