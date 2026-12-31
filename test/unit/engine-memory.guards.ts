@@ -1,7 +1,8 @@
 import { deepStrictEqual, ok, strictEqual } from "node:assert/strict";
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import type * as ProcessModule from "../../src/engine/engine-process.ts";
 import type * as MemoryModule from "../../src/engine-memory.ts";
 import type { BridgeStatus, EngineLink } from "../../src/omo/generations.ts";
 import type { ProcessReader } from "../../src/runtime/tree-use.ts";
@@ -10,7 +11,7 @@ import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
 // Bug 949 guards: the gateway writes down what the engine processes use. They take the module as a parameter so the mutation
 // run (test/mutation/engine-memory.test.ts) can run them on mutated copies.
 
-export interface Modules { readonly memory: typeof MemoryModule }
+export interface Modules { readonly memory: typeof MemoryModule; readonly process: typeof ProcessModule }
 
 const MB = 2 ** 20;
 const NOW = Date.parse("2026-12-31T00:00:00.000Z");
@@ -34,6 +35,15 @@ const reader = (bytes: Readonly<Record<number, number>>) => () => ({
 }) as unknown as ProcessReader;
 const running = (omoPid: number, omoStartedAt?: number): BridgeStatus => ({ omo: "running", omoPid, omoStartedAt });
 const NOTHING = { engine: null, pid: null, startedAt: null, heapBytes: null, footprintBytes: null, sessions: null };
+
+const KEY = "5ec2e7";
+/** The key record of an engine's launch, where the engine writes it. */
+function writeRecord(agentDir: string, launchId: string, record: Readonly<Record<string, unknown>>): string {
+	const file = join(agentDir, "rpc", "keys", launchId);
+	mkdirSync(join(agentDir, "rpc", "keys"), { recursive: true });
+	writeFileSync(file, JSON.stringify({ version: 1, launch_id: launchId, key: KEY, ...record }));
+	return file;
+}
 
 async function inDir(run: (dir: string) => Promise<void>): Promise<void> {
 	const dir = mkdtempSync(join(tmpdir(), "zgw-engine-memory-"));
@@ -69,6 +79,51 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual(await one(lists(), up), { ...full, heapBytes: null, sessions: 0 }, "no session is open");
 		deepStrictEqual(await one(lists(loaded(0)), up), { ...full, heapBytes: null }, "the engine has not measured yet");
 	} },
+	{ name: "bug 984: the engine's own process is measured, never the launcher; an older bridge on Windows does not know the engine", run: async ({ memory }) => {
+		const kernel = reader({ 10: 57 * MB, 20: 229 * MB });
+		const read = async (status: BridgeStatus, platform: string) => {
+			const reads = { engines: () => [link("ws://a", lists()).engine], bridge: () => Promise.resolve(status), reader: kernel, platform };
+			const [use] = await memory.readEngines(reads);
+			return [use?.pid, use?.footprintBytes, await memory.engineBytes(reads)];
+		};
+		for (const platform of ["win32", "darwin"]) {
+			deepStrictEqual(await read({ ...running(10), enginePid: 20 }, platform), [20, 229 * MB, 229 * MB], platform);
+			deepStrictEqual(await read({ ...running(10), enginePid: null }, platform), [null, null, null], `${platform}: not known yet`);
+		}
+		deepStrictEqual(await read(running(10), "win32"), [null, null, null], "4.0.1-beta on Windows names the launcher");
+		deepStrictEqual(await read(running(20), "darwin"), [20, 229 * MB, 229 * MB], "4.0.1-beta on a Mac names the engine");
+	} },
+	{ name: "bug 984: the engine that answered is known until it ends, and a process that gets its number is not taken for it", run: ({ process }) => inDir(async (dir) => {
+		const starts = new Map<number, bigint>([[20, 7n]]);
+		const kernel = { use: (pid: number) => starts.has(pid) ? { start: starts.get(pid)!, bytes: 1, peakBytes: 1, cpuMs: 0 } : null };
+		const engine = new process.EngineProcess(dir, () => kernel, (line) => { throw new Error(line); });
+		strictEqual(engine.pid(), null, "nothing has answered");
+		engine.answered(null);
+		strictEqual(engine.pid(), null, "the transport fixture names no launch");
+		const record = writeRecord(dir, "launch-1", { pid: 20 });
+		writeRecord(dir, "launch-0", { pid: 30 });
+		engine.answered("launch-1");
+		rmSync(record);
+		strictEqual(engine.pid(), 20, "an engine that ends its work removes its record and still runs");
+		starts.set(20, 8n);
+		strictEqual(engine.pid(), null, "another process has the number");
+		starts.delete(20);
+		strictEqual(engine.pid(), null, "the engine has ended");
+	}) },
+	{ name: "bug 984: a record that cannot be read leaves the engine unknown, says so without the key and never throws", run: ({ process }) => inDir(async (dir) => {
+		const logged: string[] = [];
+		const engine = new process.EngineProcess(dir, () => null, (line) => logged.push(line));
+		engine.answered("gone");
+		writeRecord(dir, "no-pid", {});
+		engine.answered("no-pid");
+		deepStrictEqual([engine.pid(), logged.length], [null, 2]);
+		ok(logged[0]!.includes("ENOENT"));
+		ok(logged[1]!.includes("engine_key_record_without_pid"));
+		ok(!logged.join().includes(KEY));
+		writeRecord(dir, "launch-1", { pid: 20 });
+		engine.answered("launch-1");
+		deepStrictEqual([engine.pid(), logged.length], [20, 2], "a system without a reader still knows the number");
+	}) },
 	{ name: "an engine that is not connected is not asked", run: async ({ memory }) => {
 		const { engine, asked } = link("ws://a", lists(loaded(MB)), null);
 		deepStrictEqual(await memory.readEngines({ engines: () => [engine], bridge: () => Promise.resolve(null), reader: () => null }), [NOTHING]);
@@ -142,13 +197,18 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/engine-memory.ts", anchor: "export const MAX_BYTES", lines: 1 },
 	{ file: "src/engine-memory.ts", anchor: "export const KEEP_LINES", lines: 1 },
 	{ file: "src/engine-memory.ts", anchor: "async function loadedSessions(" },
+	{ file: "src/engine-memory.ts", anchor: "function enginePid(" },
 	{ file: "src/engine-memory.ts", anchor: "async function engineProcess(" },
 	{ file: "src/engine-memory.ts", anchor: "export async function readEngines(" },
 	{ file: "src/engine-memory.ts", anchor: "export async function engineBytes(" },
 	{ file: "src/engine-memory.ts", anchor: "const megabytes =", lines: 1 },
 	{ file: "src/engine-memory.ts", anchor: "export function addLines(" },
 	{ file: "src/engine-memory.ts", anchor: "export async function recordEngineMemory(" },
+	{ file: "src/engine/engine-process.ts", anchor: "export class EngineProcess {" },
 ];
 
 /** Imports the module the guards test from a mutant tree's src/ (runMutant runs it in the child process). */
-export const load = async (src: string): Promise<Modules> => ({ memory: await import(join(src, "engine-memory.ts")) as Modules["memory"] });
+export const load = async (src: string): Promise<Modules> => ({
+	memory: await import(join(src, "engine-memory.ts")) as Modules["memory"],
+	process: await import(join(src, "engine/engine-process.ts")) as Modules["process"],
+});

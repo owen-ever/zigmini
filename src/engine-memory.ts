@@ -1,6 +1,7 @@
 import { appendFileSync, mkdirSync } from "node:fs";
 import { dirname } from "node:path";
 import type { BridgeStatus, EngineLink } from "./omo/generations.ts";
+import { isWindows } from "./runtime/platform.ts";
 import { capLines } from "./runtime/replace-file.ts";
 import type { ProcessReader } from "./runtime/tree-use.ts";
 import { omoRuntime } from "./version.ts";
@@ -34,6 +35,7 @@ export interface EngineReads {
 	/** What the bridge at this url says about its engine (src/omo/generations.ts bridgeStatus). */
 	readonly bridge: (url: string) => Promise<BridgeStatus | null>;
 	readonly reader: () => ProcessReader | null;
+	readonly platform?: string;
 }
 
 /** An engine that takes longer to list its sessions is busy, and its heap and sessions stay unknown this time. */
@@ -49,11 +51,20 @@ async function loadedSessions(engine: EngineLink, answerMs: number): Promise<Ses
 	return listed && listed.sessions.flatMap(({ memory }) => memory ?? []);
 }
 
+/**
+ * The engine's own process. A bridge up to 4.0.1-beta, which runs on beside a new gateway during an update, names only the process it
+ * started. On a Mac that is the engine; on Windows it is the launcher (bug 984), so the engine is not known there.
+ */
+function enginePid({ enginePid, omoPid }: BridgeStatus, platform: string = process.platform): number | null {
+	if (enginePid !== undefined) return enginePid;
+	return isWindows(platform) ? null : omoPid ?? null;
+}
+
 /** The process of one engine, as its bridge names it and the kernel measures it. */
 async function engineProcess({ url }: EngineLink, reads: EngineReads): Promise<Pick<EngineUse, "pid" | "startedAt" | "footprintBytes"> & { readonly ended: boolean }> {
 	const bridge = await reads.bridge(url);
 	const running = bridge?.omo === "running" ? bridge : null;
-	const pid = running?.omoPid ?? null;
+	const pid = running && enginePid(running, reads.platform);
 	return {
 		ended: bridge?.omo === "exited", pid, startedAt: running?.omoStartedAt ?? null,
 		footprintBytes: pid === null ? null : reads.reader()?.use(pid)?.bytes ?? null,

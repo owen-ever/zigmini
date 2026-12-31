@@ -463,7 +463,7 @@ main이 Claude(`anthropic-subscription`) 모델이고 문맥이 크면 재시작
 | 항목 | 뜻 |
 | --- | --- |
 | `at` | 시각(UTC) |
-| `engine`, `pid`, `upSeconds` | 엔진의 버전, 프로세스 번호, 켜진 뒤 지난 시간(초) |
+| `engine`, `pid`, `upSeconds` | 엔진의 버전, 프로세스 번호, 켜진 뒤 지난 시간(초). 엔진의 프로세스를 모르면 `pid`와 `footprintMb`는 `null`입니다. 윈도우에서 4.0.1-beta가 적은 줄의 두 값은 엔진이 아니라 엔진을 띄운 프로그램의 것입니다(버그 984) |
 | `heapMb` | 엔진 주 스레드의 JavaScript 데이터입니다. 엔진이 어림한 값입니다. 엔진이 열린 세션과 함께 보내므로, 열린 세션이 없으면 `null`입니다 |
 | `footprintMb` | 운영체제가 그 프로세스의 것으로 세는 메모리입니다. 맥에서는 footprint, 윈도우에서는 private memory(작업 관리자의 "커밋 크기")입니다. 둘 다 압축하거나 디스크로 옮긴 메모리를 포함합니다 |
 | `sessions` | 엔진에 열려 있는 세션의 수 |

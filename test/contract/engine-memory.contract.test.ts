@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test";
-import { existsSync, mkdirSync, readFileSync, watch } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, watch } from "node:fs";
+import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { ENGINE_MEMORY_FILE, readEngines } from "../../src/engine-memory.ts";
 import { OmoClient, type OmoEvent } from "../../src/omo/client.ts";
@@ -9,7 +10,8 @@ import { type SlotRecord, writeRegistry } from "../../src/runtime/slots.ts";
 import { processReader } from "../../src/runtime/tree-use.ts";
 import { freezeTree } from "../fixtures/freeze-tree.ts";
 import { testTrashEnv } from "../fixtures/owned-temp.ts";
-import { freePort, isolatedBridgeEnvironment, startHarness, waitForLine, within } from "./harness.ts";
+import { waitingLauncher } from "../fixtures/waiting-launcher.ts";
+import { freePort, isolatedBridgeEnvironment, omoUnderTest, startHarness, waitForLine, within } from "./harness.ts";
 
 // Bug 949: the gateway writes down what each engine process uses. Real bridges and engines on the fake model, in a home of their own.
 
@@ -72,6 +74,42 @@ test("bug 949: two engines are read side by side, their sessions stay as they ar
 	} finally {
 		for (const stop of stops.reverse()) stop();
 		await h.stop();
+	}
+}, 300_000);
+
+test.skipIf(processReader() === null)("bug 984: behind a launcher that waits for it, as on Windows, the engine itself is read, and so is the one after it", async () => {
+	const kernel = processReader()!;
+	const dir = mkdtempSync(join(tmpdir(), "zgw-waiting-launcher-"));
+	const stops: (() => void | Promise<void>)[] = [() => rmSync(dir, { recursive: true, force: true })];
+	try {
+		const h = await startHarness({ omoBin: waitingLauncher(dir, omoUnderTest()) });
+		stops.push(() => h.stop());
+		let ready = Promise.withResolvers<void>();
+		const client = new OmoClient(h.url, h.token, { onEvent: () => {}, onStatus: (status) => { if (status === "ready") ready.resolve(); } }, crypto.randomUUID());
+		stops.push(() => client.stop());
+		client.start();
+		const reads = {
+			engines: () => [{ url: h.url, info: client.protocolInfo, ask: <T>(type: string, params: Record<string, unknown>) => client.command<T>(type, params) }],
+			bridge: (url: string) => bridgeStatus(url, h.token), reader: processReader,
+		};
+		const readBoth = async () => {
+			await within(ready.promise, "engine ready", 90_000);
+			const launcher = (await bridgeStatus(h.url, h.token))?.omoPid ?? 0;
+			const [use] = await readEngines(reads);
+			const started = kernel.children(launcher);
+			console.log(`ENGINE_BEHIND_LAUNCHER ${JSON.stringify({ launcher, launcherBytes: kernel.use(launcher)?.bytes, started: started.map((pid) => [pid, kernel.use(pid)?.bytes]), use })}`);
+			expect(started).toHaveLength(1);
+			expect(use?.pid).toBe(started[0]!);
+			expectFootprint(use?.footprintBytes, 50 * MB);
+			return started[0]!;
+		};
+
+		const first = await readBoth();
+		ready = Promise.withResolvers<void>();
+		process.kill(first, "SIGKILL");
+		expect(await readBoth()).not.toBe(first);
+	} finally {
+		for (const stop of stops.reverse()) await stop();
 	}
 }, 300_000);
 
