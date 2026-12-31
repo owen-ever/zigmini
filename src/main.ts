@@ -64,6 +64,7 @@ import { APK_DIR, APK_PATH, APP_DOWNLOAD_LINK_PATH, APP_VERSION_PATH, ApkSource,
 import { choseHomeWifi, encryptedUrl, enrollsEncrypted, PhoneListeners, type PhonePort, phonePorts, portNumbers, type SavedAccess } from "./phone-ports.ts";
 import { loadConfig } from "./config.ts";
 import { memoUpdatedData, parseMemoPatch } from "./memo-images.ts";
+import { BOOKMARK_PATH, BOOKMARK_UPDATED, readBookmark, saveBookmark } from "./bookmark.ts";
 import { fixAgentName, readProfile, saveProfile } from "./profile.ts";
 import { FONTS_EVENT, FONTS_PATH, FontStore, handleFonts } from "./fonts.ts";
 import { handleProfileIcon, PROFILE_ICON_PATH, ProfileIcon, profileUpdated } from "./profile-icon.ts";
@@ -899,7 +900,7 @@ async function handleClient(ws: ServerWebSocket<Conn>, raw: string): Promise<voi
 				for (const r of reminders.pending(Date.now())) ws.send(envelope("reminder", r));
 				return;
 			}
-			ws.send(envelope("state.snapshot", { ...snapshot, workStatus: workStatus.refresh(), ...(workChat ? { workChat: true } : {}), ...(workTodo ? { workTodo: true } : {}), ...snapshotCapabilities(msg.data, documentSelector !== null) }));
+			ws.send(envelope("state.snapshot", { ...snapshot, bookmark: readBookmark(store), workStatus: workStatus.refresh(), ...(workChat ? { workChat: true } : {}), ...(workTodo ? { workTodo: true } : {}), ...snapshotCapabilities(msg.data, documentSelector !== null) }));
 			if (ws.data.trusted) {
 				ws.send(envelope("device.list", deviceList()));
 			}
@@ -1547,6 +1548,12 @@ async function routeApi(req: Request, url: URL): Promise<Response> {
 			type: "memo.updated",
 			data: memoUpdatedData(saved, parsed.clientId),
 		});
+		return Response.json(saved);
+	}
+	if (url.pathname === BOOKMARK_PATH && req.method === "PUT") {
+		const saved = saveBookmark(store, await req.json().catch(() => null));
+		if ("error" in saved) return Response.json({ error: saved.error }, { status: saved.status });
+		publish({ v: PROTOCOL_VERSION, id: `s${Date.now().toString(36)}`, ts: new Date().toISOString(), conv: "*", type: BOOKMARK_UPDATED, data: saved });
 		return Response.json(saved);
 	}
 	if (url.pathname === "/api/profile" && req.method === "GET") {

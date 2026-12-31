@@ -33,6 +33,7 @@ const CATEGORY = {
 	"conversation.created": "system",
 	"conversation.thread": "system",
 	"memo.updated": "memo",
+	"bookmark.updated": "system",
 	"profile.updated": "system",
 	"fonts.updated": "system",
 	"voice.updated": "system",

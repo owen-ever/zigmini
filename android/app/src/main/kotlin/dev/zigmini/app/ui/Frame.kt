@@ -233,6 +233,9 @@ class AppActions(
     val inboxFocusHandled: () -> Unit = {},
     val addReference: (Long) -> Unit = {},
     val removeReference: (Long) -> Unit = {},
+    /** Puts the bookmark on the message with this stored seq, or takes it away (null). */
+    val setBookmark: (Long?) -> Unit = {},
+    val openBookmark: () -> Unit = {},
     /** Saves the gateway-wide UI language (`PUT /api/settings/language`). */
     val setUiLanguage: (UiLanguage) -> Unit = {},
     /** Shows a font in the settings, and picks one for the web and every app; null is the default font. */

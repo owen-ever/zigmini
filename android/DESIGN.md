@@ -502,7 +502,7 @@ around a 16dp icon, memo text field filling the chat area, chat image max width 
   (opens the list that typing @ opens; switched off on a gateway without Mac files), "Refer to a message" (says "Swipe a
   message to the left."; a press only closes the menu), "Pick a skill or command" (puts the lone "/" in an empty draft, which
   opens the slash menu; switched off while the draft has words or references). A press outside or Back closes it. Tags:
-  `attach-menu`, `attach`, `attach-file`, `attach-ref`, `attach-command`.
+  `attach-menu`, `attach`, `attach-file`, `attach-ref`, `attach-bookmark`, `attach-command`.
 - **Memo panel**: fills the chat area, `pop` with a 1dp `neutral` edge and 14dp corners. Head: the title over "Saved
   automatically", then Close, the clip with the photo count, Copy; a 1dp `line` under it; the photos; the field without a
   box. Behaviour and tags as before.
@@ -804,6 +804,7 @@ around a 16dp icon, memo text field filling the chat area, chat image max width 
   auto-copy, table horizontal scroll and the chat's vertical scroll retain ownership.
 - There is no visible reference button (improvement 33). TalkBack has the action `참조` on the line with the name of the
   message, and the clip's menu says how to swipe. Gesture and action do the same; both work offline and are off during an upload.
+  The same gesture to the right is the bookmark (see Bookmark), and each side works without the other.
 - Composer references appear above the text field as full-width outline tags, separated by 4dp: `Zig.card`,
   1dp `Zig.neutral`, 8dp corners, 8dp inner padding, 13sp `Zig.text`,
   one line with the role followed by an ellipsized preview, so four tags leave room for chat and the keyboard.
@@ -824,6 +825,24 @@ around a 16dp icon, memo text field filling the chat area, chat image max width 
   long/multiple composer tags, sent snapshot tags and an offline retained draft. Parent runs and inspects captures;
   no visual pass is claimed before that run.
 
+### Bookmark
+
+- The main chat has one bookmark, which the gateway keeps for the web page and every app. A message that can be referred to can have it,
+  and nothing else can. What shows comes only from `state.snapshot` and `bookmark.updated`; a request that fails says so in the notice
+  line. A gateway that sends no `bookmark` offers none of this, and neither does the conversation of a work.
+- Swipe a message from LEFT to RIGHT: the mirror of the swipe for a reference, with its distance, its 64dp of travel and its rules
+  (`messageSwipeEnd`, `messageSwipeOffset`). It marks the message and takes the mark from the one before; on the marked message it
+  removes it. It works during an upload too. TalkBack has the action `북마크`, and `북마크 지우기` on the marked message, beside `참조`.
+  The clip's menu has a row of its own that says how to swipe, under the one for a reference.
+- The mark (`BookmarkMark`) is a filled 14dp bookmark in `accentInk` in a 44dp press that removes it: beside the time under my message,
+  at the right end of the head of a reply, and at the right end of the gap above a later row without a head. It never lies on words, and
+  no word moves when a message is marked: the press lies over the room around it and goes before what it covers (`zIndex`).
+- The button to it stands above ▲, with the look of the scroll buttons and the same filled 14dp bookmark in `accentInk`, only while
+  there is a bookmark. Its ground is that of ▲ and ▼, so the words behind it show through, and the colour keeps the picture from looking
+  like one of their letters. Those two stay where they are.
+  It goes the way of the inbox's 원문 보기: pages back until the message is loaded, here with 500 events at a time, and puts it at the top. A message that history does not have is a notice. The chat does not follow its end afterwards, however near that is.
+- Hooks: `bookmark-<seq>`, `nav-bookmark`.
+
 ## 6. Motion
 
 ### What opens and closes
@@ -837,7 +856,7 @@ screen. What is open when it first shows stands there without a glide.
 | How | Part | Used for |
 |---|---|---|
 | Sideways, like a curtain: only the left edge moves; column and strip stay where they are and fade into each other only in the last third before the strip | `PageSide` | The side column of the unfolded phone |
-| Floats: fades in while it rises 12dp to its place | `Floating`, `Modifier.floats` | Memo panel, slash menu, Mac file sheet, the clip's menu, the bubble of a usage bar, the conversation and the detail of a work |
+| Floats: fades in while it rises 12dp to its place | `Floating`, `Modifier.floats` | Memo panel, slash menu, Mac file sheet, the clip's menu, the bubble of a usage bar, the conversation and the detail of a work, the button to the bookmark |
 | Unfolds in place: its height grows and what stands under it moves along | `Unfolding`, `Modifier.unfolds` | Other providers, key field, the conversation before a question, a long detail, the source of a diagram, the revoke confirmation of a document, the question before an account is removed |
 | Takes the place of another: the height goes from the old one's to its own | `Swapping` | The accounts of one provider, the delete confirmation of an inbox item, a tool grant |
 | Goes to its new place, in 240 ms either way | `glidingMark` | The mark of the chosen page, sideways in the bar of a phone and up or down in the rail of a wide screen, the knob of a switch (`ZigSwitch`), the ground of the chosen word (`WordSwitch`) |
@@ -1086,5 +1105,5 @@ open a screen reader finds only what is in it, in this order: Plain, Swarm, Ultr
 ## 9. Accepted debt
 
 Sizes are dp/sp literals in the screen files rather than named constants; the scroll buttons
-keep the glyphs ▲ and ▼; the slash menu height is a fixed cap instead of a fraction of the chat area; table
+keep the glyphs ▲ and ▼ beside the icon of the bookmark; the slash menu height is a fixed cap instead of a fraction of the chat area; table
 cells hold inline text only (no images, lists or nested blocks) and are top-aligned in their row.

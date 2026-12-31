@@ -244,6 +244,11 @@ class GatewayApi(
         return GatewayJson.decodeFromJsonElement(Memo.serializer(), ok(request("api/memo").put(body.toString().toRequestBody(JSON_TYPE))))
     }
 
+    /** `PUT /api/bookmark`: [seq] is the stored message to mark, null removes the mark. The answer only says that it went well: `bookmark.updated` tells the state. */
+    fun saveBookmark(seq: Long?) {
+        ok(request("api/bookmark").put(buildJsonObject { put("seq", seq) }.toString().toRequestBody(JSON_TYPE)))
+    }
+
     /** `GET /api/commands?conv=`: omo's slash commands and skills for the conversation's session; 503 while omo is away. */
     fun commands(conv: String): List<SlashCommand> = call(request("api/commands", "conv" to conv).get()).use { res ->
         val json = body(res)
