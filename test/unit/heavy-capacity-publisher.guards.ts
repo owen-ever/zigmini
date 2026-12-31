@@ -137,6 +137,27 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		for (let i = 0; i < 6; i++) totals.push((await tickAfter(r)).total);
 		expect(totals).toEqual([2, 2, 2, 2, 3, 3]);
 	}) },
+	{ name: "after a cut from 4 to 1 the total grows back one at a time while two commands still run", run: ({ publisher: m }) => inHome(async (home) => {
+		const r = rig(m, home);
+		switchOn(r.dir);
+		writeCapacity(r.dir, publishedFile(4, NOW));
+		r.snapshot = snap([holder(1), holder(2, "test", ["test-2", "total-2"])]);
+		// The memory and swap of 2026-12-31 around 16:00 KST: pressure, then swap growth, then 13 GiB available and swap that stands still at 3.9 GiB.
+		const at = (gib: number, swap: number, pressureLevel = 1) => ({ availableBytes: gib * G, swapUsedBytes: swap * G, pressureLevel });
+		const totals: number[] = [], running: number[] = [];
+		for (const sample of [at(2.5, 1.5, 2), at(5, 3), at(9, 3.9), ...Array(15).fill(at(13.1, 3.9))]) {
+			r.sample = sample;
+			const { total } = await tickAfter(r);
+			totals.push(total);
+			if (totals.length === 3) r.snapshot = snap(r.snapshot.holders, [wait(3), wait(4)]);
+			// As the tool does: the first waiter starts once the total has room for it.
+			const { holders, waiting: [next, ...rest] } = r.snapshot;
+			if (next && holders.length < total) r.snapshot = snap([...holders, holder(next.pid)], rest);
+			running.push(r.snapshot.holders.length);
+		}
+		expect(totals).toEqual([3, 2, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3, 4, 4]);
+		expect(running).toEqual([2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 3, 3, 3, 3, 4, 4]);
+	}) },
 	{ name: "idle: the file stays fresh past STALE_MS and the total never grows", run: ({ publisher: m }) => inHome(async (home) => {
 		const r = rig(m, home);
 		switchOn(r.dir);
@@ -154,22 +175,38 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		r.sample = { diskFreeBytes: 27 * G };
 		expect(await tickAfter(r)).toMatchObject({ total: 1, reason: "disk_low", source: "published" });
 	}) },
-	{ name: "demand: a waiter that one more slot would start, by holders and kind caps", run: ({ publisher: m }) => {
+	{ name: "after a cut only a waiter that the ceiling could start brings the total back", run: ({ publisher: m }) => inHome(async (home) => {
+		const r = rig(m, home);
+		switchOn(r.dir);
+		writeCapacity(r.dir, publishedFile(1, NOW));
+		r.snapshot = snap([holder(1), holder(2, "android", ["android-1", "total-2"])], [wait(3, "android")]);
+		const totals = [];
+		for (let i = 0; i < 9; i++) totals.push((await tickAfter(r)).total);
+		r.snapshot = snap(r.snapshot.holders, [wait(3, "android"), wait(4)]);
+		for (let i = 0; i < 5; i++) totals.push((await tickAfter(r)).total);
+		expect(totals).toEqual([1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 3]);
+	}) },
+	{ name: "demand: a waiter that cannot start at the total but could at the ceiling, by holders and kind caps", run: ({ publisher: m }) => {
 		const two = [holder(1), holder(2)];
+		const mixed = [holder(1), holder(2, "mutation", ["mutation-1", "total-2"])];
+		const mutations = [holder(1, "mutation", ["mutation-1", "total-1"]), holder(2, "mutation", ["mutation-2", "total-2"])];
 		const oldExclusive = holder(1, "mutation", ["mutation-1", "total-1", "total-2"]);
-		expect([
-			m.demand(snap(two, [wait(3)]), 2, null),
-			m.demand(snap([holder(1)], [wait(3)]), 2, null),
-			m.demand(snap([holder(1, "android")], [wait(3, "android")]), 2, null),
-			m.demand(snap([], [wait(3)]), 0, null),
-			m.demand(snap(two, [wait(9, "mutation")]), 2, null),
-			m.demand(snap(two, [wait(9, "mutation")]), 2, 9),
-			m.demand(snap([], [wait(9, "mutation")]), 0, 9),
-			m.demand(snap([oldExclusive], [wait(3)]), 2, null),
-			m.demand(snap(two, []), 2, null),
-			m.demand(snap(two, [wait(3)]), 1, null),
-			m.demand(snap([holder(1), holder(2, "mutation", ["mutation-1", "total-2"])], [wait(3, "mutation")]), 3, null),
-		]).toEqual([true, false, false, true, true, false, true, true, false, false, true]);
+		const at = (holders: readonly HeavyHolder[], waiting: readonly HeavyWait[], total: number, exclusive: number | null = null, most = 4) =>
+			m.demand(snap(holders, waiting), total, most, exclusive);
+		expect({
+			full: at(two, [wait(3)], 2), room: at([holder(1)], [wait(3)], 2), none: at(two, [], 2), blockedDisk: at([], [wait(3)], 0),
+			atCeiling: at(two, [wait(3)], 2, null, 2),
+		}).toEqual({ full: true, room: false, none: false, blockedDisk: true, atCeiling: false });
+		// More commands run than the total allows, as after a cut.
+		expect({ two: at(two, [wait(3)], 1), three: at([...two, holder(3)], [wait(4)], 1), four: at([...two, holder(3), holder(4)], [wait(5)], 1) })
+			.toEqual({ two: true, three: true, four: false });
+		expect({
+			android: at([holder(1, "android")], [wait(3, "android")], 2), androidAfterCut: at([holder(1), holder(2, "android")], [wait(3, "android")], 1),
+			mutation: at(two, [wait(9, "mutation")], 2), secondMutation: at(mixed, [wait(3, "mutation")], 3), secondNeedsTwoSlots: at(mixed, [wait(3, "mutation")], 2),
+			thirdMutation: at(mutations, [wait(3, "mutation")], 1),
+		}).toEqual({ android: false, androidAfterCut: false, mutation: true, secondMutation: true, secondNeedsTwoSlots: true, thirdMutation: false });
+		expect({ besideOthers: at(two, [wait(9, "mutation")], 2, 9), afterCut: at(two, [wait(9, "mutation")], 1, 9), alone: at([], [wait(9, "mutation")], 0, 9), behindOne: at([oldExclusive], [wait(3)], 2) })
+			.toEqual({ besideOthers: false, afterCut: false, alone: true, behindOne: true });
 	} },
 	{ name: "slots in use count each holder once, and an older copy's two total slots as at most the total", run: ({ slots: s }) => {
 		const oldExclusive = holder(1, "mutation", ["mutation-1", "total-1", "total-2"]);
