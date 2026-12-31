@@ -1,0 +1,94 @@
+import { config } from "./config.ts";
+import { test } from "bun:test";
+import { appendFileSync, existsSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { type Entry, scenario, until } from "./harness.ts";
+
+// Work 28711f24. A case is <kind>.<life>.<when>[.<more>...]:
+// kind: cmd (ends when the condition holds), file (a file watch), line (prints a line once and runs on)
+// life: persist | once (persistent false)
+// when: before (long before the move), atmove (just before the old engine is asked to drain), held (right after it was asked),
+//       gap (the old session has closed, the new one is not open yet), after (the watch runs on the new engine)
+// more: bg (a background command runs too), watch (a second watch runs too), report (the work reported progress first), watcher (stay for the gateway's watcher)
+const CASES = config.cases;
+const OUT = config.out;
+const clean = (text: string) => text.replaceAll(process.env.REPRO_REAL_HOME!, "~");
+const custody = (entries: readonly Entry[]) => entries.filter((e) => e.customType === "work-custody" && e.data?.source === "terminal-monitors");
+const at = (e: Entry | undefined) => e?.timestamp === undefined ? null : Date.parse(e.timestamp);
+
+for (const name of CASES) test(name, async () => {
+	const [kind, life, when, ...rest] = name.replace(/#\d+$/, "").split(".") as [string, string, string, ...string[]];
+	const more = new Set(rest);
+	let files = { fire: "", starts: "" };
+	const instructions = (probe: string) => {
+		files = { fire: join(probe, kind === "file" ? "REPRO_FIRED.txt" : "fire"), starts: join(probe, "starts") };
+		const wait = `echo "restored=\${SENPI_MONITOR_RESTORED:-0}" >> ${files.starts}; until [ -e ${files.fire} ]; do sleep 0.05; done; `;
+		const alive = `until [ -e ${probe}/release-command ]; do sleep 0.2; done`;
+		const persistent = life === "persist" ? { persistent: true } : { timeout_ms: 600_000 };
+		const spec = kind === "file" ? { description: "repro file", path: files.fire, event: "create", ...persistent }
+			: { description: "repro command", filter: "^REPRO_FIRED", ...persistent, command: wait + (kind === "line" ? `rm ${files.fire}; echo REPRO_FIRED; ${alive}` : "echo REPRO_FIRED") };
+		writeFileSync(join(probe, "cell.js"), `print(JSON.stringify(await tool.monitor(${JSON.stringify(spec)})));
+${more.has("bg") ? `print(JSON.stringify(await tool.bash({ command: ${JSON.stringify(alive)}, run_in_background: true })));` : ""}
+${more.has("watch") ? `print(JSON.stringify(await tool.monitor({ description: "other watch", persistent: true, filter: "OTHER", command: ${JSON.stringify(alive)} })));` : ""}`);
+		if (more.has("report")) writeFileSync(join(probe, "report"), "");
+		return `fixture:repro:${probe}`;
+	};
+	await scenario({ instructions }, async (s) => {
+		const { h, probe, said, entries, resumes, outcome } = s;
+		const notice = () => entries().find((e) => e.type === "custom_message" && e.customType === "senpi-monitor:notification" && JSON.stringify(e).includes("REPRO_FIRED"));
+		const fire = () => { firedAt = Date.now(); writeFileSync(files.fire, "x"); };
+		let firedAt = 0;
+		await until("the work waits", [h.sessionDir], () => said("ZGW_BG_WAITING") || undefined, 90_000);
+		if (when === "before") {
+			fire();
+			await until("the notice came on the old engine", [h.sessionDir], () => said("ZGW_BG_WENT_ON") || undefined, 30_000);
+		}
+		const seen = custody(entries()).length;
+		const settled = async () => {
+			fire();
+			if (kind === "line") while (existsSync(files.fire)) await Bun.sleep(10);
+			else await until("the watch ended on the old engine", [h.sessionDir], () => custody(entries()).length > seen || undefined, 10_000);
+		};
+		const update = s.update({ ...(when === "atmove" ? { beforeDrain: settled } : {}), ...(when === "held" ? { afterDrain: async () => fire() } : {}) } as never);
+		if (when === "gap") {
+			await update.draining;
+			await until("the old session closed", [h.sessionDir], () => custody(entries()).length > seen || undefined, 60_000);
+			fire();
+		}
+		const result = await update.done;
+		const moved = await outcome(until("the work opened on the new engine", [h.sessionDir], () => resumes() >= 1 || undefined, 60_000));
+		if (when === "after") {
+			await Bun.sleep(5_000);
+			fire();
+		}
+		const delivered = await outcome(until("the notice reached the work", [h.sessionDir], () => said("ZGW_BG_WENT_ON") || undefined, 15_000));
+		if (delivered === "yes") await Bun.sleep(4_000); // a second delivery would show up here
+		const list = entries();
+		const hold = list.find((e) => e.customType === "session-hold" && e.data?.op === "add");
+		const resume = list.find((e) => e.customType === "pi-rules.scan" && e.data?.reason === "resume");
+		const zero = at(hold) ?? 0;
+		const rel = (value: number | null) => value === null || zero === 0 ? null : value - zero;
+		const before = list.slice(0, resume === undefined ? list.length : list.indexOf(resume));
+		const lifecycle = list.filter((e) => e.customType === "session-lifecycle").at(-1)?.data as { state?: string; lastStop?: { cause?: string }; waitingOn?: unknown } | undefined;
+		const record: Record<string, unknown> = {
+			case: name, notices: list.filter((e) => e.type === "custom_message" && e.customType === "senpi-monitor:notification" && JSON.stringify(e).includes("REPRO_FIRED")).length, update: result, moved, delivered, noticeText: notice() === undefined ? null : clean(String((notice() as unknown as { content: string }).content)),
+			msFromHold: { fired: rel(firedAt || null), watchEnded: custody(before).slice(seen).map((e) => `${rel(at(e))}:${String(e.data?.state)}:${String(e.data?.activeCount)}`), lastOldWrite: rel(at(before.at(-1))), reopened: rel(at(resume)), notice: rel(at(notice())) },
+			reopenedWatches: custody(list.slice(before.length)).map((e) => `${rel(at(e))}:${String(e.data?.state)}:${String(e.data?.activeCount)}`),
+			starts: existsSync(files.starts) ? readFileSync(files.starts, "utf8").trim().split("\n") : [],
+			digest: list.filter((e) => e.customType === "senpi-terminal:restore-digest").map((e) => clean(String((e as unknown as { content: string }).content)).slice(0, 300)),
+			restoredLine: list.some((e) => JSON.stringify(e).includes("restored after up to")),
+			lifecycle: { state: lifecycle?.state, lastStop: lifecycle?.lastStop?.cause, waitingOn: lifecycle?.waitingOn },
+			work: await s.workItem(),
+		};
+		if (more.has("watcher")) {
+			const from = zero, commands = () => entries().filter((e) => e.customType === "rpc_client_message_admission" && (at(e) ?? 0) > from);
+			const told = () => s.mainEntries().filter((e) => (at(e) ?? 0) > from && /watcher|stall|멈/.test(JSON.stringify(e.message?.content ?? (e as unknown as { content?: unknown }).content ?? "")));
+			const deadline = Date.now() + 100_000;
+			while (Date.now() < deadline && commands().length === 0 && told().length === 0) await Bun.sleep(500);
+			record.watcher = { statusRequestAt: rel(at(commands()[0])), mainToldAt: rel(at(told()[0])), mainText: told()[0] === undefined ? null : clean(JSON.stringify(told()[0]!.message?.content ?? (told()[0] as unknown as { content?: unknown }).content)).slice(0, 1500), work: await s.workItem() };
+		}
+		writeFileSync(join(probe, "release-command"), "");
+		appendFileSync(OUT, JSON.stringify(record) + "\n");
+		console.log("REPRO " + JSON.stringify(record));
+	});
+}, 420_000);

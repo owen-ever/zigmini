@@ -1,0 +1,23 @@
+--- a/test/fixtures/fake-model.ts
++++ b/model.ts
+@@ -1,3 +1,3 @@
+ import { appendFileSync, existsSync, readFileSync, rmSync } from "node:fs";
+-import { isSummaryRequest } from "./summary-request.ts";
++import { isSummaryRequest } from "<repo>/test/fixtures/summary-request.ts";
+ 
+@@ -68,2 +68,10 @@
+ 	const wait = `${kind === "command" || kind === "paired" ? `echo $$ > ${dir}/command.pid; trap 'echo TERM > ${dir}/command.term; exit 0' TERM; ` : ""}i=0; while [ ! -e ${dir}/release-command ] && [ $i -lt 1200 ]; do i=$((i+1)); echo $i >> ${dir}/command.ticks; sleep 0.1; done; echo ended > ${dir}/command.done`;
++	if (kind === "repro") {
++		if (!done("bg_watch")) return cell("bg_watch", "start the watch", readFileSync(`${dir}/cell.js`, "utf8"));
++		if (existsSync(`${dir}/report`) && !done("bg_first_report")) return toolStream([{ id: "bg_first_report", name: "zgw_work_report", args: { kind: "progress", command_seq: seq, summary: "Started; waits for its watch", details: {} } }]);
++		const fired = after.filter((message) => message.role === "user" && /REPRO_FIRED/.test(messageText(message))).length;
++		if (fired === 0) return chunk({ role: "assistant", content: "ZGW_BG_WAITING" }, null) + chunk({}, "stop");
++		if (!done(`bg_report_${fired}`)) return toolStream([{ id: `bg_report_${fired}`, name: "zgw_work_report", args: { kind: "progress", command_seq: seq, summary: `Went on after notice ${fired}`, details: {} } }]);
++		return chunk({ role: "assistant", content: `ZGW_BG_WENT_ON_${fired}` }, null) + chunk({}, "stop");
++	}
+ 	if (kind === "steps") {
+@@ -375,3 +383,3 @@
+ 			const askWait = /^fixture:ask-wait:([A-Za-z0-9_-]+)$/.exec(command.payload.instructions ?? "")?.[1];
+-			const background = /^fixture:(background|watch|steps|command|paired|kill|kill-watch):(.+)$/.exec(command.payload.instructions ?? "");
++			const background = /^fixture:(background|watch|steps|command|paired|kill|kill-watch|repro):(.+)$/.exec(command.payload.instructions ?? "");
+ 			const results = messages.slice(markerIndex + 1).filter((message) => message.role === "tool");
