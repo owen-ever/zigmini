@@ -14,6 +14,7 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
   - With these two, a running engine no longer downloads any file from the GitHub of OMO's author. We looked through all code of the engine for such addresses.
   - So that neither happens again: the engine build downloads both programs for every platform with the engine's own code, and the check before a release downloads them once more. Both stop while a file is missing or isn't the original. The build also stops when a new OMO release brings another address of that kind. For a new release, `scripts/mirror-release.ts` puts the files into our repositories first (operator guide, "Engine version").
   - Compatibility: nothing to do. The update downloads the new engine.
+- Release evidence: the publish records of 4.2.0-beta (work a850d46e): the pack, the publish metadata, the checks before the publish (a fresh install 9/0, the setup page 11/0, the update from 4.1.0-beta 10/0) and the update of the operator's Mac. Why: they show which package was published, and that it installs and updates. Docs only; no behavior change.
 
 ## 4.2.0-beta - 2027-01-01
 
