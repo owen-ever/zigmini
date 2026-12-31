@@ -1,0 +1,32 @@
+# The guards of test/unit/marks-web.guards.ts (final) on the web files of e970349da, before the fix of bug 985
+pass  twice-as-many-open-marks-take-twice-the-work: arguments
+pass  twice-as-many-open-marks-take-twice-the-work: globs
+pass  twice-as-many-open-marks-take-twice-the-work: single stars
+pass  twice-as-many-open-marks-take-twice-the-work: underscores
+pass  twice-as-many-open-marks-take-twice-the-work: tildes
+pass  twice-as-many-open-marks-take-twice-the-work: a pair at the end
+pass  twice-as-many-open-marks-take-twice-the-work: a pair behind each
+pass  twice-as-many-open-marks-take-twice-the-work: every mark
+pass  twice-as-many-open-marks-take-twice-the-work: stars inside words behind them
+pass  twice-as-many-open-marks-take-twice-the-work: stars between points behind them
+pass  twice-as-many-open-marks-take-twice-the-work: bold words that touch a letter
+pass  an-answer-looks-as-marked-alone-draws-it
+pass  any-mix-of-marks-in-latin-letters-looks-as-marked-alone-draws-it
+pass  any-mix-of-marks-with-hangul-keeps-every-word
+FAIL  bold-words-that-touch-cjk-letters-are-bold
+      "**\"제목\"**은"
+      + actual - expected
+
+      + '<p>**&quot;제목&quot;**은</p>\n'
+      - '<p><strong>&quot;제목&quot;</strong>은</p>\n'
+            ^
+
+pass  other-marks-beside-cjk-letters-look-as-marked-alone-draws-them
+FAIL  bold-words-look-the-same-with-and-without-a-space-in-front-of-hangul
+      "값은**(중요)** \n**-1**."
+      + actual - expected
+
+      + '<p>값은**(중요)**<br><strong>-1</strong>.</p>\n'
+      - '<p>값은<strong>(중요)</strong><br><strong>-1</strong>.</p>\n'
+
+15 pass, 2 fail
