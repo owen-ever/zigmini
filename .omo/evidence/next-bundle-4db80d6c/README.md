@@ -25,6 +25,8 @@
 | 무엇 | 커밋 | 결과 |
 |---|---|---|
 | `bun run test:all` (11:50:41~12:55:24) | `3af764513` | 통과 10,960, 건너뜀 25, 실패 0 |
+| 앱 전체 테스트(고친 스크립트), 13:08~13:18 | 앱 소스는 `3af764513`과 같음 | 앱 통과 1,505, 건너뜀 10. 핵심 통과 297, 건너뜀 1. 실패 0 |
+| merge-check가 고른 문서 시험 6개 파일 | `dc0f91d7f` | 통과 103, 실패 0 |
 | `bun run typecheck` | `49a1e6471` | 종료 코드 0 |
 | 버그 970 검사 | `49a1e6471` | 종료 코드 0 |
 | 뮤테이션 시험의 기준 줄 | `f2567ab1c` | 5,458개, 빠진 것 0 |
@@ -60,3 +62,14 @@
 
 - 컨테이너의 한도는 3,584MiB이고 닿은 횟수는 세 실행 모두 0입니다. 가상 머신이 쓸 수 있는 전체는 3,919MiB입니다.
 - `app-hang-memory.txt`: 세 번째 실행의 메모리를 5초마다 잰 기록입니다. `app-hang-probe.sh`와 `app-hang-probe.gradle`이 이 기록을 만듭니다.
+
+## 앱 소스의 비교
+
+앱 전체 테스트는 고친 `android/build.sh`가 있는 브랜치 `fix/app-test-memory-941-4db80d6c`의 worktree에서, 빈 빌드 폴더로 돌렸습니다. 고침은 이 묶음에 넣지 않았습니다. 테스트가 끝난 뒤 비교한 결과입니다.
+
+```
+$ git diff --name-only 3af764513 -- android
+android/build.sh
+```
+
+앱과 핵심의 소스와 시험은 `3af764513`과 같습니다. 돌린 Gradle 작업도 `./android/build.sh test`의 것(`:core:test :app:testDebugUnitTest :app:assembleDebug`)과 같습니다. 컨테이너의 최고값은 3,182MiB이고 `oom_kill`은 0입니다(`app-final-memory.txt`).
