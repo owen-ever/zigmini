@@ -1,0 +1,272 @@
+{
+  "seed": 1093932872,
+  "candidates": 43,
+  "ms": 3599,
+  "results": [
+    {
+      "id": "src/engine-memory.ts#boolean-flip#0#mkdirSync(dirname(file), { recursive: true });",
+      "file": "src/engine-memory.ts",
+      "line": 106,
+      "operator": "boolean-flip",
+      "before": "\tmkdirSync(dirname(file), { recursive: true });",
+      "after": "\tmkdirSync(dirname(file), { recursive: false });",
+      "killedBy": "a record adds one line per engine with sizes and numbers only: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 83
+    },
+    {
+      "id": "src/engine-memory.ts#number-shift#1#const megabytes = (bytes: number | null) => bytes === null ? null : Math.round(bytes / 1024 ** 2);",
+      "file": "src/engine-memory.ts",
+      "line": 119,
+      "operator": "number-shift",
+      "before": "const megabytes = (bytes: number | null) => bytes === null ? null : Math.round(bytes / 1024 ** 2);",
+      "after": "const megabytes = (bytes: number | null) => bytes === null ? null : Math.round(bytes / 1024 ** 3);",
+      "killedBy": "a record adds one line per engine with sizes and numbers only: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 83
+    },
+    {
+      "id": "src/engine/engine-process.ts#statement-deletion#0#if (typeof pid !== \"number\") throw new Error(\"engine_key_record_without_pid\");",
+      "file": "src/engine/engine-process.ts",
+      "line": 21,
+      "operator": "statement-deletion",
+      "before": "\t\t\tif (typeof pid !== \"number\") throw new Error(\"engine_key_record_without_pid\");",
+      "after": "",
+      "killedBy": "bug 984: a record that cannot be read leaves the engine unknown, says so without the key and never throws: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 81
+    },
+    {
+      "id": "src/engine/engine-process.ts#equality-flip#0#if (launchId === null) return;",
+      "file": "src/engine/engine-process.ts",
+      "line": 18,
+      "operator": "equality-flip",
+      "before": "\t\tif (launchId === null) return;",
+      "after": "\t\tif (launchId !== null) return;",
+      "killedBy": "bug 984: the engine that answered is known until it ends, and a process that gets its number is not taken for it: omo bridge: the engine's process is not known, so its memory is not shown: TypeError [ERR_INVALID_ARG_TYPE]: The \"paths[3]\" property must be of type string, got object",
+      "verdict": "killed",
+      "ms": 81
+    },
+    {
+      "id": "src/engine-memory.ts#boolean-flip#0#const answer = engine.ask<{ sessions: readonly { readonly memory?: SessionMemory }[] }>(\"list_sessions\", { include_workers: true });",
+      "file": "src/engine-memory.ts",
+      "line": 49,
+      "operator": "boolean-flip",
+      "before": "\tconst answer = engine.ask<{ sessions: readonly { readonly memory?: SessionMemory }[] }>(\"list_sessions\", { include_workers: true });",
+      "after": "\tconst answer = engine.ask<{ sessions: readonly { readonly memory?: SessionMemory }[] }>(\"list_sessions\", { include_workers: false });",
+      "killedBy": "an engine is read from its bridge, the kernel and one session list; a parked session does not count: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 85
+    },
+    {
+      "id": "src/engine/engine-process.ts#equality-flip#1#return this.known !== null && this.startOf(this.known.pid) === this.known.start ? this.known.pid : null;",
+      "file": "src/engine/engine-process.ts",
+      "line": 30,
+      "operator": "equality-flip",
+      "before": "\t\treturn this.known !== null && this.startOf(this.known.pid) === this.known.start ? this.known.pid : null;",
+      "after": "\t\treturn this.known !== null && this.startOf(this.known.pid) !== this.known.start ? this.known.pid : null;",
+      "killedBy": "bug 984: the engine that answered is known until it ends, and a process that gets its number is not taken for it: an engine that ends its work removes its record and still runs",
+      "verdict": "killed",
+      "ms": 83
+    },
+    {
+      "id": "src/engine-memory.ts#equality-flip#0#if (enginePid !== undefined) return enginePid;",
+      "file": "src/engine-memory.ts",
+      "line": 59,
+      "operator": "equality-flip",
+      "before": "\tif (enginePid !== undefined) return enginePid;",
+      "after": "\tif (enginePid === undefined) return enginePid;",
+      "killedBy": "an engine is read from its bridge, the kernel and one session list; a parked session does not count: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 86
+    },
+    {
+      "id": "src/engine-memory.ts#equality-flip#0#ended: bridge?.omo === \"exited\", pid, startedAt: running?.omoStartedAt ?? null,",
+      "file": "src/engine-memory.ts",
+      "line": 69,
+      "operator": "equality-flip",
+      "before": "\t\tended: bridge?.omo === \"exited\", pid, startedAt: running?.omoStartedAt ?? null,",
+      "after": "\t\tended: bridge?.omo !== \"exited\", pid, startedAt: running?.omoStartedAt ?? null,",
+      "killedBy": "bug 984: the engine's own process is measured, never the launcher; an older bridge on Windows does not know the engine: win32",
+      "verdict": "killed",
+      "ms": 83
+    },
+    {
+      "id": "src/engine-memory.ts#statement-deletion#0#if (engine.info === null) return null;",
+      "file": "src/engine-memory.ts",
+      "line": 48,
+      "operator": "statement-deletion",
+      "before": "\tif (engine.info === null) return null;",
+      "after": "",
+      "killedBy": "an engine that is not connected is not asked: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 84
+    },
+    {
+      "id": "src/engine-memory.ts#equality-flip#2#return sizes.length === 0 ? null : sizes.reduce((sum, bytes) => sum === null || bytes === null ? null : sum + bytes, 0);",
+      "file": "src/engine-memory.ts",
+      "line": 94,
+      "operator": "equality-flip",
+      "before": "\treturn sizes.length === 0 ? null : sizes.reduce((sum, bytes) => sum === null || bytes === null ? null : sum + bytes, 0);",
+      "after": "\treturn sizes.length === 0 ? null : sizes.reduce((sum, bytes) => sum === null || bytes !== null ? null : sum + bytes, 0);",
+      "killedBy": "bug 984: the engine's own process is measured, never the launcher; an older bridge on Windows does not know the engine: win32",
+      "verdict": "killed",
+      "ms": 105
+    },
+    {
+      "id": "src/engine-memory.ts#equality-flip#0#return sizes.length === 0 ? null : sizes.reduce((sum, bytes) => sum === null || bytes === null ? null : sum + bytes, 0);",
+      "file": "src/engine-memory.ts",
+      "line": 94,
+      "operator": "equality-flip",
+      "before": "\treturn sizes.length === 0 ? null : sizes.reduce((sum, bytes) => sum === null || bytes === null ? null : sum + bytes, 0);",
+      "after": "\treturn sizes.length !== 0 ? null : sizes.reduce((sum, bytes) => sum === null || bytes === null ? null : sum + bytes, 0);",
+      "killedBy": "bug 984: the engine's own process is measured, never the launcher; an older bridge on Windows does not know the engine: win32",
+      "verdict": "killed",
+      "ms": 126
+    },
+    {
+      "id": "src/engine-memory.ts#equality-flip#0#if (engine.info === null) return null;",
+      "file": "src/engine-memory.ts",
+      "line": 48,
+      "operator": "equality-flip",
+      "before": "\tif (engine.info === null) return null;",
+      "after": "\tif (engine.info !== null) return null;",
+      "killedBy": "an engine is read from its bridge, the kernel and one session list; a parked session does not count: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 81
+    },
+    {
+      "id": "src/engine-memory.ts#statement-deletion#0#if (enginePid !== undefined) return enginePid;",
+      "file": "src/engine-memory.ts",
+      "line": 59,
+      "operator": "statement-deletion",
+      "before": "\tif (enginePid !== undefined) return enginePid;",
+      "after": "",
+      "killedBy": "bug 984: the engine's own process is measured, never the launcher; an older bridge on Windows does not know the engine: win32",
+      "verdict": "killed",
+      "ms": 81
+    },
+    {
+      "id": "src/engine-memory.ts#logical-flip#0#const pid = running && enginePid(running, reads.platform);",
+      "file": "src/engine-memory.ts",
+      "line": 67,
+      "operator": "logical-flip",
+      "before": "\tconst pid = running && enginePid(running, reads.platform);",
+      "after": "\tconst pid = running || enginePid(running, reads.platform);",
+      "killedBy": "an engine is read from its bridge, the kernel and one session list; a parked session does not count: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 78
+    },
+    {
+      "id": "src/engine-memory.ts#statement-deletion#0#return sizes.length === 0 ? null : sizes.reduce((sum, bytes) => sum === null || bytes === null ? null : sum + bytes, 0);",
+      "file": "src/engine-memory.ts",
+      "line": 94,
+      "operator": "statement-deletion",
+      "before": "\treturn sizes.length === 0 ? null : sizes.reduce((sum, bytes) => sum === null || bytes === null ? null : sum + bytes, 0);",
+      "after": "",
+      "killedBy": "bug 984: the engine's own process is measured, never the launcher; an older bridge on Windows does not know the engine: win32",
+      "verdict": "killed",
+      "ms": 82
+    },
+    {
+      "id": "src/engine-memory.ts#equality-flip#0#footprintBytes: pid === null ? null : reads.reader()?.use(pid)?.bytes ?? null,",
+      "file": "src/engine-memory.ts",
+      "line": 70,
+      "operator": "equality-flip",
+      "before": "\t\tfootprintBytes: pid === null ? null : reads.reader()?.use(pid)?.bytes ?? null,",
+      "after": "\t\tfootprintBytes: pid !== null ? null : reads.reader()?.use(pid)?.bytes ?? null,",
+      "killedBy": "an engine is read from its bridge, the kernel and one session list; a parked session does not count: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 79
+    },
+    {
+      "id": "src/engine/engine-process.ts#statement-deletion#0#this.log(`omo bridge: the engine's process is not known, so its memory is not shown: ${String(error)}`);",
+      "file": "src/engine/engine-process.ts",
+      "line": 24,
+      "operator": "statement-deletion",
+      "before": "\t\t\tthis.log(`omo bridge: the engine's process is not known, so its memory is not shown: ${String(error)}`);",
+      "after": "",
+      "killedBy": "bug 984: a record that cannot be read leaves the engine unknown, says so without the key and never throws: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 78
+    },
+    {
+      "id": "src/engine-memory.ts#number-shift#0#export const KEEP_LINES = 7 * 288;",
+      "file": "src/engine-memory.ts",
+      "line": 102,
+      "operator": "number-shift",
+      "before": "export const KEEP_LINES = 7 * 288;",
+      "after": "export const KEEP_LINES = 8 * 288;",
+      "killedBy": "the file keeps the newest seven days and stays under its limit: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 81
+    },
+    {
+      "id": "src/engine-memory.ts#number-shift#1#export const KEEP_LINES = 7 * 288;",
+      "file": "src/engine-memory.ts",
+      "line": 102,
+      "operator": "number-shift",
+      "before": "export const KEEP_LINES = 7 * 288;",
+      "after": "export const KEEP_LINES = 7 * 289;",
+      "killedBy": "the file keeps the newest seven days and stays under its limit: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 88
+    },
+    {
+      "id": "src/engine-memory.ts#statement-deletion#0#return listed && listed.sessions.flatMap(({ memory }) => memory ?? []);",
+      "file": "src/engine-memory.ts",
+      "line": 51,
+      "operator": "statement-deletion",
+      "before": "\treturn listed && listed.sessions.flatMap(({ memory }) => memory ?? []);",
+      "after": "",
+      "killedBy": "an engine is read from its bridge, the kernel and one session list; a parked session does not count: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 78
+    },
+    {
+      "id": "src/engine/engine-process.ts#equality-flip#0#return this.known !== null && this.startOf(this.known.pid) === this.known.start ? this.known.pid : null;",
+      "file": "src/engine/engine-process.ts",
+      "line": 30,
+      "operator": "equality-flip",
+      "before": "\t\treturn this.known !== null && this.startOf(this.known.pid) === this.known.start ? this.known.pid : null;",
+      "after": "\t\treturn this.known === null && this.startOf(this.known.pid) === this.known.start ? this.known.pid : null;",
+      "killedBy": "bug 984: the engine that answered is known until it ends, and a process that gets its number is not taken for it: null is not an object (evaluating 'this.known.pid')",
+      "verdict": "killed",
+      "ms": 79
+    },
+    {
+      "id": "src/engine-memory.ts#number-shift#0#export const SAMPLE_MS = 5 * 60_000;",
+      "file": "src/engine-memory.ts",
+      "line": 99,
+      "operator": "number-shift",
+      "before": "export const SAMPLE_MS = 5 * 60_000;",
+      "after": "export const SAMPLE_MS = 6 * 60_000;",
+      "killedBy": "the file keeps the newest seven days and stays under its limit: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 83
+    },
+    {
+      "id": "src/engine-memory.ts#equality-flip#0#const megabytes = (bytes: number | null) => bytes === null ? null : Math.round(bytes / 1024 ** 2);",
+      "file": "src/engine-memory.ts",
+      "line": 119,
+      "operator": "equality-flip",
+      "before": "const megabytes = (bytes: number | null) => bytes === null ? null : Math.round(bytes / 1024 ** 2);",
+      "after": "const megabytes = (bytes: number | null) => bytes !== null ? null : Math.round(bytes / 1024 ** 2);",
+      "killedBy": "a record adds one line per engine with sizes and numbers only: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 82
+    },
+    {
+      "id": "src/engine/engine-process.ts#statement-deletion#0#return this.reader()?.use(pid)?.start;",
+      "file": "src/engine/engine-process.ts",
+      "line": 34,
+      "operator": "statement-deletion",
+      "before": "\t\treturn this.reader()?.use(pid)?.start;",
+      "after": "",
+      "killedBy": "bug 984: the engine that answered is known until it ends, and a process that gets its number is not taken for it: another process has the number",
+      "verdict": "killed",
+      "ms": 80
+    }
+  ],
+  "survivors": []
+}

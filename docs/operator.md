@@ -438,7 +438,7 @@ In the same way it writes down how much the computer writes to its drives, in `~
 | Field | What it means |
 | --- | --- |
 | `at` | The time, in UTC |
-| `engine`, `pid`, `upSeconds` | The engine's version, its process number and how long the process has been running |
+| `engine`, `pid`, `upSeconds` | The engine's version, its process number and how long the process has been running, in seconds. `pid` and `footprintMb` are `null` while the engine's process isn't known. In lines that 4.0.1-beta wrote on Windows, both belong to the program that started the engine, not to the engine (bug 984) |
 | `heapMb` | The JavaScript data of the engine's main thread, as the engine estimates it. The engine sends it along with its open sessions, so it's `null` while none is open |
 | `footprintMb` | The memory the system counts for the process: the footprint on a Mac, the private memory ("Commit size" in Task Manager) on Windows. Both include memory that was compressed or moved to the disk |
 | `sessions` | The sessions the engine has open |
