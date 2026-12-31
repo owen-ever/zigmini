@@ -1,3 +1,5 @@
+import type { MarkTokenizer } from "./marks.js";
+
 export interface DiagramNode {
 	readonly id: string;
 	readonly label: string;
@@ -53,7 +55,7 @@ interface MarkdownRenderer {
 }
 export interface DiagramMarkdown {
 	readonly Marked: new (extension: MarkdownOptions & {
-		readonly tokenizer: { del(src: string): false | undefined };
+		readonly tokenizer: Partial<MarkTokenizer>;
 	}) => MarkdownRenderer;
 	lexer(text: string, options: MarkdownOptions): MarkdownTokens;
 	parser(tokens: MarkdownTokens, options: MarkdownOptions): string;

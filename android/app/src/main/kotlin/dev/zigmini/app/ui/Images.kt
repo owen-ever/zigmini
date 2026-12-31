@@ -43,10 +43,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import dev.zigmini.core.AnswerPart
 import dev.zigmini.core.GatewayApi
 import dev.zigmini.core.resolveImageUrl
-import dev.zigmini.core.splitImages
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.withContext
@@ -144,24 +142,6 @@ internal fun fileName(url: String, mime: String): String {
 val LocalImageLoader = staticCompositionLocalOf<ImageLoader> {
     val http = GatewayApi.defaultHttpClient()
     HttpImageLoader { ImageAccess(http) }
-}
-
-@Composable
-fun AnswerText(text: String, serverUrl: String, streaming: Boolean, body: @Composable (String, Boolean) -> Unit) {
-    val parts = splitImages(text)
-    if (parts.size == 1 && parts[0] is AnswerPart.Text) {
-        body(text, streaming)
-        return
-    }
-    Column {
-        for ((index, part) in parts.withIndex()) when (part) {
-            is AnswerPart.Text -> body(part.text, streaming && index == parts.lastIndex)
-            is AnswerPart.Image -> {
-                ChatImage(part.alt, resolveImageUrl(part.url, serverUrl), part.url)
-                if (streaming && index == parts.lastIndex) body("", true)
-            }
-        }
-    }
 }
 
 /** Photos the user sent, stored by the gateway under `/api/media/<name>`. */

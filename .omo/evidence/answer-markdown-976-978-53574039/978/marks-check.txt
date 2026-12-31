@@ -1,0 +1,11 @@
+TIMES ms, best of three: 4000 / 8000 / 16000 / 32000 characters
+TIME **kwargs: before 15.1 / 58.9 / 239.5 / 941.8; after 0.6 / 2.5 / 4.9 / 9.4
+TIME **/*.ts: before 32.8 / 129.0 / 507.3 / 2051.6; after 0.9 / 3.1 / 6.8 / 13.7
+TIME *a: before 55.2 / 217.7 / 877.1 / 3556.7; after 0.6 / 2.4 / 5.6 / 11.1
+TIME _a: before 65.5 / 245.9 / 1015.4 / 4005.8; after 0.8 / 2.8 / 6.8 / 15.0
+TIME ~~a: before 25.9 / 102.9 / 406.8 / 1571.0; after 0.7 / 2.5 / 4.9 / 10.6
+TIME **kwargs and one **bold** at the end: before 16.0 / 63.7 / 290.2 / 1093.5; after 0.7 / 2.6 / 4.8 / 10.4
+TIME *a **b**: before 18.0 / 68.6 / 268.4 / 1092.7; after 0.8 / 3.0 / 6.7 / 13.7
+TIME **a, then x*y: before 24.1 / 86.7 / 297.1 / 1125.1; after 0.8 / 3.5 / 14.0 / 14.4
+RANDOM seed=2039909114 texts=200000 with-pairs=95416 different=0
+FILES files=2135 texts=10762 different-in-all=0
