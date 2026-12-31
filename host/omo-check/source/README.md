@@ -33,6 +33,9 @@ raises PATCH, a new feature raises MINOR, and no number follows `beta`. The firs
 still had two retired models (bug 843), and both are only in trial installations. The engines before them were called `<OMO version>-zgw`
 and keep those names. `src/engine/build-id.ts` makes every name from it. The OMO and senpi releases below are in `upstream` of
 `engine.json`, and the packages inside keep upstream's numbers in front (`5.1.188-zigmini.0.0.1-beta`), because the engine compares those itself.
+Our name stands behind a dot and not behind a `+`: npm takes versions that differ only behind a `+` for the same one, so our packages
+would count as upstream's, and for Bun, too, two of our engines on one release would be equal. The engine's task tool reads the senpi name with a strict pattern and took ours for an engine that can
+do nothing (bug 965); the patch `spawned-by-version` widens that pattern, and the build stops when the reader doesn't know the name it gives.
 
 The manifest keeps its file name with the OMO version and has the engine's `version`. Beside it stands a `revision` that no engine of the same
 OMO version had before: gateways up to 3.2.0-beta read only that number, and without a new one they do not install the engine. `REVISIONS` in
@@ -149,6 +152,7 @@ prints its path, so a checkout of the release before gives the old one.
 | run-resume-repeat | the parent's side of bug 448: a released child whose turn starts later is not taken for a held one |
 | task-send-lane | a message to a running sub task arrives at its next step, and the tools say whether it still waits (bug 711); before, it came after the last answer |
 | workflow-takeover | a workflow that an update paused goes on in the next engine once the old one let go of it and of its running child tasks (bug 736); before, only when the old process ended. The old engine needs the patch too |
+| spawned-by-version | the session file of a sub task names its parent, its root session and its task again, so its heavy commands belong to their work, and `task.allowedProviders` no longer refuses every sub task that runs outside its parent's process. The task tool reads from the engine's version name what a sub task can be given, and could not read a name with ours behind upstream's numbers. It was so from 5.1.188-zgw.1 to 0.0.5-beta (bug 965) |
 
 ## Patches of 5.1.79 that were not carried over
 

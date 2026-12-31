@@ -179,6 +179,13 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		writeTree(folder, { "omo/two.patch": "more" });
 		deepStrictEqual(build.readSeries(folder).patches.map((patch) => patch.text), ["text", "more"]);
 	}) },
+	{ name: "a version name the task tool cannot read stops the build", run: ({ build }) => inTemp(async (folder) => {
+		const tree = (name: string, ancestry: boolean, refusal: boolean) => writeTree(join(folder, name), { "packages/senpi-task/src/runners/engine-spawned-by.ts":
+			`export const engineAcceptsSpawnedBy = (name: string) => name === "ours" && ${ancestry};\nexport const engineRefusesProviderRequestsAt = (name: string) => name === "ours" && ${refusal};\n` });
+		await build.assertNameRead(tree("both", true, true), "ours");
+		await rejects(build.assertNameRead(tree("no-ancestry", false, true), "ours"), /engine_build_name_unread:ours$/);
+		await rejects(build.assertNameRead(tree("no-refusal", true, false), "ours"), /engine_build_name_unread:ours$/);
+	}) },
 	{ name: "the patches of one repository are applied in series order", run: ({ build }) => inTemp((folder) => {
 		writeTree(folder, { "src/a.ts": "one\n", "src/b.ts": "keep\n" });
 		const patches = [{ repo: "senpi" as const, name: "x", text: patchOf("src/a.ts", "one", "two") }, { repo: "omo" as const, name: "y", text: patchOf("src/b.ts", "keep", "lost") },
@@ -584,6 +591,7 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: ARTIFACT, anchor: "export function installedProblems(" },
 	{ file: BUILD, anchor: "export function readSeries(" },
 	{ file: BUILD, anchor: "export function applySeries(" },
+	{ file: BUILD, anchor: "export async function assertNameRead(" },
 	{ file: BUILD, anchor: "if (ended !== null) throw", lines: 2 },
 	{ file: BUILD, anchor: "function isRunning(" },
 	{ file: BUILD, anchor: "export async function withBuildFolder<" },
