@@ -133,6 +133,14 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			}
 		});
 	} },
+	{ name: "bug-1002-an-engine-with-an-address-of-omo's-author-that-nobody-has-read-is-not-packed", run: async (m) => {
+		const artifact = engineArtifact({ note: "https://github.com/code-yeongyu/new-tool/releases/download/v1/tool" });
+		await repo(artifact, [NPM, SPARE], async (root, file) => {
+			const problems = await m.enginePack(root, file);
+			ok(problems.length > 0 && problems.every((problem) => problem.startsWith("engine_new_upstream_address: https://github.com/code-yeongyu/new-tool/releases/download/v1/tool in index.js of ")), problems.join("\n"));
+			strictEqual(existsSync(join(root, "dist")), false);
+		});
+	} },
 	{ name: "another-file-wrong-addresses-or-a-failed-npm-pack-write-no-record", run: async (m) => {
 		const artifact = engineArtifact();
 		const changed = Buffer.concat([artifact.bytes.subarray(0, -1), Buffer.from([artifact.bytes.at(-1)! ^ 1])]);

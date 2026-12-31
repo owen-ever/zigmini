@@ -8,9 +8,10 @@ Source patches survive a new bundle layout, are checked by the engine's own type
 |---|---|
 | `series.json` | the engine release (tag and commit of senpi and omo) and the patches in the order they are applied |
 | `senpi/*.patch`, `omo/*.patch` | one patch per change, against the source with every earlier patch of the list |
-| `inputs.json` | the build's other inputs with their sha256: native files, the signed keychain helper, the Bun version, and `packagesUntil`: the lock file takes no npm package published after that date |
+| `inputs.json` | the build's other inputs with their sha256: native files, the signed keychain helper, upstream's checksum files of the programs that the engine downloads at their first use, the Bun version, and `packagesUntil`: the lock file takes no npm package published after that date |
 | `bun.lock` | the lock file of the pinned engine. The next build starts from it, so the packages from npm stay the same. Take the new engine's own `bun.lock` in here together with its pin, then run `bun scripts/engine-pack.ts --packages <engine file>`: it writes what each package from npm holds into the manifest, and every installation is compared with that (bug 998) |
 | `build.ts` | builds the engine file the installer takes (`zigmini-engine-<engine version>.tar.gz`) |
+| `mirrors.ts` | our repositories for the programs that the engine downloads at their first use, the check that every file is there, and the list of the addresses of OMO's author that were read and are no download. `scripts/mirror-release.ts` uploads the files, before the first engine on a new OMO release (`docs/operator.md`, "Engine version") |
 | `export.ts` | writes a patch from a checkout: index = the state before the patch, working tree = the state after it |
 
 ## Change a patch
@@ -51,6 +52,8 @@ content` in `test/unit/engine-revision.test.ts` compares the manifests with thos
 ```sh
 bun run heavy build -- bun host/omo-check/source/build.ts --version <x.y.z-beta> --out <folder> --node <node 24 or later> --npm <npm> --bun <bun of inputs.json>
 ```
+
+Before it builds omo-ai, the build has the engine's own code download the programs of `mirrors.ts` for every platform, and stops while a file is missing. At the end it stops when a pack mentions an address of OMO's author that isn't in the list of `mirrors.ts` (bug 1002).
 
 The build uses the fixed folder `/private/tmp/zigmini-engine-build`: the bundler writes the source path into the result, so a home folder
 would end up on every user's computer. It stops when the result holds a home path or the user name, when a licence text is missing, when
@@ -155,6 +158,8 @@ prints its path, so a checkout of the release before gives the old one.
 | workflow-takeover | a workflow that an update paused goes on in the next engine once the old one let go of it and of its running child tasks (bug 736); before, only when the old process ended. The old engine needs the patch too |
 | spawned-by-version | the session file of a sub task names its parent, its root session and its task again, so its heavy commands belong to their work, and `task.allowedProviders` no longer refuses a sub task outside its parent's process at its start. The task tool reads from the engine's version name what a sub task can be given, and could not read a name with ours behind upstream's numbers. It was so from 5.1.188-zgw.1 to 0.0.5-beta (bug 965) |
 | updated-with-zigmini | the engine no longer looks on npm for a newer `omo-ai`, which is the original OMO, and offers none. `omo update`, the SDK's `install.update` and `omo doctor` name zigmini's update instead and install nothing. When a part of the engine is missing, the hint names zigmini's steps: `zigmini stop`, delete `~/.zigmini/omo`, `zigmini setup` (bug 968). The engine looks for a version only when the launcher's profile has an `update`, so the patch takes that out, and every hint comes from `updateTarget()` in `package-paths.js`. The self-update of the bare `senpi` command stays as it is: it refuses an engine outside a global package folder |
+| desktop-engine-source | the program for computer use comes from the releases of `owen-ever/zigmini-desktop-engine`, under the tag of the OMO release the engine is built from. Upstream makes the address from the engine's own version name, and no release has ours, so computer use ended with HTTP 404 on every new installation from 5.1.188-zgw.1 to 0.0.6-beta (bug 1002). `desktopEngineRelease()` in `release-assets.ts` is the one place that takes our name off: the address, the cache folder and what `/computer status` and `omo doctor` say come from it. The check of the SHA-256 and of the Mac signature stays as it is |
+| comment-checker-source | the comment checker comes from the releases of `owen-ever/zigmini-comment-checker` and is started only with the pinned SHA-256. Upstream compares it with nothing. The archive is checked before it is unpacked, and the program each time a session first needs it, so one that an older engine put into the cache is checked, too, and a damaged one is downloaded again (bug 1002) |
 
 ## Patches of 5.1.79 that were not carried over
 

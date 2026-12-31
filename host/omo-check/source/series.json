@@ -103,6 +103,8 @@
     { "repo": "senpi", "name": "chatgpt-account-test" },
     { "repo": "senpi", "name": "monitor-handover" },
     { "repo": "omo", "name": "spawned-by-version" },
-    { "repo": "omo", "name": "updated-with-zigmini" }
+    { "repo": "omo", "name": "updated-with-zigmini" },
+    { "repo": "omo", "name": "desktop-engine-source" },
+    { "repo": "omo", "name": "comment-checker-source" }
   ]
 }
