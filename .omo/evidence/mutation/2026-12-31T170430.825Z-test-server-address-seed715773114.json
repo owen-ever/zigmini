@@ -1,0 +1,119 @@
+{
+  "target": "bug 685 addresses of the test servers on port 0",
+  "seed": 715773114,
+  "count": 12,
+  "candidates": 398,
+  "excluded": {},
+  "ms": 5152,
+  "results": [
+    {
+      "id": "test/fixtures/agent-terminal-engine.ts#property-deletion#0#const gateway = Bun.serve({ hostname: \"127.0.0.1\", port: 0, async fetch(request) {",
+      "file": "test/fixtures/agent-terminal-engine.ts",
+      "line": 96,
+      "operator": "property-deletion",
+      "before": "\tconst gateway = Bun.serve({ hostname: \"127.0.0.1\", port: 0, async fetch(request) {",
+      "after": "\tconst gateway = Bun.serve({ port: 0, async fetch(request) {",
+      "killedBy": "bug 685 rule names test/fixtures/agent-terminal-engine.ts"
+    },
+    {
+      "id": "test/unit/work.test.ts#property-deletion#5#const server = Bun.serve({ hostname: \"127.0.0.1\", port: 0, fetch: async (req) => { posted.push(await req.json()); return Response.json({ granted: true }); } });",
+      "file": "test/unit/work.test.ts",
+      "line": 3123,
+      "operator": "property-deletion",
+      "before": "\tconst server = Bun.serve({ hostname: \"127.0.0.1\", port: 0, fetch: async (req) => { posted.push(await req.json()); return Response.json({ granted: true }); } });",
+      "after": "\tconst server = Bun.serve({ port: 0, fetch: async (req) => { posted.push(await req.json()); return Response.json({ granted: true }); } });",
+      "killedBy": "bug 685 rule names test/unit/work.test.ts"
+    },
+    {
+      "id": "test/fixtures/agent-tool-permissions-web-qa.ts#property-deletion#1#hostname: process.env.ZGW_QA_PAGE_HOST ?? \"localhost\", port: 0,",
+      "file": "test/fixtures/agent-tool-permissions-web-qa.ts",
+      "line": 205,
+      "operator": "property-deletion",
+      "before": "\t\t\t\thostname: process.env.ZGW_QA_PAGE_HOST ?? \"localhost\", port: 0,",
+      "after": "\t\t\t\tport: 0,",
+      "killedBy": "bug 685 rule names test/fixtures/agent-tool-permissions-web-qa.ts"
+    },
+    {
+      "id": "test/contract/accounts-api.contract.test.ts#key-rename#0#const server = Bun.serve({ hostname: \"127.0.0.1\", port: 0, fetch: () => new Response() });",
+      "file": "test/contract/accounts-api.contract.test.ts",
+      "line": 114,
+      "operator": "key-rename",
+      "before": "\t\t\tconst server = Bun.serve({ hostname: \"127.0.0.1\", port: 0, fetch: () => new Response() });",
+      "after": "\t\t\tconst server = Bun.serve({ host: \"127.0.0.1\", port: 0, fetch: () => new Response() });",
+      "killedBy": "bug 685 rule names test/contract/accounts-api.contract.test.ts"
+    },
+    {
+      "id": "test/unit/lan-encrypted.test.ts#key-rename#2#const proxy = Bun.serve({ hostname: \"127.0.0.1\", port: 0, tls: { key, cert }, fetch: (req) => during(new URL(req.url)) });",
+      "file": "test/unit/lan-encrypted.test.ts",
+      "line": 421,
+      "operator": "key-rename",
+      "before": "\tconst proxy = Bun.serve({ hostname: \"127.0.0.1\", port: 0, tls: { key, cert }, fetch: (req) => during(new URL(req.url)) });",
+      "after": "\tconst proxy = Bun.serve({ host: \"127.0.0.1\", port: 0, tls: { key, cert }, fetch: (req) => during(new URL(req.url)) });",
+      "killedBy": "bug 685 rule names test/unit/lan-encrypted.test.ts"
+    },
+    {
+      "id": "test/unit/cli-doctor.test.ts#key-rename#3#const server = Bun.serve({ port: 0, hostname: \"127.0.0.1\", fetch: (req) => new URL(req.url).pathname === \"/health\" ? new Response(\"ok\") : new Response(\"no\", { status: 500 }) });",
+      "file": "test/unit/cli-doctor.test.ts",
+      "line": 103,
+      "operator": "key-rename",
+      "before": "\tconst server = Bun.serve({ port: 0, hostname: \"127.0.0.1\", fetch: (req) => new URL(req.url).pathname === \"/health\" ? new Response(\"ok\") : new Response(\"no\", { status: 500 }) });",
+      "after": "\tconst server = Bun.serve({ port: 0, host: \"127.0.0.1\", fetch: (req) => new URL(req.url).pathname === \"/health\" ? new Response(\"ok\") : new Response(\"no\", { status: 500 }) });",
+      "killedBy": "bug 685 rule names test/unit/cli-doctor.test.ts"
+    },
+    {
+      "id": "test/fixtures/compaction-live-boundaries.ts#property-deletion#0#hostname: \"127.0.0.1\", port: 0,",
+      "file": "test/fixtures/compaction-live-boundaries.ts",
+      "line": 189,
+      "operator": "property-deletion",
+      "before": "\t\t\thostname: \"127.0.0.1\", port: 0,",
+      "after": "\t\t\tport: 0,",
+      "killedBy": "bug 685 rule names test/fixtures/compaction-live-boundaries.ts"
+    },
+    {
+      "id": "test/unit/agent-list-tool.test.ts#key-rename#0#hostname: \"127.0.0.1\", port: 0,",
+      "file": "test/unit/agent-list-tool.test.ts",
+      "line": 28,
+      "operator": "key-rename",
+      "before": "\thostname: \"127.0.0.1\", port: 0,",
+      "after": "\thost: \"127.0.0.1\", port: 0,",
+      "killedBy": "bug 685 rule names test/unit/agent-list-tool.test.ts"
+    },
+    {
+      "id": "test/contract/attachment-engine.contract.inproc.ts#property-deletion#0#const gateway = Bun.serve({ hostname: \"127.0.0.1\", port: 0, async fetch(request) {",
+      "file": "test/contract/attachment-engine.contract.inproc.ts",
+      "line": 382,
+      "operator": "property-deletion",
+      "before": "\tconst gateway = Bun.serve({ hostname: \"127.0.0.1\", port: 0, async fetch(request) {",
+      "after": "\tconst gateway = Bun.serve({ port: 0, async fetch(request) {",
+      "killedBy": "bug 685 rule names test/contract/attachment-engine.contract.inproc.ts"
+    },
+    {
+      "id": "test/unit/setup-page-route.guards.ts#property-deletion#0#const server = Bun.serve({ hostname: \"127.0.0.1\", port: 0, fetch: () => new Response() });",
+      "file": "test/unit/setup-page-route.guards.ts",
+      "line": 56,
+      "operator": "property-deletion",
+      "before": "\t\tconst server = Bun.serve({ hostname: \"127.0.0.1\", port: 0, fetch: () => new Response() });",
+      "after": "\t\tconst server = Bun.serve({ port: 0, fetch: () => new Response() });",
+      "killedBy": "bug 685 rule names test/unit/setup-page-route.guards.ts"
+    },
+    {
+      "id": "test/fixtures/provider-capture.ts#property-deletion#0#const server = Bun.serve({ hostname: \"127.0.0.1\", port: 0, async fetch(request) {",
+      "file": "test/fixtures/provider-capture.ts",
+      "line": 72,
+      "operator": "property-deletion",
+      "before": "\tconst server = Bun.serve({ hostname: \"127.0.0.1\", port: 0, async fetch(request) {",
+      "after": "\tconst server = Bun.serve({ port: 0, async fetch(request) {",
+      "killedBy": "bug 685 rule names test/fixtures/provider-capture.ts"
+    },
+    {
+      "id": "test/unit/port-follow.guards.ts#key-rename#0#const server = Bun.serve({ hostname: \"127.0.0.1\", port: 0, fetch: (req) => {",
+      "file": "test/unit/port-follow.guards.ts",
+      "line": 91,
+      "operator": "key-rename",
+      "before": "\tconst server = Bun.serve({ hostname: \"127.0.0.1\", port: 0, fetch: (req) => {",
+      "after": "\tconst server = Bun.serve({ host: \"127.0.0.1\", port: 0, fetch: (req) => {",
+      "killedBy": "bug 685 rule names test/unit/port-follow.guards.ts"
+    }
+  ],
+  "survivors": []
+}

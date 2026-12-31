@@ -102,7 +102,10 @@
     { "repo": "senpi", "name": "parked-transcript" },
     { "repo": "senpi", "name": "chatgpt-account-test" },
     { "repo": "senpi", "name": "monitor-handover" },
+    { "repo": "senpi", "name": "glob-windows-fd" },
     { "repo": "omo", "name": "spawned-by-version" },
-    { "repo": "omo", "name": "updated-with-zigmini" }
+    { "repo": "omo", "name": "updated-with-zigmini" },
+    { "repo": "omo", "name": "desktop-engine-source" },
+    { "repo": "omo", "name": "comment-checker-source" }
   ]
 }

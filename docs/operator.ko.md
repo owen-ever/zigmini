@@ -449,12 +449,26 @@ main이 Claude(`anthropic-subscription`) 모델이고 문맥이 크면 재시작
 - **엔진을 가져오는 곳.** OMO 5.1.188부터 zigmini는 엔진 원본을 고쳐 한 번 묶고, 그 파일 하나를 SHA-256과 크기로 고정합니다(`host/omo-check/patches/omo-<버전>-gateway-port.manifest.json`). 첫 주소는 npm 꾸러미 `zigmini-engine`이고, 예비 주소는 이 저장소의 GitHub 릴리스입니다. `zigmini setup`과 `zigmini update`는 고정 정보의 주소를 차례로 시도하고, 확인을 통과하기 전에는 파일 안의 어떤 것도 쓰지 않습니다. 그 주소에 닿지 못하는 맥에서는 `ZIGMINI_ENGINE_ARTIFACT`로 다른 주소나 로컬 파일을 지정할 수 있고, 확인은 똑같이 합니다. 고치고 묶는 방법은 `host/omo-check/source/README.md`에 있습니다.
 - **엔진 파일의 확인.** 설치, 업데이트, `zigmini setup --engine-only`는 엔진의 모든 파일을 견줍니다. zigmini가 묶은 파일은 꾸러미의 내용과, npm에서 받은 파일은 매니페스트의 SHA-256과 견줍니다. 보통은 Bun의 내려받기 캐시를 씁니다. 캐시에서 온 파일이 깨졌거나 이미 있는 엔진이 깨졌으면, 새 빈 캐시로 모두 새로 내려받고 그 캐시를 지웁니다. 윈도우의 Bun은 캐시와 엔진이 같은 파일을 함께 쓰게 하므로 둘이 함께 깨지기 때문입니다(버그 998). 사용자의 캐시는 고치지도 지우지도 않습니다. 깨진 엔진을 비켜 둔 폴더(`~/.zigmini/omo` 안의 이름이 `-replaced`로 끝나는 폴더)나 강제로 꺼진 설치가 남긴 폴더는 게이트웨이가 다음에 켜질 때, 또는 다음 설치 때 지웁니다.
 - **엔진의 자체 버전.** zigmini가 묶는 엔진에는 자체 시맨틱 버전이 있습니다. 버그 수정과 이미 있는 기능의 개선은 PATCH를, 새 기능은 MINOR를 올리고, `beta` 뒤에는 숫자를 붙이지 않습니다. 처음 발행하는 버전은 `0.0.3-beta`입니다. `0.0.1-beta`와 `0.0.2-beta`는 시험판 설치에만 있습니다. dev에 들어간 엔진을 바꾸면 발행 전에도 번호를 올립니다. 업데이트가 번호만 견주기 때문입니다(버그 839). 폴더 `omo/0.0.3-beta`, 파일 `zigmini-engine-0.0.3-beta.tar.gz`, npm 버전, 릴리스 태그가 이 버전을 씁니다. 기반 OMO 버전은 따로 남기고(엔진 `engine.json`의 `upstream`), `/version`과 `zigmini doctor`가 둘 다 보여 줍니다. 새 OMO 알림과 전역 OMO 경고는 이 OMO 버전으로 비교합니다. 엔진끼리는 이름이 같은지만 보고, 어느 번호가 큰지는 보지 않습니다. `0.0.2-beta`가 `5.1.188-zgw`보다 새 엔진입니다. `5.1.188-zgw`까지의 엔진은 옛 이름을 그대로 써서, 되돌릴 때 그 폴더를 찾을 수 있습니다.
+- **처음 쓸 때 받는 프로그램.** 프로그램 둘은 엔진에 들어 있지 않습니다. 공식 엔진처럼 우리 엔진도 처음 필요할 때 받습니다. 받는 곳은 우리 저장소입니다. 파일은 공식 파일 그대로이고 태그도 공식 릴리스와 같습니다(버그 1002).
+
+  | 프로그램 | 하는 일 | 처음 필요한 때 | 저장소 |
+  | --- | --- | --- | --- |
+  | `senpi-desktop-engine` | 화면을 보고 마우스와 키보드를 다룹니다 | 컴퓨터 유즈를 쓸 때 | [`owen-ever/zigmini-desktop-engine`](https://github.com/owen-ever/zigmini-desktop-engine) |
+  | `comment-checker` | 에이전트가 쓴 주석을 찾습니다 | 에이전트가 파일을 고칠 때 | [`owen-ever/zigmini-comment-checker`](https://github.com/owen-ever/zigmini-comment-checker) |
+
+  엔진은 둘 다 켜기 전에 SHA-256을 견줍니다. 엔진 번호가 바뀌어도 바탕 OMO가 같으면 같은 파일을 쓰므로 다시 올리지 않습니다.
+- **새 OMO로 첫 엔진을 묶기 전에** 새 릴리스가 나온 프로그램의 파일을 먼저 올립니다. `senpi-desktop-engine`의 태그는 OMO의 버전이므로 늘 새로 올립니다. 올릴 때마다 운영자의 허가가 필요합니다.
+  1. `host/omo-check/source/inputs.json`의 `downloads.desktop`이나 `downloads.checker`에 새 공식 릴리스의 체크섬 파일 주소와 SHA-256을 적습니다. 주석 검사기는 `scripts/mirror-release.ts`의 태그, 커밋, 러스트 버전과 패치 `comment-checker-source`의 고정값도 바꿉니다.
+  2. `bun scripts/mirror-release.ts <desktop|checker> --prepare <새 폴더>`를 실행합니다. 파일을 받아 확인하고 라이선스 고지를 모읍니다. `cargo`가 필요하지만 컴파일은 하지 않습니다. 스크립트가 모르는 라이선스가 있거나 `zigmini scan`에 발견이 있으면 커밋하지 않고 멈춥니다. 출력에 나온 것을 읽고 운영자에게 묻습니다.
+  3. `bun scripts/mirror-release.ts <desktop|checker> --publish <그 폴더>`를 실행합니다. 릴리스를 만들고 모든 파일을 다시 받아 봅니다. 그 전에는 주소를 열어 보지 마십시오. GitHub가 404를 몇 분 동안 기억합니다.
+
+  엔진을 묶을 때는 엔진 자신의 코드로 모든 파일을 받아 보고, 하나라도 없으면 멈춥니다. OMO를 만든 이의 주소 가운데 아무도 읽지 않은 것이 엔진에 있어도 멈춥니다. 그러면 그 주소 둘레의 코드를 읽습니다. 거기서 무엇을 받으면 `host/omo-check/source/mirrors.ts`에 우리 저장소를 더합니다. 받지 않으면 같은 파일의 목록에 그 주소를 더합니다.
 - **엔진 올리기.** 엔진 버전마다 한 번, 그 엔진을 고정한 게이트웨이를 배포하기 전에 합니다. 올릴 때마다 운영자의 허가가 필요합니다.
   0. 묶은 파일을 매니페스트에 고정합니다. `version`, SHA-256, 크기, 주소와 함께, 같은 OMO 버전의 엔진이 쓴 적 없는 `revision`을 적습니다. 3.2.0-beta까지의 게이트웨이는 이 번호로만 새 엔진을 알아봅니다(쓰는 번호는 `test/unit/engine-revision.test.ts`의 `REVISIONS`에 있습니다). 새 엔진의 `bun.lock`도 `host/omo-check/source/bun.lock`에 넣습니다. 그다음 `bun scripts/engine-pack.ts --packages <엔진 파일>`을 실행합니다. 이 명령은 npm에서 받는 꾸러미마다 내용의 SHA-256을 매니페스트에 적습니다. 이 단계를 빼면 `test/unit/engine-pack.test.ts`가 실패합니다.
   1. `bun scripts/engine-pack.ts <엔진 파일>`을 실행합니다. 파일을 고정 정보와 대조하고 `dist/release/zigmini-engine-<버전>.tgz`를 만듭니다. npm 꾸러미에는 엔진 파일이 바뀌지 않은 채로 라이선스 글과 함께 들어 있습니다.
   2. `bun scripts/release-publish.ts --engine --publish --otp <코드>`를 실행합니다. npm에 올라갈 내용을 검사한 뒤 꾸러미를 올립니다.
   3. GitHub 릴리스 `zigmini-engine-<버전>`을 만들고 엔진 파일을 그대로 붙입니다. 명령은 1번의 스크립트가 출력합니다.
-  4. `bun scripts/engine-pack.ts --check-addresses`를 실행합니다. 주소마다 따로 엔진을 받아 고정 정보와 대조합니다. `release-pack.ts`도 같은 확인을 하고, 받지 못하는 주소가 있으면 멈춥니다.
+  4. `bun scripts/engine-pack.ts --check-addresses`를 실행합니다. 주소마다 따로 엔진을 받아 고정 정보와 대조하고, 우리 저장소에 올려 둔 프로그램의 파일도 모두 받아 봅니다. `release-pack.ts`도 같은 확인을 하고, 받지 못하는 주소가 있으면 멈춥니다.
 - 엔진 버전은 패키지에 묶여 있습니다(1.0.0-beta.1의 `src/engine/compat.json`은 엔진 5.1.51이며 설치된 릴리스는 자체 고정값을 유지합니다). 패키지의 `src/engine/compat.json`이 버전을 정하고, `zigmini setup`과 `zigmini update`가 그 엔진을 `~/.zigmini/omo/<엔진 이름>`에 설치하고 `current`를 바꿉니다. 실패하면 업데이트가 이전 엔진으로 되돌립니다. 그래서 엔진 교체는 새 `compat.json`을 넣은 릴리스와 그 업데이트로 합니다.
 - 엔진 기능: `compat.json`에 필요한 기능을 적을 수 있습니다(지금은 에이전트 도구 권한을 위한 `agent_tool_authority`). 설치와 업데이트는 활성화 전에 후보 엔진에서 각 기능을 확인하고, 하나라도 실패하면 그 후보를 거절합니다.
 - `check.ts`는 새 버전을 `omo/<버전>`에 설치합니다. 그 버전의 매니페스트에 패치가 있으면 `omo/<버전>-zgw`를 빌드하고(`host/omo-check/patches/README.md`), 엔진 파일이 적혀 있으면 그 엔진을 대신 설치합니다. 그다음 계약 테스트와 단위 테스트를 실행합니다.

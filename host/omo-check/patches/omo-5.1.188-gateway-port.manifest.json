@@ -1,17 +1,17 @@
 {
   "schema": 1,
-  "version": "0.0.6-beta",
-  "revision": 7,
+  "version": "0.0.7-beta",
+  "revision": 8,
   "upstream": {
     "omo": "5.1.188",
     "senpi": "2026.12.23-4"
   },
   "artifact": {
-    "sha256": "0fad267fa3156453b1a8c66a134984943c24f23b3114d937d2a71312d8ee16bd",
-    "size": 39484903,
+    "sha256": "8f7f7b891a2259c76dad86f348417c68273da54456fdf78fd2c7f2392dd23886",
+    "size": 39490598,
     "urls": [
-      "npm:zigmini-engine@0.0.6-beta",
-      "https://github.com/owen-ever/zigmini/releases/download/zigmini-engine-0.0.6-beta/zigmini-engine-0.0.6-beta.tar.gz"
+      "npm:zigmini-engine@0.0.7-beta",
+      "https://github.com/owen-ever/zigmini/releases/download/zigmini-engine-0.0.7-beta/zigmini-engine-0.0.7-beta.tar.gz"
     ],
     "packages": {
       "@anthropic-ai/claude-agent-sdk-darwin-arm64@0.3.355": "9822734e4208c6d229b6644a0211a5e59ab5b649bbf7fa42291fcaca399f0e42",

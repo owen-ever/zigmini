@@ -1,0 +1,300 @@
+diff --git a/packages/coding-agent/src/core/tools/machine.ts b/packages/coding-agent/src/core/tools/machine.ts
+index 5237168..662c308 100644
+--- a/packages/coding-agent/src/core/tools/machine.ts
++++ b/packages/coding-agent/src/core/tools/machine.ts
+@@ -1,4 +1,4 @@
+-import { createLocalMachineOps, type MachineOps } from "@code-yeongyu/senpi-machine-ops";
++import { createLocalMachineOps, MachineOpError, type MachineOps } from "@code-yeongyu/senpi-machine-ops";
+ import { createInProcessHolderLink } from "@code-yeongyu/senpi-machine-ops/in-process-holder";
+ import { killProcessTree } from "../../utils/shell.ts";
+ import { ensureTool } from "../../utils/tools-manager.ts";
+@@ -6,6 +6,16 @@ import { bindToolMachine, type ToolMachine, type ToolPathPolicy } from "./tool-m
+ 
+ export type { ToolMachine, ToolPathPolicy } from "./tool-machine.ts";
+ 
++/** zigmini glob-windows-fd: a search without fd ends with the reason, such as an archive with another SHA-256. */
++async function fdOrReason(): Promise<string> {
++	let reason = "fd is not available";
++	const path = await ensureTool("fd", (status) => {
++		if (status.type === "warning") reason = status.message;
++	});
++	if (path === undefined) throw new MachineOpError("io_error", reason);
++	return path;
++}
++
+ let processMachineOps: MachineOps | undefined;
+ 
+ /**
+@@ -18,7 +28,7 @@ function defaultLocalMachineOps(): MachineOps {
+ 		// A call, not the bare reference: the session-path audit (no-sync-in-session-path) follows calls only, and the
+ 		// Windows kill path behind it (`taskkill` via spawnSync) must stay visible to its ledger.
+ 		killProcessTree: (pid) => killProcessTree(pid),
+-		resolveFd: () => ensureTool("fd"),
++		resolveFd: () => fdOrReason(),
+ 	});
+ 	return processMachineOps;
+ }
+diff --git a/packages/coding-agent/src/utils/tools-manager.ts b/packages/coding-agent/src/utils/tools-manager.ts
+index f981527..3a61324 100644
+--- a/packages/coding-agent/src/utils/tools-manager.ts
++++ b/packages/coding-agent/src/utils/tools-manager.ts
+@@ -1,6 +1,17 @@
+ import type { ReadableStream as NodeReadableStream } from "node:stream/web";
+ import { type SpawnSyncReturns, spawnSync } from "child_process";
+-import { chmodSync, createWriteStream, existsSync, mkdirSync, readdirSync, renameSync, rmSync, statSync } from "fs";
++import { createHash } from "crypto";
++import {
++	chmodSync,
++	createWriteStream,
++	existsSync,
++	mkdirSync,
++	readdirSync,
++	readFileSync,
++	renameSync,
++	rmSync,
++	statSync,
++} from "fs";
+ import { arch, platform } from "os";
+ import { join } from "path";
+ import { Readable } from "stream";
+@@ -26,6 +37,8 @@ interface ToolConfig {
+ 	systemBinaryNames?: string[]; // Alternative system command names to try before downloading
+ 	tagPrefix: string; // Prefix for tags (e.g., "v" for v1.0.0, "" for 1.0.0)
+ 	getAssetName: (version: string, plat: string, architecture: string) => string | null;
++	/** zigmini glob-windows-fd: the only release to download, with the SHA-256 of its archive, by `platform/arch`. Without it: the latest. */
++	pinned?: Readonly<Record<string, { version: string; sha256: string }>>;
+ }
+ 
+ const TOOLS: Record<string, ToolConfig> = {
+@@ -48,6 +61,34 @@ const TOOLS: Record<string, ToolConfig> = {
+ 			}
+ 			return null;
+ 		},
++		// A new version can read patterns in another way, as 10.5.1 did on Windows: compare the answers of `find` before moving this. GitHub
++		// shows the SHA-256 beside each file of the release.
++		pinned: {
++			"darwin/arm64": {
++				version: "10.5.2",
++				sha256: "81bf98a16d3d7230e4a9123fcede243d71ea31a577113476ed43f1cdf4773162",
++			},
++			"darwin/x64": {
++				version: "10.3.0",
++				sha256: "50d30f13fe3d5914b14c4fff5abcbd4d0cdab4b855970a6956f4f006c17117a3",
++			},
++			"linux/arm64": {
++				version: "10.5.2",
++				sha256: "63ea52cb31586e6d98efa2f06d73d542f16c7d0c4af0f07b579aaf9714cf907a",
++			},
++			"linux/x64": {
++				version: "10.5.2",
++				sha256: "7e2d07fa2b8807642aaec67b7e2972a9fbe4db26fcb340a7372392db42b26694",
++			},
++			"win32/arm64": {
++				version: "10.5.2",
++				sha256: "0ee570ad513e6e1909642dbd79bf7177cf3457652e912c27726582c0f49df86e",
++			},
++			"win32/x64": {
++				version: "10.5.2",
++				sha256: "7edac75ef96b7e9a01ebb251a21ee86ea365a09adcfb865f1ec3346a906153b6",
++			},
++		},
+ 	},
+ 	rg: {
+ 		name: "ripgrep",
+@@ -286,9 +327,9 @@ async function downloadTool(tool: "fd" | "rg"): Promise<string> {
+ 	const plat = platform();
+ 	const architecture = arch();
+ 
+-	// fd is pinned on darwin/x64, so skip the version lookup there.
+-	const version =
+-		tool === "fd" && plat === "darwin" && architecture === "x64" ? "10.3.0" : await getLatestVersion(config.repo);
++	const pinned = config.pinned?.[`${plat}/${architecture}`];
++	if (config.pinned && !pinned) throw new Error(`Unsupported platform: ${plat}/${architecture}`);
++	const version = pinned?.version ?? (await getLatestVersion(config.repo));
+ 
+ 	// Get asset name for this platform
+ 	const assetName = config.getAssetName(version, plat, architecture);
+@@ -296,26 +337,29 @@ async function downloadTool(tool: "fd" | "rg"): Promise<string> {
+ 		throw new Error(`Unsupported platform: ${plat}/${architecture}`);
+ 	}
+ 
+-	// Create tools directory
+-	mkdirSync(TOOLS_DIR, { recursive: true });
+-
+ 	const downloadUrl = `https://github.com/${config.repo}/releases/download/${config.tagPrefix}${version}/${assetName}`;
+-	const archivePath = join(TOOLS_DIR, assetName);
+ 	const binaryExt = plat === "win32" ? ".exe" : "";
+ 	const binaryPath = join(TOOLS_DIR, config.binaryName + binaryExt);
+ 
+-	// Download
+-	await downloadFile(downloadUrl, archivePath);
+-
+-	// Extract into a unique temp directory. fd and rg downloads can run concurrently
+-	// during startup, so sharing a fixed directory causes races.
++	// Download and extract in a unique temp directory. Downloads can run concurrently,
++	// so sharing a fixed directory or archive causes races.
+ 	const extractDir = join(
+ 		TOOLS_DIR,
+ 		`extract_tmp_${config.binaryName}_${process.pid}_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`,
+ 	);
++	const archivePath = join(extractDir, assetName);
+ 	mkdirSync(extractDir, { recursive: true });
+ 
+ 	try {
++		await downloadFile(downloadUrl, archivePath);
++		if (pinned) {
++			const sha256 = createHash("sha256").update(readFileSync(archivePath)).digest("hex");
++			if (sha256 !== pinned.sha256)
++				throw new Error(
++					`${assetName} was not installed, because its SHA-256 is ${sha256} and should be ${pinned.sha256}. It was damaged on the way or is not the original file`,
++				);
++		}
++
+ 		if (assetName.endsWith(".tar.gz")) {
+ 			extractTarGzArchive(archivePath, extractDir, assetName);
+ 		} else if (assetName.endsWith(".zip")) {
+@@ -336,7 +380,12 @@ async function downloadTool(tool: "fd" | "rg"): Promise<string> {
+ 		}
+ 
+ 		if (extractedBinary) {
+-			renameSync(extractedBinary, binaryPath);
++			try {
++				renameSync(extractedBinary, binaryPath);
++			} catch (error) {
++				// Another search put it in place meanwhile, and Windows does not replace a program that runs.
++				if (!existsSync(binaryPath)) throw error;
++			}
+ 		} else {
+ 			throw new Error(`Binary not found in archive: expected ${binaryFileName} under ${extractDir}`);
+ 		}
+@@ -347,7 +396,6 @@ async function downloadTool(tool: "fd" | "rg"): Promise<string> {
+ 		}
+ 	} finally {
+ 		// Cleanup
+-		rmSync(archivePath, { force: true });
+ 		rmSync(extractDir, { recursive: true, force: true });
+ 	}
+ 
+diff --git a/packages/machine-ops/src/files/glob.ts b/packages/machine-ops/src/files/glob.ts
+index 28375a2..016c0f0 100644
+--- a/packages/machine-ops/src/files/glob.ts
++++ b/packages/machine-ops/src/files/glob.ts
+@@ -88,7 +88,7 @@ function runFdGlob(
+ 	order: GlobOrder,
+ ): Promise<GlobResult> {
+ 	return (async () => {
+-		const args: string[] = ["--glob", "--color=never", "--hidden"];
++		const args: string[] = ["--color=never", "--hidden"];
+ 		const walk = await identityWalk(searchPath);
+ 		// Preserve ENOENT for a missing search root rather than reporting a missing fd executable.
+ 		await stat(walk.start);
+@@ -115,14 +115,20 @@ function runFdGlob(
+ 		// fd --glob matches against the basename unless --full-path is set; in --full-path mode it matches against
+ 		// the absolute candidate path, so a path-containing pattern like 'src/**/*.spec.ts' needs a leading '**/'.
+ 		let effectivePattern = pattern;
+-		if (pattern.includes("/")) {
++		const fullPath = pattern.includes("/");
++		if (fullPath) {
+ 			args.push("--full-path");
+ 			if (!pattern.startsWith("/") && !pattern.startsWith("**/") && pattern !== "**") {
+ 				effectivePattern = `**/${pattern}`;
+ 			}
+-			// fd matches full paths using native separators on Windows.
+-			if (process.platform === "win32") effectivePattern = effectivePattern.replaceAll("/", String.raw`[/\\]`);
+ 		}
++		// zigmini glob-windows-fd: full paths on Windows have '\', and versions of fd differ in what a glob's '/', '*' and '**' match there:
++		// up to 10.5.0 '/' matches no '\' and '*' matches it, from 10.5.1 on fd translates. A regular expression means the same to all of them.
++		// A pattern with an open bracket goes to fd as it is, for its error.
++		const regex =
++			fullPath && process.platform === "win32" ? globSource(fdStars(effectivePattern), EITHER_SEPARATOR) : undefined;
++		if (regex?.closed) effectivePattern = `^${regex.source}$`;
++		else args.push("--glob");
+ 		args.push("--", effectivePattern, searchPath);
+ 		if (signal.aborted) throw new MachineOpError("aborted", "Operation aborted");
+ 
+@@ -178,19 +184,38 @@ function runFdGlob(
+ 	})();
+ }
+ 
+-/** Glob syntax (`**`, `*`, `?`, `{a,b}`, `[...]`) to a whole-string regular expression over `/`-separated paths. */
+-export function globToRegExp(glob: string): RegExp {
++/** What separates folders, and any character that does not, as regular expressions. */
++interface Separators {
++	readonly one: string;
++	readonly none: string;
++}
++const SLASH: Separators = { one: "/", none: "[^/]" };
++const EITHER_SEPARATOR: Separators = { one: String.raw`[\\/]`, none: String.raw`[^\\/]` };
++
++/** To fd `**` is any folders only as a whole part of the path, and `*` elsewhere. `**` with nothing but a slash is everything. */
++function fdStars(glob: string): string {
++	if (glob === "**/") return "**";
++	return glob.replace(/(^|[/{,])\*\*(?=[/},]|$)|\*{2,}/g, (stars, before) => (before === undefined ? "*" : stars));
++}
++
++/**
++ * Glob syntax (`**`, `*`, `?`, `{a,b}`, `[...]`) to a regular expression that JavaScript and fd (Rust) read the same way.
++ * `closed`: every bracket has its partner.
++ */
++function globSource(glob: string, { one, none }: Separators): { source: string; closed: boolean } {
+ 	let source = "";
+ 	let braceDepth = 0;
++	let closed = true;
+ 	for (let index = 0; index < glob.length; index += 1) {
+ 		const char = glob[index];
+ 		if (char === "*") {
+ 			if (glob[index + 1] === "*") {
+ 				const slashFollows = glob[index + 2] === "/";
+-				source += slashFollows ? "(?:.*/)?" : ".*";
++				source += slashFollows ? `(?:.*${one})?` : ".*";
+ 				index += slashFollows ? 2 : 1;
+-			} else source += "[^/]*";
+-		} else if (char === "?") source += "[^/]";
++			} else source += `${none}*`;
++		} else if (char === "?") source += none;
++		else if (char === "/") source += one;
+ 		else if (char === "{") {
+ 			braceDepth += 1;
+ 			source += "(?:";
+@@ -200,17 +225,27 @@ export function globToRegExp(glob: string): RegExp {
+ 		} else if (char === "," && braceDepth > 0) source += "|";
+ 		else if (char === "[") {
+ 			const close = glob.indexOf("]", index + 1);
+-			if (close === -1) source += "\\[";
+-			else {
++			if (close === -1) {
++				source += "\\[";
++				closed = false;
++			} else {
+ 				source += `[${glob
+ 					.slice(index + 1, close)
+ 					.replace(/^!/, "^")
+-					.replace(/\\/g, "\\\\")}]`;
++					.replace(/[\\[&~]/g, "\\$&")}]`;
+ 				index = close;
+ 			}
+-		} else source += char.replace(/[.+^$()|\\]/g, "\\$&");
++		} else {
++			if (char === "}") closed = false;
++			source += char.replace(/[.+^$()|\\]/g, "\\$&");
++		}
+ 	}
+-	return new RegExp(`^${source}$`);
++	return { source, closed: closed && braceDepth === 0 };
++}
++
++/** A glob as a whole-string regular expression over `/`-separated paths. */
++export function globToRegExp(glob: string): RegExp {
++	return new RegExp(`^${globSource(glob, SLASH).source}$`);
+ }
+ 
+ /** Pure-Node fallback when no fd exists: skips .git and node_modules, does not read .gitignore. */
+@@ -262,6 +297,8 @@ export async function localGlob(
+ 	protectedDirs: ProtectedDirs,
+ 	order: GlobOrder = "walk",
+ ): Promise<GlobResult> {
++	// zigmini glob-windows-fd: on Windows '\' separates folders in a pattern too. No file name there has one to escape or to match.
++	if (process.platform === "win32") pattern = pattern.replaceAll("\\", "/");
+ 	const effectiveLimit = limit ?? DEFAULT_LIMIT;
+ 	const guard = walkGuard(searchPath, protectedDirs);
+ 	// zigmini find-unsearched: a search that left folders out says so, or its caller takes a file in them for missing.

@@ -12,5 +12,5 @@ test("engine build: the downloads belong to the release of the patch series and 
 	const { senpi, pty, keychain } = inputs.downloads;
 	for (const download of [senpi, pty]) expect(download.url).toEndWith(`-${series.senpi}.tgz`);
 	expect(keychain.url).toContain(`/download/${series.sources.omo.tag}/`);
-	for (const download of [senpi, pty, keychain]) expect(download.sha256).toMatch(/^[a-f0-9]{64}$/);
+	for (const download of Object.values(inputs.downloads)) expect(download.sha256).toMatch(/^[a-f0-9]{64}$/);
 });

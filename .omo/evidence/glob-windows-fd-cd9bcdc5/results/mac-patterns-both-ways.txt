@@ -1,0 +1,38 @@
+== compare-10.5.0
+COMPARED table 38/38 the same
+DIFF more "src/*.ts{,x}" 
+   mac     ["src/x.tsx"] 
+   windows ["src/a&b.ts","src/a-b.ts","src/a.b.c.ts","src/a.ts","src/a~b.ts","src/x.tsx"]
+DIFF more "src/{,b/}*.ts" 
+   mac     ["src/b/c.ts"] 
+   windows ["src/a&b.ts","src/a-b.ts","src/a.b.c.ts","src/a.ts","src/a~b.ts","src/b/c.ts"]
+DIFF more "한글 폴더/메?.md" 
+   mac     [] 
+   windows ["한글 폴더/메모.md"]
+DIFF more "한글 폴더/[메]모.md" 
+   mac     [] 
+   windows ["한글 폴더/메모.md"]
+DIFF more "src/a\\.ts" 
+   mac     ["src/a.ts"] 
+   windows []
+COMPARED more 35/40 the same
+exit 0
+== compare-10.5.2
+COMPARED table 38/38 the same
+DIFF more "src/*.ts{,x}" 
+   mac     ["src/x.tsx"] 
+   windows ["src/a&b.ts","src/a-b.ts","src/a.b.c.ts","src/a.ts","src/a~b.ts","src/x.tsx"]
+DIFF more "src/{,b/}*.ts" 
+   mac     ["src/b/c.ts"] 
+   windows ["src/a&b.ts","src/a-b.ts","src/a.b.c.ts","src/a.ts","src/a~b.ts","src/b/c.ts"]
+DIFF more "한글 폴더/메?.md" 
+   mac     [] 
+   windows ["한글 폴더/메모.md"]
+DIFF more "한글 폴더/[메]모.md" 
+   mac     [] 
+   windows ["한글 폴더/메모.md"]
+DIFF more "src/a\\.ts" 
+   mac     ["src/a.ts"] 
+   windows []
+COMPARED more 35/40 the same
+exit 0

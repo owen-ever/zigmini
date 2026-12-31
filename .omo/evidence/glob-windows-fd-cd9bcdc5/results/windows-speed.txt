@@ -1,0 +1,6 @@
+# fd 10.5.0 on Windows 10; the glob is the pattern as it is, which that version cannot match, so only the times count
+fd 10.5.0
+files found {"glob":0,"regex":5}
+glob ms 14351 2006 2010 2037 2008 2151 | median without the first 2010
+regex ms 2097 2027 1992 2004 2029 2039 | median without the first 2027
+entries walked 372918
