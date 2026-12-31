@@ -1,0 +1,56 @@
+--- a/test/fixtures/fake-model.ts
++++ b/test/fixtures/zz992-model.ts
+@@ -1,3 +1,4 @@
+ import { appendFileSync, existsSync, readFileSync, rmSync } from "node:fs";
++import { dirname, join } from "node:path";
+ import { isSummaryRequest } from "./summary-request.ts";
+ 
+@@ -208,4 +209,48 @@
+ 			});
+ 		}
++		// Work 992e1bab: a slow answer, a long tool call, and a next message that tells what the engine kept.
++		{
++			const probe = join(dirname(logPath!), "probe");
++			const mark = messages.findLastIndex((message) => message.role === "user" && !messageText(message).includes("ZGW_TEST_TOOL ") && /REPRO_(?:STREAM|TOOL|NEXT)|^\[게이트웨이 알림\]|ZGW_WORK_COMMAND /m.test(messageText(message)));
++			const text = messageText(messages[mark]);
++			const kind = [...text.matchAll(/REPRO_(STREAM|TOOL|NEXT)/g)].at(-1)?.[1] ?? (/^\[게이트웨이 알림\]/m.test(text) ? "CONTINUE" : null);
++			const stock = messages.findLastIndex((message) => message.role === "user" && messageText(message).includes("ZGW_TEST_TOOL ")) > mark;
++			const tail = messages.slice(-6).map((message) => ({ role: message.role, id: message.tool_call_id, text: messageText(message).slice(0, 400), calls: (message as { tool_calls?: unknown }).tool_calls }));
++			if (existsSync(probe)) appendFileSync(join(probe, "requests.jsonl"), JSON.stringify({ at: Date.now(), kind, work: text.includes("ZGW_WORK_COMMAND"), count: messages.length, tail }) + "\n");
++			const sse = (body: string | ReadableStream) => new Response(body, { headers: { "content-type": "text/event-stream" } });
++			if (!stock && kind === "STREAM") {
++				const max = existsSync(join(probe, "stream-max")) ? Number(readFileSync(join(probe, "stream-max"), "utf8")) : 40;
++				const enc = new TextEncoder();
++				let closed = false;
++				return sse(new ReadableStream({
++					async start(controller) {
++						controller.enqueue(enc.encode(chunk({ role: "assistant", content: "쓰기 시작. " }, null)));
++						for (let n = 1; n <= max; n++) {
++							await Bun.sleep(250);
++							if (closed) return;
++							try { controller.enqueue(enc.encode(chunk({ content: `조각${n} ` }, null))); } catch { return; }
++							appendFileSync(join(probe, "stream.ticks"), `${n}\n`);
++						}
++						controller.enqueue(enc.encode(`${chunk({ content: "쓰기 끝." }, null)}${chunk({}, "stop")}${usage}data: [DONE]\n\n`));
++						controller.close();
++					},
++					cancel() { closed = true; },
++				}));
++			}
++			if (!stock && kind === "TOOL") {
++				const results = messages.slice(mark + 1).filter((message) => message.role === "tool");
++				if (results.length === 0) {
++					const seconds = existsSync(join(probe, "tool-seconds")) ? readFileSync(join(probe, "tool-seconds"), "utf8").trim() : "20";
++					const command = `echo $$ > ${probe}/tool.pid; echo "start $(date +%s)" >> ${probe}/tool.runs; i=0; while [ $i -lt ${seconds} ]; do sleep 1; i=$((i+1)); echo $i >> ${probe}/tool.ticks; done; echo "end $(date +%s)" >> ${probe}/tool.ends; echo TOOL_ENDED`;
++					return sse(`${toolStream([{ id: "repro_tool", name: "eval", args: { language: "js", summary: "long tool", code: `print((await tool.bash({ command: ${JSON.stringify(command)} })).text)` } }])}${usage}data: [DONE]\n\n`);
++				}
++				return sse(`${chunk({ role: "assistant", content: `REPRO_TOOL_ANSWER ${messageText(results.at(-1)).slice(0, 300)}` }, null)}${chunk({}, "stop")}${usage}data: [DONE]\n\n`);
++			}
++			if (!stock && (kind === "NEXT" || kind === "CONTINUE")) {
++				const seen = { users: messages.filter((message) => message.role === "user").length, partial: messages.some((message) => message.role === "assistant" && messageText(message).includes("조각")),
++					tools: messages.filter((message) => message.role === "tool").map((message) => messageText(message).slice(0, 300)) };
++				return sse(`${chunk({ role: "assistant", content: `REPRO_${kind}_ANSWER ${JSON.stringify(seen)}` }, null)}${chunk({}, "stop")}${usage}data: [DONE]\n\n`);
++			}
++		}
+ 		const research = [...messages].reverse().find(message =>
+ 			message.role === "user" && messageText(message).startsWith("ZGW_TEST_AGENT_RESEARCH "));

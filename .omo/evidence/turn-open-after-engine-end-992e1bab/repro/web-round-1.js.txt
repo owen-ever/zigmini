@@ -1,0 +1,30 @@
+
+const tabA = await openTab("__URL__");
+const t0 = Date.now();
+const look = async (label) => { const s = await page.evaluate(() => {
+  const q = (s) => document.querySelector(s), all = (s) => [...document.querySelectorAll(s)];
+  const stop = q("#interrupt"), live = all(".msg-text.streaming");
+  return { engine: (q("#omo-status") || {}).textContent, stopButton: stop ? !stop.hidden : null, streaming: live.length, liveText: live.map((n) => n.textContent.slice(-60)),
+    caret: live.length ? getComputedStyle(live[live.length - 1], "::after").content : null, sendDisabled: (q("#send") || {}).disabled, inputDisabled: (q("#input") || {}).disabled,
+    lines: all("#messages > *").slice(-6).map((n) => (n.className + ": " + n.textContent).replace(/\s+/g, " ").slice(0, 200)) }; });
+  console.log("LOOK " + JSON.stringify({ round: 1, label, ms: Date.now() - t0, ...s })); return s; };
+const shot = async (name) => { const b = await page.screenshot(); console.log("SHOT " + name + " " + Buffer.from(b).toString("base64")); };
+try {
+  await page.evaluate(() => localStorage.setItem("zgw.tour.done", "1"));
+  await page.reload();
+  await sleep(2500);
+  await look("opened");
+  const send = async (text) => { await page.locator("#input").fill(text); await page.locator("#input").press("Enter"); };
+  await send("REPRO_STREAM 긴 답을 써 주세요");
+  let started = 0, dropped = 0;
+  for (let i = 0; i < 200 && !dropped; i++) { const s = await page.evaluate(() => ({ live: document.querySelectorAll(".msg-text.streaming").length, omo: document.querySelector("#omo-status")?.className ?? "" }));
+    if (s.live && !started) { started = Date.now(); } if (started && !/\bok\b/.test(s.omo)) dropped = Date.now(); await sleep(150); }
+  console.log("ENGINE_GONE " + JSON.stringify({ started: started - t0, dropped: dropped - t0 }));
+  await look("engine gone"); await shot("r1-gone");
+  for (const ms of [5000,20000,65000]) { while (Date.now() < dropped + ms) await sleep(200); await look("+" + ms / 1000 + "s"); }
+  await shot("r1-waited");
+  
+  await send("REPRO_NEXT 다음 메시지입니다");
+  await sleep(5000);
+  await look("after next message"); await shot("r1-next");
+} finally { await closeTab(tabA); console.log("CLOSED"); }

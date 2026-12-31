@@ -1,0 +1,5 @@
+import { readFileSync } from "node:fs";
+import { userInfo } from "node:os";
+const file = JSON.parse(readFileSync("<work>/config.json", "utf8")) as { cases: string[]; out: string; ctl: string };
+export const config = { ...file, realHome: userInfo().homedir };
+process.env.BUN_INSTALL = "<work>/bun-install";
