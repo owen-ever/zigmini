@@ -17,7 +17,7 @@ export interface ControlRecord {
 	readonly port: number;
 	readonly token: string;
 	readonly protocol: number;
-	/** The package version the supervisor runs; supervisors up to 4.0.0-beta do not write it. */
+	/** The package version the supervisor runs; supervisors up to 4.0.1-beta do not write it. */
 	readonly version?: string;
 }
 
