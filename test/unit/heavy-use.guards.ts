@@ -1,5 +1,7 @@
 import { expect } from "bun:test";
+import { chmodSync, mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { totalmem } from "node:os";
+import { join } from "node:path";
 import type { DurationLine } from "../../src/heavy-schedule.ts";
 import type { GitRunner } from "../../src/heavy-turn.ts";
 import type { FirstRunPolicy, Hold, Running } from "../../src/heavy-use.ts";
@@ -23,7 +25,7 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	...["export class MemoryWatch", "export function useLoad(", "function telling(", "function firstNeed(", "function mayJoin(", "function isGrowing(", "export function commandUse(", "function expectedPeak(", "export function machineOf(", "function takingOf(", "function stillTaken(",
 		"export function holdOf(", "export function drains("].map((anchor) => ({ file: USE, anchor })),
 	{ file: COMMAND, anchor: "const LIMIT_WRAPPER", lines: 2 },
-	...["function escaped(", "export async function useKey("].map((anchor) => ({ file: COMMAND, anchor })),
+	...["function contentHash(", "export function scriptText(", "export function keyText(", "function escaped(", "export async function useKey("].map((anchor) => ({ file: COMMAND, anchor })),
 	{ file: TREE, anchor: "export const USE_SAMPLE_MS", lines: 2 },
 	...["const MACHINE_PROCESS", "const GUEST_MEMORY_TAG"].map((anchor) => ({ file: TREE, anchor, lines: 1 })),
 	...["export function machineList(", "export function processReader(", "function walk(", "export function childBytes(", "export class UseMeter"].map((anchor) => ({ file: TREE, anchor })),
@@ -399,6 +401,53 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			key("/opt/bin/perl -e 'alarm shift; exec @ARGV' 5 gtimeout -k 9 1.5m bun test ~/repo/test/a.test.ts --timeout 7 --out /tmp/x"),
 			key("timeout --foreground -s KILL 30s bun test ~/repo/test/a.test.ts --timeout 7 --out /tmp/x"),
 		])).toEqual([plain, plain, plain, plain, plain, plain]);
+	} },
+	{ name: "994: a temp script counts by its content: the same in a new folder and under a new name, another one after one changed letter", run: ({ command: c }) => {
+		const files: Record<string, string> = { "/tmp/one/sweep.sh": "big", "/private/tmp/two/x.Qw3rty": "big", "/tmp/three/sweep.sh": "small" };
+		const text = (command: string) => c.scriptText(command, "/vol1/a", (path) => files[path] ?? null);
+		const big = text("bash /tmp/one/sweep.sh 3");
+		expect([big, text("bash /private/tmp/two/x.Qw3rty 3"), text("bash /tmp/three/sweep.sh 3"), text("zsh /tmp/one/sweep.sh 3")])
+			.toEqual(["bash <script big> 3", "bash <script big> 3", "bash <script small> 3", "zsh <script big> 3"]);
+		// A script that is gone is told by its name, as before.
+		expect(text("bash /tmp/four/sweep.sh 3")).toBe("bash /tmp/four/sweep.sh 3");
+	} },
+	{ name: "994: the script that a command runs is read, whatever starts it, and a file that it is only given is not", run: ({ command: c }) => {
+		const read = (command: string, home?: string) => {
+			const paths: string[] = [];
+			c.scriptText(command, home, (path) => { paths.push(path); return null; });
+			return paths;
+		};
+		const run = "/tmp/a/s";
+		for (const command of [`bash ${run}`, `${run} --fast`, `/bin/zsh ${run} 3 /tmp/out.log`, `sh -x ${run} /tmp/a/in.sh`, `bash -eo pipefail ${run}`, `python3 -I ${run} /tmp/data.json`, `python3.12 ${run}`,
+			`bun ${run}`, `bun run ${run}`, `bun test --timeout 5000 ${run}`, `perl -e alarm shift; exec @ARGV 900 ${run}`, `perl -e alarm shift; exec @ARGV 900 bash ${run}`, `timeout 30 ${run}`,
+			`gtimeout -k 9 1.5m bash ${run}`, `sh -c ${run} > /tmp/log`, `sh -c cd ~/x && bash ${run}; cat /tmp/log`, `bash -lc mkdir -p /tmp/q; ${run}`, `sh -c (${run})`, `nice -n 5 ${run}`, `/usr/bin/time -p env A=/tmp/q ${run}`,
+			`sh -c bash '${run}' x`]) expect([command, read(command)]).toEqual([command, [run]]);
+		for (const command of [`bun build.ts --out ${run}`, `bun test --reporter-outfile ${run} test/x.test.ts`, `sh -c bun run t > ${run}`, `sh -c bun run t >& ${run}`, `bash ~/x/run.sh ${run}`, `cat ${run}`,
+			`sh -c bun run t | tee ${run}`, `python3 - ${run}`, `sh -c TMPDIR=${run} bun test`, `bun .omo/x.ts ${run}`, `bash -c echo ${run}`, `bash ~/tmp/a/s`]) expect([command, read(command)]).toEqual([command, []]);
+		// Behind a long option the name decides.
+		expect([read(`bun --smol ${run}.ts`), read(`node --import ${run}.mjs x.js`), read(`bun --history ${run}.jsonl x.ts`)]).toEqual([[`${run}.ts`], [`${run}.mjs`], []]);
+		expect(read(`sh -c bash ${run} && bun ${run}.ts`)).toEqual([run, `${run}.ts`]);
+		// Windows: the home folder is written as ~, and a file is asked for by its whole path.
+		const home = "C:\\Users\\qa", temp = "\\AppData\\Local\\Temp\\a\\s.ps1";
+		expect(read(`powershell -NoProfile -ExecutionPolicy Bypass -File ~${temp} ~\\AppData\\Local\\Temp\\in.txt`, home)).toEqual([`${home}${temp}`]);
+		expect([read("cmd /c ~/AppData/Local/Temp/s.bat", home), read("bash.exe C:\\Windows\\Temp\\s.sh", home), read("bash D:\\q\\AppData\\Local\\Temp\\s.sh", home)])
+			.toEqual([[`${home}/AppData/Local/Temp/s.bat`], ["C:\\Windows\\Temp\\s.sh"], ["D:\\q\\AppData\\Local\\Temp\\s.sh"]]);
+	} },
+	{ name: "994: only a readable file has a content; a folder, a missing file and a file nobody may read are told by their names", run: ({ command: c }) => {
+		const dir = realpathSync(mkdtempSync("/tmp/zgw-heavy-script-"));
+		try {
+			const text = (name: string) => c.keyText(["bash", join(dir, name)], {});
+			const write = (name: string, content: string) => { writeFileSync(join(dir, name), content); return text(name); };
+			const first = write("a.sh", "echo 1\n");
+			expect(first).toMatch(/^bash <script [0-9a-f]{16}>$/);
+			expect([write("b", "echo 1\n") === first, write("a.sh", "echo 2\n") === first]).toEqual([true, false]);
+			mkdirSync(join(dir, "folder"));
+			write("locked.sh", "echo 1\n");
+			chmodSync(join(dir, "locked.sh"), 0);
+			for (const name of ["folder", "missing.sh", ...(process.getuid?.() === 0 || process.platform === "win32" ? [] : ["locked.sh"])]) expect(text(name)).toBe(`bash ${join(dir, name)}`);
+		} finally {
+			rmSync(dir, { recursive: true, force: true });
+		}
 	} },
 	{ name: "another file, another project, another folder of it and a look-alike path are other commands", run: async ({ command: c }) => {
 		const key = (text: string, run = git(), cwd = "/vol1/a/repo") => c.useKey(text, cwd, "/vol1/a", run);

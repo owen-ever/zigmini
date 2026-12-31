@@ -4,6 +4,11 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- Fixed (bug 994, work ba4b483e): two temp scripts with the same name no longer share their records of memory and time. Why: agents write a script into a new temp folder for each run, so heavy slots leave the folder out when they compare commands. Only the name was left. After one `sweep.sh` had taken 28.3 GiB, every `sweep.sh` in this repository waited until no other heavy command ran. It went the other way too: a small `run.sh` made a large one look light.
+  - A temp script that a command runs is now compared by its content. The same script in a new temp folder is still the same command, also under another name or without an ending. One changed letter makes it another command.
+  - Files that a command only gets as arguments, such as a log or an output, aren't read. A script that can't be read is told by its name, as before.
+  - Windows now leaves its temp folders out as a Mac does. Until now the same script in a new temp folder was a new command there each time.
+  - Compatibility: nothing to set or to migrate. Old records stay and do no harm. After the update each temp script counts as a new command once, and so does each command with a temp path on Windows.
 - After a cut the heavy slots say that they can come back (improvement 993, work ba4b483e). Why: `Heavy slots 2/1 · normal` looked broken. Nothing told you that running commands may finish, that more slots can come back, or why they don't.
   - Below the most slots this computer allows, `normal` gives way to `can grow back to 4`. If the computer lacks room for one more, the line says why: `too little free memory to grow back to 4 yet` or `CPU too busy to grow back to 4 yet`. With more commands than slots it adds `commands that already run go on to their end`.
   - You see this on the cards on the web and in the app, in the wait line of a command and in `zigmini doctor`. While there's no room for more slots, the expected start (bug 992) counts on the slots there are.

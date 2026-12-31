@@ -141,6 +141,13 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		expect(s.commandKey("sh /tmp/a1/other.sh --out /var/folders/x/T/q1")).not.toBe(script);
 		expect(s.commandKey("sh ~/work/tmp/a/run.sh")).not.toBe(s.commandKey("sh ~/work/tmp/b/run.sh"));
 	} },
+	{ name: "994: the temp folders of Windows are left out as those of a Mac, with either separator, and other folders are not", run: ({ schedule: s }) => {
+		const bare = (path: string) => s.bareCommand(`bun x.ts --out ${path}`).slice("bun x.ts --out ".length);
+		for (const folder of ["~\\AppData\\Local\\Temp\\a1\\", "~/AppData/Local/Temp/b2/c/", "C:\\Users\\QA~1\\AppData\\Local\\Temp\\", "c:\\windows\\temp\\d\\", "/tmp/a1/", "/private/var/folders/x/T/"]) {
+			expect([folder, bare(`${folder}out.json`), bare(`${folder}tmp.Qw3rty`)]).toEqual([folder, "<tmp>/out.json", "<tmp>"]);
+		}
+		for (const path of ["~\\AppData\\Local\\Programs\\a.exe", "~/Temp/a.sh", "~/x/tmp/a.sh", "D:\\Temp\\a.sh"]) expect(bare(path)).toBe(path);
+	} },
 	{ name: "a cut command text has no key", run: ({ schedule: s }) => {
 		expect([s.commandKey("bun test test/unit/a.test.ts…"), s.commandKey("bun test … test/unit/a.test.ts") === null]).toEqual([null, false]);
 	} },

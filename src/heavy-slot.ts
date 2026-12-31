@@ -121,7 +121,7 @@ import { dirname, join } from "node:path";
 import { resolveLanguage, type Language } from "./cli/messages.ts";
 import { cancelHeavy, takeCancel } from "./heavy-cancel.ts";
 import { HEAVY_RULES, kindCap, readCapacity } from "./heavy-capacity.ts";
-import { useKey } from "./heavy-command.ts";
+import { keyText, useKey } from "./heavy-command.ts";
 import { watchInput } from "./heavy-input.ts";
 import { type HeavyQueue, heavyQueue, SLOT_ORDER_FILE } from "./heavy-queue.ts";
 import {
@@ -143,7 +143,7 @@ import { endJob, startCommand } from "./runtime/windows-command.ts";
 import { type WindowsKernel, windowsKernel } from "./runtime/windows-kernel.ts";
 import { envValue } from "./runtime/windows-process.ts";
 import {
-	type Alive, commandText, END_KEEP_MS, endRecordName, EXCLUSIVE_WAIT, HEAVY_LIMIT_MS, heavySlotsDir, holdsAlone, INPUT_CHANGED_FILE, isAlive, isKind, KINDS,
+	type Alive, END_KEEP_MS, endRecordName, EXCLUSIVE_WAIT, HEAVY_LIMIT_MS, heavySlotsDir, holdsAlone, INPUT_CHANGED_FILE, isAlive, isKind, KINDS,
 	liveOwner, PID_FILE, readEndRecord, readHeavySlots, SLOT_INFO_FILE, SLOT_RUN_FILE, slotInfo, slotOwner as ownerOf, slotRun, slotsInUse, userHome,
 	type HeavyEndRecord, type HeavySnapshot, type HeavyWait, type Kind, type SlotInfo, type SlotRun,
 } from "./heavy-slots.ts";
@@ -1131,8 +1131,10 @@ export async function runHeavy(requested: Kind, command: readonly string[], opti
 	const info = slotInfo(kind, command, env, new Date(now()));
 	const pid = options.pid ?? process.pid;
 	const cwd = options.cwd ?? process.cwd();
-	// The key of the whole command: the display text in the wait marker may be cut, and a cut text has no key.
-	const key = commandKey(commandText(command, env));
+	// The keys of the whole command: the display text in the wait marker may be cut, and a cut text has no key. A temp script is read
+	// here, before the wait, since its folder may be gone when the command has ended.
+	const words = keyText(command, env);
+	const key = commandKey(words);
 	const reader = readerOf(options, env);
 	// Bug 571: the first stop is kept and ends the wait (acquire), the time before the start (checked after the gate) or the
 	// running command (supervise binds `running`). Nothing between the claim and the spawn awaits after that check, so no
@@ -1168,7 +1170,7 @@ export async function runHeavy(requested: Kind, command: readonly string[], opti
 	cancelTimer.unref();
 	try {
 		// A git that does not answer must not hold a stop: the wait below then ends at once.
-		const cmd = reader === null ? null : await Promise.race([useKey(commandText(command, env), cwd, userHome(env)), stopped.promise.then(() => null)]);
+		const cmd = reader === null ? null : await Promise.race([useKey(words, cwd, userHome(env)), stopped.promise.then(() => null)]);
 		const memory: MemoryGate | null = reader === null ? null : {
 			expected: (at) => commandUse(knownRuns(dir), cmd, at, options.firstRun, kind),
 			machines: () => reader.machines?.() ?? [],
@@ -1261,6 +1263,7 @@ export async function runUnslotted(kind: Kind, command: readonly string[], optio
 		running?.(signal);
 	});
 	const reader = options.history === true || options.memoryLimit !== undefined ? readerOf(options, env) : null;
+	const words = options.history === true ? keyText(command, env) : null;
 	const startedAt = Date.now();
 	try {
 		const childEnv = { ...(options.clean ? cleanEnv(env) : env), ZGW_HEAVY_SLOT: kind };
@@ -1268,9 +1271,8 @@ export async function runUnslotted(kind: Kind, command: readonly string[], optio
 			running = bound;
 			if (first !== null) bound(first);
 		}, tree, reader, undefined, options.memoryLimit === undefined ? null : memoryLimitFor(reader, kind, options.memoryLimit, lang, notice));
-		if (options.history === true && reader !== null && (first === null || outcome.memory)) {
+		if (words !== null && reader !== null && (first === null || outcome.memory)) {
 			const endedAt = Date.now();
-			const words = commandText(command, env);
 			addHistory(options.dir ?? slotDir(env), historyLine({
 				kind, key: commandKey(words), requestedAt: startedAt, claimedAt: startedAt, endedAt, exit: outcome.timedOut ? null : outcome.status,
 				cmd: await useKey(words, options.cwd ?? process.cwd(), userHome(env)), use: outcome.use,
@@ -1472,7 +1474,7 @@ export async function checkHeavy(command: readonly string[], options: CheckOptio
 	const env = options.env ?? process.env;
 	const dir = options.dir ?? slotDir(env);
 	const lang = options.lang ?? resolveLanguage(dirname(dir), env);
-	const cmd = await useKey(commandText(command, env), options.cwd ?? process.cwd(), userHome(env));
+	const cmd = await useKey(keyText(command, env), options.cwd ?? process.cwd(), userHome(env));
 	const { verdict, measured } = commandUse(readDurations(dir), cmd, options.now ?? Date.now());
 	const run = RUN_COMMAND[options.entry ?? "repo"];
 	const print = options.print ?? ((line: string) => console.log(line));

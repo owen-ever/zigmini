@@ -3,7 +3,8 @@ import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpath
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { heavyQueue } from "../../src/heavy-queue.ts";
-import { appendDuration, type DurationLine, HISTORY_KEEP, readDurations, readRunOrder, runOrderName, writeRunOrder } from "../../src/heavy-schedule.ts";
+import { useKey } from "../../src/heavy-command.ts";
+import { appendDuration, commandKey, type DurationLine, HISTORY_KEEP, readDurations, readRunOrder, runOrderName, writeRunOrder } from "../../src/heavy-schedule.ts";
 import { readHeavySlots, slotRun, type SlotInfo } from "../../src/heavy-slots.ts";
 import { heavySlotsEnabled } from "../../src/heavy-switch.ts";
 import { commandUse, type FirstRunPolicy } from "../../src/heavy-use.ts";
@@ -868,6 +869,46 @@ const MEASURED: readonly Guard<Modules>[] = [
 			signals: (signal) => { void stop.promise.then(() => signal("SIGTERM")); return () => {}; } });
 		strictEqual(await status, 143);
 		ok(held[0]!.includes("waits to run alone"), held.join("\n"));
+	}) },
+	{ name: "994: a large sweep.sh of one temp folder says nothing about the sweep.sh of another, and the same script in a new folder is known, by its memory and its time", run: ({ hs }) => withDir(async (dir) => {
+		const slots = join(dir, "slots");
+		const script = (folder: string, content: string) => {
+			mkdirSync(join(dir, folder));
+			writeFileSync(join(dir, folder, "sweep.sh"), content);
+			return ["sh", join(dir, folder, "sweep.sh")];
+		};
+		const large = script("one", "exit 0 # large\n"), other = script("two", "exit 0 # small\n"), again = script("three", "exit 0 # large\n");
+		const env = { PATH: process.env.PATH };
+		const check = (command: readonly string[]) => hs.checkHeavy(command, { env, cwd: dir, dir: slots, print: () => {} });
+		strictEqual(await hs.runHeavy("test", large, { env, cwd: dir, dir: slots, notice: () => {} }), 0);
+		const [first] = readDurations(slots);
+		rmSync(join(slots, ".durations.jsonl"));
+		appendDuration(slots, { ...first!, mem: Math.round(28.3 * GIB) });
+		deepStrictEqual([await check(large), await check(other), await check(again)], [1, 3, 1]);
+		strictEqual(await hs.runHeavy("test", again, { env, cwd: dir, dir: slots, notice: () => {} }), 0);
+		strictEqual(await hs.runHeavy("test", other, { env, cwd: dir, dir: slots, notice: () => {} }), 0);
+		// With the switch off a script may delete itself: it is read before it runs.
+		const fading = ["sh", join(dir, "four", "sweep.sh")];
+		script("four", "rm \"$0\" # large\n");
+		strictEqual(await hs.runUnslotted("test", fading, { env, cwd: dir, dir: slots, history: true, notice: () => {} }), 0);
+		script("five", "rm \"$0\" # large\n");
+		const lines = readDurations(slots);
+		deepStrictEqual([lines[1]!.key === first!.key, lines[1]!.cmd === first!.cmd, lines[2]!.key === first!.key, lines[2]!.cmd === first!.cmd], [true, true, false, false]);
+		strictEqual(await check(["sh", join(dir, "five", "sweep.sh")]), 0);
+	}) },
+	{ name: "994: records from before the update stay, count for nothing and stop no command", run: ({ hs }) => withDir(async (dir) => {
+		const slots = join(dir, "slots"), path = join(dir, "sweep.sh");
+		mkdirSync(slots);
+		writeFileSync(path, "exit 0\n");
+		// The keys of the version before: the temp folder left out and the name of the script kept.
+		const older = line({ key: commandKey(`sh ${path}`)!, cmd: await useKey(`sh ${path}`, dir, undefined), mem: Math.round(28.3 * GIB), at: iso(Date.now()) });
+		appendDuration(slots, older);
+		const options = { env: { PATH: process.env.PATH }, cwd: dir, dir: slots };
+		strictEqual(await hs.checkHeavy(["sh", path], { ...options, print: () => {} }), 3);
+		strictEqual(await hs.runHeavy("test", ["sh", path], { ...options, notice: (text) => { throw new Error(text); } }), 0);
+		const lines = readDurations(slots);
+		deepStrictEqual([lines.length, lines[0]!.mem, lines[1]!.cmd === older.cmd, lines[1]!.key === older.key], [2, older.mem, false, false]);
+		strictEqual(await hs.checkHeavy(["sh", path], { ...options, print: () => {} }), 0);
 	}) },
 	{ name: "741: with the switch off a run is measured into a folder that stays switched off, and a stopped one is not", run: ({ hs }) => withDir(async (dir) => {
 		const slots = join(dir, "heavy-slots");

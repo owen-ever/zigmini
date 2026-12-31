@@ -112,18 +112,21 @@ export interface WorkEntry {
 /** The gateway's facts about the waiting commands, by pid. */
 export type WorkOrder = ReadonlyMap<number, WorkEntry>;
 
-const ALARM_WRAPPER = /^(?:\S*\/)?perl -e alarm shift; exec @ARGV.*? \d+ /;
-const TEMP_PATH = /(?<=^|[\s=:'"])(?:\/private)?\/(?:tmp|var\/folders)\/\S*/g;
+export const ALARM_WRAPPER = /^(?:\S*\/)?perl -e alarm shift; exec @ARGV.*? \d+ /;
+/** The temp folders of macOS and Windows, there also below the home folder that commandText writes as `~`. */
+export const TEMP_FOLDER = String.raw`(?:(?:/private)?/(?:tmp|var/folders)|(?:~|[a-z]:(?:[\\/][^\\/\s]+)*?)[\\/]AppData[\\/]Local[\\/]Temp|[a-z]:[\\/]Windows[\\/]Temp)[\\/]`;
+const TEMP_PATH = new RegExp(String.raw`(?<=^|[\s=:'"])${TEMP_FOLDER}\S*`, "gi");
 
 /**
- * The alarm wrapper and temp folders are left out, a script name inside a temp folder is kept. An ending of more than four
- * letters is no script name: it may be the random part of a mktemp name.
+ * The alarm wrapper and temp folders are left out, a file name inside a temp folder is kept. An ending of more than four
+ * letters is no file name: it may be the random part of a mktemp name. A script that the command runs does not get here with its
+ * path: scriptText (src/heavy-command.ts) names it by its content.
  */
 export function bareCommand(text: string): string {
-	return text.replace(ALARM_WRAPPER, "").replace(TEMP_PATH, (path) => `<tmp>${/\/[^/]+\.[a-z]{1,4}$/.exec(path)?.[0] ?? ""}`);
+	return text.replace(ALARM_WRAPPER, "").replace(TEMP_PATH, (path) => `<tmp>${/[\\/][^\\/]+\.[a-z]{1,4}$/.exec(path)?.[0].replace("\\", "/") ?? ""}`);
 }
 
-export function textKey(text: string): string {
+export function textKey(text: string | Uint8Array): string {
 	return createHash("sha256").update(text).digest("hex").slice(0, 16);
 }
 
