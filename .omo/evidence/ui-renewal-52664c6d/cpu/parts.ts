@@ -55,6 +55,10 @@ export const pagesOf = (before: number, after: number) => [
 	{ page: "before", port: before, query: "" }, { page: "new", port: after, query: "&theme=dark" }, { page: "new, light", port: after, query: "&theme=light" }, { page: "new, low-spec", port: after, query: "&theme=dark&lite=1" },
 	{ page: "new, high-spec", port: after, query: "&theme=dark&high=1" },
 ];
+/** PAIR=1: a change against the code before it, both in the standard and in the low-spec look. PAIR=low-spec: only in that one. */
+export const pairOf = (before: number, after: number) => ([["before", before], ["after", after]] as const).flatMap(([name, port]) => [
+	{ page: `${name}, standard`, port, query: "&theme=dark" }, { page: `${name}, low-spec`, port, query: "&theme=dark&lite=1" },
+]);
 
 // proc_pid_rusage (RUSAGE_INFO_V6): number 31 is the instructions of a process, number 9 its memory footprint.
 const system = dlopen("libSystem.B.dylib", { proc_pid_rusage: { args: [FFIType.i32, FFIType.i32, FFIType.ptr], returns: FFIType.i32 } });

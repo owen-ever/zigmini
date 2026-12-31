@@ -159,6 +159,8 @@ const FAKE_DOCUMENT = {
 	hidden: false,
 	// The figures of the drawing (web/workstatus-zig.js) listen for the page to be covered; nothing here covers it.
 	addEventListener: (type: string) => strictEqual(type, "visibilitychange"),
+	// The page has the standard effects.
+	documentElement: { hasAttribute: () => false },
 	createElement: (tag: string) => new FakeNode(tag),
 	createElementNS: (_namespace: string, tag: string) => new FakeNode(tag),
 	createTextNode: (text: string) => {
@@ -170,11 +172,11 @@ const FAKE_DOCUMENT = {
 
 /** Runs [run] with the fake document as the page's; web/workstatus.js draws through the global one. */
 function inDom<T>(run: () => T): T {
-	const scope = globalThis as { document?: unknown; IntersectionObserver?: unknown };
-	const before = { document: scope.document, IntersectionObserver: scope.IntersectionObserver };
+	const scope = globalThis as { document?: unknown; IntersectionObserver?: unknown; MutationObserver?: unknown };
+	const before = { document: scope.document, IntersectionObserver: scope.IntersectionObserver, MutationObserver: scope.MutationObserver };
 	scope.document = FAKE_DOCUMENT;
-	// The figures ask whether the drawing is in sight; it always is here.
-	scope.IntersectionObserver = class { observe() {} };
+	// The figures ask whether the drawing is in sight, which it always is here, and whether the effects of the page change; they don't.
+	scope.IntersectionObserver = scope.MutationObserver = class { observe() {} };
 	try {
 		return run();
 	} finally {

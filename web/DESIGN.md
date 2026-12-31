@@ -39,7 +39,8 @@ drawing is dark in both themes.
 
 Screen effects (Settings, Display and language; each browser has its own): low-spec, standard or high-spec, one choice switch like
 the theme's. Low-spec: the root gets `data-lite`. The same classes at the same places and sizes get one opaque colour and a 1px line.
-Nothing blurs, and the send buttons and the logo stand still. The work status drawing moves as always (operator, 2026-12-29).
+Nothing blurs, and the send buttons and the logo stand still. The work status drawing moves as always (operator, 2026-12-29), but
+while it holds no work Zig sleeps there without a move (operator, 2026-12-31; bug 950).
 High-spec: the root gets `data-high`, and only the logo changes. The choice is kept where the switch before it kept its own
 (`zgw.lite`), so a browser that had low-spec mode on stays in it.
 
@@ -451,7 +452,8 @@ the same dots in 0.7s, and only the bolt and Zig's hop follow the figure in betw
 travel with them); when main is idle every ring stands completely still. The figures (`web/workstatus-zig.js`) draw at most 30
 pictures a second, and while everyone only breathes and blinks they nap between pictures without asking for display frames,
 about ten a second; nothing is drawn and no timer runs while the region is folded, the page is covered or the drawing is out of
-sight. The low-spec switch does not stop them (2.). A signal reaching Zig makes the formation flare outward in the signal's tint and
+sight. The low-spec switch stops them in one case only (2.): Zig asleep over a board without works is the still picture of his rest,
+and the clock waits for a work, an answer of main or other screen effects. A signal reaching Zig makes the formation flare outward in the signal's tint and
 gather again. Every signal (shot, report, user message) is a comet: its head and a seven-particle tail that shrinks
 and fades, 28ms apart. Running links flow (dash offset). The render loop runs only while the region is shown, the
 page is visible, the canvas is on screen and something moves; steady motion is capped at 30fps; otherwise one still

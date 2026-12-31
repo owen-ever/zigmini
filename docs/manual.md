@@ -458,7 +458,7 @@ Press **Settings** in the menu. The list on the left has eight groups, and the c
 
 **Screen effects** has three choices. It starts at **Standard**. The buttons keep their places and work the same with each of them.
 
-- **Low-spec** turns the see-through buttons and their waves into plain buttons. The logo doesn't move: its picture only changes with the state. Choose it when the computer is slow. The work status drawing keeps moving, because its movement tells you what the works do.
+- **Low-spec** turns the see-through buttons and their waves into plain buttons. The logo doesn't move: its picture only changes with the state. Choose it when the computer is slow. The work status drawing keeps moving while there are works, because its movement tells you what they do. When there's no work and Zig rests, the drawing stands still too.
 - **Standard** has the see-through buttons and their waves, and the Zig in the logo moves with the state.
 - **High-spec** changes only the logo: glass letters with moving water, violet from Monday to Friday and dark red on Saturday and Sunday. The buttons and everything else stay as in **Standard**.
 
