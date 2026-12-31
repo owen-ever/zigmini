@@ -1,0 +1,22 @@
+
+import { readFileSync, writeFileSync } from "node:fs";
+const W = process.argv[2]!;
+const { KEPT_APART, TEXT_ROOTS, textLines, particlesAfterVersion } = await import(W + "/test/unit/version-particle.guards.ts");
+const { runControl, runMutant } = await import(W + "/test/fixtures/mutation.ts");
+const spec = { module: W + "/test/unit/version-particle.guards.ts", copy: TEXT_ROOTS };
+const all = textLines(W).flatMap(({ file, line, text: before }: any) => [...before.matchAll(KEPT_APART)].flatMap((m: any, nth: number) =>
+	["이", "가", "은", "는", "을", "를", "과", "와", "로", "으로", "(으)로"].map((p) => ({ id: file + ":" + line + "#" + p + "#" + nth, file, line, operator: "particle-" + p, before,
+		after: before.slice(0, m.index) + m[1] + p + before.slice(m.index + m[1].length) }))));
+const ruleMissed = all.filter((c: any) => particlesAfterVersion(c.after).length <= particlesAfterVersion(c.before).length);
+await runControl(all[0], spec);
+const guardMissed: string[] = [];
+for (const c of all) if ((await runMutant(c, spec)).killedBy === null) guardMissed.push(c.id);
+console.log("ALL_CANDIDATES total=" + all.length + " rule_missed=" + ruleMissed.length + " guard_missed=" + guardMissed.length);
+// A version name put into NOT_A_VERSION must fail the second guard.
+const source = readFileSync(spec.module, "utf8");
+for (const name of ["running", "latest", "version"]) {
+	const copy = "/tmp/zgw-0c0f7d20/listed-" + name + ".guards.ts";
+	writeFileSync(copy, source.replace("\tblocked:", "\t" + name + ": 'x',\n\tblocked:"));
+	const { GUARDS } = await import(copy);
+	try { GUARDS[1].run(W); console.log("LISTED " + name + " NOT DETECTED"); } catch { console.log("LISTED " + name + " detected"); }
+}

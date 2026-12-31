@@ -1,0 +1,13 @@
+Command is still running; auto-detached to background with ID: bash_7 (not killed; the original 10800s timeout still applies).
+
+Partial output:
+$ bun host/heavy-slot.ts run mutation --clean-env -- env "ZGW_MUTATION_SEED=1054068455" "ZGW_MUTATION_EVIDENCE_DIR=~/Developer/zigmini-gateway-wt/version-particle-1015-0c0f7d20/.omo/evidence/integ-0c0f7d20/version-particle-1015" bun test test/mutation/version-particle.test.ts
+헤비슬롯 대기: mutation 1번째 (사용 중 1/4, 정상, 기록 없는 명령을 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 1번째 (사용 중 1/4, 정상, 기록 없는 명령을 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 1번째 (사용 중 1/4, 정상, 기록 없는 명령을 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 1번째 (사용 중 1/4, 정상, 기록 없는 명령을 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 1번째 (사용 중 1/4, 정상, 기록 없는 명령을 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 1번째 (사용 중 1/4, 정상, 기록 없는 명령을 재는 중, 예상 없음)
+
+Continue other work; completion will be reported automatically with exit status and output tail. Use bash_output({ bash_id: "bash_7" }) only to peek at new output. monitor cannot attach to this session; use it for future event-driven launches. Use kill_bash({ bash_id: "bash_7" }) to stop this session.
+(The run went on in a background session, so this file ends early. Its result is in 2026-12-31T205703.451Z-version-particle-seed1054068455.json: 16 of 16 caught.)
