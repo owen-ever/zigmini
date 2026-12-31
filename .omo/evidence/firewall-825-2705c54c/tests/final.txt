@@ -1,0 +1,27 @@
+$ bun run typecheck (bun run heavy test --clean-env)
+$ tsc --noEmit
+exit 0
+
+$ bun test: 117 unit files that read a changed file or the whole repository, and 2 contract files; then test/unit/private-strings.test.ts and test/unit/voice-host.test.ts, each alone
+ 2724 pass
+ 0 fail
+ 11738 expect() calls
+Ran 2724 tests across 119 files. [101.93s]
+ 31 pass
+ 0 fail
+ 53 expect() calls
+Ran 31 tests across 1 file. [57.10s]
+ 21 pass
+ 0 fail
+ 112 expect() calls
+Ran 21 tests across 1 file. [55.63s]
+exit 0
+
+(pass) windows doctor: bug-825-a-port-that-the-rules-open-for-no-phone-is-a-warning-that-says-what-to-do-and-one-that-a-phone-may-use-is-not [2.21ms]
+(pass) windows phone: a phone is kept out only by a firewall that is on: without the rule, or on a network the rule leaves out; and a port of the rule that no phone uses is named also while it is off (bug 825) [30.09ms]
+(pass) windows phone: bug 825: a port that stays open after a change of the method is told, however it stayed behind, and Windows is asked only after a press; a no leaves it, a yes leaves the ports in use [43.16ms]
+(pass) windows phone: bug 825: a port that a phone uses or waits on is not called unused and never asked away, and nothing is said while the method is not known [33.03ms]
+(pass) windows phone: bug 825: closing an unused port leaves the switch for public networks where the user set it [35.07ms]
+(pass) windows phone: bug 825: the notice on the page has a button only while it can close the port, says what the answer led to, and shows no word of the switch for public networks [32.85ms]
+(pass) the notice of an unused port names the button and the section as the page writes them [86.05ms]
+(pass) a real gateway keeps the encrypted port of a phone that waits or is registered out of the notice, and names it once the phone is gone [510.23ms]

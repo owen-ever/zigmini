@@ -8,7 +8,7 @@ import { choseHomeWifi, encryptedUrl, enrollsEncrypted, phoneUrl, type SavedAcce
 import { DEFAULT_PORTS, type RuntimePorts } from "../runtime/paths.ts";
 import { insideFolder, isWindows } from "../runtime/platform.ts";
 import { endTree, envValue } from "../runtime/windows-process.ts";
-import { askApproval, type FirewallDeps, type FirewallGate, firewallState, type FirewallView, judgeFirewall, keptPublicPort } from "./windows-firewall.ts";
+import { askApproval, type FirewallDeps, type FirewallGate, type FirewallLook, firewallState, type FirewallView, judgeFirewall, keptPublicPort } from "./windows-firewall.ts";
 import { ConfigEnvError, parseConfigEnv } from "./launchd.ts";
 import { type Language, message, type MessageKey, resolveLanguage } from "./messages.ts";
 
@@ -281,11 +281,15 @@ export interface AccessFirewall {
 /** The switch for public networks (improvement 820): what the rules of Windows say, never what was pressed. `note` says why it cannot be turned, or that it changes nothing. */
 interface PublicNetwork { readonly on: boolean; readonly canChange: boolean; readonly note: string | null }
 
+/** Ports of an earlier method that zigmini's rules still open (bug 825). Without `canClose` the approval for the ports of the method closes them, too. */
+interface UnusedPorts { readonly ports: readonly number[]; readonly canClose: boolean; readonly text: string }
+
 interface OpenedPorts {
 	readonly problem: string | null;
-	/** "switching": the open prompt is about the switch for public networks alone, because the ports of the method are allowed already. */
+	/** "switching": the open prompt is about the switch for public networks or an unused port, because the ports of the method are allowed already. */
 	readonly firewall?: { readonly state: FirewallGate | "switching"; readonly ports: readonly number[]; readonly held: boolean; readonly text: string };
 	readonly publicNetwork?: PublicNetwork;
+	readonly unusedPorts?: UnusedPorts;
 }
 
 /** The saved choice with the address the phone uses. */
@@ -301,6 +305,13 @@ function publicNetwork(homeWifi: boolean, view: FirewallView | null, lang: Langu
 	return view.on === 0 ? { on, canChange: on, note: message(lang, "publicFirewallOff") } : { on, canChange: true, note: null };
 }
 
+function unusedPorts(ports: readonly number[], { allowed, unused }: FirewallLook, view: FirewallView | null, lang: Language): UnusedPorts | undefined {
+	if (unused.length === 0) return undefined;
+	const canClose = allowed.length === ports.length;
+	const say = (key: MessageKey) => message(lang, key, { unused: unused.join(", "), port: ports.join(", ") });
+	return { ports: unused, canClose, text: `${say(view?.on === 0 ? "firewallUnusedOff" : "firewallUnused")} ${say(canClose ? "firewallUnusedClose" : "firewallUnusedTogether")}` };
+}
+
 /**
  * Opens the phone ports for a choice. On Windows a look at the firewall comes first, because only the ports it lets through may open;
  * the answer then says what keeps a phone out. While nothing is chosen, it explains what the first choice will ask for.
@@ -311,10 +322,13 @@ async function openPorts(saved: SavedAccess, appPort: number, lang: Language, de
 	const access = saved === "invalid" ? null : saved;
 	const ports = firewall.ports(saved, appPort);
 	const now = await firewallState(firewall.deps);
-	const { gate, allowed } = judgeFirewall(ports, now, access?.choice);
+	const look = judgeFirewall(ports, now, access?.choice);
+	const { gate, allowed } = look;
 	const problem = deps.openPorts(allowed);
 	const onPublic = publicNetwork(choseHomeWifi(saved), now.view, lang);
-	const opened = { problem, ...(onPublic === undefined ? {} : { publicNetwork: onPublic }) };
+	// Without a method nobody knows yet which ports are needed.
+	const left = access === null ? undefined : unusedPorts(ports, look, now.view, lang);
+	const opened = { problem, ...(onPublic === undefined ? {} : { publicNetwork: onPublic }), ...(left === undefined ? {} : { unusedPorts: left }) };
 	if (gate === null) return opened;
 	const state = gate === "asking" && allowed.length === ports.length ? "switching" : gate;
 	const held = firewall.held();
@@ -360,7 +374,8 @@ async function switchPublicNetwork(wanted: boolean, lang: Language, deps: Access
  * saved without a ping, because the proxy cannot reach the app port before the restart (setup also checks it only after start).
  * Improvement 700: while the Windows firewall keeps a phone out, GET and POST say so in `firewall`. POST opens the administrator
  * prompt once the choice is saved and answers 202 without waiting for the user; the port opens after the answer, at the next GET or
- * by watchPhonePorts (src/cli/windows-firewall.ts). POST {ask:true} asks again for the saved choice. There the app port is closed with home Wi-Fi
+ * by watchPhonePorts (src/cli/windows-firewall.ts). POST {ask:true} asks again for the saved choice, also when only an unused port is left to
+ * close (bug 825, `unusedPorts`); nothing else asks for that. There the app port is closed with home Wi-Fi
  * and while the firewall holds it, and it opens only for a saved domain; so a domain is saved without a ping then, too.
  * The answers carry the address the phone uses, which for home Wi-Fi is the encrypted one and not the one in access.json.
  * Improvement 820: `publicNetwork` is the switch for public networks on Windows, and POST {publicNetwork:true|false} turns it.
@@ -410,7 +425,8 @@ async function applyAccess(wanted: AccessRecord | { readonly choice: AccessChoic
 	if (deps.firewall !== undefined) {
 		const ports = deps.firewall.ports(resolved.record, appPort);
 		const now = await firewallState(deps.firewall.deps);
-		if (judgeFirewall(ports, now).gate === "needed") {
+		const { gate, unused } = judgeFirewall(ports, now);
+		if (gate === "needed" || ("url" in wanted && unused.length > 0)) {
 			await askApproval(ports, keptPublicPort(ports, now.view, choseHomeWifi(before) && choseHomeWifi(resolved.record)), deps.firewall.deps);
 		}
 	}

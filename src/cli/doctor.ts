@@ -56,7 +56,8 @@ export interface DoctorItem { readonly id: string; readonly label: string; reado
 /** Open candidates per housekeeping role, or why they are not known. */
 export type HousekeepingScan = { readonly reconcile: number; readonly gc: number } | { readonly unchecked: string };
 export const HOUSEKEEPING_LIMIT_MS = 60_000;
-export interface DoctorCounts { readonly devices: { readonly approved: number }; readonly conversations: { readonly turns: number }; readonly providers: number }
+/** `encrypted`: whether a phone uses the encrypted port or waits there to be allowed (bug 825); an older gateway does not say. */
+export interface DoctorCounts { readonly devices: { readonly approved: number; readonly encrypted?: boolean }; readonly conversations: { readonly turns: number }; readonly providers: number }
 export interface ConsentView { readonly state: "valid" | "stale" | "missing" | "skipped"; readonly version: number | null; readonly noticeVersion: number | null }
 
 /** What only the Windows doctor reads. */
@@ -260,7 +261,7 @@ export async function collect(deps: DoctorDeps, ctx: LaunchdContext, platform: s
 	if (unknownIds.length > 0) items.push({ id: "rules.mapping", label: "규칙 매핑", status: "warn",
 		detail: `rules.md가 공통 규칙에 없는 ID를 가리킵니다(${unknownIds.join(", ")}). 신규 규칙으로 붙습니다. \`zigmini rules check\`로 확인하세요` });
 
-	if (windows !== null) items.push(...windows.account);
+	if (windows !== null) items.push(...windows.account, ...windows.unusedPorts(counts?.devices.encrypted));
 
 	const consent = deps.consent();
 	items.push({ id: "consent", label: "권한 동의", status: consent.state === "valid" ? "ok" : consent.state === "skipped" ? "off" : "bad",
@@ -376,11 +377,12 @@ function count(value: unknown): number | null {
 
 export function parseCounts(body: unknown): DoctorCounts | null {
 	if (typeof body !== "object" || body === null) return null;
-	const { devices, conversations, providers } = body as { devices?: { approved?: unknown }; conversations?: { turns?: unknown }; providers?: unknown };
+	const { devices, conversations, providers } = body as { devices?: { approved?: unknown; encrypted?: unknown }; conversations?: { turns?: unknown }; providers?: unknown };
 	const approved = count(devices?.approved);
 	const turns = count(conversations?.turns);
 	const providerCount = count(providers);
-	return approved === null || turns === null || providerCount === null ? null : { devices: { approved }, conversations: { turns }, providers: providerCount };
+	const encrypted = typeof devices?.encrypted === "boolean" ? { encrypted: devices.encrypted } : {};
+	return approved === null || turns === null || providerCount === null ? null : { devices: { approved, ...encrypted }, conversations: { turns }, providers: providerCount };
 }
 
 export function gcTotal(body: unknown): number | null {

@@ -745,6 +745,11 @@ With **Home Wi-Fi only**, you set nothing extra. Keep these points in mind.
 - If you change to another method and Windows allows the change, the switch is turned off.
 - You can't turn it on while the Windows firewall is off, because it would change nothing.
 
+**A port you don't use is still open (Windows).** This notice can appear after you change the method. The Windows firewall then still lets other devices in on the port that your phone used before. Zigmini doesn't use that port any more, but another program could.
+
+- Press **Close the port** and choose Yes when Windows asks for an administrator's approval. Your phone stays connected. If you choose No, nothing changes, and the page says so.
+- If your phone can't connect because its own port isn't allowed yet, press **Ask again** instead. That one approval opens the new port and closes the old one.
+
 #### Download the app
 
 Click **Create** to show a QR for the Android app (APK) and the app version. Scan the QR with the phone camera, get the APK and install it. The phone must allow installs from unknown sources. The QR stays for 10 minutes, and you can use it more than once in that time. When it's gone, click **Create** again.

@@ -3,6 +3,7 @@ export interface AccessBody {
 	readonly appPort: number;
 	readonly firewall?: { readonly state: "needed" | "asking" | "switching" | "public"; readonly ports: readonly number[]; readonly held: boolean; readonly text: string };
 	readonly publicNetwork?: { readonly on: boolean; readonly canChange: boolean; readonly note: string | null };
+	readonly unusedPorts?: { readonly ports: readonly number[]; readonly canClose: boolean; readonly text: string };
 }
 
 export interface FirewallView {
@@ -30,3 +31,13 @@ export function mountPublicNetwork<Button extends { onclick: unknown }>(parts: {
 	readonly draw: (button: Button, on: boolean, locked: boolean) => void;
 	readonly submit: (payload: { readonly publicNetwork: boolean }) => Promise<boolean>;
 }): { render(answer: AccessBody | null, chosen: string): void };
+
+export function mountUnusedPorts(parts: {
+	readonly row: { hidden: boolean };
+	readonly text: { textContent: string | null };
+	readonly button: { hidden: boolean; disabled: boolean; onclick: unknown };
+	readonly status: { textContent: string | null };
+	readonly t: (key: string) => string;
+	readonly submit: (payload: { readonly ask: true }) => Promise<boolean>;
+	readonly closed: () => void;
+}): { render(answer: AccessBody | null): void };

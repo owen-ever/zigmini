@@ -58,7 +58,8 @@ const RULE_NETWORKS = 3;
 const PRIVATE = 2;
 const PUBLIC = 4;
 
-interface Rule { readonly ports: readonly number[]; readonly networks: number }
+/** A port is a word when somebody wrote one into the rule by hand, such as "*". */
+interface Rule { readonly ports: readonly (number | string)[]; readonly networks: number }
 const rule = (...ports: number[]): Rule => ({ ports, networks: RULE_NETWORKS });
 /** `shown`: the types of the networks that Windows shows to the user, all in use unless given; null when it does not say. */
 interface PcOptions { readonly on?: number; readonly shown?: number | null; readonly rule?: Rule | null; readonly publicPort?: number | null; readonly platform?: string; readonly agree?: boolean }
@@ -147,11 +148,11 @@ async function withHome(body: (home: string) => Promise<void>): Promise<void> {
 }
 
 /** The phone ports of a gateway on Windows, joined to the firewall as src/main.ts joins them, over listeners that only record. */
-function gateway(m: Modules, home: string, firewall: FirewallModule.FirewallDeps, options: { readonly appPort?: number; readonly encryptedPhone?: boolean } = {}) {
-	const { appPort = PORT, encryptedPhone = false } = options;
+function gateway(m: Modules, home: string, firewall: FirewallModule.FirewallDeps, options: { readonly appPort?: number; encryptedPhone?: boolean } = {}) {
+	const { appPort = PORT } = options;
 	const events: string[] = [];
 	const number = (port: PortsModule.PhonePort) => port === "plain" ? PORT : TLS;
-	const wanted = (access: PortsModule.SavedAccess, port: number) => m.ports.phonePorts({ appPort: port, access, encryptedPhone, platform: "win32" });
+	const wanted = (access: PortsModule.SavedAccess, port: number) => m.ports.phonePorts({ appPort: port, access, encryptedPhone: options.encryptedPhone === true, platform: "win32" });
 	const ports = (access: PortsModule.SavedAccess, port: number) => m.ports.portNumbers(wanted(access, port), port, port + 1);
 	const listen = (port: PortsModule.PhonePort): PortsModule.PhoneListener => {
 		events.push(`open ${number(port)}`);
@@ -251,28 +252,31 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			ok(program.endsWith("\\powershell.exe") && script.includes("'zigmini-phone'") && script.includes("'zigmini-phone-public'") && !script.includes('"'), script);
 			for (const stdout of ["", "\uFFFD\uFFFD\r\n", "4 x 8701\r\n", "4/ 3 8701\r\n", "4 public\r\n"]) {
 				const deps = { ...state.deps, run: async () => ({ code: 1, stdout }) };
-				deepStrictEqual([await firewall.readFirewall(deps), await firewall.lookAtFirewall([PORT], deps)], [null, { gate: null, allowed: [PORT] }], "nobody is asked for something Windows did not say");
+				deepStrictEqual([await firewall.readFirewall(deps), await firewall.lookAtFirewall([PORT], deps)], [null, { gate: null, allowed: [PORT], unused: [] }], "nobody is asked for something Windows did not say");
 			}
 			const mac = pc(home, { platform: "darwin" });
-			deepStrictEqual([await firewall.readFirewall(mac.deps), await firewall.lookAtFirewall([PORT, TLS], mac.deps, "lan"), await firewall.firewallRules(mac.deps)], [null, { gate: null, allowed: [PORT, TLS] }, []]);
+			deepStrictEqual([await firewall.readFirewall(mac.deps), await firewall.lookAtFirewall([PORT, TLS], mac.deps, "lan"), await firewall.firewallRules(mac.deps)], [null, { gate: null, allowed: [PORT, TLS], unused: [] }, []]);
 			writeFileSync(mac.deps.askFile, "1 monday");
 			deepStrictEqual([await firewall.askOpen(mac.deps), existsSync(mac.deps.askFile)], [false, true]);
 			deepStrictEqual([mac.commands, mac.prompts], [[], []]);
 		}),
 	},
 	{
-		name: "a phone is kept out only by a firewall that is on: without the rule, or on a network the rule leaves out",
+		name: "a phone is kept out only by a firewall that is on: without the rule, or on a network the rule leaves out; and a port of the rule that no phone uses is named also while it is off (bug 825)",
 		run: ({ firewall }) => withHome(async (home) => {
-			for (const [on, held, ports, want, allowed] of [
-				[0, null, [PORT], null, [PORT]], [0, rule(TLS), [PORT], null, [PORT]], [PRIVATE, null, [PORT], "needed", []], [PUBLIC, null, [PORT], "needed", []], [PRIVATE, rule(TLS), [PORT], "needed", []],
+			for (const [on, held, ports, want, allowed, unused = []] of [
+				[0, null, [PORT], null, [PORT]], [0, rule(TLS), [PORT], null, [PORT], [TLS]], [PRIVATE, null, [PORT], "needed", []], [PUBLIC, null, [PORT], "needed", []], [PRIVATE, rule(TLS), [PORT], "needed", [], [TLS]],
 				[PRIVATE, rule(PORT), [PORT], null, [PORT]], [RULE_NETWORKS, rule(PORT), [PORT], null, [PORT]], [PUBLIC, rule(PORT), [PORT], "public", [PORT]],
 				[PRIVATE | PUBLIC, rule(PORT), [PORT], "public", [PORT]], [PUBLIC, { ports: [PORT], networks: 2147483647 }, [PORT], null, [PORT]],
-				[PRIVATE, rule(PORT), [PORT, TLS], "needed", [PORT]], [PRIVATE, rule(PORT, TLS), [PORT, TLS], null, [PORT, TLS]], [PRIVATE, rule(PORT, TLS), [TLS], null, [TLS]], [PRIVATE, null, [], null, []],
-			] as const) {
+				[PRIVATE, rule(PORT), [PORT, TLS], "needed", [PORT]], [PRIVATE, rule(PORT, TLS), [PORT, TLS], null, [PORT, TLS]], [PRIVATE, rule(PORT, TLS), [TLS], null, [TLS], [PORT]], [PRIVATE, null, [], null, []],
+				// Somebody wrote these into the rule by hand: they are no port of an earlier method.
+				[PRIVATE, { ports: [TLS, "9000-9010", "RPC"], networks: RULE_NETWORKS }, [TLS], null, [TLS]], [0, { ports: ["*"], networks: RULE_NETWORKS }, [TLS], null, [TLS]],
+				[PUBLIC, { ports: [PORT, TLS], networks: 2147483647 }, [TLS], null, [TLS], [PORT]],
+			] as readonly (readonly [number, Rule | null, readonly number[], FirewallModule.FirewallGate | null, readonly number[], (readonly number[])?])[]) {
 				const state = pc(home, { on, rule: held }), name = JSON.stringify([on, held, ports]);
-				deepStrictEqual(await firewall.lookAtFirewall(ports, state.deps, "lan"), { gate: want, allowed }, name);
+				deepStrictEqual(await firewall.lookAtFirewall(ports, state.deps, "lan"), { gate: want, allowed, unused }, name);
 				// Tailscale makes its own network private, and a proxy's way is checked with a request.
-				for (const choice of ["tailscale", "domain", null] as const) deepStrictEqual(await firewall.lookAtFirewall(ports, state.deps, choice), { gate: want === "public" ? null : want, allowed }, name);
+				for (const choice of ["tailscale", "domain", null] as const) deepStrictEqual(await firewall.lookAtFirewall(ports, state.deps, choice), { gate: want === "public" ? null : want, allowed, unused }, name);
 				deepStrictEqual(state.prompts, []);
 			}
 		}),
@@ -290,11 +294,11 @@ export const GUARDS: readonly Guard<Modules>[] = [
 				[BOTH, null, "public"], [PUBLIC, null, "public"], [PRIVATE, null, null],
 			] as const) {
 				const state = pc(home, { on, shown, rule: rule(TLS) }), name = `${on} ${shown}`;
-				deepStrictEqual(await m.firewall.lookAtFirewall([TLS], state.deps, "lan"), { gate: want, allowed: [TLS] }, name);
+				deepStrictEqual(await m.firewall.lookAtFirewall([TLS], state.deps, "lan"), { gate: want, allowed: [TLS], unused: [] }, name);
 				const doctor = await m.firewall.readFirewall(state.deps);
 				strictEqual(doctor!.on, on, name);
 				state.rule = null;
-				deepStrictEqual(await m.firewall.lookAtFirewall([TLS], state.deps, "lan"), { gate: "needed", allowed: [] }, `${name}: whether the rule is needed does not depend on it`);
+				deepStrictEqual(await m.firewall.lookAtFirewall([TLS], state.deps, "lan"), { gate: "needed", allowed: [], unused: [] }, `${name}: whether the rule is needed does not depend on it`);
 			}
 			const docker = pc(home, { on: BOTH, shown: PRIVATE, rule: rule(TLS) }), on = gateway(m, home, docker.deps);
 			deepStrictEqual(await api(m, on.deps(), { choice: "lan" }), { status: 200, json: ON_WIFI }, "the page");
@@ -315,17 +319,17 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			deepStrictEqual(state.prompts, [firewall.askCommand([PORT, TLS], null)]);
 			deepStrictEqual([state.prompts[0]![0], state.prompts[0]!.at(-1)], [process.execPath, `${PORT},${TLS}`]);
 			ok(/[\\/]cli[\\/]windows-firewall\.ts$/.test(state.prompts[0]![1]!), "this file is the program that waits for the answer");
-			deepStrictEqual(await firewall.lookAtFirewall([TLS], state.deps), { gate: "asking", allowed: [] });
+			deepStrictEqual(await firewall.lookAtFirewall([TLS], state.deps), { gate: "asking", allowed: [], unused: [] });
 			state.rule = rule(PORT);
-			deepStrictEqual(await firewall.lookAtFirewall([PORT, TLS], state.deps), { gate: "asking", allowed: [PORT] }, "what the old rule allows needs no answer");
+			deepStrictEqual(await firewall.lookAtFirewall([PORT, TLS], state.deps), { gate: "asking", allowed: [PORT], unused: [] }, "what the old rule allows needs no answer");
 			state.on = 0;
-			deepStrictEqual(await firewall.lookAtFirewall([TLS], state.deps), { gate: "asking", allowed: [TLS] });
+			deepStrictEqual(await firewall.lookAtFirewall([TLS], state.deps), { gate: "asking", allowed: [TLS], unused: [PORT] });
 			Object.assign(state, { on: PRIVATE, rule: null });
 			state.answer(false);
 			deepStrictEqual([await firewall.askOpen(state.deps), existsSync(note), (await firewall.lookAtFirewall([TLS], state.deps)).gate], [false, false, "needed"]);
 			await firewall.askApproval([TLS], null, state.deps);
 			state.answer(true);
-			deepStrictEqual([state.prompts.length, state.rule, await firewall.lookAtFirewall([TLS], state.deps)], [2, rule(TLS), { gate: null, allowed: [TLS] }]);
+			deepStrictEqual([state.prompts.length, state.rule, await firewall.lookAtFirewall([TLS], state.deps)], [2, rule(TLS), { gate: null, allowed: [TLS], unused: [] }]);
 
 			// A gateway that started after the window opened knows it by the note alone, and compares the start time once.
 			state.processes.set(++lastPid, "monday");
@@ -484,7 +488,8 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			const ping = async () => { throw new Error("only a newly picked domain is checked"); };
 			deepStrictEqual(await api(m, on.deps({ ping }), { choice: "lan" }), { status: 200, json: ON_WIFI });
 			writeFileSync(join(home, "access.json"), JSON.stringify(DOMAIN));
-			deepStrictEqual(await api(m, on.deps({ ping }), { ask: true }), { status: 202, json: { access: DOMAIN, problem: null, ...item("asking", "firewallAsking", true, PORT) } });
+			const unusedPorts = { ports: [TLS], canClose: false, text: (["firewallUnused", "firewallUnusedTogether"] as const).map((key) => m.messages.message("en", key, { unused: TLS, port: PORT })).join(" ") };
+			deepStrictEqual(await api(m, on.deps({ ping }), { ask: true }), { status: 202, json: { access: DOMAIN, problem: null, unusedPorts, ...item("asking", "firewallAsking", true, PORT) } });
 		}),
 	},
 	{
@@ -586,15 +591,17 @@ export const GUARDS: readonly Guard<Modules>[] = [
 	{
 		name: "improvement 820: a public network is no news once a rule opens the phone's port there, and that rule alone lets no phone in",
 		run: ({ firewall }) => withHome(async (home) => {
-			for (const [on, held, publicPort, want, allowed] of [
+			for (const [on, held, publicPort, want, allowed, unused = []] of [
 				[PUBLIC, rule(TLS), TLS, null, [TLS]], [PRIVATE | PUBLIC, rule(TLS), TLS, null, [TLS]], [PRIVATE, rule(TLS), TLS, null, [TLS]], [0, null, TLS, null, [TLS]],
 				// It names another port, or the domain network is missing in the first rule.
-				[PUBLIC, rule(TLS), TLS + 1, "public", [TLS]], [1 | PUBLIC, { ports: [TLS], networks: PRIVATE }, TLS, "public", [TLS]],
+				[PUBLIC, rule(TLS), TLS + 1, "public", [TLS], [TLS + 1]], [1 | PUBLIC, { ports: [TLS], networks: PRIVATE }, TLS, "public", [TLS]],
+				// Both rules name a port that no phone uses: it is told once.
+				[PRIVATE, rule(PORT, TLS), PORT, null, [TLS], [PORT]],
 				// The first rule went by hand. The gateway opens no port without it.
 				[PUBLIC, null, TLS, "needed", []],
-			] as const) {
+			] as readonly (readonly [number, Rule | null, number, FirewallModule.FirewallGate | null, readonly number[], (readonly number[])?])[]) {
 				const state = pc(home, { on, rule: held, publicPort });
-				deepStrictEqual(await firewall.lookAtFirewall([TLS], state.deps, "lan"), { gate: want, allowed }, JSON.stringify([on, held, publicPort]));
+				deepStrictEqual(await firewall.lookAtFirewall([TLS], state.deps, "lan"), { gate: want, allowed, unused }, JSON.stringify([on, held, publicPort]));
 			}
 		}),
 	},
@@ -737,6 +744,164 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		},
 	},
 	{
+		name: "bug 825: a port that stays open after a change of the method is told, however it stayed behind, and Windows is asked only after a press; a no leaves it, a yes leaves the ports in use",
+		run: (m) => withHome(async (home) => {
+			const wifi = { choice: "lan", url: `http://${LAN}:${PORT}` };
+			const words = (about: MessagesModule.MessageKey, then: MessagesModule.MessageKey, unused: number, port: number) => [about, then].map((key) => m.messages.message("en", key, { unused, port })).join(" ");
+			// A PC on an own domain, whose rule names the port of that method, changes to home Wi-Fi.
+			for (const { why, on, before, refuse, about, then, canClose } of [
+				{ why: "the approval for the new port was refused", on: PRIVATE, before: rule(PORT), refuse: true, about: "firewallUnused", then: "firewallUnusedTogether", canClose: false },
+				{ why: "the firewall was off, so nobody was asked", on: 0, before: rule(PORT), refuse: false, about: "firewallUnusedOff", then: "firewallUnusedClose", canClose: true },
+				{ why: "the rule named the new port already, so nobody was asked", on: PRIVATE, before: rule(PORT, TLS), refuse: false, about: "firewallUnused", then: "firewallUnusedClose", canClose: true },
+			] as const) {
+				writeFileSync(join(home, "access.json"), JSON.stringify(DOMAIN));
+				const state = pc(home, { on, rule: rule(PORT) }), gate = gateway(m, home, state.deps);
+				const left = async () => (await api(m, gate.deps())).json.unusedPorts;
+				strictEqual(await left(), undefined, "the domain uses the port of its rule");
+				state.rule = before;
+				await api(m, gate.deps(), { choice: "lan" });
+				if (refuse) state.answer(false);
+				const notice = { ports: [PORT], canClose, text: words(about, then, PORT, TLS) };
+				const asked = state.prompts.length;
+				for (let look = 0; look < 2; look++) deepStrictEqual(await left(), notice, why);
+				await api(m, gate.deps(), { choice: "lan" });
+				if (refuse) state.answer(false);
+				deepStrictEqual([state.prompts.length, state.rule], [asked + (refuse ? 1 : 0), before], `${why}: to choose the method again asks for its port alone`);
+
+				for (const yes of [false, true]) {
+					const pressed = await api(m, gate.deps(), { ask: true });
+					deepStrictEqual([pressed.status, (pressed.json.firewall as { state: string }).state, askedFor(state.prompts.at(-1)!)], [202, canClose ? "switching" : "asking", asks([TLS], null)], why);
+					deepStrictEqual([await left(), state.rule], [notice, before], "nothing changes while Windows asks");
+					state.answer(yes);
+					deepStrictEqual([await left(), state.rule], yes ? [undefined, rule(TLS)] : [notice, before], `${why}, and the answer is ${yes}`);
+				}
+				const total = state.prompts.length;
+				strictEqual((await api(m, gate.deps(), { ask: true })).status, 200);
+				strictEqual(state.prompts.length, total, "nothing is left to ask for");
+			}
+
+			// The other way round, and Windows shows no window, as in an SSH session.
+			writeFileSync(join(home, "access.json"), JSON.stringify(wifi));
+			const state = pc(home, { rule: rule(PORT, TLS) }), gate = gateway(m, home, { ...state.deps, open: () => null });
+			await api(m, gate.deps(), { choice: "domain", domain: DOMAIN.url });
+			const notice = { ports: [TLS], canClose: true, text: words("firewallUnused", "firewallUnusedClose", TLS, PORT) };
+			deepStrictEqual(await api(m, gate.deps(), { ask: true }), { status: 200, json: { access: DOMAIN, problem: null, unusedPorts: notice } });
+		}),
+	},
+	{
+		name: "bug 825: a port that a phone uses or waits on is not called unused and never asked away, and nothing is said while the method is not known",
+		run: (m) => withHome(async (home) => {
+			const file = join(home, "access.json");
+			const state = pc(home, { rule: rule(PORT, TLS) }), phone = { encryptedPhone: true }, gate = gateway(m, home, state.deps, phone);
+			const left = async (of = gate) => ((await api(m, of.deps())).json.unusedPorts as { ports: number[] } | undefined)?.ports;
+			writeFileSync(file, JSON.stringify(DOMAIN));
+			strictEqual(await left(), undefined, "a phone that enrolled at home, or waits to be allowed, keeps the encrypted port");
+			deepStrictEqual([(await api(m, gate.deps(), { ask: true })).status, state.prompts], [200, []]);
+			phone.encryptedPhone = false;
+			deepStrictEqual(await left(), [TLS], "the last such phone was removed");
+			// The page still shows the notice when a phone is there again: the press looks anew.
+			phone.encryptedPhone = true;
+			deepStrictEqual([(await api(m, gate.deps(), { ask: true })).status, state.prompts, state.rule], [200, [], rule(PORT, TLS)]);
+
+			// A port of nobody goes, and the two that phones use stay.
+			state.rule = rule(PORT, TLS, 9701);
+			deepStrictEqual(await left(), [9701]);
+			await api(m, gate.deps(), { ask: true });
+			deepStrictEqual(askedFor(state.prompts.at(-1)!), asks([PORT, TLS], null));
+			state.answer(true);
+			deepStrictEqual([state.rule, await left()], [rule(PORT, TLS), undefined]);
+
+			phone.encryptedPhone = false;
+			strictEqual(await left(gateway(m, home, state.deps, { appPort: 0 })), undefined, "the app port is off");
+			const silent = gateway(m, home, { ...state.deps, run: async () => ({ code: 1, stdout: "" }) });
+			strictEqual(await left(silent), undefined, "Windows does not say what its rules are");
+			writeFileSync(file, "{");
+			strictEqual(await left(), undefined, "the choice cannot be read");
+			rmSync(file);
+			strictEqual(await left(), undefined, "nothing is chosen yet");
+			const mac = gate.deps();
+			delete (mac as { firewall?: unknown }).firewall;
+			writeFileSync(file, JSON.stringify(DOMAIN));
+			strictEqual((await api(m, mac, undefined, "darwin")).json.unusedPorts, undefined);
+		}),
+	},
+	{
+		name: "bug 825: closing an unused port leaves the switch for public networks where the user set it",
+		run: (m) => withHome(async (home) => {
+			writeFileSync(join(home, "access.json"), JSON.stringify({ choice: "lan", url: `http://${LAN}:${PORT}` }));
+			// The last one: the number of the encrypted port was another one when the switch was turned on.
+			for (const [held, publicPort, unused, kept] of [[rule(PORT, TLS), TLS, [PORT], TLS], [rule(PORT, TLS), null, [PORT], null], [rule(TLS), 9702, [9702], TLS]] as const) {
+				const state = pc(home, { on: PRIVATE | PUBLIC, rule: held, publicPort }), gate = gateway(m, home, state.deps);
+				const before = (await api(m, gate.deps())).json;
+				deepStrictEqual([(before.unusedPorts as { ports: number[] }).ports, (before.publicNetwork as { on: boolean }).on], [unused, publicPort !== null]);
+				await api(m, gate.deps(), { ask: true });
+				deepStrictEqual(askedFor(state.prompts.at(-1)!), asks([TLS], kept));
+				state.answer(true);
+				const after = (await api(m, gate.deps())).json;
+				deepStrictEqual([after.unusedPorts, (after.publicNetwork as { on: boolean }).on, state.rule, state.publicPort], [undefined, publicPort !== null, rule(TLS), kept]);
+			}
+		}),
+	},
+	{
+		name: "bug 825: the notice on the page has a button only while it can close the port, says what the answer led to, and shows no word of the switch for public networks",
+		run: async ({ accessWeb }) => {
+			const OPEN = { ports: [PORT], canClose: true, text: "port words" };
+			const body = (unusedPorts: typeof OPEN | null = OPEN, state?: "needed" | "asking" | "switching" | "public") => ({
+				access: ACCESS, appPort: PORT, ...(unusedPorts === null ? {} : { unusedPorts }), ...(state === undefined ? {} : { firewall: { state, ports: [TLS], held: false, text: "words" } }),
+			});
+			/** The row over a gateway whose next answers are drawn while the press is on its way; it takes the press unless `refuse`. */
+			const row = (answers: object[] = [], refuse = false) => {
+				const parts = { row: { hidden: false }, text: { textContent: "" }, button: { hidden: true, disabled: false, onclick: null as unknown as () => Promise<void> }, status: { textContent: "" } };
+				const sent: unknown[] = [];
+				let closed = 0;
+				const view = accessWeb.mountUnusedPorts({
+					...parts, t: (key: string) => key, closed: () => { closed += 1; },
+					submit: async (payload: unknown) => {
+						sent.push(payload, parts.button.disabled);
+						for (const answer of answers.splice(0)) view.render(answer as never);
+						return !refuse;
+					},
+				} as never);
+				const shown = () => parts.row.hidden ? null : [parts.text.textContent, parts.button.hidden ? "no button" : parts.button.disabled ? "locked" : "button", parts.status.textContent];
+				return { sent, shown, closed: () => closed, press: () => parts.button.onclick(), draw: (answer: object | null) => { view.render(answer as never); return shown(); } };
+			};
+			const refused = "settings.access.unused.refused";
+			const plain = row();
+			for (const none of [null, body(null), body(null, "public")]) strictEqual(plain.draw(none), null, "a Mac, and a PC whose rules name only the ports in use");
+			for (const state of [undefined, "public"] as const) deepStrictEqual(plain.draw(body(OPEN, state)), ["port words", "button", ""]);
+			for (const state of ["needed", "asking"] as const) deepStrictEqual(plain.draw(body({ ...OPEN, canClose: false }, state)), ["port words", "no button", ""], "the approval for the port of the phone closes it, too");
+			deepStrictEqual(plain.draw(body(OPEN, "switching")), ["port words", "locked", ""], "one window at a time");
+			deepStrictEqual([plain.draw(body(null)), plain.closed()], [null, 0], "it went without a press here");
+
+			const asks = row([body(OPEN, "switching")]);
+			asks.draw(body());
+			await asks.press();
+			deepStrictEqual([asks.sent, asks.shown()], [[{ ask: true }, true], ["port words", "locked", ""]]);
+			deepStrictEqual(asks.draw(body()), ["port words", "button", refused], "after a no");
+			deepStrictEqual(asks.draw(body(OPEN, "switching")), ["port words", "locked", ""], "somebody asks again");
+			deepStrictEqual([asks.draw(body(null)), asks.closed()], [null, 1], "after a yes");
+			asks.draw(body(null));
+			deepStrictEqual([asks.closed(), asks.draw(body())], [1, ["port words", "button", ""]], "said once, and a port that is left later is a new one");
+			await asks.press();
+			deepStrictEqual([asks.draw(body(null, "public")), asks.closed()], [null, 1], "what still keeps the phone out is not talked over");
+
+			const quick = row([body(null)]);
+			quick.draw(body());
+			const press = quick.press();
+			strictEqual(quick.closed(), 0, "what the section says for the press comes first");
+			await press;
+			deepStrictEqual([quick.shown(), quick.closed()], [null, 1]);
+			const noWindow = row([body()]);
+			noWindow.draw(body());
+			await noWindow.press();
+			deepStrictEqual(noWindow.shown(), ["port words", "button", refused], "Windows showed no window");
+			const failed = row([], true);
+			failed.draw(body());
+			await failed.press();
+			deepStrictEqual([failed.shown(), failed.draw(body(null)), failed.closed()], [["port words", "button", ""], null, 0], "the section says what the gateway said");
+		},
+	},
+	{
 		name: "without the rule the page says that a phone is kept out only where that is certain: on Wi-Fi, or while the port is closed",
 		run: (m) => withHome(async (home) => {
 			for (const [choice, open, key] of [
@@ -851,7 +1016,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 				const el = (value = "") => ({ textContent: "", value, hidden: false });
 				const accessEls = { current: el(), problem: el(), choice: el("lan"), domain: el(before), note: el(), ask: el(), body: null };
 				appFunctions<{ renderAccess(body: unknown): void }>(app, ["renderAccessChoice", "renderAccess"], {
-					accessEls, ACCESS_CHOICES: ["lan", "tailscale", "domain"], firewallView: accessWeb.firewallView, publicNetwork: { render: () => {} }, setPhoneAddress: () => {}, t: (key: string) => key,
+					accessEls, ACCESS_CHOICES: ["lan", "tailscale", "domain"], firewallView: accessWeb.firewallView, publicNetwork: { render: () => {} }, unusedPorts: { render: () => {} }, setPhoneAddress: () => {}, t: (key: string) => key,
 				}).renderAccess({ access, appPort: PORT });
 				return { value: accessEls.domain.value, hidden: accessEls.domain.hidden };
 			};
@@ -869,7 +1034,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			interface Server { state: State; appPort: number; chosen: boolean; down?: boolean; post?: () => { status: number; json: object } }
 			/** The external access section over a fake gateway. Each wait of the page runs the next of `steps` first. */
 			const page = (server: Server, steps: (() => void)[] = [], restartMs = 60_000) => {
-				const drawn: [unknown, string][] = [];
+				const drawn: [unknown, string][] = [], unused: unknown[] = [];
 				const phone: (string | null | undefined)[] = [], posts: unknown[] = [];
 				let reads = 0;
 				const el = () => ({ textContent: "", value: "lan", hidden: false, disabled: false, error: false });
@@ -884,7 +1049,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 				const fns = appFunctions<{ loadAccess(): Promise<void>; submitAccess(payload: unknown, done?: string): Promise<boolean> }>(app,
 					["showAccessMessage", "renderAccessChoice", "renderAccess", "loadAccess", "waitAppPortOn", "appPortOpens", "accessSettled", "followApproval", "submitAccess"], {
 						accessEls, approvalWait: 0, ACCESS_CHOICES: ["lan", "tailscale", "domain"], ACCESS_POLL_MS: 1, ACCESS_RESTART_MS: restartMs,
-						publicNetwork: { render: (body: unknown, method: string) => { drawn.push([body, method]); } },
+						publicNetwork: { render: (body: unknown, method: string) => { drawn.push([body, method]); } }, unusedPorts: { render: (body: unknown) => { unused.push(body); } },
 						firewallView: accessWeb.firewallView, untilAnswered: accessWeb.untilAnswered, setPhoneAddress: (value: string | null | undefined) => { phone.push(value); },
 						t: (key: string, params: object = {}) => [key, ...Object.values(params)].join(" "), macOwnerFetch: (send: (owner: object) => unknown) => send({ "x-owner": "1" }),
 						setTimeout: (done: () => void) => { setImmediate(() => { steps.shift()?.(); done(); }); },
@@ -908,7 +1073,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 					for (let turn = 0; turn < 500 && message.textContent !== text; turn++) await new Promise((resolve) => { setImmediate(resolve); });
 					deepStrictEqual([message.textContent, message.error], [text, error]);
 				};
-				return { ...fns, accessEls, drawn, phone, posts, said, locked, settles, reads: () => reads };
+				return { ...fns, accessEls, drawn, unused, phone, posts, said, locked, settles, reads: () => reads };
 			};
 			const home = "settings.access.homeWifi";
 			const held = `settings.access.held ${home} ${url}`;
@@ -965,7 +1130,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			} };
 			const turned = page(wall, [() => {}, () => { wall.state = null; }]);
 			await turned.loadAccess();
-			deepStrictEqual(turned.drawn, [[turned.accessEls.body, "lan"]]);
+			deepStrictEqual([turned.drawn, turned.unused], [[[turned.accessEls.body, "lan"]], [turned.accessEls.body]]);
 			strictEqual(await turned.submitAccess({ publicNetwork: true }, ""), true);
 			deepStrictEqual([turned.accessEls.message.textContent, turned.accessEls.current.textContent], ["switching words", `settings.access.current ${home} ${url}`]);
 			await turned.settles("", false);
@@ -1142,6 +1307,8 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "web/access-firewall.js", anchor: "export function firewallView(" },
 	{ file: "web/access-firewall.js", anchor: "export async function untilAnswered(" },
 	{ file: "web/access-firewall.js", anchor: "export function mountPublicNetwork(" },
+	{ file: "web/access-firewall.js", anchor: "export function mountUnusedPorts(" },
+	{ file: "src/cli/access.ts", anchor: "function unusedPorts(" },
 ];
 
 /** Imports the modules the guards test from a mutant tree (runMutant runs it in the child process). */

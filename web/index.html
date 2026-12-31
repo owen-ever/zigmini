@@ -448,6 +448,14 @@
             </div>
             <button type="button" class="switch" id="toggle-public-network" role="switch" aria-checked="false" aria-labelledby="toggle-public-network-label" aria-describedby="toggle-public-network-summary access-public-status"></button>
           </div>
+          <div class="set-row" id="access-unused" hidden>
+            <div class="set-text">
+              <div class="set-name" data-i18n="settings.access.unused.title">A port you don't use is still open</div>
+              <p class="switch-summary" id="access-unused-text"></p>
+              <p class="enroll-message" id="access-unused-status" role="status" aria-live="polite"></p>
+            </div>
+            <button type="button" class="text-btn" id="access-unused-close" aria-describedby="access-unused-text access-unused-status" data-i18n="settings.access.unused.close">Close the port</button>
+          </div>
         </div>
       </section>
       <section class="settings-section" id="enroll" data-pane="phone" aria-labelledby="enroll-title">

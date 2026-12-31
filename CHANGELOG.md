@@ -4,6 +4,14 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- Fixed (bug 825, Windows, work 2705c54c): an old phone port no longer stays open in the Windows firewall without a word. **External access** now shows **A port you don't use is still open**, and **Close the port** closes it. Why: another method uses another port, and zigmini's firewall rule changes only when an administrator allows it. So the old port stayed in the rule when you chose No, when the firewall was off during the change, or when the rule already had the new port. Zigmini doesn't listen on the old port, but if another program uses it, other devices on your network could reach that program.
+  - Windows asks for an administrator's approval only after you press the button. After a Yes, the rule names only the ports your phone uses now. After a No, nothing changes and the page says so.
+  - While the port of your phone isn't allowed either, there's no second button. **Ask again** opens the new port and closes the old one with one approval.
+  - A port that a phone still uses isn't called unused. For example, the encrypted port stays while a phone that you enrolled with **Home Wi-Fi only** is registered or waits for **Allow**. Before a method is chosen, nothing is said.
+  - The switch **Allow phones on public networks** stays as you set it. Only zigmini's own two rules are read and changed, never the rules of other programs or your own.
+  - `zigmini doctor` warns about such a port, too. For that, `GET /api/doctor` now also says whether a phone needs the encrypted port (`devices.encrypted`). When the gateway doesn't answer, the doctor doesn't call that port unused.
+  - Compatibility: there's nothing to migrate, and you don't need a new app. A Mac never shows this.
+
 ## 4.2.0-beta - 2027-01-01
 
 Regular release, Android versionCode 70, engine `0.0.6-beta` as before. The middle number goes up, because there are two new features: one bookmark in the chat on the web and in the app (improvement 996), and a switch for phones on public networks on Windows (improvement 820). Improvement 819 closes the old, unencrypted port of **Home Wi-Fi only** on a Mac. Fixed: 342 (**New session** right after the gateway connects to the engine), 988 (an answer that was cut off goes on by itself and the chat says so), 992 and 994 (the expected start and the records of heavy slots), 997 (the wait before a report is tried again), 998 (repairing a damaged engine on Windows) and 1000 (choosing a new domain of your own on the web). Improved: 991 and 993 (heavy slots stop a command that takes almost all of the memory, and say why there are fewer of them) and 999 (the subscription usage in the app unfolds).

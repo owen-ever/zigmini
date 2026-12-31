@@ -1,0 +1,40 @@
+# Temporary (work 2705c54c): checks bug 825 and the switch for public networks on a real Windows with the firewall on.
+# It lives on this branch only, is never merged, and the branch is deleted when the check is done.
+name: tmp-win-825
+
+on:
+  push:
+    branches: [tmp/win-825-2705c54c]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tmp-win-825
+  cancel-in-progress: true
+
+jobs:
+  firewall:
+    # The standard x64 runner, free for public repositories. No larger runner, no secret.
+    runs-on: windows-2025
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.5.0
+      - name: Pack
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory $env:RUNNER_TEMP/this | Out-Null
+          npm pack --ignore-scripts --loglevel=error --pack-destination $env:RUNNER_TEMP/this
+      - name: Another device with its own network address (Linux in WSL2)
+        shell: pwsh
+        timeout-minutes: 6
+        run: ./.github/tmp-win-825/machine.ps1
+      - name: Check the switch for public networks and the unused port
+        shell: pwsh
+        timeout-minutes: 22
+        run: bun .github/tmp-win-825/check.ts

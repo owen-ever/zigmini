@@ -1,10 +1,10 @@
 import { SCHEMA_TOO_NEW } from "../engine/schema-guard.ts";
-import { phonePorts, portNumbers } from "../phone-ports.ts";
+import { phonePorts, portNumbers, type SavedAccess } from "../phone-ports.ts";
 import { activeRecord, readRegistry } from "../runtime/slots.ts";
 import { commandFolder } from "../supervisor/account.ts";
 import { accountState, commandStep, inspectServices, loginStep, reviveServices, type ServicesView } from "../supervisor/commands.ts";
 import type { DoctorDeps, DoctorItem, DoctorReport, Service, WindowsChecks } from "./doctor.ts";
-import { firewallState, judgeFirewall } from "./windows-firewall.ts";
+import { type FirewallState, firewallState, judgeFirewall } from "./windows-firewall.ts";
 import { type LaunchdContext, waitReady } from "./launchd.ts";
 import { type MessageKey, message, resolveLanguage } from "./messages.ts";
 
@@ -85,14 +85,38 @@ async function accountItems(deps: DoctorDeps, ctx: LaunchdContext, say: Say): Pr
 	}
 }
 
-async function firewallItems(deps: DoctorDeps, ctx: LaunchdContext, checks: WindowsChecks, say: Say): Promise<DoctorItem[]> {
-	const access = checks.access();
+/** The ports phones use with the saved method. None while the phone connection is off: the app port then has only its default number. */
+function portsInUse(ctx: LaunchdContext, access: SavedAccess, encryptedPhone: boolean): number[] {
 	const { app, appTls } = ctx.paths.ports;
-	// None while the phone connection is off: the app port then has only its default number.
-	const ports = portNumbers(phonePorts({ appPort: Number(ctx.env.ZGW_LAN_PORT), access, encryptedPhone: false, platform: "win32" }), app, appTls);
-	if (ports.length === 0) return [];
+	return portNumbers(phonePorts({ appPort: Number(ctx.env.ZGW_LAN_PORT), access, encryptedPhone, platform: "win32" }), app, appTls);
+}
+
+/**
+ * Bug 825: a port of an earlier method that zigmini's rules still open. Only the gateway knows whether a phone uses, or waits on, the
+ * encrypted port (`encryptedPhone`); while it does not say, that port counts as used. Without a method nobody knows which ports are needed.
+ */
+function unusedPortItems(ctx: LaunchdContext, access: SavedAccess, state: FirewallState, encryptedPhone: boolean | undefined, say: Say): DoctorItem[] {
+	if (access === null || access === "invalid") return [];
+	const { unused } = judgeFirewall(portsInUse(ctx, access, encryptedPhone ?? true), state);
+	if (unused.length === 0) return [];
+	const ports = portsInUse(ctx, access, encryptedPhone ?? false);
+	const { allowed } = judgeFirewall(ports, state);
+	const about = say(state.view?.on === 0 ? "firewallUnusedOff" : "firewallUnused", { unused: unused.join(", ") });
+	const then = say(allowed.length < ports.length ? "firewallUnusedTogether" : "doctorUnusedPortClose", { port: ports.join(", ") });
+	return [{ id: "firewall.unused", label: say("doctorUnusedPortLabel"), status: "warn", detail: `${about} ${then}` }];
+}
+
+async function firewallItems(ctx: LaunchdContext, checks: WindowsChecks, say: Say): Promise<Pick<WindowsView, "account" | "unusedPorts">> {
+	const access = checks.access();
+	const ports = portsInUse(ctx, access, false);
+	if (ports.length === 0) return { account: [], unusedPorts: () => [] };
+	const state = await firewallState(checks.firewall);
+	return { account: ruleItem(ports, access, state, say), unusedPorts: (encryptedPhone) => unusedPortItems(ctx, access, state, encryptedPhone, say) };
+}
+
+function ruleItem(ports: readonly number[], access: SavedAccess, state: FirewallState, say: Say): DoctorItem[] {
 	const item = (status: "ok" | "warn", detail: string): DoctorItem[] => [{ id: "firewall", label: say("doctorFirewallLabel"), status, detail }];
-	const state = await firewallState(checks.firewall), port = ports.join(", ");
+	const port = ports.join(", ");
 	const { gate, allowed } = judgeFirewall(ports, state, access === "invalid" ? null : access?.choice);
 	if (gate === "public") return item("warn", say("firewallPublic", { where: say("publicSwitchInSettings") }));
 	if (allowed.length < ports.length) return item("warn", say("doctorFirewallMissing", { port }));
@@ -108,6 +132,8 @@ export interface WindowsView {
 	readonly engine: (omo: string | null, bridgeOpen: boolean) => Promise<DoctorItem[]>;
 	readonly hostsUnknown: string;
 	readonly account: readonly DoctorItem[];
+	/** Asked after the gateway has said whether a phone uses the encrypted port (DoctorCounts). */
+	readonly unusedPorts: (encryptedPhone?: boolean) => DoctorItem[];
 }
 
 export async function inspectWindows(deps: DoctorDeps, ctx: LaunchdContext): Promise<WindowsView> {
@@ -115,6 +141,7 @@ export async function inspectWindows(deps: DoctorDeps, ctx: LaunchdContext): Pro
 	if (checks === undefined) throw new Error("windows_dependencies_missing");
 	const say = speaker(deps, ctx);
 	const bash = checks.gitBash();
+	const firewall = await firewallItems(ctx, checks, say);
 	return {
 		services: await serviceItems(deps, ctx, say, checks.installedVersion()),
 		bridgePort: bridgePort(ctx),
@@ -123,8 +150,9 @@ export async function inspectWindows(deps: DoctorDeps, ctx: LaunchdContext): Pro
 		account: [
 			...await accountItems(deps, ctx, say),
 			{ id: "git.bash", label: "Git Bash", status: bash === null ? "bad" : "ok", detail: bash ?? say("doctorGitMissing") },
-			...await firewallItems(deps, ctx, checks, say),
+			...firewall.account,
 		],
+		unusedPorts: firewall.unusedPorts,
 	};
 }
 
