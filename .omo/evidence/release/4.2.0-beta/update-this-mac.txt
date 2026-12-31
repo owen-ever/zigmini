@@ -1,0 +1,16 @@
+The update of the operator's Mac from 4.1.0-beta to the published 4.2.0-beta (January 1, 2027, KST).
+The package on npm is the checked one: sha256 039c98262488dd29c5ad52223580e4f0699cbdbeb8ce7ef0623aaa8e6953a37d.
+
+01:13:39 npm lists the version, 01:16:58 npm serves the file: 3 minutes 19 seconds apart.
+01:19:28 zigmini update 4.2.0-beta starts, 01:19:55 it ends with exit code 0: ok=true, rolledBack=false. The engine stayed 0.0.6-beta.
+01:20:13 /api/health: omo=ready, but accounts.ready=false. It was true again at 01:20:38. The gateway says false until the engine has told it the accounts
+         (src/model-accounts.ts, accountsHealth). Before the update it was true.
+
+Works that ran or waited right before the update, and after it (01:21:00):
+5b3fa4a5 was running a tool, goes on.
+d8ab33ce was running with one sub-task, goes on.
+2705c54c waited for a watch on a GitHub run; the watch was started again and the work waits on.
+No heavy command ran or waited.
+
+Checked after it: ports 8700 and 8701 open, the app port refuses a request without a phone (401) and had 4 connections, the web page serves the bookmark
+button and the new heavy slot texts of this release, byte for byte. Nobody looked at the page in a browser.

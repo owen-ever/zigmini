@@ -4,6 +4,8 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- Release evidence: the publish records of 4.2.0-beta (work a850d46e): the pack, the publish metadata, the checks before the publish (a fresh install 9/0, the setup page 11/0, the update from 4.1.0-beta 10/0) and the update of the operator's Mac. Why: they show which package was published, and that it installs and updates. Docs only; no behavior change.
+
 ## 4.2.0-beta - 2027-01-01
 
 Regular release, Android versionCode 70, engine `0.0.6-beta` as before. The middle number goes up, because there are two new features: one bookmark in the chat on the web and in the app (improvement 996), and a switch for phones on public networks on Windows (improvement 820). Improvement 819 closes the old, unencrypted port of **Home Wi-Fi only** on a Mac. Fixed: 342 (**New session** right after the gateway connects to the engine), 988 (an answer that was cut off goes on by itself and the chat says so), 992 and 994 (the expected start and the records of heavy slots), 997 (the wait before a report is tried again), 998 (repairing a damaged engine on Windows) and 1000 (choosing a new domain of your own on the web). Improved: 991 and 993 (heavy slots stop a command that takes almost all of the memory, and say why there are fewer of them) and 999 (the subscription usage in the app unfolds).
