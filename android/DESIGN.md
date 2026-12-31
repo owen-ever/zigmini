@@ -744,9 +744,13 @@ around a 16dp icon, memo text field filling the chat area, chat image max width 
   ("읽지 못함", "한도 정보 없음") or has a 로그인 button that opens the model accounts; a value kept from an earlier
   read says its time. "상세 보기" shows the accounts of that provider in the place of the rows, divided by lines, each
   with every limit, when it resets and when it was read, under a 돌아가기 button. Words above the rows tell the other
-  states: reading, no account (with 모델 계정 열기), a failed read (with 다시 시도) and values kept from an earlier
-  read. A gateway without `/api/usage` has no panel. The side is a choice of this device. The panel asks only while the
-  screen is started and the panel is composed: when it shows, on a new connection, and then at most every ten minutes.
+  states: no account (with 모델 계정 열기), a failed read (with 다시 시도), reading again after that, and values kept from an
+  earlier read. The first read of a gateway shows nothing: the panel unfolds once, when that read has ended (improvement 999),
+  and what stands under it moves along. So a gateway without `/api/usage` has no panel and moves nothing. The words after a failed
+  or refused read keep the height of a button (44dp), so reading again moves nothing until the answer unfolds. The panel folds away
+  when another gateway is chosen. New values, and the page that opens again, stand there at once. The side is a choice of this
+  device. The panel asks only while the screen is started and the panel is composed: when it shows, on a new connection, and then
+  at most every ten minutes.
   Tags: `usage-panel`, `usage-title`, `usage-side-used`, `usage-side-left`, `usage-limit`, `usage-cell`,
   `usage-details-<provider>`, `usage-details`, `usage-account`, `usage-window`, `usage-back`, `usage-signin`,
   `usage-notice`, `usage-retry`, `usage-accounts`, `usage-bar`, `usage-pace-bubble`.
@@ -857,7 +861,7 @@ screen. What is open when it first shows stands there without a glide.
 |---|---|---|
 | Sideways, like a curtain: only the left edge moves; column and strip stay where they are and fade into each other only in the last third before the strip | `PageSide` | The side column of the unfolded phone |
 | Floats: fades in while it rises 12dp to its place | `Floating`, `Modifier.floats` | Memo panel, slash menu, Mac file sheet, the clip's menu, the bubble of a usage bar, the conversation and the detail of a work, the button to the bookmark |
-| Unfolds in place: its height grows and what stands under it moves along | `Unfolding`, `Modifier.unfolds` | Other providers, key field, the conversation before a question, a long detail, the source of a diagram, the revoke confirmation of a document, the question before an account is removed |
+| Unfolds in place: its height grows and what stands under it moves along | `Unfolding`, `Modifier.unfolds` | Other providers, key field, the conversation before a question, a long detail, the source of a diagram, the revoke confirmation of a document, the question before an account is removed, the subscription usage with the words above its rows, its number in the strip |
 | Takes the place of another: the height goes from the old one's to its own | `Swapping` | The accounts of one provider, the delete confirmation of an inbox item, a tool grant |
 | Goes to its new place, in 240 ms either way | `glidingMark` | The mark of the chosen page, sideways in the bar of a phone and up or down in the rail of a wide screen, the knob of a switch (`ZigSwitch`), the ground of the chosen word (`WordSwitch`) |
 | Goes down below the screen in 180 ms and comes up in 240 ms | `Modifier.makesWay` | The page bar of a phone, for the keyboard |
@@ -866,6 +870,9 @@ The chat takes its new width once, when the press comes, and the column glides o
 time instead of on every frame. A chat at its end stays there, and any other one keeps the words at its top (`Modifier.keepsPlace`).
 The same holds when the chat gets lower, for the keyboard, a longer draft, a photo, a reference or the line of the voice: its last line
 goes along with the composer on the same frame, also in a page that Android builds anew after a fold (bug 917).
+The work page and the side column keep their place too: when the usage unfolds or folds above what is on screen, the page goes along
+with it on the same frame (`keptScroll`). At its start, or while some of the usage shows, the page stays and what stands under the
+usage moves. What is still cut off on the way takes no press.
 Pages that change, new messages and pictures that always move are no part of this rule. The model menu keeps the motion of
 Material's own menu, and a dialog that of Android's windows.
 
@@ -1019,7 +1026,8 @@ itself and the More page needs none, so neither has a side column and the drawin
 The side column folds as on the web (`ui/SideColumn.kt`). The button that folds it and the one that unfolds it are one part
 (`SideButton`), so they have one size: an 18dp icon alone on a glass of 44 by 40dp with 11dp corners, in a 44dp press. The fold
 button (`panel-right-close`, tag `side-fold`) always stands at the right end of the first line of the usage, in every language and
-at every size of the text, and in a row of its own above the drawing on a gateway without the usage. The button of the strip is
+at every size of the text, and in a row of its own above the drawing on a gateway without the usage. It is one button for both, so
+it stands still while the usage unfolds behind it. The button of the strip is
 at the same place: 14dp from the edge of the screen, 8dp from the top (`SIDE_TOP`). Title, switch and button share the
 line while they fit; else the switch goes to the left end of the next line (`switchBeside`). The strip (tag `side-strip`, 10dp at the
 sides, 8dp above, 12dp between its parts) has the button that unfolds it (`panel-right-open`, tag `side-unfold`) and two numbers,

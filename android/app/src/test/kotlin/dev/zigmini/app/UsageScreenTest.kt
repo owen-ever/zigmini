@@ -123,7 +123,7 @@ class UsageScreenTest {
     @Test
     fun eachStateHasItsOwnWordsAndItsWayOut() {
         show(UsageView(loading = true))
-        rule.onNodeWithText("Reading the usage…").assertIsDisplayed()
+        rule.onNodeWithTag("usage-panel").assertDoesNotExist()
         rule.runOnIdle { view.value = UsageView(supported = true, usage = Usage(emptyList(), null)) }
         rule.onNodeWithText("No Claude or ChatGPT account is signed in.").assertIsDisplayed()
         rule.onNodeWithTag("usage-accounts").performClick()
@@ -132,6 +132,8 @@ class UsageScreenTest {
         rule.onNodeWithText("Could not read the usage.").assertIsDisplayed()
         rule.onNodeWithTag("usage-retry").performClick()
         rule.runOnIdle { assertEquals("Retry reads now", true, asked.last()) }
+        rule.runOnIdle { view.value = UsageView(loading = true, failure = UsageFailure.Failed) }
+        rule.onNodeWithText("Reading the usage…").assertIsDisplayed()
         rule.runOnIdle { view.value = UsageView(failure = UsageFailure.Held) }
         rule.onNodeWithText("The gateway is busy for a moment. The usage is read again soon.").assertIsDisplayed()
         rule.runOnIdle { view.value = UsageView(supported = true, usage = usage, failure = UsageFailure.Failed) }
