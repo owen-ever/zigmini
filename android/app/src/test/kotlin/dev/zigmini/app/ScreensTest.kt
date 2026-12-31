@@ -600,6 +600,19 @@ class ScreensTest {
     }
 
     @Test
+    fun typingInTheMemoGoesOnAtItsWordsWhenAnotherDevicesWordsGoInAboveThem() {
+        var state by mutableStateOf(UiState(screen = Screen.Chat, connection = GatewaySocket.State.OPEN, chat = chat, memoOpen = true))
+        rule.setContent { ZigTheme { ZigApp(state, AppActions(editMemo = { state = state.copy(memoText = it) })) } }
+        rule.onNodeWithTag("memo").performClick()
+        rule.onNodeWithTag("memo").performTextInput("bread")
+        assertEquals("bread", state.memoText)
+        state = state.copy(memoText = "milk\nbread")
+        rule.waitForIdle()
+        rule.onNodeWithTag("memo").performTextInput("!")
+        assertEquals("milk\nbread!", state.memoText)
+    }
+
+    @Test
     fun theMemoOpensWhileTheInputHasFocus() {
         var state by mutableStateOf(UiState(screen = Screen.Chat, connection = GatewaySocket.State.OPEN, chat = chat))
         rule.setContent { ZigTheme { ZigApp(state, AppActions(setMemoOpen = { state = state.copy(memoOpen = it) })) } }

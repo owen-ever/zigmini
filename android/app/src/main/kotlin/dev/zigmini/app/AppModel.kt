@@ -635,7 +635,6 @@ class AppModel internal constructor(
     private var enrollment: Job? = null
     /** Takes the request that [enrollment] waits for back on the computer; null while there is none. */
     private var withdraw: (() -> Unit)? = null
-    private var memoSave: Job? = null
     private var inboxLoad: Job? = null
     /**
      * Bug 166: the connection generation whose failed first list is asked for again on its next socket frame (null: none),
@@ -670,8 +669,24 @@ class AppModel internal constructor(
         held = { card -> securityHoldOf(card)?.let { hold -> updateSecurity { it.apply(hold) } } },
         stopFailed = { _ui.update { it.copy(notice = I18n.t(WorkChatStrings, "workchat.stop.failed", it.uiLanguage)) } },
     )
+    private val memos = MemoSync(
+        object : MemoCalls {
+            override suspend fun read() = if (testHooks != null) testHooks.memo() else remote { memo() }
+            override suspend fun save(text: String?, images: List<String>?) =
+                if (testHooks != null) testHooks.saveMemo(text, images) else remote { saveMemo(text, memoClientId, images) }
+        },
+        connection = { _ui.value.run { if (connection == GatewaySocket.State.OPEN) outbox.connection else null } },
+        scope = { scope },
+        io = { requests -> io { requests() } },
+        changed = { memo ->
+            _ui.update { it.copy(memoText = memo.text, memoImages = memo.images) }
+            _ui.value.activeGateway?.let { gateways.saveMemoDraft(it, memo.draft) }
+        },
+        pause = { delay(MEMO_DEBOUNCE_MS) },
+    )
 
     init {
+        startMemo()
         // Whatever closes the conversation in the state, the gateway hears of it.
         viewModelScope.launch { _ui.map { it.talk.workId }.distinctUntilChanged().collect { talks.tell() } }
         if (testHooks == null) {
@@ -712,6 +727,9 @@ class AppModel internal constructor(
 
     /** Bug 717: the active gateway's unconfirmed texts, from its own settings: another gateway never gets them. */
     private fun UiState.withSavedTexts() = copy(outbox = activeGateway?.let { this@AppModel.gateways.outbox(it) } ?: Outbox())
+
+    /** Bug 979: the same for the words that the active gateway's memo has not got yet. */
+    private fun startMemo() = memos.start(_ui.value.activeGateway?.let(gateways::memoDraft))
 
     /** [refusals]: the [AppStrings] group whose sentences replace the gateway's refusal codes of this action. */
     private fun io(action: () -> String? = { null }, refusals: String? = null, block: suspend () -> Unit) = scope.launch {
@@ -974,6 +992,7 @@ class AppModel internal constructor(
         api = newApi(entry?.baseUrl.orEmpty(), session)
         shownIcon = null
         _ui.value = gatewayState(list).copy(screen = if (entry == null) Screen.Pairing else Screen.Loading).withSavedTexts()
+        startMemo()
         wantedFont = _ui.value.font?.id
         refresh()
         loadGatewayAvatars()
@@ -1100,7 +1119,7 @@ class AppModel internal constructor(
                 socketScope.launch { receive(envelope) }
             }
         }).also { it.start() }
-        loadMemo()
+        memos.load()
     }
 
     private fun stopChat() {
@@ -1218,8 +1237,8 @@ class AppModel internal constructor(
                 if (_ui.value.allowedValues.open) reloadAllowedValues()
                 if (_ui.value.allowedValues.open) reloadSecurityBaseline()
                 syncDecisionDetails()
-                // memo.updated frames missed while offline: the open panel shows the gateway's memo again.
-                if (_ui.value.memoOpen) loadMemo()
+                // memo.updated frames missed while offline: the open panel shows the gateway's memo again. What was written meanwhile is saved.
+                if (_ui.value.memoOpen || memos.state.draft != null) memos.load()
                 loadProfile()
                 loadVoiceSetting()
                 loadUiLanguage()
@@ -1329,7 +1348,7 @@ class AppModel internal constructor(
             "thinking.delta" -> Unit
             "history" -> if (e.str("conv") == _ui.value.chat.conv) applyHistory(e.historyPage())
             "memo.updated" -> if (e.str("clientId") != memoClientId) {
-                runCatching { GatewayJson.decodeFromJsonElement(Memo.serializer(), e.data) }.onSuccess(::applyMemo)
+                runCatching { GatewayJson.decodeFromJsonElement(Memo.serializer(), e.data) }.onSuccess(memos::noticed)
             }
             "profile.updated" -> (e.data as? JsonObject)?.let { data ->
                 profileEvents++
@@ -2621,23 +2640,8 @@ class AppModel internal constructor(
 
     fun setMemoOpen(open: Boolean) {
         _ui.update { it.copy(memoOpen = open) }
-        if (open) loadMemo()
+        if (open) memos.load()
     }
-
-    private fun loadMemo() = io {
-        applyMemo(if (testHooks != null) testHooks.memo() else remote { memo() })
-    }
-
-    /** The gateway's memo, except a field this device is still saving (its own value wins until the save lands). */
-    private fun applyMemo(memo: Memo) = _ui.update {
-        it.copy(
-            memoText = if (memoSave?.isActive == true) it.memoText else memo.text,
-            memoImages = if (it.memoImagesBusy) it.memoImages else memo.images,
-        )
-    }
-
-    private suspend fun saveMemo(text: String?, images: List<String>?): Memo =
-        if (testHooks != null) testHooks.saveMemo(text, images) else remote { saveMemo(text, memoClientId, images) }
 
     /** Counts `profile.updated` frames so a slower `GET /api/profile` never overwrites a newer profile. */
     private var profileEvents = 0
@@ -3680,14 +3684,7 @@ class AppModel internal constructor(
         readWorkDetail(workMarkOf(work))
     }
 
-    fun editMemo(text: String) {
-        _ui.update { it.copy(memoText = text) }
-        memoSave?.cancel()
-        memoSave = io {
-            delay(MEMO_DEBOUNCE_MS)
-            saveMemo(text, null)
-        }
-    }
+    fun editMemo(text: String) = memos.write(text)
 
     /**
      * Uploads picked photos and adds them to the memo. The memo keeps at most [MEMO_MAX_IMAGES]: extra picks are refused
@@ -3698,10 +3695,7 @@ class AppModel internal constructor(
         val state = _ui.value
         if (state.memoImagesBusy) return
         val room = MEMO_MAX_IMAGES - state.memoImages.size
-        if (room <= 0) {
-            _ui.update { it.copy(notice = tx("app.memoPhotosFull", "max" to MEMO_MAX_IMAGES.toString())) }
-            return
-        }
+        if (room <= 0) return refuseMemoPhotos()
         if (uris.size > room) _ui.update { it.copy(notice = tx("app.memoPhotosFirst", "max" to MEMO_MAX_IMAGES.toString(), "room" to room.toString())) }
         val picked = uris.take(room)
         io {
@@ -3712,8 +3706,8 @@ class AppModel internal constructor(
                 _ui.update { it.copy(memoUploads = it.memoUploads + ready) }
                 try {
                     val names = ready.map { upload(it) }
-                    val saved = saveMemo(null, _ui.value.memoImages + names)
-                    _ui.update { it.copy(memoImages = saved.images) }
+                    // Another device can have filled the memo during the upload.
+                    if (!memos.savePhotos { images -> (images + names).takeIf { it.size <= MEMO_MAX_IMAGES } }) refuseMemoPhotos()
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
@@ -3727,6 +3721,8 @@ class AppModel internal constructor(
         }
     }
 
+    private fun refuseMemoPhotos() = _ui.update { it.copy(notice = tx("app.memoPhotosFull", "max" to MEMO_MAX_IMAGES.toString())) }
+
     private suspend fun upload(photo: Attachment): String =
         if (testHooks != null) testHooks.upload(photo) else remote { uploadImage(photo.bytes, photo.mime, photo.filename) }
 
@@ -3737,8 +3733,7 @@ class AppModel internal constructor(
         io {
             _ui.update { it.copy(memoImagesBusy = true) }
             try {
-                val saved = saveMemo(null, _ui.value.memoImages - name)
-                _ui.update { it.copy(memoImages = saved.images) }
+                memos.savePhotos { it - name }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {

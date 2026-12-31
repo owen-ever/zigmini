@@ -516,17 +516,19 @@ class AppModelTest {
         val saves = mutableListOf<Pair<String?, List<String>?>>()
         var failUpload = false
         var failSave = false
+        var stored = Memo(text = "쪽지 본문", images = listOf("up-old.jpg"))
         val model = AppModel(
             app,
             AppModelTestHooks(
                 initialState = initialState(ChatState(omo = "ready"), InboxState()),
                 decisions = { _, _ -> DecisionsPage() },
                 answerDecision = { _, _ -> error("answer is not used") },
-                memo = { Memo(text = "쪽지 본문", images = listOf("up-old.jpg")) },
+                memo = { stored },
                 saveMemo = { text, images ->
                     saves += text to images
                     if (failSave) throw GatewayException(503, "memo_unavailable")
-                    Memo(text = text ?: "쪽지 본문", images = images ?: listOf("up-old.jpg"))
+                    stored = Memo(text = text ?: stored.text, images = images ?: stored.images)
+                    stored
                 },
                 upload = { if (failUpload) throw GatewayException(413, "too_large") else "up-${it.id}" },
                 prepare = { uri -> Attachment(uri.lastPathSegment!!, thumb, ByteArray(3), "image/jpeg", "${uri.lastPathSegment}.jpg") },
