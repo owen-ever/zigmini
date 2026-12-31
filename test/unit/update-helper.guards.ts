@@ -165,6 +165,8 @@ function box(m: Modules, options: BoxOptions = {}): Box {
 				b.running = true;
 				return options.startFails ? "bootstrap broke" : null;
 			},
+			prepare: async () => {},
+			renewSupervisor: async () => null,
 			probe: async (): Promise<Probe | null> => {
 				if (!b.running || options.broken?.includes(b.installed)) return null;
 				const rolledBack = b.installed === "1.0.0" && options.rollbackOmo !== undefined;
@@ -1131,6 +1133,53 @@ const KO_GUARDS: readonly Guard<Modules>[] = [
 			const result = await running;
 			strictEqual(result.ok, true);
 			strictEqual(settled, true);
+		});
+	} },
+	{ name: "bug-970-the-files-of-the-later-steps-are-loaded-before-anything-changes-or-nothing-changes", run: async (m) => {
+		for (const broken of [false, true]) {
+			await withBox(m, { sources: { "zigmini@1.0.1": "1.0.1" }, list: { lock: ["1.0.0", "/old.tgz"], spec: "1.0.0", resolved: "1.0.0" } }, async (b) => {
+				const before: string[][] = [];
+				const result = await m.helper.runHelper(request({}, b.home), { ...b.deps, prepare: async () => {
+					before.push([...b.calls]);
+					if (broken) throw new SyntaxError("Export named 'x' not found in module 'y'.");
+				} });
+				deepStrictEqual(before, [[]], "the tangled install list is repaired after it, because the repair installs a package");
+				strictEqual(result.ok, !broken);
+				if (!broken) return;
+				deepStrictEqual([b.calls, b.installed, result.rolledBack], [[], "1.0.0", false]);
+				strictEqual(result.message, "업데이트를 시작하지 못했습니다(바뀐 것 없음): 업데이트에 필요한 파일을 읽지 못했습니다: Export named 'x' not found in module 'y'.");
+				deepStrictEqual(m.state.readState(b.home)?.result, result);
+			});
+		}
+	} },
+	{ name: "bug-970-a-supervisor-that-was-not-replaced-is-in-the-result-of-an-update-that-worked", run: async (m) => {
+		for (const renew of [async () => "no answer", async () => { throw new Error("no answer"); }]) {
+			await withBox(m, { sources: { "zigmini@1.0.1": "1.0.1" } }, async (b) => {
+				const events: unknown[] = [];
+				const watcher = new m.state.UpdateWatcher({ read: () => m.state.readState(b.home), publish: (event) => events.push(event.data), now: () => 0, startedAt: 0 });
+				const steps: string[] = [];
+				const result = await m.helper.runHelper(request({}, b.home), { ...b.deps,
+					strategy: { name: "handoff", run: async () => null, settle: async () => { steps.push("settled"); } },
+					renewSupervisor: () => {
+						steps.push("renewed");
+						watcher.tick();
+						return renew();
+					} });
+				deepStrictEqual(steps, ["settled", "renewed"], "the old engine's work ends under the supervisor that started it");
+				deepStrictEqual([result.ok, result.rolledBack, result.supervisorError, b.installed], [true, false, "no answer", "1.0.1"]);
+				strictEqual(result.message, "1.0.1 버전으로 업데이트했습니다. zigmini를 켜 두는 프로그램은 새 버전으로 바꾸지 못했습니다. `zigmini doctor`를 실행하면 할 일을 알려 줍니다. 까닭: no answer");
+				deepStrictEqual(m.state.readState(b.home)?.result, result);
+				watcher.tick();
+				deepStrictEqual(events.map((event) => (event as { ok?: boolean }).ok), [true], "the clients heard once that the update worked");
+			});
+		}
+		await withBox(m, { sources: { "zigmini@1.0.1": "1.0.1" } }, async (b) => {
+			const result = await m.helper.runHelper(request({}, b.home), b.deps);
+			deepStrictEqual([result.message, "supervisorError" in result], ["1.0.1 버전으로 업데이트했습니다", false]);
+		});
+		await withBox(m, { sources: { "zigmini@1.0.1": "1.0.1" }, broken: ["1.0.1"] }, async (b) => {
+			const result = await m.helper.runHelper(request({}, b.home), { ...b.deps, renewSupervisor: async () => { throw new Error("reached:renewSupervisor"); } });
+			deepStrictEqual([result.ok, result.rolledBack, result.message.includes("reached")], [false, true, false], "an update that went back keeps its supervisor");
 		});
 	} },
 	{ name: "improvement-77-the-strategy-gets-the-request", run: async (m) => {

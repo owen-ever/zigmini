@@ -1,0 +1,124 @@
+# update
+GUARD home=<다른 설치의 사용자 폴더>\zgw970\home port=28700 prefix=com.zigmini-test-970 bun=<다른 설치의 사용자 폴더>\zgw970\bun
+
+STDERR
+# state
+GUARD home=<다른 설치의 사용자 폴더>\zgw970\home port=28700 prefix=com.zigmini-test-970 bun=<다른 설치의 사용자 폴더>\zgw970\bun
+installed 9.70.2-beta | health HTTP 200 omo=ready version=9.70.2-beta
+supervisor pid=17912 started=13:09:54 version=9.70.2-beta
+service gateway pid=11096 started=13:12:53 stopped=false
+service updater pid=- started=- stopped=false
+service bridge-b pid=3896 started=13:12:52 stopped=false
+update {
+ "id": "umyb1pyow",
+ "from": "9.70.2-beta",
+ "to": "9.70.3-beta",
+ "phase": "done",
+ "at": "2026-12-31T04:12:54.532Z",
+ "result": {
+  "ok": false,
+  "rolledBack": true,
+  "omo": "ready",
+  "message": "업데이트에 실패했습니다: 게이트웨이가 새 버전으로 준비되지 않았습니다. 9.70.2-beta 버전으로 되돌렸습니다. 업데이트 전 백업 뒤에 생긴 기록(대화 등)은 없어졌을 수 있습니다.",
+  "from": "9.70.2-beta",
+  "to": "9.70.3-beta",
+  "logPath": "<T>\\home\\update\\update-umyb1pyow.log",
+  "finishedAt": "2026-12-31T04:12:54.532Z"
+ }
+}
+STEP_EXIT 0
+
+# logs 16
+GUARD home=<다른 설치의 사용자 폴더>\zgw970\home port=28700 prefix=com.zigmini-test-970 bun=<다른 설치의 사용자 폴더>\zgw970\bun
+--- updater.log
+2026-12-31T04:09:31.075Z handoff umyb1ol78 자원: 압박 1, 여유 15447191552, 스왑 0, 이전 세대 289095680, 새 세대 null
+2026-12-31T04:09:31.075Z handoff umyb1ol78 최대 겹침 마감 2026-12-31T10:09:25.501Z (자원 충분: 최대 6시간)
+2026-12-31T04:09:36.265Z handoff umyb1ol78 새 세대 슬롯 b 준비됨 (9.70.2-beta-6f5d28249f97, 엔진 0.0.5-beta)
+2026-12-31T04:09:37.709Z handoff umyb1ol78 승격: 슬롯 b이 활성, 슬롯 a은 배수 (main moved)
+2026-12-31T04:09:43.357Z handoff umyb1ol78 자원: 압박 1, 여유 15295836160, 스왑 0, 이전 세대 65847296, 새 세대 499793920
+2026-12-31T04:09:53.957Z handoff umyb1ol78 rpc-host-gc stop -> 1: Windows did not give the list of running engines. Nothing was stopped.
+2026-12-31T04:09:53.959Z handoff umyb1ol78 끝
+9.70.2-beta 버전으로 업데이트했습니다
+2026-12-31T04:10:35.200Z handoff umyb1pyow 자원: 압박 1, 여유 15382265856, 스왑 0, 이전 세대 389591040, 새 세대 null
+2026-12-31T04:10:35.201Z handoff umyb1pyow 최대 겹침 마감 2026-12-31T10:10:29.656Z (자원 충분: 최대 6시간)
+2026-12-31T04:10:40.152Z handoff umyb1pyow 새 세대 슬롯 a 준비됨 (9.70.3-beta-02e44b2c91ca, 엔진 0.0.5-beta)
+2026-12-31T04:12:45.941Z handoff umyb1pyow 실패: 게이트웨이가 새 버전으로 준비되지 않았습니다
+업데이트에 실패했습니다: 게이트웨이가 새 버전으로 준비되지 않았습니다. 9.70.2-beta 버전으로 되돌렸습니다. 업데이트 전 백업 뒤에 생긴 기록(대화 등)은 없어졌을 수 있습니다.
+
+--- supervisor.log
+2026-12-31T04:11:50.278Z gateway started (pid 5728)
+2026-12-31T04:11:50.296Z gateway ended (code 1, signal -); starting again in 10 s
+2026-12-31T04:12:00.279Z gateway started (pid 8156)
+2026-12-31T04:12:00.296Z gateway ended (code 1, signal -); starting again in 10 s
+2026-12-31T04:12:10.280Z gateway started (pid 17328)
+2026-12-31T04:12:10.299Z gateway ended (code 1, signal -); starting again in 10 s
+2026-12-31T04:12:20.280Z gateway started (pid 12576)
+2026-12-31T04:12:20.297Z gateway ended (code 1, signal -); starting again in 10 s
+2026-12-31T04:12:30.281Z gateway started (pid 11984)
+2026-12-31T04:12:30.298Z gateway ended (code 1, signal -); starting again in 10 s
+2026-12-31T04:12:40.280Z gateway started (pid 11984)
+2026-12-31T04:12:40.297Z gateway ended (code 1, signal -); starting again in 10 s
+2026-12-31T04:12:52.816Z bridge-b started (pid 3896)
+2026-12-31T04:12:53.174Z gateway started (pid 11096)
+2026-12-31T04:12:54.538Z updater ended (code 1); not started again
+
+--- update-umyb1ol78.log
+2026-12-31T04:09:24.385Z 업데이트 9.70.1-beta → 9.70.2-beta (출처 <T>\p3.tgz, 요청 cli, 전략 auto)
+2026-12-31T04:09:24.386Z 단계: pack
+2026-12-31T04:09:24.390Z 설치 목록(업데이트 전): file, 의존 <사용자 폴더>/zgw970/p2.tgz, bun.lock 줄 1, 설치 9.70.1-beta
+2026-12-31T04:09:24.629Z $ bun pm pack -> 0
+2026-12-31T04:09:24.630Z 단계: install
+2026-12-31T04:09:25.428Z $ bun add -g <T>\p3.tgz -> 0
+2026-12-31T04:09:25.429Z 단계: restart
+2026-12-31T04:09:25.430Z 전략: generationHandoff
+2026-12-31T04:09:37.709Z handoff: ZGW_HANDOFF PROMOTED
+2026-12-31T04:09:37.709Z 단계: health
+2026-12-31T04:09:37.715Z 결과: {"ok":true,"rolledBack":false,"omo":"ready","message":"9.70.2-beta 버전으로 업데이트했습니다","from":"9.70.1-beta","to":"9.70.2-beta","logPath":"<T>\\home\\update\\update-umyb1ol78.log","finishedAt":"2026-12-31T04:09:37.715Z"}
+
+--- update-umyb1pyow.log
+2026-12-31T04:10:28.532Z 업데이트 9.70.2-beta → 9.70.3-beta (출처 <T>\p4.tgz, 요청 cli, 전략 auto)
+2026-12-31T04:10:28.532Z 단계: pack
+2026-12-31T04:10:28.536Z 설치 목록(업데이트 전): file, 의존 <사용자 폴더>/zgw970/p3.tgz, bun.lock 줄 1, 설치 9.70.2-beta
+2026-12-31T04:10:28.778Z $ bun pm pack -> 0
+2026-12-31T04:10:28.779Z 단계: install
+2026-12-31T04:10:29.578Z $ bun add -g <T>\p4.tgz -> 0
+2026-12-31T04:10:29.579Z 단계: restart
+2026-12-31T04:10:29.580Z 전략: generationHandoff
+2026-12-31T04:12:45.942Z handoff: ZGW_HANDOFF FAILED {"untouched":false,"message":"게이트웨이가 새 버전으로 준비되지 않았습니다"}
+2026-12-31T04:12:45.942Z 실패: 게이트웨이가 새 버전으로 준비되지 않았습니다
+2026-12-31T04:12:45.942Z 단계: rollback
+2026-12-31T04:12:52.806Z $ bun add -g <T>\home\update\prev-9.70.2-beta.tgz -> 0
+2026-12-31T04:12:52.808Z 설치 목록(되돌린 뒤): file, 의존 <사용자 폴더>/zgw970/home/update/prev-9.70.2-beta.tgz, bun.lock 줄 1, 설치 9.70.2-beta
+2026-12-31T04:12:54.532Z 결과: {"ok":false,"rolledBack":true,"omo":"ready","message":"업데이트에 실패했습니다: 게이트웨이가 새 버전으로 준비되지 않았습니다. 9.70.2-beta 버전으로 되돌렸습니다. 업데이트 전 백업 뒤에 생긴 기록(대화 등)은 없어졌을 수 있습니다.","from":"9.70.2-beta","to":"9.70.3-beta","logPath":"<T>\\home\\update\\update-umyb1pyow.log","finishedAt":"2026-12-31T04:12:54.532Z"}
+
+STEP_EXIT 0
+
+# doctor
+GUARD home=<다른 설치의 사용자 폴더>\zgw970\home port=28700 prefix=com.zigmini-test-970 bun=<다른 설치의 사용자 폴더>\zgw970\bun
+zigmini 상태
+  [정상] zigmini를 켜 두는 프로그램  pid 17912
+  [정상] gateway  pid 11096
+  [정상] bridge-b  pid 3896
+  [정상] 브리지 포트  127.0.0.1:28991
+  [정상] 게이트웨이  HTTP 200
+  [정상] 엔진 연결
+  [정상] 새 버전 확인  최신 버전 사용 중 (9.70.2-beta)
+  [정보] 게이트웨이 통계  승인된 기기 0, 대화 턴 0, 제공자 1
+  [정보] 엔진 버전  고정 0.0.5-beta (OMO 5.1.188), 전역 ?, npm 최신 5.1.164
+  [경고] 엔진 RPC 호스트 데몬  윈도우가 목록을 주지 않았습니다. SSH 세션에서는 목록을 주지 않습니다
+  [정상] thread gateway 스키마  저장소 22, 엔진 지원 22
+  [정상] 디스크 여유  366.4GB
+  [정보] 정리 후보 (회수)  0개
+  [정보] 정리 후보 (상태 정리)  0개
+  [꺼짐(설정)] 외부 접속  고르지 않음(앱 포트 꺼짐)
+  [정보] 설치 목록  파일에서 설치한 판 9.70.2-beta. 레지스트리에서 다시 설치할 대상이 없어 확인만 합니다
+  [정상] 실행 세대 슬롯  남은 슬롯 없음
+  [경고] zigmini 명령  없습니다. `zigmini doctor --fix`로 만듭니다
+  [경고] zigmini 명령의 PATH 항목  없습니다. `zigmini doctor --fix`로 더합니다
+  [경고] 로그인할 때 자동 시작  꺼져 있습니다. `zigmini doctor --fix`로 켭니다
+  [정상] Git Bash  C:\Program Files\Git\bin\bash.exe
+  [정상] 권한 동의  안내문 버전 1
+
+모두 정상입니다.
+EXIT 0
+STEP_EXIT 0

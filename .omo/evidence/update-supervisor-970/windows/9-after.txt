@@ -1,0 +1,24 @@
+userPath 110FC17FF62C7AF0
+userEnvNames OneDrive,Path,TEMP,TMP
+machineEnvNames ComSpec,DriverData,NUMBER_OF_PROCESSORS,OS,Path,PATHEXT,PROCESSOR_ARCHITECTURE,PROCESSOR_IDENTIFIER,PROCESSOR_LEVEL,PROCESSOR_REVISION,PSModulePath,TEMP,TMP,USERNAME,windir
+run com.zigmini BB07FBAE884658A4
+run MicrosoftEdgeAutoLaunch_<가림> 6448590A4A9A79BB
+run OneDrive 6D138FF7E1621E39
+menu ABF6BA250157C10B 2026-12-28T10:47:24.8786958+09:00
+firewall 77429FFF9C65F96B
+bunfig False
+file <다른 설치의 사용자 폴더>\.omo\omo.jsonc none
+file <다른 설치의 사용자 폴더>\.omo\agent\settings.json none
+file <다른 설치의 사용자 폴더>\.omo\agent\models.json none
+file <다른 설치의 사용자 폴더>\.omo\agent\auth.json C34998A891EF87B0 2026-12-29T21:20:25.0571604+09:00
+file <다른 설치의 사용자 폴더>\.zigmini\config.env 190AB62D52ADB947 2026-12-26T23:54:13.3823658+09:00
+file <다른 설치의 사용자 폴더>\.zigmini\run\runtime-slots.json E8554D01ED3F4BBF 2026-12-31T10:51:04.5563461+09:00
+file <다른 설치의 사용자 폴더>\.bun\install\global\package.json 8DBB138D93FD8612 2026-12-31T10:49:36.3998067+09:00
+pipe \\.\pipe\senpi-rpc-<가림>
+proc 2744 2026-12-31T10:50:24.9992792+09:00 <다른 설치의 사용자 폴더>\.bun\bin\bun.exe
+proc 4080 2026-12-31T10:50:39.7786515+09:00 <다른 설치의 사용자 폴더>\.bun\bin\bun.exe
+proc 13300 2026-12-31T10:50:25.0700846+09:00 <다른 설치의 사용자 폴더>\.bun\bin\bun.exe
+proc 13496 2026-12-28T10:47:24.9894997+09:00 <다른 설치의 사용자 폴더>\.bun\bin\bun.exe
+proc 13764 2026-12-31T10:50:24.8253054+09:00 <다른 설치의 사용자 폴더>\.bun\bin\bun.exe
+zgw970 exists False
+git C:\Program Files\Git\cmd\git.exe

@@ -1,0 +1,9 @@
+v3.3.0-beta -> 이 브랜치: 늦게 읽는 파일 8개, 어긋난 이름 5개 cli/launchd.ts:bridgePlan, cli/launchd.ts:followBridgePort, cli/launchd.ts:gatewaySpec, runtime/slots.ts:basePort, runtime/slots.ts:nextBridge
+v3.3.0-beta -> 다음 묶음(지금): 늦게 읽는 파일 8개, 어긋난 이름 5개 cli/launchd.ts:bridgePlan, cli/launchd.ts:followBridgePort, cli/launchd.ts:gatewaySpec, runtime/slots.ts:basePort, runtime/slots.ts:nextBridge
+v3.3.1-beta -> 이 브랜치: 늦게 읽는 파일 8개, 어긋난 이름 0개 
+v3.3.1-beta -> 다음 묶음(지금): 늦게 읽는 파일 8개, 어긋난 이름 0개 
+v3.3.2-beta -> 이 브랜치: 늦게 읽는 파일 8개, 어긋난 이름 0개 
+v3.3.2-beta -> 다음 묶음(지금): 늦게 읽는 파일 8개, 어긋난 이름 0개 
+v4.0.0-beta -> 이 브랜치: 늦게 읽는 파일 8개, 어긋난 이름 0개 
+v4.0.0-beta -> 다음 묶음(지금): 늦게 읽는 파일 8개, 어긋난 이름 0개 
+다음 묶음 -> 이 브랜치: 늦게 읽는 파일 8개, 어긋난 이름 0개 
