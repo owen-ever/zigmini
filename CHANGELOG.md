@@ -4,6 +4,14 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- Changed (improvement 999, the Android app, work 01bbfb90): the AI subscription usage on the work page now unfolds from top to bottom when the gateway answers, and what stands under it moves down along with it. Why: the usage wasn't there and then it was, twice in a row. First its title came with "Reading the usage…", then the values, and each time the rest of the page jumped. Now it comes once, together with the values, with the motion of the side column on an unfolded phone.
+  - The side column of an unfolded phone and the narrow strip in its place do the same. The button that folds the column stays where it is, and a press on it counts even while the usage unfolds.
+  - When you choose another gateway, the old usage folds away. A gateway without the usage moves nothing any more. New values, and coming back to the page, move nothing either.
+  - If you've already scrolled down when the answer comes, what you're reading stays where it is.
+  - While the first read runs, you no longer see "Reading the usage…", so on a slow connection the place stays empty until the answer comes. If the read fails or the gateway refuses it, the message unfolds in the same way. When you press **Retry**, nothing moves until the answer comes.
+  - With the low-spec switch, or with Android's animations off, the usage is there at once, as before.
+  - A press on something that is still unfolding no longer reaches a button that isn't visible yet. That goes for everything in the app that unfolds in place.
+  - You need the new app. The gateway and the web page don't change.
 - Release evidence: the publish records of 4.1.0-beta and of its engine `0.0.6-beta` (work 7de3eb5e): the packs, the publish metadata, the checks before the publish (a fresh install 9/0, the setup page 11/0, the update from 4.0.1-beta 10/0) and the engine before and after an update with the package from npm. Why: they show which packages were published and that they install and update in an isolated home. Docs only; no behavior change.
 - Patch notes: bug 342 is planned for the version after 4.1.0 (work 7de3eb5e, docs only). Why: the user decided on 2026-12-31 to publish 4.1.0-beta with it, because 4.0.1-beta does the same. Nothing changes for users yet.
 - Patch notes: recorded bug 992 (work da6413c3, docs only). Why: when memory or CPU runs short, the gateway cuts the number of heavy slots and then adds them back one a minute. The expected start of a waiting command doesn't know that. It assumes that the number stays as it is, so the time comes out far too late, or there's none at all. In a replay the card said 60 minutes and the command started in under two. The command itself starts on time; only the time you see is wrong. Nothing changes for users yet.

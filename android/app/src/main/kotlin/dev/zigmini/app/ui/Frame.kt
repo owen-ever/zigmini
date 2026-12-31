@@ -74,6 +74,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
@@ -463,15 +464,20 @@ private fun coveringWork(state: UiState): String? = state.talk.workId ?: state.w
 
 /**
  * The work page itself: its name with the counts of the works that have a problem, and under a line, in one scroll, the
- * usage, the gateway in use with the list to switch it and what its computer uses, the work status drawing and its legend.
+ * usage, the gateway in use with the list to switch it and what its computer uses, the work status drawing and its legend. The
+ * usage comes with an answer and unfolds then; who has scrolled past its place by that time keeps what is on screen.
  */
 @Composable
 private fun WorkBoard(state: UiState, actions: AppActions) {
+    val scroll = rememberScrollState()
+    val usageHeight = remember { IntArray(1) }
     Column(Modifier.fillMaxSize().testTag("work-page")) {
         WorkPageHead(state.workStatus)
         Box(Modifier.fillMaxWidth().height(1.dp).background(Zig.line))
-        Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())) {
-            UsagePanel(state.usage, state.usageSide, state.connection == GatewaySocket.State.OPEN, actions)
+        Column(Modifier.weight(1f).fillMaxWidth().keepsPlace(scroll) { usageHeight[0] }.verticalScroll(scroll)) {
+            Box(Modifier.onSizeChanged { usageHeight[0] = it.height }) {
+                UsagePanel(state.usage, state.usageSide, state.connection == GatewaySocket.State.OPEN, actions)
+            }
             WorkGateways(state, actions)
             GatewayWorkStatus(state, actions)
             WorkStatusLegend(Modifier.padding(start = 18.dp, top = 2.dp, end = 18.dp, bottom = 14.dp))

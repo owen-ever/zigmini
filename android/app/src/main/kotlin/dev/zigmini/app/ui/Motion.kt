@@ -5,6 +5,7 @@ import androidx.compose.animation.core.EaseOut
 import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListState
@@ -20,12 +21,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.focus.FocusProperties
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
@@ -179,8 +178,11 @@ internal fun Floating(open: Boolean, modifier: Modifier = Modifier, content: @Co
     if (glide.there()) Box(modifier.floats(glide)) { CopyOnSelect(pane = true, content = content) }
 }
 
-/** Cuts off what stands out of its place while [glides] says so. At rest a shadow or the line of the focus may reach out. */
-private fun Modifier.cutWhile(glides: () -> Boolean): Modifier = drawWithContent { if (glides()) clipRect { this@drawWithContent.drawContent() } else drawContent() }
+/**
+ * Cuts off what stands out of its place while [glides] says so, for the eye and for the finger: a press under the edge of what still unfolds must not
+ * reach a button in there that nobody sees yet. At rest a shadow or the line of the focus may reach out.
+ */
+private fun Modifier.cutWhile(glides: () -> Boolean): Modifier = graphicsLayer { clip = glides() }
 
 /** Something that unfolds in place, down from [shut] px: what stands under it moves along. */
 internal fun Modifier.unfolds(glide: Glide, shut: () -> Int = { 0 }): Modifier = cutWhile { glide.shown < 1f }.layout { measurable, constraints ->
@@ -243,8 +245,40 @@ internal fun keptOffset(offset: Int, size: Int, newSize: Int): Int {
  */
 internal fun endOffset(offset: Int, lost: Int): Int = offset + 2 * lost
 
+/**
+ * Where a page that is scrolled [at] px down goes when the part at its top, [before] px high, gets [after] px. Once that part is out of sight the page
+ * goes along with it. While some of it shows, the page stays, and what stands under the part moves; a part that shuts takes the page no further
+ * than to its own end. At its start a page always stays there. Written plainly for MotionMutationTest.
+ */
+internal fun keptScroll(at: Int, before: Int, after: Int): Int {
+    if (at < before) return minOf(at, after)
+    if (at == 0) return 0
+    return at + after - before
+}
+
 /** The height on the way [from] one [to] another, [shown] of 0 to 1 along. Written plainly for MotionMutationTest. */
 internal fun glidedHeight(from: Int, to: Int, shown: Float): Int = from + ((to - from) * shown).roundToInt()
+
+/**
+ * Keeps the place of a page that [scroll]s while the part at its top opens or closes out of sight ([keptScroll]), in the very frame that moves it.
+ * [top] tells how high that part is, once the page is measured. Put it before the scroll itself.
+ */
+@Composable
+internal fun Modifier.keepsPlace(scroll: ScrollState, top: () -> Int): Modifier {
+    val seen = remember(scroll) { intArrayOf(-1) }
+    return layout { measurable, constraints ->
+        // Nothing here is subscribed to: a new height is the reason to look, a scroll is not.
+        val at = Snapshot.withoutReadObservation { scroll.value }
+        val placeable = measurable.measure(constraints)
+        Snapshot.withoutReadObservation {
+            val before = seen[0]
+            seen[0] = top()
+            // A page that got shorter may have been sent back to its new end already.
+            if (before >= 0) scroll.dispatchRawDelta((keptScroll(at, before, seen[0]) - scroll.value).toFloat())
+        }
+        layout(placeable.width, placeable.height) { placeable.place(0, 0) }
+    }
+}
 
 /** Further than any chat is long: a list that is sent there stops at its end. */
 private const val FAR = 1_000_000

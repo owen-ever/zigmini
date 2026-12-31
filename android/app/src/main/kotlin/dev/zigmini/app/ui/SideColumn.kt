@@ -5,8 +5,10 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -24,6 +26,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
@@ -57,6 +60,8 @@ import dev.zigmini.core.strings.UsageStrings
 import dev.zigmini.core.usageProviderOf
 import dev.zigmini.core.usageSummaryOf
 import dev.zigmini.core.usageSummarySaid
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
 
 /*
  * What stands at the right of the chat and the inbox on an unfolded phone (work 52664c6d; Pages.kt sideLookOf says when): the
@@ -71,6 +76,7 @@ private enum class SidePart { Usage, Work }
 /** At 800dp the column leaves the chat 360dp, as in the unfolded mockup, and the strip leaves it 652dp. */
 private val COLUMN_WIDTH = 364.dp
 private val STRIP_WIDTH = 72.dp
+private val STRIP_GAP = 12.dp
 private val TILE_CORNER = 12.dp
 
 /**
@@ -144,23 +150,21 @@ private fun SideColumn(state: UiState, actions: AppActions, undo: FocusRequester
     val scroll = rememberScrollState()
     // Where the drawing begins: the height of what stands above it, known once that is measured.
     var workTop by remember { mutableStateOf<Int?>(null) }
-    LaunchedEffect(sought, workTop) {
-        val top = workTop
-        if (sought == null || top == null) return@LaunchedEffect
+    LaunchedEffect(sought) {
+        if (sought == null) return@LaunchedEffect
+        // Not read by the column itself: it would be composed anew on every frame while the usage unfolds.
+        val top = snapshotFlow { workTop }.filterNotNull().first()
         scroll.scrollTo(if (sought == SidePart.Work) top else 0)
         found()
     }
-    val button: @Composable () -> Unit = {
-        // The strip has its button in its middle. The one of the column moves the 2dp to that place, so a press opens and closes at one spot.
-        Box(Modifier.offset(x = 2.dp)) { SideButton(ZigIcons.PanelRightClose, tr(UsageStrings, "usage.fold.label"), "side-fold", undo, { collapse { fold(); true } }, fold) }
-    }
-    Column(Modifier.width(COLUMN_WIDTH).fillMaxHeight().verticalScroll(scroll).testTag("side-column")) {
-        Column(Modifier.fillMaxWidth().onSizeChanged { workTop = it.height }) {
-            UsagePanel(state.usage, state.usageSide, state.connection == GatewaySocket.State.OPEN, actions, compact = true, foldButton = button)
-            // A gateway without the usage has no head for the button.
-            if (!usagePanelShown(state.usage)) {
-                Box(Modifier.fillMaxWidth().padding(start = 16.dp, top = SIDE_TOP, end = 16.dp), contentAlignment = Alignment.CenterEnd) { button() }
+    Column(Modifier.width(COLUMN_WIDTH).fillMaxHeight().keepsPlace(scroll) { workTop ?: 0 }.verticalScroll(scroll).testTag("side-column")) {
+        Box(Modifier.fillMaxWidth().onSizeChanged { workTop = it.height }) {
+            // One button for the head of the usage and for a gateway that has none: it stands still while the usage unfolds behind it, and no press on it
+            // is lost. The strip has its button in its middle; this one moves the 2dp to that place, so a press opens and closes at one spot.
+            Box(Modifier.zIndex(1f).align(Alignment.TopEnd).padding(top = SIDE_TOP, end = 16.dp).offset(x = 2.dp)) {
+                SideButton(ZigIcons.PanelRightClose, tr(UsageStrings, "usage.fold.label"), "side-fold", undo, { collapse { fold(); true } }, fold)
             }
+            UsagePanel(state.usage, state.usageSide, state.connection == GatewaySocket.State.OPEN, actions, compact = true, foldRoom = TOUCH_MIN)
         }
         GatewayWorkStatus(state, actions)
     }
@@ -188,19 +192,21 @@ private fun SideStrip(state: UiState, actions: AppActions, undo: FocusRequester,
     val lang = LocalUiLanguage.current
     // The number needs the usage like the panel does.
     rememberUsageLook(state.connection == GatewaySocket.State.OPEN, state.usage.changes, actions)
+    val shown = usagePanelShown(state.usage)
+    val usage = lastWhile(shown, state.usage).usage
     Column(
         Modifier.width(STRIP_WIDTH).fillMaxHeight().verticalScroll(rememberScrollState()).padding(start = 10.dp, top = SIDE_TOP, end = 10.dp, bottom = 20.dp).testTag("side-strip"),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         SideButton(ZigIcons.PanelRightOpen, tr(UsageStrings, "strip.unfold"), "side-unfold", undo, { expand { unfold(null); true } }) { unfold(null) }
-        if (usagePanelShown(state.usage)) {
-            val summary = usageSummaryOf(state.usage.usage, usageProviderOf(state.models?.current?.provider), state.usageSide)
+        Unfolding(shown, gap = STRIP_GAP) {
+            val summary = usageSummaryOf(usage, usageProviderOf(state.models?.current?.provider), state.usageSide)
             StripTile(
                 ZigIcons.ChartNoAxesColumnIncreasing, tr(UsageStrings, "strip.usage"), summary?.let { "${it.percent}%" } ?: "-",
                 usageSummarySaid(summary, state.usageSide, lang), "side-usage",
             ) { unfold(SidePart.Usage) }
         }
+        Spacer(Modifier.height(STRIP_GAP))
         val works = state.workStatus?.slots.orEmpty().count { it != null }.toString()
         StripTile(ZigIcons.Activity, tr(UsageStrings, "strip.works"), works, tr(UsageStrings, "strip.works.label", "count" to works), "side-works") { unfold(SidePart.Work) }
     }

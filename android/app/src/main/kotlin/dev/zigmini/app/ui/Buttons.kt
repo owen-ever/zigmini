@@ -248,7 +248,7 @@ internal object ButtonCorner {
 }
 
 /** A finger needs this much height, and this much width, whatever the glass shows. */
-private val TOUCH_MIN = 44.dp
+internal val TOUCH_MIN = 44.dp
 /** The glass of a text button: the web's `--control-h`, which is its 13sp label on an 18sp line with 9dp above and below. */
 private val TEXT_HEIGHT = 36.dp
 private val TEXT_PADDING = PaddingValues(horizontal = 16.dp, vertical = 9.dp)

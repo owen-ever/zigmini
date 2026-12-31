@@ -7,6 +7,7 @@ import dev.zigmini.app.ui.endOffset
 import dev.zigmini.app.ui.glideMillis
 import dev.zigmini.app.ui.glidedHeight
 import dev.zigmini.app.ui.keptOffset
+import dev.zigmini.app.ui.keptScroll
 import dev.zigmini.app.ui.markCover
 import dev.zigmini.app.ui.markEdge
 import dev.zigmini.app.ui.markPlace
@@ -32,6 +33,7 @@ internal class MotionRules(
     val room: (bar: Int, keyboard: Int, tall: Int) -> Int,
     val end: (offset: Int, lost: Int) -> Int,
     val focus: (leaves: Boolean, own: Boolean) -> Boolean,
+    val scroll: (at: Int, before: Int, after: Int) -> Int,
 )
 
 /** Whether something takes the focus that would say [own] itself, after [rule] had its say. */
@@ -40,7 +42,7 @@ private fun focusAfter(own: Boolean, rule: (FocusProperties) -> Unit): Boolean =
 
 internal val shippedMotion =
     MotionRules(::glideMillis, ::keptOffset, ::glidedHeight, ::columnFade, ::shadowFade, ::markPlace, ::markCover, ::markEdge, ::markSize, ::barRoom,
-        ::endOffset, { leaves, own -> focusAfter(own) { it.noFocusWhen(leaves) } })
+        ::endOffset, { leaves, own -> focusAfter(own) { it.noFocusWhen(leaves) } }, ::keptScroll)
 
 /** Mutation guard 1: 240ms open, 180ms shut, as on the web page, and no time at all in the low-spec look. */
 internal fun guardGlide(rules: MotionRules) {
@@ -147,6 +149,23 @@ internal fun guardMarkSizeOnTheWay(rules: MotionRules) {
     assertEquals("on the way", listOf(59, 64, 64, 59), sizes(rules, 0.25f, 0.5f, 1.5f, 1.75f))
 }
 
+/** Mutation guard 17: a page that is scrolled past its top part goes along with it, down and up, also when it stands right at the end of that part. */
+internal fun guardScrollPastTheTopPart(rules: MotionRules) {
+    assertEquals("it opens", listOf(260, 110, 120), listOf(rules.scroll(60, 0, 200), rules.scroll(80, 50, 80), rules.scroll(50, 50, 120)))
+    assertEquals("it shuts", listOf(60, 0), listOf(rules.scroll(260, 200, 0), rules.scroll(200, 200, 0)))
+}
+
+/** Mutation guard 18: while the top part shows, the page stays and lets it open; one that shuts takes the page back to its own end and no further. */
+internal fun guardScrollInTheTopPart(rules: MotionRules) {
+    assertEquals("it opens", 50, rules.scroll(50, 100, 200))
+    assertEquals("it shuts", listOf(50, 40, 0), listOf(80, 40, 0).map { rules.scroll(50, 100, it) })
+}
+
+/** Mutation guard 19: a page at its start stays there, so that what opens at its top is seen. */
+internal fun guardScrollAtTheStart(rules: MotionRules) {
+    assertEquals(listOf(0, 0, 0), listOf(rules.scroll(0, 0, 200), rules.scroll(0, 50, 200), rules.scroll(0, 200, 0)))
+}
+
 internal fun motionGuards(rules: MotionRules) {
     guardGlide(rules)
     guardKeptOffset(rules)
@@ -164,10 +183,13 @@ internal fun motionGuards(rules: MotionRules) {
     guardFocus(rules)
     guardMarkSize(rules)
     guardMarkSizeOnTheWay(rules)
+    guardScrollPastTheTopPart(rules)
+    guardScrollInTheTopPart(rules)
+    guardScrollAtTheStart(rules)
 }
 
 private val MOTION_RULES =
-    setOf("glideMillis", "keptOffset", "glidedHeight", "columnFade", "shadowFade", "markPlace", "markCover", "markEdge", "markSize", "barRoom", "endOffset", "noFocusWhen")
+    setOf("glideMillis", "keptOffset", "keptScroll", "glidedHeight", "columnFade", "shadowFade", "markPlace", "markCover", "markEdge", "markSize", "barRoom", "endOffset", "noFocusWhen")
 
 private val MOTION_EQUIVALENT = mapOf(
     Regex("markEdge@FCMPL#.*:toFCMPG") to "FCMPL and FCMPG differ only when an operand is NaN; the place of a mark is finite",
@@ -194,6 +216,7 @@ internal object MotionMutator : CodeMutator("dev.zigmini.app.ui.MotionKt", { it 
             { bar, keyboard, tall -> call("barRoom", bar, keyboard, tall) as Int },
             { offset, lost -> call("endOffset", offset, lost) as Int },
             { leaves, own -> focusAfter(own) { call("noFocusWhen", it, leaves) } },
+            { at, before, after -> call("keptScroll", at, before, after) as Int },
         )
     }
 }
@@ -230,4 +253,10 @@ class MotionGuardTest {
     @Test fun aListALittleAboveItsEndNeverJumpsThere() = guardEndWithoutAJump(shippedMotion)
 
     @Test fun whatLeavesTakesNoFocusAndTheRestSaysItself() = guardFocus(shippedMotion)
+
+    @Test fun aPageScrolledPastItsTopPartGoesAlongWithIt() = guardScrollPastTheTopPart(shippedMotion)
+
+    @Test fun aPageThatShowsItsTopPartLetsItOpenAndShut() = guardScrollInTheTopPart(shippedMotion)
+
+    @Test fun aPageAtItsStartShowsWhatOpensThere() = guardScrollAtTheStart(shippedMotion)
 }
