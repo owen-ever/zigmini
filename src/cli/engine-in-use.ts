@@ -49,7 +49,7 @@ export async function engineInUse(ctx: LaunchdContext, agentDir: string, id: str
 	const { paths } = ctx;
 	return await staysInUse(async () => {
 		if (!isWindows(platform)) {
-			const ps = Bun.spawnSync(["ps", "-axww", "-o", "command="], { stdout: "pipe", stderr: "ignore" });
+			const ps = Bun.spawnSync(["ps", "-axww", "-o", "command="], { stdout: "pipe", stderr: "ignore", windowsHide: true });
 			if (ps.exitCode !== 0) throw new Error(`ps_failed:${ps.exitCode}`);
 			return engineListed(ps.stdout.toString(), paths, id);
 		}
