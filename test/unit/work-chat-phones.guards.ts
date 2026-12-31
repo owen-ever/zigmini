@@ -39,13 +39,12 @@ export interface Phones {
 	stop(): Promise<void>;
 }
 
-/** Starts `bun <main>` on an isolated home with one work and four approved phones, two of each port kind. */
+/** Starts `bun <main>` on an isolated home with one work and four approved phones, two of each port kind. No access method is chosen, so both ports are open. */
 export async function startPhones(main: string): Promise<Phones> {
 	const root = realpathSync(mkdtempSync(join(tmpdir(), "zgw-work-chat-phones-"))), home = join(root, "home"), dataDir = join(root, "data"), cwd = join(root, "work");
 	for (const dir of [join(home, "secrets"), dataDir, cwd, join(root, "no-tailscale")]) mkdirSync(dir, { recursive: true });
 	writeFileSync(join(home, "secrets", "omo-ws-token"), "work-chat-phones-bridge-token\n", { mode: 0o600 });
 	const [webPort, plainPort, tlsPort, bridgePort] = [freePort(), freePort(), freePort(), freePort()];
-	writeFileSync(join(home, "access.json"), JSON.stringify({ choice: "lan", url: `http://127.0.0.1:${plainPort}` }));
 	const store = new Store(dataDir);
 	const { work, command } = store.createWork({ ownerConv: "main", title: TITLE, goal: "a tidy shelf", cwd, sessionPath: join(root, "sessions", "work.jsonl"), requestKey: "work-chat-phones",
 		sourceSessionPath: join(root, "sessions", "main.jsonl"), payload: { instructions: "Sort the shelf by colour." } });

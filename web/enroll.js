@@ -145,7 +145,7 @@ export function deviceRows(devices, now) {
 			lastSeen: lastSeenLabel(device.lastSeen, now),
 			status: DEVICE_STATUS[device.status] ?? device.status,
 			approved: device.status === "approved",
-			// Contract 7: a phone enrolled before the encrypted connection keeps working for one more version.
+			// With home Wi-Fi the port this phone was enrolled on is closed: it is registered, but it cannot connect.
 			reenroll: device.reenroll === true ? t("enroll.reenroll.row") : null,
 		}));
 }

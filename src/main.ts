@@ -3,7 +3,7 @@ import { homedir } from "node:os";
 import { AGENTS_LOCKED, agentFeatureLocked, agentRouteLocked, agentsLockedResponse } from "./agent/lock.ts";
 import { GatewayHostGuard } from "./gateway-hosts.ts";
 import { httpAnswers } from "./http-answers.ts";
-import { ACCESS_PATH, appPortToOpen, encryptedPortProblem, handleAccessApi, pingAccess, readAccess, systemTailscale, systemTailscaleAsync } from "./cli/access.ts";
+import { ACCESS_PATH, appPortToOpen, DomainCheck, encryptedPortProblem, handleAccessApi, readAccess, systemTailscale, systemTailscaleAsync } from "./cli/access.ts";
 import { AttachmentApi, snapshotCapabilities } from "./attachments/api.ts";
 import type { NativeDocumentBuild } from "./attachments/document-reader.ts";
 import { ManagedBindings } from "./attachments/managed-binding.ts";
@@ -1212,7 +1212,7 @@ async function handle(req: Request, srv: Server<Conn>, trusted: boolean, encrypt
 			if (isWindows()) srv.timeout(req, 60);
 			return handleAccessApi(req, {
 				home: runtimeHome(), webPort: config.port, appPort: config.lanPort, defaultAppPort: appPortToOpen(systemContext().paths.ports), network: SYSTEM_NETWORK, tailscale: systemTailscale,
-				ping: (target) => pingAccess((u, init) => fetch(u, init), target),
+				ping: (target) => domainCheck.ping((u, init) => fetch(u, init), target),
 				tlsPort,
 				openPorts: openPhonePorts,
 				// Web onboarding todo 12: the app port was turned on in config.env; only this gateway restarts (a one-shot launchd job).
@@ -1250,7 +1250,7 @@ async function handle(req: Request, srv: Server<Conn>, trusted: boolean, encrypt
 		if ("error" in gate) return Response.json({ error: gate.error }, { status: gate.status });
 		if (url.pathname.startsWith("/api/devices")) return Response.json({ error: "forbidden" }, { status: 403 });
 		// Apps from before QR enrollment poll this until they see `approved`.
-		if (url.pathname === "/api/device/status") return Response.json({ state: "approved", reenroll: publicDevice(gate.device, homeWifi()).reenroll });
+		if (url.pathname === "/api/device/status") return Response.json({ state: "approved" });
 		if (url.pathname === GATEWAY_INFO_PATH && req.method === "GET") {
 			return Response.json({ gatewayId: GATEWAY_ID, agentName: readProfile(store).agentName, agentIcon: profileIcon.version(), version: GATEWAY_VERSION });
 		}
@@ -1635,9 +1635,11 @@ const hostGuard = new GatewayHostGuard({ listenerHosts: [config.host, config.lan
 await hostGuard.refreshTailscale(systemTailscaleAsync);
 setInterval(() => void hostGuard.refreshTailscale(systemTailscaleAsync), 60_000).unref();
 const firewall = systemFirewallDeps(runtime.run);
+/** Bug 1000: the domain that the web page chooses is tried before it is saved, so the phones' ports answer this one question under a name they don't know. */
+const ownQuestion = (req: Request) => domainCheck.takes(req);
 /** Both listeners: the check of the entry, then the path. No other site may show an answer inside its own page. */
 const entry = (trusted: boolean, encrypted = false) => httpAnswers<Conn>(async (req, srv) => {
-	const answer = hostGuard.refusal(req) ?? await handle(req, srv, trusted, encrypted);
+	const answer = hostGuard.refusal(req, trusted ? undefined : ownQuestion) ?? await handle(req, srv, trusted, encrypted);
 	return answer && ownFramesOnly(answer);
 });
 const trustedServer = Bun.serve<Conn>({ port: config.port, hostname: config.host, ...entry(true), websocket });
@@ -1646,10 +1648,14 @@ const servePhones = (port: number, identity: AppIdentity | null) => Bun.serve<Co
 	...entry(false, identity !== null), websocket });
 /** The fingerprint of the certificate the encrypted port shows. */
 let phonePin: string | null = null;
+const domainCheck = new DomainCheck((answer) => phones.isOpen("plain") ? null : Bun.serve({ port: config.lanPort, hostname: config.lanHost, fetch: answer }));
 const phones = new PhoneListeners({
 	wanted: () => portsWanted(readAccess(runtime.home), config.lanPort),
 	mayOpen: () => !isWindows(),
-	openPlain: () => servePhones(config.lanPort, null),
+	openPlain: () => {
+		domainCheck.end();
+		return servePhones(config.lanPort, null);
+	},
 	openEncrypted: () => {
 		const identity = appIdentity(runtime.secrets);
 		const server = servePhones(config.lanTlsPort, identity);

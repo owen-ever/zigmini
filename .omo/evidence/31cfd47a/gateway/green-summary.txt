@@ -1,0 +1,113 @@
+# After the change: the tests of every changed part
+ 705 pass
+ 0 fail
+Ran 705 tests across 36 files. [87.20s]
+
+# The final run, with the test of another method chosen meanwhile, the manuals and the type check
+(pass) own domain: a proxy that connects over this machine's network address with http enrolls a phone as before, and only the plain port is open
+(pass) home Wi-Fi: the QR code carries the fingerprint the connection shows, also after a restart, and the phone enrolls encrypted
+(pass) while both ports are open each takes only the tokens and credentials of its own kind, and an earlier registration goes when the new one is first used
+(pass) cancel on the phone takes the request back while it waits, after it was allowed and after the credential was collected; the old registration stays
+(pass) a cancel after the phone connected closes its chat socket
+(pass) home Wi-Fi: the chat socket and an image work through the encrypted port
+(pass) another program on the encrypted port, or a damaged identity file, is a problem with a text; the gateway runs and gives no QR code
+(pass) an encrypted port that was taken at the start opens by itself once it is free, so enrolled phones get back in
+(pass) changing the method opens and closes both ports while the gateway runs, and an encrypted phone stays connected
+(pass) home Wi-Fi to own domain and back while the gateway runs: a proxy on another device gets in only with the domain, and a chat that was open through it ends, while an encrypted phone goes on
+(pass) while a domain is checked the closed app port answers that one question alone, it closes after a failure, a time-out and a check nobody waits for, and another method chosen meanwhile gets the port
+(pass) `zigmini setup` checks a new domain on a gateway that runs with home Wi-Fi: the app port is open for it by then
+(pass) while nothing is chosen both ports are open, so a proxy set up by hand on another device still leads a phone enrolled before to the gateway
+(pass) no phone port listens while the app port is off, whatever the access choice and the encrypted port say
+(pass) two phones at once: each waits with its own number and gets its own answer, only from the computer itself
+(pass) a gateway restart ends an open request and leaves no registration
+(pass) the page hears of a request, of the answer and of the new device
+(pass) guard (unmutated): a domain must be https://host[:port] with no path, query, fragment or user info
+(pass) guard (unmutated): tailscale status gives the MagicDNS name, else the 100.x address, and refuses a stopped or unreadable status
+(pass) guard (unmutated): home Wi-Fi uses the first external private IPv4 of the default-route interface
+(pass) guard (unmutated): resolving each choice gives its address or a reason, and only tailscale runs the tailscale CLI
+(pass) guard (unmutated): access.json is written only when it changes and a broken file reads as invalid
+(pass) guard (unmutated): the ping passes only for 200 with ok:true from <url>/api/enroll/ping and reports why otherwise
+(pass) guard (unmutated): the doctor item is off without a choice, bad for a broken file or a failed ping, ok otherwise
+(pass) guard (unmutated): the doctor names the encrypted address with home Wi-Fi and says why this computer's identity cannot be used
+(pass) guard (unmutated): the web API shows the choice, turns the app port on through a gateway restart while it is off, and saves a domain only after its ping passes
+(pass) guard (unmutated): GET looks at the ports of the open app port, also of port 1, and at those a choice would open while it is off
+(pass) guard (unmutated): a domain is checked on the closed app port by a listener of its own, which answers the one question of this check and is cut off however the check ends
+(pass) guard (unmutated): a change request from another origin is refused with 403 and writes nothing; own origin and no origin pass
+(pass) guard (unmutated): setup --access writes access.json and the app port environment; an unresolved choice stops before config.env and start
+(pass) guard (unmutated): a domain is pinged after start: success is reported, failure warns with the proxy guide and still finishes with the QR
+(pass) guard (unmutated): a rerun without --access keeps the saved choice, rechecks a domain and changes no file
+(pass) guard (unmutated): setup asks no access question: the browser setup leaves access off without --access, takes --access lan, and a later run keeps the saved choice
+(pass) guard (unmutated): setup arguments reject a non-https domain before anything runs
+(pass) guard (unmutated): borrowed: setup asks for a new --access choice once the services run, does not wait for the answer, and asks nothing while the firewall is off
+(pass) guard (unmutated): borrowed: while the firewall is off the web asks nobody, and a choice turns the app port on as on a Mac
+(pass) guard (unmutated): borrowed: the web answers while the approval window is open, says what the answer led to, and asks again only on request
+(pass) guard (unmutated): borrowed: a change of the method opens the port of the new one only after the firewall lets it through
+(pass) guard (unmutated): borrowed: a network that Windows treats as public is named, and the app port still opens
+(pass) guard (unmutated): borrowed: the texts that name the Mac have a Windows wording there, and a Mac keeps its own
+(pass) zigmini setup with an http domain exits 2 through the real CLI entry and names https
+(pass) zigmini doctor lists the 외부 접속 item, a failed check makes the report not ok, and --fix has nothing to restart for it
+(pass) the 설정 panel has the 외부 접속 form and app.js loads it on open and posts the choice to /api/access
+(pass) bug 761: each read of the external access tells both phone QR codes the address in use, null until one is chosen, and nothing makes a QR code by itself
+(pass) a cross-site form post to /api/access is refused before the body is read
+(pass) the gateway serves /api/access only on the trusted web port
+(pass) phone ports guard: every access method opens the phone ports the contract names
+(pass) phone ports guard: no phone port is open while the app port is off
+(pass) phone ports guard: only home Wi-Fi and an install without a choice enroll on the encrypted port
+(pass) phone ports guard: home Wi-Fi counts as chosen only when it was chosen, not while nothing is chosen
+(pass) phone ports guard: a wanted port that may not open is held closed, an open one stays open, and a look decides for that moment only
+(pass) phone ports guard: the port numbers follow the wanted set
+(pass) phone ports guard: the encrypted address keeps the host and takes the encrypted port
+(pass) phone ports guard: the listeners follow the wanted set while the gateway runs and keep one that stays wanted
+(pass) phone ports guard: a port that closes ends its open connections once its answers are out, so no chat stays that would get no event any more; the other port is left alone
+(pass) phone ports guard: an encrypted port that cannot open is a problem, not a stop, and the next sync tries again
+(pass) phone ports guard: the identity is made once and every later start reads the same one
+(pass) phone ports guard: the certificate is a self-signed P-256 one named zigmini and the pin is the hash of its key
+(pass) phone ports guard: two installs have two identities, also in a secrets folder that is there already
+(pass) phone ports guard: a file that cannot be used is an error that names it and stays as it was
+(pass) a client on this computer refuses another certificate, and the right certificate under another pin
+(pass) a client that trusts only this certificate connects with TLSv1.2 and sees the pin
+(pass) a client that trusts only this certificate connects with TLSv1.3 and sees the pin
+(pass) the web parser limits are the schema limits
+(pass) every valid shared case matches the schema and the web parser
+(pass) the schema rejects every shared case whose reason is a shape rule
+(pass) the shared cases hold every schema limit at its maximum and one past it
+(pass) the per-request agent rule states the schema signature
+(pass) the manuals show the schema limits and link the format source
+(pass) doc links (Todo 31) > every relative link in README, AGENTS.md, docs, host and android resolves
+(pass) doc links (Todo 31) > a link to a heading that does not exist is reported, and so is a picture that does not exist
+(pass) doc links (Todo 31) > duplicate headings get GitHub's -1 suffix
+(pass) doc links (Todo 31) > every `zigmini <command>` in the public README and setup guides exists in `zigmini --help`
+(pass) the scan finds names, the docs folder and file lists, and skips comments
+(pass) the documentation test list names existing tests, and each untested entry matches a tracked file
+(pass) the folders outside the full test are really outside it, and their commands use scripts that exist
+(pass) every full-test file that reads the whole tree or a folder outside the full test is a listed reader or an exception
+(pass) every code file that names repository documentation is a listed test, read through one, or a listed exception
+(pass) every exception still holds: readers are imported by a listed test, and each listed name is still there
+(pass) manual guard: lang-query-picks-korean-by-default
+(pass) manual guard: route-serves-the-chosen-file
+(pass) manual guard: route-refuses-other-methods-and-languages
+(pass) manual guard: route-missing-file-is-404-with-a-hint
+(pass) manual guard: web-url-and-language-switch
+(pass) manual guard: web-language-links-are-recognized
+(pass) manual guard: web-section-links-are-recognized
+(pass) manual guard: web-failure-lines-in-both-languages
+(pass) both manuals exist where the route reads them and link each other on the first line
+(pass) every link of a manual to one of its sections names exactly one heading, and both manuals link the same sections
+(pass) every manual section the first-run tour links to is a heading of the manual in that language
+(pass) the tab with a work's to-do list has a word that no other list on the page has, and both manuals call it by that word
+(pass) the npm package ships both manuals
+(pass) the gateway routes /api/manual before the app-port-only and native paths, for both ports
+(pass) 설정 has the 매뉴얼 button and app.js renders the fetched Markdown with the chat renderer
+(pass) the manual opens in the UI language, its texts come from web/i18n/manual.js, and a language change reloads an open manual
+ 95 pass
+ 0 fail
+Ran 95 tests across 7 files. [12.18s]
+tests exit 0
+{"before":"tailscale","hostThatTheProxyPasses":"gw.example.com","theProxyGot":[[403,"{\"error\":\"forbidden_host\"}"]],"choosingTheDomain":[502,"ping_failed"]}
+{"before":"tailscale","hostThatTheProxyPasses":"the address of the computer","theProxyGot":[[200,"{\"ok\":true}"]],"choosingTheDomain":[200,"saved"]}
+{"before":"nothing chosen","hostThatTheProxyPasses":"gw.example.com","theProxyGot":[[403,"{\"error\":\"forbidden_host\"}"]],"choosingTheDomain":[502,"ping_failed"]}
+{"before":"nothing chosen","hostThatTheProxyPasses":"the address of the computer","theProxyGot":[[200,"{\"ok\":true}"]],"choosingTheDomain":[200,"saved"]}
+{"before":"home Wi-Fi","hostThatTheProxyPasses":"gw.example.com","theProxyGot":[[200,"{\"ok\":true}"]],"choosingTheDomain":[200,"saved"]}
+{"before":"home Wi-Fi","hostThatTheProxyPasses":"the address of the computer","theProxyGot":[[200,"{\"ok\":true}"]],"choosingTheDomain":[200,"saved"]}
+domain-host exit 0
+typecheck exit 0

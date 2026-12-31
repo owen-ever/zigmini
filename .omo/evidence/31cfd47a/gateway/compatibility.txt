@@ -1,0 +1,44 @@
+This app's own code (GatewayApi of the core module, run on the JVM) reads the real answers in answers.txt.
+Every run ended with exit code 0. "new" is the gateway of work 31cfd47a.
+
+## The app of tag v4.0.0-beta reads the new gateway
+new tailscale plain /api/device/status: PairingStatus(state=approved, error=null, reenroll=false)
+new tailscale plain /api/app/version: ServedApp(versionCode=69, versionName=4.1.0-beta, sha256=<the released APK>)
+new tailscale plain /api/app/download-link: http://<tailscale name>:8701/app/zigmini.apk?t=<token>
+new tailscale encrypted /api/device/status: PairingStatus(state=approved, error=null, reenroll=false)
+new tailscale encrypted /api/app/version: ServedApp(versionCode=69, versionName=4.1.0-beta, sha256=<the released APK>)
+new tailscale encrypted /api/app/download-link: https://github.com/owen-ever/zigmini/releases/download/v4.1.0-beta/zigmini.apk
+new lan plain /api/device/status: no connection (ConnectionRefused)
+new lan plain /api/app/version: no connection (ConnectionRefused)
+new lan plain /api/app/download-link: no connection (ConnectionRefused)
+new lan encrypted /api/device/status: PairingStatus(state=approved, error=null, reenroll=false)
+new lan encrypted /api/app/version: ServedApp(versionCode=69, versionName=4.1.0-beta, sha256=<the released APK>)
+new lan encrypted /api/app/download-link: https://github.com/owen-ever/zigmini/releases/download/v4.1.0-beta/zigmini.apk
+
+## The app of tag v4.1.0-beta reads the new gateway
+new tailscale plain /api/device/status: PairingStatus(state=approved, error=null, reenroll=false)
+new tailscale plain /api/app/version: ServedApp(versionCode=69, versionName=4.1.0-beta, sha256=<the released APK>)
+new tailscale plain /api/app/download-link: http://<tailscale name>:8701/app/zigmini.apk?t=<token>
+new tailscale encrypted /api/device/status: PairingStatus(state=approved, error=null, reenroll=false)
+new tailscale encrypted /api/app/version: ServedApp(versionCode=69, versionName=4.1.0-beta, sha256=<the released APK>)
+new tailscale encrypted /api/app/download-link: https://github.com/owen-ever/zigmini/releases/download/v4.1.0-beta/zigmini.apk
+new lan plain /api/device/status: no connection (ConnectionRefused)
+new lan plain /api/app/version: no connection (ConnectionRefused)
+new lan plain /api/app/download-link: no connection (ConnectionRefused)
+new lan encrypted /api/device/status: PairingStatus(state=approved, error=null, reenroll=false)
+new lan encrypted /api/app/version: ServedApp(versionCode=69, versionName=4.1.0-beta, sha256=<the released APK>)
+new lan encrypted /api/app/download-link: https://github.com/owen-ever/zigmini/releases/download/v4.1.0-beta/zigmini.apk
+
+## The app of work 31cfd47a reads the gateway of v4.1.0-beta
+4.1.0-beta tailscale plain /api/device/status: PairingStatus(state=approved, error=null)
+4.1.0-beta tailscale plain /api/app/version: ServedApp(versionCode=69, versionName=4.1.0-beta, sha256=<the released APK>)
+4.1.0-beta tailscale plain /api/app/download-link: http://<tailscale name>:8701/app/zigmini.apk?t=<token>
+4.1.0-beta tailscale encrypted /api/device/status: PairingStatus(state=approved, error=null)
+4.1.0-beta tailscale encrypted /api/app/version: ServedApp(versionCode=69, versionName=4.1.0-beta, sha256=<the released APK>)
+4.1.0-beta tailscale encrypted /api/app/download-link: https://github.com/owen-ever/zigmini/releases/download/v4.1.0-beta/zigmini.apk
+4.1.0-beta lan plain /api/device/status: PairingStatus(state=approved, error=null)
+4.1.0-beta lan plain /api/app/version: ServedApp(versionCode=69, versionName=4.1.0-beta, sha256=<the released APK>)
+4.1.0-beta lan plain /api/app/download-link: http://<tailscale name>:8701/app/zigmini.apk?t=<token>
+4.1.0-beta lan encrypted /api/device/status: PairingStatus(state=approved, error=null)
+4.1.0-beta lan encrypted /api/app/version: ServedApp(versionCode=69, versionName=4.1.0-beta, sha256=<the released APK>)
+4.1.0-beta lan encrypted /api/app/download-link: https://github.com/owen-ever/zigmini/releases/download/v4.1.0-beta/zigmini.apk

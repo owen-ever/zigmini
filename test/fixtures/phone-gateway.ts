@@ -1,9 +1,10 @@
 import { chmodSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
-import { type AddressInfo, createServer } from "node:net";
+import { type AddressInfo, connect as connectTcp, createServer } from "node:net";
 import { networkInterfaces, tmpdir } from "node:os";
-import { join } from "node:path";
-import { connect } from "node:tls";
+import { dirname, join } from "node:path";
+import { connect, createServer as createTlsServer } from "node:tls";
 import type { Subprocess } from "bun";
+import { type AppIdentity, appIdentity } from "../../src/app-tls.ts";
 import { APP_DEVICE_NAME, hashSecret, newDeviceCredentials } from "../../src/devices.ts";
 import { isPrivateIPv4 } from "../../src/enroll.ts";
 import { Store } from "../../src/store.ts";
@@ -122,6 +123,25 @@ export function phoneGateway(access: unknown): PhoneGateway {
 export function trust(gateway: Pick<PhoneGateway, "home">): { ca: string; checkServerIdentity: () => undefined } {
 	const { cert } = JSON.parse(readFileSync(join(gateway.home, "secrets", "app-tls.json"), "utf8")) as { cert: string };
 	return { ca: cert, checkServerIdentity: () => undefined };
+}
+
+/** The certificate of the proxy in front of the owner's domain. No authority knows it: a gateway that checks this domain runs with NODE_TLS_REJECT_UNAUTHORIZED=0. */
+export function proxyIdentity(gateway: Pick<PhoneGateway, "home">): AppIdentity {
+	return appIdentity(join(dirname(gateway.home), "proxy"));
+}
+
+/** The owner's reverse proxy as if on another device: https in front, and http to the app port at this machine's address in its network. */
+export async function reverseProxy(gateway: Pick<PhoneGateway, "home" | "plainPort">): Promise<{ url: string; close(): void }> {
+	const { key, cert } = proxyIdentity(gateway);
+	const server = createTlsServer({ key, cert }, (outside) => {
+		const inside = connectTcp(gateway.plainPort, OWN_ADDRESS ?? "127.0.0.1");
+		for (const [from, to] of [[outside, inside], [inside, outside]] as const) {
+			from.on("error", () => to.destroy());
+			from.pipe(to);
+		}
+	});
+	await new Promise<void>((resolve) => { server.listen(0, "127.0.0.1", resolve); });
+	return { url: `https://localhost:${(server.address() as AddressInfo).port}`, close: () => { server.close(); } };
 }
 
 /**

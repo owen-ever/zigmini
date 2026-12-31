@@ -162,7 +162,10 @@ export function versionBody(info: ApkInfo | { readonly off: ApkOff }): Record<st
 	return { available: true, versionCode: info.versionCode, versionName: info.versionName, sha256: info.sha256, size: info.size };
 }
 
-/** `POST /api/app/download-link`: a new link token as `path` (and `url` when the address is known). */
+/**
+ * `POST /api/app/download-link`. On this gateway's own address: a new link token as `path`, which the app of an own domain or Tailscale joins to
+ * the address it uses, and as `url` when the address is known. With the encrypted port: the GitHub release as `url`, and no `path`.
+ */
 export async function createDownloadLink(req: Request, deps: LinkDeps): Promise<Response> {
 	if (req.method !== "POST") return Response.json({ error: "method_not_allowed" }, { status: 405 });
 	const info = deps.source.info();
@@ -176,7 +179,7 @@ export async function createDownloadLink(req: Request, deps: LinkDeps): Promise<
 	const { token, expiresAt } = deps.links.mint();
 	const path = `${APK_PATH}?t=${token}`;
 	return Response.json({
-		path, url: found?.url ?? (base === null ? null : `${base}${path}`), expiresAt: new Date(expiresAt).toISOString(),
+		...(found === null ? { path, url: base === null ? null : `${base}${path}` } : { url: found.url }), expiresAt: new Date(expiresAt).toISOString(),
 		versionCode: info.versionCode, versionName: info.versionName, sha256: info.sha256,
 	});
 }

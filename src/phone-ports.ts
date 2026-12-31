@@ -1,4 +1,5 @@
 import type { AccessRecord } from "./cli/access.ts";
+import { answersLeft } from "./runtime/shutdown-request.ts";
 
 /**
  * The two ports a phone can reach (work 56d17a48). The plain port speaks http: a reverse proxy, which may run on another device, or
@@ -12,8 +13,8 @@ export interface PhonePorts {
 }
 
 /**
- * Whether "Home Wi-Fi only" is the saved choice. Only then is a phone of the plain port asked to enroll again: while nothing is chosen, a
- * proxy set up by hand may stand in front of that port.
+ * Whether "Home Wi-Fi only" is the saved choice. Only then does a Mac close the plain port, and only then does a phone enrolled there have
+ * to enroll again: while nothing is chosen, a proxy set up by hand may stand in front of that port.
  */
 export function choseHomeWifi(access: SavedAccess): boolean {
 	return access !== null && access !== "invalid" && access.choice === "lan";
@@ -26,13 +27,14 @@ export function enrollsEncrypted(access: SavedAccess): boolean {
 
 /**
  * Which ports are open. None while the app port is off: the encrypted port's number means nothing then (its default is the app port + 1).
- * With home Wi-Fi the plain port stays open for one more version, for phones enrolled before; there is no such Windows phone. The
- * encrypted port outlives a change of the method while a phone enrolled on it is registered.
+ * Home Wi-Fi closes the plain port. While nothing is chosen a Mac keeps it open (choseHomeWifi); Windows does not, because no phone was ever
+ * enrolled there. The encrypted port outlives a change of the method while a phone enrolled on it is registered.
  */
 export function phonePorts(state: { readonly appPort: number; readonly access: SavedAccess; readonly encryptedPhone: boolean; readonly platform: string }): PhonePorts {
 	if (!(state.appPort > 0)) return { plain: false, encrypted: false };
-	const homeWifi = enrollsEncrypted(state.access);
-	return { plain: !homeWifi || state.platform !== "win32", encrypted: homeWifi || state.encryptedPhone };
+	const encrypted = enrollsEncrypted(state.access);
+	const plainClosed = state.platform === "win32" ? encrypted : choseHomeWifi(state.access);
+	return { plain: !plainClosed, encrypted: encrypted || state.encryptedPhone };
 }
 
 /** The numbers of the ports, for the rule of the Windows firewall. */
@@ -53,7 +55,8 @@ export interface PhoneListener {
 	readonly url: URL;
 	readonly pendingRequests: number;
 	publish(topic: string, text: string): unknown;
-	stop(): unknown;
+	/** Takes no new connection; `cut` ends the open ones too. */
+	stop(cut?: boolean): unknown;
 }
 
 export type PhonePort = keyof PhonePorts;
@@ -64,6 +67,17 @@ export interface PhoneListenersDeps {
 	readonly mayOpen?: (port: PhonePort) => boolean;
 	readonly openPlain: () => PhoneListener;
 	readonly openEncrypted: () => PhoneListener;
+}
+
+/**
+ * Closes a port. The answers under way still arrive, because one of them may be why the port closes: a phone that takes its request back. Then
+ * the open chats end. One that stayed would get no event any more, and its phone would take it for a working connection.
+ */
+function close(listener: PhoneListener | null): null {
+	if (listener === null) return null;
+	listener.stop();
+	void answersLeft(() => listener.pendingRequests).then(() => listener.stop(true));
+	return null;
 }
 
 /** Owns both phone listeners and opens and closes them while the gateway runs. */
@@ -85,11 +99,11 @@ export class PhoneListeners {
 		const wanted = this.deps.wanted();
 		const held = (port: PhonePort) => wanted[port] && this[port] === null && mayOpen?.(port) === false;
 		this.held = (["plain", "encrypted"] as const).filter(held);
-		if (!wanted.plain) this.closePlain();
+		if (!wanted.plain) this.plain = close(this.plain);
 		else if (!this.held.includes("plain")) this.plain ??= this.deps.openPlain();
 		this.problem = null;
-		if (!wanted.encrypted) return this.closeEncrypted();
-		if (this.held.includes("encrypted")) return;
+		if (!wanted.encrypted) this.encrypted = close(this.encrypted);
+		if (!wanted.encrypted || this.held.includes("encrypted")) return;
 		try {
 			this.encrypted ??= this.deps.openEncrypted();
 		} catch (error) {
@@ -116,17 +130,7 @@ export class PhoneListeners {
 	}
 
 	stop(): void {
-		this.closePlain();
-		this.closeEncrypted();
-	}
-
-	private closePlain(): void {
-		this.plain?.stop();
-		this.plain = null;
-	}
-
-	private closeEncrypted(): void {
-		this.encrypted?.stop();
-		this.encrypted = null;
+		this.plain = close(this.plain);
+		this.encrypted = close(this.encrypted);
 	}
 }

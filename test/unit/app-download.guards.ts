@@ -248,7 +248,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(asked.length, 2, "a match is not asked again");
 		deepStrictEqual(await kept.find({ ...info, sha256: "0".repeat(64) }), { error: "apk_release_unreachable" }, "another file is asked for again");
 	} },
-	{ name: "with the encrypted connection the link is the GitHub address, never an http one, and the path stays", run: async ({ dl }) => {
+	{ name: "with the encrypted connection the link is the GitHub address alone, never an http one and no path on this gateway", run: async ({ dl }) => {
 		await withDir(apkDir(), async (dir) => {
 			const links = new dl.DownloadLinks(() => T0);
 			const ask = async (found: { url: string } | { error: "apk_release_missing" }) => {
@@ -258,7 +258,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			};
 			const good = await ask({ url: "https://github.com/o/r/releases/download/v1/zigmini.apk" });
 			deepStrictEqual([good.status, good.json.url, good.json.expiresAt], [200, "https://github.com/o/r/releases/download/v1/zigmini.apk", "2026-10-15T12:10:00.000Z"]);
-			ok(/^\/app\/zigmini\.apk\?t=[A-Za-z0-9_-]{43}$/.test(good.json.path!));
+			deepStrictEqual(Object.keys(good.json).sort(), ["expiresAt", "sha256", "url", "versionCode", "versionName"]);
 			const refused = await ask({ error: "apk_release_missing" });
 			deepStrictEqual([refused.status, refused.json.error, refused.json.url], [503, "apk_release_missing", undefined]);
 			ok(refused.json.message);

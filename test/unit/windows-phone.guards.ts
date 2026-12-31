@@ -145,7 +145,7 @@ function gateway(m: Modules, home: string, firewall: FirewallModule.FirewallDeps
 	const ports = (access: PortsModule.SavedAccess, port: number) => m.ports.portNumbers(wanted(access, port), port, port + 1);
 	const listen = (port: PortsModule.PhonePort): PortsModule.PhoneListener => {
 		events.push(`open ${number(port)}`);
-		return { url: new URL(`http://${LAN}:${number(port)}`), pendingRequests: 0, publish: () => {}, stop: () => { events.push(`close ${number(port)}`); } };
+		return { url: new URL(`http://${LAN}:${number(port)}`), pendingRequests: 0, publish: () => {}, stop: (cut) => { if (!cut) events.push(`close ${number(port)}`); } };
 	};
 	const phones = new m.ports.PhoneListeners({
 		wanted: () => wanted(m.access.readAccess(home), appPort), mayOpen: () => false, openPlain: () => listen("plain"), openEncrypted: () => listen("encrypted"),

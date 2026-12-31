@@ -1,7 +1,8 @@
+import { randomBytes } from "node:crypto";
 import { chmodSync, existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join, win32 } from "node:path";
 import { APP_IDENTITY_FILE, AppIdentityError, readAppIdentity, trustOnly } from "../app-tls.ts";
-import { isPrivateIPv4, type Network } from "../enroll.ts";
+import { ENROLL_PING_PATH, isPrivateIPv4, type Network } from "../enroll.ts";
 import { pageOrigin } from "../page-origin.ts";
 import { encryptedUrl, enrollsEncrypted, phoneUrl, type SavedAccess } from "../phone-ports.ts";
 import { DEFAULT_PORTS, type RuntimePorts } from "../runtime/paths.ts";
@@ -150,6 +151,61 @@ export async function pingAccess(fetcher: Fetch, url: string, timeoutMs = PING_T
 		return body?.ok === true ? { ok: true } : { ok: false, detail: message(lang, "pingBody") };
 	} catch (error) {
 		return { ok: false, detail: error instanceof Error ? error.message : String(error) };
+	}
+}
+
+interface CheckListener { stop(cut: boolean): unknown }
+
+/**
+ * The check of a domain before it is saved: the gateway asks itself through the domain, whose proxy has to reach the app port. The question
+ * carries a word made for this one check. Bug 1000: the port, when it is open, refuses a name that is not saved yet, so it asks `takes` whether
+ * the question is the gateway's own. While home Wi-Fi keeps the port closed (a Mac), a listener of its own stands there for the time of the check.
+ * It leads nowhere into the gateway: it answers the question of its check and refuses everything else, so no phone gets in without encryption.
+ * The port is closed again however the check ends.
+ */
+export class DomainCheck {
+	private listener: CheckListener | null = null;
+	/** The words of the checks that run now. A proxy may log the address, so a word is gone with its first answer or with the end of its check. */
+	private readonly words = new Set<string>();
+
+	/** `listen` opens the app port for a check, or returns null while the gateway's own listener is open there. */
+	constructor(private readonly listen: (answer: (req: Request) => Response) => CheckListener | null) {}
+
+	/** Whether the request is the question of a running check (`only`: of this one). It is taken once. */
+	takes(req: Request, only?: string): boolean {
+		// With a broken Host the address of the request cannot be read.
+		const url = req.method === "GET" ? URL.parse(req.url) : null;
+		const word = url?.pathname === ENROLL_PING_PATH ? url.searchParams.get("check") : null;
+		return word !== null && (only === undefined || only === word) && this.words.delete(word);
+	}
+
+	async ping(fetcher: Fetch, url: string): Promise<PingResult> {
+		const word = randomBytes(32).toString("base64url");
+		const answer = (req: Request): Response =>
+			this.takes(req, word) ? Response.json({ ok: true }) : new Response(null, { status: 503, headers: { connection: "close" } });
+		this.end();
+		let mine: CheckListener | null;
+		try {
+			mine = this.listen(answer);
+		} catch (error) {
+			return { ok: false, detail: error instanceof Error ? error.message : String(error) };
+		}
+		this.listener = mine;
+		this.words.add(word);
+		try {
+			const result = await pingAccess((target, init) => fetcher(`${target}?check=${word}`, init), url);
+			// Some errors of fetch quote the whole address, and the web page shows them.
+			return result.ok ? result : { ok: false, detail: result.detail.replaceAll(word, "...") };
+		} finally {
+			this.words.delete(word);
+			if (this.listener === mine) this.end();
+		}
+	}
+
+	/** Gives the port up at once: the check is over, another one begins, or the gateway opens the port itself. */
+	end(): void {
+		this.listener?.stop(true);
+		this.listener = null;
 	}
 }
 

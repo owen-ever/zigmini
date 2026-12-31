@@ -174,7 +174,7 @@ zigmini setup --non-interactive --accept-license --access lan
 
 ## External access
 
-The web screen opens only inside the Mac (`127.0.0.1`). The phone app connects to a separate app port (default 8701). Pick one of three ways to reach the app port. The phone registration QR code contains the address you pick.
+The web screen opens only inside the Mac (`127.0.0.1`). The phone app connects to a separate port. With Tailscale or your own domain this is the app port (default 8701). With home Wi-Fi it is the encrypted port (default 8702), and the app port stays closed. Pick one of three ways to reach the Mac. The phone registration QR code contains the address you pick.
 
 | Method | Option | Where the phone works | Preparation |
 |---|---|---|---|
@@ -182,7 +182,7 @@ The web screen opens only inside the Mac (`127.0.0.1`). The phone app connects t
 | Home Wi-Fi | `--access lan` | On the same network as the Mac | None. It uses the private IP address of the Mac |
 | Your own domain | `--access domain --domain https://<domain>` | Anywhere | An HTTPS reverse proxy that forwards to the app port. Only `https://` addresses are accepted |
 
-To change it later, run `zigmini setup --access <method>` again, or change it in "External access" in the web screen settings. If you pick nothing, the phone cannot connect.
+To change it later, run `zigmini setup --access <method>` again, or change it in "External access" in the web screen settings. If you change to home Wi-Fi, phones that you registered with Tailscale or your own domain can't connect until you register them again. If you pick nothing, the phone cannot connect.
 
 ## Phone registration
 
