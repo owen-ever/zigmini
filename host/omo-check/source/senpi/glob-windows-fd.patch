@@ -176,7 +176,7 @@ index f981527..3a61324 100644
  	}
  
 diff --git a/packages/machine-ops/src/files/glob.ts b/packages/machine-ops/src/files/glob.ts
-index 28375a2..dd5a917 100644
+index 28375a2..016c0f0 100644
 --- a/packages/machine-ops/src/files/glob.ts
 +++ b/packages/machine-ops/src/files/glob.ts
 @@ -88,7 +88,7 @@ function runFdGlob(
@@ -289,3 +289,12 @@ index 28375a2..dd5a917 100644
  }
  
  /** Pure-Node fallback when no fd exists: skips .git and node_modules, does not read .gitignore. */
+@@ -262,6 +297,8 @@ export async function localGlob(
+ 	protectedDirs: ProtectedDirs,
+ 	order: GlobOrder = "walk",
+ ): Promise<GlobResult> {
++	// zigmini glob-windows-fd: on Windows '\' separates folders in a pattern too. No file name there has one to escape or to match.
++	if (process.platform === "win32") pattern = pattern.replaceAll("\\", "/");
+ 	const effectiveLimit = limit ?? DEFAULT_LIMIT;
+ 	const guard = walkGuard(searchPath, protectedDirs);
+ 	// zigmini find-unsearched: a search that left folders out says so, or its caller takes a file in them for missing.

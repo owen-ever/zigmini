@@ -1,22 +1,60 @@
+# the new guards on the patch of 7115739c1
+PASS bug 1003: on Windows fd gets a pattern with a folder as one regular expression, and it finds what fd finds on a Mac
+FAIL bug 1003: on Windows a pattern with \ goes to fd as the same pattern with /, and so do both in one pattern 
+     AssertionError: Expected values to be strictly deep-equal:
+      + actual - expected
+      
+        {
+      +   fullPath: false,
+      +   glob: true,
+      -   fullPath: true,
+      -   glob: false,
+          limit: '7',
+      +   pattern: '**\\*.md'
+      -   pattern: '^(?:.*[\\\\/])?[^\\\\/]*\\.md$'
+        }
+      
+FAIL bug 1003: on Windows a search without fd takes \ for / in a pattern, too 
+     AssertionError: Expected values to be strictly deep-equal:
+      + actual - expected
+      
+      + []
+      - [
+      -   'sub/a.md'
+      - ]
+      
+PASS bug 1003: on Windows a pattern with an open bracket goes to fd as it is, so the search ends with fd's error and not with no files
+PASS bug 1003: fd comes from the pinned release, without a question for the newest one
+PASS bug 1003: searches that start together all get the fd that is in place first, also when it can't be replaced
+PASS bug 1003: an fd with another SHA-256 is not put in place, and the search says why
+PASS elsewhere fd gets the pattern as a glob, and so it does on Windows for a pattern without a folder
+PASS the search without fd reads patterns as before
+exit 0
+
+# the test file with this patch
 bun test v1.4.2 (744846f84)
 
 test/engine-source/glob-windows-fd.test.ts:
-(pass) engine source patch glob-windows-fd > bug 1003: on Windows fd gets a pattern with a folder as one regular expression, and it finds what fd finds on a Mac [4066.97ms]
-(pass) engine source patch glob-windows-fd > bug 1003: on Windows a pattern with an open bracket goes to fd as it is, so the search ends with fd's error and not with no files [669.51ms]
-(pass) engine source patch glob-windows-fd > bug 1003: fd comes from the pinned release, without a question for the newest one [8.50ms]
-(pass) engine source patch glob-windows-fd > bug 1003: searches that start together all get the fd that is in place first, also when it can't be replaced [4.92ms]
-(pass) engine source patch glob-windows-fd > bug 1003: an fd with another SHA-256 is not put in place, and the search says why [3.65ms]
-(pass) engine source patch glob-windows-fd > elsewhere fd gets the pattern as a glob, and so it does on Windows for a pattern without a folder [1578.78ms]
-(pass) engine source patch glob-windows-fd > the search without fd reads patterns as before [0.23ms]
-(pass) the engine without glob-windows-fd > fails: bug 1003: on Windows fd gets a pattern with a folder as one regular expression, and it finds what fd finds on a Mac [227.38ms]
-(pass) the engine without glob-windows-fd > fails: bug 1003: on Windows a pattern with an open bracket goes to fd as it is, so the search ends with fd's error and not with no files [224.37ms]
-(pass) the engine without glob-windows-fd > fails: bug 1003: fd comes from the pinned release, without a question for the newest one [6.91ms]
-(pass) the engine without glob-windows-fd > fails: bug 1003: searches that start together all get the fd that is in place first, also when it can't be replaced [5.58ms]
-(pass) the engine without glob-windows-fd > fails: bug 1003: an fd with another SHA-256 is not put in place, and the search says why [83.00ms]
-(pass) the engine without glob-windows-fd > also holds: elsewhere fd gets the pattern as a glob, and so it does on Windows for a pattern without a folder [1592.45ms]
-(pass) the engine without glob-windows-fd > also holds: the search without fd reads patterns as before [0.17ms]
+(pass) engine source patch glob-windows-fd > bug 1003: on Windows fd gets a pattern with a folder as one regular expression, and it finds what fd finds on a Mac [4193.43ms]
+(pass) engine source patch glob-windows-fd > bug 1003: on Windows a pattern with \ goes to fd as the same pattern with /, and so do both in one pattern [7831.71ms]
+(pass) engine source patch glob-windows-fd > bug 1003: on Windows a search without fd takes \ for / in a pattern, too [2.35ms]
+(pass) engine source patch glob-windows-fd > bug 1003: on Windows a pattern with an open bracket goes to fd as it is, so the search ends with fd's error and not with no files [725.57ms]
+(pass) engine source patch glob-windows-fd > bug 1003: fd comes from the pinned release, without a question for the newest one [8.73ms]
+(pass) engine source patch glob-windows-fd > bug 1003: searches that start together all get the fd that is in place first, also when it can't be replaced [5.47ms]
+(pass) engine source patch glob-windows-fd > bug 1003: an fd with another SHA-256 is not put in place, and the search says why [3.81ms]
+(pass) engine source patch glob-windows-fd > elsewhere fd gets the pattern as a glob, and so it does on Windows for a pattern without a folder [2160.24ms]
+(pass) engine source patch glob-windows-fd > the search without fd reads patterns as before [11.75ms]
+(pass) the engine without glob-windows-fd > fails: bug 1003: on Windows fd gets a pattern with a folder as one regular expression, and it finds what fd finds on a Mac [235.00ms]
+(pass) the engine without glob-windows-fd > fails: bug 1003: on Windows a pattern with \ goes to fd as the same pattern with /, and so do both in one pattern [508.80ms]
+(pass) the engine without glob-windows-fd > fails: bug 1003: on Windows a search without fd takes \ for / in a pattern, too [5.20ms]
+(pass) the engine without glob-windows-fd > fails: bug 1003: on Windows a pattern with an open bracket goes to fd as it is, so the search ends with fd's error and not with no files [244.37ms]
+(pass) the engine without glob-windows-fd > fails: bug 1003: fd comes from the pinned release, without a question for the newest one [16.64ms]
+(pass) the engine without glob-windows-fd > fails: bug 1003: searches that start together all get the fd that is in place first, also when it can't be replaced [9.40ms]
+(pass) the engine without glob-windows-fd > fails: bug 1003: an fd with another SHA-256 is not put in place, and the search says why [75.19ms]
+(pass) the engine without glob-windows-fd > also holds: elsewhere fd gets the pattern as a glob, and so it does on Windows for a pattern without a folder [1927.76ms]
+(pass) the engine without glob-windows-fd > also holds: the search without fd reads patterns as before [14.54ms]
 
- 14 pass
+ 18 pass
  0 fail
-Ran 14 tests across 1 file. [10.57s]
+Ran 18 tests across 1 file. [19.35s]
 exit 0

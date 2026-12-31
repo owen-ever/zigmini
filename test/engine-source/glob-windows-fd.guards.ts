@@ -14,8 +14,8 @@ const GLOB = "packages/machine-ops/src/files/glob.ts";
 const TOOL = "packages/coding-agent/src/core/tools/find.ts";
 const TOOLS = "packages/coding-agent/src/utils/tools-manager.ts";
 
-type LocalGlob = (pattern: string, start: string, limit: number | undefined, signal: AbortSignal, resolveFd: () => Promise<string>,
-	dirs: { readonly paths: readonly string[]; readonly caseInsensitive: boolean }) => Promise<unknown>;
+type LocalGlob = (pattern: string, start: string, limit: number | undefined, signal: AbortSignal, resolveFd: (() => Promise<string>) | undefined,
+	dirs: { readonly paths: readonly string[]; readonly caseInsensitive: boolean }) => Promise<{ readonly entries: readonly { readonly path: string }[] }>;
 type EnsureTool = (tool: "fd") => Promise<string | undefined>;
 interface FindTool { execute(id: string, input: { readonly pattern: string }): Promise<unknown> }
 export interface Modules {
@@ -80,6 +80,21 @@ async function given(m: Modules, platform: NodeJS.Platform, pattern: string): Pr
 	}
 }
 
+/** What the search without fd finds on `platform` among top.md, sub/a.md and sub/deep/c.md. */
+async function walked(m: Modules, platform: NodeJS.Platform, pattern: string): Promise<string[]> {
+	const folder = realpathSync(mkdtempSync(join(tmpdir(), "zgw-glob-windows-fd-"))), own = process.platform;
+	mkdirSync(join(folder, "sub/deep"), { recursive: true });
+	for (const file of ["top.md", "sub/a.md", "sub/deep/c.md"]) writeFileSync(join(folder, file), "");
+	Object.defineProperty(process, "platform", { value: platform });
+	try {
+		const { entries } = await withEnv({ PATH: "" }, () => m.glob(pattern, folder, 7, new AbortController().signal, undefined, { paths: [], caseInsensitive: false }));
+		return entries.map((entry) => entry.path.slice(folder.length + 1)).sort();
+	} finally {
+		Object.defineProperty(process, "platform", { value: own });
+		rmSync(folder, { recursive: true, force: true });
+	}
+}
+
 const FILES = ["top.md", "sub/a.md", "sub/bb.md", "sub/deep/c.md", "other/a.md", "other/sub/e.md", "br[1]/x.md", "a+b/z.md", "한글 폴더/메모.md", "Upper/File.MD"];
 /**
  * The files below C:\work that fd finds with this regular expression. Inside `[...]`, fd (Rust) reads a bare `[`, `&&` or `~~` in another
@@ -137,6 +152,17 @@ export const CHANGE_GUARDS: readonly Guard<Modules>[] = [
 		},
 	},
 	{
+		name: "bug 1003: on Windows a pattern with \\ goes to fd as the same pattern with /, and so do both in one pattern",
+		run: async (m) => {
+			for (const [pattern] of ANSWERS) deepStrictEqual(await given(m, "win32", pattern.replaceAll("/", "\\")), await given(m, "win32", pattern));
+			for (const pattern of ["sub/**\\*.md", "sub\\**/*.md"]) deepStrictEqual([pattern, found((await given(m, "win32", pattern)).pattern)], [pattern, ["sub/a.md", "sub/bb.md", "sub/deep/c.md", "other/sub/e.md"]]);
+		},
+	},
+	{
+		name: "bug 1003: on Windows a search without fd takes \\ for / in a pattern, too",
+		run: async (m) => deepStrictEqual(await walked(m, "win32", "sub\\*.md"), ["sub/a.md"]),
+	},
+	{
 		name: "bug 1003: on Windows a pattern with an open bracket goes to fd as it is, so the search ends with fd's error and not with no files",
 		run: async (m) => {
 			for (const pattern of ["sub/[a", "sub/{a,b", "sub/a}.md"]) deepStrictEqual(await given(m, "win32", pattern), { glob: true, fullPath: true, limit: "7", pattern: `**/${pattern}` });
@@ -173,13 +199,14 @@ export const KEPT_GUARDS: readonly Guard<Modules>[] = [
 		run: async (m) => {
 			for (const [platform, pattern, fullPath, expected] of [
 				["darwin", "sub/*.md", true, "**/sub/*.md"], ["darwin", "**/*.md", true, "**/*.md"], ["darwin", "/work/*.md", true, "/work/*.md"],
-				["darwin", "sub/**.md", true, "**/sub/**.md"], ["darwin", "*.md", false, "*.md"], ["win32", "*.md", false, "*.md"], ["win32", "sub\\*.md", false, "sub\\*.md"],
+				["darwin", "sub/**.md", true, "**/sub/**.md"], ["darwin", "*.md", false, "*.md"], ["win32", "*.md", false, "*.md"], ["darwin", "sub\\*.md", false, "sub\\*.md"], ["darwin", "sub/a\\*.md", true, "**/sub/a\\*.md"],
 			] as const) deepStrictEqual(await given(m, platform, pattern), { glob: true, fullPath, limit: "7", pattern: expected });
 		},
 	},
 	{
 		name: "the search without fd reads patterns as before",
-		run: (m) => {
+		run: async (m) => {
+			deepStrictEqual([await walked(m, "darwin", "sub/*.md"), await walked(m, "darwin", "sub\\*.md"), await walked(m, "win32", "sub/*.md")], [["sub/a.md"], [], ["sub/a.md"]]);
 			for (const [glob, path, matches] of [
 				["src/**/*.ts", "src/a.ts", true], ["src/**/*.ts", "src/b/c/a.ts", true], ["src/*.ts", "src/b/a.ts", false], ["src/?.ts", "src//.ts", false], ["src/**", "src/b/a.ts", true], ["src/*.ts", "src\\a.ts", false], ["src/**.ts", "src/b/a.ts", true], ["a}", "a}", true],
 				["{a,b}/x", "b/x", true], ["a,b", "a,b", true], ["[!a]x", "bx", true], ["[!a]x", "ax", false], ["[[&~\\]x", "[x", true], ["[[&~\\]x", "\\x", true], ["[[&~\\]x", "ax", false], ["a.b", "axb", false], ["[a", "[a", true],
@@ -190,6 +217,7 @@ export const KEPT_GUARDS: readonly Guard<Modules>[] = [
 export const BEHAVIOR_GUARDS: readonly Guard<Modules>[] = [...CHANGE_GUARDS, ...KEPT_GUARDS];
 
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
+	{ file: PATCH, anchor: "+	if (process.platform === \"win32\") pattern", lines: 1 },
 	{ file: PATCH, anchor: "+			fullPath && process.platform ===", lines: 3 },
 	{ file: PATCH, anchor: "+	if (glob === \"**/\")", lines: 2 },
 	{ file: PATCH, anchor: "+				closed = false;", lines: 1 },

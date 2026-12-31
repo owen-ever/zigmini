@@ -1,6 +1,7 @@
 // Calls the engine's own find and glob tools. usage: bun tool-<engine>.js <phase> <folder> <expected.json> <out.json> [label]
 //   fresh  no fd anywhere: four searches at once, as a model sends them, then what was downloaded
 //   table  the 40 patterns of work d8ab33ce in three folders with both tools, compared with the answers of the same tools on a Mac
+//   back   every relative pattern with a folder of the table written with \\, some with both, and patterns that use \\ to escape
 //   more   hidden files, .gitignore, the limit, a folder that does not exist
 //   wrong  the download answers with another file
 //   busy   another fd is put in place and runs while the download is on its way
@@ -48,7 +49,7 @@ if (phase === "fresh" || phase === "wrong" || phase === "busy") {
 	const rows: object[] = [];
 	for (const root of expected.roots) for (const pattern of expected.patterns) for (const [name, make] of [["find", createFindTool], ["glob", createGlobTool]] as const) {
 		const start = join(base, root), asked = pattern.replace("<ABSBACK>", start).replace("<ABS>", slashes(start));
-		const want = expected.found[root]![pattern]!;
+		const want = expected.found[root]![windows && pattern === "sub\\*.md" ? "sub/*.md" : pattern]!;
 		let got: string[]; try { got = await lines(make(start) as Tool, { pattern: asked }); } catch (error) { got = [`ERROR ${mask((error as Error).message)}`]; }
 		const right = JSON.stringify(got) === JSON.stringify(want);
 		rows.push({ root, pattern, tool: name, right, got });
@@ -56,6 +57,22 @@ if (phase === "fresh" || phase === "wrong" || phase === "busy") {
 	}
 	writeFileSync(out!, JSON.stringify({ label, platform: process.platform, fd: fd(), rows }));
 	console.log(`   right ${rows.length - bad}/${rows.length}`);
+} else if (phase === "back") {
+	const rows: object[] = [], slashed = expected.patterns.filter((pattern) => pattern.includes("/") && !pattern.includes("\\") && !pattern.startsWith("<ABS>"));
+	const both: [string, string][] = [["sub/**\\*.md", "sub/**/*.md"], ["sub\\**/*.md", "sub/**/*.md"], ["**\\sub/*.md", "**/sub/*.md"], ["한글 폴더\\*.md", "한글 폴더/*.md"]];
+	for (const root of expected.roots) put(root, FILES);
+	for (const root of expected.roots) for (const [pattern, same] of [...slashed.map((one) => [one.replaceAll("/", "\\"), one]), ...both, ["<ABS>\\sub\\**\\*.md", "<ABS>/sub/**/*.md"], ["<ABS>\\**\\*.md", "<ABS>/**/*.md"]] as [string, string][]) for (const [name, make] of [["find", createFindTool], ["glob", createGlobTool]] as const) {
+		const start = join(base, root), tool = make(start) as Tool, got = await lines(tool, { pattern: pattern.replace("<ABS>", start) });
+		const want = expected.found[root]![same] ?? await lines(tool, { pattern: same.replace("<ABS>", slashes(start)) }), right = JSON.stringify(got) === JSON.stringify(want);
+		rows.push({ root, pattern, tool: name, right, got });
+		if (!right) { bad++; if (root === "plain" && name === "find") console.log("   WRONG", pattern, "want", want.length, "got", got.length); }
+	}
+	console.log(`   right ${rows.length - bad}/${rows.length}`);
+	put("escape", ["br[1]/x.md", "br/1/y.md", "br/z.md", "sub/a.md", "sub/b.md", "a.md", "x{1}.md", "x/{1}.md", "x[1].md"]);
+	for (const pattern of ["br[[]1]/*.md", "br\\[1\\]/*.md", "br\\[1\\]\\*.md", "**/br\\[1\\]/*.md", "x\\[1\\].md", "x\\{1\\}.md", "a\\.md", "sub\\[ab].md", "sub\\{a,b}.md", "sub\\?.md", "sub\\[a"]) {
+		let got: string; try { got = JSON.stringify(await lines(createFindTool(join(base, "escape")) as Tool, { pattern })); } catch (error) { got = `ERROR ${mask((error as Error).message).replaceAll("\n", " ").slice(0, 120)}`; }
+		console.log("   escape", pattern, got);
+	}
 } else if (phase === "more") {
 	const start = join(base, "more"); mkdirSync(join(start, ".git"), { recursive: true });
 	put("more", ["keep/a.md", "keep/b.md", "keep/c.md", "skip/d.md", "keep/skip.md", ".dot/e.md", "keep/node_modules/f.md"]);
