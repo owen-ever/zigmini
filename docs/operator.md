@@ -617,7 +617,7 @@ Every action and every failure adds one JSON line to `<home>/logs/housekeeping.j
   - `게이트웨이가 오류로 답함 (HTTP 500)`, with the real status
   - `게이트웨이의 답을 읽지 못함`
 
-  If nothing is wrong, the last line then names what was not checked: `이상은 없지만 확인하지 못한 항목이 있습니다: 정리 후보 (회수), 정리 후보 (상태 정리)`. The exit code does not change.
+- **The last line of `zigmini doctor`:** names every warning: `이상은 없지만 경고가 있습니다: 디스크 여유, 모델 계정. 위의 설명을 확인하세요.` (nothing is broken, but these items have a warning). When something is broken, it names that first and the warnings after it: `이상: 브리지 포트. 경고: 디스크 여유`. `모두 정상입니다.` means that there is neither. A warning alone keeps the exit code 0 and `ok: true` in `--json`; scripts find it in `items`.
 
 ## Phone connection over the network (ports and identity)
 

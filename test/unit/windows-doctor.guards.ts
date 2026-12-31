@@ -160,6 +160,8 @@ export const GUARDS: readonly Guard<Modules>[] = [
 				ok(item.detail.includes("`zigmini stop`") && item.detail.includes("`zigmini start`") && !item.detail.includes("--fix") && !item.detail.includes("null"), seen);
 				for (const named of [version, installedVersion]) ok(named === null || item.detail.includes(named), seen);
 				deepStrictEqual([report.ok, m.windows.windowsTargets(report)], [true, []]);
+				// Bug 982: whoever reads only the last line sees this warning, too.
+				ok(m.doctor.render(report).trimEnd().split("\n").at(-1)!.startsWith("이상은 없지만 경고가 있습니다: ") && m.doctor.render(report).trimEnd().split("\n").at(-1)!.includes(item.label), seen);
 				strictEqual(await run(m, w, ["--fix"], options), 0);
 				deepStrictEqual([w.requests, w.launched, w.err], [[], [], []]);
 			}
