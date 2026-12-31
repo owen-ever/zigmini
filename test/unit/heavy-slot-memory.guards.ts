@@ -779,13 +779,13 @@ const MEASURED: readonly Guard<Modules>[] = [
 		}
 	}) },
 	{ name: "991: a run over its limit with memory to spare goes on, and so does a run below its limit, or without one, on a computer short of memory", run: ({ hs }) => withDir(async (dir) => {
-		for (const [i, [host, memoryLimit]] of ([[ROOMY, 1], [PRESSED, 8 * GIB], [PRESSED, undefined], [PRESSED, Infinity]] as const).entries()) {
-			const read = join(dir, `read-${i}`), notices: string[] = [];
-			const status = await hs.runHeavy("test", ["sh", "-c", `while [ ! -e "${read}" ]; do sleep 0.05; done; exit 3`], { env: { PATH: process.env.PATH }, dir: join(dir, "slots"), cwd: dir, memoryLimit,
+		await Promise.all(([[ROOMY, 1], [PRESSED, 8 * GIB], [PRESSED, undefined], [PRESSED, Infinity]] as const).map(async ([host, memoryLimit], i) => {
+			const slots = join(dir, `slots-${i}`), read = join(dir, `read-${i}`), notices: string[] = [];
+			const status = await hs.runHeavy("test", ["sh", "-c", `while [ ! -e "${read}" ]; do sleep 0.05; done; exit 3`], { env: { PATH: process.env.PATH }, dir: slots, cwd: dir, memoryLimit,
 				notice: (text) => { notices.push(text); }, reader: pretended(() => host, (times) => { if (times === 4) writeFileSync(read, ""); }) });
 			deepStrictEqual([i, status, notices], [i, 3, []]);
-		}
-		deepStrictEqual(readHeavySlots(join(dir, "slots"), () => true).ended.map((end) => [end.exitCode, "memory" in end]), Array(4).fill([3, false]));
+			deepStrictEqual(readHeavySlots(slots, () => true).ended.map((end) => [end.exitCode, "memory" in end]), [[3, false]]);
+		}));
 	}) },
 	{ name: "991: without --memory-limit the limit is three quarters of the computer, and without a slot there is none", run: ({ hs }) => withDir(async (dir) => {
 		// A computer of 4 KiB, so that every command is above its limit.

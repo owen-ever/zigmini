@@ -1,0 +1,189 @@
+bun test v1.4.2 (744846f84)
+
+test/unit/heavy-slot.test.ts:
+384 | 		]);
+385 | 	} },
+386 | 	{ name: "993: below the most slots the wait line says that they can come back or what is lacking, and that running commands go on", run: ({ hs }) => {
+387 | 		const view = { kind: "test", position: 1, used: 1, total: 1, ceiling: 4, reason: "normal", expectedStart: null, prioritized: false } as const;
+388 | 		const part = (change: Partial<Parameters<Hs["waitLine"]>[0]>, lang: "ko" | "en" = "en") => /\((.*)\)$/.exec(hs.waitLine({ ...view, ...change }, lang))![1];
+389 | 		deepStrictEqual([part({ used: 2 }, "ko"), part({ used: 2 })], [
+        ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
+  [
++   '사용 중 2/1, 정상, 예상 없음',
++   'in use 2/1, normal, no estimate'
+-   '사용 중 2/1, 최대 4개까지 다시 늘릴 수 있음, 먼저 시작한 명령은 끝까지 돕니다, 예상 없음',
+-   'in use 2/1, can grow back to 4, commands that already run go on to their end, no estimate'
+  ]
+
+      at innerFail (node:assert:50:32)
+      at deepStrictEqual (node:assert:154:14)
+      at run (~/Developer/zigmini-gateway-wt/heavy-991-994-ba4b483e-check/test/unit/heavy-slot-order.guards.ts:389:3)
+(fail) heavy slot: 993: below the most slots the wait line says that they can come back or what is lacking, and that running commands go on [2.89ms]
+406 | 		publish(1, { lacks: "cpu" });
+407 | 		q.wait(22, "test", null);
+408 | 		await flush();
+409 | 		const view = { kind: "test", used: 2, total: 1, ceiling: 4, reason: "normal", prioritized: false } as const;
+410 | 		// The second slot only makes up for the two that run already.
+411 | 		deepStrictEqual(q.notices, [[21, hs.waitLine({ ...view, position: 1, expectedStart: NOW + 2 * MIN }, "ko")], [22, hs.waitLine({ ...view, position: 2, lacks: "cpu", expectedStart: null }, "ko")]]);
+        ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
+  [
+    [
+      21,
++     '헤비슬롯 대기: test 1번째 (사용 중 2/1, 정상, 예상 없음)'
+-     '헤비슬롯 대기: test 1번째 (사용 중 2/1, 정상, 예상 시작 09:02)'
+    ],
+    [
+      22,
+      '헤비슬롯 대기: test 2번째 (사용 중 2/1, 정상, 예상 없음)'
+    ]
+
+ generatedMessage: true,
+     actual: [
+  [ 21, "헤비슬롯 대기: test 1번째 (사용 중 2/1, 정상, 예상 없음)" ], [ 22, "헤비슬롯 대기: test 2번째 (사용 중 2/1, 정상, 예상 없음)" ]
+],
+   expected: [
+  [ 21, "헤비슬롯 대기: test 1번째 (사용 중 2/1, 정상, 예상 시작 09:02)" ], [ 22, "헤비슬롯 대기: test 2번째 (사용 중 2/1, 정상, 예상 없음)" ]
+],
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/heavy-991-994-ba4b483e-check/test/unit/heavy-slot-order.guards.ts:411:3
+(fail) heavy slot: 992, 993: with one of four slots left and two commands running, the engine's wait line tells of the slots to come and starts the waiter with them [9.83ms]
+882 | 		const check = (command: readonly string[]) => hs.checkHeavy(command, { env, cwd: dir, dir: slots, print: () => {} });
+883 | 		strictEqual(await hs.runHeavy("test", large, { env, cwd: dir, dir: slots, notice: () => {} }), 0);
+884 | 		const [first] = readDurations(slots);
+885 | 		rmSync(join(slots, ".durations.jsonl"));
+886 | 		appendDuration(slots, { ...first!, mem: Math.round(28.3 * GIB) });
+887 | 		deepStrictEqual([await check(large), await check(other), await check(again)], [1, 3, 1]);
+        ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
+  [
+    1,
+-   3,
+    1,
++   1
+  ]
+
+ generatedMessage: true,
+     actual: [ 1, 1, 1 ],
+   expected: [ 1, 3, 1 ],
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/heavy-991-994-ba4b483e-check/test/unit/heavy-slot-memory.guards.ts:887:3
+(fail) heavy slot: 994: a large sweep.sh of one temp folder says nothing about the sweep.sh of another, and the same script in a new folder is known, by its memory and its time [89.55ms]
+902 | 		writeFileSync(path, "exit 0\n");
+903 | 		// The keys of the version before: the temp folder left out and the name of the script kept.
+904 | 		const older = line({ key: commandKey(`sh ${path}`)!, cmd: await useKey(`sh ${path}`, dir, undefined), mem: Math.round(28.3 * GIB), at: iso(Date.now()) });
+905 | 		appendDuration(slots, older);
+906 | 		const options = { env: { PATH: process.env.PATH }, cwd: dir, dir: slots };
+907 | 		strictEqual(await hs.checkHeavy(["sh", path], { ...options, print: () => {} }), 3);
+        ^
+AssertionError: Expected values to be strictly equal:
+
+1 !== 3
+
+ generatedMessage: true,
+     actual: 1,
+   expected: 3,
+   operator: "strictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/heavy-991-994-ba4b483e-check/test/unit/heavy-slot-memory.guards.ts:907:3
+(fail) heavy slot: 994: records from before the update stay, count for nothing and stop no command [23.24ms]
+
+test/unit/heavy-queue.test.ts:
+170 | 		const at = (seconds: number, total: number, reason: CapacityModule.CapacityReason = "normal", held = holders, queued = waiting) => {
+171 | 			c.writeCapacity(dir, capacityFile(total, reason, NOW + seconds * 1_000));
+172 | 			view = q.heavyQueue(dir, { holders: held, waiting: queued, ended: [] }, NOW + seconds * 1_000, view);
+173 | 			return starts(view);
+174 | 		};
+175 | 		expect(at(0, 1, "memory_pressure")).toEqual([1, null, null, null]);
+                                            ^
+error: expect(received).toEqual(expected)
+
+  [
+    1,
+    null,
+    null,
+-   null,
++   NaN,
+  ]
+
+- Expected  - 1
++ Received  + 1
+
+      at <anonymous> (~/Developer/zigmini-gateway-wt/heavy-991-994-ba4b483e-check/test/unit/heavy-queue.guards.ts:175:39)
+      at inDir (~/Developer/zigmini-gateway-wt/heavy-991-994-ba4b483e-check/test/unit/heavy-queue.guards.ts:51:3)
+      at <anonymous> (~/Developer/zigmini-gateway-wt/heavy-991-994-ba4b483e-check/test/unit/heavy-queue.test.ts:8:111)
+(fail) guard (unmutated) heavy queue: 992: after a cut from four slots to one the waiters are expected as the slots come back, not when the running commands end [1.20ms]
+190 | 			view = q.heavyQueue(dir, snapshot, NOW + seconds * 1_000, view);
+191 | 			const start = (view.waiting[0]!.expectedStart! - NOW) / 1_000;
+192 | 			if (seen.at(-1) !== start) seen.push(start);
+193 | 		}
+194 | 		// Once a limit holds the total down, the end of the running command counts again.
+195 | 		expect(seen).toEqual([60, 120, 180, 1_200]);
+                     ^
+error: expect(received).toEqual(expected)
+
+  [
+-   60,
+-   120,
+-   180,
+    1200,
+  ]
+
+- Expected  - 3
++ Received  + 0
+
+      at <anonymous> (~/Developer/zigmini-gateway-wt/heavy-991-994-ba4b483e-check/test/unit/heavy-queue.guards.ts:195:16)
+      at inDir (~/Developer/zigmini-gateway-wt/heavy-991-994-ba4b483e-check/test/unit/heavy-queue.guards.ts:51:3)
+      at <anonymous> (~/Developer/zigmini-gateway-wt/heavy-991-994-ba4b483e-check/test/unit/heavy-queue.test.ts:8:111)
+(fail) guard (unmutated) heavy queue: 992: when a slot that was counted on does not come, the times are computed again, once for each minute [5.75ms]
+
+test/unit/cli-doctor.test.ts:
+617 | 		{ name: "993-below-the-most-slots-the-item-says-that-they-can-come-back-or-what-is-lacking-and-that-running-commands-go-on", run: async (modules) => withSlots(true, (dir) => {
+618 | 			const detail = (total: number, reason: string, growth: { readonly ceiling?: number; readonly lacks?: string }) => {
+619 | 				publish(dir, total, reason, 0, growth);
+620 | 				return modules.doctor.heavySlotsItem(dir, SLOTS_NOW)?.detail;
+621 | 			};
+622 | 			strictEqual(detail(1, "normal", { ceiling: 4 }), "0/1 (최대 4개까지 다시 늘릴 수 있음)");
+         ^
+AssertionError: Expected values to be strictly equal:
++ actual - expected
+
++ '0/1 (정상)'
+- '0/1 (최대 4개까지 다시 늘릴 수 있음)'
+        ^
+
+ generatedMessage: true,
+     actual: "0/1 (정상)",
+   expected: "0/1 (최대 4개까지 다시 늘릴 수 있음)",
+   operator: "strictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/heavy-991-994-ba4b483e-check/test/unit/cli-doctor.guards.ts:622:4
+      at withSlots (~/Developer/zigmini-gateway-wt/heavy-991-994-ba4b483e-check/test/unit/cli-doctor.guards.ts:589:9)
+      at run (~/Developer/zigmini-gateway-wt/heavy-991-994-ba4b483e-check/test/unit/cli-doctor.guards.ts:617:152)
+(fail) guard (unmutated): 993-below-the-most-slots-the-item-says-that-they-can-come-back-or-what-is-lacking-and-that-running-commands-go-on [1.52ms]
+
+test/unit/work-status-web.test.ts:
+
+ 0 pass
+ 323 filtered out
+ 7 fail
+ 2 expect() calls
+Ran 7 tests across 4 files. [182.00ms]
+RED_EXIT 1

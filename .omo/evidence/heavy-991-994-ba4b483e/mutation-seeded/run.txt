@@ -1,0 +1,77 @@
+MUTATION_SELECT base=005ce40436cca553479e18fd3eedf05f80e06e84 changed=54 files=579 selected=25 outside=31 unwatched=523 unknown=0 pathOnly=10
+MUTATION_SELECTED access-restart.test.ts <- lines src/cli/doctor.ts:174-181
+MUTATION_SELECTED agent-isolation-t18.test.ts <- lines src/work-watch.ts:806-816,819-821
+MUTATION_SELECTED bridge-plist-sync.test.ts <- lines src/cli/doctor.ts:174-181
+MUTATION_SELECTED cli-access.test.ts <- lines src/cli/doctor.ts:174-181
+MUTATION_SELECTED cli-doctor.test.ts <- lines src/cli/doctor.ts:174-181; test code test/unit/cli-doctor.guards.ts
+MUTATION_SELECTED cli-heavy.test.ts <- lines src/cli/heavy.ts:14-27; test code test/unit/cli-heavy.guards.ts
+MUTATION_SELECTED default-font-web.test.ts <- lines src/cli/doctor.ts:174-181
+MUTATION_SELECTED doctor-active-slot.test.ts <- lines src/cli/doctor.ts:174-181
+MUTATION_SELECTED heavy-capacity-publisher.test.ts <- test code test/unit/heavy-capacity-publisher.guards.ts
+MUTATION_SELECTED heavy-capacity.test.ts <- lines src/heavy-capacity.ts:92,101-114,143-159,190-200,224-238,244-246; test code test/mutation/heavy-capacity.test.ts; test code test/unit/heavy-capacity.guards.ts
+MUTATION_SELECTED heavy-order.test.ts <- lines src/heavy-queue.ts:68-119,68-119
+MUTATION_SELECTED heavy-queue.test.ts <- lines src/heavy-queue.ts:68-119; test code test/unit/heavy-queue.guards.ts
+MUTATION_SELECTED heavy-schedule.test.ts <- lines src/heavy-schedule.ts:244-282,125-127,129-131; test code test/unit/heavy-schedule.guards.ts
+MUTATION_SELECTED heavy-slot.test.ts <- lines src/heavy-slot.ts:744-753,767-909,941-983,1108-1235,922-926,1323-1324,1491-1502,1252-1285,736-742,929-933,1063-1069,989-991,1473-1489; lines src/heavy-words.ts:36-38,55-58,60-62; test code test/mutation/heavy-slot.test.ts; test code test/unit/heavy-slot.guards.ts
+MUTATION_SELECTED heavy-slots.test.ts <- lines src/heavy-slots.ts:375-433,291-294,297-315; test code test/unit/heavy-slots.guards.ts
+MUTATION_SELECTED heavy-use.test.ts <- lines src/heavy-command.ts:35-41,49-56,59-61; target src/heavy-use.ts; lines src/runtime/tree-use.ts:286-346,131-192; test code test/mutation/heavy-use.test.ts; test code test/unit/heavy-use.guards.ts
+MUTATION_SELECTED onboarding-server.test.ts <- lines src/cli/doctor.ts:174-181
+MUTATION_SELECTED settings-text.test.ts <- lines src/cli/doctor.ts:174-181
+MUTATION_SELECTED setup-wizard.test.ts <- lines src/cli/doctor.ts:174-181
+MUTATION_SELECTED voice-install.test.ts <- lines src/cli/doctor.ts:174-181
+MUTATION_SELECTED windows-heavy.test.ts <- lines src/runtime/resource-sample.ts:127-131; lines src/runtime/tree-use.ts:197-232; test code test/unit/windows-heavy.guards.ts
+MUTATION_SELECTED work-heavy-web.test.ts <- lines web/workstatus.js:194-201,311-316; test code test/unit/work-heavy-web.guards.ts
+MUTATION_SELECTED work-instruction-done.test.ts <- lines src/work-watch.ts:806-816,819-821
+MUTATION_SELECTED work-watch-merge-wait.test.ts <- lines src/work-watch.ts:806-816,819-821
+MUTATION_SELECTED work-watch-stall.test.ts <- lines src/work-watch.ts:806-816,819-821; test code test/unit/work-watch-stall.guards.ts
+MUTATION_SEED seed=1398290520 slice=none sample=20 candidates=73 excluded=0
+MUTATION_RESULT seed=1398290520 killed=20/20 ms=3894
+MUTATION_SEED seed=813328832 suite=gateway sample=24 candidates=155 excluded=2
+MUTATION_RESULT seed=813328832 killed=24/24 ms=9158
+MUTATION_SEED seed=210853696 slice=none sample=20 candidates=26 excluded=0
+MUTATION_RESULT seed=210853696 killed=20/20 ms=3492
+MUTATION_SEED seed=541191075 slice=none sample=20 candidates=131 excluded=0
+MUTATION_RESULT seed=541191075 killed=20/20 ms=4219
+MUTATION_SEED seed=1983473322 slice=none sample=20 candidates=207 excluded=0
+MUTATION_RESULT seed=1983473322 killed=20/20 ms=4543
+MUTATION_SEED seed=1437063369 sample=8 candidates=8 excluded=0
+MUTATION_RESULT seed=1437063369 killed=8/8 ms=12289
+MUTATION_SEED seed=1345310087 sample=20 candidates=29 excluded=0
+MUTATION_RESULT seed=1345310087 killed=20/20 ms=3562
+MUTATION_SEED seed=249989815 sample=6 candidates=6
+MUTATION_RESULT seed=249989815 killed=6/6
+MUTATION_SEED seed=129914321 sample=32 candidates=69 excluded=1
+MUTATION_RESULT seed=129914321 killed=32/32 ms=5477
+MUTATION_SEED seed=613003976 sample=32 candidates=112 excluded=1
+MUTATION_RESULT seed=613003976 killed=32/32 ms=3810
+MUTATION_SEED seed=980916573 sample=24 candidates=87 excluded=2
+MUTATION_RESULT seed=980916573 killed=24/24 ms=8573
+MUTATION_SEED seed=1543587495 sample=24 candidates=36 excluded=0
+MUTATION_RESULT seed=1543587495 killed=24/24 ms=3014
+MUTATION_SEED seed=508648500 sample=32 candidates=231 excluded=1
+MUTATION_RESULT seed=508648500 killed=32/32 ms=23888
+MUTATION_SEED seed=1359739805 sample=16 candidates=527 excluded=5
+MUTATION_RESULT seed=1359739805 killed=16/16 ms=108807
+MUTATION_SEED seed=1808860894 sample=8 candidates=66
+MUTATION_RESULT seed=1808860894 killed=8/8 ms=929
+MUTATION_SEED seed=1736629585 sample=32 candidates=240 excluded=6
+MUTATION_RESULT seed=1736629585 killed=32/32 ms=3984
+MUTATION_SEED bundle=onboarding-server seed=373190951 sample=24 candidates=188 excluded=1
+MUTATION_RESULT bundle=onboarding-server seed=373190951 killed=24/24 ms=6422
+MUTATION_SEED seed=1204978865 sample=8 candidates=29 excluded=0
+MUTATION_RESULT seed=1204978865 killed=8/8 ms=3022
+MUTATION_SEED seed=2136769001 sample=24 candidates=26
+MUTATION_RESULT seed=2136769001 killed=24/24
+MUTATION_SEED seed=1321657719 slice=none sample=16 candidates=152 excluded=2
+MUTATION_RESULT seed=1321657719 killed=16/16 ms=5136
+MUTATION_SEED seed=279031042 sample=32 candidates=71 excluded=0
+MUTATION_RESULT seed=279031042 killed=32/32 ms=14182
+MUTATION_SEED seed=1749495264 sample=24 candidates=117 excluded=0
+MUTATION_RESULT seed=1749495264 killed=24/24 ms=3384
+MUTATION_SEED seed=432521565 sample=135 candidates=135 excluded=4
+MUTATION_RESULT seed=432521565 killed=135/135 ms=88615
+MUTATION_SEED seed=736634517 sample=16 candidates=26 excluded=0
+MUTATION_RESULT seed=736634517 killed=16/16 ms=42175
+MUTATION_SEED seed=1952674731 sample=16 candidates=85 excluded=1
+MUTATION_RESULT seed=1952674731 killed=16/16 ms=3149
+MUTATION_RUN files=25 passed=25 failed=0 timedOut=0 notRun=0 seconds=378

@@ -1451,8 +1451,9 @@ const GAPS_C: readonly Guard<Modules>[] = [
 
 /** Two groups, because the mutation suite holds each to a time limit of its own: the claims and runs, then the rules on top of them. */
 export const SLOT_GUARDS: readonly Guard<Modules>[] = [...PURE, ...PROCESS, ...DYNAMIC, ...NESTED, ...RACES, ...GAPS_C];
-export const RULE_GUARDS: readonly Guard<Modules>[] = [...CANCEL_GUARDS, ...ORDER_GUARDS, ...MEMORY_GUARDS];
-export const GUARDS: readonly Guard<Modules>[] = [...SLOT_GUARDS, ...RULE_GUARDS];
+export const RULE_GUARDS: readonly Guard<Modules>[] = [...CANCEL_GUARDS, ...ORDER_GUARDS];
+export { MEMORY_GUARDS };
+export const GUARDS: readonly Guard<Modules>[] = [...SLOT_GUARDS, ...RULE_GUARDS, ...MEMORY_GUARDS];
 
 /** Imports what the guards test from a mutant tree the suite prepared (runGuardsInChild runs it in the child process). */
 export const load = async (_src: string, root: string): Promise<Modules> => ({ hs: await import(join(root, SCRIPT_FILE)) as Modules["hs"], script: join(root, SCRIPT_FILE) });

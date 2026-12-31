@@ -1,0 +1,42 @@
+{
+  "target": "every mutant of heavy-use-kernel on a changed line",
+  "base": "005ce40436cca553479e18fd3eedf05f80e06e84",
+  "results": [
+    {
+      "id": "src/runtime/tree-use.ts#equality-flip#0#if (status !== 0) throw new Error(`sysctl_failed:${key}`);",
+      "file": "src/runtime/tree-use.ts",
+      "line": 166,
+      "operator": "equality-flip",
+      "before": "\t\tif (status !== 0) throw new Error(`sysctl_failed:${key}`);",
+      "after": "\t\tif (status === 0) throw new Error(`sysctl_failed:${key}`);",
+      "killedBy": "991: the kernel of this Mac tells the memory of the computer as the programs of the gateway do: sysctl_failed:hw.memsize",
+      "verdict": "killed",
+      "ms": 189
+    },
+    {
+      "id": "src/runtime/tree-use.ts#statement-deletion#0#if (status !== 0) throw new Error(`sysctl_failed:${key}`);",
+      "file": "src/runtime/tree-use.ts",
+      "line": 166,
+      "operator": "statement-deletion",
+      "before": "\t\tif (status !== 0) throw new Error(`sysctl_failed:${key}`);",
+      "after": "",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 185
+    },
+    {
+      "id": "src/runtime/tree-use.ts#statement-deletion#0#return answer;",
+      "file": "src/runtime/tree-use.ts",
+      "line": 167,
+      "operator": "statement-deletion",
+      "before": "\t\treturn answer;",
+      "after": "",
+      "killedBy": "991: the kernel of this Mac tells the memory of the computer as the programs of the gateway do: undefined is not an object (evaluating 'sysctl(\"hw.memsize\")[0]')",
+      "verdict": "killed",
+      "ms": 194
+    }
+  ],
+  "survivors": [
+    "src/runtime/tree-use.ts#statement-deletion#0#if (status !== 0) throw new Error(`sysctl_failed:${key}`);"
+  ]
+}

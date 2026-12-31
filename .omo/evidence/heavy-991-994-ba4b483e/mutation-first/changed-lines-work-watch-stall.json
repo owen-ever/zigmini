@@ -1,0 +1,18 @@
+{
+  "target": "every mutant of work-watch-stall on a changed line",
+  "base": "005ce40436cca553479e18fd3eedf05f80e06e84",
+  "results": [
+    {
+      "id": "src/work-watch.ts#statement-deletion#0#return memory ? say(EXIT_MEMORY, { status: MEMORY_STATUS, size: sizeText(memory.bytes) }) : exitCode ?? signal ?? \"-\";",
+      "file": "src/work-watch.ts",
+      "line": 820,
+      "operator": "statement-deletion",
+      "before": "\treturn memory ? say(EXIT_MEMORY, { status: MEMORY_STATUS, size: sizeText(memory.bytes) }) : exitCode ?? signal ?? \"-\";",
+      "after": "",
+      "killedBy": "991: when a run was stopped for its memory and the work did not go on, main hears why and how much it used: Work watcher: the work's last activity in its session record was at 2026-12-19T00:00:02.000Z (40 min ago). The heavy command (test) ended at 2026-12-19T00:30:00.000Z (exit undefined), but the work did not continue. Heavy command: The heavy command ended (test); waiting for the work to continue. Engine lifecycle: waiting_human. The stored work status was not changed, and no automatic restart or cancel was done. Check the work; if it is stuck, send it a new instruction or a cancel.",
+      "verdict": "killed",
+      "ms": 98
+    }
+  ],
+  "survivors": []
+}

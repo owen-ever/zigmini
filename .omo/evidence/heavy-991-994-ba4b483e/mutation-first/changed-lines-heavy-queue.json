@@ -1,0 +1,117 @@
+{
+  "target": "every mutant of heavy-queue on a changed line",
+  "base": "005ce40436cca553479e18fd3eedf05f80e06e84",
+  "results": [
+    {
+      "id": "src/heavy-queue.ts#equality-flip#0#if (!record || holders.filter((run) => run.kind === kind).length >= cap(kind, total)) continue;",
+      "file": "src/heavy-queue.ts",
+      "line": 96,
+      "operator": "equality-flip",
+      "before": "\t\tif (!record || holders.filter((run) => run.kind === kind).length >= cap(kind, total)) continue;",
+      "after": "\t\tif (!record || holders.filter((run) => run.kind !== kind).length >= cap(kind, total)) continue;",
+      "killedBy": "911: later ranks wait behind the first one that drains, behind none while its kind is full, and all behind a pre-514 E owner: expect(received).toEqual(expected)",
+      "verdict": "killed",
+      "ms": 68
+    },
+    {
+      "id": "src/heavy-queue.ts#logical-flip#0#if (!record || holders.filter((run) => run.kind === kind).length >= cap(kind, total)) continue;",
+      "file": "src/heavy-queue.ts",
+      "line": 96,
+      "operator": "logical-flip",
+      "before": "\t\tif (!record || holders.filter((run) => run.kind === kind).length >= cap(kind, total)) continue;",
+      "after": "\t\tif (!record && holders.filter((run) => run.kind === kind).length >= cap(kind, total)) continue;",
+      "killedBy": "911: a recorded exclusive waiter delays only later ranks, unlike a pre-514 E owner: null is not an object (evaluating 'record.held')",
+      "verdict": "killed",
+      "ms": 83
+    },
+    {
+      "id": "src/heavy-queue.ts#negation-removal#0#if (!record || holders.filter((run) => run.kind === kind).length >= cap(kind, total)) continue;",
+      "file": "src/heavy-queue.ts",
+      "line": 96,
+      "operator": "negation-removal",
+      "before": "\t\tif (!record || holders.filter((run) => run.kind === kind).length >= cap(kind, total)) continue;",
+      "after": "\t\tif (record || holders.filter((run) => run.kind === kind).length >= cap(kind, total)) continue;",
+      "killedBy": "911: a recorded exclusive waiter delays only later ranks, unlike a pre-514 E owner: null is not an object (evaluating 'record.held')",
+      "verdict": "killed",
+      "ms": 124
+    },
+    {
+      "id": "src/heavy-queue.ts#relational-flip#0#if (!record || holders.filter((run) => run.kind === kind).length >= cap(kind, total)) continue;",
+      "file": "src/heavy-queue.ts",
+      "line": 96,
+      "operator": "relational-flip",
+      "before": "\t\tif (!record || holders.filter((run) => run.kind === kind).length >= cap(kind, total)) continue;",
+      "after": "\t\tif (!record || holders.filter((run) => run.kind === kind).length > cap(kind, total)) continue;",
+      "killedBy": "911: later ranks wait behind the first one that drains, behind none while its kind is full, and all behind a pre-514 E owner: expect(received).toEqual(expected)",
+      "verdict": "killed",
+      "ms": 72
+    },
+    {
+      "id": "src/heavy-queue.ts#equality-flip#0#if (previous?.key === key && ![...previous.ends.values(), previous.growsAt].some((time) => time !== null && time <= now)) return { ...previous, capacity };",
+      "file": "src/heavy-queue.ts",
+      "line": 104,
+      "operator": "equality-flip",
+      "before": "\tif (previous?.key === key && ![...previous.ends.values(), previous.growsAt].some((time) => time !== null && time <= now)) return { ...previous, capacity };",
+      "after": "\tif (previous?.key !== key && ![...previous.ends.values(), previous.growsAt].some((time) => time !== null && time <= now)) return { ...previous, capacity };",
+      "killedBy": "911: a recorded exclusive waiter delays only later ranks, unlike a pre-514 E owner: undefined is not an object (evaluating 'previous.ends')",
+      "verdict": "killed",
+      "ms": 67
+    },
+    {
+      "id": "src/heavy-queue.ts#equality-flip#1#if (previous?.key === key && ![...previous.ends.values(), previous.growsAt].some((time) => time !== null && time <= now)) return { ...previous, capacity };",
+      "file": "src/heavy-queue.ts",
+      "line": 104,
+      "operator": "equality-flip",
+      "before": "\tif (previous?.key === key && ![...previous.ends.values(), previous.growsAt].some((time) => time !== null && time <= now)) return { ...previous, capacity };",
+      "after": "\tif (previous?.key === key && ![...previous.ends.values(), previous.growsAt].some((time) => time === null && time <= now)) return { ...previous, capacity };",
+      "killedBy": "a view of an unchanged slot folder keeps its times while the clock moves: expect(received).toEqual(expected)",
+      "verdict": "killed",
+      "ms": 74
+    },
+    {
+      "id": "src/heavy-queue.ts#logical-flip#0#if (previous?.key === key && ![...previous.ends.values(), previous.growsAt].some((time) => time !== null && time <= now)) return { ...previous, capacity };",
+      "file": "src/heavy-queue.ts",
+      "line": 104,
+      "operator": "logical-flip",
+      "before": "\tif (previous?.key === key && ![...previous.ends.values(), previous.growsAt].some((time) => time !== null && time <= now)) return { ...previous, capacity };",
+      "after": "\tif (previous?.key === key || ![...previous.ends.values(), previous.growsAt].some((time) => time !== null && time <= now)) return { ...previous, capacity };",
+      "killedBy": "911: a recorded exclusive waiter delays only later ranks, unlike a pre-514 E owner: undefined is not an object (evaluating 'previous.ends')",
+      "verdict": "killed",
+      "ms": 62
+    },
+    {
+      "id": "src/heavy-queue.ts#logical-flip#1#if (previous?.key === key && ![...previous.ends.values(), previous.growsAt].some((time) => time !== null && time <= now)) return { ...previous, capacity };",
+      "file": "src/heavy-queue.ts",
+      "line": 104,
+      "operator": "logical-flip",
+      "before": "\tif (previous?.key === key && ![...previous.ends.values(), previous.growsAt].some((time) => time !== null && time <= now)) return { ...previous, capacity };",
+      "after": "\tif (previous?.key === key && ![...previous.ends.values(), previous.growsAt].some((time) => time !== null || time <= now)) return { ...previous, capacity };",
+      "killedBy": "a view of an unchanged slot folder keeps its times while the clock moves: expect(received).toEqual(expected)",
+      "verdict": "killed",
+      "ms": 64
+    },
+    {
+      "id": "src/heavy-queue.ts#relational-flip#0#if (previous?.key === key && ![...previous.ends.values(), previous.growsAt].some((time) => time !== null && time <= now)) return { ...previous, capacity };",
+      "file": "src/heavy-queue.ts",
+      "line": 104,
+      "operator": "relational-flip",
+      "before": "\tif (previous?.key === key && ![...previous.ends.values(), previous.growsAt].some((time) => time !== null && time <= now)) return { ...previous, capacity };",
+      "after": "\tif (previous?.key === key && ![...previous.ends.values(), previous.growsAt].some((time) => time !== null && time < now)) return { ...previous, capacity };",
+      "killedBy": "an expected end that passes gives one new view, which then stays: expect(received).toEqual(expected)",
+      "verdict": "killed",
+      "ms": 65
+    },
+    {
+      "id": "src/heavy-queue.ts#statement-deletion#0#if (previous?.key === key && ![...previous.ends.values(), previous.growsAt].some((time) => time !== null && time <= now)) return { ...previous, capacity };",
+      "file": "src/heavy-queue.ts",
+      "line": 104,
+      "operator": "statement-deletion",
+      "before": "\tif (previous?.key === key && ![...previous.ends.values(), previous.growsAt].some((time) => time !== null && time <= now)) return { ...previous, capacity };",
+      "after": "",
+      "killedBy": "a view of an unchanged slot folder keeps its times while the clock moves: expect(received).toEqual(expected)",
+      "verdict": "killed",
+      "ms": 72
+    }
+  ],
+  "survivors": []
+}

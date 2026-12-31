@@ -1,0 +1,106 @@
+{
+  "target": "every mutant of heavy-slots on a changed line",
+  "base": "005ce40436cca553479e18fd3eedf05f80e06e84",
+  "results": [
+    {
+      "id": "src/heavy-slots.ts#equality-flip#0#return isLimit(bytes) && isLimit(limitBytes) && Object.keys(more).length === 0 ? { bytes, limitBytes } : null;",
+      "file": "src/heavy-slots.ts",
+      "line": 293,
+      "operator": "equality-flip",
+      "before": "\treturn isLimit(bytes) && isLimit(limitBytes) && Object.keys(more).length === 0 ? { bytes, limitBytes } : null;",
+      "after": "\treturn isLimit(bytes) && isLimit(limitBytes) && Object.keys(more).length !== 0 ? { bytes, limitBytes } : null;",
+      "killedBy": "991: an end record tells the memory a run was stopped for; a malformed one is no record, and an older gateway skips such a record and reads the others: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 82
+    },
+    {
+      "id": "src/heavy-slots.ts#logical-flip#0#return isLimit(bytes) && isLimit(limitBytes) && Object.keys(more).length === 0 ? { bytes, limitBytes } : null;",
+      "file": "src/heavy-slots.ts",
+      "line": 293,
+      "operator": "logical-flip",
+      "before": "\treturn isLimit(bytes) && isLimit(limitBytes) && Object.keys(more).length === 0 ? { bytes, limitBytes } : null;",
+      "after": "\treturn isLimit(bytes) || isLimit(limitBytes) && Object.keys(more).length === 0 ? { bytes, limitBytes } : null;",
+      "killedBy": "991: an end record tells the memory a run was stopped for; a malformed one is no record, and an older gateway skips such a record and reads the others: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 76
+    },
+    {
+      "id": "src/heavy-slots.ts#logical-flip#1#return isLimit(bytes) && isLimit(limitBytes) && Object.keys(more).length === 0 ? { bytes, limitBytes } : null;",
+      "file": "src/heavy-slots.ts",
+      "line": 293,
+      "operator": "logical-flip",
+      "before": "\treturn isLimit(bytes) && isLimit(limitBytes) && Object.keys(more).length === 0 ? { bytes, limitBytes } : null;",
+      "after": "\treturn isLimit(bytes) && isLimit(limitBytes) || Object.keys(more).length === 0 ? { bytes, limitBytes } : null;",
+      "killedBy": "991: an end record tells the memory a run was stopped for; a malformed one is no record, and an older gateway skips such a record and reads the others: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 79
+    },
+    {
+      "id": "src/heavy-slots.ts#statement-deletion#0#return isLimit(bytes) && isLimit(limitBytes) && Object.keys(more).length === 0 ? { bytes, limitBytes } : null;",
+      "file": "src/heavy-slots.ts",
+      "line": 293,
+      "operator": "statement-deletion",
+      "before": "\treturn isLimit(bytes) && isLimit(limitBytes) && Object.keys(more).length === 0 ? { bytes, limitBytes } : null;",
+      "after": "",
+      "killedBy": "991: an end record tells the memory a run was stopped for; a malformed one is no record, and an older gateway skips such a record and reads the others: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 75
+    },
+    {
+      "id": "src/heavy-slots.ts#equality-flip#0#const memory = told === undefined ? undefined : endMemory(told);",
+      "file": "src/heavy-slots.ts",
+      "line": 304,
+      "operator": "equality-flip",
+      "before": "\t\tconst memory = told === undefined ? undefined : endMemory(told);",
+      "after": "\t\tconst memory = told !== undefined ? undefined : endMemory(told);",
+      "killedBy": "reads valid end records within the keep time in end order and nothing else: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 77
+    },
+    {
+      "id": "src/heavy-slots.ts#equality-flip#0#if (memory === null) return null;",
+      "file": "src/heavy-slots.ts",
+      "line": 305,
+      "operator": "equality-flip",
+      "before": "\t\tif (memory === null) return null;",
+      "after": "\t\tif (memory !== null) return null;",
+      "killedBy": "reads valid end records within the keep time in end order and nothing else: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 74
+    },
+    {
+      "id": "src/heavy-slots.ts#return-change#0#if (memory === null) return null;",
+      "file": "src/heavy-slots.ts",
+      "line": 305,
+      "operator": "return-change",
+      "before": "\t\tif (memory === null) return null;",
+      "after": "\t\tif (memory === null) return \"context_changed\";",
+      "killedBy": "991: an end record tells the memory a run was stopped for; a malformed one is no record, and an older gateway skips such a record and reads the others: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 80
+    },
+    {
+      "id": "src/heavy-slots.ts#statement-deletion#0#if (memory === null) return null;",
+      "file": "src/heavy-slots.ts",
+      "line": 305,
+      "operator": "statement-deletion",
+      "before": "\t\tif (memory === null) return null;",
+      "after": "",
+      "killedBy": "991: an end record tells the memory a run was stopped for; a malformed one is no record, and an older gateway skips such a record and reads the others: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 82
+    },
+    {
+      "id": "src/heavy-slots.ts#statement-deletion#0#return { ...info, endedAt: ended, exitCode: exitCode as number | null, signal: signal as string | null, timedOut, limitMs, ...(memory ? { memory } : {}) };",
+      "file": "src/heavy-slots.ts",
+      "line": 311,
+      "operator": "statement-deletion",
+      "before": "\t\treturn { ...info, endedAt: ended, exitCode: exitCode as number | null, signal: signal as string | null, timedOut, limitMs, ...(memory ? { memory } : {}) };",
+      "after": "",
+      "killedBy": "reads valid end records within the keep time in end order and nothing else: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 75
+    }
+  ],
+  "survivors": []
+}

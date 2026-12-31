@@ -94,7 +94,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 	} },
 	{ name: "991: swap that grew by more than 1 GiB within a minute counts as short memory, slower growth does not, and the computer is read every 15 seconds below the limit", run: ({ use: u }) => {
 		let swap = 0, reads = 0;
-		const started = () => new u.MemoryWatch(() => { reads++; return mac(24, { swapUsedBytes: swap * GIB }); });
+		const started = (given?: number) => new u.MemoryWatch(() => { reads++; return mac(24, { swapUsedBytes: swap * GIB }); }, given);
 		const course = (perQuarterMinute: number) => {
 			const watch = started();
 			swap = 0;
@@ -108,14 +108,18 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		// Swap that was already there when the run started is not its growth.
 		swap = 5;
 		expect(started().check(19 * GIB, NOW)).toBeNull();
-		reads = 0;
-		const watch = started();
-		for (let at = 0; at < 60_000; at += 200) watch.check(GIB, NOW + at);
-		expect(reads).toBe(4);
+		// The limit itself is still allowed.
+		for (const limit of [undefined, GIB]) {
+			reads = 0;
+			const watch = started(limit);
+			for (let at = 0; at < 60_000; at += 200) watch.check(GIB, NOW + at);
+			expect(reads).toBe(4);
+		}
 	} },
 	{ name: "991: a run stopped for its memory counts until its command succeeds again, and never for another command", run: ({ use: u }) => {
 		const stopped = line({ exit: 122, mem: 18 * GIB }), failed = line({ exit: 1, mem: 18 * GIB }), good = line({ mem: GIB });
-		const need = (...history: DurationLine[]) => u.commandUse(history, "c", NOW).need / GIB;
+		// Records read from the file are never the same object twice.
+		const need = (...history: DurationLine[]) => u.commandUse(history.map((record) => ({ ...record })), "c", NOW).need / GIB;
 		expect([need(good, good), need(good, stopped), need(good, stopped, good), need(stopped, good, stopped)]).toEqual([1.25, 22.5, 1.25, 22.5]);
 		// Any other failed run keeps counting, as before.
 		expect(need(failed, good)).toBe(22.5);

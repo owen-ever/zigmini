@@ -222,13 +222,14 @@ export const GUARDS: readonly Guard<Module>[] = [
 		});
 		deepStrictEqual(readHeavySlots(dir, () => false, NOW).ended, [fields(23, edge), fields(22, alarm), fields(21, END)]);
 	}) },
-	{ name: "991: an end record tells the memory a run was stopped for; a malformed one is no record, and an older gateway skips such a record and reads the others", run: ({ readHeavySlots }) => withDir((dir) => {
+	{ name: "991: an end record tells the memory a run was stopped for; a malformed one is no record, and an older gateway skips such a record and reads the others", run: ({ readHeavySlots, readEndRecord }) => withDir((dir) => {
 		const memory = { bytes: 19_542_101_196, limitBytes: 19_327_352_832 }, stopped = { ...END, exitCode: null, memory };
 		const write = (pid: number, value: unknown) => writeFileSync(join(dir, endName(START, pid)), JSON.stringify(value));
 		write(21, END);
 		write(22, stopped);
 		const invalid = [null, 5, "x", [], {}, { bytes: 1 }, { ...memory, bytes: 0 }, { ...memory, limitBytes: "1" }, { ...memory, more: 1 }];
 		for (const [i, value] of invalid.entries()) write(40 + i, { ...stopped, memory: value });
+		deepStrictEqual(invalid.map((_, i) => readEndRecord(join(dir, endName(START, 40 + i)))), invalid.map(() => null));
 		deepStrictEqual(readHeavySlots(dir, () => false, NOW).ended.map((end) => [end.pid, end.memory]), [[21, undefined], [22, memory]]);
 		deepStrictEqual(older.readHeavySlots(dir, () => false, NOW).ended.map((end) => [end.pid, end.exitCode]), [[21, 0]]);
 	}) },
