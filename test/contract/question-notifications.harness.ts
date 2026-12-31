@@ -224,12 +224,26 @@ export function startQuestionRpc() {
 	};
 }
 
+export type SpawnedGateway = GatewayProcess & {
+	/** Resolves when the gateway says that it listens. Rejects with its output when it ends before that. */
+	readonly ready: Promise<void>;
+};
+
+type GatewayOptions = {
+	readonly agentsOpen?: boolean;
+	readonly main?: string | undefined;
+	readonly preload?: string;
+	readonly path?: string;
+	readonly tlsPort?: number;
+};
+
 /**
  * `agentsOpen`: improvement 592, the gateway starts through the test-only open entry (test/fixtures/agent-open-gateway.ts) for the
  * agent cases that check unlocked agent behaviour; every other case runs the shipped entry with the agent lock on.
- * `preload`: a file Bun loads before the gateway. `path`: the gateway's PATH, for a test that brings programs of its own.
+ * `main`: the gateway's file, for a mutant of it. `preload`: a file Bun loads before the gateway. `path`: the gateway's PATH, for a test
+ * that brings programs of its own. `tlsPort`: the encrypted port of the phones.
  */
-export async function startQuestionGateway(root: string, port: number, lanPort: number, rpcUrl: string, options: { readonly agentsOpen?: boolean; readonly preload?: string; readonly path?: string } = {}): Promise<GatewayProcess> {
+export function spawnQuestionGateway(root: string, port: number, lanPort: number, rpcUrl: string, options: GatewayOptions = {}): SpawnedGateway {
 	const tokenFile = join(root, "secrets", "omo-ws-token");
 	mkdirSync(join(root, "secrets"), { recursive: true });
 	mkdirSync(join(root, "data"), { recursive: true });
@@ -238,7 +252,7 @@ export async function startQuestionGateway(root: string, port: number, lanPort: 
 	writeFileSync(tokenFile, "question-contract-token");
 	// Preserve the toolchain environment, not settings, paths or credential overrides from another gateway.
 	const inherited = Object.fromEntries(Object.entries(process.env).filter(([key]) => !key.startsWith("ZGW_") && key !== "ZIGMINI_HOME"));
-	const child = Bun.spawn(["bun", ...(options.preload ? ["--preload", options.preload] : []), ...(options.agentsOpen ? ["test/fixtures/agent-open-gateway.ts"] : []), "src/main.ts"], {
+	const child = Bun.spawn(["bun", ...(options.preload ? ["--preload", options.preload] : []), ...(options.agentsOpen ? ["test/fixtures/agent-open-gateway.ts"] : []), options.main ?? "src/main.ts"], {
 		cwd: QUESTION_ROOT,
 		env: {
 			...inherited,
@@ -249,6 +263,7 @@ export async function startQuestionGateway(root: string, port: number, lanPort: 
 			ZGW_PORT: String(port),
 			ZGW_LAN_HOST: "127.0.0.1",
 			ZGW_LAN_PORT: String(lanPort),
+			...(options.tlsPort ? { ZGW_LAN_TLS_PORT: String(options.tlsPort) } : {}),
 			ZGW_DATA_DIR: join(root, "data"),
 			ZGW_TRANSCRIPT_DIR: join(root, "transcripts"),
 			ZGW_MEDIA_DIR: join(root, "media"),
@@ -282,9 +297,14 @@ export async function startQuestionGateway(root: string, port: number, lanPort: 
 	void Promise.all([drain(child.stdout), drain(child.stderr)]).then(() => {
 		ready.reject(new Error(`gateway exited before ready: ${output.slice(-2000)}`));
 	});
-	const gateway = { process: child, readers, output: () => output };
+	ready.promise.catch(() => {});
+	return { process: child, readers, output: () => output, ready: ready.promise };
+}
+
+export async function startQuestionGateway(...args: Parameters<typeof spawnQuestionGateway>): Promise<GatewayProcess> {
+	const gateway = spawnQuestionGateway(...args);
 	try {
-		await within(ready.promise, "gateway startup", 20_000);
+		await within(gateway.ready, "gateway startup", 20_000);
 		return gateway;
 	} catch (error) {
 		await stopQuestionGateway(gateway);
