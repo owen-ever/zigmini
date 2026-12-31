@@ -46,6 +46,8 @@ The tools and their full output are in `~/Documents/zigmini-output/computer-use-
 - The first build stopped at its last step: the new check found four links in the README of the bundled ast-grep skill that nobody had written into the list. They are links for a person. Run on the file of 0.0.6-beta, the check now names exactly the three download addresses that this work moved.
 - `test:engine-source` on `e4ea3d55f`: 112 files, 2,308 passed, 0 failed, 0 skipped.
 - `test:all` on `daaebd38e`: exit 0, 11300 passed, 0 failed, 25 skipped.
+- The update from the engine before: `engine-handoff-chain` with the published 0.0.6-beta (sha256 `0fad267f…`) as `ZGW_STORE_OLD_ENGINE` and the built 0.0.7-beta: 2 passed, 0 skipped. An idle main conversation moves at once, a work in the middle of a turn moves at its next step, and the old engine exits by itself.
+  - The run before that failed in both cases, also from 0.0.7-beta to itself. The cause was the tool that kept the session records: it put hard links on the session files, and the engine does not append to a session file with more than one link (senpi `session-owned-append.ts:56`). With copies instead of links, and nothing else changed, both passed.
 - Not checked: the real screen (a screenshot, typing, clicking, the stop keys), Windows arm64, an Intel Mac and Linux. The checks used the made-up screen of the program.
 
 ## The two repositories
