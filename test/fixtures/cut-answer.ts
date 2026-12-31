@@ -4,7 +4,8 @@ import { join } from "node:path";
 import type { Envelope } from "../../src/protocol.ts";
 import type { Guard } from "./mutation.ts";
 
-// The rig of the guards of bugs 988 (test/unit/cut-answer.guards.ts) and 342 (test/unit/new-session-recovery.guards.ts): real Store and
+// The rig of the guards of bugs 988 (test/unit/cut-answer.guards.ts), 342 (test/unit/new-session-recovery.guards.ts) and 997
+// (test/unit/report-retry.guards.ts): real Store and
 // Hub, and a fake engine. It keeps what the real one keeps (a session file's entries, the hold it puts on a session whose run was cut)
 // and refuses what the real one refuses.
 
@@ -28,6 +29,8 @@ export class Engine {
 	streaming = false;
 	holds: string[] = [];
 	pauseSeq = 0;
+	/** Why the engine opens no session now. */
+	refuse: string | null = null;
 	/** The questions the session still asks. */
 	questions: Params[] = [];
 	/** The answer of `resume_session` instead of the engine's own. */
@@ -67,6 +70,7 @@ export class Engine {
 		await this.gates.get(type);
 		switch (type) {
 			case "open_session":
+				if (this.refuse !== null) throw new Error(this.refuse);
 				this.opened++;
 				if (this.path !== params.sessionPath) {
 					this.path = String(params.sessionPath);
@@ -153,8 +157,13 @@ function rig(m: Modules) {
 	const events: Envelope[] = [];
 	const listeners = new Set<() => void>();
 	let reports = 0;
+	const timers: { run: () => void; ms: number }[] = [];
+	const logged: string[] = [];
 	const hub = new m.hub.Hub(store, new m.approvals.DialogGate(60_000), { name: "fake", transcribe: async () => "" },
-		{ cwd: "/work", sessionDir: dir, permissionPreset: "read-only", sttLanguage: "ko" }, (event) => { events.push(event); for (const look of listeners) look(); });
+		{ cwd: "/work", sessionDir: dir, permissionPreset: "read-only", sttLanguage: "ko", reportRetry: {
+			setTimeout: (run, ms) => { timers.push({ run, ms }); return timers.at(-1) as never; },
+			clearTimeout: (timer) => { const at = timers.indexOf(timer as never); if (at >= 0) timers.splice(at, 1); },
+		} }, (event) => { events.push(event); for (const look of listeners) look(); });
 	engine.hub = hub;
 	hub.attachOmo(engine as never);
 	const main = (type: string) => events.filter((event) => event.type === type && event.conv === "main").map((event) => event.data as Params);
@@ -165,7 +174,14 @@ function rig(m: Modules) {
 		look();
 	});
 	return {
-		store, engine, hub, events, until,
+		store, engine, hub, events, until, logged,
+		/** The waits before a report is tried again that run now. */
+		waits: () => timers.map(({ ms }) => ms),
+		/** The one wait is over. */
+		fire: async () => {
+			timers.shift()!.run();
+			await hub.notifyWorkUpdates("main");
+		},
 		ready: () => hub.onOmoStatus("ready"),
 		/** The owner's message; settles once main's answer started. */
 		ask: async (text: string) => {
@@ -214,8 +230,8 @@ export type Rig = ReturnType<typeof rig>;
 
 export const guard = (name: string, run: (t: Rig) => Promise<void>): Guard<Modules> => ({ name, run: async (m) => {
 	const original = console.error;
-	console.error = () => {};
 	const t = rig(m);
+	console.error = (...line: unknown[]) => { t.logged.push(line.join(" ")); };
 	try {
 		await t.ready();
 		await run(t);

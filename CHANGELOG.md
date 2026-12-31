@@ -4,6 +4,11 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- Fixed (bug 997, work 098db397): while the engine opens no session for main, the gateway waits before it tries again to give main the reports of its works. Why: it asked again the moment a try had failed. In a test it opened the session 200 times in 32 ms and put 199 errors into the chat, and every one of them was stored. It has been so since 0.6.0-beta.
+  - The next try comes after 1 second, then after twice as long each time, up to a minute. A new report, a new session and an engine that is ready again are tried at once.
+  - No report is lost while it waits. A report that gets through sets the wait back to one second.
+  - The chat gets the first failure, and after about half a minute one line that says what to do. Each failure is in the gateway's log, where there was no trace of it before.
+  - There's nothing to set or to migrate, and you don't need a new app.
 - Fixed (bug 342, work 098db397): **New session** works right after the gateway has connected to the engine. Why: while the gateway brought the open works back, it refused a new session of every conversation and showed the "New session is held" card, although nothing of the conversation was running. That took about 4 to 7 seconds after every connection on the computer it was seen on, and it also refused to delete a registered agent.
   - The gateway counted this recovery like a report whose owner it doesn't know yet, and such a report holds every conversation for a moment. The recovery now holds only maintenance. Its works belong to a conversation, not to a session, so a new session loses none of them, and it gets the reports that arrive in the meantime.
   - If main's own session is still being opened, the new session waits for that and then starts. Before, it was refused.

@@ -114,6 +114,11 @@ export interface HubOptions {
 		setTimeout?: (callback: () => void, ms: number) => ReturnType<typeof setTimeout>;
 		clearTimeout?: (timer: ReturnType<typeof setTimeout>) => void;
 	};
+	/** Bug 997: the wait before a work report that did not reach main is tried again; the timer is injectable for deterministic tests. */
+	reportRetry?: {
+		setTimeout?: (callback: () => void, ms: number) => ReturnType<typeof setTimeout>;
+		clearTimeout?: (timer: ReturnType<typeof setTimeout>) => void;
+	};
 	/** Bug 152: bounded native ownership reconciliation; timers are injectable for deterministic tests. */
 	closeRecovery?: {
 		intervalMs?: number;
@@ -453,6 +458,8 @@ export const HUB_TEXT = {
 	recoveryFailed: { en: "Could not recover the previous work: {error}", ko: "이전 작업 복구 실패: {error}" },
 	closeChecking: { en: "Checking whether the session closed. The message will be delivered after the check.", ko: "세션 닫기 상태를 확인하고 있습니다. 메시지는 확인 후 전달합니다." },
 	workNotifyFailed: { en: "Could not send the work result notification: {error}", ko: "작업 결과 알림 실패: {error}" },
+	workReportsWaiting: { en: "The reports of your works still cannot reach main: {error}. They are kept, and the gateway goes on trying. If this stays, run `zigmini doctor` on the computer.",
+		ko: "작업의 보고를 아직 main에 전하지 못하고 있습니다: {error}. 보고는 남아 있고, 게이트웨이가 계속 다시 시도합니다. 계속되면 컴퓨터에서 `zigmini doctor`로 점검하세요." },
 	workReceiptUnknown: { en: "Could not confirm that the work result notification was received. The result record is kept.", ko: "작업 결과 알림의 수신을 확인하지 못했습니다. 결과 기록은 보존되어 있습니다." },
 	workReconcileFailed: { en: "Could not check the work result notifications: {error}", ko: "작업 결과 알림 대조 실패: {error}" },
 	inputQueued: { en: "The message is still in the engine queue. It will not be sent again automatically.", ko: "메시지가 엔진 대기열에 남아 있습니다. 자동 재전송하지 않습니다." },
@@ -679,6 +686,14 @@ interface SessionSummary {
 	timer: ReturnType<typeof setTimeout> | undefined;
 }
 
+/** Bug 997: the reports of this conversation's works did not reach it, `failures` times in a row. */
+interface ReportRetry {
+	failures: number;
+	/** The reports the last try was for; a newer one is tried at once. */
+	tried: ReadonlySet<string>;
+	timer: ReturnType<typeof setTimeout> | null;
+}
+
 interface ConvRuntime {
 	sessionId: string | null;
 	summary: SessionSummary | null;
@@ -734,6 +749,7 @@ interface ConvRuntime {
 	/** Work 0f5a41be: the bridge holds main's goal since the last keep-alive. */
 	warmHold: boolean;
 	notified: Set<string>;
+	reportRetry: ReportRetry | null;
 	rotationDone: Promise<void> | null;
 	finishRotation: (() => void) | null;
 	/** Bug 988: an update took the session from the engine that ran it, and no run was seen on the new one yet. */
@@ -848,6 +864,11 @@ export const WORK_QUESTION_RELEASED =
 	"yet. The answer arrives later as a ZGW_WORK_COMMAND with the question and the response. Until then, do not take the action " +
 	"that depends on this answer and do not ask it again; handle the newer instruction and every other message as usual.";
 const PERMISSION_PREFIX = "Permission required:";
+/** Bug 997: a report that did not reach main is tried again after this long, then after twice as long each time, up to the maximum. */
+const REPORT_RETRY_MS = 1000;
+const REPORT_RETRY_MAX_MS = 60_000;
+/** The failure in a row, about half a minute after the first, at which the owner is told what to do. */
+const REPORT_RETRY_TELL = 6;
 const AUTO_CONTINUE_LIMIT = 2;
 /** Bug 988: the owner pressed Stop on the open turn. The engine may be gone at that moment, and then nothing else knows of it. */
 const TURN_STOP = "main.turn.stop";
@@ -2048,6 +2069,7 @@ export class Hub {
 		this.omoStatus = status;
 		// A connection change is an observation too: a ledger read issued before it is never shared after it.
 		this.eventCount += 1;
+		for (const rt of this.runtime.values()) this.endReportRetry(rt);
 		if (status !== "ready") {
 			this.reconnectProviderRetry ||= this.providerRetries.at("main") !== null;
 			this.providerRetries.disconnect();
@@ -2441,23 +2463,54 @@ export class Hub {
 		if (rt.wake) return Promise.resolve();
 		// Work 3733c3bb: the turn of the cleanup notice is starting; its end asks again.
 		if (rt.wakeStarting) return Promise.resolve();
-		if (!this.store.unreportedWorkUpdates(convId).some((update) => !rt.notified.has(update.id))) return Promise.resolve();
+		const waiting = this.store.unreportedWorkUpdates(convId).filter((update) => !rt.notified.has(update.id)).map((update) => update.id);
+		if (waiting.length === 0) return Promise.resolve();
+		const retry = rt.reportRetry;
+		if (retry !== null && retry.timer !== null && rt.sessionId === null && waiting.every((id) => retry.tried.has(id))) return Promise.resolve();
 		const generation = this.generation;
-		const flight = this.injectWorkUpdates(convId, generation).catch((error) => {
-			if (this.omoStatus === "ready" && generation === this.generation) {
-				this.emit(convId, "error", { message: say(HUB_TEXT.workNotifyFailed, { error: errorMessage(error) }) });
-			}
+		let failed = false;
+		const flight = this.injectWorkUpdates(convId, generation).then(() => this.endReportRetry(rt), (error) => {
+			if (this.omoStatus !== "ready" || generation !== this.generation) return;
+			failed = true;
+			this.retryReports(convId, waiting, errorMessage(error));
 		}).finally(() => {
 			if (rt.waking !== flight) return;
 			rt.waking = null;
 			// agent_settled may precede the RPC ACK. Do not strand updates arriving in that interval.
-			if (this.omoStatus === "ready" && generation === this.generation && !rt.wake
-				&& this.store.unreportedWorkUpdates(convId).some((update) => !rt.notified.has(update.id))) {
+			if (this.omoStatus === "ready" && generation === this.generation && !rt.wake && this.store.unreportedWorkUpdates(convId)
+				.some((update) => !rt.notified.has(update.id) && !(failed && waiting.includes(update.id)))) {
 				void this.notifyWorkUpdates(convId);
 			}
 		});
 		rt.waking = flight;
 		return flight;
+	}
+
+	/**
+	 * Bug 997: main's session cannot be opened, so its reports are tried again after a wait that grows. The chat gets the first failure and,
+	 * once, what to do when it stays; every failure is in the gateway's log.
+	 */
+	private retryReports(convId: string, tried: readonly string[], error: string): void {
+		const rt = this.rt(convId);
+		const failures = (rt.reportRetry?.failures ?? 0) + 1;
+		this.endReportRetry(rt);
+		const ms = Math.min(REPORT_RETRY_MS * 2 ** (failures - 1), REPORT_RETRY_MAX_MS);
+		console.error(`work reports not given to ${convId} (failure ${failures}, next try in ${ms} ms): ${error}`);
+		if (failures === 1) this.emit(convId, "error", { message: say(HUB_TEXT.workNotifyFailed, { error }) });
+		if (failures === REPORT_RETRY_TELL) this.emit(convId, "notice", { kind: "work-reports-waiting", level: "error", message: say(HUB_TEXT.workReportsWaiting, { error }) });
+		const retry: ReportRetry = { failures, tried: new Set(tried), timer: null };
+		rt.reportRetry = retry;
+		const again = () => {
+			retry.timer = null;
+			void this.notifyWorkUpdates(convId);
+		};
+		const schedule = this.options.reportRetry?.setTimeout;
+		retry.timer = schedule ? schedule(again, ms) : setTimeout(again, ms);
+	}
+
+	private endReportRetry(rt: ConvRuntime): void {
+		if (rt.reportRetry?.timer != null) (this.options.reportRetry?.clearTimeout ?? clearTimeout)(rt.reportRetry.timer);
+		rt.reportRetry = null;
 	}
 
 	/** Work 0f5a41be: the number of works for which the gateway will wake this conversation by itself (WorkWatcher). Its session's goal rests meanwhile. */
@@ -3277,6 +3330,7 @@ export class Hub {
 		if (this.store.mainTurn(convId)) this.completeTurn(convId, "interrupted");
 		rt.wake?.release?.();
 		rt.wake = null;
+		this.endReportRetry(rt);
 		rt.sessionId = null;
 		rt.modelOrigin = { source: "unknown", dedicated: null };
 		rt.itemId = null;
@@ -6170,7 +6224,7 @@ export class Hub {
 			rt = {
 				sessionId: null, summary: null, summaryEndedAt: 0, wakeStarting: null, unanswered: new Set(), resumeHeld: false, lineWait: null, stopMessages: new Set(), opening: null, running: false, run: 0, rotating: false, rotations: 0, admitting: 0, clientInputIdentity: false, originalInputProtection: false, atomicQueuedResume: false, responseInterrupt: false, durableId: null,
 				modelOrigin: { source: "unknown", dedicated: null },
-				waking: null, wake: null, warming: false, hidden: this.store.getPromptCache(conv)?.hidden ?? false, warmHold: false, notified: new Set(), promptAdmissions: new Set(), stopAdmissions: new Set(),
+				waking: null, wake: null, warming: false, hidden: this.store.getPromptCache(conv)?.hidden ?? false, warmHold: false, notified: new Set(), reportRetry: null, promptAdmissions: new Set(), stopAdmissions: new Set(),
 				itemId: null, itemText: "", statsTurnId: null, statsMessageIndex: 0,
 				rotationDone: null, finishRotation: null, handedOver: false, cutRun: null, continuing: null, runEnded: null,
 			};
