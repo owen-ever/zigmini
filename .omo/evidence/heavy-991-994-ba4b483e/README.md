@@ -13,5 +13,8 @@ Base: origin/dev `005ce4043`. No file here names a home folder; the pictures sta
 | `mutation-second/` | The groups with survivors and `src/heavy-slot.ts` again, after the gaps were closed |
 | `mutation-seeded/` | `bun run test:mutation` with new seeds |
 | `web-shots.ts`, `web-shots.json` | The card of the web before and after 993, in the preview server with invented data: the texts, and whether anything leaves the screen |
+| `android/run.txt` | The app tests of the work status screen and its heavy slot texts, and the core `WorkStatusTest` with its 20 tests. Gradle ended both runs with success. The mutation run wrote over the result files of the app tests, so their number is not known here; the pictures of the screen test were written during the run |
+| `android/heavy-slot.txt`, `android/heavy-slot-text.txt` | Every mutant of the app's heavy slot tag and texts: 8 of 8 and 124 of 124 killed, 24 excluded with reasons |
+| `android/javap-heavyCapacityLine.txt` | The compiled code behind the new exclusion `ICONST_3#0`: it is the length of the array for `listOfNotNull` |
 
 The full test (`test:all`) and the full app test did not run here. They run once for the bundle.
