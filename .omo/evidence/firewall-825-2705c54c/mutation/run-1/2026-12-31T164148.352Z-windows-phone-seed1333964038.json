@@ -1,0 +1,185 @@
+{
+  "target": "windows-phone",
+  "seed": 1333964038,
+  "count": 16,
+  "results": [
+    {
+      "id": "src/cli/windows-firewall.ts#negation-removal#0#if (!isWindows(deps.platform)) return false;",
+      "file": "src/cli/windows-firewall.ts",
+      "line": 207,
+      "operator": "negation-removal",
+      "before": "\tif (!isWindows(deps.platform)) return false;",
+      "after": "\tif (isWindows(deps.platform)) return false;",
+      "killedBy": "the firewall is read in numbers, without administrator rights, and a Mac is asked nothing: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 122
+    },
+    {
+      "id": "src/cli/access.ts#statement-deletion#0#return { ports: unused, canClose, text: `${say(view?.on === 0 ? \"firewallUnusedOff\" : \"firewallUnused\")} ${say(canClose ? \"firewallUnusedClose\" : \"firewallUnusedTogether\")}` };",
+      "file": "src/cli/access.ts",
+      "line": 312,
+      "operator": "statement-deletion",
+      "before": "\treturn { ports: unused, canClose, text: `${say(view?.on === 0 ? \"firewallUnusedOff\" : \"firewallUnused\")} ${say(canClose ? \"firewallUnusedClose\" : \"firewallUnusedTogether\")}` };",
+      "after": "",
+      "killedBy": "the web answers while the approval window is open, says what the answer led to, and asks again only on request: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 162
+    },
+    {
+      "id": "src/cli/access.ts#logical-flip#1#if (gate === \"needed\" || (\"url\" in wanted && unused.length > 0)) {",
+      "file": "src/cli/access.ts",
+      "line": 429,
+      "operator": "logical-flip",
+      "before": "\t\tif (gate === \"needed\" || (\"url\" in wanted && unused.length > 0)) {",
+      "after": "\t\tif (gate === \"needed\" || (\"url\" in wanted || unused.length > 0)) {",
+      "killedBy": "a PC gets from home Wi-Fi to a domain although its app port is closed until then, and a proxy is checked once that port is open: firewall on: false",
+      "verdict": "killed",
+      "ms": 146
+    },
+    {
+      "id": "web/app.js#boolean-flip#0#if (!firewallView(accessEls.body)) showAccessMessage(done, false);",
+      "file": "web/app.js",
+      "line": 6281,
+      "operator": "boolean-flip",
+      "before": "\t\t\tif (!firewallView(accessEls.body)) showAccessMessage(done, false);",
+      "after": "\t\t\tif (!firewallView(accessEls.body)) showAccessMessage(done, true);",
+      "killedBy": "the page says that Windows asks until the answer comes, names what it led to, and offers to ask again after a no: nothing to ask for",
+      "verdict": "killed",
+      "ms": 173
+    },
+    {
+      "id": "web/access-firewall.js#boolean-flip#0#pressed = false;",
+      "file": "web/access-firewall.js",
+      "line": 87,
+      "operator": "boolean-flip",
+      "before": "\t\t\tpressed = false;",
+      "after": "\t\t\tpressed = true;",
+      "killedBy": "bug 825: the notice on the page has a button only while it can close the port, says what the answer led to, and shows no word of the switch for public networks: said once, and a port that is left later is a new one",
+      "verdict": "killed",
+      "ms": 166
+    },
+    {
+      "id": "src/cli/windows-firewall.ts#equality-flip#0#if (started === \"\") return rmSync(deps.askFile);",
+      "file": "src/cli/windows-firewall.ts",
+      "line": 239,
+      "operator": "equality-flip",
+      "before": "\tif (started === \"\") return rmSync(deps.askFile);",
+      "after": "\tif (started !== \"\") return rmSync(deps.askFile);",
+      "killedBy": "one approval window at a time, and the note of one that is gone holds nobody back: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 124
+    },
+    {
+      "id": "web/app.js#boolean-flip#0#return true;",
+      "file": "web/app.js",
+      "line": 6283,
+      "operator": "boolean-flip",
+      "before": "\t\treturn true;",
+      "after": "\t\treturn false;",
+      "killedBy": "the page says that Windows asks until the answer comes, names what it led to, and offers to ask again after a no: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 214
+    },
+    {
+      "id": "src/cli/access.ts#equality-flip#0#const left = access === null ? undefined : unusedPorts(ports, look, now.view, lang);",
+      "file": "src/cli/access.ts",
+      "line": 330,
+      "operator": "equality-flip",
+      "before": "\tconst left = access === null ? undefined : unusedPorts(ports, look, now.view, lang);",
+      "after": "\tconst left = access !== null ? undefined : unusedPorts(ports, look, now.view, lang);",
+      "killedBy": "the web answers while the approval window is open, says what the answer led to, and asks again only on request: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 149
+    },
+    {
+      "id": "src/cli/pair.ts#logical-flip#0#if (firewall === undefined || !isWindows(firewall.platform)) return true;",
+      "file": "src/cli/pair.ts",
+      "line": 271,
+      "operator": "logical-flip",
+      "before": "\tif (firewall === undefined || !isWindows(firewall.platform)) return true;",
+      "after": "\tif (firewall === undefined && !isWindows(firewall.platform)) return true;",
+      "killedBy": "pair asks before it makes the QR code, waits for the answer and the app port, and makes none after a no: null is not an object (evaluating 'open.command')",
+      "verdict": "killed",
+      "ms": 233
+    },
+    {
+      "id": "src/cli/windows-firewall.ts#equality-flip#1#const inTheWay = view !== null && view.on !== 0;",
+      "file": "src/cli/windows-firewall.ts",
+      "line": 277,
+      "operator": "equality-flip",
+      "before": "\tconst inTheWay = view !== null && view.on !== 0;",
+      "after": "\tconst inTheWay = view !== null && view.on === 0;",
+      "killedBy": "a phone is kept out only by a firewall that is on: without the rule, or on a network the rule leaves out; and a port of the rule that no phone uses is named also while it is off (bug 825): [0,null,[18701]]",
+      "verdict": "killed",
+      "ms": 122
+    },
+    {
+      "id": "src/cli/windows-firewall.ts#negation-removal#0#if (choice !== \"lan\" || !inTheWay || view.rule === null) return { gate: null, allowed, unused };",
+      "file": "src/cli/windows-firewall.ts",
+      "line": 283,
+      "operator": "negation-removal",
+      "before": "\tif (choice !== \"lan\" || !inTheWay || view.rule === null) return { gate: null, allowed, unused };",
+      "after": "\tif (choice !== \"lan\" || inTheWay || view.rule === null) return { gate: null, allowed, unused };",
+      "killedBy": "the firewall is read in numbers, without administrator rights, and a Mac is asked nothing: null is not an object (evaluating 'view.rule')",
+      "verdict": "killed",
+      "ms": 121
+    },
+    {
+      "id": "web/app.js#boolean-flip#0#if (res.status === 202 && body.restarting === true) await appPortOpens();",
+      "file": "web/app.js",
+      "line": 6278,
+      "operator": "boolean-flip",
+      "before": "\t\tif (res.status === 202 && body.restarting === true) await appPortOpens();",
+      "after": "\t\tif (res.status === 202 && body.restarting === false) await appPortOpens();",
+      "killedBy": "the page says that Windows asks until the answer comes, names what it led to, and offers to ask again after a no: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 185
+    },
+    {
+      "id": "src/cli/access.ts#boolean-flip#0#const resolved: Resolved = \"url\" in wanted ? { ok: true, record: wanted } : resolveAccess(wanted.choice, wanted.domain, appPort, deps, lang, platform);",
+      "file": "src/cli/access.ts",
+      "line": 409,
+      "operator": "boolean-flip",
+      "before": "\tconst resolved: Resolved = \"url\" in wanted ? { ok: true, record: wanted } : resolveAccess(wanted.choice, wanted.domain, appPort, deps, lang, platform);",
+      "after": "\tconst resolved: Resolved = \"url\" in wanted ? { ok: false, record: wanted } : resolveAccess(wanted.choice, wanted.domain, appPort, deps, lang, platform);",
+      "killedBy": "the web answers while the approval window is open, says what the answer led to, and asks again only on request: Windows showed no window",
+      "verdict": "killed",
+      "ms": 142
+    },
+    {
+      "id": "web/access-firewall.js#negation-removal#0#if (!firewallView(body)) closed();",
+      "file": "web/access-firewall.js",
+      "line": 88,
+      "operator": "negation-removal",
+      "before": "\t\t\tif (!firewallView(body)) closed();",
+      "after": "\t\t\tif (firewallView(body)) closed();",
+      "killedBy": "bug 825: the notice on the page has a button only while it can close the port, says what the answer led to, and shows no word of the switch for public networks: after a yes",
+      "verdict": "killed",
+      "ms": 199
+    },
+    {
+      "id": "src/cli/windows-firewall.ts#statement-deletion#0#return null;",
+      "file": "src/cli/windows-firewall.ts",
+      "line": 170,
+      "operator": "statement-deletion",
+      "before": "\t\treturn null;",
+      "after": "",
+      "killedBy": "the firewall is read in numbers, without administrator rights, and a Mac is asked nothing: null is not an object (evaluating 'match[1]')",
+      "verdict": "killed",
+      "ms": 123
+    },
+    {
+      "id": "src/cli/windows-firewall.ts#statement-deletion#0#return await firewallRules(deps);",
+      "file": "src/cli/windows-firewall.ts",
+      "line": 137,
+      "operator": "statement-deletion",
+      "before": "\treturn await firewallRules(deps);",
+      "after": "",
+      "killedBy": "uninstall removes the rule, asks nobody when there is none, waits without a limit, and reports a declined prompt: {\"rule\":{\"ports\":[18702],\"networks\":3}}",
+      "verdict": "killed",
+      "ms": 127
+    }
+  ],
+  "survivors": [],
+  "excluded": {}
+}

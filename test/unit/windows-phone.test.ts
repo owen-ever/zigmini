@@ -52,6 +52,15 @@ test("the warning about a public network names the switch as the page writes it"
 	}
 });
 
+test("the notice of an unused port names the button and the section as the page writes them", () => {
+	for (const lang of ["en", "ko"] as const) {
+		i18n.setLanguage(lang, null);
+		const inDoctor = messages.message(lang, "doctorUnusedPortClose");
+		for (const text of [inDoctor, messages.message(lang, "firewallUnusedClose")]) expect(text).toContain(i18n.t("settings.access.unused.close"));
+		expect(inDoctor).toContain(i18n.t("settings.access.title"));
+	}
+});
+
 test("the pages name the PC, not the Mac, when a Windows gateway does not know its address", async () => {
 	for (const [windows, name] of [[true, /\bPC\b/], [false, /\bMac\b|맥/]] as const) {
 		for (const lang of ["en", "ko"] as const) {

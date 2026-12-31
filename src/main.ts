@@ -1464,7 +1464,7 @@ async function routeApi(req: Request, url: URL): Promise<Response> {
 	if (url.pathname === APP_VERSION_PATH) return appVersion(req, apkSource);
 	if (url.pathname === "/api/doctor" && req.method === "GET") {
 		const { approved, turns } = store.doctorCounts();
-		return Response.json({ devices: { approved }, conversations: { turns }, providers: providerCount(agentDir()) });
+		return Response.json({ devices: { approved, encrypted: encryptedPhone() }, conversations: { turns }, providers: providerCount(agentDir()) });
 	}
 	if (url.pathname === USAGE_PATH) return handleUsage(req, usageReader);
 	if (url.pathname === RESOURCES_PATH && req.method === "GET") return Response.json(await resources.view());

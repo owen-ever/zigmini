@@ -319,6 +319,38 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		},
 	},
 	{
+		name: "bug-825-a-port-that-the-rules-open-for-no-phone-is-a-warning-that-says-what-to-do-and-one-that-a-phone-may-use-is-not",
+		run: async (m) => {
+			const both = "2 3 8701,8702", close = "In the web settings, choose Close the port", together = "When an administrator allows the port your phone uses now (TCP port 8702)";
+			// `phone`: whether the gateway says that a phone uses the encrypted port; an older gateway does not say.
+			for (const [firewall, access, phone, port, words] of [
+				[both, LAN, false, "8701", close], [both, LAN, undefined, "8701", close], ["2 3 8701", LAN, false, "8701", together], ["0 3 8701", LAN, false, "8701", "off right now"], ["0 3 8701", LAN, false, "8701", close],
+				["6/2 3 8702 public 9702", LAN, false, "9702", close],
+				[both, TAILSCALE, false, "8702", close], [both, TAILSCALE, true, null, ""], [both, TAILSCALE, undefined, null, ""], ["2 3 8701,8702,9701", TAILSCALE, undefined, "9701", close],
+				// Nobody will ask for the encrypted port here, so its approval closes nothing.
+				["2 3 8701,9701", TAILSCALE, undefined, "9701", close],
+				["2 3 8702", LAN, false, null, ""], ["2 3 8701", TAILSCALE, false, null, ""], ["", LAN, false, null, ""], [both, null, false, null, ""], [both, "invalid", false, null, ""],
+			] as const) {
+				const name = `${firewall} ${JSON.stringify(access)} ${phone}`;
+				const doctorApi = async () => ({ devices: { approved: 1, ...(phone === undefined ? {} : { encrypted: phone }) }, conversations: { turns: 2 }, providers: 1 });
+				const seen = await collect(m, await installed(m, { config: "ZGW_LAN_PORT=8701\n" }), { firewall, checks: { access: () => access }, doctor: { doctorApi } });
+				deepStrictEqual([status(seen, "firewall.unused"), seen.ok], [[port === null ? undefined : "warn"], true], name);
+				if (port !== null) for (const part of [`(TCP port ${port})`, words]) ok(find(seen, "firewall.unused")!.detail.includes(part), `${name}: ${find(seen, "firewall.unused")!.detail}`);
+			}
+			const down = { doctor: { health: async () => null } };
+			for (const [access, want] of [[LAN, "warn"], [TAILSCALE, undefined]] as const) {
+				deepStrictEqual(status(await collect(m, await installed(m, { config: "ZGW_LAN_PORT=8701\n" }), { ...down, firewall: both, checks: { access: () => access } }), "firewall.unused"), [want], "the gateway does not answer");
+			}
+			deepStrictEqual(status(await collect(m, await installed(m), { firewall: both }), "firewall.unused"), [undefined], "the phone connection is off");
+			for (const [lang, word] of [["en", /[가-힣]/], ["ko", /port|firewall|맥/]] as const) for (const firewall of [both, "2 3 8701", "0 3 8701"]) {
+				const w = await installed(m, { config: "ZGW_LAN_PORT=8701\n" });
+				const own = await m.windows.inspectWindows({ ...doctorDeps(w, { firewall }), readText: (path) => path === join(HOME, "language") ? lang : w.deps.readText(path) }, w.ctx);
+				const [item, ...more] = own.unusedPorts(false);
+				deepStrictEqual([more, word.test(item!.label + item!.detail)], [[], false], `${lang} ${JSON.stringify(item)}`);
+			}
+		},
+	},
+	{
 		name: "fix-restarts-the-broken-service-alone-and-a-healthy-pc-not-at-all",
 		run: async (m) => {
 			const healthy = await installed(m);
@@ -510,6 +542,10 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/supervisor/commands.ts", anchor: "export async function inspectServices(" },
 	{ file: "src/cli/doctor-windows.ts", anchor: "async function accountItems(" },
 	{ file: "src/cli/doctor-windows.ts", anchor: "async function firewallItems(" },
+	{ file: "src/cli/doctor-windows.ts", anchor: "function portsInUse(" },
+	{ file: "src/cli/doctor-windows.ts", anchor: "function unusedPortItems(" },
+	{ file: "src/cli/doctor-windows.ts", anchor: "function ruleItem(" },
+	{ file: "src/cli/doctor.ts", anchor: "windows.unusedPorts(", lines: 1 },
 	{ file: "src/cli/doctor-windows.ts", anchor: "async function engineItems(" },
 	{ file: "src/cli/doctor-windows.ts", anchor: "export function windowsTargets(" },
 	{ file: "src/cli/doctor-windows.ts", anchor: "export async function fixWindows(" },
