@@ -641,6 +641,19 @@ export const MEMORY_LIMIT_GUARDS: readonly Guard<Modules>[] = [
 		},
 	},
 	{
+		name: "bug990-the-line-of-the-control-names-its-memory-or-says-that-it-is-unknown",
+		run: (m) => withFixedMemory(undefined, async () => {
+			const lines: string[] = [];
+			const log = console.log;
+			console.log = (line: string) => { lines.push(line); };
+			try {
+				for (const peakBytes of [600 * MIB, undefined]) await m.mutation.runControl(SAME, { module: `memory-line-${peakBytes}`, timeoutMs: 10_000 },
+					async (mutant) => ({ ...mutant, killedBy: null, verdict: "survived", ms: 1, peakBytes }));
+			} finally { console.log = log; }
+			deepStrictEqual(lines.map((line) => / bytes=(\S+)/.exec(line)?.[1]), [String(600 * MIB), "unknown"]);
+		}),
+	},
+	{
 		name: "bug990-the-control-sets-the-memory-limit-of-its-mutants",
 		run: (m) => withFixedMemory(undefined, async () => {
 			const half = totalmem() / 2;

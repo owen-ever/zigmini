@@ -686,6 +686,19 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		shown = t.wires[0]!.text;
 		await t.written(2);
 	}, { messageLine: { ...LONG, answerMs: 10 } }) },
+	{ name: "an-engine-without-input-numbers-has-a-message-in-its-queue-only-by-its-whole-text", run: (m) => withRig(m, async (t) => {
+		let shown = (): string | undefined => t.wires[0]?.text;
+		t.engine.identity = false;
+		t.engine.reply = () => ({ disposition: "queued" });
+		t.engine.state = () => ({ isStreaming: false, ordered: [{ text: shown(), mode: "steer" }] });
+		await t.ready();
+		void t.send("late");
+		await t.shown("user-input-queued");
+		deepStrictEqual(kinds(t, "user-input-consumption-unknown"), []);
+		shown = () => "something else";
+		await wholeTurn(t);
+		strictEqual(kinds(t, "user-input-consumption-unknown").length, 1, "what the engine shows is another message");
+	}) },
 	{ name: "an-older-message-the-engine-already-read-holds-no-queued-message", run: (m) => withRig(m, async (t) => {
 		t.engine.reply = (text) => text === "one" ? { answer: NEVER } : { disposition: "queued" };
 		t.engine.state = () => ({ queueEpoch: "epoch", ordered: t.wires.slice(1).map((wire) => ({ text: wire.text, mode: "steer", clientInputId: wire.id })) });
