@@ -1,6 +1,6 @@
 import { rmSync } from "node:fs";
 import { join } from "node:path";
-import { CAPACITY_FILE, type CapacitySample, type CapacityState, capacityFile, initialState, kindCap, readCapacity, resumeState, SAMPLE_MS, STALE_MS, step, writeCapacity } from "./heavy-capacity.ts";
+import { CAPACITY_FILE, type CapacitySample, type CapacityState, capacityFile, ceiling, initialState, kindCap, readCapacity, resumeState, SAMPLE_MS, STALE_MS, step, writeCapacity } from "./heavy-capacity.ts";
 import { compactDurations, WORK_ORDER_FILE, type WorkEntry, type WorkOrder, writeWorkOrder } from "./heavy-schedule.ts";
 import { EXCLUSIVE_WAIT, heavyOwned, type HeavySnapshot, type HeavyWait, readSessionHeader, slotOwner, slotsInUse } from "./heavy-slots.ts";
 import { heavySlotsEnabled } from "./heavy-switch.ts";
@@ -9,7 +9,7 @@ import type { Store, WorkItem, WorkStatus } from "./store.ts";
 
 /**
  * Improvement 514 todo 9: the gateway is the one writer of the shared heavy-slot total. While the 헤비슬롯 switch is on it
- * samples the computer every SAMPLE_MS, idle included, so the disk and memory limits stay current and `.capacity.json` stays
+ * takes every sample of src/host-resources.ts, idle included, so the disk and memory limits stay current and `.capacity.json` stays
  * fresh; idle samples never raise the total, because growth needs a waiting command. It also publishes `.work-order.json`,
  * the creation time and operator order of the work that owns each waiting command. A failed or hung sample writes
  * nothing, so readers fall back to the fixed total after STALE_MS. Turning the switch off removes both files at once.
@@ -22,9 +22,14 @@ function canStart(snapshot: HeavySnapshot, wait: HeavyWait, total: number, exclu
 	return snapshot.holders.filter((holder) => holder.kind === wait.kind).length < kindCap(wait.kind, total);
 }
 
-/** A live waiter cannot start at `total` but could at one more; `exclusive` is the pid in the exclusive-wait folder. */
-export function demand(snapshot: HeavySnapshot, total: number, exclusive: number | null): boolean {
-	return snapshot.waiting.some((wait) => !canStart(snapshot, wait, total, exclusive) && canStart(snapshot, wait, total + 1, exclusive));
+/**
+ * A live waiter cannot start at `total` but could at `most`, the ceiling of this computer; `exclusive` is the pid in the exclusive-wait
+ * folder. Whether one more slot is enough does not matter, since step() adds them one at a time: after a cut more commands run than
+ * the total allows, and one more slot starts nobody then. On 2026-12-31 the total stood at 1 of 4 that way, with 13 GiB available and
+ * 16 commands waiting, until a running one ended (bug 989).
+ */
+export function demand(snapshot: HeavySnapshot, total: number, most: number, exclusive: number | null): boolean {
+	return snapshot.waiting.some((wait) => !canStart(snapshot, wait, total, exclusive) && canStart(snapshot, wait, most, exclusive));
 }
 
 export type OpenWork = Pick<WorkItem, "id" | "sessionPath" | "createdAt">;
@@ -68,13 +73,7 @@ export interface PublisherDeps {
 	readonly published: () => void;
 	readonly platform: string;
 	readonly pid: number;
-	readonly every?: (tick: () => void, ms: number) => () => void;
-}
-
-function unrefInterval(tick: () => void, ms: number): () => void {
-	const timer = setInterval(tick, ms);
-	timer.unref();
-	return () => clearInterval(timer);
+	readonly every: (tick: () => void, ms: number) => () => void;
 }
 
 export class HeavyCapacityPublisher {
@@ -97,7 +96,7 @@ export class HeavyCapacityPublisher {
 			this.deps.log(`heavy slots: no capacity publisher on ${this.deps.platform}; heavy commands keep the fixed total`);
 			return;
 		}
-		this.stopTimer = (this.deps.every ?? unrefInterval)(() => void this.tick(), SAMPLE_MS);
+		this.stopTimer = this.deps.every(() => void this.tick(), SAMPLE_MS);
 		void this.tick();
 	}
 
@@ -164,7 +163,7 @@ export class HeavyCapacityPublisher {
 			if (generation !== this.generation || !heavySlotsEnabled(dir)) return;
 			const now = this.deps.now();
 			const from = this.state ?? resumeState(readCapacity(dir, now)) ?? initialState(sample);
-			const next = step(from, sample, demand(this.deps.snapshot(), from.total, slotOwner(join(dir, EXCLUSIVE_WAIT))));
+			const next = step(from, sample, demand(this.deps.snapshot(), from.total, ceiling(sample), slotOwner(join(dir, EXCLUSIVE_WAIT))));
 			const file = capacityFile(next, sample, now, this.deps.pid);
 			writeCapacity(dir, file);
 			this.state = next.state;

@@ -1,0 +1,108 @@
+{
+  "target": "windows-doctor",
+  "seed": 856931978,
+  "count": 16,
+  "results": [
+    {
+      "id": "src/cli/doctor-windows.ts#equality-flip#2#if (supervisor === null || (running !== null && running === installed)) return [];",
+      "file": "src/cli/doctor-windows.ts",
+      "line": 27,
+      "operator": "equality-flip",
+      "before": "\tif (supervisor === null || (running !== null && running === installed)) return [];",
+      "after": "\tif (supervisor === null || (running !== null && running !== installed)) return [];",
+      "killedBy": "a-healthy-pc-shows-the-mac-items-that-apply-and-its-own-and-nothing-of-launchd-or-voice: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 269
+    },
+    {
+      "id": "src/cli/doctor-windows.ts#logical-flip#0#if (supervisor === null || (running !== null && running === installed)) return [];",
+      "file": "src/cli/doctor-windows.ts",
+      "line": 27,
+      "operator": "logical-flip",
+      "before": "\tif (supervisor === null || (running !== null && running === installed)) return [];",
+      "after": "\tif (supervisor === null && (running !== null && running === installed)) return [];",
+      "killedBy": "a-healthy-pc-shows-the-mac-items-that-apply-and-its-own-and-nothing-of-launchd-or-voice: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 227
+    },
+    {
+      "id": "src/cli/doctor-windows.ts#statement-deletion#0#if (updating) return [{ ...item, status: \"info\", detail: say(\"doctorSupervisorUpdating\") }];",
+      "file": "src/cli/doctor-windows.ts",
+      "line": 30,
+      "operator": "statement-deletion",
+      "before": "\tif (updating) return [{ ...item, status: \"info\", detail: say(\"doctorSupervisorUpdating\") }];",
+      "after": "",
+      "killedBy": "970-while-an-update-runs-the-old-supervisor-is-information-and-asks-for-nothing: running",
+      "verdict": "killed",
+      "ms": 300
+    },
+    {
+      "id": "src/cli/doctor-windows.ts#equality-flip#0#const detail = say(running === null ? \"doctorSupervisorUnversioned\" : \"doctorSupervisorOtherVersion\", { running: running ?? \"-\", installed: installed ?? \"-\" });",
+      "file": "src/cli/doctor-windows.ts",
+      "line": 31,
+      "operator": "equality-flip",
+      "before": "\tconst detail = say(running === null ? \"doctorSupervisorUnversioned\" : \"doctorSupervisorOtherVersion\", { running: running ?? \"-\", installed: installed ?? \"-\" });",
+      "after": "\tconst detail = say(running !== null ? \"doctorSupervisorUnversioned\" : \"doctorSupervisorOtherVersion\", { running: running ?? \"-\", installed: installed ?? \"-\" });",
+      "killedBy": "970-a-supervisor-of-another-version-or-of-none-warns-and-changes-nothing-else: [\"4.0.0-beta\",\"4.1.0-beta\",{\"id\":\"supervisor.version\",\"label\":\"Version of the program that keeps zigmini running\",\"status\":\"warn\",\"detail\":\"It runs an older version, but version 4.1.0-beta is installed. The gateway keeps working. This program may lack fixes of the installed version. When no work is running, run `zigmini stop` and then `zigmini start`. `zigmini stop` cuts off work that is running.\"}]",
+      "verdict": "killed",
+      "ms": 519
+    },
+    {
+      "id": "src/cli/doctor-windows.ts#equality-flip#0#if (supervisor === null || (running !== null && running === installed)) return [];",
+      "file": "src/cli/doctor-windows.ts",
+      "line": 27,
+      "operator": "equality-flip",
+      "before": "\tif (supervisor === null || (running !== null && running === installed)) return [];",
+      "after": "\tif (supervisor !== null || (running !== null && running === installed)) return [];",
+      "killedBy": "every-windows-item-speaks-both-languages-without-a-word-about-a-mac: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 283
+    },
+    {
+      "id": "src/cli/doctor-windows.ts#statement-deletion#0#if (supervisor === null || (running !== null && running === installed)) return [];",
+      "file": "src/cli/doctor-windows.ts",
+      "line": 27,
+      "operator": "statement-deletion",
+      "before": "\tif (supervisor === null || (running !== null && running === installed)) return [];",
+      "after": "",
+      "killedBy": "a-healthy-pc-shows-the-mac-items-that-apply-and-its-own-and-nothing-of-launchd-or-voice: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 201
+    },
+    {
+      "id": "src/supervisor/commands.ts#equality-flip#0#updating: runs(connection?.services.find((service) => service.name === \"updater\")),",
+      "file": "src/supervisor/commands.ts",
+      "line": 310,
+      "operator": "equality-flip",
+      "before": "\t\tupdating: runs(connection?.services.find((service) => service.name === \"updater\")),",
+      "after": "\t\tupdating: runs(connection?.services.find((service) => service.name !== \"updater\")),",
+      "killedBy": "970-a-supervisor-of-another-version-or-of-none-warns-and-changes-nothing-else: [\"4.0.0-beta\",\"4.1.0-beta\",{\"id\":\"supervisor.version\",\"label\":\"Version of the program that keeps zigmini running\",\"status\":\"info\",\"detail\":\"An update is running. This changes when the update ends. You do not need to do anything.\"}]",
+      "verdict": "killed",
+      "ms": 299
+    },
+    {
+      "id": "src/cli/doctor-windows.ts#logical-flip#1#if (supervisor === null || (running !== null && running === installed)) return [];",
+      "file": "src/cli/doctor-windows.ts",
+      "line": 27,
+      "operator": "logical-flip",
+      "before": "\tif (supervisor === null || (running !== null && running === installed)) return [];",
+      "after": "\tif (supervisor === null || (running !== null || running === installed)) return [];",
+      "killedBy": "every-windows-item-speaks-both-languages-without-a-word-about-a-mac: undefined is not an object (evaluating 'item.label')",
+      "verdict": "killed",
+      "ms": 197
+    },
+    {
+      "id": "src/cli/doctor-windows.ts#equality-flip#1#if (supervisor === null || (running !== null && running === installed)) return [];",
+      "file": "src/cli/doctor-windows.ts",
+      "line": 27,
+      "operator": "equality-flip",
+      "before": "\tif (supervisor === null || (running !== null && running === installed)) return [];",
+      "after": "\tif (supervisor === null || (running === null && running === installed)) return [];",
+      "killedBy": "a-healthy-pc-shows-the-mac-items-that-apply-and-its-own-and-nothing-of-launchd-or-voice: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 204
+    }
+  ],
+  "survivors": [],
+  "excluded": {}
+}

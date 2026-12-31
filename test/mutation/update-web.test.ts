@@ -37,7 +37,11 @@ test("Todo 22 guard tests kill a seeded sample of code mutants of web/update.js"
 	const seed = process.env.ZGW_MUTATION_SEED ? Number(process.env.ZGW_MUTATION_SEED) : Math.floor(Math.random() * 2 ** 31);
 	const count = Number(process.env.ZGW_MUTATION_COUNT ?? 16);
 	const budgetMs = 120_000;
-	const candidates = enumerateMutants(MUTATION_REGIONS, [RELATIONAL_FLIP, NUMBER_SHIFT]).filter((mutant) => !(mutant.id in EQUIVALENT));
+	const candidates = enumerateMutants(MUTATION_REGIONS, [
+		RELATIONAL_FLIP, NUMBER_SHIFT,
+		{ name: "license-question-lost", pattern: /b\.code === "license_required"/g, replace: () => 'b.code === "consent_required"' },
+		{ name: "license-text-not-checked", pattern: / && typeof license\.text === "string"/g, replace: () => "" },
+	]).filter((mutant) => !(mutant.id in EQUIVALENT));
 	const sample = sampleMutants(candidates, seed, count);
 	console.log(`MUTATION_SEED seed=${seed} sample=${sample.length} candidates=${candidates.length} excluded=${Object.keys(EQUIVALENT).length}`);
 	const started = performance.now();

@@ -20,7 +20,7 @@ test("overlap policy and resource parser guards kill seeded source mutants", asy
 		{ file: "src/runtime/overlap-policy.ts", anchor: "export const GIB", lines: 12 },
 		{ file: "src/runtime/overlap-policy.ts", anchor: "export function initialOverlap" },
 		{ file: "src/runtime/overlap-policy.ts", anchor: "export function observe" },
-		...["parseSysctlNumber", "parseAvailableBytes", "parseSwapUsedBytes", "parseProcessRss", "treeRss"].map((name) => ({
+		...["parseSysctlNumber", "parseAvailableBytes", "parseSwapUsedBytes", "parseWrittenBytes", "parseProcessRss", "treeRss"].map((name) => ({
 			file: "src/runtime/resource-sample.ts", anchor: `export function ${name}`,
 		})),
 		{ file: "src/runtime/resource-sample.ts", anchor: "export async function sampleHost" },

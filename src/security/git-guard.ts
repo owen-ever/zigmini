@@ -511,6 +511,18 @@ export function guardCard(denial: GuardDenial, lang: GuardLanguage): { readonly 
 	return { title, options: allow === null ? [t.fix, t.proceed] : [t.fix, t.proceed, t.allow], text: [head, ...lines, ...where, t.model].join("\n"), allow };
 }
 
+/** Bug 975: what a card may say where others can read along: its repository and the rules with their counts (none when the check could not finish). */
+export interface GuardCardFacts { readonly repository: string; readonly rules: readonly (readonly [rule: string, count: number])[] }
+
+/** Reads them from the first two lines guardCard wrote below the head. The lines after them hold the found text. */
+export function guardCardFacts(detail: string): GuardCardFacts | null {
+	const [first = "", second = ""] = detail.split("\n");
+	const t = Object.values(TEXT).find(({ repo }) => first.startsWith(`${repo}: `));
+	if (!t) return null;
+	const rules = second.startsWith(`${t.findings}: `) ? [...second.slice(t.findings.length + 2).matchAll(/(?:^|, )([a-z0-9-]+) (\d+)/g)] : [];
+	return { repository: first.slice(t.repo.length + 2), rules: rules.map(([, rule, count]) => [rule!, Number(count)]) };
+}
+
 /**
  * The last line of every git guard card title. It marks the card as the guard's (bug 591: the gateway ties the card to the
  * waiting git tool call, not to the conversation) and hands "allow and proceed" to the gateway in the same request as the

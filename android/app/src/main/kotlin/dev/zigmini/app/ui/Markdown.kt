@@ -23,7 +23,7 @@ sealed interface MarkdownBlock {
     /** A quote of a chat answer: its lines without their first `>`. A quote or a code block inside it stays as written. */
     data class Quote(val text: String) : MarkdownBlock
 
-    /** A picture of a text the user typed: its [words] and its [address]. An answer is split at its pictures before it gets here ([AnswerText]). */
+    /** A picture outside code: its [words] and its [address]. */
     data class Picture(val words: String, val address: String) : MarkdownBlock
 }
 
@@ -40,6 +40,15 @@ private val TYPED_QUOTE = Regex("^> .*\\S.*$")
  */
 private val TYPED_PICTURE = Regex("`+[^`]+`+|!\\[([^\\]]*)]\\(((?:https?://|/)[^\\s()<>]+(?:\\([^\\s()<>]*\\)[^\\s()<>]*)*)\\)", RegexOption.IGNORE_CASE)
 
+private const val CODE_IN_A_LINE = "(?<!`)(`+)(?!`).*?(?<!`)\\1(?!`)"
+private const val PICTURE_MARK = "!\\[([^\\]\\n]*)]\\(\\s*<?([^)\\s>]+)>?(?:\\s+\"[^\"]*\")?\\s*\\)"
+
+/** Code in a line of an answer, found first so that a picture mark in it stays, or a picture. As on the web, code ends at as many backticks as it began with. */
+private val PICTURE = Regex("$CODE_IN_A_LINE|$PICTURE_MARK")
+
+/** [PICTURE] in an answer that is still written: a backtick in its last line may be code whose end did not arrive yet. */
+private val GROWING_PICTURE = Regex("$CODE_IN_A_LINE|`.*\\z|$PICTURE_MARK")
+
 /**
  * Splits an answer into text and tables (DESIGN.md 5, MarkdownTable). A table starts where a line with an unescaped `|` is
  * followed by a delimiter row with as many cells (`---`, `:--`, `:-:` or `--:`, pipe-separated, outer pipes optional) and
@@ -50,8 +59,12 @@ private val TYPED_PICTURE = Regex("`+[^`]+`+|!\\[([^\\]]*)]\\(((?:https?://|/)[^
  *
  * [typed]: a text the user typed by hand. It has the blocks of [copyable] by the stricter rules of [typedBlockAt], and its text
  * blocks keep every blank line, because nothing but a mark may vanish from it. Its pictures are blocks too.
+ *
+ * [pictures]: an answer in the chat, whose pictures are blocks by [cutAtPictures]; [growing] says that it is still written. The
+ * question cards and the manual draw none, so there the mark of a picture stays in the text.
  */
-fun markdownBlocks(text: String, copyable: Boolean = false, typed: Boolean = false): List<MarkdownBlock> {
+fun markdownBlocks(text: String, copyable: Boolean = false, typed: Boolean = false, pictures: Boolean = false, growing: Boolean = false): List<MarkdownBlock> {
+    if (pictures && !typed) cutAtPictures(text, copyable, growing)?.let { return it }
     // Every table row has an unescaped `|`; without any `|` the answer is its one text block, found without a line scan (bug 119).
     if ('|' !in text && "```zigmini-diagram" !in text && !((copyable || typed) && ("```" in text || '>' in text)) && !(typed && "![" in text)) return listOf(MarkdownBlock.Text(text))
     val lines = text.lines()
@@ -105,6 +118,46 @@ fun markdownBlocks(text: String, copyable: Boolean = false, typed: Boolean = fal
     }
     flush()
     return if (typed || blocks.any { it !is MarkdownBlock.Text }) blocks else listOf(MarkdownBlock.Text(text))
+}
+
+/**
+ * The blocks of an answer with pictures, or null when it has none. A picture mark in a code block or in code in a line is an
+ * example: it stays there, and nobody asks for its address (bug 977). The text between two pictures is read on its own, so a table
+ * or a quote ends at a picture, and it loses the line breaks beside the picture, which has its own margin.
+ */
+private fun cutAtPictures(text: String, copyable: Boolean, growing: Boolean): List<MarkdownBlock>? {
+    if ("![" !in text) return null
+    val starts = markdownLineStarts(text)
+    val code = codeLines(text.lines())
+    val blocks = mutableListOf<MarkdownBlock>()
+    var at = 0
+    fun flush(end: Int) {
+        val between = text.substring(at, end).trim('\n')
+        if (between.isNotBlank()) blocks += markdownBlocks(between, copyable)
+    }
+    for (found in (if (growing) GROWING_PICTURE else PICTURE).findAll(text)) {
+        val (_, words, address) = found.destructured
+        if (address.isEmpty() || starts.indexOfLast { it <= found.range.first } in code) continue
+        flush(found.range.first)
+        blocks += MarkdownBlock.Picture(words, address)
+        at = found.range.last + 1
+    }
+    if (blocks.isEmpty()) return null
+    flush(text.length)
+    return blocks
+}
+
+/** The numbers of the [lines] in a code block, with its fences: the blocks of [codeAt], also those inside a quote. */
+private fun codeLines(lines: List<String>): Set<Int> {
+    val code = mutableSetOf<Int>()
+    var at = 0
+    while (at < lines.size) {
+        val (block, end) = codeAt(lines, at) ?: quoteAt(lines, at) ?: (null to at + 1)
+        if (block is MarkdownBlock.Code) code += at until end
+        if (block is MarkdownBlock.Quote) for (line in codeLines(block.text.lines())) code += at + line
+        at = end
+    }
+    return code
 }
 
 /** The text and the pictures of [lines] the user typed. A picture stands on a line of its own, and every blank line beside it stays. */

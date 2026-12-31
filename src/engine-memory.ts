@@ -1,6 +1,7 @@
 import { appendFileSync, mkdirSync } from "node:fs";
 import { dirname } from "node:path";
 import type { BridgeStatus, EngineLink } from "./omo/generations.ts";
+import { isWindows } from "./runtime/platform.ts";
 import { capLines } from "./runtime/replace-file.ts";
 import type { ProcessReader } from "./runtime/tree-use.ts";
 import { omoRuntime } from "./version.ts";
@@ -34,6 +35,7 @@ export interface EngineReads {
 	/** What the bridge at this url says about its engine (src/omo/generations.ts bridgeStatus). */
 	readonly bridge: (url: string) => Promise<BridgeStatus | null>;
 	readonly reader: () => ProcessReader | null;
+	readonly platform?: string;
 }
 
 /** An engine that takes longer to list its sessions is busy, and its heap and sessions stay unknown this time. */
@@ -49,19 +51,47 @@ async function loadedSessions(engine: EngineLink, answerMs: number): Promise<Ses
 	return listed && listed.sessions.flatMap(({ memory }) => memory ?? []);
 }
 
+/**
+ * The engine's own process. A bridge up to 4.0.1-beta, which runs on beside a new gateway during an update, names only the process it
+ * started. On a Mac that is the engine; on Windows it is the launcher (bug 984), so the engine is not known there.
+ */
+function enginePid({ enginePid, omoPid }: BridgeStatus, platform: string = process.platform): number | null {
+	if (enginePid !== undefined) return enginePid;
+	return isWindows(platform) ? null : omoPid ?? null;
+}
+
+/** The process of one engine, as its bridge names it and the kernel measures it. */
+async function engineProcess({ url }: EngineLink, reads: EngineReads): Promise<Pick<EngineUse, "pid" | "startedAt" | "footprintBytes"> & { readonly ended: boolean }> {
+	const bridge = await reads.bridge(url);
+	const running = bridge?.omo === "running" ? bridge : null;
+	const pid = running && enginePid(running, reads.platform);
+	return {
+		ended: bridge?.omo === "exited", pid, startedAt: running?.omoStartedAt ?? null,
+		footprintBytes: pid === null ? null : reads.reader()?.use(pid)?.bytes ?? null,
+	};
+}
+
 /** Reads every engine this gateway is linked to: one, or two while an update hands the sessions over. */
 export async function readEngines(reads: EngineReads, answerMs: number = ANSWER_MS): Promise<EngineUse[]> {
 	return Promise.all(reads.engines().map(async (engine) => {
-		const [bridge, loaded] = await Promise.all([reads.bridge(engine.url), loadedSessions(engine, answerMs)]);
-		const running = bridge?.omo === "running" ? bridge : null;
-		const pid = running?.omoPid ?? null;
+		const [{ pid, startedAt, footprintBytes }, loaded] = await Promise.all([engineProcess(engine, reads), loadedSessions(engine, answerMs)]);
 		return {
-			engine: omoRuntime(engine.info).install, pid, startedAt: running?.omoStartedAt ?? null,
+			engine: omoRuntime(engine.info).install, pid, startedAt,
 			heapBytes: loaded?.[0]?.main_heap_bytes || null,
-			footprintBytes: pid === null ? null : reads.reader()?.use(pid)?.bytes ?? null,
+			footprintBytes,
 			sessions: loaded?.length ?? null,
 		};
 	}));
+}
+
+/**
+ * The footprint of all engines together, without a question to an engine: cheap enough for every read of the computer. Null when none
+ * runs, and when one of two cannot be read, because the other alone would be too little.
+ */
+export async function engineBytes(reads: EngineReads): Promise<number | null> {
+	const engines = await Promise.all(reads.engines().map((engine) => engineProcess(engine, reads)));
+	const sizes = engines.filter(({ ended }) => !ended).map(({ footprintBytes }) => footprintBytes);
+	return sizes.length === 0 ? null : sizes.reduce((sum, bytes) => sum === null || bytes === null ? null : sum + bytes, 0);
 }
 
 export const ENGINE_MEMORY_FILE = "engine-memory.jsonl";
@@ -70,6 +100,13 @@ export const SAMPLE_MS = 5 * 60_000;
 export const MAX_BYTES = 512 * 1024;
 /** Seven days of one engine. The engine of bug 949 passed 4 GB after 21 hours. */
 export const KEEP_LINES = 7 * 288;
+
+/** Adds lines to a record and keeps its file under MAX_BYTES: this record, and that of the disk writes (src/host-resources.ts). */
+export function addLines(file: string, lines: readonly object[]): void {
+	mkdirSync(dirname(file), { recursive: true });
+	appendFileSync(file, lines.map((line) => `${JSON.stringify(line)}\n`).join(""));
+	capLines(file, `${file}.tmp`, MAX_BYTES, (all) => all.slice(-KEEP_LINES));
+}
 
 export interface EngineMemoryDeps extends EngineReads {
 	readonly file: string;
@@ -87,13 +124,10 @@ export async function recordEngineMemory(deps: EngineMemoryDeps): Promise<void> 
 		const uses = await readEngines(deps);
 		const now = deps.now();
 		const works = deps.works();
-		const lines = uses.map(({ engine, pid, startedAt, heapBytes, footprintBytes, sessions }) => `${JSON.stringify({
+		addLines(deps.file, uses.map(({ engine, pid, startedAt, heapBytes, footprintBytes, sessions }) => ({
 			at: new Date(now).toISOString(), engine, pid, upSeconds: startedAt === null ? null : Math.round((now - startedAt) / 1000),
 			heapMb: megabytes(heapBytes), footprintMb: megabytes(footprintBytes), sessions, works,
-		})}\n`);
-		mkdirSync(dirname(deps.file), { recursive: true });
-		appendFileSync(deps.file, lines.join(""));
-		capLines(deps.file, `${deps.file}.tmp`, MAX_BYTES, (all) => all.slice(-KEEP_LINES));
+		})));
 	} catch (error) {
 		deps.log(`engine memory: ${String(error)}`);
 	}

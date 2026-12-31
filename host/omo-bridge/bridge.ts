@@ -10,12 +10,14 @@ import { loadNotice, startRefusal } from "../../src/consent/consent.ts";
 import { engine, engineExecutable, engineSearchPath } from "../../src/engine/index.ts";
 import { DRAIN_REQUEST_VARIABLE, drainRequestFile, requestDrain } from "../../src/engine/drain-request.ts";
 import { dropLeftParks } from "../../src/engine/left-parks.ts";
-import { connectEngineSocket } from "../../src/engine/rpc-socket.ts";
+import { EngineProcess } from "../../src/engine/engine-process.ts";
+import { connectEngine, connectEngineSocket } from "../../src/engine/rpc-socket.ts";
 import { askEngine, bridgeAgentDir, engineCwd, engineProbe, waitForEngine } from "../../src/engine/ready.ts";
 import { gitBashEnv } from "../../src/engine/git-bash.ts";
 import { clearDrainFolders, createDrainFolder, type DrainFolder, removeDrainFolder, WindowsEngineStop } from "../../src/engine/windows-stop.ts";
 import { isWindows } from "../../src/runtime/platform.ts";
 import { shutdownAnswer } from "../../src/runtime/shutdown-request.ts";
+import { processReader } from "../../src/runtime/tree-use.ts";
 import { childEnv, endTree } from "../../src/runtime/windows-process.ts";
 import { bunInstallDir, guardMode, guardStart } from "../../src/engine/schema-guard.ts";
 import { bridgeMayRun, readRegistry } from "../../src/runtime/slots.ts";
@@ -100,6 +102,7 @@ let restartDelayMs = 1000;
 let nativeGeneration = randomUUID();
 let nativeBinary = "";
 let omoStartedAt = 0;
+let engineProcess: EngineProcess;
 let maintenance: BridgeMaintenance | undefined;
 // Set by /internal/generation drain or terminate: the OMO child is not restarted after it exits.
 let draining = false;
@@ -157,6 +160,7 @@ function spawnOmo(): Subprocess {
 		endTree, sleep: Bun.sleep, log: logBridgeError,
 	});
 	omoStartedAt = Date.now();
+	engineProcess = new EngineProcess(agentDir, processReader, logBridgeError);
 	void child.exited.then(async (code) => {
 		if (drainFolder !== null) removeDrainFolder(drainFolder.dir, logBridgeError);
 		if (draining) logBridgeError(`omo rpc host exited with ${code} after a generation drain; not restarting`);
@@ -615,11 +619,13 @@ const server = Bun.serve<Link>({
 			if (link.upstream || link.connecting) return;
 			link.connecting = true;
 			try {
-				const upstream = await connectEngineSocket({ socketPath, binary: nativeBinary, agentDir });
+				const asked = engineProcess;
+				const { socket: upstream, launchId } = await connectEngine({ socketPath, binary: nativeBinary, agentDir });
 				if (link.failure || shuttingDown) {
 					upstream.destroy();
 					return;
 				}
+				asked.answered(launchId);
 				upstream.on("data", (chunk: Buffer) => {
 					if (link.failure) return;
 					const text = link.decoder.decode(chunk, { stream: true });
@@ -763,8 +769,9 @@ const server = Bun.serve<Link>({
 	},
 });
 
+/** `omoPid` is the process this bridge started, `enginePid` the engine itself: two processes on Windows (src/engine/engine-process.ts). */
 function generationStatus(): Record<string, unknown> {
-	return { slot: paths.slot, slotMode, pid: process.pid, omoPid: omo.pid, omoStartedAt, omo: omo.exitCode === null ? "running" : "exited",
+	return { slot: paths.slot, slotMode, pid: process.pid, omoPid: omo.pid, enginePid: engineProcess.pid(), omoStartedAt, omo: omo.exitCode === null ? "running" : "exited",
 		exitCode: omo.exitCode, draining, binary: nativeBinary, engineRoot: engineRoot ?? null, links: links.size };
 }
 

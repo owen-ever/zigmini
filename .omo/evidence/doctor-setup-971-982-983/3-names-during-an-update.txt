@@ -1,0 +1,34 @@
+# 이름 확인: 업데이트 도중의 옛 게이트웨이가 새 setup.ts를 불러올 수 있나 (버그 970과 같은 틀)
+
+## 고치기 전 (7e30b7c88), 이름 확인 도구
+to 7e30b7c88 7e30b7c88
+v3.3.1-beta: names compared 438, MISMATCH 1
+  - src/engine/install.ts in memory has no engineLicenseChanged, wanted by the new src/cli/setup.ts (loaded through src/cli/setup.ts) [src/main.ts]
+v3.3.2-beta: names compared 440, MISMATCH 1
+  - src/engine/install.ts in memory has no engineLicenseChanged, wanted by the new src/cli/setup.ts (loaded through src/cli/setup.ts) [src/main.ts]
+v4.0.0-beta: names compared 440, MISMATCH 1
+  - src/engine/install.ts in memory has no engineLicenseChanged, wanted by the new src/cli/setup.ts (loaded through src/cli/setup.ts) [src/main.ts]
+v4.0.1-beta: names compared 440, MISMATCH 1
+  - src/engine/install.ts in memory has no engineLicenseChanged, wanted by the new src/cli/setup.ts (loaded through src/cli/setup.ts) [src/main.ts]
+종료 코드 1
+
+## 고친 뒤 (5cc2e6d69), 이름 확인 도구
+to 5cc2e6d69 5cc2e6d69
+v3.3.1-beta: names compared 437, no mismatch
+v3.3.2-beta: names compared 439, no mismatch
+v4.0.0-beta: names compared 439, no mismatch
+v4.0.1-beta: names compared 439, no mismatch
+종료 코드 0
+
+## 재현: 옛 버전의 install.ts를 메모리에 둔 채 파일을 새 버전으로 바꾸고 setup.ts를 처음 불러옴
+고치기 전:
+v3.3.1-beta -> 7e30b7c88: FAILED Export named 'engineLicenseChanged' not found in module '/private<dir>/src/engine/install.ts'.
+v3.3.2-beta -> 7e30b7c88: FAILED Export named 'engineLicenseChanged' not found in module '/private<dir>/src/engine/install.ts'.
+v4.0.0-beta -> 7e30b7c88: FAILED Export named 'engineLicenseChanged' not found in module '/private<dir>/src/engine/install.ts'.
+v4.0.1-beta -> 7e30b7c88: FAILED Export named 'engineLicenseChanged' not found in module '/private<dir>/src/engine/install.ts'.
+
+고친 뒤:
+v3.3.1-beta -> 5cc2e6d69: loaded, login command made, config.env merged
+v3.3.2-beta -> 5cc2e6d69: loaded, login command made, config.env merged
+v4.0.0-beta -> 5cc2e6d69: loaded, login command made, config.env merged
+v4.0.1-beta -> 5cc2e6d69: loaded, login command made, config.env merged

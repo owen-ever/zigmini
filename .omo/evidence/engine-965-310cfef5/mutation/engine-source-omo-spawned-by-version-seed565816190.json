@@ -1,0 +1,78 @@
+{
+  "seed": 565816190,
+  "candidates": [
+    "host/omo-check/source/omo/spawned-by-version.patch#own-name-unread#0#+const ENGINE_VERSION = /^(\\d+)\\.(\\d+)\\.(\\d+)(?:-(\\d+)(?:\\.[0-9A-Za-z.-]+)?)?(?:\\+.*)?$/",
+    "host/omo-check/source/omo/spawned-by-version.patch#own-name-required#0#+const ENGINE_VERSION = /^(\\d+)\\.(\\d+)\\.(\\d+)(?:-(\\d+)(?:\\.[0-9A-Za-z.-]+)?)?(?:\\+.*)?$/",
+    "host/omo-check/source/omo/spawned-by-version.patch#own-name-without-dash#0#+const ENGINE_VERSION = /^(\\d+)\\.(\\d+)\\.(\\d+)(?:-(\\d+)(?:\\.[0-9A-Za-z.-]+)?)?(?:\\+.*)?$/",
+    "host/omo-check/source/omo/spawned-by-version.patch#anything-behind#0#+const ENGINE_VERSION = /^(\\d+)\\.(\\d+)\\.(\\d+)(?:-(\\d+)(?:\\.[0-9A-Za-z.-]+)?)?(?:\\+.*)?$/",
+    "host/omo-check/source/omo/spawned-by-version.patch#counter-lost#0#+const ENGINE_VERSION = /^(\\d+)\\.(\\d+)\\.(\\d+)(?:-(\\d+)(?:\\.[0-9A-Za-z.-]+)?)?(?:\\+.*)?$/",
+    "host/omo-check/source/omo/spawned-by-version.patch#build-metadata-unread#0#+const ENGINE_VERSION = /^(\\d+)\\.(\\d+)\\.(\\d+)(?:-(\\d+)(?:\\.[0-9A-Za-z.-]+)?)?(?:\\+.*)?$/",
+    "src/engine/build-id.ts#own-name-behind-a-dash#0#senpi: `${upstream.senpi.includes(\"-\") ? upstream.senpi : `${upstream.senpi}-1`}.${own}`,"
+  ],
+  "results": [
+    {
+      "id": "host/omo-check/source/omo/spawned-by-version.patch#own-name-required#0#+const ENGINE_VERSION = /^(\\d+)\\.(\\d+)\\.(\\d+)(?:-(\\d+)(?:\\.[0-9A-Za-z.-]+)?)?(?:\\+.*)?$/",
+      "file": "host/omo-check/source/omo/spawned-by-version.patch",
+      "line": 12,
+      "operator": "own-name-required",
+      "killedBy": "an engine zigmini builds is read as the release it is built from: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 1316
+    },
+    {
+      "id": "host/omo-check/source/omo/spawned-by-version.patch#own-name-without-dash#0#+const ENGINE_VERSION = /^(\\d+)\\.(\\d+)\\.(\\d+)(?:-(\\d+)(?:\\.[0-9A-Za-z.-]+)?)?(?:\\+.*)?$/",
+      "file": "host/omo-check/source/omo/spawned-by-version.patch",
+      "line": 12,
+      "operator": "own-name-without-dash",
+      "killedBy": "an engine zigmini builds is read as the release it is built from: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 1235
+    },
+    {
+      "id": "host/omo-check/source/omo/spawned-by-version.patch#anything-behind#0#+const ENGINE_VERSION = /^(\\d+)\\.(\\d+)\\.(\\d+)(?:-(\\d+)(?:\\.[0-9A-Za-z.-]+)?)?(?:\\+.*)?$/",
+      "file": "host/omo-check/source/omo/spawned-by-version.patch",
+      "line": 12,
+      "operator": "anything-behind",
+      "killedBy": "a name that does not start with a release is not trusted: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 976
+    },
+    {
+      "id": "src/engine/build-id.ts#own-name-behind-a-dash#0#senpi: `${upstream.senpi.includes(\"-\") ? upstream.senpi : `${upstream.senpi}-1`}.${own}`,",
+      "file": "src/engine/build-id.ts",
+      "line": 63,
+      "operator": "own-name-behind-a-dash",
+      "killedBy": "an engine zigmini builds is read as the release it is built from: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 1007
+    },
+    {
+      "id": "host/omo-check/source/omo/spawned-by-version.patch#own-name-unread#0#+const ENGINE_VERSION = /^(\\d+)\\.(\\d+)\\.(\\d+)(?:-(\\d+)(?:\\.[0-9A-Za-z.-]+)?)?(?:\\+.*)?$/",
+      "file": "host/omo-check/source/omo/spawned-by-version.patch",
+      "line": 12,
+      "operator": "own-name-unread",
+      "killedBy": "an engine zigmini builds is read as the release it is built from: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 992
+    },
+    {
+      "id": "host/omo-check/source/omo/spawned-by-version.patch#counter-lost#0#+const ENGINE_VERSION = /^(\\d+)\\.(\\d+)\\.(\\d+)(?:-(\\d+)(?:\\.[0-9A-Za-z.-]+)?)?(?:\\+.*)?$/",
+      "file": "host/omo-check/source/omo/spawned-by-version.patch",
+      "line": 12,
+      "operator": "counter-lost",
+      "killedBy": "our name behind an older release claims nothing that release cannot do: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 1890
+    },
+    {
+      "id": "host/omo-check/source/omo/spawned-by-version.patch#build-metadata-unread#0#+const ENGINE_VERSION = /^(\\d+)\\.(\\d+)\\.(\\d+)(?:-(\\d+)(?:\\.[0-9A-Za-z.-]+)?)?(?:\\+.*)?$/",
+      "file": "host/omo-check/source/omo/spawned-by-version.patch",
+      "line": 12,
+      "operator": "build-metadata-unread",
+      "killedBy": "upstream's own names are read as before: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 1984
+    }
+  ],
+  "survivors": []
+}

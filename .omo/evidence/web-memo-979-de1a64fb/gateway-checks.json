@@ -1,0 +1,37 @@
+[
+	{
+		"code": "web/memo.js of 74ef15784",
+		"shown": "지난주에 쓴 글",
+		"kept": "지난주에 쓴 글\n이어 쓴 글",
+		"followed": "폰에서 고친 글",
+		"asExpected": false,
+		"guards": "4 of 20 pass",
+		"failed": [
+			"a-read-answered-after-the-save-does-not-bring-back-the-older-words",
+			"a-read-answered-before-the-save-leaves-the-words-here",
+			"words-written-before-the-memo-was-read-go-below-it",
+			"a-memo-that-could-not-be-read-is-read-before-words-are-saved",
+			"a-notice-older-than-the-save-changes-nothing",
+			"a-newer-notice-waits-for-the-save-and-then-shows",
+			"words-whose-save-failed-stay-and-go-with-the-next-save",
+			"one-save-of-the-words-is-under-way-at-a-time",
+			"a-page-that-goes-away-saves-at-once",
+			"a-size-that-changes-here-stays-until-its-save-is-answered",
+			"a-late-read-does-not-bring-back-the-older-images",
+			"an-image-is-added-to-the-list-as-it-is-after-the-upload",
+			"an-image-before-the-first-read-joins-the-ones-that-are-there",
+			"a-save-of-the-words-leaves-the-images-as-they-are-drawn",
+			"what-an-old-version-kept-in-the-browser-goes-to-an-empty-gateway",
+			"the-first-read-does-not-undo-opening-the-memo"
+		]
+	},
+	{
+		"code": "web/memo.js of this tree",
+		"shown": "지난주에 쓴 글\n방금 쓴 글",
+		"kept": "지난주에 쓴 글\n방금 쓴 글\n이어 쓴 글",
+		"followed": "폰에서 고친 글",
+		"asExpected": true,
+		"guards": "20 of 20 pass",
+		"failed": []
+	}
+]

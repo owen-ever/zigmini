@@ -13,6 +13,8 @@ import dev.zigmini.core.GatewayList
 import dev.zigmini.core.GatewaySocket
 import dev.zigmini.core.ITEM_QUESTION
 import dev.zigmini.core.NotifyTarget
+import dev.zigmini.core.ResourceRead
+import dev.zigmini.core.Resources
 import dev.zigmini.core.Usage
 import dev.zigmini.core.UsageAccount
 import dev.zigmini.core.UsageFailure
@@ -64,12 +66,13 @@ class UsageWorkModelTest {
 
     private fun model(
         usage: suspend () -> Usage? = { null }, workDetail: suspend (String) -> WorkDetail = { throw GatewayException(404, "http_404") }, accounts: suspend () -> AccountsListing? = { null },
+        resources: suspend (String) -> Resources? = { null },
     ): AppModel =
         AppModel(app, AppModelTestHooks(
             initialState = UiState(serverUrl = a.baseUrl, activeGateway = a.gatewayId, gateways = listOf(a, b), screen = Screen.Chat,
                 connection = GatewaySocket.State.OPEN, chat = ChatState()),
             decisions = { _, _ -> DecisionsPage() }, answerDecision = { _, _ -> null },
-            usage = usage, workDetail = workDetail, accounts = accounts,
+            usage = usage, workDetail = workDetail, accounts = accounts, resources = resources,
         ), store, http, Dispatchers.Unconfined).also { models.put("model", it) }
 
     @After fun close() { models.clear(); http.dispatcher.executorService.shutdownNow(); http.connectionPool.evictAll() }
@@ -179,6 +182,50 @@ class UsageWorkModelTest {
         model.setSideFolded(false)
         model.selectGateway(a.gatewayId); drain()
         assertEquals(false, model.ui.value.sideFolded)
+    }
+
+    /** The questions about the resources (improvement 953) that wait for an answer, by gateway, and every question in its order. */
+    private class Computers {
+        val asked = mutableListOf<String>()
+        private val waiting = mutableMapOf<String, CompletableDeferred<Resources?>>()
+        suspend fun ask(id: String): Resources? = CompletableDeferred<Resources?>().also { asked += id; waiting[id] = it }.await()
+        fun answer(id: String, resources: Resources?) = waiting.getValue(id).complete(resources)
+        fun fail(id: String) = waiting.getValue(id).completeExceptionally(IOException("no route to the computer"))
+    }
+
+    @Test fun eachGatewayIsAskedByItselfWhatItsComputerUses() {
+        val computers = Computers()
+        val model = model(resources = computers::ask)
+        model.readResources(); drain()
+        assertEquals("both are asked at once", listOf(a.gatewayId, b.gatewayId), computers.asked)
+        computers.answer(b.gatewayId, BUSY); drain()
+        assertEquals("one that takes long holds no other up", mapOf(b.gatewayId to ResourceRead.Known(BUSY)), model.ui.value.resources)
+        model.readResources(); drain()
+        assertEquals("only the one that has answered is asked again", listOf(a.gatewayId, b.gatewayId, b.gatewayId), computers.asked)
+        assertEquals("its values stay until the new ones are there", ResourceRead.Known(BUSY), model.ui.value.resources[b.gatewayId])
+        computers.answer(a.gatewayId, null)
+        computers.fail(b.gatewayId); drain()
+        assertEquals("an older gateway and one that does not answer keep no values", mapOf(a.gatewayId to ResourceRead.Old, b.gatewayId to ResourceRead.Lost), model.ui.value.resources)
+        model.readResources(); drain()
+        computers.answer(b.gatewayId, BUSY); drain()
+        assertEquals("a computer that is back has its values again", ResourceRead.Known(BUSY), model.ui.value.resources[b.gatewayId])
+    }
+
+    @Test fun nothingOfTheResourcesStaysWhenTheWorkPageIsLeftOrTheGatewayIsSwitched() {
+        val computers = Computers()
+        val model = model(resources = computers::ask)
+        model.readResources(); drain()
+        computers.answer(a.gatewayId, BUSY); drain()
+        model.forgetResources()
+        assertEquals(emptyMap<String, ResourceRead>(), model.ui.value.resources)
+        computers.answer(b.gatewayId, BUSY); drain()
+        assertEquals("an answer that comes after the page was left is dropped", emptyMap<String, ResourceRead>(), model.ui.value.resources)
+        model.readResources(); drain()
+        assertEquals("the way back asks both again", List(2) { listOf(a.gatewayId, b.gatewayId) }.flatten(), computers.asked)
+        computers.answer(a.gatewayId, BUSY); drain()
+        model.selectGateway(b.gatewayId); drain()
+        computers.answer(b.gatewayId, BUSY); drain()
+        assertEquals("the switch leaves the page, too", emptyMap<String, ResourceRead>(), model.ui.value.resources)
     }
 
     @Test fun aPressOnACardOpensItsDetailOnTheWorkPageAndReadsIt() {

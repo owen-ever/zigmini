@@ -1,0 +1,186 @@
+{
+  "target": "engine installer",
+  "seed": 1294155308,
+  "count": 16,
+  "candidates": 124,
+  "excluded": {},
+  "results": [
+    {
+      "id": "src/engine/install.ts#logical-flip#2#const damaged = error instanceof Error && error.message.startsWith(ENGINE_ENDED) && before !== undefined && folderOf(target) === before;",
+      "file": "src/engine/install.ts",
+      "line": 595,
+      "operator": "logical-flip",
+      "before": "\t\tconst damaged = error instanceof Error && error.message.startsWith(ENGINE_ENDED) && before !== undefined && folderOf(target) === before;",
+      "after": "\t\tconst damaged = error instanceof Error && error.message.startsWith(ENGINE_ENDED) && before !== undefined || folderOf(target) === before;",
+      "killedBy": "bug-971-an-engine-that-ends-at-its-start-is-installed-again-although-its-files-look-right: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 642
+    },
+    {
+      "id": "src/engine/install.ts#statement-deletion#0#if (!inside(root, executable, platform)) throw new Error(\"engine_candidate_executable_escape\");",
+      "file": "src/engine/install.ts",
+      "line": 74,
+      "operator": "statement-deletion",
+      "before": "\tif (!inside(root, executable, platform)) throw new Error(\"engine_candidate_executable_escape\");",
+      "after": "",
+      "killedBy": "candidate-executable-rejects-stock-sibling-and-parent-targets: Missing expected exception.",
+      "verdict": "killed",
+      "ms": 142
+    },
+    {
+      "id": "src/engine/install.ts#logical-flip#0#if (!value.files?.length || !value.patches?.length) throw new Error(\"engine_manifest_empty\");",
+      "file": "src/engine/install.ts",
+      "line": 100,
+      "operator": "logical-flip",
+      "before": "\tif (!value.files?.length || !value.patches?.length) throw new Error(\"engine_manifest_empty\");",
+      "after": "\tif (!value.files?.length && !value.patches?.length) throw new Error(\"engine_manifest_empty\");",
+      "killedBy": "a-manifest-is-of-exactly-one-kind-and-an-artifact-is-no-patch-set: Missing expected exception.",
+      "verdict": "killed",
+      "ms": 456
+    },
+    {
+      "id": "src/engine/install.ts#license-comparison-flip#1#if (acceptedText(home, LICENSE_RECEIPT) !== OMO_LICENSE_SHA256 && acceptedText(home, NEXT_LICENSE_RECEIPT) === OMO_LICENSE_SHA256) {",
+      "file": "src/engine/install.ts",
+      "line": 270,
+      "operator": "license-comparison-flip",
+      "before": "\tif (acceptedText(home, LICENSE_RECEIPT) !== OMO_LICENSE_SHA256 && acceptedText(home, NEXT_LICENSE_RECEIPT) === OMO_LICENSE_SHA256) {",
+      "after": "\tif (acceptedText(home, LICENSE_RECEIPT) !== OMO_LICENSE_SHA256 && acceptedText(home, NEXT_LICENSE_RECEIPT) !== OMO_LICENSE_SHA256) {",
+      "killedBy": "bug-983-the-consent-for-an-update-keeps-the-one-to-the-running-version-and-a-broken-receipt-is-none: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 130
+    },
+    {
+      "id": "src/engine/install.ts#equality-flip#0#if (agentDir === undefined) return;",
+      "file": "src/engine/install.ts",
+      "line": 526,
+      "operator": "equality-flip",
+      "before": "\tif (agentDir === undefined) return;",
+      "after": "\tif (agentDir !== undefined) return;",
+      "killedBy": "final-link-check-refuses-a-link-replaced-during-smoke: The input did not match the regular expression /engine_candidate_executable_escape/. Input:",
+      "verdict": "killed",
+      "ms": 204
+    },
+    {
+      "id": "src/engine/install.ts#license-comparison-flip#0#if (sha(text) !== OMO_LICENSE_SHA256) throw new Error(\"engine_license_integrity_mismatch:omo-ai-LICENSE.md\");",
+      "file": "src/engine/install.ts",
+      "line": 38,
+      "operator": "license-comparison-flip",
+      "before": "\tif (sha(text) !== OMO_LICENSE_SHA256) throw new Error(\"engine_license_integrity_mismatch:omo-ai-LICENSE.md\");",
+      "after": "\tif (sha(text) === OMO_LICENSE_SHA256) throw new Error(\"engine_license_integrity_mismatch:omo-ai-LICENSE.md\");",
+      "killedBy": "exact-patch-and-idempotent-candidate-preserve-stock: engine_license_integrity_mismatch:omo-ai-LICENSE.md",
+      "verdict": "killed",
+      "ms": 91
+    },
+    {
+      "id": "src/engine/install.ts#equality-flip#0#if (found !== null) throw new Error(`${ENGINE_SCHEMA_INCOMPATIBLE}:store=${found.store},supported=${found.supported}`);#copy2",
+      "file": "src/engine/install.ts",
+      "line": 528,
+      "operator": "equality-flip",
+      "before": "\tif (found !== null) throw new Error(`${ENGINE_SCHEMA_INCOMPATIBLE}:store=${found.store},supported=${found.supported}`);",
+      "after": "\tif (found === null) throw new Error(`${ENGINE_SCHEMA_INCOMPATIBLE}:store=${found.store},supported=${found.supported}`);",
+      "killedBy": "a-candidate-that-cannot-read-the-agent-store-is-refused-before-license-smoke-or-link: The input did not match the regular expression /engine_schema_incompatible:store=10,supported=7$/. Input:",
+      "verdict": "killed",
+      "ms": 253
+    },
+    {
+      "id": "src/engine/license-receipt.ts#first-consent-called-a-change#0#return existsSync(join(home, LICENSE_RECEIPT));",
+      "file": "src/engine/license-receipt.ts",
+      "line": 12,
+      "operator": "first-consent-called-a-change",
+      "before": "\treturn existsSync(join(home, LICENSE_RECEIPT));",
+      "after": "\treturn true;",
+      "killedBy": "a-declined-license-and-an-engine-only-run-nobody-can-answer-record-no-consent: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 125
+    },
+    {
+      "id": "src/engine/install.ts#statement-deletion#0#return rel !== \"..\" && !rel.startsWith(`..${path.sep}`) && !path.isAbsolute(rel);",
+      "file": "src/engine/install.ts",
+      "line": 45,
+      "operator": "statement-deletion",
+      "before": "\treturn rel !== \"..\" && !rel.startsWith(`..${path.sep}`) && !path.isAbsolute(rel);",
+      "after": "",
+      "killedBy": "exact-patch-and-idempotent-candidate-preserve-stock: engine_candidate_executable_escape",
+      "verdict": "killed",
+      "ms": 95
+    },
+    {
+      "id": "src/engine/install.ts#statement-deletion#0#return typeof sha256 === \"string\" && (receipt === NEXT_LICENSE_RECEIPT || license === LICENSE) ? sha256 : null;",
+      "file": "src/engine/install.ts",
+      "line": 246,
+      "operator": "statement-deletion",
+      "before": "\t\treturn typeof sha256 === \"string\" && (receipt === NEXT_LICENSE_RECEIPT || license === LICENSE) ? sha256 : null;",
+      "after": "",
+      "killedBy": "a-declined-license-and-an-engine-only-run-nobody-can-answer-record-no-consent: 엔진 라이선스의 내용이 바뀌었는데 여기서는 동의를 물을 수 없습니다. 업데이트하다가 이 말이 나왔으면 먼저 설치할 버전을 배포 노트에서 확인하세요: https://github.com/owen-ever/zigmini/releases. 업데이트가 아니면 `zigmini setup --engine-only`를 실행해 새 내용을 읽고 동의하세요",
+      "verdict": "killed",
+      "ms": 133
+    },
+    {
+      "id": "src/engine/install.ts#equality-flip#0#if (code !== 0) {",
+      "file": "src/engine/install.ts",
+      "line": 197,
+      "operator": "equality-flip",
+      "before": "\tif (code !== 0) {",
+      "after": "\tif (code === 0) {",
+      "killedBy": "cached-version-output-must-match-the-requested-version: engine_command_failed:0: omo 1.0.0 (engine: senpi 1.0.0)",
+      "verdict": "killed",
+      "ms": 175
+    },
+    {
+      "id": "src/engine/install.ts#logical-flip#0#if (options.engineOnly && !options.acceptLicense && options.confirmLicense === undefined) {",
+      "file": "src/engine/install.ts",
+      "line": 288,
+      "operator": "logical-flip",
+      "before": "\tif (options.engineOnly && !options.acceptLicense && options.confirmLicense === undefined) {",
+      "after": "\tif (options.engineOnly || !options.acceptLicense && options.confirmLicense === undefined) {",
+      "killedBy": "a-declined-license-and-an-engine-only-run-nobody-can-answer-record-no-consent: The input did not match the regular expression /engine_license_declined/. Input:",
+      "verdict": "killed",
+      "ms": 127
+    },
+    {
+      "id": "src/engine/install.ts#license-comparison-flip#0#const damaged = error instanceof Error && error.message.startsWith(ENGINE_ENDED) && before !== undefined && folderOf(target) === before;",
+      "file": "src/engine/install.ts",
+      "line": 595,
+      "operator": "license-comparison-flip",
+      "before": "\t\tconst damaged = error instanceof Error && error.message.startsWith(ENGINE_ENDED) && before !== undefined && folderOf(target) === before;",
+      "after": "\t\tconst damaged = error instanceof Error && error.message.startsWith(ENGINE_ENDED) && before !== undefined && folderOf(target) !== before;",
+      "killedBy": "bug-971-an-engine-that-ends-at-its-start-is-installed-again-although-its-files-look-right: The input did not match the regular expression /^engine_download_failed: 127\\.0\\.0\\.1:1: /. Input:",
+      "verdict": "killed",
+      "ms": 804
+    },
+    {
+      "id": "src/engine/install.ts#logical-flip#0#if (!match || match[1] !== version) throw new Error(\"engine_version_mismatch\");",
+      "file": "src/engine/install.ts",
+      "line": 233,
+      "operator": "logical-flip",
+      "before": "\tif (!match || match[1] !== version) throw new Error(\"engine_version_mismatch\");",
+      "after": "\tif (!match && match[1] !== version) throw new Error(\"engine_version_mismatch\");",
+      "killedBy": "cached-version-output-must-match-the-requested-version: The input did not match the regular expression /engine_version_mismatch/. Input:",
+      "verdict": "killed",
+      "ms": 188
+    },
+    {
+      "id": "src/engine/install.ts#equality-flip#0#return rel !== \"..\" && !rel.startsWith(`..${path.sep}`) && !path.isAbsolute(rel);",
+      "file": "src/engine/install.ts",
+      "line": 45,
+      "operator": "equality-flip",
+      "before": "\treturn rel !== \"..\" && !rel.startsWith(`..${path.sep}`) && !path.isAbsolute(rel);",
+      "after": "\treturn rel === \"..\" && !rel.startsWith(`..${path.sep}`) && !path.isAbsolute(rel);",
+      "killedBy": "exact-patch-and-idempotent-candidate-preserve-stock: engine_candidate_executable_escape",
+      "verdict": "killed",
+      "ms": 95
+    },
+    {
+      "id": "src/engine/install.ts#logical-flip#0#const damaged = error instanceof Error && error.message.startsWith(ENGINE_ENDED) && before !== undefined && folderOf(target) === before;",
+      "file": "src/engine/install.ts",
+      "line": 595,
+      "operator": "logical-flip",
+      "before": "\t\tconst damaged = error instanceof Error && error.message.startsWith(ENGINE_ENDED) && before !== undefined && folderOf(target) === before;",
+      "after": "\t\tconst damaged = error instanceof Error || error.message.startsWith(ENGINE_ENDED) && before !== undefined && folderOf(target) === before;",
+      "killedBy": "bug-971-an-engine-that-ends-at-its-start-is-installed-again-although-its-files-look-right: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 633
+    }
+  ],
+  "survivors": []
+}

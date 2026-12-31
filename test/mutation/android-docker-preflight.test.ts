@@ -6,12 +6,13 @@ import { requireOperators, sampleMutants, type Mutant, type MutantResult } from 
 import { GUARDS, MUTATION_REGIONS } from "../unit/android-docker-preflight.guards.ts";
 
 // Local only (bun run test:mutation, before a dev merge); not part of test:all or CI. ZGW_MUTATION_SEED replays a run.
-// test/fixtures/mutation.ts mutates TypeScript under src/, so this run carries shell operators for the bug 568 and 740 lines of android/build.sh.
+// test/fixtures/mutation.ts mutates TypeScript under src/, so this run carries shell operators for the bug 568, 740 and 941 lines of android/build.sh.
 
 const EQUIVALENT: Record<string, string> = {};
 const ROOT = join(import.meta.dir, "../..");
 const OPERATORS: readonly { name: string; pattern: RegExp; replace: (match: string) => string }[] = [
 	{ name: "or-to-and", pattern: / \|\| (?=\{|docker)/g, replace: () => " && " },
+	{ name: "and-to-or", pattern: / && (?=exec )/g, replace: () => " || " },
 	{ name: "exit-change", pattern: /exit 1/g, replace: () => "exit 0" },
 	{ name: "stderr-drop", pattern: / >&2/g, replace: () => "" },
 	{ name: "daemon-probe-change", pattern: /docker info/g, replace: () => "docker ps" },

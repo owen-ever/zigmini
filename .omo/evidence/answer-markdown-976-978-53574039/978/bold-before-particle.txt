@@ -1,0 +1,10 @@
+# Bug 985: the same on dev 2b5351dad and with the fix of bug 978
+"**굵게**는" => <p><strong>굵게</strong>는</p>
+"**\"따옴표\"**와" => <p>**&quot;따옴표&quot;**와</p>
+"**(괄호)**는" => <p>**(괄호)**는</p>
+"**100%**는" => <p>**100%**는</p>
+"**`bun test`**를" => <p>**<code>bun test</code>**를</p>
+"**[안내](https://example.com)**를" => <p>**<a href="https://example.com">안내</a>**를</p>
+"**끝.**그리고" => <p>**끝.**그리고</p>
+"**`bun test`** 를" => <p><strong><code>bun test</code></strong> 를</p>
+"**\"따옴표\"**, 끝" => <p><strong>&quot;따옴표&quot;</strong>, 끝</p>

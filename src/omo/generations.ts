@@ -173,7 +173,10 @@ function lostLink(error: unknown): boolean {
 /** What a bridge says about its engine process (host/omo-bridge/bridge.ts generationStatus). */
 export interface BridgeStatus {
 	readonly omo?: "running" | "exited";
+	/** The process the bridge started: on Windows the launcher that waits for the engine. */
 	readonly omoPid?: number;
+	/** The engine itself (src/engine/engine-process.ts), null while it is not known; bridges up to 4.0.1-beta do not send it. */
+	readonly enginePid?: number | null;
 	/** Milliseconds since 1970; bridges up to 4.0.0-beta do not send it. */
 	readonly omoStartedAt?: number;
 }

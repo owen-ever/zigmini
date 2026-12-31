@@ -58,6 +58,7 @@ import dev.zigmini.app.AppPage
 import dev.zigmini.app.InboxNotice
 import dev.zigmini.app.UiState
 import dev.zigmini.app.inboxFocusDone
+import dev.zigmini.app.inboxFocusIndex
 import dev.zigmini.app.inboxNoticeOf
 import dev.zigmini.core.ContextMessage
 import dev.zigmini.core.DecisionInfo
@@ -140,17 +141,21 @@ internal fun InboxPanel(state: UiState, actions: AppActions) {
         InboxStatus(state, online, actions)
         SecurityStatus(state, online, actions)
         val list = rememberLazyListState()
+        val held = state.security.sorted
+        val decisions = inbox.sorted.filterNot { it.securityCheck }
         val focus = state.inboxFocus
-        LaunchedEffect(focus, inbox.sorted, inbox.loaded, online, state.inboxLoading, state.inboxError) {
+        val loading = state.inboxLoading || state.security.loading
+        val failed = state.inboxError != null || state.security.error != null
+        LaunchedEffect(focus, held, decisions, inbox.loaded, online, loading, failed) {
             if (focus == null) return@LaunchedEffect
-            val index = inbox.sorted.indexOfFirst { it.originalActionId == focus || it.id == focus }
+            val index = inboxFocusIndex(focus, held.map { it.id }, decisions.map { it.id to it.originalActionId })
             if (index >= 0) list.scrollToItem(index)
             // A question already answered elsewhere is not in the current list: the inbox just stays at its top (bug 166).
-            if (inboxFocusDone(index >= 0, online, inbox.loaded, state.inboxLoading, state.inboxError != null)) actions.inboxFocusHandled()
+            if (inboxFocusDone(index >= 0, online, inbox.loaded, loading, failed)) actions.inboxFocusHandled()
         }
         // The newest question stands first. By itself the list holds on to the card it shows, so one that came in above it stayed out of sight,
         // also after another page. A list at its top stays at its top; who reads further down keeps the place.
-        val newest = state.security.sorted.firstOrNull()?.id ?: inbox.sorted.firstOrNull { !it.securityCheck }?.id
+        val newest = held.firstOrNull()?.id ?: decisions.firstOrNull()?.id
         DisposableEffect(newest) {
             if (list.firstVisibleItemIndex == 0 && list.firstVisibleItemScrollOffset == 0) list.requestScrollToItem(0)
             onDispose { }
@@ -161,11 +166,10 @@ internal fun InboxPanel(state: UiState, actions: AppActions) {
             contentPadding = PaddingValues(start = PAGE_EDGE, top = 18.dp, end = PAGE_EDGE, bottom = 28.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            val decisions = inbox.sorted.filterNot { it.securityCheck }
-            items(state.security.sorted, key = { "security:${it.id}" }) {
+            items(held, key = { "security:${it.id}" }) {
                 SecurityHoldCard(it, state.security.rememberSupported, online, actions, Modifier)
             }
-            if (decisions.isEmpty() && state.security.sorted.isEmpty() && inbox.loaded) item(key = "empty") { InboxEmpty() }
+            if (decisions.isEmpty() && held.isEmpty() && inbox.loaded) item(key = "empty") { InboxEmpty() }
             items(decisions, key = { it.id }) { DecisionItem(it, inbox, online, actions) }
             if (inbox.nextCursor != null) {
                 item(key = "more") {

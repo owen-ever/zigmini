@@ -1,0 +1,11 @@
+seed=2185585183 random=200000 files=2137
+TEXTS random: 200000, changed 100
+TEXTS random-hangul: 200000, changed 6728
+TEXTS files: 10772, changed 87
+PARTS random: 100 different paragraphs, headings, items or cells changed; reason marked 76, commonmark 0, pair 10, none 14; with bold words that moved 10; with italics lost 1
+EDGES random: ")**가" 11, "가**`" 9, "가**_" 9, "_**가" 6, "👍**가" 5, ">**가" 5, "가**[" 5, ";**가" 5, "`**가" 4, "가**\"" 3, "가**>" 3, "가**👍" 3, "가**$" 3, "가**&" 2, "\"**가" 2, "가**\\" 2, "가**<" 2, "<**가" 2, "가**|" 2, "$**가" 1, "\\**가" 1, "/**가" 1, ",**가" 1, "가**/" 1, "가**(" 1, "가**#" 1
+PARTS random-hangul: 6738 different paragraphs, headings, items or cells changed; reason marked 5283, commonmark 151, pair 757, none 547; with bold words that moved 1796; with italics lost 134
+EDGES random-hangul: "가**\"" 624, "\"**가" 595, ")**가" 587, "%**가" 335, "가**👍" 331, ".**가" 326, "가**%" 324, "가**`" 324, "가**/" 324, ",**가" 318, "/**가" 318, "가**(" 317, "`**가" 308, "가**“" 302, "👍**가" 299, "가**[" 293, ":**가" 291, "”**가" 282, "_**가" 276, "가**_" 270
+PARTS files: 40 different paragraphs, headings, items or cells changed; reason marked 40, commonmark 0, pair 0, none 0; with bold words that moved 0; with italics lost 0
+EDGES files: ")**가" 16, "%**가" 14, "`**가" 6, "/**가" 1, "\"**가" 1, ">**가" 1, "↓**가" 1, "…**가" 1
+UNLOCATED 0

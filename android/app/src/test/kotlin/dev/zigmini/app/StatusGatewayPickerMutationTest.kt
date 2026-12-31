@@ -48,6 +48,12 @@ private object StatusGatewayPickerMutator : CodeMutator("dev.zigmini.app.ui.Stat
         list.set(at, InsnNode(Opcodes.ACONST_NULL))
     }
 
+    /** The call of a composable left out: its [arguments], with the composer and the change bits, go from the stack. */
+    private fun undrawn(arguments: Int): (InsnList, AbstractInsnNode) -> Unit = { list, at ->
+        repeat(arguments - 1) { list.insertBefore(at, InsnNode(Opcodes.POP)) }
+        list.set(at, InsnNode(Opcodes.POP))
+    }
+
     private fun negation() = arrayOf<AbstractInsnNode>(InsnNode(Opcodes.ICONST_1), InsnNode(Opcodes.IXOR))
 
     /** The mutations of a call by its name. Each makes new instructions, because a list takes an instruction once. */
@@ -62,6 +68,7 @@ private object StatusGatewayPickerMutator : CodeMutator("dev.zigmini.app.ui.Stat
             "alsoForTheOneInUse" to { instead(InsnNode(Opcodes.POP)) },
         ),
         "invoke" to listOf("delete" to { left() }),
+        "RowResources" to listOf("delete" to { undrawn(3) }),
     )
 
     fun screenMutants(): List<Mutant> = ClassNode().also { ClassReader(original).accept(it, 0) }.methods.filter { it.name.startsWith(PICKER) }.flatMap { method ->
@@ -99,9 +106,10 @@ class StatusGatewayPickerMutationTest {
 
     private fun work(bytes: ByteArray) {
         val method = StatusGatewayPickerMutator.load(bytes).getDeclaredMethod(
-            PICKER, UiState::class.java, Function1::class.java, Modifier::class.java, Composer::class.java, Int::class.javaPrimitiveType, Int::class.javaPrimitiveType,
+            PICKER, UiState::class.java, Function1::class.java, Modifier::class.java, Boolean::class.javaPrimitiveType, Composer::class.java,
+            Int::class.javaPrimitiveType, Int::class.javaPrimitiveType,
         )
-        for (guard in listOf(::guardTheRowOpensTheList, ::guardAPickSwitchesOnce, ::guardABusyAppTakesNoPress, ::guardTheConnectionIsTold)) {
+        for (guard in listOf(::guardTheRowOpensTheList, ::guardAPickSwitchesOnce, ::guardABusyAppTakesNoPress, ::guardTheConnectionIsTold, ::guardTheListTellsWhatEachComputerUses)) {
             rule.runOnUiThread {
                 state = UiState()
                 picker = method
@@ -122,7 +130,7 @@ class StatusGatewayPickerMutationTest {
         rule.setContent {
             ZigTheme {
                 CompositionLocalProvider(LocalUiLanguage provides UiLanguage.EN) {
-                    key(iteration) { picker?.invoke(null, state, select, Modifier, currentComposer, 0, 0) }
+                    key(iteration) { picker?.invoke(null, state, select, Modifier, true, currentComposer, 0, 0) }
                 }
             }
         }

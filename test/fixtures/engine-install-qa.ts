@@ -1,7 +1,7 @@
 import { strictEqual, rejects } from "node:assert/strict";
 import { cpSync, existsSync, mkdirSync, readFileSync, readlinkSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { acceptEngineLicense, buildPatched, candidateExecutable, installEngine, manifestOf, OMO_LICENSE_SHA256, readEngineLicense, verifyHashes } from "../../src/engine/install.ts";
+import { buildPatched, candidateExecutable, confirmEngineLicense, installEngine, manifestOf, OMO_LICENSE_SHA256, readEngineLicense, verifyHashes } from "../../src/engine/install.ts";
 
 const home = process.argv[2]!;
 const version = "5.1.30";
@@ -36,10 +36,10 @@ console.log(JSON.stringify({ scenario: "tampered-stock", modifiedBytes: 1, error
 
 const receipt = join(fresh, "omo/LICENSE-ACCEPTED.json");
 const accepted = readFileSync(receipt, "utf8");
-await acceptEngineLicense(fresh, candidate, { engineOnly: true });
+await confirmEngineLicense(fresh, { engineOnly: true });
 strictEqual(readFileSync(receipt, "utf8"), accepted);
 writeFileSync(receipt, JSON.stringify({ ...JSON.parse(accepted), sha256: "0".repeat(64) }));
-await rejects(acceptEngineLicense(fresh, candidate, { engineOnly: true, acceptLicense: true }));
+await rejects(confirmEngineLicense(fresh, { engineOnly: true }));
 writeFileSync(receipt, accepted);
 console.log(JSON.stringify({ scenario: "engine-only", identicalLicenseReused: true, changedLicenseRefused: true }));
 

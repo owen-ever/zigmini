@@ -1,0 +1,250 @@
+# old: b7ed065c... (first 0.0.6-beta), new: 0fad267f...
+
+PACKS
+  CHANGED earendil-works-pi-realm-registry-2026.12.23-4.zigmini.0.0.6-beta 3a8caa4352a4 -> a7db69e0c836
+  CHANGED code-yeongyu-senpi-2026.12.23-4.zigmini.0.0.6-beta a3af4c3d92eb -> dacedb2ae3c3
+  CHANGED earendil-works-pi-pty-2026.12.23-4.zigmini.0.0.6-beta 55a03903d213 -> a0dc05f21de2
+  CHANGED earendil-works-pi-ai-2026.12.23-4.zigmini.0.0.6-beta 5b1ce512a507 -> 277b8b177252
+  CHANGED earendil-works-pi-telemetry-2026.12.23-4.zigmini.0.0.6-beta 0e891c19b546 -> e37e682aeed4
+  CHANGED code-yeongyu-senpi-codemode-2026.12.23-4.zigmini.0.0.6-beta ff83342f5e4c -> 088f18c14fcc
+  CHANGED omo-ai-5.1.188-zigmini.0.0.6-beta 2e9cab51e916 -> 1a72f1395017
+  CHANGED earendil-works-pi-agent-core-2026.12.23-4.zigmini.0.0.6-beta 04714772411a -> c6dd5cc056dd
+  CHANGED earendil-works-pi-tui-2026.12.23-4.zigmini.0.0.6-beta 4b1608767e2b -> 6fe67eb3da03
+DIFF earendil-works-pi-realm-registry-2026.12.23-4.zigmini.0.0.6-beta files 7 7 changed 1
+    ~ package/ZIGMINI-MODIFIED.md
+DIFF code-yeongyu-senpi-2026.12.23-4.zigmini.0.0.6-beta files 3703 3703 changed 63
+    ~ package/ZIGMINI-MODIFIED.md
+    + package/dist/bundle/chunks/chunk-2HXI3USX.js
+    + package/dist/bundle/chunks/chunk-4ZVCLM5G.js
+    - package/dist/bundle/chunks/chunk-5BPL4IEE.js
+    + package/dist/bundle/chunks/chunk-AVRGJOYN.js
+    - package/dist/bundle/chunks/chunk-DBEX5KFV.js
+    + package/dist/bundle/chunks/chunk-DKT4YYDV.js
+    - package/dist/bundle/chunks/chunk-DUWSBTCS.js
+    + package/dist/bundle/chunks/chunk-HZTRPCX7.js
+    - package/dist/bundle/chunks/chunk-ICYLI7LY.js
+    + package/dist/bundle/chunks/chunk-LEBVGU4S.js
+    - package/dist/bundle/chunks/chunk-MOWP3DMI.js
+    + package/dist/bundle/chunks/chunk-OD454C6U.js
+    - package/dist/bundle/chunks/chunk-ODMNRUUF.js
+    - package/dist/bundle/chunks/chunk-PDTCNKZ5.js
+    + package/dist/bundle/chunks/chunk-QA2ZOWB3.js
+    - package/dist/bundle/chunks/chunk-QM4JXWT7.js
+    - package/dist/bundle/chunks/chunk-SHWKFWUC.js
+    + package/dist/bundle/chunks/chunk-U7ZIGV6Z.js
+    - package/dist/bundle/chunks/chunk-UV65LPPI.js
+    - package/dist/bundle/chunks/chunk-VDECG564.js
+    + package/dist/bundle/chunks/chunk-VPKORWXD.js
+    + package/dist/bundle/chunks/chunk-WNDBBLME.js
+    + package/dist/bundle/chunks/chunk-X45PQKLL.js
+    - package/dist/bundle/chunks/chunk-XKJI5VNB.js
+    - package/dist/bundle/chunks/cli-main-HK4EJ4ZS.js
+    + package/dist/bundle/chunks/cli-main-QETZQBT2.js
+    - package/dist/bundle/chunks/hand-entry-NXLNGDRG.js
+    + package/dist/bundle/chunks/hand-entry-S4YPV3JS.js
+    + package/dist/bundle/chunks/headless-host-CKIE3A2Q.js
+    - package/dist/bundle/chunks/headless-host-EP6HBP3O.js
+    + package/dist/bundle/chunks/host-command-D3XS7UHI.js
+    - package/dist/bundle/chunks/host-command-UKNG3RHM.js
+    + package/dist/bundle/chunks/host-session-command-MNKZJOC3.js
+    - package/dist/bundle/chunks/host-session-command-YSJKP2CX.js
+    - package/dist/bundle/chunks/interactive-mode-2X7MHJGF.js
+    + package/dist/bundle/chunks/interactive-mode-PBZWZ6MR.js
+    + package/dist/bundle/chunks/main-AKOQKQDZ.js
+    - package/dist/bundle/chunks/main-BTQCICN4.js
+    + package/dist/bundle/chunks/multi-session-host-J3LD2BI3.js
+    - package/dist/bundle/chunks/multi-session-host-K5A7DZPL.js
+    + package/dist/bundle/chunks/package-manager-cli-SGDVAFAA.js
+    - package/dist/bundle/chunks/package-manager-cli-UCWZCJ3O.js
+    + package/dist/bundle/chunks/rpc-mode-PGHJPPDF.js
+    - package/dist/bundle/chunks/rpc-mode-TCCTXIPT.js
+    + package/dist/bundle/chunks/session-control-endpoint-HHHACDAT.js
+    - package/dist/bundle/chunks/session-control-endpoint-M3WC266D.js
+    ~ package/dist/bundle/chunks/session-worker.js
+    ~ package/dist/bundle/cli-routing.js
+    ~ package/dist/bundle/cli.js
+    ~ package/dist/bundle/engine.js
+    ~ package/dist/bundle/extension-host.js
+    ~ package/dist/bundle/index.js
+    ~ package/dist/bundle/rpc-entry.js
+    ~ package/dist/bundle/runtime-manifest.json
+    ~ package/dist/bundle/session-worker.js
+    ~ package/dist/core/agent-session.d.ts
+    ~ package/dist/core/agent-settled-delivery.d.ts
+    ~ package/dist/core/extensions/builtin/terminal/monitor-notify.d.ts
+    ~ package/dist/core/extensions/builtin/terminal/restore-session.d.ts
+    ~ package/dist/core/extensions/builtin/terminal/session-bundle.d.ts
+    ~ package/dist/core/extensions/builtin/terminal/terminal-manifest-model.d.ts
+    ~ package/dist/core/extensions/builtin/terminal/terminal-manifest.d.ts
+DIFF earendil-works-pi-pty-2026.12.23-4.zigmini.0.0.6-beta files 61 61 changed 1
+    ~ package/ZIGMINI-MODIFIED.md
+DIFF earendil-works-pi-ai-2026.12.23-4.zigmini.0.0.6-beta files 928 928 changed 1
+    ~ package/ZIGMINI-MODIFIED.md
+DIFF earendil-works-pi-telemetry-2026.12.23-4.zigmini.0.0.6-beta files 17 17 changed 1
+    ~ package/ZIGMINI-MODIFIED.md
+DIFF code-yeongyu-senpi-codemode-2026.12.23-4.zigmini.0.0.6-beta files 393 393 changed 1
+    ~ package/ZIGMINI-MODIFIED.md
+DIFF omo-ai-5.1.188-zigmini.0.0.6-beta files 1400 1400 changed 1
+    ~ package/ZIGMINI-MODIFIED.md
+DIFF earendil-works-pi-agent-core-2026.12.23-4.zigmini.0.0.6-beta files 558 558 changed 1
+    ~ package/ZIGMINI-MODIFIED.md
+DIFF earendil-works-pi-tui-2026.12.23-4.zigmini.0.0.6-beta files 195 195 changed 1
+    ~ package/ZIGMINI-MODIFIED.md
+TOP
+    ~ ZIGMINI-MODIFIED.md
+    ~ bun.lock
+    ~ engine.json
+    ~ package.json
+    - packs/code-yeongyu-senpi-2026.12.23-4.zigmini.0.0.6-beta-a3af4c3d92eb.tgz
+    + packs/code-yeongyu-senpi-2026.12.23-4.zigmini.0.0.6-beta-dacedb2ae3c3.tgz
+    + packs/code-yeongyu-senpi-codemode-2026.12.23-4.zigmini.0.0.6-beta-088f18c14fcc.tgz
+    - packs/code-yeongyu-senpi-codemode-2026.12.23-4.zigmini.0.0.6-beta-ff83342f5e4c.tgz
+    - packs/earendil-works-pi-agent-core-2026.12.23-4.zigmini.0.0.6-beta-04714772411a.tgz
+    + packs/earendil-works-pi-agent-core-2026.12.23-4.zigmini.0.0.6-beta-c6dd5cc056dd.tgz
+    + packs/earendil-works-pi-ai-2026.12.23-4.zigmini.0.0.6-beta-277b8b177252.tgz
+    - packs/earendil-works-pi-ai-2026.12.23-4.zigmini.0.0.6-beta-5b1ce512a507.tgz
+    - packs/earendil-works-pi-pty-2026.12.23-4.zigmini.0.0.6-beta-55a03903d213.tgz
+    + packs/earendil-works-pi-pty-2026.12.23-4.zigmini.0.0.6-beta-a0dc05f21de2.tgz
+    - packs/earendil-works-pi-realm-registry-2026.12.23-4.zigmini.0.0.6-beta-3a8caa4352a4.tgz
+    + packs/earendil-works-pi-realm-registry-2026.12.23-4.zigmini.0.0.6-beta-a7db69e0c836.tgz
+    - packs/earendil-works-pi-telemetry-2026.12.23-4.zigmini.0.0.6-beta-0e891c19b546.tgz
+    + packs/earendil-works-pi-telemetry-2026.12.23-4.zigmini.0.0.6-beta-e37e682aeed4.tgz
+    - packs/earendil-works-pi-tui-2026.12.23-4.zigmini.0.0.6-beta-4b1608767e2b.tgz
+    + packs/earendil-works-pi-tui-2026.12.23-4.zigmini.0.0.6-beta-6fe67eb3da03.tgz
+    + packs/omo-ai-5.1.188-zigmini.0.0.6-beta-1a72f1395017.tgz
+    - packs/omo-ai-5.1.188-zigmini.0.0.6-beta-2e9cab51e916.tgz
+real 2.23
+user 0.55
+sys 1.63
+
+# bundle, by statement
+bundle js files 427 427 | distinct statements the same 321096 | different 129
++1 id,monitorId}
++1 id:id,monitorId}
++1 init_monitor_line_buffer();
++1 message,claim}
++1 message:message,claim:claim}
++1 run:()=>action(claim),message,claim}
++1 run:()=>action(claim),message:message,claim:claim}
++1 type:"line",id,description,line,...humanInput?{
++1 type:"line",id,description,line:this.#overflow.notice(id)}
++1 type:"line",id:id,description,line,...humanInput?{
++1 type:"line",id:id,description,line:this.#overflow.notice(id)}
++10 }
++2 (ended!==void 0||this._closeBegunAt===void 0)&&(this._closeBegunAt=Date.now()),this._recordWaitingNotices(),ended!==void 0&&(this._stepHandoffEnded=void 0,this.sendCustomMessage({
++2 ));
++2 ),!0)}
++2 ),!0}
++2 ),inheritedLease&&sessionKey!==void 0){
++2 ),this.dispose(),untold}
++2 ).filter(isNotice).filter(message=>!kept.has(messageTicket(message)));
++2 );
++2 )=>kinds.includes("summary"))===!0}
++2 )=>message===void 0||!wanted(message)?!0:(taken.push(message),claim?.resolve("finished-without-start"),!1)),taken}
++2 )=>monitorId===void 0?[]:[[id,monitorId]])));
++2 )=>run),turnClaims:this.#turnClaims}
++2 )=>ticketId)),queued=this.agent.peekQueuedMessages({
++2 )before=this.#events.length,this.#flush()}
++2 ){
++2 ,()=>{
++2 ,...entry.untold===void 0?{
++2 ,message)||this._agentSettledDelivery.defer(send)||send()}
++2 ,send=()=>this.sendCustomMessage(message,options).catch(reportError);
++2 ...entry,suspended:!1,untold:void 0}
++2 ...entry,untold:lines}
++2 _recordWaitingNotices(){
++2 actions:this.#actions.map(({
++2 all:!0}
++2 async function stopPersistence(state,sessionKey,closed=!1,handOver=()=>{
++2 async recordShutdown(untold){
++2 deferTriggerTurn(action,message){
++2 deliverAs:"nextTurn"}
++2 detachPersistence(state,sessionKey),writer&&await(closed?writer.recordClosed():writer.recordShutdown(untold)),lease!==null&&await releaseTerminalLease(lease)}
++2 entry&&this.#entries.set(monitorId,{
++2 error:String(error)}
++2 event.type!=="line"||monitorId===void 0?this.#events.push(event):untold.set(monitorId,[...untold.get(monitorId)??[],event.line])}
++2 for(let before=Number.POSITIVE_INFINITY;
++2 for(let event of this.takePending()){
++2 for(let id of this.#overflow.ids()){
++2 for(let line of untold)printed.includes(line)||state.monitorNotifier?.notifyEvent({
++2 for(let message of asides)record(message,{
++2 for(let message of queued)this.agent.removeQueuedMessage(message);
++2 for(let message of[...queued,...this._agentSettledDelivery.take(isNotice)])record(message,{
++2 for(let[monitorId,lines]of untold??[]){
++2 for(let{
++2 function tellsEnd(notice){
++2 handOver(saved){
++2 humanInput}
++2 if((event.closed===!0||sessionKey===void 0)&&dropNotifiers(),event.reason==="reload"&&state.bundle&&sessionKey!==void 0){
++2 if(options?.deliverAs==="nextTurn"&&!this._closing)this._pendingNextTurnMessages.push(appMessage);
++2 if(sessionKey!==void 0&&await stopPersistence(state,sessionKey,event.closed===!0,saved=>{
++2 if(this._closing)return void send();
++2 kinds}
++2 let asides=this._pendingNextTurnMessages.filter(isNotice);
++2 let description=this.#overflow.get(id)?.description??id;
++2 let details=notice.message?.details;
++2 let digest,saved=await writer.store.read().catch(()=>null),commands=[];
++2 let dropNotifiers=()=>{
++2 let entry=this.#entries.get(monitorId);
++2 let events=this.#events;
++2 let id=bundle.manager.resolveId(monitorId)??monitorId,printed=new MonitorLineBuffer().append(bundle.manager.get(id)?.fullOutput()??"");
++2 let isNotice=message=>"customType"in message&&/^senpi-(?:monitor|terminal):notification$/.test(String(message.customType)),kept=new Set(this.workObligations.active.map(({
++2 let monitorId=event.type==="line"?saved.get(event.id):void 0;
++2 let record=(message,options)=>this.sendCustomMessage(message,options).catch(error=>this._sessionLogger.warn("waiting_notice_record_failed",{
++2 let saved=writer?state.bundle?.monitors.snapshot()??[]:[],untold=handOver(new Map(saved.flatMap(({
++2 let taken=[];
++2 let untold=new Map;
++2 let untold=state.monitorNotifier?.handOver(saved);
++2 monitorId,description,humanInput,untold=[]}
++2 of saved?.monitors??[]){
++2 options?.triggerTurn===!0&&this._agentSettledDelivery.deferTriggerTurn(claim=>{
++2 ownedStop?.(),ownedStop=void 0,stopReplay?.(),stopReplay=void 0;
++2 park(pending=[]){
++2 repeated!==void 0?wake.duplicates.set(notice.noticeId,repeated):(notice.itemId!==void 0||deliveryId!==void 0||tellsEnd(notice))&&notice.message?wake.items.set(notice.noticeId,notice.message):notice.message&&(wake.message=notice.message),this.wakes[notice.produ
++2 return dropNotifiers(),untold}
++2 return notice.producer==="monitor"&&details?.monitors?.some(({
++2 return this.#actions=this.#actions.filter(({
++2 return this.#generation===void 0?!1:(this.#actions.push({
++2 return this.#turnClaims.push(claim),this.#actions.push({
++2 return this.dispose(),events}
++2 return withTerminalContext(()=>{
++2 run:action}
++2 run:run}
++2 state.keeper?.stop(),state.keeper=null,detachPersistence(state,sessionKey),state.bundle.park(state.monitorNotifier?.takePending()),dropNotifiers(),await parkBundle(sessionKey,state.bundle);
++2 state.monitorNotifier?.dispose(),state.monitorNotifier=null,state.notifier=null}
++2 state.statusTicker.stop();
++2 take(wanted){
++2 takePending(){
++2 this.#events.length<before;
++2 this.#events.unshift({
++2 this.#overflow.flush(id);
++2 this.#sinks=null,this.#parkedMonitorEvents.push(...pending)}
++2 this._pendingNextTurnMessages=this._pendingNextTurnMessages.filter(message=>!isNotice(message));
++2 ticketId}
++2 triggerTurn:!0}
++2 untold:strings(entry,"untold")}
++2 writer&&state.bundle&&await writer.observeMonitorState(state.bundle.monitors.snapshot());
++4 :{
++8 )}
+-2 (ended!==void 0||this._closeBegunAt===void 0)&&(this._closeBegunAt=Date.now()),ended!==void 0&&(this._stepHandoffEnded=void 0,this.sendCustomMessage({
+-2 ))return;
+-2 ...entry,suspended:!1}
+-2 actions:this.#actions,turnClaims:this.#turnClaims}
+-2 async function stopPersistence(state,sessionKey,closed=!1){
+-2 async recordShutdown(){
+-2 deferTriggerTurn(action){
+-2 if(event.reason==="reload"&&state.bundle&&sessionKey!==void 0){
+-2 if(options?.deliverAs==="nextTurn")this._pendingNextTurnMessages.push(appMessage);
+-2 if(options?.triggerTurn===!0&&this._agentSettledDelivery.deferTriggerTurn(claim=>{
+-2 if(sessionKey!==void 0&&await stopPersistence(state,sessionKey,event.closed===!0),inheritedLease&&sessionKey!==void 0){
+-2 let digest,commands=[];
+-2 let send=()=>this.sendCustomMessage(message,options).catch(reportError);
+-2 ownedStop?.(),ownedStop=void 0,stopReplay?.(),stopReplay=void 0,state.monitorNotifier?.dispose(),state.monitorNotifier=null,state.notifier=null,state.statusTicker.stop();
+-2 park(){
+-2 repeated!==void 0?wake.duplicates.set(notice.noticeId,repeated):(notice.itemId!==void 0||deliveryId!==void 0)&&notice.message?wake.items.set(notice.noticeId,notice.message):notice.message&&(wake.message=notice.message),this.wakes[notice.producer]=wake}
+-2 return this.#generation===void 0?!1:(this.#actions.push(action),!0)}
+-2 return this.#turnClaims.push(claim),this.#actions.push(()=>action(claim)),!0}
+-2 state.keeper?.stop(),state.keeper=null,detachPersistence(state,sessionKey),state.bundle.park(),await parkBundle(sessionKey,state.bundle);
+-2 this.#sinks=null}
+-2 this._agentSettledDelivery.defer(send)||send()}
+-2 writer&&state.bundle&&await writer.observeMonitorState(state.bundle.monitors.snapshot()),detachPersistence(state,sessionKey),writer&&await(closed?writer.recordClosed():writer.recordShutdown()),lease!==null&&await releaseTerminalLease(lease)}

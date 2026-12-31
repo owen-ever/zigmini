@@ -21,12 +21,25 @@ export const USE_TRUST_MS = 7 * 24 * 60 * 60_000;
 export const USE_RUNS = 5;
 export const USE_MARGIN = 1.25;
 
-/** How a command without a measured run starts (operator decision, 2026-12-23: three minutes alone, measured commands may enter). */
+/**
+ * How a command without a measured run starts. The operator decided on 2026-12-23: three minutes alone, measured commands may enter.
+ * Since 2026-12-31 (improvement 969) the time alone ends early once the memory stands still, and the memory to have free comes from
+ * the records of the same kind on this computer: most first runs are small and short, and they waited longest of all.
+ */
 export interface FirstRunPolicy {
 	/** No other first run starts for this long after it; Infinity means until its end. */
 	readonly aloneMs: number;
-	/** It starts beside running commands only with this much memory for itself; Infinity makes it wait until none runs. */
+	/**
+	 * Beside a single first run another may start earlier, once the most that one has used has not grown for this long; Infinity keeps it
+	 * alone for all of aloneMs. Only the most counts, and only when it grows by a twentieth (USE_STEP), so memory that goes up and down
+	 * keeps nobody back. When it grows again, it is alone again; what has started meanwhile goes on, since nothing running is ever
+	 * stopped for memory.
+	 */
+	readonly settledMs: number;
+	/** What it needs where the records of its kind do not tell (firstNeed), and what it counts as for aloneMs; Infinity makes it wait until none runs. */
 	readonly besideBytes: number;
+	/** From so many measured commands on, the kind tells what a first run needs to start; Infinity leaves it at besideBytes. */
+	readonly kindCommands: number;
 	/** Whether a command with a measured run may start in that time when it fits beside besideBytes; false keeps everything back. */
 	readonly admitMeasured: boolean;
 }
@@ -34,7 +47,11 @@ export interface FirstRunPolicy {
  * besideBytes is the share of one slot. A type check of 2026-12-23 reached 7.8 GiB, but with 8 GiB here a first run would wait
  * until nothing runs: that evening one running command left at most 8.5 GiB free. A run above its share only holds new starts back.
  */
-export const FIRST_RUN: FirstRunPolicy = { aloneMs: 3 * 60_000, besideBytes: GIB_PER_SLOT * GIB, admitMeasured: true };
+export const FIRST_RUN: FirstRunPolicy = {
+	aloneMs: 3 * 60_000, settledMs: 60_000, besideBytes: GIB_PER_SLOT * GIB, kindCommands: 20, admitMeasured: true,
+};
+/** The need of a first run covers this part of the commands of its kind. */
+const KIND_PART = 0.9;
 /** What a command that works in a virtual machine counts as: its memory cannot be measured, so it gets the share of one slot. */
 export const OUTSIDE_BYTES = GIB_PER_SLOT * GIB;
 /** After aloneMs a first run counts as this many times the most it has reached so far. */
@@ -63,23 +80,42 @@ export interface CommandUse {
 	readonly machine: { readonly by: string | null; readonly bytes: number } | null;
 }
 
+/** A run that failed or was stopped may have ended before its peak: only one that was heavy already tells something. */
+function telling(line: DurationLine): boolean {
+	return line.exit === 0 || useLoad(line) > 1;
+}
+
 /**
- * What the history says about the command `cmd`. A run that failed or was stopped may have ended before its peak: it never
- * makes a command light, but one that was heavy already shows that the command is.
+ * What a first run of `kind` needs: as much as nine of ten commands of that kind on this computer, by their records of the last
+ * days. One value for each command, so that one that runs often does not decide alone; compactDurations keeps the heaviest run of
+ * each command, so the value stays when the history is shortened. A command that worked in a virtual machine counts as it does
+ * everywhere. App commands keep besideBytes: they work in that machine, and a few that never reached it would say "nothing".
  */
-export function commandUse(history: readonly DurationLine[], cmd: string | null, now: number, policy: FirstRunPolicy = FIRST_RUN): CommandUse {
+function firstNeed(history: readonly DurationLine[], kind: string, now: number, policy: FirstRunPolicy): number {
+	if (kind === "android") return policy.besideBytes;
+	const needs = new Map<string, number>();
+	for (const line of history) {
+		if (line.kind !== kind || line.cmd === undefined || now - Date.parse(line.at) > USE_TRUST_MS || !telling(line)) continue;
+		needs.set(line.cmd, Math.max(needs.get(line.cmd) ?? 0, Math.ceil(line.mem! * USE_MARGIN), line.out ? OUTSIDE_BYTES : 0));
+	}
+	if (needs.size < policy.kindCommands) return policy.besideBytes;
+	return [...needs.values()].sort((a, b) => a - b)[Math.ceil(needs.size * KIND_PART) - 1]!;
+}
+
+/** What the history says about the command `cmd`; `kind` lets the commands of its kind speak for a first run. */
+export function commandUse(history: readonly DurationLine[], cmd: string | null, now: number, policy: FirstRunPolicy = FIRST_RUN, kind = ""): CommandUse {
 	const runs = history.filter((line) => line.cmd !== undefined && line.cmd === cmd && now - Date.parse(line.at) <= USE_TRUST_MS);
 	const succeeded = runs.filter((line) => line.exit === 0).slice(-USE_RUNS);
-	const used = [...succeeded, ...runs.filter((line) => line.exit !== 0 && useLoad(line) > 1).slice(-USE_RUNS)];
+	const used = [...succeeded, ...runs.filter((line) => line.exit !== 0 && telling(line)).slice(-USE_RUNS)];
 	const first = succeeded.length === 0;
-	if (used.length === 0) return { verdict: "none", measured: null, first, need: policy.besideBytes, machine: null };
+	if (used.length === 0) return { verdict: "none", measured: null, first, need: firstNeed(history, kind, now, policy), machine: null };
 	const mem = Math.max(...used.map((line) => line.mem!));
 	const external = used.filter((line) => line.out);
 	const outside = external.length > 0;
 	const owner = external[0]?.by;
 	const by = owner && external.every((line) => line.by === owner) ? owner : null;
 	const measured = Math.ceil(mem * USE_MARGIN);
-	const own = first ? Math.max(measured, policy.besideBytes) : measured;
+	const own = first ? Math.max(measured, outside ? policy.besideBytes : firstNeed(history, kind, now, policy)) : measured;
 	const need = outside ? Math.max(own, OUTSIDE_BYTES) : own;
 	return {
 		verdict: used.some((line) => useLoad(line) > 1) ? "heavy" : "light", first, need,
@@ -97,21 +133,23 @@ export interface Running {
 	/** In use now, and the most since it started. */
 	readonly bytes: number;
 	readonly peak: number;
+	/** When `peak` last grew; null while that is not known. */
+	readonly grownAt: number | null;
 	/** Null while its claim is still going on. */
 	readonly claimedAt: number | null;
 	/** As in CommandUse; `from` is the size of the machine when the run claimed. */
 	readonly machine?: { readonly by: string | null; readonly bytes: number; readonly from: number } | null;
 }
 
-/** Why a command may not start now: a first run is alone, it must be alone itself, or `bytes` do not fit. */
+/** Why a command may not start now: first runs are being measured, it must be alone itself, or `bytes` do not fit. */
 export type Hold = { readonly why: "first_run" } | { readonly why: "alone" } | { readonly why: "memory"; readonly bytes: number };
 
-/** The most memory a running command is expected to use before it ends; `alone`: a first run in its first minutes. */
-function expectedPeak({ need, bytes, peak }: Running, alone: boolean, policy: FirstRunPolicy): number {
+/** The most memory a running command is expected to use before it ends; `young`: a first run in its first minutes. */
+function expectedPeak({ need, bytes, peak }: Running, young: boolean, policy: FirstRunPolicy): number {
 	const reached = Math.max(bytes, peak);
 	if (need !== null) return Math.max(need, reached);
 	const grown = reached * FIRST_RUN_GROWTH;
-	return alone ? Math.max(grown, policy.besideBytes) : grown;
+	return young ? Math.max(grown, policy.besideBytes) : grown;
 }
 
 /** The machine of `by`; undefined also when that program runs several, because nothing tells which one does the work. */
@@ -120,14 +158,32 @@ export function machineOf(machines: readonly Machine[], by: string): Machine | u
 	return matches.length === 1 ? matches[0] : undefined;
 }
 
+/**
+ * Whether another first run may start beside the ones that run. With aloneMs after every start they have run for one, two, three times
+ * aloneMs, the youngest first, so few of them can grow at the same time. Only the second one may start earlier than that (settledMs).
+ * Were each one let in after settledMs, four type checks that grow after four minutes would meet: a replay of 2026-12-23 then lacked
+ * 11.2 GiB, and with this rule no more of them meet than with aloneMs alone.
+ */
+function mayJoin(running: readonly Running[], now: number, policy: FirstRunPolicy): boolean {
+	const firsts = running.filter((run) => run.first);
+	if (firsts.length === 1 && !isGrowing(firsts[0]!, now, policy)) return true;
+	const ages = firsts.map((run) => now - (run.claimedAt ?? now)).sort((a, b) => a - b);
+	return ages.every((age, i) => age >= (i + 1) * policy.aloneMs);
+}
+
+/** The most memory of the run has grown within settledMs, or nobody knows. */
+function isGrowing({ grownAt }: Running, now: number, policy: FirstRunPolicy): boolean {
+	return grownAt === null || now - grownAt < policy.settledMs;
+}
+
 /** What a command may still take from the available memory; `machine` is the part of it that a virtual machine takes. */
 interface Taking {
 	readonly bytes: number;
 	readonly machine?: { readonly by: string | null; readonly share: number; readonly bytes: number; readonly from: number } | null;
 }
 
-function takingOf(run: Running, alone: boolean, policy: FirstRunPolicy): Taking {
-	const peak = expectedPeak(run, alone, policy);
+function takingOf(run: Running, young: boolean, policy: FirstRunPolicy): Taking {
+	const peak = expectedPeak(run, young, policy);
 	const bytes = peak - run.bytes;
 	const vm = run.machine;
 	if (!vm || run.need === null) return { bytes };
@@ -156,19 +212,23 @@ function stillTaken(takings: readonly Taking[], machines: readonly Machine[]): n
 
 /**
  * Null when a command may start beside `running`: what it needs fits into the available memory after what those commands may
- * still take and MIN_AVAILABLE_BYTES. While one of them uses more than it was counted with and more than the share of a first
- * run, nothing starts, however much is free. With nothing running a command always may start, whatever its size.
+ * still take and MIN_AVAILABLE_BYTES. While one of them uses more than it was counted with and more than the share of one slot,
+ * nothing starts, however much is free. With nothing running a command always may start, whatever its size.
+ *
+ * A running first run counts as the share of one slot for all of aloneMs, also when the records of its kind let it start with less
+ * and when its memory stands still. On 2026-12-31 one stood at 120 MiB for almost two minutes and then took 5.2 GiB, and the memory
+ * of a command that works in a virtual machine stands still while that machine still grows.
  */
 export function holdOf(command: Pick<CommandUse, "first" | "need"> & Partial<Pick<CommandUse, "machine">>, running: readonly Running[], available: number, now: number,
 	policy: FirstRunPolicy = FIRST_RUN, machines: readonly Machine[] = []): Hold | null {
 	const { first, need, machine } = command;
 	if (running.length === 0) return null;
-	const isAlone = (run: Running) => run.first && (run.claimedAt === null || now - run.claimedAt < policy.aloneMs);
-	if (running.some(isAlone) && (first || !policy.admitMeasured)) return { why: "first_run" };
+	const isYoung = (run: Running) => run.first && (run.claimedAt === null || now - run.claimedAt < policy.aloneMs);
+	if (first ? !mayJoin(running, now, policy) : !policy.admitMeasured && running.some((run) => isYoung(run) && isGrowing(run, now, policy))) return { why: "first_run" };
 	const over = running.some(({ bytes, need: counted }) => bytes > policy.besideBytes && (counted === null || bytes > counted));
 	// Nothing that its machine has grown by is its own yet.
 	const asking: Taking = { bytes: need, machine: machine && { by: machine.by, share: machine.bytes, bytes: machine.bytes, from: Infinity } };
-	const taken = stillTaken([asking, ...running.map((run) => takingOf(run, isAlone(run), policy))], machines);
+	const taken = stillTaken([asking, ...running.map((run) => takingOf(run, isYoung(run), policy))], machines);
 	if (!over && taken <= available - MIN_AVAILABLE_BYTES) return null;
 	return need === Infinity ? { why: "alone" } : { why: "memory", bytes: need };
 }

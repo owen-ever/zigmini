@@ -13,11 +13,9 @@ const EQUIVALENT: Readonly<Record<number, string>> = {
 	54: "The exact raw opening-fence expression /^```zigmini-diagram\\r?\\n/ also enforces the language, so no input reaches validation without it.",
 };
 
-// Bug 503 renderer options: every seed runs all of these.
+// Bug 503 renderer options: every seed runs all of these. The rule for "~~" itself is in web/marks.js (marks-web.test.ts).
 const MARKED_REPLACEMENTS: readonly (readonly [string, string])[] = [
-	['src.startsWith("~~") ? false : undefined', 'false'],
-	['src.startsWith("~~") ? false : undefined', 'undefined'],
-	['src.startsWith("~~") ? false : undefined', 'src.startsWith("~") ? false : undefined'],
+	['tokenizer: pairedMarks()', 'tokenizer: {}'],
 	['breaks: true', 'breaks: false'],
 ];
 

@@ -51,6 +51,8 @@ import dev.zigmini.app.ui.ZigTheme
 import dev.zigmini.core.ChatState
 import dev.zigmini.core.GatewayEntry
 import dev.zigmini.core.GatewaySocket
+import dev.zigmini.core.ResourceRead
+import dev.zigmini.core.Resources
 import dev.zigmini.core.UiLanguage
 import dev.zigmini.core.WorkStatus
 import org.junit.Assert.assertEquals
@@ -136,6 +138,17 @@ internal fun guardTheConnectionIsTold(stage: GatewayStage) = with(stage) {
     }
 }
 
+/** Mutation guard: each gateway in the list tells what its own computer uses, or why it does not (improvement 953). */
+internal fun guardTheListTellsWhatEachComputerUses(stage: GatewayStage): Unit = with(stage) {
+    show(workPage(home, office, lab).copy(resources = mapOf(
+        home.gatewayId to ResourceRead.Known(Resources(0.5, null, null, null)), office.gatewayId to ResourceRead.Old,
+    )))
+    box().performClick()
+    row(home).assertTextContains("50% of the CPU used, RAM: no value, Disk: no value, Engine: no value")
+    row(office).assertTextContains("Update it to see these")
+    row(lab).assertTextContains("Reading what the computer uses")
+}
+
 /**
  * The gateways on the work page: the one in use in one row that opens the list of them all, as the model in the head of the
  * chat does (improvements 173 and 959).
@@ -189,6 +202,8 @@ class StatusGatewaysScreenTest {
     @Test fun aBusyAppTakesNoPressOnTheRowAndInItsList() = guardABusyAppTakesNoPress(stage)
 
     @Test fun theRowAndTheListTellTheConnection() = guardTheConnectionIsTold(stage)
+
+    @Test fun theListTellsWhatEachComputerUses() = guardTheListTellsWhatEachComputerUses(stage)
 
     @Test
     fun theDotHasTheColourOfTheConnection() {
@@ -325,8 +340,20 @@ class StatusGatewaysScreenTest {
     fun theOpenFoldListShowsZigBesideAPictureOfTheUsersOwn() = captureThePictures("fold8-open")
 
     @Test
-    fun oneGatewayHidesTheRow() {
+    fun oneGatewayHasItsRowOnTheWorkPageAndNoneOnTheScreenOfAGatewayThatCannotBeReached() {
         stage.show(workPage(home))
-        rule.onAllNodesWithTag(BOX).assertCountEquals(0)
+        stage.box().assertTextEquals("지그", "Connected").performClick()
+        stage.row(home).assertIsDisplayed().assertIsSelected().performClick()
+        rule.onNodeWithTag("status-resources").assertIsDisplayed()
+        stage.show(workPage(home).copy(screen = Screen.Unreachable, connection = GatewaySocket.State.CLOSED, gatewayFailure = GatewayFailure.Reason.Refused))
+        for (tag in listOf(BOX, "status-resources")) rule.onAllNodesWithTag(tag).assertCountEquals(0)
+    }
+
+    @Test
+    fun theListOfAGatewayThatCannotBeReachedHasNoValues() {
+        stage.show(workPage(home, office).copy(screen = Screen.Unreachable, connection = GatewaySocket.State.CLOSED, gatewayFailure = GatewayFailure.Reason.Refused))
+        rule.onAllNodesWithTag("status-resources").assertCountEquals(0)
+        stage.box().performClick()
+        stage.row(office).assertTextEquals("오피스", "Tap to switch")
     }
 }

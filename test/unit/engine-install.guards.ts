@@ -1,14 +1,15 @@
-import { deepStrictEqual, rejects, strictEqual, throws } from "node:assert/strict";
-import { existsSync, mkdirSync, readFileSync, readdirSync, readlinkSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { deepStrictEqual, match, rejects, strictEqual, throws } from "node:assert/strict";
+import { existsSync, mkdirSync, readFileSync, readdirSync, readlinkSync, realpathSync, rmSync, statSync, symlinkSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, isAbsolute, join, relative } from "node:path";
 import { pathToFileURL } from "node:url";
+import { message } from "../../src/cli/messages.ts";
 import type * as Installer from "../../src/engine/install.ts";
 import type * as Patch from "../../src/engine/apply-patch.ts";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
 import { fixtureLicense, fixturePatch, hash, installFixture } from "../fixtures/engine-install.ts";
 import { authModuleSource, engineHostSource } from "../fixtures/engine-install-host.ts";
-import { engineArtifact, prebuilt } from "../fixtures/engine-artifact-install.ts";
+import { engineArtifact, fakeRun, prebuilt } from "../fixtures/engine-artifact-install.ts";
 import { makeStore, workerText } from "./thread-gateway-schema.guards.ts";
 
 const WORKER = "node_modules/omo-ai/plugin/extensions/gateway-store-worker.mjs";
@@ -59,6 +60,12 @@ async function hangingVersion(m: Modules, waiting: () => void, signal?: AbortSig
 export type Modules = typeof Installer & typeof Patch;
 const authoritativeLicense = readFileSync(new URL("../../src/engine/omo-ai-LICENSE.md", import.meta.url), "utf8");
 const authoritativeHash = hash(authoritativeLicense);
+
+/** The license step of an install: the question, then the record. */
+async function accept(m: Modules, home: string, options: Parameters<Modules["confirmEngineLicense"]>[1]): Promise<void> {
+	await m.confirmEngineLicense(home, options);
+	m.recordEngineLicense(home);
+}
 
 export const GUARDS: readonly Guard<Modules>[] = [
 	{ name: "known-incompatible-shipping-pin-refuses-before-installation-or-link-change", async run(m) {
@@ -195,36 +202,84 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		throws(() => m.applyPatch(`--- a/f\n+++ b/f\n${m.REPLACE_BLOCK}\n+b(2)\n-b(1)\n`, () => "b(1)"), /patch_replace_invalid/);
 		throws(() => m.applyPatch(`--- a/f\n+++ b/f\n${m.REPLACE_BLOCK}\n-b(1)\n b(2)\n`, () => "b(1)"), /patch_replace_invalid/);
 	} },
-	{ name: "license-decline-and-engine-only-never-record-new-consent", async run(m) {
+	{ name: "a-declined-license-and-an-engine-only-run-nobody-can-answer-record-no-consent", async run(m) {
 		const f = installFixture();
 		const receipt = join(f.omo, "LICENSE-ACCEPTED.json");
 		try {
-			await rejects(m.acceptEngineLicense(f.home, f.stock, {}), /engine_license_declined/);
+			await rejects(accept(m, f.home, {}), /engine_license_declined/);
 			strictEqual(existsSync(receipt), false);
-			await rejects(m.acceptEngineLicense(f.home, f.stock, { engineOnly: true, acceptLicense: true }));
+			await rejects(accept(m, f.home, { engineOnly: true, confirmLicense: async () => false }), /engine_license_declined/);
+			await rejects(accept(m, f.home, { engineOnly: true }), { message: message("ko", "engineLicenseMissing") });
 			strictEqual(existsSync(receipt), false);
-			await m.acceptEngineLicense(f.home, f.stock, { acceptLicense: true });
+			await accept(m, f.home, { acceptLicense: true });
 			const accepted = JSON.parse(readFileSync(receipt, "utf8"));
 			strictEqual(accepted.license, "Sustainable Use License 1.0");
 			strictEqual(accepted.sha256, authoritativeHash);
 			strictEqual(accepted.sha256 === hash(fixtureLicense), false);
 			strictEqual(Number.isFinite(Date.parse(accepted.acceptedAt)), true);
-			await m.acceptEngineLicense(f.home, f.stock, { engineOnly: true });
+			await accept(m, f.home, { engineOnly: true });
 			strictEqual(readFileSync(receipt, "utf8").includes(accepted.acceptedAt), true);
 			accepted.sha256 = hash("changed\n");
 			writeFileSync(receipt, JSON.stringify(accepted));
-			await rejects(m.acceptEngineLicense(f.home, f.stock, { engineOnly: true }));
+			await rejects(accept(m, f.home, { engineOnly: true }), { message: message("ko", "engineLicenseChanged") });
 			accepted.sha256 = authoritativeHash;
 			accepted.license = "different";
 			writeFileSync(receipt, JSON.stringify(accepted));
-			await rejects(m.acceptEngineLicense(f.home, f.stock, { engineOnly: true }));
+			await rejects(accept(m, f.home, { engineOnly: true }));
+		} finally { f.clean(); }
+	} },
+	{ name: "bug-983-an-engine-only-run-of-the-user-records-the-consent-after-a-yes-or-with-the-flag", async run(m) {
+		for (const [before, options] of [
+			[null, { acceptLicense: true }], [null, { confirmLicense: async () => true }], ["old text\n", { acceptLicense: true }], ["old text\n", { confirmLicense: async () => true }],
+		] as const) {
+			const f = installFixture();
+			const receipt = join(f.omo, "LICENSE-ACCEPTED.json");
+			try {
+				if (before !== null) writeFileSync(receipt, JSON.stringify({ license: "Sustainable Use License 1.0", sha256: hash(before) }));
+				strictEqual(m.engineLicenseAccepted(f.home), false);
+				await accept(m, f.home, { engineOnly: true, ...options });
+				strictEqual(JSON.parse(readFileSync(receipt, "utf8")).sha256, authoritativeHash);
+				strictEqual(m.engineLicenseAccepted(f.home), true);
+			} finally { f.clean(); }
+		}
+	} },
+	{ name: "bug-983-the-consent-for-an-update-keeps-the-one-to-the-running-version-and-a-broken-receipt-is-none", async run(m) {
+		const f = installFixture();
+		const [receipt, next] = ["LICENSE-ACCEPTED.json", "LICENSE-ACCEPTED.next.json"].map((name) => join(f.omo, name)) as [string, string];
+		try {
+			writeFileSync(receipt, "{");
+			deepStrictEqual(m.acceptedLicenses(f.home), []);
+			await accept(m, f.home, { acceptLicense: true });
+			const first = readFileSync(receipt, "utf8");
+			m.acceptNextEngineLicense(f.home, hash("next text\n"));
+			deepStrictEqual(m.acceptedLicenses(f.home), [authoritativeHash, hash("next text\n")]);
+			strictEqual(readFileSync(receipt, "utf8"), first);
+			// As the version that the update brought: only the consent given for the update names its text.
+			writeFileSync(receipt, JSON.stringify({ license: "Sustainable Use License 1.0", sha256: hash("old text\n") }));
+			m.acceptNextEngineLicense(f.home, authoritativeHash);
+			await accept(m, f.home, { engineOnly: true });
+			strictEqual(JSON.parse(readFileSync(receipt, "utf8")).sha256, hash("old text\n"));
+			// Its next update must not lose that consent.
+			m.acceptNextEngineLicense(f.home, hash("third text\n"));
+			deepStrictEqual(m.acceptedLicenses(f.home), [authoritativeHash, hash("third text\n")]);
+			strictEqual(statSync(next).mode & 0o777, 0o600);
+		} finally { f.clean(); }
+	} },
+	{ name: "bug-983-without-the-consent-nothing-is-downloaded", async run(m) {
+		const f = installFixture();
+		try {
+			rmSync(f.stock, { recursive: true });
+			const phases: string[] = [];
+			await rejects(m.installEngine({ home: f.home, version: "1.0.0", patchDir: f.patches, engineOnly: true, registry: "http://127.0.0.1:1", onPhase: (phase) => { phases.push(phase); } }),
+				{ message: message("ko", "engineLicenseMissing") });
+			deepStrictEqual(phases, []);
 		} finally { f.clean(); }
 	} },
 	{ name: "license-callback-and-version-input-contract", async run(m) {
 		const f = installFixture();
 		try {
 			let calls = 0;
-			await m.acceptEngineLicense(f.home, f.stock, { confirmLicense: async (_summary, path) => {
+			await accept(m, f.home, { confirmLicense: async (_summary, path) => {
 				strictEqual(readFileSync(path, "utf8"), authoritativeLicense);
 				calls++;
 				return true;
@@ -293,7 +348,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			const notice = readFileSync(join(f.candidate, "ZIGMINI-MODIFIED.md"), "utf8");
 			strictEqual(notice.split("## Sustainable Use License 1.0\n\n")[1]?.split("\n## MIT License, bundled Senpi components\n\n")[0], authoritativeLicense);
 			strictEqual(notice.split("## MIT License, bundled Senpi components\n\n")[1], fixtureLicense);
-			await m.acceptEngineLicense(f.home, f.candidate, { acceptLicense: true });
+			await accept(m, f.home, { acceptLicense: true });
 			const accepted = JSON.parse(readFileSync(join(f.omo, "LICENSE-ACCEPTED.json"), "utf8"));
 			strictEqual(accepted.sha256, authoritativeHash);
 		} finally { f.clean(); }
@@ -462,6 +517,35 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			f.clean();
 		}
 	} },
+	{ name: "bug-971-an-engine-that-ends-at-its-start-is-installed-again-although-its-files-look-right", async run(m) {
+		const f = installFixture();
+		try {
+			const artifact = engineArtifact({ needs: "../../from-npm/index.js" });
+			writeFileSync(f.manifestPath, JSON.stringify({ artifact: artifact.source("http://127.0.0.1:1/engine") }));
+			rmSync(f.stock, { recursive: true });
+			const damaged = "process.exit(3);\n";
+			await prebuilt(f.omo, artifact, async (args, folder) => {
+				const out = await fakeRun(args, folder);
+				if (args[1] === "install") {
+					mkdirSync(join(folder, "node_modules/from-npm"));
+					writeFileSync(join(folder, "node_modules/from-npm/index.js"), "//".padEnd(damaged.length));
+				}
+				return out;
+			});
+			const file = join(f.omo, "1.0.0-zgw/node_modules/from-npm/index.js");
+			const install = (inUse?: boolean, capabilities: readonly string[] = []) => m.installEngine({ home: f.home, version: "1.0.0", patchDir: f.patches, acceptLicense: true, smoke: { timeoutMs: 5000, capabilities },
+				...(inUse === undefined ? {} : { inUse: async () => inUse }) }).catch((error: Error) => error.message);
+			strictEqual(await install(false), "1.0.0-zgw");
+			// An engine that starts and fails the check for another reason is not damaged, so a new copy would not help.
+			strictEqual(await install(false, ["no_such_capability"]), "engine_capability_unknown:no_such_capability");
+			writeFileSync(file, damaged);
+			strictEqual(await install(), "engine_smoke_exit:3");
+			strictEqual(await install(true), "engine_smoke_exit:3");
+			// It goes for a new copy, which this fixture's address does not have; the folder stays.
+			match(await install(false), /^engine_download_failed: 127\.0\.0\.1:1: /);
+			strictEqual(readFileSync(file, "utf8"), damaged);
+		} finally { f.clean(); }
+	} },
 	{ name: "a-candidate-that-supports-the-store-schema-is-selected", async run(m) {
 		const f = installFixture();
 		try {
@@ -501,11 +585,12 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/engine/install.ts", anchor: "export function verifyHashes" },
 	{ file: "src/engine/install.ts", anchor: "if (!manifest) throw", lines: 1 },
 	{ file: "src/engine/install.ts", anchor: "if (!manifest.files.some", lines: 1 },
-	// Todo 6 moved the receipt check `if (accepted.license === LICENSE && accepted.sha256 === hash) return;` into engineLicenseAccepted;
-	// these two lines are its condition and its early return (plan follow-up 19).
-	{ file: "src/engine/install.ts", anchor: "return accepted.license === LICENSE", lines: 1 },
+	{ file: "src/engine/install.ts", anchor: "function acceptedText(" },
+	{ file: "src/engine/license-receipt.ts", anchor: "export function hasLicenseReceipt(" },
+	{ file: "src/engine/install.ts", anchor: "export function acceptNextEngineLicense(" },
+	{ file: "src/engine/install.ts", anchor: "export function recordEngineLicense(" },
 	{ file: "src/engine/install.ts", anchor: "if (engineLicenseAccepted(home)) return;", lines: 1 },
-	{ file: "src/engine/install.ts", anchor: "if (options.engineOnly)", lines: 1 },
+	{ file: "src/engine/install.ts", anchor: "if (options.engineOnly && !options.acceptLicense", lines: 3 },
 	{ file: "src/engine/install.ts", anchor: "if (!options.acceptLicense", lines: 1 },
 	{ file: "src/engine/install.ts", anchor: "if (!match || match[1] !== version)", lines: 1 },
 	{ file: "src/engine/install.ts", anchor: "function inside(" },
@@ -513,6 +598,7 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/engine/install.ts", anchor: "if (inside(source, target))", lines: 1 },
 	{ file: "src/engine/install.ts", anchor: "export function readEngineLicense" },
 	{ file: "src/engine/install.ts", anchor: "candidateExecutable(candidate);", lines: 1 },
+	{ file: "src/engine/install.ts", anchor: "const damaged = error instanceof Error", lines: 2 },
 ];
 
 /** Imports the modules the guards test from a mutant tree's src/ (runMutant runs it in the child process). */

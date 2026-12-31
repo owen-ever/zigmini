@@ -10,10 +10,11 @@ import java.util.concurrent.TimeoutException
 import kotlin.random.Random
 
 /**
- * Mutation run for the links in chat texts, local only like [PairingStatusMutationTest]: each run picks [MUTANTS] bytecode
- * mutants at random (ZGW_MUTATION_SEED replays, ZGW_MUTANTS=all runs every mutant), once of the address rules in core and once
- * of the text with its links, and runs the guards of [LinkGuardTest] on each. A surviving mutant fails the run; logs:
- * build/mutation/web-address.txt and link-text.txt.
+ * Mutation run for the links and the pictures in chat texts, local only like [PairingStatusMutationTest]: each run picks [MUTANTS]
+ * bytecode mutants at random (ZGW_MUTATION_SEED replays, ZGW_MUTANTS=all runs every mutant), once of the address rules in core, once
+ * of the text with its links and once of the pictures of an answer, and runs the guards of [LinkGuardTest] or
+ * [AnswerPictureGuardTest] on each. A surviving mutant fails the run; logs: build/mutation/web-address.txt, link-text.txt and
+ * answer-picture.txt.
  */
 class LinkMutationTest {
     @Test
@@ -21,6 +22,9 @@ class LinkMutationTest {
 
     @Test
     fun seededCodeMutantsOfTheLinkedTextAreKilledByTheGuardTests() = run("link-text", LinkTextMutator, ::linkTextGuards)
+
+    @Test
+    fun seededCodeMutantsOfTheAnswerPicturesAreKilledByTheGuardTests() = run("answer-picture", AnswerPictureMutator, ::answerPictureGuards)
 
     private fun run(name: String, mutator: CodeMutator, guards: (ByteArray) -> Unit) {
         val seed = testSeed("${name}Mutants", env = "ZGW_MUTATION_SEED")

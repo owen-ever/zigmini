@@ -1,0 +1,143 @@
+{
+  "target": "which inbox cards ring the phone, how often and with which words (bug 975)",
+  "seed": 1256661323,
+  "count": 12,
+  "candidates": 83,
+  "excluded": {},
+  "ms": 2995,
+  "results": [
+    {
+      "id": "src/card-notices.ts#logical-flip#0#if (decision.method === \"question\" && payload.kind !== \"work_broken\") return questionWords(payload);",
+      "file": "src/card-notices.ts",
+      "line": 50,
+      "operator": "logical-flip",
+      "before": "\tif (decision.method === \"question\" && payload.kind !== \"work_broken\") return questionWords(payload);",
+      "after": "\tif (decision.method === \"question\" || payload.kind !== \"work_broken\") return questionWords(payload);",
+      "killedBy": "every-kind-of-card-that-waits-rings-with-its-own-words-en: security check",
+      "verdict": "killed",
+      "ms": 171
+    },
+    {
+      "id": "src/card-notices.ts#statement-deletion#0#if (!facts) return say(CARD_NOTICE.answer);",
+      "file": "src/card-notices.ts",
+      "line": 91,
+      "operator": "statement-deletion",
+      "before": "\tif (!facts) return say(CARD_NOTICE.answer);",
+      "after": "",
+      "killedBy": "a-security-card-of-another-form-quotes-nothing: null is not an object (evaluating 'facts.rules')",
+      "verdict": "killed",
+      "ms": 236
+    },
+    {
+      "id": "src/omo-check-notifications.ts#equality-flip#0#&& (decision.status === \"pending\" || decision.status === \"needs_review\") ? decision : null;",
+      "file": "src/omo-check-notifications.ts",
+      "line": 75,
+      "operator": "equality-flip",
+      "before": "\t\t\t&& (decision.status === \"pending\" || decision.status === \"needs_review\") ? decision : null;",
+      "after": "\t\t\t&& (decision.status !== \"pending\" || decision.status === \"needs_review\") ? decision : null;",
+      "killedBy": "a-card-of-the-nightly-check-rings-in-the-morning-also-after-its-time-limit: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 202
+    },
+    {
+      "id": "src/omo-check-notifications.ts#statement-deletion#0#return omoCheckDaytime(this.clock()) ? this.pending.flatMap((event) => this.releasable(event) ?? []) : [];",
+      "file": "src/omo-check-notifications.ts",
+      "line": 80,
+      "operator": "statement-deletion",
+      "before": "\t\treturn omoCheckDaytime(this.clock()) ? this.pending.flatMap((event) => this.releasable(event) ?? []) : [];",
+      "after": "",
+      "killedBy": "every-kind-of-card-that-waits-rings-with-its-own-words-en: undefined is not an object (evaluating 'night.due().filter')",
+      "verdict": "killed",
+      "ms": 161
+    },
+    {
+      "id": "src/omo-check-notifications.ts#literal-swap#0#return decision && decision.bindingState !== \"closed\"",
+      "file": "src/omo-check-notifications.ts",
+      "line": 74,
+      "operator": "literal-swap",
+      "before": "\t\treturn decision && decision.bindingState !== \"closed\"",
+      "after": "\t\treturn decision && decision.bindingState !== \"pending\"",
+      "killedBy": "a-card-of-the-nightly-check-rings-in-the-morning-also-after-its-time-limit: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 201
+    },
+    {
+      "id": "src/card-notices.ts#statement-deletion#0#return { title: heading(payload.title), text: say(CARD_NOTICE.answer) };",
+      "file": "src/card-notices.ts",
+      "line": 78,
+      "operator": "statement-deletion",
+      "before": "\t\t\treturn { title: heading(payload.title), text: say(CARD_NOTICE.answer) };",
+      "after": "",
+      "killedBy": "every-kind-of-card-that-waits-rings-with-its-own-words-en: dialog select",
+      "verdict": "killed",
+      "ms": 151
+    },
+    {
+      "id": "src/question-notifications.ts#statement-deletion#0#this.deliverOutstanding();",
+      "file": "src/question-notifications.ts",
+      "line": 81,
+      "operator": "statement-deletion",
+      "before": "\t\tthis.deliverOutstanding();",
+      "after": "",
+      "killedBy": "every-kind-of-card-that-waits-rings-with-its-own-words-en: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 157
+    },
+    {
+      "id": "src/card-notices.ts#statement-deletion#0#return { title, text: lines.join(\"\\n\") || words(payload.detail) || title };",
+      "file": "src/card-notices.ts",
+      "line": 86,
+      "operator": "statement-deletion",
+      "before": "\treturn { title, text: lines.join(\"\\n\") || words(payload.detail) || title };",
+      "after": "",
+      "killedBy": "every-kind-of-card-that-waits-rings-with-its-own-words-en: question",
+      "verdict": "killed",
+      "ms": 152
+    },
+    {
+      "id": "src/card-notices.ts#equality-flip#0#const words = (value: unknown): string => typeof value === \"string\" ? value.trim() : \"\";",
+      "file": "src/card-notices.ts",
+      "line": 27,
+      "operator": "equality-flip",
+      "before": "const words = (value: unknown): string => typeof value === \"string\" ? value.trim() : \"\";",
+      "after": "const words = (value: unknown): string => typeof value !== \"string\" ? value.trim() : \"\";",
+      "killedBy": "every-kind-of-card-that-waits-rings-with-its-own-words-en: undefined is not an object (evaluating 'value.trim')",
+      "verdict": "killed",
+      "ms": 151
+    },
+    {
+      "id": "src/card-notices.ts#equality-flip#0#const answer = store.securityHold(decision.id)?.state.source === \"answer\";",
+      "file": "src/card-notices.ts",
+      "line": 58,
+      "operator": "equality-flip",
+      "before": "\t\tconst answer = store.securityHold(decision.id)?.state.source === \"answer\";",
+      "after": "\t\tconst answer = store.securityHold(decision.id)?.state.source !== \"answer\";",
+      "killedBy": "every-kind-of-card-that-waits-rings-with-its-own-words-en: held message",
+      "verdict": "killed",
+      "ms": 152
+    },
+    {
+      "id": "src/card-notices.ts#logical-flip#0#return { title, text: lines.join(\"\\n\") || words(payload.detail) || title };",
+      "file": "src/card-notices.ts",
+      "line": 86,
+      "operator": "logical-flip",
+      "before": "\treturn { title, text: lines.join(\"\\n\") || words(payload.detail) || title };",
+      "after": "\treturn { title, text: lines.join(\"\\n\") && words(payload.detail) || title };",
+      "killedBy": "every-kind-of-card-that-waits-rings-with-its-own-words-en: question",
+      "verdict": "killed",
+      "ms": 171
+    },
+    {
+      "id": "src/card-notices.ts#statement-deletion#0#return { title: say(CARD_NOTICE_TITLE.known_tools), text: say(CARD_NOTICE.agent, { agent: agent() }) };",
+      "file": "src/card-notices.ts",
+      "line": 69,
+      "operator": "statement-deletion",
+      "before": "\t\t\treturn { title: say(CARD_NOTICE_TITLE.known_tools), text: say(CARD_NOTICE.agent, { agent: agent() }) };",
+      "after": "",
+      "killedBy": "every-kind-of-card-that-waits-rings-with-its-own-words-en: known tools",
+      "verdict": "killed",
+      "ms": 158
+    }
+  ],
+  "survivors": []
+}

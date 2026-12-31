@@ -1,0 +1,16 @@
+개선 953의 새 시험을 고치기 전 코드(16d693e4a)에서 돌린 결과입니다. 2026-12-31 11:03 KST.
+host-resources.test.ts는 모듈이 없어서, 계약 시험은 GET /api/resources가 404여서 실패했습니다.
+
+== RED (16d693e4a, 고치기 전)
+(fail) improvement 700 heavy slots: the state of a Windows PC comes from the kernel alone, with the limits of this gateway as its pressure [3.88ms]
+(fail) host sampler returns exact numbers from injected probes and never reads os.freemem or the load average [0.24ms]
+(fail) written bytes are those of the drives, and a disk image is no drive [0.07ms]
+(fail) without the written bytes the host sampler still answers [0.13ms]
+error: Cannot find module '../../src/host-resources.ts' from '~/Developer/zigmini-gateway-wt/gateway-resources-red-e13ebb5c/test/unit/host-resources.test.ts'
+(fail) bug 949 guard: the memory of all engines together is asked of no engine; one that ended counts nothing, one that cannot be read leaves no sum [0.22ms]
+Expected: 200
+Received: 404
+(fail) an enrolled app reads what the computer uses, with the heavy slots off and on and after a restart [562.30ms]
+ 61 pass
+ 7 fail
+RED_EXIT=1

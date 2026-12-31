@@ -1,0 +1,190 @@
+{
+  "target": "engine installer",
+  "seed": 1156753887,
+  "count": 16,
+  "candidates": 124,
+  "excluded": {},
+  "results": [
+    {
+      "id": "src/engine/install.ts#equality-flip#0#if (!manifest.files.some((file) => file.path === `${manifest.patchRoot}/${path}`)) throw new Error(`engine_patch_unlisted:${path}`);",
+      "file": "src/engine/install.ts",
+      "line": 153,
+      "operator": "equality-flip",
+      "before": "\t\t\t\tif (!manifest.files.some((file) => file.path === `${manifest.patchRoot}/${path}`)) throw new Error(`engine_patch_unlisted:${path}`);",
+      "after": "\t\t\t\tif (!manifest.files.some((file) => file.path !== `${manifest.patchRoot}/${path}`)) throw new Error(`engine_patch_unlisted:${path}`);",
+      "killedBy": "exact-patch-and-idempotent-candidate-preserve-stock: engine_patch_unlisted:pkg/a.js",
+      "verdict": "killed",
+      "ms": 103
+    },
+    {
+      "id": "src/engine/install.ts#license-comparison-flip#1#return typeof sha256 === \"string\" && (receipt === NEXT_LICENSE_RECEIPT || license === LICENSE) ? sha256 : null;",
+      "file": "src/engine/install.ts",
+      "line": 246,
+      "operator": "license-comparison-flip",
+      "before": "\t\treturn typeof sha256 === \"string\" && (receipt === NEXT_LICENSE_RECEIPT || license === LICENSE) ? sha256 : null;",
+      "after": "\t\treturn typeof sha256 === \"string\" && (receipt === NEXT_LICENSE_RECEIPT || license !== LICENSE) ? sha256 : null;",
+      "killedBy": "a-declined-license-and-an-engine-only-run-nobody-can-answer-record-no-consent: 엔진 라이선스의 내용이 바뀌었는데 여기서는 동의를 물을 수 없습니다. 업데이트하다가 이 말이 나왔으면 먼저 설치할 버전을 배포 노트에서 확인하세요: https://github.com/owen-ever/zigmini/releases. 업데이트가 아니면 `zigmini setup --engine-only`를 실행해 새 내용을 읽고 동의하세요",
+      "verdict": "killed",
+      "ms": 197
+    },
+    {
+      "id": "src/engine/install.ts#negation-removal#0#if (!existsSync(join(root, file.path)) || sha(readFileSync(contained(root, file.path))) !== file[side]) {",
+      "file": "src/engine/install.ts",
+      "line": 124,
+      "operator": "negation-removal",
+      "before": "\t\tif (!existsSync(join(root, file.path)) || sha(readFileSync(contained(root, file.path))) !== file[side]) {",
+      "after": "\t\tif (existsSync(join(root, file.path)) || sha(readFileSync(contained(root, file.path))) !== file[side]) {",
+      "killedBy": "exact-patch-and-idempotent-candidate-preserve-stock: engine_hash_mismatch:node_modules/pkg/a.js",
+      "verdict": "killed",
+      "ms": 107
+    },
+    {
+      "id": "src/engine/install.ts#negation-removal#0#if (!manifest) throw new Error(`engine_manifest_missing:${version}`);",
+      "file": "src/engine/install.ts",
+      "line": 133,
+      "operator": "negation-removal",
+      "before": "\tif (!manifest) throw new Error(`engine_manifest_missing:${version}`);",
+      "after": "\tif (manifest) throw new Error(`engine_manifest_missing:${version}`);",
+      "killedBy": "exact-patch-and-idempotent-candidate-preserve-stock: engine_manifest_missing:1.0.0",
+      "verdict": "killed",
+      "ms": 102
+    },
+    {
+      "id": "src/engine/install.ts#logical-flip#0#if (error instanceof SyntaxError || (error as NodeJS.ErrnoException).code === \"ENOENT\") return null;",
+      "file": "src/engine/install.ts",
+      "line": 248,
+      "operator": "logical-flip",
+      "before": "\t\tif (error instanceof SyntaxError || (error as NodeJS.ErrnoException).code === \"ENOENT\") return null;",
+      "after": "\t\tif (error instanceof SyntaxError && (error as NodeJS.ErrnoException).code === \"ENOENT\") return null;",
+      "killedBy": "a-declined-license-and-an-engine-only-run-nobody-can-answer-record-no-consent: The input did not match the regular expression /engine_license_declined/. Input:",
+      "verdict": "killed",
+      "ms": 148
+    },
+    {
+      "id": "src/engine/install.ts#statement-deletion#0#return out;",
+      "file": "src/engine/install.ts",
+      "line": 203,
+      "operator": "statement-deletion",
+      "before": "\treturn out;",
+      "after": "",
+      "killedBy": "cached-version-output-must-match-the-requested-version: undefined is not an object (evaluating 'out.trim')",
+      "verdict": "killed",
+      "ms": 166
+    },
+    {
+      "id": "src/engine/install.ts#statement-deletion#0#return typeof sha256 === \"string\" && (receipt === NEXT_LICENSE_RECEIPT || license === LICENSE) ? sha256 : null;",
+      "file": "src/engine/install.ts",
+      "line": 246,
+      "operator": "statement-deletion",
+      "before": "\t\treturn typeof sha256 === \"string\" && (receipt === NEXT_LICENSE_RECEIPT || license === LICENSE) ? sha256 : null;",
+      "after": "",
+      "killedBy": "a-declined-license-and-an-engine-only-run-nobody-can-answer-record-no-consent: 엔진 라이선스의 내용이 바뀌었는데 여기서는 동의를 물을 수 없습니다. 업데이트하다가 이 말이 나왔으면 먼저 설치할 버전을 배포 노트에서 확인하세요: https://github.com/owen-ever/zigmini/releases. 업데이트가 아니면 `zigmini setup --engine-only`를 실행해 새 내용을 읽고 동의하세요",
+      "verdict": "killed",
+      "ms": 122
+    },
+    {
+      "id": "src/engine/install.ts#equality-flip#1#return typeof sha256 === \"string\" && (receipt === NEXT_LICENSE_RECEIPT || license === LICENSE) ? sha256 : null;",
+      "file": "src/engine/install.ts",
+      "line": 246,
+      "operator": "equality-flip",
+      "before": "\t\treturn typeof sha256 === \"string\" && (receipt === NEXT_LICENSE_RECEIPT || license === LICENSE) ? sha256 : null;",
+      "after": "\t\treturn typeof sha256 === \"string\" && (receipt !== NEXT_LICENSE_RECEIPT || license === LICENSE) ? sha256 : null;",
+      "killedBy": "a-declined-license-and-an-engine-only-run-nobody-can-answer-record-no-consent: Missing expected rejection.",
+      "verdict": "killed",
+      "ms": 131
+    },
+    {
+      "id": "src/engine/install.ts#statement-deletion#0#return version;",
+      "file": "src/engine/install.ts",
+      "line": 88,
+      "operator": "statement-deletion",
+      "before": "\treturn version;",
+      "after": "",
+      "killedBy": "exact-patch-and-idempotent-candidate-preserve-stock: engine_manifest_missing:1.0.0",
+      "verdict": "killed",
+      "ms": 90
+    },
+    {
+      "id": "src/engine/install.ts#logical-flip#1#const damaged = error instanceof Error && error.message.startsWith(ENGINE_ENDED) && before !== undefined && folderOf(target) === before;",
+      "file": "src/engine/install.ts",
+      "line": 595,
+      "operator": "logical-flip",
+      "before": "\t\tconst damaged = error instanceof Error && error.message.startsWith(ENGINE_ENDED) && before !== undefined && folderOf(target) === before;",
+      "after": "\t\tconst damaged = error instanceof Error && error.message.startsWith(ENGINE_ENDED) || before !== undefined && folderOf(target) === before;",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 919
+    },
+    {
+      "id": "src/engine/install.ts#statement-deletion#0#if (abort?.aborted) throw new Error(failed);",
+      "file": "src/engine/install.ts",
+      "line": 200,
+      "operator": "statement-deletion",
+      "before": "\t\tif (abort?.aborted) throw new Error(failed);",
+      "after": "",
+      "killedBy": "bug-723-the-120-second-limit-has-its-own-error-and-a-callers-abort-keeps-the-exit-code: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 438
+    },
+    {
+      "id": "src/engine/install.ts#logical-flip#0#if (!artifact || !damaged || options.inUse === undefined || await options.inUse(target)) throw error;",
+      "file": "src/engine/install.ts",
+      "line": 596,
+      "operator": "logical-flip",
+      "before": "\t\tif (!artifact || !damaged || options.inUse === undefined || await options.inUse(target)) throw error;",
+      "after": "\t\tif (!artifact && !damaged || options.inUse === undefined || await options.inUse(target)) throw error;",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 2133
+    },
+    {
+      "id": "src/engine/install.ts#logical-flip#2#const damaged = error instanceof Error && error.message.startsWith(ENGINE_ENDED) && before !== undefined && folderOf(target) === before;",
+      "file": "src/engine/install.ts",
+      "line": 595,
+      "operator": "logical-flip",
+      "before": "\t\tconst damaged = error instanceof Error && error.message.startsWith(ENGINE_ENDED) && before !== undefined && folderOf(target) === before;",
+      "after": "\t\tconst damaged = error instanceof Error && error.message.startsWith(ENGINE_ENDED) && before !== undefined || folderOf(target) === before;",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 888
+    },
+    {
+      "id": "src/engine/install.ts#equality-flip#1#if (acceptedText(home, LICENSE_RECEIPT) !== OMO_LICENSE_SHA256 && acceptedText(home, NEXT_LICENSE_RECEIPT) === OMO_LICENSE_SHA256) {",
+      "file": "src/engine/install.ts",
+      "line": 270,
+      "operator": "equality-flip",
+      "before": "\tif (acceptedText(home, LICENSE_RECEIPT) !== OMO_LICENSE_SHA256 && acceptedText(home, NEXT_LICENSE_RECEIPT) === OMO_LICENSE_SHA256) {",
+      "after": "\tif (acceptedText(home, LICENSE_RECEIPT) !== OMO_LICENSE_SHA256 && acceptedText(home, NEXT_LICENSE_RECEIPT) !== OMO_LICENSE_SHA256) {",
+      "killedBy": "bug-983-the-consent-for-an-update-keeps-the-one-to-the-running-version-and-a-broken-receipt-is-none: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 139
+    },
+    {
+      "id": "src/engine/install.ts#logical-flip#0#return typeof sha256 === \"string\" && (receipt === NEXT_LICENSE_RECEIPT || license === LICENSE) ? sha256 : null;",
+      "file": "src/engine/install.ts",
+      "line": 246,
+      "operator": "logical-flip",
+      "before": "\t\treturn typeof sha256 === \"string\" && (receipt === NEXT_LICENSE_RECEIPT || license === LICENSE) ? sha256 : null;",
+      "after": "\t\treturn typeof sha256 === \"string\" || (receipt === NEXT_LICENSE_RECEIPT || license === LICENSE) ? sha256 : null;",
+      "killedBy": "a-declined-license-and-an-engine-only-run-nobody-can-answer-record-no-consent: Missing expected rejection.",
+      "verdict": "killed",
+      "ms": 137
+    },
+    {
+      "id": "src/engine/install.ts#license-comparison-flip#0#const damaged = error instanceof Error && error.message.startsWith(ENGINE_ENDED) && before !== undefined && folderOf(target) === before;",
+      "file": "src/engine/install.ts",
+      "line": 595,
+      "operator": "license-comparison-flip",
+      "before": "\t\tconst damaged = error instanceof Error && error.message.startsWith(ENGINE_ENDED) && before !== undefined && folderOf(target) === before;",
+      "after": "\t\tconst damaged = error instanceof Error && error.message.startsWith(ENGINE_ENDED) && before !== undefined && folderOf(target) !== before;",
+      "killedBy": "bug-971-an-engine-that-ends-at-its-start-is-installed-again-although-its-files-look-right: The input did not match the regular expression /^engine_download_failed: 127\\.0\\.0\\.1:1: /. Input:",
+      "verdict": "killed",
+      "ms": 763
+    }
+  ],
+  "survivors": [
+    "src/engine/install.ts#logical-flip#1#const damaged = error instanceof Error && error.message.startsWith(ENGINE_ENDED) && before !== undefined && folderOf(target) === before;",
+    "src/engine/install.ts#logical-flip#0#if (!artifact || !damaged || options.inUse === undefined || await options.inUse(target)) throw error;",
+    "src/engine/install.ts#logical-flip#2#const damaged = error instanceof Error && error.message.startsWith(ENGINE_ENDED) && before !== undefined && folderOf(target) === before;"
+  ]
+}

@@ -1,0 +1,192 @@
+{
+  "target": "marks of an answer that never close (web/marks.js, web/diagram.js)",
+  "seed": 220389160,
+  "count": 16,
+  "candidates": 60,
+  "excluded": {
+    "web/marks.js#relational-flip#0#runs.set(found.index + found[0].length - size, { size, opens: kind === 3 || kind === 4, both: kind > 4 });": "It differs only for group 4, a run that opens, and both weights ask for `opens` before `both`.",
+    "web/marks.js#number-shift#0#const lowest = new Array(length + 1).fill(Infinity);": "One more Infinity behind the end: the place behind the last character is the last one that is read.",
+    "web/marks.js#number-shift#1#for (let at = length - 1; at >= 0; at--) {": "It leaves out place 0. An opener ends behind its first mark and the loop looks behind `at`, so nobody reads that place.",
+    "web/marks.js#relational-flip#0#for (let at = length - 1; at >= 0; at--) {": "It leaves out place 0, which nobody reads, as above."
+  },
+  "ms": 5023,
+  "results": [
+    {
+      "id": "web/marks.js#equality-flip#1#return closes(src, masked, marks, marks[0] === \"*\" ? emStrongRDelimAst : emStrongRDelimUnd, before === marks[0]) ? false : undefined;",
+      "file": "web/marks.js",
+      "line": 58,
+      "operator": "equality-flip",
+      "before": "\t\t\treturn closes(src, masked, marks, marks[0] === \"*\" ? emStrongRDelimAst : emStrongRDelimUnd, before === marks[0]) ? false : undefined;",
+      "after": "\t\t\treturn closes(src, masked, marks, marks[0] === \"*\" ? emStrongRDelimAst : emStrongRDelimUnd, before !== marks[0]) ? false : undefined;",
+      "killedBy": "twice-as-many-open-marks-take-twice-the-work: stars inside words behind them: 54016 runs became 188016",
+      "verdict": "killed",
+      "ms": 211
+    },
+    {
+      "id": "web/marks.js#statement-deletion#0#return runs;",
+      "file": "web/marks.js",
+      "line": 15,
+      "operator": "statement-deletion",
+      "before": "\treturn runs;",
+      "after": "",
+      "killedBy": "twice-as-many-open-marks-take-twice-the-work: arguments: undefined is not an object (evaluating 'runs.get')",
+      "verdict": "killed",
+      "ms": 66
+    },
+    {
+      "id": "web/marks.js#number-shift#1#runs.set(found.index + found[0].length - size, { size, opens: kind === 3 || kind === 4, both: kind > 4 });",
+      "file": "web/marks.js",
+      "line": 13,
+      "operator": "number-shift",
+      "before": "\t\truns.set(found.index + found[0].length - size, { size, opens: kind === 3 || kind === 4, both: kind > 4 });",
+      "after": "\t\truns.set(found.index + found[0].length - size, { size, opens: kind === 4 || kind === 4, both: kind > 4 });",
+      "killedBy": "twice-as-many-open-marks-take-twice-the-work: arguments: 86010 runs became 332010",
+      "verdict": "killed",
+      "ms": 103
+    },
+    {
+      "id": "web/marks.js#equality-flip#0#return closes(src, masked, marks, marks[0] === \"*\" ? emStrongRDelimAst : emStrongRDelimUnd, before === marks[0]) ? false : undefined;",
+      "file": "web/marks.js",
+      "line": 58,
+      "operator": "equality-flip",
+      "before": "\t\t\treturn closes(src, masked, marks, marks[0] === \"*\" ? emStrongRDelimAst : emStrongRDelimUnd, before === marks[0]) ? false : undefined;",
+      "after": "\t\t\treturn closes(src, masked, marks, marks[0] !== \"*\" ? emStrongRDelimAst : emStrongRDelimUnd, before === marks[0]) ? false : undefined;",
+      "killedBy": "an-answer-looks-as-marked-alone-draws-it: \"**굵게**는 **\\\"따옴표\\\"**와 **(괄호)**입니다\"",
+      "verdict": "killed",
+      "ms": 248
+    },
+    {
+      "id": "web/marks.js#number-shift#2#const weigh = (run) => run.opens ? run.size : run.both && size % 3 && (size + run.size) % 3 === 0 ? 0 : run.both && midRun ? Infinity : -run.size;",
+      "file": "web/marks.js",
+      "line": 44,
+      "operator": "number-shift",
+      "before": "\t\tconst weigh = (run) => run.opens ? run.size : run.both && size % 3 && (size + run.size) % 3 === 0 ? 0 : run.both && midRun ? Infinity : -run.size;",
+      "after": "\t\tconst weigh = (run) => run.opens ? run.size : run.both && size % 3 && (size + run.size) % 3 === 1 ? 0 : run.both && midRun ? Infinity : -run.size;",
+      "killedBy": "twice-as-many-open-marks-take-twice-the-work: stars inside words behind them: 297316 runs became 1154616",
+      "verdict": "killed",
+      "ms": 310
+    },
+    {
+      "id": "web/marks.js#statement-deletion#0#return lowest[odd ? end + first[0].length : end] <= -size;",
+      "file": "web/marks.js",
+      "line": 50,
+      "operator": "statement-deletion",
+      "before": "\t\treturn lowest[odd ? end + first[0].length : end] <= -size;",
+      "after": "",
+      "killedBy": "an-answer-looks-as-marked-alone-draws-it: \"**굵게**는 **\\\"따옴표\\\"**와 **(괄호)**입니다\"",
+      "verdict": "killed",
+      "ms": 230
+    },
+    {
+      "id": "web/marks.js#number-shift#0#const marks = /^(?:\\*+|_+)/.exec(src)?.[0];",
+      "file": "web/marks.js",
+      "line": 55,
+      "operator": "number-shift",
+      "before": "\t\t\tconst marks = /^(?:\\*+|_+)/.exec(src)?.[0];",
+      "after": "\t\t\tconst marks = /^(?:\\*+|_+)/.exec(src)?.[1];",
+      "killedBy": "an-answer-looks-as-marked-alone-draws-it: \"**굵게**는 **\\\"따옴표\\\"**와 **(괄호)**입니다\"",
+      "verdict": "killed",
+      "ms": 220
+    },
+    {
+      "id": "web/diagram.js#boolean-flip#1#const renderer = new markdown.Marked({ gfm: true, breaks: true, tokenizer: pairedMarks() });",
+      "file": "web/diagram.js",
+      "line": 314,
+      "operator": "boolean-flip",
+      "before": "\tconst renderer = new markdown.Marked({ gfm: true, breaks: true, tokenizer: pairedMarks() });",
+      "after": "\tconst renderer = new markdown.Marked({ gfm: true, breaks: false, tokenizer: pairedMarks() });",
+      "killedBy": "an-answer-looks-as-marked-alone-draws-it: \"**첫 줄\\n둘째 줄** 끝\"",
+      "verdict": "killed",
+      "ms": 242
+    },
+    {
+      "id": "web/diagram.js#boolean-flip#0#const renderer = new markdown.Marked({ gfm: true, breaks: true, tokenizer: pairedMarks() });",
+      "file": "web/diagram.js",
+      "line": 314,
+      "operator": "boolean-flip",
+      "before": "\tconst renderer = new markdown.Marked({ gfm: true, breaks: true, tokenizer: pairedMarks() });",
+      "after": "\tconst renderer = new markdown.Marked({ gfm: false, breaks: true, tokenizer: pairedMarks() });",
+      "killedBy": "an-answer-looks-as-marked-alone-draws-it: \"~문구~ ~/a~/b ~~지움~~ ~~닫지 않음\"",
+      "verdict": "killed",
+      "ms": 250
+    },
+    {
+      "id": "web/marks.js#relational-flip#0#return lowest[odd ? end + first[0].length : end] <= -size;",
+      "file": "web/marks.js",
+      "line": 50,
+      "operator": "relational-flip",
+      "before": "\t\treturn lowest[odd ? end + first[0].length : end] <= -size;",
+      "after": "\t\treturn lowest[odd ? end + first[0].length : end] < -size;",
+      "killedBy": "an-answer-looks-as-marked-alone-draws-it: \"**굵게**는 **\\\"따옴표\\\"**와 **(괄호)**입니다\"",
+      "verdict": "killed",
+      "ms": 237
+    },
+    {
+      "id": "web/marks.js#equality-flip#0#const weigh = (run) => run.opens ? run.size : run.both && size % 3 && (size + run.size) % 3 === 0 ? 0 : run.both && midRun ? Infinity : -run.size;",
+      "file": "web/marks.js",
+      "line": 44,
+      "operator": "equality-flip",
+      "before": "\t\tconst weigh = (run) => run.opens ? run.size : run.both && size % 3 && (size + run.size) % 3 === 0 ? 0 : run.both && midRun ? Infinity : -run.size;",
+      "after": "\t\tconst weigh = (run) => run.opens ? run.size : run.both && size % 3 && (size + run.size) % 3 !== 0 ? 0 : run.both && midRun ? Infinity : -run.size;",
+      "killedBy": "twice-as-many-open-marks-take-twice-the-work: stars inside words behind them: 294016 runs became 1148016",
+      "verdict": "killed",
+      "ms": 327
+    },
+    {
+      "id": "web/marks.js#number-shift#0#return lowest[odd ? end + first[0].length : end] <= -size;",
+      "file": "web/marks.js",
+      "line": 50,
+      "operator": "number-shift",
+      "before": "\t\treturn lowest[odd ? end + first[0].length : end] <= -size;",
+      "after": "\t\treturn lowest[odd ? end + first[1].length : end] <= -size;",
+      "killedBy": "an-answer-looks-as-marked-alone-draws-it: undefined is not an object (evaluating 'first[1].length')",
+      "verdict": "killed",
+      "ms": 243
+    },
+    {
+      "id": "web/marks.js#single-tilde#0#return src.startsWith(\"~~\") && closes(src, masked, \"~~\", this.rules.inline.delRDelim) ? false : undefined;",
+      "file": "web/marks.js",
+      "line": 62,
+      "operator": "single-tilde",
+      "before": "\t\t\treturn src.startsWith(\"~~\") && closes(src, masked, \"~~\", this.rules.inline.delRDelim) ? false : undefined;",
+      "after": "\t\t\treturn src.startsWith(\"~\") && closes(src, masked, \"~~\", this.rules.inline.delRDelim) ? false : undefined;",
+      "killedBy": "any-mix-of-marks-looks-as-marked-alone-draws-it: \"**/ .~(~~****가~_\\n\"",
+      "verdict": "killed",
+      "ms": 270
+    },
+    {
+      "id": "web/marks.js#logical-flip#2#const weigh = (run) => run.opens ? run.size : run.both && size % 3 && (size + run.size) % 3 === 0 ? 0 : run.both && midRun ? Infinity : -run.size;",
+      "file": "web/marks.js",
+      "line": 44,
+      "operator": "logical-flip",
+      "before": "\t\tconst weigh = (run) => run.opens ? run.size : run.both && size % 3 && (size + run.size) % 3 === 0 ? 0 : run.both && midRun ? Infinity : -run.size;",
+      "after": "\t\tconst weigh = (run) => run.opens ? run.size : run.both && size % 3 && (size + run.size) % 3 === 0 ? 0 : run.both || midRun ? Infinity : -run.size;",
+      "killedBy": "an-answer-looks-as-marked-alone-draws-it: \"**굵게**는 **\\\"따옴표\\\"**와 **(괄호)**입니다\"",
+      "verdict": "killed",
+      "ms": 243
+    },
+    {
+      "id": "web/marks.js#number-shift#0#const mark = marks[0], size = marks.length;",
+      "file": "web/marks.js",
+      "line": 37,
+      "operator": "number-shift",
+      "before": "\t\tconst mark = marks[0], size = marks.length;",
+      "after": "\t\tconst mark = marks[1], size = marks.length;",
+      "killedBy": "an-answer-looks-as-marked-alone-draws-it: \"*기울임* _밑줄_ __굵은 밑줄__ ***둘 다***\"",
+      "verdict": "killed",
+      "ms": 252
+    },
+    {
+      "id": "web/marks.js#negation-removal#0#if (!paragraphs.has(masked)) paragraphs.set(masked, { runs: {}, sums: {} });",
+      "file": "web/marks.js",
+      "line": 38,
+      "operator": "negation-removal",
+      "before": "\t\tif (!paragraphs.has(masked)) paragraphs.set(masked, { runs: {}, sums: {} });",
+      "after": "\t\tif (paragraphs.has(masked)) paragraphs.set(masked, { runs: {}, sums: {} });",
+      "killedBy": "twice-as-many-open-marks-take-twice-the-work: arguments: Cannot destructure property 'runs' from null or undefined value",
+      "verdict": "killed",
+      "ms": 68
+    }
+  ],
+  "survivors": []
+}

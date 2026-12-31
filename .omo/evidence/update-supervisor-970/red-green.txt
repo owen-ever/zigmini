@@ -1,0 +1,135 @@
+== old code (dev 20466b7ac)
+FAIL an update to a version with other names goes to its last step: the new version's supervisor 688 ms
+SyntaxError: Export named 'onlyInTheNewVersion' not found in module '<임시>/zgw-package-swap-fKcyVQ/bun/install/global/node_modules/zigmini/src/cli/launchd.ts'.
+
+Bun v1.4.2 (macOS arm64)
+
+
+1 !== 0
+
+FAIL an update whose new gateway does not start is rolled back to the end, on the files of the old version 646 ms
+SyntaxError: Export named 'onlyInTheNewVersion' not found in module '<임시>/zgw-package-swap-BqWCTQ/bun/install/global/node_modules/zigmini/src/cli/launchd.ts'.
+
+Bun v1.4.2 (macOS arm64)
+
++ actual - expected
+
+  [
+    'bun pack',
+    'bun add new',
+-   'restart bridge',
+-   'restart gateway',
+-   'stop gateway',
+-   'stop bridge',
+    'bun add old',
+-   'restart bridge',
+-   'restart gateway'
+  ]
+
+FAIL a way back whose gateway did not stop says so and still brings the old version up 653 ms
+SyntaxError: Export named 'onlyInTheNewVersion' not found in module '<임시>/zgw-package-swap-uG17Xy/bun/install/global/node_modules/zigmini/src/cli/launchd.ts'.
+
+Bun v1.4.2 (macOS arm64)
+
++ actual - expected
+
+  [
++   undefined,
++   undefined,
++   undefined,
+-   false,
+-   false,
+-   'ready',
+    '1.0.0'
+  ]
+
+FAIL a helper that cannot load the files of its later steps changes nothing and says why 672 ms
+Expected values to be strictly deep-equal:
++ actual - expected
+
+  [
++   [
++     'bun pack',
++     'bun add new',
++     'bun _update-handoff',
++     'bun add old'
++   ],
+-   [],
+    '1.0.0'
+  ]
+
+FAIL a supervisor that stays the old version's is told in the result of an update that worked 995 ms
+SyntaxError: Export named 'onlyInTheNewVersion' not found in module '<임시>/zgw-package-swap-0BZtoy/bun/install/global/node_modules/zigmini/src/cli/launchd.ts'.
+
+Bun v1.4.2 (macOS arm64)
+
+
+1 !== 0
+
+FAIL every file the helper's code loads later is in memory before the package changes 170 ms
+35 | 	saved: () => [{ spec: { name: "gateway", env: { ZGW_PORT: String(web) } }, process: null, stopped: false, lastExit: null }],
+36 | };
+37 | const launchd = { readText: () => null, out: (text) => process.stdout.write(text), err: (text) => process.stderr.write(text), sleep: (ms) => Bun.sleep(Math.min(ms, 5)),
+38 | 	now: (() => { let clock = 0; return () => (clock += 1000); })(), windows: async () => windows };
+39 | if (only === "prepare") {
+40 | 	await update.systemHelperDeps(launchd, ctx).prepare();
+                                                  ^
+TypeError: update.systemHelperDeps(launchd, ctx).prepare is not a function. (In 'update.systemHelperDeps(launchd, ctx).prepare()', 'update.systemHelperDeps(launchd, ctx).prepare' is undefined)
+      at <임시>/zgw-package-swap-vyCjo9/driver.ts:40:46
+
+Bun v1.4.2 (macOS arm64)
+
+
+1 !== 0
+
+== fixed code
+PASS an update to a version with other names goes to its last step: the new version's supervisor 1195 ms
+PASS an update whose new gateway does not start is rolled back to the end, on the files of the old version 796 ms
+PASS a way back whose gateway did not stop says so and still brings the old version up 740 ms
+PASS a helper that cannot load the files of its later steps changes nothing and says why 180 ms
+PASS a supervisor that stays the old version's is told in the result of an update that worked 923 ms
+PASS every file the helper's code loads later is in memory before the package changes 194 ms
+== unit
+bun test v1.4.2 (744846f84)
+
+test/unit/update-helper.test.ts:
+
+test/unit/port-follow.test.ts:
+
+test/unit/updater-rerun.test.ts:
+
+test/unit/update-text.test.ts:
+
+test/unit/windows-doctor.test.ts:
+
+test/unit/cli-ports.test.ts:
+
+test/unit/service-watch.test.ts:
+
+test/unit/update-package-swap.test.ts:
+
+test/unit/supervisor.test.ts:
+zigmini supervisor: 614 | 		run: async (m) => {
+615 | 			const seen: Control.ControlRequest[] = [];
+616 | 			const server = m.control.serveControl("t0ken", HOME, async (request) => {
+617 | 				seen.push(request);
+618 | 				if (request.action === "stop") throw new m.core.SupervisorError("not_found", request.name);
+619 | 				if (request.action === "stopAll") throw new Error("a fault of the supervisor");
+                                                      ^
+error: a fault of the supervisor
+      at <anonymous> (~/Developer/zigmini-gateway-wt/update-supervisor-970-827bae42/test/unit/supervisor.guards.ts:619:49)
+      at <anonymous> (~/Developer/zigmini-gateway-wt/update-supervisor-970-827bae42/src/supervisor/control.ts:88:52)
+
+zigmini supervisor: running (pid 89093, control port 59197)
+2026-12-31T04:16:47.482Z every service stopped; supervisor ends
+zigmini supervisor: running (pid 89093, control port 59199)
+2026-12-31T04:16:47.535Z every service stopped; supervisor ends
+
+test/unit/windows-services.test.ts:
+
+ 252 pass
+ 0 fail
+ 136 expect() calls
+Ran 252 tests across 10 files. [12.98s]
+UNIT_EXIT 0
+

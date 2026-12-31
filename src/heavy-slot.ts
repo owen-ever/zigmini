@@ -85,9 +85,11 @@
  *
  * Improvement 741: memory. Every run is read with its child processes (src/runtime/tree-use.ts) and its history line keeps the
  * most memory and CPU it reached; `check -- <command>` answers from those lines. A command starts beside running ones only
- * when the memory it needs is free (src/heavy-use.ts): a measured command needs what its history says, a first run what
- * FIRST_RUN says, and a first run also keeps every other first run back for its first minutes. The claim writes the need into
- * order.json (null for a first run), and the runner keeps the most it has reached in USE_FILE of its kind slot.
+ * when the memory it needs is free (src/heavy-use.ts): a measured command needs what its history says, a first run what the
+ * commands of its kind say, and a first run also keeps every other first run back until its memory stands still, for its first
+ * minutes at most (improvement 969). The claim writes the need into order.json (null for a first run),
+ * and the runner keeps the most it has reached in USE_FILE of its kind slot. That file changes only when the most has grown, so its
+ * time tells when that was: no copy of the tool has to write anything new for it.
  * - I5 The recount checks the memory too, against every other claim it sees, so commands that claim at the same moment never
  *   count on the same free memory; the argument is that of I1. A command without room takes no slot at all. After a while it
  *   publishes drain and tries EXCLUSIVE_WAIT for older copies, so a stream of smaller commands cannot pass for ever.
@@ -253,7 +255,7 @@ const TEXT = {
 	expectedStart: { ko: "예상 시작 {time}", en: "expected start {time}" },
 	noEstimate: { ko: "예상 없음", en: "no estimate" },
 	prioritized: { ko: "운영자 지정", en: "operator priority" },
-	heldFirstRun: { ko: "기록 없는 명령을 혼자 재는 중", en: "a command without a record is measured alone" },
+	heldFirstRun: { ko: "기록 없는 명령을 재는 중", en: "a command without a record is being measured" },
 	heldAlone: { ko: "혼자 돌 차례를 기다림", en: "waits to run alone" },
 	heldMemory: { ko: "빈 메모리 {size} 필요", en: "needs {size} of free memory" },
 	checkLight: {
@@ -550,13 +552,21 @@ export interface MemoryGate {
 	readonly policy: FirstRunPolicy;
 }
 
-/** The bytes a run has written into its slot; none before its first reading and for an older copy of the tool. A line cut short is only a smaller number. */
-function reachedBytes(slot: string): number[] {
-	try {
-		return readFileSync(join(slot, USE_FILE), "utf8").split("\n").map(Number);
-	} catch {
-		return [];
+/**
+ * The most bytes a run has written into one of its slots, and when that last grew; null before its first reading and for an older copy
+ * of the tool. A line cut short is only a smaller number. The time is read last: a line added in between then makes the run younger.
+ */
+function reachedUse(dir: string, slots: readonly string[]): { readonly most: number; readonly at: number } | null {
+	for (const slot of slots) {
+		try {
+			const path = join(dir, slot, USE_FILE);
+			const most = Math.max(...readFileSync(path, "utf8").split("\n").map(Number));
+			return { most, at: statSync(path).mtimeMs };
+		} catch {
+			// Only the kind slot has the file.
+		}
 	}
+	return null;
 }
 
 /** I5: why the memory rule keeps this command from starting beside the claims it sees now; null when it may start. */
@@ -567,8 +577,11 @@ function memoryHold(dir: string, { pid, alive, memory }: Pick<ClaimRequest, "pid
 		const order = readRunOrder(join(dir, holder.slots[0]!, SLOT_ORDER_FILE));
 		const mem = order?.mem;
 		const bytes = gate.bytesOf(holder.pid);
+		const reached = reachedUse(dir, holder.slots);
 		return {
-			first: mem === null, need: mem ?? null, bytes, peak: Math.max(bytes, ...holder.slots.flatMap((name) => reachedBytes(join(dir, name)))),
+			first: mem === null, need: mem ?? null, bytes, peak: reached === null ? bytes : Math.max(bytes, reached.most),
+			// A run above what its file says is growing now, or can no longer write the file.
+			grownAt: reached === null || bytes > reached.most * USE_STEP ? null : reached.at,
 			claimedAt: holder.claimedAt === null ? null : Date.parse(holder.claimedAt), machine: order?.vm,
 		};
 	});
@@ -1102,7 +1115,7 @@ export async function runHeavy(requested: Kind, command: readonly string[], opti
 		// A git that does not answer must not hold a stop: the wait below then ends at once.
 		const cmd = reader === null ? null : await Promise.race([useKey(commandText(command, env), cwd, userHome(env)), stopped.promise.then(() => null)]);
 		const memory: MemoryGate | null = reader === null ? null : {
-			expected: (at) => commandUse(knownRuns(dir), cmd, at, options.firstRun),
+			expected: (at) => commandUse(knownRuns(dir), cmd, at, options.firstRun, kind),
 			machines: () => reader.machines?.() ?? [],
 			available: () => reader.availableBytes(), bytesOf: (holder) => childBytes(reader, holder), policy: options.firstRun ?? FIRST_RUN,
 		};

@@ -80,14 +80,19 @@ for (const mode of ["off", "on"] as const) {
 	});
 
 	test(`switch ${mode}: SIGTERM then SIGINT stop the command and the status is 143, as with the other mode`, async () => {
-		const { slots, env } = setup(mode);
-		const proc = zigmini(env, ["test", "--", "sh", "-c", "echo $$; exec sleep 600"]);
+		const { home, slots, env } = setup(mode);
+		// Two signals that are sent at once can arrive in either order. So the command says when the first one has stopped it, and it
+		// stays until the second one was sent: it waits for a line in the pipe.
+		const pipe = join(home, "end");
+		const proc = zigmini(env, ["test", "--", "sh", "-c", 'mkfifo "$0"; trap \'echo stopping; read -r line < "$0"; exit 0\' TERM; echo $$; while :; do sleep 600; done', pipe]);
 		const reader = proc.stdout.getReader();
-		const first = await reader.read();
-		const pid = Number(new TextDecoder().decode(first.value).trim());
+		const said = async () => new TextDecoder().decode((await reader.read()).value).trim();
+		const pid = Number(await said());
 		expect(Number.isInteger(pid) && pid > 1).toBe(true);
 		proc.kill("SIGTERM");
+		expect(await said()).toBe("stopping");
 		proc.kill("SIGINT");
+		writeFileSync(pipe, "\n");
 		expect(await proc.exited).toBe(143);
 		expect(() => process.kill(pid, 0)).toThrow();
 		if (mode === "on") expect(readdirSync(slots).filter((name) => /^test-\d+$/.test(name))).toEqual([]);

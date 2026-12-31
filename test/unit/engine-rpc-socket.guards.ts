@@ -1,4 +1,4 @@
-import { rejects, strictEqual } from "node:assert/strict";
+import { deepStrictEqual, rejects, strictEqual } from "node:assert/strict";
 import { once } from "node:events";
 import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { createServer, type Socket } from "node:net";
@@ -148,6 +148,23 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		},
 	},
 	{
+		name: "bug-984-a-connection-names-the-launch-the-engine-proved-and-null-without-one",
+		run: async (m) => {
+			const launches: (string | null)[] = [];
+			const dial = (body: string | null, shape: Shape) => fixture(body, async (options) => {
+				const { socket, launchId } = await m.connectEngine(options);
+				socket.destroy();
+				launches.push(launchId);
+			}, shape);
+			for (const data of ['{ auth: { launch_id: "launch-1" } }', "{ auth: { launch_id: 7 } }", "{ auth: {} }", "{}", "undefined"]) {
+				await dial(AUTHENTICATED.replace("{ success: true }", `{ success: true, data: ${data} }`), "bundle");
+			}
+			await dial(AUTHENTICATED.replace(", protocol: { success: true }", ""), "legacy");
+			await dial(null, "native");
+			deepStrictEqual(launches, ["launch-1", null, null, null, null, null, null]);
+		},
+	},
+	{
 		// Improvement 700: Windows has no .bin link, so the bridge names the script itself (engineExecutable).
 		name: "windows-the-engine-script-leads-to-the-same-public-module",
 		run: (m) => fixture(AUTHENTICATED, async (options) => {
@@ -161,6 +178,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 ];
 
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
+	{ file: "src/engine/rpc-socket.ts", anchor: "export async function connectEngine(" },
 	{ file: "src/engine/rpc-socket.ts", anchor: "export async function connectEngineSocket(" },
 	{ file: "src/engine/rpc-socket.ts", anchor: "export function engineAuthModule(" },
 	{ file: "src/engine/rpc-socket.ts", anchor: "function manifest(" },

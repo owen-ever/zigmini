@@ -1,0 +1,274 @@
+{
+  "seed": 1110941934,
+  "candidates": 57,
+  "ms": 6583,
+  "results": [
+    {
+      "id": "src/host-resources.ts#logical-flip#0#memory: host && { usedBytes: host.memBytes - host.availableBytes, totalBytes: host.memBytes },",
+      "file": "src/host-resources.ts",
+      "line": 128,
+      "operator": "logical-flip",
+      "before": "\t\t\tmemory: host && { usedBytes: host.memBytes - host.availableBytes, totalBytes: host.memBytes },",
+      "after": "\t\t\tmemory: host || { usedBytes: host.memBytes - host.availableBytes, totalBytes: host.memBytes },",
+      "killedBy": "the first read has no CPU and no writes, for they need two; the second has everything: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 134
+    },
+    {
+      "id": "src/host-resources.ts#relational-flip#0#return bytes < 0 || ms <= 0 ? null : Math.round(bytes / ms * 1000);",
+      "file": "src/host-resources.ts",
+      "line": 44,
+      "operator": "relational-flip",
+      "before": "\treturn bytes < 0 || ms <= 0 ? null : Math.round(bytes / ms * 1000);",
+      "after": "\treturn bytes <= 0 || ms <= 0 ? null : Math.round(bytes / ms * 1000);",
+      "killedBy": "written bytes that went down or came at once say nothing; none written is 0: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 134
+    },
+    {
+      "id": "src/host-resources.ts#statement-deletion#0#this.deps.log(`resources: this computer is not measured on ${this.deps.platform}`);",
+      "file": "src/host-resources.ts",
+      "line": 78,
+      "operator": "statement-deletion",
+      "before": "\t\t\tthis.deps.log(`resources: this computer is not measured on ${this.deps.platform}`);",
+      "after": "",
+      "killedBy": "a system that cannot be measured is not read, and says so once: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 133
+    },
+    {
+      "id": "src/host-resources.ts#equality-flip#2#if (before === null || before.writtenBytes === null || now.writtenBytes === null) return null;",
+      "file": "src/host-resources.ts",
+      "line": 42,
+      "operator": "equality-flip",
+      "before": "\tif (before === null || before.writtenBytes === null || now.writtenBytes === null) return null;",
+      "after": "\tif (before === null || before.writtenBytes === null || now.writtenBytes !== null) return null;",
+      "killedBy": "the first read has no CPU and no writes, for they need two; the second has everything: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 128
+    },
+    {
+      "id": "src/host-resources.ts#logical-flip#0#return bytes < 0 || ms <= 0 ? null : Math.round(bytes / ms * 1000);",
+      "file": "src/host-resources.ts",
+      "line": 44,
+      "operator": "logical-flip",
+      "before": "\treturn bytes < 0 || ms <= 0 ? null : Math.round(bytes / ms * 1000);",
+      "after": "\treturn bytes < 0 && ms <= 0 ? null : Math.round(bytes / ms * 1000);",
+      "killedBy": "written bytes that went down or came at once say nothing; none written is 0: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 129
+    },
+    {
+      "id": "src/host-resources.ts#number-shift#1#cpu: host === null || share === null ? null : { share: Math.round(share * 1000) / 1000, cores: host.logicalCores },",
+      "file": "src/host-resources.ts",
+      "line": 127,
+      "operator": "number-shift",
+      "before": "\t\t\tcpu: host === null || share === null ? null : { share: Math.round(share * 1000) / 1000, cores: host.logicalCores },",
+      "after": "\t\t\tcpu: host === null || share === null ? null : { share: Math.round(share * 1000) / 1001, cores: host.logicalCores },",
+      "killedBy": "the first read has no CPU and no writes, for they need two; the second has everything: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 131
+    },
+    {
+      "id": "src/host-resources.ts#equality-flip#0#if (before === null || bytes === null || bytes < before) return;",
+      "file": "src/host-resources.ts",
+      "line": 182,
+      "operator": "equality-flip",
+      "before": "\t\tif (before === null || bytes === null || bytes < before) return;",
+      "after": "\t\tif (before !== null || bytes === null || bytes < before) return;",
+      "killedBy": "the record of the writes has the time and the megabytes since the line before, and a gap where the count is not known: the first count is where the record begins",
+      "verdict": "killed",
+      "ms": 129
+    },
+    {
+      "id": "src/host-resources.ts#logical-flip#0#const counters = host && { at, cpu: host.cpu, writtenBytes: host.diskWrittenBytes };",
+      "file": "src/host-resources.ts",
+      "line": 122,
+      "operator": "logical-flip",
+      "before": "\t\tconst counters = host && { at, cpu: host.cpu, writtenBytes: host.diskWrittenBytes };",
+      "after": "\t\tconst counters = host || { at, cpu: host.cpu, writtenBytes: host.diskWrittenBytes };",
+      "killedBy": "the first read has no CPU and no writes, for they need two; the second has everything: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 129
+    },
+    {
+      "id": "src/host-resources.ts#equality-flip#1#cpu: host === null || share === null ? null : { share: Math.round(share * 1000) / 1000, cores: host.logicalCores },",
+      "file": "src/host-resources.ts",
+      "line": 127,
+      "operator": "equality-flip",
+      "before": "\t\t\tcpu: host === null || share === null ? null : { share: Math.round(share * 1000) / 1000, cores: host.logicalCores },",
+      "after": "\t\t\tcpu: host === null || share !== null ? null : { share: Math.round(share * 1000) / 1000, cores: host.logicalCores },",
+      "killedBy": "the first read has no CPU and no writes, for they need two; the second has everything: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 121
+    },
+    {
+      "id": "src/host-resources.ts#equality-flip#0#if (host) this.note(\"disk writes\", host.diskWrittenBytes === null ? \"no drive tells\" : null);",
+      "file": "src/host-resources.ts",
+      "line": 120,
+      "operator": "equality-flip",
+      "before": "\t\tif (host) this.note(\"disk writes\", host.diskWrittenBytes === null ? \"no drive tells\" : null);",
+      "after": "\t\tif (host) this.note(\"disk writes\", host.diskWrittenBytes !== null ? \"no drive tells\" : null);",
+      "killedBy": "the first read has no CPU and no writes, for they need two; the second has everything: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 132
+    },
+    {
+      "id": "src/host-resources.ts#statement-deletion#0#return this.before?.writtenBytes ?? null;",
+      "file": "src/host-resources.ts",
+      "line": 103,
+      "operator": "statement-deletion",
+      "before": "\t\treturn this.before?.writtenBytes ?? null;",
+      "after": "",
+      "killedBy": "the record of the writes has the time and the megabytes since the line before, and a gap where the count is not known: the first count is where the record begins",
+      "verdict": "killed",
+      "ms": 163
+    },
+    {
+      "id": "src/host-resources.ts#statement-deletion#0#this.failing.delete(what);",
+      "file": "src/host-resources.ts",
+      "line": 151,
+      "operator": "statement-deletion",
+      "before": "\t\t\tthis.failing.delete(what);",
+      "after": "",
+      "killedBy": "a failure is logged once, and again after it worked in between: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 157
+    },
+    {
+      "id": "src/host-resources.ts#number-shift#1#return bytes < 0 || ms <= 0 ? null : Math.round(bytes / ms * 1000);",
+      "file": "src/host-resources.ts",
+      "line": 44,
+      "operator": "number-shift",
+      "before": "\treturn bytes < 0 || ms <= 0 ? null : Math.round(bytes / ms * 1000);",
+      "after": "\treturn bytes < 0 || ms <= 1 ? null : Math.round(bytes / ms * 1000);",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 151
+    },
+    {
+      "id": "src/host-resources.ts#number-shift#2#return bytes < 0 || ms <= 0 ? null : Math.round(bytes / ms * 1000);",
+      "file": "src/host-resources.ts",
+      "line": 44,
+      "operator": "number-shift",
+      "before": "\treturn bytes < 0 || ms <= 0 ? null : Math.round(bytes / ms * 1000);",
+      "after": "\treturn bytes < 0 || ms <= 0 ? null : Math.round(bytes / ms * 1001);",
+      "killedBy": "the first read has no CPU and no writes, for they need two; the second has everything: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 133
+    },
+    {
+      "id": "src/host-resources.ts#equality-flip#1#if (before === null || bytes === null || bytes < before) return;",
+      "file": "src/host-resources.ts",
+      "line": 182,
+      "operator": "equality-flip",
+      "before": "\t\tif (before === null || bytes === null || bytes < before) return;",
+      "after": "\t\tif (before === null || bytes !== null || bytes < before) return;",
+      "killedBy": "the record of the writes has the time and the megabytes since the line before, and a gap where the count is not known: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 189
+    },
+    {
+      "id": "src/host-resources.ts#equality-flip#0#cpu: host === null || share === null ? null : { share: Math.round(share * 1000) / 1000, cores: host.logicalCores },",
+      "file": "src/host-resources.ts",
+      "line": 127,
+      "operator": "equality-flip",
+      "before": "\t\t\tcpu: host === null || share === null ? null : { share: Math.round(share * 1000) / 1000, cores: host.logicalCores },",
+      "after": "\t\t\tcpu: host !== null || share === null ? null : { share: Math.round(share * 1000) / 1000, cores: host.logicalCores },",
+      "killedBy": "the first read has no CPU and no writes, for they need two; the second has everything: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 253
+    },
+    {
+      "id": "src/host-resources.ts#equality-flip#1#if (before === null || before.writtenBytes === null || now.writtenBytes === null) return null;",
+      "file": "src/host-resources.ts",
+      "line": 42,
+      "operator": "equality-flip",
+      "before": "\tif (before === null || before.writtenBytes === null || now.writtenBytes === null) return null;",
+      "after": "\tif (before === null || before.writtenBytes !== null || now.writtenBytes === null) return null;",
+      "killedBy": "the first read has no CPU and no writes, for they need two; the second has everything: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 279
+    },
+    {
+      "id": "src/host-resources.ts#return-change#0#return null;",
+      "file": "src/host-resources.ts",
+      "line": 144,
+      "operator": "return-change",
+      "before": "\t\t\treturn null;",
+      "after": "\t\t\treturn \"context_changed\";",
+      "killedBy": "a value that cannot be read is null and takes no other value with it: no time between two samples, no written bytes",
+      "verdict": "killed",
+      "ms": 246
+    },
+    {
+      "id": "src/host-resources.ts#statement-deletion#0#return this.deps.now() - this.usedAt > STALE_MS ? NOTHING : this.use;",
+      "file": "src/host-resources.ts",
+      "line": 114,
+      "operator": "statement-deletion",
+      "before": "\t\treturn this.deps.now() - this.usedAt > STALE_MS ? NOTHING : this.use;",
+      "after": "",
+      "killedBy": "the first read has no CPU and no writes, for they need two; the second has everything: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 227
+    },
+    {
+      "id": "src/host-resources.ts#statement-deletion#0#this.deps.log(`resources: ${what} not read: ${problem}`);",
+      "file": "src/host-resources.ts",
+      "line": 154,
+      "operator": "statement-deletion",
+      "before": "\t\t\tthis.deps.log(`resources: ${what} not read: ${problem}`);",
+      "after": "",
+      "killedBy": "a failure is logged once, and again after it worked in between: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 272
+    },
+    {
+      "id": "src/host-resources.ts#equality-flip#0#if (before === null || before.writtenBytes === null || now.writtenBytes === null) return null;",
+      "file": "src/host-resources.ts",
+      "line": 42,
+      "operator": "equality-flip",
+      "before": "\tif (before === null || before.writtenBytes === null || now.writtenBytes === null) return null;",
+      "after": "\tif (before !== null || before.writtenBytes === null || now.writtenBytes === null) return null;",
+      "killedBy": "the first read has no CPU and no writes, for they need two; the second has everything: null is not an object (evaluating 'before.writtenBytes')",
+      "verdict": "killed",
+      "ms": 204
+    },
+    {
+      "id": "src/host-resources.ts#statement-deletion#0#return this.host ?? Promise.reject(new Error(\"this computer is not measured\"));",
+      "file": "src/host-resources.ts",
+      "line": 98,
+      "operator": "statement-deletion",
+      "before": "\t\treturn this.host ?? Promise.reject(new Error(\"this computer is not measured\"));",
+      "after": "",
+      "killedBy": "a read under way is joined, and its sample is given to who asks: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 214
+    },
+    {
+      "id": "src/host-resources.ts#logical-flip#0#const bytesPerSecond = counters && writeRate(this.before, counters);",
+      "file": "src/host-resources.ts",
+      "line": 124,
+      "operator": "logical-flip",
+      "before": "\t\tconst bytesPerSecond = counters && writeRate(this.before, counters);",
+      "after": "\t\tconst bytesPerSecond = counters || writeRate(this.before, counters);",
+      "killedBy": "the first read has no CPU and no writes, for they need two; the second has everything: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 195
+    },
+    {
+      "id": "src/host-resources.ts#logical-flip#1#if (before === null || bytes === null || bytes < before) return;",
+      "file": "src/host-resources.ts",
+      "line": 182,
+      "operator": "logical-flip",
+      "before": "\t\tif (before === null || bytes === null || bytes < before) return;",
+      "after": "\t\tif (before === null || bytes === null && bytes < before) return;",
+      "killedBy": "the record of the writes has the time and the megabytes since the line before, and a gap where the count is not known: unknown, known again, a drive taken out",
+      "verdict": "killed",
+      "ms": 173
+    }
+  ],
+  "survivors": [
+    "src/host-resources.ts#number-shift#1#return bytes < 0 || ms <= 0 ? null : Math.round(bytes / ms * 1000);"
+  ]
+}

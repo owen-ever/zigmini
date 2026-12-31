@@ -1,0 +1,120 @@
+{
+  "target": "bug 943: every mutant of the new lines of src/work.ts",
+  "regions": 5,
+  "mutants": 14,
+  "survivors": [],
+  "results": [
+    {
+      "line": 1969,
+      "operator": "equality-flip",
+      "before": "if (event.type === \"agent_start\" || (event.type === \"agent_settled\" && event.reason !== \"session_closed\")) binding.turns++;",
+      "after": "if (event.type !== \"agent_start\" || (event.type === \"agent_settled\" && event.reason !== \"session_closed\")) binding.turns++;",
+      "verdict": "killed",
+      "killedBy": "bug-943-a-read-from-before-the-start-of-a-turn-is-read-again: Expected values to be strictly deep-equal:"
+    },
+    {
+      "line": 1969,
+      "operator": "equality-flip",
+      "before": "if (event.type === \"agent_start\" || (event.type === \"agent_settled\" && event.reason !== \"session_closed\")) binding.turns++;",
+      "after": "if (event.type === \"agent_start\" || (event.type !== \"agent_settled\" && event.reason !== \"session_closed\")) binding.turns++;",
+      "verdict": "killed",
+      "killedBy": "bug-943-a-read-from-before-the-end-of-a-turn-is-read-again: Expected values to be strictly deep-equal:"
+    },
+    {
+      "line": 1969,
+      "operator": "equality-flip",
+      "before": "if (event.type === \"agent_start\" || (event.type === \"agent_settled\" && event.reason !== \"session_closed\")) binding.turns++;",
+      "after": "if (event.type === \"agent_start\" || (event.type === \"agent_settled\" && event.reason === \"session_closed\")) binding.turns++;",
+      "verdict": "killed",
+      "killedBy": "bug-943-a-read-from-before-the-end-of-a-turn-is-read-again: Expected values to be strictly deep-equal:"
+    },
+    {
+      "line": 1969,
+      "operator": "logical-flip",
+      "before": "if (event.type === \"agent_start\" || (event.type === \"agent_settled\" && event.reason !== \"session_closed\")) binding.turns++;",
+      "after": "if (event.type === \"agent_start\" && (event.type === \"agent_settled\" && event.reason !== \"session_closed\")) binding.turns++;",
+      "verdict": "killed",
+      "killedBy": "bug-943-a-read-from-before-the-end-of-a-turn-is-read-again: Expected values to be strictly deep-equal:"
+    },
+    {
+      "line": 1969,
+      "operator": "logical-flip",
+      "before": "if (event.type === \"agent_start\" || (event.type === \"agent_settled\" && event.reason !== \"session_closed\")) binding.turns++;",
+      "after": "if (event.type === \"agent_start\" || (event.type === \"agent_settled\" || event.reason !== \"session_closed\")) binding.turns++;",
+      "verdict": "killed",
+      "killedBy": "bug-943-other-events-and-the-settle-of-a-closing-session-read-once: Expected values to be strictly deep-equal:"
+    },
+    {
+      "line": 1969,
+      "operator": "turn-uncounted",
+      "before": "if (event.type === \"agent_start\" || (event.type === \"agent_settled\" && event.reason !== \"session_closed\")) binding.turns++;",
+      "after": "if (event.type === \"agent_start\" || (event.type === \"agent_settled\" && event.reason !== \"session_closed\")) ;",
+      "verdict": "killed",
+      "killedBy": "bug-943-a-read-from-before-the-end-of-a-turn-is-read-again: Expected values to be strictly deep-equal:"
+    },
+    {
+      "line": 1813,
+      "operator": "logical-flip",
+      "before": "if (!entries || !this.current(workId, binding)) return;",
+      "after": "if (!entries && !this.current(workId, binding)) return;",
+      "verdict": "killed",
+      "killedBy": "bug-943-a-read-of-a-session-that-was-parked-is-dropped: Expected values to be strictly deep-equal:"
+    },
+    {
+      "line": 1813,
+      "operator": "negation-removal",
+      "before": "if (!entries || !this.current(workId, binding)) return;",
+      "after": "if (entries || !this.current(workId, binding)) return;",
+      "verdict": "killed",
+      "killedBy": "t3-agent-settled-event-alone-asks-main-with-the-localized-summary: Expected values to be strictly deep-equal:"
+    },
+    {
+      "line": 1813,
+      "operator": "negation-removal",
+      "before": "if (!entries || !this.current(workId, binding)) return;",
+      "after": "if (!entries || this.current(workId, binding)) return;",
+      "verdict": "killed",
+      "killedBy": "t3-agent-settled-event-alone-asks-main-with-the-localized-summary: Expected values to be strictly deep-equal:"
+    },
+    {
+      "line": 1815,
+      "operator": "equality-flip",
+      "before": "if (binding.turns !== turns) return this.readEvidence(workId);",
+      "after": "if (binding.turns === turns) return this.readEvidence(workId);",
+      "verdict": "timeout",
+      "killedBy": "timeout: no verdict in 10000 ms (SIGKILL)"
+    },
+    {
+      "line": 1815,
+      "operator": "statement-deletion",
+      "before": "if (binding.turns !== turns) return this.readEvidence(workId);",
+      "after": "",
+      "verdict": "killed",
+      "killedBy": "bug-943-a-read-from-before-the-end-of-a-turn-is-read-again: Expected values to be strictly deep-equal:"
+    },
+    {
+      "line": 1816,
+      "operator": "negation-removal",
+      "before": "if (!this.applies(workId, attempt)) return;",
+      "after": "if (this.applies(workId, attempt)) return;",
+      "verdict": "killed",
+      "killedBy": "t3-agent-settled-event-alone-asks-main-with-the-localized-summary: Expected values to be strictly deep-equal:"
+    },
+    {
+      "line": 1058,
+      "operator": "equality-flip",
+      "before": "if (this.current(workId, binding) && binding.turns !== turns) void this.reconcile(workId).then(() => this.schedule(workId)).catch((late) => this.fail(late));",
+      "after": "if (this.current(workId, binding) && binding.turns === turns) void this.reconcile(workId).then(() => this.schedule(workId)).catch((late) => this.fail(late));",
+      "verdict": "killed",
+      "killedBy": "bug-943-a-failed-answer-stop-after-the-turn-ended-is-read-again: Expected values to be strictly deep-equal:"
+    },
+    {
+      "line": 1058,
+      "operator": "logical-flip",
+      "before": "if (this.current(workId, binding) && binding.turns !== turns) void this.reconcile(workId).then(() => this.schedule(workId)).catch((late) => this.fail(late));",
+      "after": "if (this.current(workId, binding) || binding.turns !== turns) void this.reconcile(workId).then(() => this.schedule(workId)).catch((late) => this.fail(late));",
+      "verdict": "killed",
+      "killedBy": "bug-943-a-failed-answer-stop-after-the-turn-ended-is-read-again: Expected values to be strictly deep-equal:"
+    }
+  ]
+}

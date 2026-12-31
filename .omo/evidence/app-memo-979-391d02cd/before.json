@@ -1,0 +1,71 @@
+{
+	"code": "c1802c410 (고치기 전)",
+	"command": "bun run heavy android --clean-env --limit 40 -- bash -c './android/build.sh app-test dev.zigmini.app.ChatCopyTest && ./android/build.sh app-test dev.zigmini.app.MemoModelTest'",
+	"summary": "tests=\"16\" skipped=\"0\" failures=\"13\" errors=\"0\"",
+	"cases": [
+		{
+			"name": "aSaveThatFailsAfterTheNextConnectionOpenedIsMadeAgain",
+			"failure": "org.junit.ComparisonFailure: expected:<milk[\\nbread]> but was:<milk[]>"
+		},
+		{
+			"name": "theUnsavedWordsOfARemovedGatewayLeaveWithIt",
+			"failure": null
+		},
+		{
+			"name": "wordsWrittenWithoutAConnectionAreSavedWhenItIsBackAndTheMemoStayedOpen",
+			"failure": "org.junit.ComparisonFailure: expected:<milk[\\nbread]> but was:<milk[]>"
+		},
+		{
+			"name": "aRefusedSaveKeepsTheWordsAndSaysSo",
+			"failure": null
+		},
+		{
+			"name": "aThirdPhotoIsRefusedWhenAnotherDeviceFilledTheMemoMeanwhile",
+			"failure": "java.lang.AssertionError: expected:<[one.jpg, web.jpg]> but was:<[one.jpg, up-a]>"
+		},
+		{
+			"name": "aReadThatComesAfterAPhotoWasRemovedDoesNotBringItBack",
+			"failure": "java.lang.AssertionError: expected:<[two.jpg]> but was:<[one.jpg, two.jpg]>"
+		},
+		{
+			"name": "unsavedWordsStayWithTheGatewayTheyWereWrittenFor",
+			"failure": "org.junit.ComparisonFailure: expected:<[milk\\nbread]> but was:<[]>"
+		},
+		{
+			"name": "onlyOneSaveOfTheWordsIsUnderWayAtATime",
+			"failure": "java.lang.AssertionError: expected:<[one]> but was:<[one, one two]>"
+		},
+		{
+			"name": "aSaveWhoseAnswerWasLostIsNotAddedASecondTime",
+			"failure": null
+		},
+		{
+			"name": "wordsWrittenWithoutAConnectionAreSavedAlsoWhenTheMemoWasClosedAndOpenedAgain",
+			"failure": "org.junit.ComparisonFailure: saved while the memo is closed expected:<milk[\\nbread]> but was:<milk[]>"
+		},
+		{
+			"name": "wordsWrittenJustBeforeTheAppClosedAreThereAndSavedWhenItOpensAgain",
+			"failure": "org.junit.ComparisonFailure: expected:<[milk\\nbread\\neggs]> but was:<[]>"
+		},
+		{
+			"name": "aReadThatComesAfterTheSaveDoesNotBringTheOlderWordsBack",
+			"failure": "org.junit.ComparisonFailure: expected:<[bread]> but was:<[milk]>"
+		},
+		{
+			"name": "aPhotoOfAnotherDeviceStaysWhenOneGoesUpHere",
+			"failure": "java.lang.AssertionError: expected:<[web.jpg, up-a]> but was:<[up-a]>"
+		},
+		{
+			"name": "wordsOfAnotherDeviceStayAboveTheOnesWrittenHereMeanwhile",
+			"failure": "org.junit.ComparisonFailure: expected:<milk\\neggs[\\nbread]> but was:<milk\\neggs[]>"
+		},
+		{
+			"name": "wordsWrittenBeforeTheFirstReadGoBelowTheStoredOnes",
+			"failure": "org.junit.ComparisonFailure: expected:<[milk\\n]bread> but was:<[]bread>"
+		},
+		{
+			"name": "aNoticeOlderThanTheMemoOnThePhoneIsLeftOut",
+			"failure": "org.junit.ComparisonFailure: expected:<[bread]> but was:<[eggs]>"
+		}
+	]
+}

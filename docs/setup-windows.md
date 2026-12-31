@@ -194,7 +194,7 @@ These commands work in PowerShell, in the Command Prompt and in Git Bash:
 | `zigmini stop` | Stops the gateway and all agent work. Commands that agents left running in the background end too, with every program they started. It starts again at the next sign-in |
 | `zigmini start` | Starts it again |
 | `zigmini restart` | Restarts it |
-| `zigmini doctor` | Checks the installation. With `--fix` it repairs only what is wrong |
+| `zigmini doctor` | Checks the installation. The last line names every item with a warning. With `--fix` it repairs only what is wrong |
 | `zigmini update` | Installs the newest version |
 | `zigmini --version` | Shows the installed version |
 
@@ -238,7 +238,7 @@ When there is a new version, open **Settings** on the web page, find **Update** 
 zigmini update
 ```
 
-You can update while an agent is writing. The answer is not cut off. If questions wait for your answer in the inbox, answer them first, because the update doesn't start before that. If the previous update is still cleaning up, the page asks you to try again when it's done, usually within a minute. If the permission notice has changed, you must agree to it again yourself.
+You can update while an agent is writing. The answer is not cut off. If questions wait for your answer in the inbox, answer them first, because the update doesn't start before that. If the previous update is still cleaning up, the page asks you to try again when it's done, usually within a minute. If the permission notice or the engine license has changed, the page shows the new text, and you must agree to it yourself. If you don't agree, nothing is installed and the version you have now keeps running.
 
 ## Not available on Windows yet
 
@@ -254,6 +254,14 @@ You can update while an agent is writing. The answer is not cut off. If question
 - **PowerShell shows an error about the script policy (execution policy).** This error is about `.ps1` files on your PC. This guide uses none. Copy the command from this page again, and don't change the policy.
 - **The setup stops at the engine check.** Press **Try again**. If an antivirus message is open, answer it first.
 - **The page http://127.0.0.1:8700 doesn't open.** Check that you are signed in to Windows with the account that installed zigmini. Signing out stops the gateway, and another account doesn't start it. Then run `zigmini status`. If the gateway isn't running, run `zigmini start`.
+- **PowerShell says "OMO remains disconnected", or an antivirus program deleted files of the engine.** Install the engine again. Your conversations, settings and sign-ins stay.
+  1. Run this command. If it asks for the language, type 1 or 2. It can take a few minutes.
+     ```powershell
+     zigmini setup --engine-only --accept-license
+     ```
+  2. Wait a minute, then run `zigmini doctor`. The gateway starts the new engine by itself.
+  3. If the command says that the engine is running, it changed nothing. Wait until no work is running, because the next step cuts off running work. Then run `zigmini stop`, the command from step 1, and `zigmini start`.
+  4. If the command ends with `engine_hash_mismatch`, or if it says that it's done and the engine still doesn't work, the content of a file was probably changed, and Bun's download cache has the same damaged file. Wait until no work is running, and run `zigmini stop`. Delete the folder `.bun\install\cache` in your user folder. Then run the command from step 1 and `zigmini start`. The cache holds only downloads, and Bun gets them again.
 - **The agent doesn't answer.** Open **Settings**, then **Model accounts**, and check that an account is signed in.
 - **The phone can't connect.** Check that the PC is awake and that you are signed in to Windows with the account that installed zigmini. Signing out stops the gateway. For **Home Wi-Fi only**, check that the phone is on the same network and that Windows has the network set to private. Then press **Change** under **External access** again, and choose Yes when Windows asks.
 - **Nothing helps.** The logs are in the folder `.zigmini\logs` of your user folder. This command opens it:
