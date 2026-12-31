@@ -19,14 +19,16 @@ const USE = "src/heavy-use.ts", COMMAND = "src/heavy-command.ts", TREE = "src/ru
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	...([["export const LIGHT_BYTES", 2], ["export const USE_TRUST_MS", 3], ["export const FIRST_RUN:", 1], ["export const OUTSIDE_BYTES", 1],
 		["export const FIRST_RUN_GROWTH", 1], ["export const HOLD_MS", 2], ["export const HOLD_LIMIT_MS", 1]] as const).map(([anchor, lines]) => ({ file: USE, anchor, lines })),
-	...["export function useLoad(", "export function commandUse(", "function expectedPeak(", "export function holdOf(", "export function drains("].map((anchor) => ({ file: USE, anchor })),
+	...["export function useLoad(", "export function commandUse(", "function expectedPeak(", "export function machineOf(", "function takingOf(", "function stillTaken(",
+		"export function holdOf(", "export function drains("].map((anchor) => ({ file: USE, anchor })),
 	{ file: COMMAND, anchor: "const LIMIT_WRAPPER", lines: 2 },
 	...["function escaped(", "export async function useKey("].map((anchor) => ({ file: COMMAND, anchor })),
 	{ file: TREE, anchor: "export const USE_SAMPLE_MS", lines: 2 },
-	...["export function processReader(", "function walk(", "export function childBytes(", "export class UseMeter"].map((anchor) => ({ file: TREE, anchor })),
+	...["const MACHINE_PROCESS", "const GUEST_MEMORY_TAG"].map((anchor) => ({ file: TREE, anchor, lines: 1 })),
+	...["export function machineList(", "export function processReader(", "function walk(", "export function childBytes(", "export class UseMeter"].map((anchor) => ({ file: TREE, anchor })),
 ];
 /** The kernel calls: their struct offsets are left alone, since a shifted one may read outside a buffer and end the process. */
-export const KERNEL_REGIONS: readonly MutationRegion[] = [{ file: TREE, anchor: "function openDarwin(" }];
+export const KERNEL_REGIONS: readonly MutationRegion[] = ["function openDarwin(", "export function openMachineKernel("].map((anchor) => ({ file: TREE, anchor }));
 
 const GIB = 1024 ** 3, MIB = 1024 ** 2, MIN = 60_000, DAY = 86_400_000;
 const NOW = Date.parse("2026-12-24T00:00:00.000Z");
@@ -59,6 +61,95 @@ const git = (prefix = "", common = REPO): GitRunner => async (_cwd, args) => ({
 });
 
 export const GUARDS: readonly Guard<Modules>[] = [
+	{ name: "910: only agreement across counted outside runs identifies the machine share", run: ({ use: u }) => {
+		const external = line({ mem: 800 * MIB, out: true, by: "a" });
+		const share = (...other: DurationLine[]) => u.commandUse([external, ...other], "c", NOW).machine;
+		expect(share(line(), external, line({ out: true, by: "b", cmd: "other" }))).toEqual({ by: "a", bytes: 4 * GIB - 1000 * MIB });
+		for (const by of ["b", undefined]) expect(share(line({ out: true, by, exit: 1 }))).toEqual({ by: null, bytes: 4 * GIB - 1000 * MIB });
+		expect(share(line({ mem: 5 * GIB }))).toBeNull();
+	} },
+	{ name: "910: the room of one machine counts once, growth since the earliest claim only once, and own peaks stay", run: ({ use: u }) => {
+		const run = (from: number, age: number) => running({ need: 4 * GIB, bytes: 0, claimedAt: NOW - age * MIN, machine: { by: "a", from: from * GIB, bytes: 4 * GIB } });
+		const first = run(1, 5), second = run(2, 1);
+		const fits = (runs: Running[], size: number, limit: number, growth: number) => {
+			const check = (free: number) => u.holdOf({ first: true, need: 4 * GIB }, runs, free, NOW, u.FIRST_RUN, [{ by: "a", bytes: size * GIB, limit: limit * GIB }]);
+			const edge = (6 + growth) * GIB;
+			expect([check(edge), check(edge - 1)]).toEqual([null, { why: "memory", bytes: 4 * GIB }]);
+		};
+		fits([first], 1, 12, 4);
+		fits([first], 3, 12, 2);
+		fits([first], 0.5, 12, 4);
+		fits([second, first], 3, 12, 6);
+		fits([first, second], 3, 4, 1);
+		fits([{ ...first, peak: GIB }], 4.05, 4, 1);
+		// Two machines of one program: nothing tells which one does the work, so the share counts in full.
+		const twins = [{ by: "a", bytes: 4 * GIB, limit: 4 * GIB }, { by: "a", bytes: 4 * GIB, limit: 4 * GIB }];
+		expect([u.holdOf({ first: true, need: 4 * GIB }, [first], 9 * GIB, NOW, u.FIRST_RUN, twins)?.why, u.holdOf({ first: true, need: 4 * GIB }, [first], 9 * GIB, NOW, u.FIRST_RUN, twins.slice(1))]).toEqual(["memory", null]);
+	} },
+	{ name: "910: owner names are learned at CPU windows and end only for container runs", run: ({ tree: t }) => {
+		const owner = (name: string, last: string) => {
+			let by = "early";
+			const reader = table(() => ({ 10: { name, ppid: 1, pgid: 10, bytes: 1 } }));
+			const meter = new t.UseMeter({ ...reader, machines: () => [{ by, bytes: 1, limit: 2 }] }, 10, NOW);
+			meter.sample(NOW + 200);
+			by = "one";
+			meter.sample(NOW + 1000);
+			by = last;
+			return meter.end(NOW + 1100, { maxRss: 1, cpuMs: 0 }).by;
+		};
+		expect([owner("docker", "one"), owner("docker", "two"), owner("bun", "one")]).toEqual(["one", null, null]);
+	} },
+	{ name: "910: a container command that asks counts what its machine can still grow by, together with the ones that run", run: ({ use: u }) => {
+		const known = u.commandUse([line({ mem: 800 * MIB, out: true, by: "a" })], "c", NOW), own = 1_000 * MIB;
+		// The least available memory with which it starts beside a test that has all it needs; one byte less holds it back.
+		const least = (size: number, limit: number, by = "a", runs: Running[] = []) => {
+			const starts = (free: number) => u.holdOf(known, [running(), ...runs], free, NOW, u.FIRST_RUN, [{ by, bytes: size * GIB, limit: limit * GIB }]) === null;
+			let [low, high] = [0, 32 * GIB];
+			while (high - low > 1) { const middle = Math.floor((low + high) / 2); if (starts(middle)) high = middle; else low = middle; }
+			return high - 2 * GIB;
+		};
+		expect([least(4.05, 4), least(3, 4), least(1, 12), least(4.05, 4, "b")]).toEqual([own, own + GIB, 4 * GIB, 4 * GIB]);
+		const beside = running({ need: 4 * GIB, bytes: GIB, peak: GIB, machine: { by: "a", bytes: 3 * GIB, from: GIB } });
+		expect([least(3, 4, "a", [beside]), least(3, 12, "a", [beside])]).toEqual([own + GIB, own + 3 * GIB + (4 * GIB - own) - 2 * GIB]);
+	} },
+	{ name: "910: a machine is known by the program that owns it, with the memory mapped for its guest as its limit", run: ({ tree: t }) => {
+		const NAME = "com.apple.Virtualization.Virtua";
+		const rows: Record<number, Row> = {
+			50: { ppid: 1, pgid: 50, bytes: 400, name: NAME }, 51: { ppid: 1, pgid: 51, bytes: 7, name: NAME }, 52: { ppid: 1, pgid: 52, bytes: 9, name: "com.apple.Other" },
+			53: { ppid: 60, pgid: 53, bytes: 9, name: NAME }, 60: { ppid: 1, pgid: 60, bytes: 1, name: "backend" }, 61: { ppid: 1, pgid: 61, bytes: 1, name: "" },
+		};
+		let mapped = [{ start: 10n, bytes: 100n, tag: 240 }, { start: 110n, bytes: 5_000n, tag: 0 }, { start: 9_000n, bytes: 300n, tag: 240 }];
+		let walks = 0;
+		const reader = table(() => rows);
+		const list = t.machineList(reader, {
+			responsible: (pid) => pid === 50 ? 60 : 61,
+			region: (pid, from) => { if (from === 0n) walks++; return pid === 50 ? mapped.find((region) => region.start >= from) ?? null : null; },
+		});
+		const only = (limit: number) => [{ by: "backend", bytes: 400, limit }];
+		expect([list(), walks]).toEqual([only(400), 1]);
+		// A machine that has just started: the limit is kept only after two walks that agree.
+		mapped = [...mapped, { start: 20_000n, bytes: 600n, tag: 240 }];
+		expect([list(), list(), walks]).toEqual([only(1_000), only(1_000), 3]);
+		mapped = [];
+		expect([list(), walks]).toEqual([only(1_000), 3]);
+		rows[50] = { ...rows[50]!, start: 7 };
+		expect([list(), list(), list(), walks]).toEqual([only(Infinity), only(Infinity), only(Infinity), 6]);
+		const gone = t.machineList({ ...reader, use: () => null }, { responsible: () => 60, region: () => null });
+		expect(gone()).toEqual([]);
+	} },
+	{ name: "910: this macOS tells the owner and the regions of a process, and lists its machines", run: ({ tree: t }) => {
+		if (process.platform !== "darwin") return;
+		const kernel = t.openMachineKernel();
+		if (kernel === null) throw new Error("this macOS does not tell who is responsible for a process");
+		expect(kernel.responsible(process.pid)).toBeGreaterThan(0);
+		const first = kernel.region(process.pid, 0n)!, next = kernel.region(process.pid, first.start + first.bytes)!;
+		expect([first.bytes > 0n, next.start >= first.start + first.bytes, next.bytes > 0n, kernel.region(process.pid, 2n ** 63n)]).toEqual([true, true, true, null]);
+		const tags: number[] = [];
+		for (let region = kernel.region(process.pid, 0n); region !== null && tags.length < 500; region = kernel.region(process.pid, region.start + region.bytes)) tags.push(region.tag);
+		expect([tags.every((tag) => tag < 256), tags.some((tag) => tag > 0)]).toEqual([true, true]);
+		expect(t.openMachineKernel("/usr/lib/no-such-library.dylib")).toBeNull();
+		for (const machine of t.processReader()!.machines!()) expect([machine.by !== "", machine.bytes > 0, machine.limit > 0]).toEqual([true, true, true]);
+	} },
 	{ name: "the limits keep their decided values", run: ({ use: u, tree: t }) => {
 		expect([u.LIGHT_BYTES, u.LIGHT_CORES, u.USE_TRUST_MS, u.USE_RUNS, u.USE_MARGIN, u.OUTSIDE_BYTES, u.FIRST_RUN_GROWTH, u.HOLD_MS, u.DRAIN_MS, u.HOLD_LIMIT_MS])
 			.toEqual([GIB, 2, 7 * DAY, 5, 1.25, 4 * GIB, 1.5, 10 * MIN, 15 * MIN, 60 * MIN]);
@@ -70,7 +161,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			.toEqual([1, true, true, 0, Infinity]);
 	} },
 	{ name: "a command without a measured run has no record and needs the share of a first run", run: ({ use: u }) => {
-		const none = { verdict: "none", measured: null, first: true, need: 4 * GIB } as const;
+		const none = { verdict: "none", measured: null, first: true, need: 4 * GIB, machine: null } as const;
 		const unmeasured = line();
 		const { cmd: _cmd, mem: _mem, cpu: _cpu, ...old } = unmeasured;
 		expect([u.commandUse([], "c", NOW), u.commandUse([line()], "other", NOW), u.commandUse([old], null, NOW)]).toEqual([none, none, none]);
@@ -78,7 +169,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 	} },
 	{ name: "one measured success makes a small command light, with its values and a margin on its memory", run: ({ use: u }) => {
 		expect(u.commandUse([line({ mem: 1_001 })], "c", NOW)).toEqual({
-			verdict: "light", first: false, need: 1_252, measured: { mem: 1_001, cpu: 1.2, at: line().at, runs: 1, outside: false },
+			verdict: "light", first: false, need: 1_252, machine: null, measured: { mem: 1_001, cpu: 1.2, at: line().at, runs: 1, outside: false },
 		});
 		// A run exactly at both limits is light, and one that failed there shows nothing.
 		const limit = { mem: GIB, cpu: 2 };
@@ -221,7 +312,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		const spike = new t.UseMeter(table(() => ({ 10: { ppid: 1, pgid: 10, bytes: 5, peak: 900 } })), 10, NOW);
 		expect(spike.sample(NOW)).toBe(900);
 		const short = new t.UseMeter(table(() => ({})), 10, NOW);
-		expect([short.sample(NOW), short.end(NOW + 90, { maxRss: 1234.4, cpuMs: 90 })]).toEqual([0, { mem: 1_234, cpu: 0.1, outside: false }]);
+		expect([short.sample(NOW), short.end(NOW + 90, { maxRss: 1234.4, cpuMs: 90 })]).toEqual([0, { mem: 1_234, cpu: 0.1, outside: false, by: null }]);
 	} },
 	{ name: "CPU is the busiest second, not the average and not a moment", run: ({ tree: t }) => {
 		let cpuMs = 0;

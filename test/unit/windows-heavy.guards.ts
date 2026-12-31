@@ -130,7 +130,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		cpuMs = 8_000;
 		strictEqual(meter.sample(NOW + 1_000), 40);
 		cpuMs = 13_500;
-		deepStrictEqual(meter.end(NOW + 2_000, { maxRss: 10, cpuMs: 1 }), { mem: 40, cpu: 5.5, outside: false });
+		deepStrictEqual(meter.end(NOW + 2_000, { maxRss: 10, cpuMs: 1 }), { mem: 40, cpu: 5.5, outside: false, by: null });
 	} },
 	{ name: "a command that hands its work to WSL is not measured as light", run: ({ tree: t }) => {
 		const outside = (name: string) => {
