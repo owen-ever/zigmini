@@ -82,6 +82,18 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual(uses.map((use) => [use.engine, use.pid, use.heapBytes, use.footprintBytes, use.sessions]),
 			[["0.0.5-beta", 1, null, 10, null], ["0.0.6-beta", 2, MB, 20, 1]]);
 	} },
+	{ name: "the memory of all engines together is asked of no engine; one that ended counts nothing, one that cannot be read leaves no sum", run: async ({ memory }) => {
+		const asked: string[] = [];
+		const all = (statuses: Readonly<Record<string, BridgeStatus | null>>, kernel: () => ProcessReader | null = reader({ 1: 10, 2: 20 })) => memory.engineBytes({
+			engines: () => Object.keys(statuses).map((url) => ({ ...link(url, lists()).engine, ask: () => { asked.push(url); return new Promise(() => {}); } })),
+			bridge: (url) => Promise.resolve(statuses[url] ?? null), reader: kernel,
+		});
+		const ended: BridgeStatus = { omo: "exited", omoPid: 2 };
+		deepStrictEqual([await all({ a: running(1) }), await all({ a: running(1), b: running(2) }), await all({ a: running(1), b: ended })], [10, 30, 10]);
+		deepStrictEqual([await all({}), await all({ a: ended }), await all({ a: null }), await all({ a: running(1), b: null }), await all({ a: null, b: running(1) }), await all({ a: running(1), b: running(3) }),
+			await all({ a: running(1) }, () => null)], [null, null, null, null, null, null, null]);
+		deepStrictEqual(asked, []);
+	} },
 	{ name: "a record adds one line per engine with sizes and numbers only", run: ({ memory }) => inDir(async (dir) => {
 		const file = join(dir, "logs", memory.ENGINE_MEMORY_FILE);
 		const logged: string[] = [];
@@ -130,8 +142,11 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/engine-memory.ts", anchor: "export const MAX_BYTES", lines: 1 },
 	{ file: "src/engine-memory.ts", anchor: "export const KEEP_LINES", lines: 1 },
 	{ file: "src/engine-memory.ts", anchor: "async function loadedSessions(" },
+	{ file: "src/engine-memory.ts", anchor: "async function engineProcess(" },
 	{ file: "src/engine-memory.ts", anchor: "export async function readEngines(" },
+	{ file: "src/engine-memory.ts", anchor: "export async function engineBytes(" },
 	{ file: "src/engine-memory.ts", anchor: "const megabytes =", lines: 1 },
+	{ file: "src/engine-memory.ts", anchor: "export function addLines(" },
 	{ file: "src/engine-memory.ts", anchor: "export async function recordEngineMemory(" },
 ];
 

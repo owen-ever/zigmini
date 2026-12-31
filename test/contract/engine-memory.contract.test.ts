@@ -3,6 +3,7 @@ import { existsSync, mkdirSync, readFileSync, watch } from "node:fs";
 import { dirname, join } from "node:path";
 import { ENGINE_MEMORY_FILE, readEngines } from "../../src/engine-memory.ts";
 import { OmoClient, type OmoEvent } from "../../src/omo/client.ts";
+import type { ResourceUse } from "../../src/host-resources.ts";
 import { bridgeLiveness, bridgeStatus, GenerationRouter } from "../../src/omo/generations.ts";
 import { type SlotRecord, writeRegistry } from "../../src/runtime/slots.ts";
 import { processReader } from "../../src/runtime/tree-use.ts";
@@ -89,12 +90,13 @@ test("bug 949: the gateway writes a line when an engine is ready and goes on wit
 		look();
 		return within(hit.promise, label, 90_000).finally(() => watcher.close());
 	};
+	const port = freePort();
 	const enginePid = async () => (await bridgeStatus(h.url, h.token))?.omoPid ?? 0;
 	let output = "";
 	const gateway = Bun.spawn(["bun", "src/main.ts"], {
 		cwd: ROOT, stdin: "ignore", stdout: "pipe", stderr: "pipe", env: {
 			...Object.fromEntries(Object.entries(isolatedBridgeEnvironment(process.env)).filter(([key]) => !/^(?:ZGW|ZIGMINI)_/.test(key))),
-			HOME: join(root, "home"), ZIGMINI_HOME: home, ZGW_HOME: home, ZGW_HOST: "127.0.0.1", ZGW_PORT: String(freePort()), ZGW_LAN_HOST: "127.0.0.1", ZGW_LAN_PORT: String(freePort()),
+			HOME: join(root, "home"), ZIGMINI_HOME: home, ZGW_HOME: home, ZGW_HOST: "127.0.0.1", ZGW_PORT: String(port), ZGW_LAN_HOST: "127.0.0.1", ZGW_LAN_PORT: String(freePort()),
 			ZGW_WEB_DIR: join(ROOT, "web"), ZGW_OMO_URL: h.url, ZGW_OMO_TOKEN_FILE: join(h.home, "secrets", "omo-ws-token"),
 			ZGW_OMO_CWD: h.workDir, ZGW_OMO_SESSION_DIR: h.sessionDir, ZGW_OMO_AGENT_DIR: h.agentDir, ZGW_SESSION_SWEEP_MS: "600000", ZGW_REMINDER_TICK_MS: "600000",
 			ZIGMINI_REGISTRY_URL: "http://127.0.0.1:9", ...testTrashEnv(join(root, "test-trash")),
@@ -108,6 +110,9 @@ test("bug 949: the gateway writes a line when an engine is ready and goes on wit
 		expect(Object.keys(first)).toEqual(["at", "engine", "pid", "upSeconds", "heapMb", "footprintMb", "sessions", "works"]);
 		expectFootprint(first.footprintMb, 50);
 		expect(first.works).toBe(0);
+		// Improvement 953: the app reads the same engine from the gateway.
+		const use = await (await fetch(`http://127.0.0.1:${port}/api/resources`, { signal: AbortSignal.timeout(20_000) })).json() as ResourceUse;
+		expectFootprint(use.engine && use.engine.usedBytes, 50 * MB);
 
 		process.kill(pid, "SIGKILL");
 		const second = await lineOf("line of the engine after it", (one) => one !== pid);

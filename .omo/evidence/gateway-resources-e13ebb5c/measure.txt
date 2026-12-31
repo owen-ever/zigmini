@@ -1,0 +1,12 @@
+repro/measure.ts의 결과입니다. 2026-12-31 11:04 KST, Apple M4 Pro(14코어, 24GB).
+
+== MEASURE
+COST {"reads":60,"cpuMsPerRead":19.8,"wallMsPerRead":16.5,"percentOfOneCore":0.132}
+MEMORY_MB_AFTER_50_250_450_650_READS [16.1,16.1,15.2,15.6]
+CPU_PERCENT {"ours":27.1,"top":26.5}
+RAM_GIB {"usedOurs":16.4,"total":24,"top":"PhysMem: 23G used (4134M wired, 5323M compressor), 692M unused."}
+DISK_GB {"totalOurs":494.384795648,"totalDf":494.384795648,"freeOurs":121.278316544,"freeDf":121.278316544}
+READ_AND_WRITTEN_MB_SINCE_START {"ours":74141541,"iostat":74141541}
+WRITTEN_MB_WHILE_300_MB_WERE_WRITTEN 308
+RECORD_LINE {"at":"2026-12-31T02:04:27.332Z","writtenMb":308}
+MEASURE_EXIT=0

@@ -52,7 +52,7 @@ function kernelOf(rows: () => Readonly<Record<number, Row>>, more: Partial<Windo
 			const row = rows()[pid];
 			return row ? { start: BigInt(row.start ?? 1), bytes: row.bytes ?? 0, peakBytes: row.peak ?? row.bytes ?? 0, cpuMs: row.cpuMs ?? 0 } : null;
 		},
-		memory: () => ({ totalBytes: 16 * GIB, freeBytes: 8 * GIB, commitBytes: 9 * GIB }), pageFileBytes: () => 0,
+		memory: () => ({ totalBytes: 16 * GIB, freeBytes: 8 * GIB, commitBytes: 9 * GIB }), pageFileBytes: () => 0, diskWrittenBytes: () => 55,
 		job: () => { throw new Error("reached:job"); }, newJob: () => { throw new Error("reached:newJob"); }, joined: () => null, ...more,
 	};
 }
@@ -75,7 +75,7 @@ function openJob(refused: readonly number[] = [], onAdd: (pid: number) => void =
 }
 
 const OS = { availableParallelism: () => 12, cpus: () => [{ times: { user: 1, nice: 0, sys: 2, idle: 3, irq: 4 } }] };
-const DISK = () => ({ bavail: 10, bsize: 4_096 });
+const DISK = () => ({ bavail: 10, blocks: 40, bsize: 4_096 });
 const OPTIONS: StartOptions = { env: {}, stdin: "inherit", stdout: "inherit", stderr: "inherit" };
 const coded = (code: string) => Object.assign(new Error(code), { code });
 
@@ -149,7 +149,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 	{ name: "the state of a Windows PC comes from the kernel alone, with the limits of this gateway as its pressure", run: async ({ sample: s }) => {
 		const ask = (freeBytes: number, commitBytes = 20 * GIB) => s.sampleHost("home", async (command) => { throw new Error(`reached:${command[0]}`); }, OS, DISK, "win32",
 			() => kernelOf(() => ({}), { memory: () => ({ totalBytes: 16 * GIB, freeBytes, commitBytes }), pageFileBytes: () => 77 }));
-		deepStrictEqual(await ask(8 * GIB), { logicalCores: 12, cpu: { idleMs: 3, totalMs: 10 }, memBytes: 16 * GIB, pressureLevel: 1, availableBytes: 8 * GIB, swapUsedBytes: 77, diskFreeBytes: 40_960 });
+		deepStrictEqual(await ask(8 * GIB), { logicalCores: 12, cpu: { idleMs: 3, totalMs: 10 }, memBytes: 16 * GIB, pressureLevel: 1, availableBytes: 8 * GIB, swapUsedBytes: 77, diskFreeBytes: 40_960, diskTotalBytes: 163_840, diskWrittenBytes: 55 });
 		const levels = await Promise.all([2 * GIB, 2 * GIB - 1, GIB, GIB - 1].map(async (free) => (await ask(free)).pressureLevel));
 		deepStrictEqual(levels, [1, 2, 2, 4]);
 		const promised = await ask(8 * GIB, GIB - 1);
