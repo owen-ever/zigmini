@@ -208,6 +208,23 @@ class WorkStatusScreenTest {
         shoot("work-status-heavy-hub-detail-320")
     }
 
+    /** Improvement 993: in Korean, as the user of the report saw "2/1, normal". */
+    @Test
+    fun afterACutTheDetailSaysThatSlotsCanComeBackAndThatRunningCommandsGoOn() {
+        val held = HeavyWorkStatus(listOf(HeavyUse("test", "bun test", null, listOf("test-1"))), emptyList())
+        val work = WorkStatusItem(WorkItemKind.Work, "w1", "main", "Work", WorkItemState.Running, ago(3), heavy = held)
+        val main = work.copy(kind = WorkItemKind.Session, id = "main", title = "Main", heavy = null)
+        val capacity = HeavyCapacity(total = 1, used = 2, reason = "normal", ceiling = 4)
+        rule.setContent {
+            CompositionLocalProvider(LocalUiLanguage provides UiLanguage.KO) {
+                ZigTheme { Box(Modifier.width(320.dp)) { WorkStatusPanel(WorkStatus(1, listOf(main, work), listOf(null, null, work, null, null, null), heavyCapacity = capacity)) } }
+            }
+        }
+        rule.onAllNodesWithTag("work-status-item")[0].performTouchInput { longClick() }
+        rule.onNodeWithTag("work-status-heavy-capacity", useUnmergedTree = true).assertTextEquals("헤비슬롯 2/1 · 최대 4개까지 다시 늘릴 수 있음 · 먼저 시작한 명령은 끝까지 돕니다")
+        shoot("work-status-heavy-growth-320")
+    }
+
     @Test
     fun queueAndEstimateLinesAndTheCapacityShowInWorkAndMainDetails() {
         val held = HeavyWorkStatus(

@@ -4,6 +4,10 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- After a cut the heavy slots say that they can come back (improvement 993, work ba4b483e). Why: `Heavy slots 2/1 · normal` looked broken. Nothing told you that running commands may finish, that more slots can come back, or why they don't.
+  - Below the most slots this computer allows, `normal` gives way to `can grow back to 4`. If the computer lacks room for one more, the line says why: `too little free memory to grow back to 4 yet` or `CPU too busy to grow back to 4 yet`. With more commands than slots it adds `commands that already run go on to their end`.
+  - You see this on the cards on the web and in the app, in the wait line of a command and in `zigmini doctor`. While there's no room for more slots, the expected start (bug 992) counts on the slots there are.
+  - Compatibility: nothing to set or to migrate. The app needs a new version to show it; an older app reads as before, and so does a new app with an older gateway.
 - Fixed (bug 992, work ba4b483e): after the gateway has cut the number of heavy slots, the expected start of a waiting command is no longer far too late. Why: the gateway adds the slots back one a minute as soon as the computer has room, but the expected start assumed that the number stays as it is. In a replay the card said 60 minutes, or gave no estimate, and the command started in under two.
   - The expected start now counts on one more slot each minute, up to the most this computer allows. If a slot doesn't come when it was expected, the time is worked out again. While memory, CPU, swap or disk holds the number down, nothing is assumed, as before.
   - The cards on the web and in the app, the wait line and main's order tool all show the new time. When and in which order commands start hasn't changed.

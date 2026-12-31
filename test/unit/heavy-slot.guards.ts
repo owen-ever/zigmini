@@ -46,7 +46,7 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	].map((anchor) => ({ file: ENGINE_FILE, anchor })),
 	...["const USE_STEP", "const CHECK_EXIT"].map((anchor) => ({ file: ENGINE_FILE, anchor, lines: 1 })),
 	// Improvement 514 todo 16: the reason words of the wait line and doctor.
-	...["function isReason", "export function reasonWord", "export function sizeText"].map((anchor) => ({ file: "src/heavy-words.ts", anchor })),
+	...["function isReason", "export function reasonWord", "function isGrowth", "export function capacityWords", "export function sizeText"].map((anchor) => ({ file: "src/heavy-words.ts", anchor })),
 	// Improvement 514 todo 8: the cancel command and the input-change check, guarded by CANCEL_GUARDS.
 	...["export function takeCancel", "function owns", "export async function cancelHeavy"].map((anchor) => ({ file: CANCEL_FILE, anchor })),
 	...["export async function inputState", "export function watchInput"].map((anchor) => ({ file: INPUT_FILE, anchor })),

@@ -592,8 +592,8 @@ async function withSlots(on: boolean | null, run: (dir: string) => void | Promis
 	}
 }
 
-function publish(dir: string, total: number, reason: string, ageMs: number): void {
-	writeFileSync(join(dir, ".capacity.json"), JSON.stringify({ v: 1, rules: 1, total, reason, at: new Date(SLOTS_NOW - ageMs).toISOString() }));
+function publish(dir: string, total: number, reason: string, ageMs: number, growth: { readonly ceiling?: number; readonly lacks?: string } = {}): void {
+	writeFileSync(join(dir, ".capacity.json"), JSON.stringify({ v: 1, rules: 1, total, reason, ...growth, at: new Date(SLOTS_NOW - ageMs).toISOString() }));
 }
 
 function heavySlotGuards(): readonly Guard<Modules>[] {
@@ -613,6 +613,19 @@ function heavySlotGuards(): readonly Guard<Modules>[] {
 			}
 			publish(dir, 4, "a_newer_word", 0);
 			strictEqual(modules.doctor.heavySlotsItem(dir, SLOTS_NOW)?.detail, "0/4");
+		}) },
+		{ name: "993-below-the-most-slots-the-item-says-that-they-can-come-back-or-what-is-lacking-and-that-running-commands-go-on", run: async (modules) => withSlots(true, (dir) => {
+			const detail = (total: number, reason: string, growth: { readonly ceiling?: number; readonly lacks?: string }) => {
+				publish(dir, total, reason, 0, growth);
+				return modules.doctor.heavySlotsItem(dir, SLOTS_NOW)?.detail;
+			};
+			strictEqual(detail(1, "normal", { ceiling: 4 }), "0/1 (최대 4개까지 다시 늘릴 수 있음)");
+			strictEqual(detail(3, "normal", { ceiling: 4, lacks: "memory" }), "0/3 (빈 메모리가 적어 최대 4개까지 아직 늘리지 못함)");
+			strictEqual(detail(3, "normal", { ceiling: 4, lacks: "cpu" }), "0/3 (CPU 사용이 많아 최대 4개까지 아직 늘리지 못함)");
+			deepStrictEqual([detail(4, "normal", { ceiling: 4 }), detail(1, "memory_low", { ceiling: 4 }), detail(1, "normal", { ceiling: 4, lacks: "a_newer_word" })], ["0/4 (정상)", "0/1 (메모리 부족)", "0/1 (정상)"]);
+			for (const [name, pid] of [["test-1", process.pid], ["test-2", process.ppid]] as const) strictEqual(claim(dir, name, pid), true);
+			strictEqual(detail(1, "normal", { ceiling: 4 }), "2/1 (최대 4개까지 다시 늘릴 수 있음, 먼저 시작한 명령은 끝까지 돕니다)");
+			strictEqual(detail(2, "normal", { ceiling: 2 }), "2/2 (정상)");
 		}) },
 		{ name: "a-stale-missing-or-malformed-capacity-file-with-the-switch-on-warns-that-the-default-2-is-used", run: async (modules) => withSlots(true, (dir) => {
 			const warned = { id: "heavy-slots", label: "헤비슬롯", status: "warn", detail: "기본값 2 사용 (사용 중 0/2)" };

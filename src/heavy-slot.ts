@@ -132,7 +132,7 @@ import { historyLine, mayBackfill, overtakes, turn } from "./heavy-turn.ts";
 import {
 	type CommandUse, commandUse, drains, FIRST_RUN, type FirstRunPolicy, type Hold, holdOf, machineOf, MEMORY_STATUS, type MemoryStop, MemoryWatch, USE_TRUST_MS,
 } from "./heavy-use.ts";
-import { reasonWord, sizeText } from "./heavy-words.ts";
+import { capacityWords, reasonWord, type ShownCapacity, sizeText } from "./heavy-words.ts";
 import { FOLDER_IO, moveFolder, whileBusy } from "./runtime/move-folder.ts";
 import { GIB } from "./runtime/overlap-policy.ts";
 import { isWindows } from "./runtime/platform.ts";
@@ -715,15 +715,10 @@ function slotUsable(snapshot: HeavySnapshot, { pid, total }: Pick<ClaimRequest, 
 }
 
 /** What the wait line shows (improvement 514 todo 16), taken from the queue view the cards read (heavyQueue). */
-export interface WaitView {
+export interface WaitView extends ShownCapacity {
 	readonly kind: string;
 	/** 1 is next. */
 	readonly position: number;
-	/** Commands that hold a slot. */
-	readonly used: number;
-	readonly total: number;
-	/** The capacity reason word of the feed contract; `default` without a fresh capacity file. */
-	readonly reason: string;
 	readonly expectedStart: number | null;
 	readonly prioritized: boolean;
 	/** Improvement 741: why the memory rule holds the command back although a slot is free. */
@@ -747,10 +742,9 @@ function holdText(hold: Hold, lang: Language): string {
 }
 
 export function waitLine(view: WaitView, lang: Language = "ko"): string {
-	const word = reasonWord(view.reason, lang);
 	const parts = [
 		text(lang, "inUse", { used: view.used, total: view.total }),
-		...(word === null ? [] : [word]),
+		...capacityWords(view, lang),
 		...(view.hold ? [holdText(view.hold, lang)] : []),
 		view.expectedStart === null ? text(lang, "noEstimate") : text(lang, "expectedStart", { time: clockTime(view.expectedStart) }),
 		...(view.prioritized ? [text(lang, "prioritized")] : []),
@@ -819,7 +813,7 @@ export async function acquire(dir: string, kind: Kind, options: WaitOptions = {}
 		for (;;) {
 			if (stopped.signal !== null) throw new HeavyStopped(stopped.signal);
 			const at = now();
-			const { rules, total, reason } = readCapacity(dir, at);
+			const { rules, total, ceiling, reason, lacks } = readCapacity(dir, at);
 			if (rules > HEAVY_RULES) throw new HeavyRefusal(3, text(lang, "rulesNewer"));
 			const run = limitMs === undefined ? undefined : slotRun(limitMs, new Date(at));
 			let outcome: Attempt = "busy";
@@ -841,7 +835,7 @@ export async function acquire(dir: string, kind: Kind, options: WaitOptions = {}
 				// Backfill applies only beside another command's exclusive wait.
 				let held: boolean;
 				shown = {
-					kind, position: order.indexOf(pid) + 1 || order.length + 1, used: slotsInUse(snapshot, total), total, reason: reason ?? "default", expectedStart: null,
+					kind, position: order.indexOf(pid) + 1 || order.length + 1, used: slotsInUse(snapshot, total), total, ceiling, reason: reason ?? "default", lacks, expectedStart: null,
 					prioritized: false,
 				};
 				try {

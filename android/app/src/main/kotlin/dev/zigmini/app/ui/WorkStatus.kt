@@ -978,12 +978,24 @@ internal fun heavyUseLines(use: HeavyUse, holding: Boolean, context: HeavyTextCo
     return listOf(heading, row.joinToString(" · "))
 }
 
-/** Improvement 514: `헤비슬롯 <used>/<total> · <reason>`; a reason word this app does not know adds no part. */
+/**
+ * Improvement 514: `헤비슬롯 <used>/<total> · <reason>`; a reason word this app does not know adds no part. Improvement 993: below the
+ * ceiling "normal" does not say that slots can come back, so the line says that, or what the computer lacks for it; and that running
+ * commands go on when there are more of them than slots.
+ */
 internal fun heavyCapacityLine(capacity: HeavyCapacity, lang: UiLanguage): String {
     val count = I18n.t(WorkStatusUiStrings, "ws.heavyCapacity", lang, "used" to capacity.used.toString(), "total" to capacity.total.toString())
     val reasonKey = "ws.heavyReason.${capacity.reason}"
-    val reason = if (reasonKey in WorkStatusUiStrings) I18n.t(WorkStatusUiStrings, reasonKey, lang) else null
-    return listOfNotNull(count, reason).joinToString(" · ")
+    val growthKey = "ws.heavyGrowth.${capacity.lacks ?: "nothing"}"
+    val ceiling = capacity.ceiling ?: capacity.total
+    val why = when {
+        capacity.reason == "normal" && capacity.total < ceiling && growthKey in WorkStatusUiStrings ->
+            I18n.t(WorkStatusUiStrings, growthKey, lang, "ceiling" to ceiling.toString())
+        reasonKey in WorkStatusUiStrings -> I18n.t(WorkStatusUiStrings, reasonKey, lang)
+        else -> null
+    }
+    val over = if (capacity.used > capacity.total) I18n.t(WorkStatusUiStrings, "ws.heavyOver", lang) else null
+    return listOfNotNull(count, why, over).joinToString(" · ")
 }
 
 @Composable

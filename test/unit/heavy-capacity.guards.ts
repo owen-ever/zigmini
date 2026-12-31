@@ -77,9 +77,9 @@ export const GUARDS: readonly Guard<Modules>[] = [
 	{ name: "warning pressure, under 2 GiB, a busy CPU and swap growth are bad", run: ({ capacity: c }) => {
 		expect(c.classify({ ...GOOD, pressureLevel: 2 }, 0, 0.2).reason).toBe("memory_pressure");
 		expect(c.classify({ ...GOOD, availableBytes: 2 * G - 1 }, 2 * G, 0.2)).toEqual({ level: "bad", reason: "memory_low" });
-		expect(c.classify({ ...GOOD, availableBytes: 2 * G }, 2 * G, 0.2)).toEqual({ level: "hold", reason: "normal" });
+		expect(c.classify({ ...GOOD, availableBytes: 2 * G }, 2 * G, 0.2)).toEqual({ level: "hold", reason: "normal", lacks: "memory" });
 		expect(c.classify(GOOD, 2 * G, 0.901)).toEqual({ level: "bad", reason: "cpu_busy" });
-		expect(c.classify(GOOD, 2 * G, 0.9)).toEqual({ level: "hold", reason: "normal" });
+		expect(c.classify(GOOD, 2 * G, 0.9)).toEqual({ level: "hold", reason: "normal", lacks: "cpu" });
 		expect(c.classify(GOOD, G - 1, 0.2)).toEqual({ level: "bad", reason: "swap_growth" });
 		expect(c.classify(GOOD, G, 0.2)).toEqual({ level: "good", reason: "normal" });
 	} },
@@ -96,6 +96,29 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		expect([level(6 * G, 0.2), level(6 * G - 1, 0.2)]).toEqual(["good", "hold"]);
 		expect([level(6 * G, 0.599), level(6 * G, 0.6), level(6 * G, null)]).toEqual(["good", "hold", "hold"]);
 	} },
+	{ name: "993: a middling sample says what one more slot lacks, the memory first, and the first sample after a start blames no CPU", run: ({ capacity: c }) => {
+		const lacks = (availableBytes: number, busy: number | null) => c.classify({ ...GOOD, availableBytes }, 2 * G, busy).lacks;
+		expect([lacks(6 * G - 1, 0.2), lacks(6 * G - 1, 0.7), lacks(6 * G - 1, null)]).toEqual(["memory", "memory", "memory"]);
+		expect([lacks(6 * G, 0.6), lacks(6 * G, 0.599), lacks(6 * G, null)]).toEqual(["cpu", undefined, undefined]);
+		// A limit that lowers the total has its own reason.
+		expect(c.classify(GOOD, 2 * G, 0.95).lacks).toBeUndefined();
+	} },
+	{ name: "993: the file says what is lacking only below the ceiling, and while it does the total is not expected to grow", run: ({ capacity: c }) => inDir((dir) => {
+		const tight = { ...GOOD, availableBytes: 5 * G, ...used(0.2) };
+		const after = (total: number) => {
+			const file = c.capacityFile(c.step(state(total), tight, true), tight, NOW, 42);
+			c.writeCapacity(dir, file);
+			const read = c.readCapacity(dir, NOW);
+			return ["lacks" in file, read.total, read.reason, read.lacks, c.growsTo(read)];
+		};
+		expect([after(3), after(4)]).toEqual([[true, 3, "normal", "memory", 3], [false, 4, "normal", undefined, 4]]);
+		const good = c.capacityFile({ state: state(3), reason: "normal", busy: 0.2 }, GOOD, NOW, 42);
+		// The word of a newer gateway holds the total too; a value that is no word tells nothing.
+		for (const [lacks, most] of [["slots", 3], [7, 4], [null, 4]] as const) {
+			writeFileSync(join(dir, ".capacity.json"), JSON.stringify({ ...good, lacks }));
+			expect([lacks, c.growsTo(c.readCapacity(dir, NOW))]).toEqual([lacks, most]);
+		}
+	}) },
 	{ name: "the CPU use is the busy share of the time since the last sample", run: ({ capacity: c }) => {
 		expect(c.busyShare({ idleMs: 500, totalMs: 1_000 }, { idleMs: 1_250, totalMs: 2_000 })).toBe(0.25);
 		expect([c.busyShare(null, ZERO), c.busyShare(ZERO, ZERO), c.busyShare({ idleMs: 0, totalMs: 9 }, ZERO)]).toEqual([null, null, null]);

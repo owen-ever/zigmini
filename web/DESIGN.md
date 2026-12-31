@@ -252,7 +252,8 @@ units under the hub circle, just under the particle figure, in the hub ring's ti
 group and takes focus; the user card never changes. The tooltip adds one line for each use (slots or kind · command ·
 relative start; improvement 514: then the expected end or start with its basis, and `input changed` or `operator
 priority`; a wait starts with its place in the queue) and one line for the heavy slots in use, the current limit and its
-reason. The main session's detail has that last line too. The same lines end the spoken label of the card or of the hub's
+reason (improvement 993: below the most slots, that they can come back or what is lacking, and with more commands than slots, that
+the running ones go on). The main session's detail has that last line too. The same lines end the spoken label of the card or of the hub's
 tag. Without a use nothing new is drawn. The tag has no motion.
 The drawing keeps its aspect ratio, so updates never resize the region or shift the page. Before the first snapshot the
 drawing dims and the caption says it is checking. When the connection is lost the last board stays in view at 55%, every card
