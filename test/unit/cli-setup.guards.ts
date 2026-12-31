@@ -651,9 +651,36 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		"a Windows terminal says what the engine install is doing; a Mac's output stays as it was"),
 	...borrowed(windowsPhone, ({ setup }: Modules) => ({ setup }),
 		"setup asks for a new --access choice once the services run, does not wait for the answer, and asks nothing while the firewall is off"),
+	{ name: "a Mac asks the running gateway for the access choice before it checks a domain, so the app port is open by then; without a gateway the check alone decides", run: async ({ setup }) => {
+		const home = mkdtempSync(join(tmpdir(), "zgw-cli-setup-ping-"));
+		const asked: string[] = [];
+		const gateway = Bun.serve({ hostname: "127.0.0.1", port: 0, fetch: (req) => {
+			asked.push(`${req.method} ${new URL(req.url).pathname}`);
+			return Response.json({ access: null });
+		} });
+		const domain = Bun.serve({ hostname: "127.0.0.1", port: 0, fetch: (req) => {
+			asked.push(`domain ${new URL(req.url).pathname}`);
+			return Response.json({ ok: true });
+		} });
+		try {
+			const { ping } = setup.systemSetupDeps("0.0.0-test", { HOME: home, ZIGMINI_HOME: home, ZGW_HOME: home, ZGW_PORT: String(gateway.port) });
+			const url = `http://127.0.0.1:${domain.port}`;
+			const first = process.platform === "win32" ? [] : ["GET /api/access"];
+			deepStrictEqual([await ping(url), asked.splice(0)], [{ ok: true }, [...first, "domain /api/enroll/ping"]]);
+			await gateway.stop(true);
+			deepStrictEqual([await ping(url), asked.splice(0)], [{ ok: true }, ["domain /api/enroll/ping"]]);
+			await domain.stop(true);
+			strictEqual((await ping(url)).ok, false);
+		} finally {
+			await gateway.stop(true);
+			await domain.stop(true);
+			rmSync(home, { recursive: true, force: true });
+		}
+	} },
 ];
 
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
+	{ file: "src/cli/setup.ts", anchor: "ping: async (url) => {" },
 	{ file: "src/cli/setup.ts", anchor: "export const MIN_BUN", lines: 4 },
 	{ file: "src/cli/setup.ts", anchor: "export function parseSetupArgs(" },
 	{ file: "src/cli/setup.ts", anchor: "export function bunAtLeast(" },

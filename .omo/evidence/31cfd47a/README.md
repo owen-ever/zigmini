@@ -28,7 +28,7 @@ sends its request, with its old credential, before it gets the 503. That credent
 | `gateway/answers.txt` | real answers of the 4.1.0-beta gateway and of this one to an enrolled phone |
 | `gateway/compatibility.txt` | the apps 4.0.0-beta and 4.1.0-beta read the new gateway, the new app reads the 4.1.0-beta gateway |
 | `gateway/domain-host-before.jsonl`, `domain-host-after.jsonl` | bug 1000: choosing a domain is refused when the proxy passes the domain as Host. Script: `domain-host-31cfd47a.ts` |
-| `mutation/` | the mutation run of the changed lines with new seeds (16 suites) and every mutant of the changed functions (67, none survives). Script: `gateway/changed-mutants-31cfd47a.ts` |
+| `mutation/` | the mutation run of the changed lines with new seeds (16 suites) and every mutant of the changed functions (73, none survives). Script: `gateway/changed-mutants-31cfd47a.ts` |
 | `android/README.md`, `android/results.txt` | the app: red and green runs, the screen of a phone that was not enrolled again, the two buttons and the line under them, the mutation run (231 mutants, none survives) |
 
 ## Not checked

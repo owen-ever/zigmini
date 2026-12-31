@@ -154,3 +154,36 @@ killed src/app-download.ts:182 equality-flip: ...(found === null ? { path, url: 
 ALL_CHANGED_MUTANTS run=67 survivors=0
 all changed mutants exit 0
 typecheck exit 0
+
+# Three more guards: a port that opens again, the end of the gateway, and the question of zigmini setup. New seeds
+ 68 pass
+ 0 fail
+unit exit 0
+MUTATION_SEED seed=407682890 sample=16 candidates=67 excluded=5
+MUTATION_RESULT seed=407682890 killed=16/16 ms=5457
+MUTATION_SEED seed=1936701913 slice=none sample=20 candidates=193 excluded=1
+MUTATION_RESULT seed=1936701913 killed=20/20 ms=3836
+ 2 pass
+ 0 fail
+mutation exit 0
+all changed mutants exit 0
+typecheck exit 0
+killed src/cli/setup.ts:602 negation-removal: if (isWindows()) await fetch(`http://127.0.0.1:${ctx.paths.ports.web}${ACCESS_PATH}`, { signal: AbortSignal.timeout(PING_TIMEOUT_MS) }).catch(() => null); | a Mac asks the running gateway for the access choice befo
+killed src/cli/setup.ts:603 statement-deletion:  | a Mac asks the running gateway for the access choice before it checks a domain, so the app port is open by then; without a gateway the check alone decides: Expected values to be strictly deep-equal:
+
+# The same for the ports with one more kind of mutant, a port that is forgotten without being closed, then every mutant of the changed functions
+ 19 pass
+ 0 fail
+unit exit 0
+MUTATION_SEED seed=1864450804 sample=16 candidates=71 excluded=5
+MUTATION_RESULT seed=1864450804 killed=16/16 ms=15250
+ 1 pass
+ 0 fail
+mutation exit 0
+ALL_CHANGED_MUTANTS run=73 survivors=0
+all changed mutants exit 0
+typecheck exit 0
+killed src/phone-ports.ts:102 port-not-closed: if (!wanted.plain) this.plain = null; | a wanted port that may not open is held closed, an open one stays open, and a look decides for that moment only: a port nobody wants is not held
+killed src/phone-ports.ts:105 port-not-closed: if (!wanted.encrypted) this.encrypted = null; | a wanted port that may not open is held closed, an open one stays open, and a look decides for that moment only: a port nobody wants is not held
+killed src/phone-ports.ts:133 port-not-closed: this.plain = null; | the listeners follow the wanted set while the gateway runs and keep one that stays wanted: Expected values to be strictly deep-equal:
+killed src/phone-ports.ts:134 port-not-closed: this.encrypted = null; | when the gateway ends, both ports take no new connection at once, each ends its chats after its own answers, and a second end does nothing more: Expected values to be strictly deep-equal:
