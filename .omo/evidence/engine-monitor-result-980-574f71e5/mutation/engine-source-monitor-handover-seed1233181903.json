@@ -1,0 +1,636 @@
+{
+  "seed": 1233181903,
+  "candidates": [
+    "host/omo-check/source/senpi/monitor-handover.patch#equality-flip#0#+\t\t\tif (options?.deliverAs === \"nextTurn\" && !this._closing) {",
+    "host/omo-check/source/senpi/monitor-handover.patch#logical-flip#0#+\t\t\tif (options?.deliverAs === \"nextTurn\" && !this._closing) {",
+    "host/omo-check/source/senpi/monitor-handover.patch#negation-removal#0#+\t\t\tif (options?.deliverAs === \"nextTurn\" && !this._closing) {",
+    "host/omo-check/source/senpi/monitor-handover.patch#statement-dropped#0#+\t\tthis._recordWaitingNotices();",
+    "host/omo-check/source/senpi/monitor-handover.patch#logical-flip#0#+\t\t\t\"customType\" in message && /^senpi-(?:monitor|terminal):notification$/.test(String(message.customType));",
+    "host/omo-check/source/senpi/monitor-handover.patch#commands-forgotten#0#+\t\t\t\"customType\" in message && /^senpi-(?:monitor|terminal):notification$/.test(String(message.customType));",
+    "host/omo-check/source/senpi/monitor-handover.patch#boolean-flip#0#+\t\t\t.peekQueuedMessages({ all: true })",
+    "host/omo-check/source/senpi/monitor-handover.patch#negation-removal#0#+\t\t\t.filter((message) => !kept.has(messageTicket(message)));",
+    "host/omo-check/source/senpi/monitor-handover.patch#statement-dropped#0#+\t\t\t.filter((message) => !kept.has(messageTicket(message)));",
+    "host/omo-check/source/senpi/monitor-handover.patch#negation-removal#0#+\t\tthis._pendingNextTurnMessages = this._pendingNextTurnMessages.filter((message) => !isNotice(message));",
+    "host/omo-check/source/senpi/monitor-handover.patch#statement-dropped#0#+\t\tthis._pendingNextTurnMessages = this._pendingNextTurnMessages.filter((message) => !isNotice(message));",
+    "host/omo-check/source/senpi/monitor-handover.patch#boolean-flip#0#+\t\tfor (const message of [...queued, ...this._agentSettledDelivery.take(isNotice)]) void record(message, { triggerTurn: true });",
+    "host/omo-check/source/senpi/monitor-handover.patch#waits-as-aside#0#+\t\tfor (const message of [...queued, ...this._agentSettledDelivery.take(isNotice)]) void record(message, { triggerTurn: true });",
+    "host/omo-check/source/senpi/monitor-handover.patch#window-forgotten#0#+\t\tfor (const message of [...queued, ...this._agentSettledDelivery.take(isNotice)]) void record(message, { triggerTurn: true });",
+    "host/omo-check/source/senpi/monitor-handover.patch#aside-wakes#0#+\t\tfor (const message of asides) void record(message, { deliverAs: \"nextTurn\" });",
+    "host/omo-check/source/senpi/monitor-handover.patch#statement-dropped#0#+\t\tthis.#actions.push({ run: () => action(claim), message, claim });",
+    "host/omo-check/source/senpi/monitor-handover.patch#equality-flip#0#+\t\t\tif (message === undefined || !wanted(message)) return true;",
+    "host/omo-check/source/senpi/monitor-handover.patch#logical-flip#0#+\t\t\tif (message === undefined || !wanted(message)) return true;",
+    "host/omo-check/source/senpi/monitor-handover.patch#negation-removal#0#+\t\t\tif (message === undefined || !wanted(message)) return true;",
+    "host/omo-check/source/senpi/monitor-handover.patch#boolean-flip#0#+\t\t\tif (message === undefined || !wanted(message)) return true;",
+    "host/omo-check/source/senpi/monitor-handover.patch#statement-dropped#0#+\t\t\ttaken.push(message);",
+    "host/omo-check/source/senpi/monitor-handover.patch#statement-dropped#0#+\t\t\tclaim?.resolve(\"finished-without-start\");",
+    "host/omo-check/source/senpi/monitor-handover.patch#boolean-flip#0#+\t\t\treturn false;",
+    "host/omo-check/source/senpi/monitor-handover.patch#equality-flip#0#+\t\telse if ((notice.itemId !== undefined || deliveryId !== undefined || tellsEnd(notice)) && notice.message)",
+    "host/omo-check/source/senpi/monitor-handover.patch#equality-flip#1#+\t\telse if ((notice.itemId !== undefined || deliveryId !== undefined || tellsEnd(notice)) && notice.message)",
+    "host/omo-check/source/senpi/monitor-handover.patch#logical-flip#0#+\t\telse if ((notice.itemId !== undefined || deliveryId !== undefined || tellsEnd(notice)) && notice.message)",
+    "host/omo-check/source/senpi/monitor-handover.patch#logical-flip#1#+\t\telse if ((notice.itemId !== undefined || deliveryId !== undefined || tellsEnd(notice)) && notice.message)",
+    "host/omo-check/source/senpi/monitor-handover.patch#logical-flip#2#+\t\telse if ((notice.itemId !== undefined || deliveryId !== undefined || tellsEnd(notice)) && notice.message)",
+    "host/omo-check/source/senpi/monitor-handover.patch#equality-flip#0#+\treturn notice.producer === \"monitor\" && details?.monitors?.some(({ kinds }) => kinds.includes(\"summary\")) === true;",
+    "host/omo-check/source/senpi/monitor-handover.patch#equality-flip#1#+\treturn notice.producer === \"monitor\" && details?.monitors?.some(({ kinds }) => kinds.includes(\"summary\")) === true;",
+    "host/omo-check/source/senpi/monitor-handover.patch#logical-flip#0#+\treturn notice.producer === \"monitor\" && details?.monitors?.some(({ kinds }) => kinds.includes(\"summary\")) === true;",
+    "host/omo-check/source/senpi/monitor-handover.patch#boolean-flip#0#+\treturn notice.producer === \"monitor\" && details?.monitors?.some(({ kinds }) => kinds.includes(\"summary\")) === true;",
+    "host/omo-check/source/senpi/monitor-handover.patch#lines-as-end#0#+\treturn notice.producer === \"monitor\" && details?.monitors?.some(({ kinds }) => kinds.includes(\"summary\")) === true;",
+    "host/omo-check/source/senpi/monitor-handover.patch#equality-flip#0#+\t\tif (event.closed === true || sessionKey === undefined) dropNotifiers();",
+    "host/omo-check/source/senpi/monitor-handover.patch#equality-flip#1#+\t\tif (event.closed === true || sessionKey === undefined) dropNotifiers();",
+    "host/omo-check/source/senpi/monitor-handover.patch#logical-flip#0#+\t\tif (event.closed === true || sessionKey === undefined) dropNotifiers();",
+    "host/omo-check/source/senpi/monitor-handover.patch#boolean-flip#0#+\t\tif (event.closed === true || sessionKey === undefined) dropNotifiers();",
+    "host/omo-check/source/senpi/monitor-handover.patch#statement-dropped#0#+\t\t\tstate.bundle.park(state.monitorNotifier?.takePending());",
+    "host/omo-check/source/senpi/monitor-handover.patch#pending-dropped#0#+\t\t\tstate.bundle.park(state.monitorNotifier?.takePending());",
+    "host/omo-check/source/senpi/monitor-handover.patch#statement-dropped#0#+\t\t\t\tdropNotifiers();",
+    "host/omo-check/source/senpi/monitor-handover.patch#untold-not-returned#0#+\t\t\t\treturn untold;",
+    "host/omo-check/source/senpi/monitor-handover.patch#statement-dropped#0#+\t\t\tthis.#overflow.flush(id);",
+    "host/omo-check/source/senpi/monitor-handover.patch#statement-dropped#0#+\t\t\tthis.#events.unshift({ type: \"line\", id, description, line: this.#overflow.notice(id) });",
+    "host/omo-check/source/senpi/monitor-handover.patch#statement-dropped#0#+\t\tthis.dispose();",
+    "host/omo-check/source/senpi/monitor-handover.patch#equality-flip#0#+\t\t\tconst monitorId = event.type === \"line\" ? saved.get(event.id) : undefined;",
+    "host/omo-check/source/senpi/monitor-handover.patch#equality-flip#0#+\t\t\tif (event.type !== \"line\" || monitorId === undefined) this.#events.push(event);",
+    "host/omo-check/source/senpi/monitor-handover.patch#equality-flip#1#+\t\t\tif (event.type !== \"line\" || monitorId === undefined) this.#events.push(event);",
+    "host/omo-check/source/senpi/monitor-handover.patch#logical-flip#0#+\t\t\tif (event.type !== \"line\" || monitorId === undefined) this.#events.push(event);",
+    "host/omo-check/source/senpi/monitor-handover.patch#one-message-only#0#+\t\t\t\tfor (let before = Number.POSITIVE_INFINITY; this.#events.length < before; ) {",
+    "host/omo-check/source/senpi/monitor-handover.patch#statement-dropped#0#+\t\t\t\t\tbefore = this.#events.length;",
+    "host/omo-check/source/senpi/monitor-handover.patch#statement-dropped#0#+\t\t\t\t\tthis.#flush();",
+    "host/omo-check/source/senpi/monitor-handover.patch#negation-removal#0#+\t\t\t\t\tif (!printed.includes(line))",
+    "host/omo-check/source/senpi/monitor-handover.patch#statement-dropped#0#+\t\t\t\t\t\tstate.monitorNotifier?.notifyEvent({ type: \"line\", id, description, line, ...(humanInput ? { humanInput } : {}) });",
+    "host/omo-check/source/senpi/monitor-handover.patch#equality-flip#0#+\tconst untold = handOver(new Map(saved.flatMap(({ id, monitorId }) => (monitorId === undefined ? [] : [[id, monitorId]]))));",
+    "host/omo-check/source/senpi/monitor-handover.patch#statement-dropped#0#+\t\tthis.#parkedMonitorEvents.push(...pending);",
+    "host/omo-check/source/senpi/monitor-handover.patch#equality-flip#0#+\t\t...(entry.untold === undefined ? {} : { untold: strings(entry, \"untold\") }),",
+    "host/omo-check/source/senpi/monitor-handover.patch#boolean-flip#0#+\t\tthis.#entries.set(entry.monitorId, { ...entry, suspended: false, untold: undefined });",
+    "host/omo-check/source/senpi/monitor-handover.patch#statement-dropped#0#+\t\tthis.#entries.set(entry.monitorId, { ...entry, suspended: false, untold: undefined });",
+    "host/omo-check/source/senpi/monitor-handover.patch#told-again-after-a-crash#0#+\t\tthis.#entries.set(entry.monitorId, { ...entry, suspended: false, untold: undefined });",
+    "host/omo-check/source/senpi/monitor-handover.patch#untold-not-saved#0#+\t\t\tif (entry) this.#entries.set(monitorId, { ...entry, untold: lines });"
+  ],
+  "results": [
+    {
+      "id": "host/omo-check/source/senpi/monitor-handover.patch#statement-dropped#0#+\t\t\tthis.#overflow.flush(id);",
+      "file": "host/omo-check/source/senpi/monitor-handover.patch",
+      "line": 214,
+      "operator": "statement-dropped",
+      "killedBy": "a watch that goes on takes its last lines along: they come once, in the message that says it started again: <system-reminder>Monitor event(once): restored after up to 0s offline; the command started fresh",
+      "verdict": "killed",
+      "ms": 4339
+    },
+    {
+      "id": "host/omo-check/source/senpi/monitor-handover.patch#equality-flip#1#+\t\tif (event.closed === true || sessionKey === undefined) dropNotifiers();",
+      "file": "host/omo-check/source/senpi/monitor-handover.patch",
+      "line": 178,
+      "operator": "equality-flip",
+      "killedBy": "the end of a command watch and of a file watch that still waits when the session closes is told once by the next open: the closed session does not have /private/tmp/zgw-mutant-run-X9KuIA/zgw-restart-source-XVs3gl/RESULT-FILE-false",
+      "verdict": "killed",
+      "ms": 3217
+    },
+    {
+      "id": "host/omo-check/source/senpi/monitor-handover.patch#statement-dropped#0#+\t\t\t\t\tthis.#flush();",
+      "file": "host/omo-check/source/senpi/monitor-handover.patch",
+      "line": 239,
+      "operator": "statement-dropped",
+      "killedBy": "the end of a command watch and of a file watch that still waits when the session closes is told once by the next open: the closed session does not have /private/tmp/zgw-mutant-run-X9KuIA/zgw-restart-source-c32Co9/RESULT-FILE-false",
+      "verdict": "killed",
+      "ms": 3398
+    },
+    {
+      "id": "host/omo-check/source/senpi/monitor-handover.patch#boolean-flip#0#+\t\t\t.peekQueuedMessages({ all: true })",
+      "file": "host/omo-check/source/senpi/monitor-handover.patch",
+      "line": 37,
+      "operator": "boolean-flip",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 5938
+    },
+    {
+      "id": "host/omo-check/source/senpi/monitor-handover.patch#statement-dropped#0#+\t\tthis._recordWaitingNotices();",
+      "file": "host/omo-check/source/senpi/monitor-handover.patch",
+      "line": 19,
+      "operator": "statement-dropped",
+      "killedBy": "the results that joined a running turn are not lost when a close ends that turn first, or a person's Stop before an update: RESULT-WATCH-1 in a request did not happen",
+      "verdict": "killed",
+      "ms": 24485
+    },
+    {
+      "id": "host/omo-check/source/senpi/monitor-handover.patch#equality-flip#0#+\treturn notice.producer === \"monitor\" && details?.monitors?.some(({ kinds }) => kinds.includes(\"summary\")) === true;",
+      "file": "host/omo-check/source/senpi/monitor-handover.patch",
+      "line": 153,
+      "operator": "equality-flip",
+      "killedBy": "the results of several watches that are too long for one message all reach the engine an update moves the session to: RESULT-1 in a request did not happen",
+      "verdict": "killed",
+      "ms": 23227
+    },
+    {
+      "id": "host/omo-check/source/senpi/monitor-handover.patch#statement-dropped#0#+\t\t\t\t\tbefore = this.#events.length;",
+      "file": "host/omo-check/source/senpi/monitor-handover.patch",
+      "line": 238,
+      "operator": "statement-dropped",
+      "killedBy": "timeout: no verdict in 73810 ms (SIGKILL)",
+      "verdict": "timeout",
+      "ms": 73848
+    },
+    {
+      "id": "host/omo-check/source/senpi/monitor-handover.patch#equality-flip#1#+\t\t\tif (event.type !== \"line\" || monitorId === undefined) this.#events.push(event);",
+      "file": "host/omo-check/source/senpi/monitor-handover.patch",
+      "line": 232,
+      "operator": "equality-flip",
+      "killedBy": "the end of a command watch and of a file watch that still waits when the session closes is told once by the next open: the closed session does not have /private/tmp/zgw-mutant-run-X9KuIA/zgw-restart-source-83RwUF/RESULT-FILE-false",
+      "verdict": "killed",
+      "ms": 2974
+    },
+    {
+      "id": "host/omo-check/source/senpi/monitor-handover.patch#logical-flip#0#+\t\telse if ((notice.itemId !== undefined || deliveryId !== undefined || tellsEnd(notice)) && notice.message)",
+      "file": "host/omo-check/source/senpi/monitor-handover.patch",
+      "line": 142,
+      "operator": "logical-flip",
+      "killedBy": "a held session keeps each notice of a batch by itself: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 5715
+    },
+    {
+      "id": "host/omo-check/source/senpi/monitor-handover.patch#negation-removal#0#+\t\t\t\t\tif (!printed.includes(line))",
+      "file": "host/omo-check/source/senpi/monitor-handover.patch",
+      "line": 291,
+      "operator": "negation-removal",
+      "killedBy": "a watch that goes on takes its last lines along: they come once, in the message that says it started again: <system-reminder>Monitor event(once): restored after up to 0s offline; the command started fresh</system-reminder>",
+      "verdict": "killed",
+      "ms": 3712
+    },
+    {
+      "id": "host/omo-check/source/senpi/monitor-handover.patch#negation-removal#0#+\t\t\tif (message === undefined || !wanted(message)) return true;",
+      "file": "host/omo-check/source/senpi/monitor-handover.patch",
+      "line": 111,
+      "operator": "negation-removal",
+      "killedBy": "a result is not lost when the session closes while the agent_settled handlers of its turn run, sent before the close or by it: the closed session does not have RESULT-SETTLING",
+      "verdict": "killed",
+      "ms": 4379
+    },
+    {
+      "id": "host/omo-check/source/senpi/monitor-handover.patch#waits-as-aside#0#+\t\tfor (const message of [...queued, ...this._agentSettledDelivery.take(isNotice)]) void record(message, { triggerTurn: true });",
+      "file": "host/omo-check/source/senpi/monitor-handover.patch",
+      "line": 47,
+      "operator": "waits-as-aside",
+      "killedBy": "the results that joined a running turn are not lost when a close ends that turn first, or a person's Stop before an update: RESULT-WATCH-1 in a request did not happen",
+      "verdict": "killed",
+      "ms": 24209
+    },
+    {
+      "id": "host/omo-check/source/senpi/monitor-handover.patch#statement-dropped#0#+\t\tthis.dispose();",
+      "file": "host/omo-check/source/senpi/monitor-handover.patch",
+      "line": 219,
+      "operator": "statement-dropped",
+      "killedBy": "timeout: no verdict in 73810 ms (SIGKILL)",
+      "verdict": "timeout",
+      "ms": 73900
+    },
+    {
+      "id": "host/omo-check/source/senpi/monitor-handover.patch#statement-dropped#0#+\t\t\t\tdropNotifiers();",
+      "file": "host/omo-check/source/senpi/monitor-handover.patch",
+      "line": 197,
+      "operator": "statement-dropped",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 7542
+    },
+    {
+      "id": "host/omo-check/source/senpi/monitor-handover.patch#negation-removal#0#+\t\t\tif (options?.deliverAs === \"nextTurn\" && !this._closing) {",
+      "file": "host/omo-check/source/senpi/monitor-handover.patch",
+      "line": 11,
+      "operator": "negation-removal",
+      "killedBy": "a watch that kill_bash ended wakes nobody after the close, and its last words go with the next message of a person: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 5898
+    },
+    {
+      "id": "host/omo-check/source/senpi/monitor-handover.patch#aside-wakes#0#+\t\tfor (const message of asides) void record(message, { deliverAs: \"nextTurn\" });",
+      "file": "host/omo-check/source/senpi/monitor-handover.patch",
+      "line": 48,
+      "operator": "aside-wakes",
+      "killedBy": "a watch that kill_bash ended wakes nobody after the close, and its last words go with the next message of a person: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 5264
+    },
+    {
+      "id": "host/omo-check/source/senpi/monitor-handover.patch#statement-dropped#0#+\t\t\t\t\t\tstate.monitorNotifier?.notifyEvent({ type: \"line\", id, description, line, ...(humanInput ? { humanInput } : {}) });",
+      "file": "host/omo-check/source/senpi/monitor-handover.patch",
+      "line": 292,
+      "operator": "statement-dropped",
+      "killedBy": "a watch that goes on takes its last lines along: they come once, in the message that says it started again: <system-reminder>Monitor event(once): restored after up to 0s offline; the command started fresh</system-reminder>",
+      "verdict": "killed",
+      "ms": 4114
+    },
+    {
+      "id": "host/omo-check/source/senpi/monitor-handover.patch#told-again-after-a-crash#0#+\t\tthis.#entries.set(entry.monitorId, { ...entry, suspended: false, untold: undefined });",
+      "file": "host/omo-check/source/senpi/monitor-handover.patch",
+      "line": 375,
+      "operator": "told-again-after-a-crash",
+      "killedBy": "a watch that goes on takes its last lines along: they come once, in the message that says it started again: what was told is off the list, also when this engine is killed",
+      "verdict": "killed",
+      "ms": 4663
+    },
+    {
+      "id": "host/omo-check/source/senpi/monitor-handover.patch#window-forgotten#0#+\t\tfor (const message of [...queued, ...this._agentSettledDelivery.take(isNotice)]) void record(message, { triggerTurn: true });",
+      "file": "host/omo-check/source/senpi/monitor-handover.patch",
+      "line": 47,
+      "operator": "window-forgotten",
+      "killedBy": "a result is not lost when the session closes while the agent_settled handlers of its turn run, sent before the close or by it: the closed session does not have RESULT-SETTLING",
+      "verdict": "killed",
+      "ms": 5136
+    },
+    {
+      "id": "host/omo-check/source/senpi/monitor-handover.patch#statement-dropped#0#+\t\t\tstate.bundle.park(state.monitorNotifier?.takePending());",
+      "file": "host/omo-check/source/senpi/monitor-handover.patch",
+      "line": 187,
+      "operator": "statement-dropped",
+      "killedBy": "a reload hands what still waits to the next extension: the end of a watch and the lines of one that runs on: <system-reminder>Monitor event(next): create /private/tmp/zgw-mutant-run-X9KuIA/zgw-monitor-handover-MW5y1R/NEXT-FILE",
+      "verdict": "killed",
+      "ms": 4931
+    },
+    {
+      "id": "host/omo-check/source/senpi/monitor-handover.patch#logical-flip#0#+\t\t\tif (event.type !== \"line\" || monitorId === undefined) this.#events.push(event);",
+      "file": "host/omo-check/source/senpi/monitor-handover.patch",
+      "line": 232,
+      "operator": "logical-flip",
+      "killedBy": "the end of a command watch and of a file watch that still waits when the session closes is told once by the next open: the closed session does not have /private/tmp/zgw-mutant-run-X9KuIA/zgw-restart-source-5NXkYT/RESULT-FILE-false",
+      "verdict": "killed",
+      "ms": 3222
+    },
+    {
+      "id": "host/omo-check/source/senpi/monitor-handover.patch#statement-dropped#0#+\t\t\tclaim?.resolve(\"finished-without-start\");",
+      "file": "host/omo-check/source/senpi/monitor-handover.patch",
+      "line": 113,
+      "operator": "statement-dropped",
+      "killedBy": "what the closing session takes back from the window of the agent_settled handlers does not go out a second time, and the rest does: the end of the claim that was taken back did not happen",
+      "verdict": "killed",
+      "ms": 25437
+    },
+    {
+      "id": "host/omo-check/source/senpi/monitor-handover.patch#logical-flip#0#+\t\t\tif (options?.deliverAs === \"nextTurn\" && !this._closing) {",
+      "file": "host/omo-check/source/senpi/monitor-handover.patch",
+      "line": 11,
+      "operator": "logical-flip",
+      "killedBy": "the end of a command watch and of a file watch that still waits when the session closes is told once by the next open: /private/tmp/zgw-mutant-run-X9KuIA/zgw-restart-source-ikAJIE/RESULT-FILE-false in a request did not happen",
+      "verdict": "killed",
+      "ms": 23775
+    },
+    {
+      "id": "host/omo-check/source/senpi/monitor-handover.patch#untold-not-saved#0#+\t\t\tif (entry) this.#entries.set(monitorId, { ...entry, untold: lines });",
+      "file": "host/omo-check/source/senpi/monitor-handover.patch",
+      "line": 394,
+      "operator": "untold-not-saved",
+      "killedBy": "a watch that goes on takes its last lines along: they come once, in the message that says it started again: <system-reminder>Monitor event(once): restored after up to 0s offline; the command started fresh</system-reminder>",
+      "verdict": "killed",
+      "ms": 4959
+    },
+    {
+      "id": "host/omo-check/source/senpi/monitor-handover.patch#equality-flip#0#+\t\t\tif (options?.deliverAs === \"nextTurn\" && !this._closing) {",
+      "file": "host/omo-check/source/senpi/monitor-handover.patch",
+      "line": 11,
+      "operator": "equality-flip",
+      "killedBy": "the end of a command watch and of a file watch that still waits when the session closes is told once by the next open: /private/tmp/zgw-mutant-run-X9KuIA/zgw-restart-source-cRz9WM/RESULT-FILE-false in a request did not happen",
+      "verdict": "killed",
+      "ms": 23779
+    },
+    {
+      "id": "host/omo-check/source/senpi/monitor-handover.patch#commands-forgotten#0#+\t\t\t\"customType\" in message && /^senpi-(?:monitor|terminal):notification$/.test(String(message.customType));",
+      "file": "host/omo-check/source/senpi/monitor-handover.patch",
+      "line": 34,
+      "operator": "commands-forgotten",
+      "killedBy": "the results that joined a running turn are not lost when a close ends that turn first, or a person's Stop before an update: RESULT-COMMAND in a request did not happen",
+      "verdict": "killed",
+      "ms": 25523
+    },
+    {
+      "id": "host/omo-check/source/senpi/monitor-handover.patch#statement-dropped#0#+\t\t\tthis.#events.unshift({ type: \"line\", id, description, line: this.#overflow.notice(id) });",
+      "file": "host/omo-check/source/senpi/monitor-handover.patch",
+      "line": 216,
+      "operator": "statement-dropped",
+      "killedBy": "a watch that goes on takes its last lines along: they come once, in the message that says it started again: <system-reminder>Monitor event(once): restored after up to 0s offline; the command started fresh",
+      "verdict": "killed",
+      "ms": 5343
+    },
+    {
+      "id": "host/omo-check/source/senpi/monitor-handover.patch#logical-flip#0#+\treturn notice.producer === \"monitor\" && details?.monitors?.some(({ kinds }) => kinds.includes(\"summary\")) === true;",
+      "file": "host/omo-check/source/senpi/monitor-handover.patch",
+      "line": 153,
+      "operator": "logical-flip",
+      "killedBy": "a held session keeps the end of every watch, for this engine and the next, and lets each go once: RESULT-1|news|RESULT-2",
+      "verdict": "killed",
+      "ms": 6242
+    },
+    {
+      "id": "host/omo-check/source/senpi/monitor-handover.patch#equality-flip#0#+\t\t\tif (message === undefined || !wanted(message)) return true;",
+      "file": "host/omo-check/source/senpi/monitor-handover.patch",
+      "line": 111,
+      "operator": "equality-flip",
+      "killedBy": "a result is not lost when the session closes while the agent_settled handlers of its turn run, sent before the close or by it: the closed session does not have RESULT-SETTLING",
+      "verdict": "killed",
+      "ms": 5045
+    },
+    {
+      "id": "host/omo-check/source/senpi/monitor-handover.patch#statement-dropped#0#+\t\tthis.#parkedMonitorEvents.push(...pending);",
+      "file": "host/omo-check/source/senpi/monitor-handover.patch",
+      "line": 337,
+      "operator": "statement-dropped",
+      "killedBy": "a reload hands what still waits to the next extension: the end of a watch and the lines of one that runs on: <system-reminder>Monitor event(next): create /private/tmp/zgw-mutant-run-X9KuIA/zgw-monitor-handover-Exn2iI/NEXT-FILE",
+      "verdict": "killed",
+      "ms": 5600
+    },
+    {
+      "id": "host/omo-check/source/senpi/monitor-handover.patch#statement-dropped#0#+\t\tthis.#entries.set(entry.monitorId, { ...entry, suspended: false, untold: undefined });",
+      "file": "host/omo-check/source/senpi/monitor-handover.patch",
+      "line": 375,
+      "operator": "statement-dropped",
+      "killedBy": "a watch that goes on takes its last lines along: they come once, in the message that says it started again: undefined is not an object (evaluating 'saved[0].untold')",
+      "verdict": "killed",
+      "ms": 4562
+    },
+    {
+      "id": "host/omo-check/source/senpi/monitor-handover.patch#statement-dropped#0#+\t\tthis._pendingNextTurnMessages = this._pendingNextTurnMessages.filter((message) => !isNotice(message));",
+      "file": "host/omo-check/source/senpi/monitor-handover.patch",
+      "line": 42,
+      "operator": "statement-dropped",
+      "killedBy": "a watch that kill_bash ended wakes nobody after the close, and its last words go with the next message of a person: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 5083
+    },
+    {
+      "id": "host/omo-check/source/senpi/monitor-handover.patch#equality-flip#1#+\treturn notice.producer === \"monitor\" && details?.monitors?.some(({ kinds }) => kinds.includes(\"summary\")) === true;",
+      "file": "host/omo-check/source/senpi/monitor-handover.patch",
+      "line": 153,
+      "operator": "equality-flip",
+      "killedBy": "the results of several watches that are too long for one message all reach the engine an update moves the session to: RESULT-1 in a request did not happen",
+      "verdict": "killed",
+      "ms": 23930
+    },
+    {
+      "id": "host/omo-check/source/senpi/monitor-handover.patch#negation-removal#0#+\t\t\t.filter((message) => !kept.has(messageTicket(message)));",
+      "file": "host/omo-check/source/senpi/monitor-handover.patch",
+      "line": 39,
+      "operator": "negation-removal",
+      "killedBy": "the results that joined a running turn are not lost when a close ends that turn first, or a person's Stop before an update: RESULT-WATCH-1 in a request did not happen",
+      "verdict": "killed",
+      "ms": 24325
+    },
+    {
+      "id": "host/omo-check/source/senpi/monitor-handover.patch#pending-dropped#0#+\t\t\tstate.bundle.park(state.monitorNotifier?.takePending());",
+      "file": "host/omo-check/source/senpi/monitor-handover.patch",
+      "line": 187,
+      "operator": "pending-dropped",
+      "killedBy": "a reload hands what still waits to the next extension: the end of a watch and the lines of one that runs on: <system-reminder>Monitor event(next): create /private/tmp/zgw-mutant-run-X9KuIA/zgw-monitor-handover-QDk9zg/NEXT-FILE",
+      "verdict": "killed",
+      "ms": 6161
+    },
+    {
+      "id": "host/omo-check/source/senpi/monitor-handover.patch#equality-flip#0#+\t\tif (event.closed === true || sessionKey === undefined) dropNotifiers();",
+      "file": "host/omo-check/source/senpi/monitor-handover.patch",
+      "line": 178,
+      "operator": "equality-flip",
+      "killedBy": "the end of a command watch and of a file watch that still waits when the session closes is told once by the next open: the closed session does not have /private/tmp/zgw-mutant-run-X9KuIA/zgw-restart-source-UZpW37/RESULT-FILE-false",
+      "verdict": "killed",
+      "ms": 4001
+    },
+    {
+      "id": "host/omo-check/source/senpi/monitor-handover.patch#boolean-flip#0#+\t\tthis.#entries.set(entry.monitorId, { ...entry, suspended: false, untold: undefined });",
+      "file": "host/omo-check/source/senpi/monitor-handover.patch",
+      "line": 375,
+      "operator": "boolean-flip",
+      "killedBy": "a watch that came back after a move and then ended is not started a third time: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 7085
+    },
+    {
+      "id": "host/omo-check/source/senpi/monitor-handover.patch#boolean-flip#0#+\t\tif (event.closed === true || sessionKey === undefined) dropNotifiers();",
+      "file": "host/omo-check/source/senpi/monitor-handover.patch",
+      "line": 178,
+      "operator": "boolean-flip",
+      "killedBy": "a close on request ends the watches for good: what still waits is dropped with them: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 6593
+    },
+    {
+      "id": "host/omo-check/source/senpi/monitor-handover.patch#equality-flip#0#+\t\t...(entry.untold === undefined ? {} : { untold: strings(entry, \"untold\") }),",
+      "file": "host/omo-check/source/senpi/monitor-handover.patch",
+      "line": 362,
+      "operator": "equality-flip",
+      "killedBy": "a watch that ends while its session closes in the middle of a restore is told by the engine after that: the open gate of long did not happen",
+      "verdict": "killed",
+      "ms": 23994
+    },
+    {
+      "id": "host/omo-check/source/senpi/monitor-handover.patch#statement-dropped#0#+\t\t\t.filter((message) => !kept.has(messageTicket(message)));",
+      "file": "host/omo-check/source/senpi/monitor-handover.patch",
+      "line": 39,
+      "operator": "statement-dropped",
+      "killedBy": "the results that joined a turn which the stop of the engine cut are told once: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 4835
+    },
+    {
+      "id": "host/omo-check/source/senpi/monitor-handover.patch#logical-flip#0#+\t\tif (event.closed === true || sessionKey === undefined) dropNotifiers();",
+      "file": "host/omo-check/source/senpi/monitor-handover.patch",
+      "line": 178,
+      "operator": "logical-flip",
+      "killedBy": "a close on request ends the watches for good: what still waits is dropped with them: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 5651
+    },
+    {
+      "id": "host/omo-check/source/senpi/monitor-handover.patch#boolean-flip#0#+\t\tfor (const message of [...queued, ...this._agentSettledDelivery.take(isNotice)]) void record(message, { triggerTurn: true });",
+      "file": "host/omo-check/source/senpi/monitor-handover.patch",
+      "line": 47,
+      "operator": "boolean-flip",
+      "killedBy": "the results that joined a running turn are not lost when a close ends that turn first, or a person's Stop before an update: RESULT-WATCH-1 in a request did not happen",
+      "verdict": "killed",
+      "ms": 24460
+    },
+    {
+      "id": "host/omo-check/source/senpi/monitor-handover.patch#statement-dropped#0#+\t\tthis.#actions.push({ run: () => action(claim), message, claim });",
+      "file": "host/omo-check/source/senpi/monitor-handover.patch",
+      "line": 103,
+      "operator": "statement-dropped",
+      "killedBy": "a result is not lost when the session closes while the agent_settled handlers of its turn run, sent before the close or by it: the closed session does not have RESULT-SETTLING",
+      "verdict": "killed",
+      "ms": 4909
+    },
+    {
+      "id": "host/omo-check/source/senpi/monitor-handover.patch#one-message-only#0#+\t\t\t\tfor (let before = Number.POSITIVE_INFINITY; this.#events.length < before; ) {",
+      "file": "host/omo-check/source/senpi/monitor-handover.patch",
+      "line": 237,
+      "operator": "one-message-only",
+      "killedBy": "the results of several watches that are too long for one message all reach the engine an update moves the session to: the closed session does not have RESULT-2",
+      "verdict": "killed",
+      "ms": 3613
+    },
+    {
+      "id": "host/omo-check/source/senpi/monitor-handover.patch#untold-not-returned#0#+\t\t\t\treturn untold;",
+      "file": "host/omo-check/source/senpi/monitor-handover.patch",
+      "line": 198,
+      "operator": "untold-not-returned",
+      "killedBy": "a watch that goes on takes its last lines along: they come once, in the message that says it started again: <system-reminder>Monitor event(once): restored after up to 0s offline; the command started fresh</system-reminder>",
+      "verdict": "killed",
+      "ms": 3935
+    },
+    {
+      "id": "host/omo-check/source/senpi/monitor-handover.patch#negation-removal#0#+\t\tthis._pendingNextTurnMessages = this._pendingNextTurnMessages.filter((message) => !isNotice(message));",
+      "file": "host/omo-check/source/senpi/monitor-handover.patch",
+      "line": 42,
+      "operator": "negation-removal",
+      "killedBy": "a watch that kill_bash ended wakes nobody after the close, and its last words go with the next message of a person: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 4844
+    },
+    {
+      "id": "host/omo-check/source/senpi/monitor-handover.patch#lines-as-end#0#+\treturn notice.producer === \"monitor\" && details?.monitors?.some(({ kinds }) => kinds.includes(\"summary\")) === true;",
+      "file": "host/omo-check/source/senpi/monitor-handover.patch",
+      "line": 153,
+      "operator": "lines-as-end",
+      "killedBy": "a held session keeps the end of every watch, for this engine and the next, and lets each go once: 1 automatic monitor wakes held. Latest event:",
+      "verdict": "killed",
+      "ms": 4816
+    },
+    {
+      "id": "host/omo-check/source/senpi/monitor-handover.patch#equality-flip#0#+\t\telse if ((notice.itemId !== undefined || deliveryId !== undefined || tellsEnd(notice)) && notice.message)",
+      "file": "host/omo-check/source/senpi/monitor-handover.patch",
+      "line": 142,
+      "operator": "equality-flip",
+      "killedBy": "a held session keeps the end of every watch, for this engine and the next, and lets each go once: RESULT-1|news|RESULT-2",
+      "verdict": "killed",
+      "ms": 4674
+    },
+    {
+      "id": "host/omo-check/source/senpi/monitor-handover.patch#logical-flip#2#+\t\telse if ((notice.itemId !== undefined || deliveryId !== undefined || tellsEnd(notice)) && notice.message)",
+      "file": "host/omo-check/source/senpi/monitor-handover.patch",
+      "line": 142,
+      "operator": "logical-flip",
+      "killedBy": "a held session keeps the end of every watch, for this engine and the next, and lets each go once: RESULT-1|news|RESULT-2",
+      "verdict": "killed",
+      "ms": 4847
+    },
+    {
+      "id": "host/omo-check/source/senpi/monitor-handover.patch#equality-flip#0#+\t\t\tconst monitorId = event.type === \"line\" ? saved.get(event.id) : undefined;",
+      "file": "host/omo-check/source/senpi/monitor-handover.patch",
+      "line": 231,
+      "operator": "equality-flip",
+      "killedBy": "a watch that goes on takes its last lines along: they come once, in the message that says it started again: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 4214
+    },
+    {
+      "id": "host/omo-check/source/senpi/monitor-handover.patch#boolean-flip#0#+\t\t\tif (message === undefined || !wanted(message)) return true;",
+      "file": "host/omo-check/source/senpi/monitor-handover.patch",
+      "line": 111,
+      "operator": "boolean-flip",
+      "killedBy": "what the closing session takes back from the window of the agent_settled handlers does not go out a second time, and the rest does: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 5152
+    },
+    {
+      "id": "host/omo-check/source/senpi/monitor-handover.patch#logical-flip#0#+\t\t\tif (message === undefined || !wanted(message)) return true;",
+      "file": "host/omo-check/source/senpi/monitor-handover.patch",
+      "line": 111,
+      "operator": "logical-flip",
+      "killedBy": "what the closing session takes back from the window of the agent_settled handlers does not go out a second time, and the rest does: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 4919
+    },
+    {
+      "id": "host/omo-check/source/senpi/monitor-handover.patch#equality-flip#1#+\t\telse if ((notice.itemId !== undefined || deliveryId !== undefined || tellsEnd(notice)) && notice.message)",
+      "file": "host/omo-check/source/senpi/monitor-handover.patch",
+      "line": 142,
+      "operator": "equality-flip",
+      "killedBy": "a held session keeps the end of every watch, for this engine and the next, and lets each go once: RESULT-1|news|RESULT-2",
+      "verdict": "killed",
+      "ms": 5560
+    },
+    {
+      "id": "host/omo-check/source/senpi/monitor-handover.patch#equality-flip#0#+\t\t\tif (event.type !== \"line\" || monitorId === undefined) this.#events.push(event);",
+      "file": "host/omo-check/source/senpi/monitor-handover.patch",
+      "line": 232,
+      "operator": "equality-flip",
+      "killedBy": "a watch that goes on takes its last lines along: they come once, in the message that says it started again: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 4107
+    },
+    {
+      "id": "host/omo-check/source/senpi/monitor-handover.patch#boolean-flip#0#+\t\t\treturn false;",
+      "file": "host/omo-check/source/senpi/monitor-handover.patch",
+      "line": 114,
+      "operator": "boolean-flip",
+      "killedBy": "what the closing session takes back from the window of the agent_settled handlers does not go out a second time, and the rest does: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 5489
+    },
+    {
+      "id": "host/omo-check/source/senpi/monitor-handover.patch#logical-flip#0#+\t\t\t\"customType\" in message && /^senpi-(?:monitor|terminal):notification$/.test(String(message.customType));",
+      "file": "host/omo-check/source/senpi/monitor-handover.patch",
+      "line": 34,
+      "operator": "logical-flip",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 5975
+    },
+    {
+      "id": "host/omo-check/source/senpi/monitor-handover.patch#logical-flip#1#+\t\telse if ((notice.itemId !== undefined || deliveryId !== undefined || tellsEnd(notice)) && notice.message)",
+      "file": "host/omo-check/source/senpi/monitor-handover.patch",
+      "line": 142,
+      "operator": "logical-flip",
+      "killedBy": "the results of several watches that are too long for one message all reach the engine an update moves the session to: RESULT-1 in a request did not happen",
+      "verdict": "killed",
+      "ms": 24466
+    },
+    {
+      "id": "host/omo-check/source/senpi/monitor-handover.patch#equality-flip#0#+\tconst untold = handOver(new Map(saved.flatMap(({ id, monitorId }) => (monitorId === undefined ? [] : [[id, monitorId]]))));",
+      "file": "host/omo-check/source/senpi/monitor-handover.patch",
+      "line": 318,
+      "operator": "equality-flip",
+      "killedBy": "a watch that goes on takes its last lines along: they come once, in the message that says it started again: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 4558
+    },
+    {
+      "id": "host/omo-check/source/senpi/monitor-handover.patch#statement-dropped#0#+\t\t\ttaken.push(message);",
+      "file": "host/omo-check/source/senpi/monitor-handover.patch",
+      "line": 112,
+      "operator": "statement-dropped",
+      "killedBy": "a result is not lost when the session closes while the agent_settled handlers of its turn run, sent before the close or by it: the closed session does not have RESULT-SETTLING",
+      "verdict": "killed",
+      "ms": 4989
+    },
+    {
+      "id": "host/omo-check/source/senpi/monitor-handover.patch#boolean-flip#0#+\treturn notice.producer === \"monitor\" && details?.monitors?.some(({ kinds }) => kinds.includes(\"summary\")) === true;",
+      "file": "host/omo-check/source/senpi/monitor-handover.patch",
+      "line": 153,
+      "operator": "boolean-flip",
+      "killedBy": "the results of several watches that are too long for one message all reach the engine an update moves the session to: RESULT-1 in a request did not happen",
+      "verdict": "killed",
+      "ms": 23746
+    }
+  ],
+  "survivors": [
+    {
+      "id": "host/omo-check/source/senpi/monitor-handover.patch#boolean-flip#0#+\t\t\t.peekQueuedMessages({ all: true })",
+      "file": "host/omo-check/source/senpi/monitor-handover.patch",
+      "line": 37,
+      "operator": "boolean-flip",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 5938
+    },
+    {
+      "id": "host/omo-check/source/senpi/monitor-handover.patch#statement-dropped#0#+\t\t\t\tdropNotifiers();",
+      "file": "host/omo-check/source/senpi/monitor-handover.patch",
+      "line": 197,
+      "operator": "statement-dropped",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 7542
+    },
+    {
+      "id": "host/omo-check/source/senpi/monitor-handover.patch#logical-flip#0#+\t\t\t\"customType\" in message && /^senpi-(?:monitor|terminal):notification$/.test(String(message.customType));",
+      "file": "host/omo-check/source/senpi/monitor-handover.patch",
+      "line": 34,
+      "operator": "logical-flip",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 5975
+    }
+  ]
+}

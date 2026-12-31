@@ -1,0 +1,56 @@
+# first run, long TMPDIR of the user account
+test/contract/engine-handoff-chain.contract.test.ts:
+(pass) two updates in a row: each old engine hands its sessions over and exits [13726.61ms]
+(pass) an update that leaves the engine of ZGW_STORE_OLD_ENGINE, and the next one [17595.34ms]
+test/contract/update-command-keeper.contract.test.ts:
+[bridge] zigmini command keeper unavailable, the command runs in the engine: Error: keeper_socket_path_too_long
+error: the command goes on did not complete within 30000ms
+(fail) a command goes on through two updates in a row, and the work's kill_bash ends it on the third engine [40608.46ms]
+[bridge] zigmini command keeper unavailable, the command runs in the engine: Error: keeper_socket_path_too_long
+(fail) the operator's Stop on the new engine ends a command that the old engine started [10906.05ms]
+[bridge] zigmini command keeper unavailable, the command runs in the engine: Error: keeper_socket_path_too_long
+(fail) right after an update `bash_1` is still the command, and the watch beside it can be ended, too [10560.13ms]
+[bridge] zigmini command keeper unavailable, the command runs in the engine: Error: keeper_socket_path_too_long
+error: expect(received).toBe(expected)
+(fail) the end of the bridge ends the command and its keeper [7949.86ms]
+test/contract/child-root-session.contract.test.ts:
+(pass) 965: the first line of a sub task's session file names its parent, its root session and its task [3811.97ms]
+(pass) 965: a sub task's heavy command belongs to its root work: on the card, in the order, and for a cancel by the parent or a sibling [4852.76ms]
+(pass) 965: with task.allowedProviders set a sub task on a listed provider is not refused at its start [2107.11ms]
+test/contract/update-background.contract.test.ts:
+[bridge] zigmini command keeper unavailable, the command runs in the engine: Error: keeper_socket_path_too_long
+error: expect(received).toEqual(expected)
+(fail) background work of an ended turn survives an update, and the work goes on by itself [73479.82ms]
+(pass) a turn that the overlap deadline ends goes on on the new engine, told what was cut [10067.75ms]
+(pass) a work that only watches opens on the new engine at once, and its watch starts again and wakes it [12739.55ms]
+test/contract/question-step-handoff.contract.test.ts:
+(pass) a required question beside a running tool outlives the cut of its step and is asked again by the next engine [9001.83ms]
+test/contract/update-step-handoff.contract.test.ts:
+(pass) a running turn moves at its next step on every one of six updates in a row, and every step runs exactly once [60018.09ms]
+(pass) main moves first in the middle of its own turn and goes on by itself; the work follows only after main answered [44226.55ms]
+(pass) when main does not work on the new engine, the running work stays on the old one and main comes back [41907.54ms]
+(pass) a step longer than the limit is cut, and the work is told what was cut and goes on without repeating a step [23995.49ms]
+(pass) a work that waits for a tool permission moves only after the answer, and the tool runs once [9552.92ms]
+(pass) a permission card still open at the limit is replaced by one answerable card, and the tool runs once after the answer [14243.35ms]
+(pass) a message to main during its move is answered exactly once, and a stopped work stays stopped [12223.43ms]
+(pass) messages to main before, at and after its release are each taken exactly once [12461.19ms]
+(pass) a main that is compacting before the update finishes the compaction, moves and answers [10052.10ms]
+(pass) a work whose turn is compacting when the update asks finishes the compaction and goes on without repeating a step [12351.50ms]
+(pass) every work that still answers on the old engine can report there while it drains [12811.64ms]
+ 19 pass
+ 5 fail
+Ran 24 tests across 6 files. [480.54s]
+
+# the two files with failures again, short TMPDIR as scripts/test-split.ts gives
+test/contract/update-command-keeper.contract.test.ts:
+(pass) a command goes on through two updates in a row, and the work's kill_bash ends it on the third engine [15741.34ms]
+(pass) the operator's Stop on the new engine ends a command that the old engine started [11597.90ms]
+(pass) right after an update `bash_1` is still the command, and the watch beside it can be ended, too [11345.37ms]
+(pass) the end of the bridge ends the command and its keeper [7216.41ms]
+test/contract/update-background.contract.test.ts:
+(pass) background work of an ended turn survives an update, and the work goes on by itself [13580.14ms]
+(pass) a turn that the overlap deadline ends goes on on the new engine, told what was cut [9710.30ms]
+(pass) a work that only watches opens on the new engine at once, and its watch starts again and wakes it [11938.60ms]
+ 7 pass
+ 0 fail
+Ran 7 tests across 2 files. [81.19s]
