@@ -227,8 +227,9 @@ export function startQuestionRpc() {
 /**
  * `agentsOpen`: improvement 592, the gateway starts through the test-only open entry (test/fixtures/agent-open-gateway.ts) for the
  * agent cases that check unlocked agent behaviour; every other case runs the shipped entry with the agent lock on.
+ * `preload`: a file Bun loads before the gateway. `path`: the gateway's PATH, for a test that brings programs of its own.
  */
-export async function startQuestionGateway(root: string, port: number, lanPort: number, rpcUrl: string, options: { readonly agentsOpen?: boolean } = {}): Promise<GatewayProcess> {
+export async function startQuestionGateway(root: string, port: number, lanPort: number, rpcUrl: string, options: { readonly agentsOpen?: boolean; readonly preload?: string; readonly path?: string } = {}): Promise<GatewayProcess> {
 	const tokenFile = join(root, "secrets", "omo-ws-token");
 	mkdirSync(join(root, "secrets"), { recursive: true });
 	mkdirSync(join(root, "data"), { recursive: true });
@@ -237,10 +238,11 @@ export async function startQuestionGateway(root: string, port: number, lanPort: 
 	writeFileSync(tokenFile, "question-contract-token");
 	// Preserve the toolchain environment, not settings, paths or credential overrides from another gateway.
 	const inherited = Object.fromEntries(Object.entries(process.env).filter(([key]) => !key.startsWith("ZGW_") && key !== "ZIGMINI_HOME"));
-	const child = Bun.spawn(["bun", ...(options.agentsOpen ? ["test/fixtures/agent-open-gateway.ts"] : []), "src/main.ts"], {
+	const child = Bun.spawn(["bun", ...(options.preload ? ["--preload", options.preload] : []), ...(options.agentsOpen ? ["test/fixtures/agent-open-gateway.ts"] : []), "src/main.ts"], {
 		cwd: QUESTION_ROOT,
 		env: {
 			...inherited,
+			...(options.path ? { PATH: options.path } : {}),
 			HOME: root,
 			ZIGMINI_HOME: root,
 			ZGW_HOST: "127.0.0.1",

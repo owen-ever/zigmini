@@ -1608,6 +1608,10 @@ const websocket: WebSocketHandler<Conn> = {
 	},
 };
 
+// Improvement 953: the first read begins before a port opens, because an answer can only wait for a read that has begun. After the web port
+// opens, the look at the Windows firewall can hold up the rest of this file for seconds.
+void resources.start().then(() => diskWrites.note());
+
 // Agent isolation todo 20 (V20-1): both listeners and their web sockets answer only under a name this Mac already answers to
 // (src/gateway-hosts.ts); a name that merely resolves here (DNS rebinding, a loopback alias) gets forbidden_host. A request that a page of
 // another site sent gets forbidden_origin, on every path and on the web sockets. Narrower rules of single paths come on top of this.
@@ -1689,7 +1693,6 @@ const records = setInterval(() => {
 	diskWrites.note();
 }, SAMPLE_MS);
 heavySlots.start();
-void resources.start().then(() => diskWrites.note());
 capacityPublisher.start();
 // Bug 73: one web/app notice per bridge refusal the schema guard recorded.
 let schemaNoticeAt: string | null = null;

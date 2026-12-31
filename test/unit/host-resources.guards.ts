@@ -146,6 +146,17 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		r.pulse();
 		deepStrictEqual((await r.watch.view()).memory, FULL.memory);
 	} },
+	{ name: "an answer that waits for a first read comes also when that read fails", run: async (m) => {
+		const r = rig(m);
+		const { promise, reject } = Promise.withResolvers<HostSample>();
+		r.host = () => promise;
+		r.engine = failing("no bridge");
+		const first = r.start();
+		const answer = r.watch.view();
+		reject(new Error("killed at its limit"));
+		deepStrictEqual(await answer, { ...NOTHING, at: "2026-12-31T01:00:00.000Z" });
+		await first;
+	} },
 	{ name: "a failure is logged once, and again after it worked in between", run: async (m) => {
 		const r = rig(m);
 		r.host = failing("no vm_stat");

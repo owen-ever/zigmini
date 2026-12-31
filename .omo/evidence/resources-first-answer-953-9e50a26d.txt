@@ -1,0 +1,89 @@
+Improvement 953, work 9e50a26d: the first answer of GET /api/resources right after a start. 2026-12-31, on a Mac.
+Base 758eef25c. "before" is that commit with the two changed contract files on top; "after" is this branch.
+
+== before: contract test (exit 1, as it should be)
+$ bun host/heavy-slot.ts run test --clean-env -- bun test test/contract/host-resources.contract.test.ts
+bun test v1.4.2 (744846f84)
+
+test/contract/host-resources.contract.test.ts:
+HOST_RESOURCES {"at":"2026-12-31T06:12:16.282Z","cpu":{"share":0.18,"cores":14},"memory":{"usedBytes":16875864064,"totalBytes":25769803776},"disk":{"usedBytes":373478449152,"totalBytes":494384795648},"diskWrites":{"bytesPerSecond":653507},"engine":null}
+(pass) an enrolled app reads what the computer uses, with the heavy slots off and on and after a restart [15728.86ms]
+HOST_RESOURCES_FIRST {"at":null,"cpu":null,"memory":null,"disk":null,"diskWrites":null,"engine":null}
+ 98 | 		await within(Promise.race([asked.promise, starting]), "a look at the firewall", 20_000);
+ 99 | 		const response = await fetch(`http://127.0.0.1:${port}/api/resources`, { signal: AbortSignal.timeout(20_000) });
+100 | 		const first = await response.json() as ResourceUse;
+101 | 		console.log(`HOST_RESOURCES_FIRST ${JSON.stringify(first)}`);
+102 | 		expect(response.status).toBe(200);
+103 | 		expect(first.at).not.toBeNull();
+                             ^
+error: expect(received).not.toBeNull()
+
+Received: null
+
+      at <anonymous> (~/Developer/zigmini-gateway-wt/resources-first-answer-953-red-9e50a26d/test/contract/host-resources.contract.test.ts:103:24)
+(fail) the web port's first answer comes from a read of the computer, also while the Windows firewall is being read [375.34ms]
+
+ 1 pass
+ 1 fail
+ 18 expect() calls
+Ran 2 tests across 1 file. [16.14s]
+error: script "heavy" exited with code 1
+
+== after: contract test (exit 0)
+$ bun host/heavy-slot.ts run test --clean-env -- bun test test/contract/host-resources.contract.test.ts
+bun test v1.4.2 (744846f84)
+
+test/contract/host-resources.contract.test.ts:
+HOST_RESOURCES {"at":"2026-12-31T06:12:32.992Z","cpu":{"share":0.23,"cores":14},"memory":{"usedBytes":17689559040,"totalBytes":25769803776},"disk":{"usedBytes":373475606528,"totalBytes":494384795648},"diskWrites":{"bytesPerSecond":3001586},"engine":null}
+(pass) an enrolled app reads what the computer uses, with the heavy slots off and on and after a restart [15543.14ms]
+HOST_RESOURCES_FIRST {"at":"2026-12-31T06:12:33.534Z","cpu":null,"memory":null,"disk":null,"diskWrites":null,"engine":null}
+(pass) the web port's first answer comes from a read of the computer, also while the Windows firewall is being read [412.51ms]
+
+ 2 pass
+ 0 fail
+ 18 expect() calls
+Ran 2 tests across 1 file. [15.99s]
+
+== after: unit test (exit 0)
+$ bun host/heavy-slot.ts run test --clean-env -- bun test test/unit/host-resources.test.ts
+bun test v1.4.2 (744846f84)
+
+test/unit/host-resources.test.ts:
+(pass) improvement 953 guard: the first read has no CPU and no writes, for they need two; the second has everything [0.50ms]
+(pass) improvement 953 guard: a value that cannot be read is null and takes no other value with it [0.15ms]
+(pass) improvement 953 guard: after a read that failed, the next one counts from the last good one [0.06ms]
+(pass) improvement 953 guard: written bytes that went down or came at once say nothing; none written is 0 [0.13ms]
+(pass) improvement 953 guard: values older than a minute are not given [0.04ms]
+(pass) improvement 953 guard: a read under way is joined, and its sample is given to who asks [0.08ms]
+(pass) improvement 953 guard: who listens hears of every read but the first until it stops [0.10ms]
+(pass) improvement 953 guard: an answer right after the start waits for the first read, and later ones do not wait [0.13ms]
+(pass) improvement 953 guard: an answer that waits for a first read comes also when that read fails [0.11ms]
+(pass) improvement 953 guard: a failure is logged once, and again after it worked in between [0.39ms]
+(pass) improvement 953 guard: one start gives one clock, a stop ends it, and Windows is measured too [0.10ms]
+(pass) improvement 953 guard: a system that cannot be measured is not read, and says so once [0.05ms]
+(pass) improvement 953 guard: the heavy slots take their total from the same reads, so the computer is read once per interval [2.71ms]
+(pass) improvement 953 guard: the record of the writes has the time and the megabytes since the line before, and a gap where the count is not known [1.12ms]
+(pass) improvement 953 guard: a record that cannot be written is logged and stops nothing [0.48ms]
+
+ 15 pass
+ 0 fail
+Ran 15 tests across 1 file. [44.00ms]
+
+== after: type check (exit 0)
+$ bun host/heavy-slot.ts run test --clean-env -- bun run typecheck
+$ tsc --noEmit
+
+== startup time in ms, 12 starts each, in turns (Mac branches, no firewall to read); medians
+ISOLATION {"home":"<tmp>/zgw-timing-953-2PK2w3","port":53486,"launchd":"test.zigmini.timing-953","bunInstall":"<tmp>/zgw-timing-953-bun-NiZAf3"}
+TIMING before {"n":12,"webPortMs":145,"firstAnswerMs":20,"readyMs":151,"readyMin":146,"readyMax":212,"emptyAnswers":0}
+TIMING after {"n":12,"webPortMs":150,"firstAnswerMs":12,"readyMs":154,"readyMin":147,"readyMax":157,"emptyAnswers":0}
+(pass) startup time before and after [4606.73ms]
+
+== mutation: seed 1336475720, 24 of 57 mutants, all killed; the details are in mutation/
+MUTATION_SELECT base=758eef25c7857e5b3c686f869ef1c90d2c28f5fd changed=7 files=570 selected=1 outside=4 unwatched=565 unknown=0 pathOnly=10
+MUTATION_SELECTED host-resources.test.ts <- lines src/host-resources.ts:62-160; test code test/unit/host-resources.guards.ts
+MUTATION_ANCHORS checked=5480 missing=0 asked=72 unread=0
+MUTATION_SEED seed=1336475720 sample=24 candidates=57
+MUTATION_RESULT seed=1336475720 killed=24/24 ms=4328
+MUTATION_RUN files=1 passed=1 failed=0 timedOut=0 notRun=0 seconds=4
+No mutation test watches the moved line of src/main.ts. The "before" run is that mutant: with the line at its old place the contract test fails.
