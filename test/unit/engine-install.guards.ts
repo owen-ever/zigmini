@@ -533,9 +533,11 @@ export const GUARDS: readonly Guard<Modules>[] = [
 				return out;
 			});
 			const file = join(f.omo, "1.0.0-zgw/node_modules/from-npm/index.js");
-			const install = (inUse?: boolean) => m.installEngine({ home: f.home, version: "1.0.0", patchDir: f.patches, acceptLicense: true, smoke: { timeoutMs: 5000 },
+			const install = (inUse?: boolean, capabilities: readonly string[] = []) => m.installEngine({ home: f.home, version: "1.0.0", patchDir: f.patches, acceptLicense: true, smoke: { timeoutMs: 5000, capabilities },
 				...(inUse === undefined ? {} : { inUse: async () => inUse }) }).catch((error: Error) => error.message);
 			strictEqual(await install(false), "1.0.0-zgw");
+			// An engine that starts and fails the check for another reason is not damaged, so a new copy would not help.
+			strictEqual(await install(false, ["no_such_capability"]), "engine_capability_unknown:no_such_capability");
 			writeFileSync(file, damaged);
 			strictEqual(await install(), "engine_smoke_exit:3");
 			strictEqual(await install(true), "engine_smoke_exit:3");
