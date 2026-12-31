@@ -1,0 +1,102 @@
+diff --git a/test/contract/update-background.harness.ts b/test/contract/zz1001.harness.ts
+index 89b9c3fcd..e328ce51c 100644
+--- a/test/contract/update-background.harness.ts
++++ b/test/contract/zz1001.harness.ts
+@@ -1,4 +1,6 @@
++import { config } from "./zz1001.config.ts";
+ import { expect } from "bun:test";
++import { bridgeStatus } from "../../src/omo/generations.ts";
+ import { existsSync, mkdirSync, readdirSync, readFileSync, watch, writeFileSync } from "node:fs";
+ import { dirname, join } from "node:path";
+ import type { Subprocess } from "bun";
+@@ -93,6 +95,11 @@ export interface Scenario {
+ 	readonly nextCard: (known?: readonly string[]) => Promise<Card>;
+ 	readonly allow: (card: Card) => Promise<number>;
+ 	readonly log: () => string;
++	readonly base: string;
++	readonly send: (frame: unknown) => void;
++	readonly timeline: { t: number; type: string; conv?: string; data: any; seq?: number }[];
++	readonly engine: () => Promise<{ pid: number; status: string } | null>;
++	readonly killEngine: (signal?: "SIGKILL" | "SIGTERM") => Promise<{ pid: number; at: number; chain: number[] }>;
+ }
+ 
+ /** A decision card that waits for its answer. */
+@@ -104,7 +111,7 @@ export interface Card {
+ }
+ 
+ export interface ScenarioOptions {
+-	readonly instructions: (probe: string) => string;
++	readonly instructions?: (probe: string) => string;
+ 	/** After this many seconds an eval cell detaches by itself; 600 keeps a running cell in the foreground. */
+ 	readonly foregroundSeconds?: number;
+ 	readonly env?: Readonly<Record<string, string>>;
+@@ -118,7 +125,7 @@ export async function scenario(options: ScenarioOptions, run: (s: Scenario) => P
+ 	const port = freePort();
+ 	const lanPort = freePort();
+ 	const base = `http://127.0.0.1:${port}`;
+-	const h = await startHarness({ workUrl: base, inheritedEnv: { ...process.env, SENPI_CODEMODE_FOREGROUND_SECONDS: String(options.foregroundSeconds ?? 1), ...options.env },
++	const h = await startHarness({ modelFixture: join(ROOT, "test/fixtures/zz1001-model.ts"), workUrl: base, inheritedEnv: { ...process.env, SENPI_CODEMODE_FOREGROUND_SECONDS: String(options.foregroundSeconds ?? 1), ...options.env },
+ 		extensions: [join(ROOT, "test/fixtures/hold-turn-start.ts")],
+ 		...(options.compacts ? { modelGeometry: { contextWindow: 64_000, maxTokens: 4_096 }, compactionSettings: { keepRecentTokens: 500, speculativeEnabled: false, idleCompactionEnabled: false } } : {}) });
+ 	const root = dirname(h.home);
+@@ -145,6 +152,18 @@ export async function scenario(options: ScenarioOptions, run: (s: Scenario) => P
+ 		return res?.ok ? await res.json() as BridgeGeneration : null;
+ 	};
+ 	const logs: string[] = [];
++	const timeline: Scenario["timeline"] = [];
++	const activeUrl = () => `ws://127.0.0.1:${ports[activeRecord(registry).slot]}`;
++	const engine: Scenario["engine"] = async () => { const s = await bridgeStatus(activeUrl(), h.token); return s === null ? null : { pid: (s as { omoPid?: number }).omoPid ?? 0, status: (s as { omo: string }).omo }; };
++	// Only an engine whose ancestors include this test process is ever killed.
++	const killEngine: Scenario["killEngine"] = async (signal = "SIGKILL") => {
++		const pid = (await engine())?.pid ?? 0;
++		const chain = [pid];
++		while (chain.at(-1)! > 1) chain.push(Number(Bun.spawnSync(["ps", "-o", "ppid=", "-p", String(chain.at(-1))]).stdout.toString().trim() || "0"));
++		if (pid <= 1 || !chain.includes(process.pid)) throw new Error(`engine ${pid} is not a child of this test: ${chain.join(" ")}`);
++		process.kill(pid, signal);
++		return { pid, at: Date.now(), chain };
++	};
+ 	const t0 = Date.now();
+ 	const mark = (step: string) => console.log(`BG704 T+${Date.now() - t0}ms ${step}`);
+ 	const file = (name: string) => existsSync(join(probe, name)) ? readFileSync(join(probe, name), "utf8") : undefined;
+@@ -160,7 +179,7 @@ export async function scenario(options: ScenarioOptions, run: (s: Scenario) => P
+ 		ZGW_HOST: "127.0.0.1", ZGW_PORT: String(port), ZGW_LAN_HOST: "127.0.0.1", ZGW_LAN_PORT: String(lanPort),
+ 		ZGW_WEB_DIR: join(ROOT, "web"), ZGW_OMO_TOKEN_FILE: join(h.home, "secrets", "omo-ws-token"),
+ 		ZGW_OMO_CWD: h.workDir, ZGW_OMO_SESSION_DIR: h.sessionDir, ZGW_OMO_AGENT_DIR: h.agentDir, ZGW_OMO_PERMISSION_PRESET: options.permissionPreset ?? "full-access",
+-		ZGW_SESSION_SWEEP_MS: "600000", ZGW_REMINDER_TICK_MS: "600000",
++		REPRO1001_LOG: join(probe, "hub.log"), ZGW_SESSION_SWEEP_MS: "600000", ZGW_REMINDER_TICK_MS: "600000",
+ 		ZIGMINI_REGISTRY_URL: "http://127.0.0.1:9", ...testTrashEnv(join(root, "test-trash")),
+ 	};
+ 	let gateway: { proc: Subprocess<"ignore", "pipe", "pipe">; drained: Promise<void> } | null = null;
+@@ -175,11 +194,12 @@ export async function scenario(options: ScenarioOptions, run: (s: Scenario) => P
+ 		gateway = null;
+ 	};
+ 	const startGateway = async () => {
+-		const proc = Bun.spawn(["bun", "src/main.ts"], { cwd: ROOT, env, stdin: "ignore", stdout: "pipe", stderr: "pipe" });
++		const proc = Bun.spawn(["bun", ...((options as { agentsOpen?: boolean }).agentsOpen ? ["test/fixtures/agent-open-gateway.ts"] : []), "src/main.ts"], { cwd: ROOT, env, stdin: "ignore", stdout: "pipe", stderr: "pipe" });
+ 		const watched = waitForLine(proc, /zigmini-gateway listening on/, "gateway", 120_000, (text) => { logs.push(text); });
+ 		gateway = { proc, drained: watched.drained };
+ 		await watched.ready;
+ 		web = await connectSocket(`ws://127.0.0.1:${port}/ws`);
++		web.socket.addEventListener("message", (message) => { const e = JSON.parse(String(message.data)); timeline.push({ t: Date.now(), type: e.type, conv: e.conv, data: e.data, seq: e.seq }); });
+ 		web.socket.send(JSON.stringify({ type: "hello", data: { client: "web-dev", version: "0.1.0" } }));
+ 		await event(web, "gateway OMO ready", (e) => (e.type === "state.snapshot" && (e.data as { omo?: string }).omo === "ready") ||
+ 			(e.type === "omo.status" && (e.data as { status?: string }).status === "ready"));
+@@ -267,12 +287,17 @@ export async function scenario(options: ScenarioOptions, run: (s: Scenario) => P
+ 		setRegistry(registry);
+ 		console.log(`BG704_ENV ${JSON.stringify({ HOME: env.HOME, ZIGMINI_HOME: env.ZIGMINI_HOME, prefix: env.ZIGMINI_LAUNCHD_PREFIX, ports: [port, lanPort, ports.a], launchctl: Bun.which("launchctl", { PATH: (env as Record<string, string>).PATH }), zigmini: Bun.which("zigmini", { PATH: (env as Record<string, string>).PATH }) })}`);
+ 		for (const used of [port, lanPort, ports.a]) expect([8700, 8701, 18990]).not.toContain(used);
++		const four = { home: env.ZIGMINI_HOME, zgw: env.ZGW_HOME, port: env.ZGW_PORT, prefix: env.ZIGMINI_LAUNCHD_PREFIX, bun: (env as Record<string, string>).BUN_INSTALL };
++		console.log("REPRO_FOUR " + JSON.stringify(four).replaceAll(config.realHome, "~"));
++		if (!config.realHome || [four.home, four.zgw].some((p) => p.startsWith(config.realHome + "/.zigmini")) || four.port === "8700" || four.prefix === "com.zigmini" || !four.bun || four.bun === config.realHome + "/.bun") throw new Error("not isolated from production");
+ 		await startGateway();
+ 		for (const gate of ["bg-peer", "bg-cut"]) expect((await control("hold", gate)).ok).toBe(true);
++		if (options.instructions !== undefined) {
+ 		const started = say(`ZGW_TEST_TOOL ${JSON.stringify({ name: "zgw_work_start", id: "call_bg_start", args: { title: "background", goal: "bug 704", cwd: h.workDir, instructions: options.instructions(probe) } })}`);
+ 		if (options.permissionPreset !== undefined) expect(await allow(await nextCard())).toBe(200);
+ 		await started;
+-		await run({ h, probe, say, post, update, mark, file, ticks, entries, said, outcome, control, api, cards, nextCard, allow,
++		}
++		await run({ base, timeline, send: (frame: unknown) => web!.socket.send(JSON.stringify(frame)), engine, killEngine, h, probe, say, post, update, mark, file, ticks, entries, said, outcome, control, api, cards, nextCard, allow,
+ 			events: () => web?.events ?? [],
+ 			workItem: async () => ((await (await api("/api/work-status")).json()) as { items: { kind: string; id: string; state: string }[] }).items.find((item) => item.kind === "work"),
+ 			terminate: async () => { expect((await generation(registry.slots.find((record) => record.state === "draining")!.slot, "terminate"))).not.toBeNull(); },
