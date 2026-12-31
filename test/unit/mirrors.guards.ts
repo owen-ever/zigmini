@@ -174,6 +174,8 @@ export async function downloadSenpiCommentCheckerBinary({ platform, arch, cacheD
 		strictEqual(text.split("the mit text").length, 3);
 		for (const unwanted of ["both: mit text", "fn license()", "of a test", "@"]) ok(!text.includes(unwanted), unwanted);
 		match(text, /^## Rust packages under Apache-2\.0\n\n- both-1: MIT OR Apache-2\.0\n\n### /);
+		match(text, /\n## Other Rust packages, and code that a package took from others\n\n- mit-1: MIT\n- mit-2: MIT\n- bare-1: Zlib OR MIT\n- nobody-1: MIT\n\n### /);
+		throws(() => m.release.crateNotices([], new Map([["MIT", "x"]])), /^Error: mirror_license_text_missing: Apache-2\.0$/);
 		throws(() => m.release.crateNotices([{ id: "nobody-1", license: "ISC", folder: join(folder, "nobody-1") }], new Map([["Apache-2.0", "x"]])), /^Error: mirror_license_text_missing: nobody-1 \(ISC\)$/);
 	}) },
 	{ name: "every grammar brings the license of its pinned commit, and one without a license or with an unknown one stops the script", async run({ release }) {

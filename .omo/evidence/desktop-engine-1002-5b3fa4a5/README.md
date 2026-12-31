@@ -1,0 +1,48 @@
+# Bug 1002: the programs our engine downloads come from our own repositories
+
+Work 5b3fa4a5, branch `fix/desktop-engine-1002-5b3fa4a5`. Code: `7e6e87a37` and `c4e968548`. Merged: dev `74009af41` and the Windows file search of work cd9bcdc5 (`529dff1d8`, bug 1003) in `e4ea3d55f`. The engine with these patches is not built yet.
+
+## Fails before, passes after
+
+| Check | Engine without the patches | With the patches |
+| --- | --- | --- |
+| The engine's own download code asks for every file of every platform (real repositories) | stops: HTTP 404 for `senpi-desktop-engine-darwin-arm64` | all files, 5 s |
+| `test/engine-source/omo-desktop-engine-source.test.ts`, `omo-comment-checker-source.test.ts` | every guard of the patch fails with an assertion | pass |
+| `tools/gateway-chain.ts`: an engine that a bridge of the gateway started, in a home of its own | computer use: `native-unavailable`, no program. Comment checker: downloaded and works | to do with the built engine |
+| `tools/checker.mjs`: the program in the cache was swapped for another file (Mac and a real Windows 10 PC) | taken as it is | to do with the built engine |
+| `tools/check.mjs`: first use of computer use on the real Windows 10 PC | HTTP 404 for both files, `native-unavailable` | to do with the built engine |
+
+```text
+with the patches every file for every platform, ms 5010
+without the patches stops: engine_build_download:darwin-arm64:senpi-desktop-engine-darwin-arm64: HTTP 404
+mirror desktop []
+mirror checker []
+```
+
+The tools and their full output are in `~/Documents/zigmini-output/computer-use-1002-20270101/`.
+
+## Tests
+
+- New and changed tests, `tsc --noEmit`, `security-check`, `agent-web`, `doc-links`, `doc-tests`: pass. The first run found a wrong marker word in a new test and two missing lines in the list of `doc-tests.test.ts`; both are fixed and were run again.
+- Names against v3.3.2-beta, v4.0.0-beta and v4.2.0-beta (`check-970.ts`): 447, 447 and 456 compared, no mismatch.
+- Upstream's own `release.test.ts` of the comment checker no longer fits the patched code. It stays as it is, because it isn't in the built engine (`host/omo-check/source/README.md`).
+
+## Mutation tests
+
+- `bun run test:mutation` on `349081b3c` chose 15 of 587 files; 12 passed (seeds in `.omo/evidence/mutation/`). All 5,710 anchors were found.
+  - `mirrors` (seed 833510946) let two mutants live. One compared names that cannot be equal, and that code is simpler now. The other was a gap: no grammar had a known and an unknown license.
+  - `agent-android` (seed 1362008481) reached its limit of 270 s. The symptom is that of bug 981. Its code did not change here.
+  - `version-particle` (seed 1054068455): a gap of that test, written down as bug 1015. Its code did not change here.
+- Then every mutant of the three new files ran, not a sample. The first time two of 107 lived in `mirrors`, both about the notices, and two guards were added. The second time all 150 were killed: `sweep-all-mutants.txt`.
+- New guards: 34 in three files. 32 of them run against the mutants. The other 2 compare the list of the files that a patch changes.
+
+## The two repositories
+
+Every file was downloaded without a login and has upstream's SHA-256.
+
+| Repository | Tag | Files |
+| --- | --- | --- |
+| `owen-ever/zigmini-desktop-engine` | `v5.1.188` | 6 programs, the checksum file, license and notices |
+| `owen-ever/zigmini-comment-checker` | `v0.8.0` | 5 archives, the checksum file, license and notices |
+
+The notices file of the first one was replaced once after the upload, because two notices from inside packages were missing (wayland-protocols, tracing-core). The programs and the tag did not change.
