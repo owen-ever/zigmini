@@ -2,7 +2,7 @@ import { afterEach, expect, test } from "bun:test";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { DecisionInfo, DecisionUpdatedData, Envelope } from "../../src/protocol.ts";
+import type { ConversationInfo, DecisionInfo, DecisionUpdatedData, Envelope } from "../../src/protocol.ts";
 import { guardCard, proceedLabel, runGuardScan, scanCommand, withGuardAllow, withHeldCard } from "../../src/security/git-guard.ts";
 import { Store } from "../../src/store.ts";
 import { brokenCardPayload } from "../../src/work-broken-card.ts";
@@ -31,6 +31,7 @@ class Rig {
 	readonly clients: SocketClient[] = [];
 	gateway: GatewayProcess | null = null;
 	web!: SocketClient;
+	snapshot!: Envelope;
 	cookie = "";
 	get base(): string { return `http://127.0.0.1:${this.port}`; }
 
@@ -43,7 +44,7 @@ class Rig {
 		this.cookie = `zgw_device=${(await enrollDevice(this.base, `http://127.0.0.1:${this.lanPort}`, this.root, APP)).credential}`;
 		this.web = await this.connect(`ws://127.0.0.1:${this.port}/ws`);
 		this.send(this.web, { type: "hello", data: { client: "web-dev", version: "0.1.0" } });
-		await this.web.wait("web snapshot", (event) => event.type === "state.snapshot");
+		this.snapshot = await this.web.wait("web snapshot", (event) => event.type === "state.snapshot");
 		this.presence(false);
 	}
 
@@ -70,9 +71,14 @@ class Rig {
 		this.send(phone, { type: "reminder.ack", data: { id: sent.id } });
 	}
 
-	/** Opens main's session on the fake engine and returns its session file. */
+	/**
+	 * Opens main's session on the fake engine and returns its session file. With an open work of main the gateway opens it by itself as
+	 * soon as the engine is ready. That can be before the web connects: the snapshot names the file then, and no event follows.
+	 */
 	async openMain(): Promise<string> {
 		this.send(this.web, { type: "input.text", conv: "main", data: { text: "open the session" } });
+		const opened = (this.snapshot.data as { conversations: ConversationInfo[] }).conversations.find(({ id }) => id === "main")?.threadId;
+		if (opened) return opened;
 		const thread = await this.web.wait("session thread", (event) => event.type === "conversation.thread");
 		return (thread.data as { threadId: string }).threadId;
 	}
