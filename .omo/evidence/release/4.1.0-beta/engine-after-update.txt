@@ -1,0 +1,23 @@
+The engine before and after an update from 4.0.1-beta to the published 4.1.0-beta, on a Mac in an isolated home (December 31, 2026, KST).
+The package is the one downloaded from npm (sha256 2f11ba99...ad32), and setup and the update downloaded the engines by themselves.
+The check (scripts/fresh-install-check.ts --release-gate) ran unchanged: fresh 9/0, page 11/0, update 10/0. A second program only read the engine
+link (omo/current) and the running engines every 0.5 seconds, and wrote a line at each change.
+Result: 0.0.5-beta before the update; the link and the running engine are 0.0.6-beta after it, and the old engine ends by itself.
+
+How long npm took to serve the files after it had accepted them: the engine 59 minutes (18:42 to 19:41), the gateway 10 minutes (19:55 to 20:05).
+Both were in the list of versions about four minutes before their files could be downloaded, so a check of the list alone comes too early.
+
+20:06:36 run 20261231110551 link=- running=[]
+20:06:41 run 20261231110551 link=- running=[.0.0.5-beta-install-NLfG3O]
+20:06:44 run 20261231110551 link=- running=[]
+20:06:46 run 20261231110551 link=- running=[.smoke-dtPi5C,0.0.5-beta]
+20:06:51 run 20261231110551 link=- running=[]
+20:06:52 run 20261231110551 link=0.0.5-beta running=[0.0.5-beta]
+20:07:01 run 20261231110551 link=0.0.5-beta running=[.0.0.6-beta-install-e3C8vl,0.0.5-beta]
+20:07:02 run 20261231110551 link=0.0.5-beta running=[0.0.5-beta]
+20:07:05 run 20261231110551 link=0.0.5-beta running=[.smoke-TMhwln,0.0.5-beta,0.0.6-beta]
+20:07:09 run 20261231110551 link=0.0.5-beta running=[0.0.5-beta]
+20:07:10 run 20261231110551 link=0.0.6-beta running=[0.0.5-beta,0.0.6-beta]
+20:07:18 run 20261231110551 link=0.0.6-beta running=[0.0.6-beta]
+20:07:19 run 20261231110551 link=0.0.6-beta running=[]
+20:07:23 run 20261231110551 link=- running=[]
