@@ -1059,7 +1059,16 @@ Open it from **Work** in the bottom menu. The AI subscription usage is at the to
 
 The usage shows a percentage, a bar and the time until the limit resets for each signed-in account. **Used** and **Left** switch what the numbers mean. The mark on a bar shows where it would stand now if you used the limit evenly. **Details** shows every limit of each account. The accounts have the same numbers as on the **Model accounts** screen. You change their order in the web settings on the computer, and the app follows at once. An older gateway doesn't send this, and then the usage isn't there.
 
-With two or more registered gateways, a one-line picker shows right below the usage. It names the gateway you're using and its connection: "Connected", "Connecting…" or "Disconnected". Tap it to open the list of your gateways, then tap another one to switch to it. A long list scrolls on its own. To keep the gateway you have, tap outside the list or go back. The screen that says a gateway can't be reached has the same picker.
+A one-line picker shows right below the usage. It names the gateway you're using and its connection: "Connected", "Connecting…" or "Disconnected". Tap it to open the list of your gateways, then tap another one to switch to it. A long list scrolls on its own. To keep the gateway you have, tap outside the list or go back. With two or more gateways, the screen that says a gateway can't be reached has the same picker.
+
+Below the picker you see what the computer of that gateway uses. Open the list to see the same for every gateway, so you can tell which computer is busy. A bar shows how much of the whole is in use.
+
+- **CPU:** the use of all cores together.
+- **RAM:** what is in use and what there is, for example 15.6/24GB.
+- **Disk:** what is in use and what there is on the disk that holds zigmini.
+- **Engine:** how much of the computer's RAM the agent engine of that gateway uses. The RAM value already includes it.
+
+The app reads the values every 15 seconds, and only while you look at Work status. A value it couldn't read shows as "-". For example, the CPU shows "-" for the first 15 seconds after a gateway starts. If you see "Update it to see these" instead, update that gateway. If you see "Can't connect", check that the computer is on. The numbers can differ a little from Activity Monitor, Finder and Task Manager, because those count in another way.
 
 Slot states include **In progress**, **Waiting for input**, **Waiting**, **Waiting for child tasks**, **Waiting on work**, **Stopped**, **Not responding**, **Broken**, **Done**, **Failed** and **Cancelled**. Section 2.7 says what **Waiting**, **Waiting on work**, **Stopped** and **Not responding** mean. Long press a slot to see why.
 

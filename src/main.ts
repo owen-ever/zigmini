@@ -96,7 +96,8 @@ import { HeavyCapacityPublisher, openWorks } from "./heavy-capacity-publisher.ts
 import { HeavyOrder } from "./heavy-order.ts";
 import { SessionActivityReader } from "./engine/session-activity.ts";
 import { WorkChecks } from "./work-check.ts";
-import { ENGINE_MEMORY_FILE, recordEngineMemory, SAMPLE_MS } from "./engine-memory.ts";
+import { ENGINE_MEMORY_FILE, engineBytes, type EngineReads, recordEngineMemory, SAMPLE_MS } from "./engine-memory.ts";
+import { DISK_WRITES_FILE, DiskWriteRecord, HostResources, RESOURCES_PATH } from "./host-resources.ts";
 import { sampleHost } from "./runtime/resource-sample.ts";
 import { processReader } from "./runtime/tree-use.ts";
 import { watchConfigFromEnv, WorkWatcher } from "./work-watch.ts";
@@ -420,9 +421,16 @@ const heavySlots = new HeavySlotWatch(heavySlotsDir(process.env), () => {
 	capacityPublisher.publishOrder();
 	work.notifyHeavyInputs(heavySlots.snapshot().holders);
 });
+// Improvement 953: the one clock that measures this computer, for the app and for the heavy slots.
+const resources = new HostResources({
+	host: () => sampleHost(runtime.home), engineBytes: () => engineBytes(engineReads), now: Date.now, log: (line) => console.error(line), platform: process.platform,
+});
+const diskWrites = new DiskWriteRecord({
+	file: join(runtime.logs, DISK_WRITES_FILE), writtenBytes: () => resources.writtenBytes(), now: Date.now, log: (line) => console.error(line),
+});
 // Improvement 514: this gateway publishes the shared heavy-slot total and the work order of waiting commands.
 const capacityPublisher = new HeavyCapacityPublisher({
-	dir: heavySlotsDir(process.env), sample: () => sampleHost(runtime.home), snapshot: () => heavySlots.snapshot(),
+	dir: heavySlotsDir(process.env), sample: () => resources.sample(), every: (tick) => resources.onSample(tick), snapshot: () => heavySlots.snapshot(),
 	works: () => openWorks(store), priorities: () => heavyOrder.priorities(), now: Date.now, log: (line) => console.error(line),
 	published: () => workStatus.schedule(),
 	platform: process.platform, pid: process.pid,
@@ -526,8 +534,9 @@ const omo = new GenerationRouter(startup.endpoints, startup.active, {
 	},
 });
 // Bug 949: what the engine processes use, written down when an engine is ready and every SAMPLE_MS after that.
+const engineReads: EngineReads = { engines: () => omo.engines(), bridge: (url) => bridgeStatus(url, omoToken), reader: processReader };
 const noteEngineMemory = () => void recordEngineMemory({
-	engines: () => omo.engines(), bridge: (url) => bridgeStatus(url, omoToken), reader: processReader,
+	...engineReads,
 	file: join(runtime.logs, ENGINE_MEMORY_FILE), works: () => openWorks(store).filter((item) => workRuns(watcher.verdict(item))).length,
 	now: Date.now, log: (line) => console.error(line),
 });
@@ -1436,6 +1445,7 @@ async function routeApi(req: Request, url: URL): Promise<Response> {
 		return Response.json({ devices: { approved }, conversations: { turns }, providers: providerCount(agentDir()) });
 	}
 	if (url.pathname === USAGE_PATH) return handleUsage(req, usageReader);
+	if (url.pathname === RESOURCES_PATH && req.method === "GET") return Response.json(await resources.view());
 	const workDetail = handleWorkDetail(req, url, { store, lastActivityAt: (path) => workActivity.lastActivityAt(path) });
 	if (workDetail !== null) return workDetail;
 	if (url.pathname === "/api/work-status" && req.method === "GET") return Response.json(workStatus.refresh());
@@ -1673,8 +1683,13 @@ const updateWatcher = new UpdateWatcher({ read: () => clientState(runtime.home, 
 const updateTick = setInterval(() => updateWatcher.tick(), 1000);
 const sessionSweep = setInterval(() => void hub.sweepSessions(), config.sessionSweepMs);
 const daemonLook = setInterval(() => housekeepingScan("daemon_look"), config.daemonLookMs);
-const engineMemory = setInterval(noteEngineMemory, SAMPLE_MS);
+// The two records in the logs folder: the engine's memory (bug 949) and what was written to the drives (bug 962).
+const records = setInterval(() => {
+	noteEngineMemory();
+	diskWrites.note();
+}, SAMPLE_MS);
 heavySlots.start();
+void resources.start().then(() => diskWrites.note());
 capacityPublisher.start();
 // Bug 73: one web/app notice per bridge refusal the schema guard recorded.
 let schemaNoticeAt: string | null = null;
@@ -1719,7 +1734,7 @@ function shutdown(code: number): void {
 	shuttingDown = true;
 	clearInterval(sessionSweep);
 	clearInterval(daemonLook);
-	clearInterval(engineMemory);
+	clearInterval(records);
 	clearInterval(minuteTick);
 	// Improvement 477: scheduled script groups end and their temp folders go before the exit (bounded, never rejects).
 	void stopAllScheduleScripts().finally(() => finishShutdown(code));
@@ -1732,6 +1747,7 @@ function finishShutdown(code: number): void {
 	messageGuard.stop();
 	heavySlots.stop();
 	capacityPublisher.stop();
+	resources.stop();
 	watcher.stop();
 	workChecks.stop();
 	hub.stopProviderRetries();

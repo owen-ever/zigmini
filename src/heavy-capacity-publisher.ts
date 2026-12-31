@@ -9,7 +9,7 @@ import type { Store, WorkItem, WorkStatus } from "./store.ts";
 
 /**
  * Improvement 514 todo 9: the gateway is the one writer of the shared heavy-slot total. While the 헤비슬롯 switch is on it
- * samples the computer every SAMPLE_MS, idle included, so the disk and memory limits stay current and `.capacity.json` stays
+ * takes every sample of src/host-resources.ts, idle included, so the disk and memory limits stay current and `.capacity.json` stays
  * fresh; idle samples never raise the total, because growth needs a waiting command. It also publishes `.work-order.json`,
  * the creation time and operator order of the work that owns each waiting command. A failed or hung sample writes
  * nothing, so readers fall back to the fixed total after STALE_MS. Turning the switch off removes both files at once.
@@ -68,13 +68,7 @@ export interface PublisherDeps {
 	readonly published: () => void;
 	readonly platform: string;
 	readonly pid: number;
-	readonly every?: (tick: () => void, ms: number) => () => void;
-}
-
-function unrefInterval(tick: () => void, ms: number): () => void {
-	const timer = setInterval(tick, ms);
-	timer.unref();
-	return () => clearInterval(timer);
+	readonly every: (tick: () => void, ms: number) => () => void;
 }
 
 export class HeavyCapacityPublisher {
@@ -97,7 +91,7 @@ export class HeavyCapacityPublisher {
 			this.deps.log(`heavy slots: no capacity publisher on ${this.deps.platform}; heavy commands keep the fixed total`);
 			return;
 		}
-		this.stopTimer = (this.deps.every ?? unrefInterval)(() => void this.tick(), SAMPLE_MS);
+		this.stopTimer = this.deps.every(() => void this.tick(), SAMPLE_MS);
 		void this.tick();
 	}
 

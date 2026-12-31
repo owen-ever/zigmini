@@ -56,6 +56,8 @@ import dev.zigmini.core.snapshotActivity
 import dev.zigmini.core.snapshotWorkStatus
 import dev.zigmini.core.workStatusUpdate
 import dev.zigmini.core.WorkStatus
+import dev.zigmini.core.ResourceRead
+import dev.zigmini.core.Resources
 import dev.zigmini.core.Usage
 import dev.zigmini.core.UsageFailure
 import dev.zigmini.core.UsageSide
@@ -235,6 +237,7 @@ import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.OkHttpClient
 import java.io.IOException
 import java.util.UUID
+import java.util.concurrent.ConcurrentHashMap
 
 const val DEFAULT_SERVER = ""
 internal const val PREFS = "zigmini"
@@ -378,6 +381,8 @@ data class UiState(
     val agentAvatar: ImageBitmap? = null,
     /** The cached agent icons of the enrolled gateways by gateway id, for the gateway list. */
     val gatewayAvatars: Map<String, ImageBitmap> = emptyMap(),
+    /** What the computer of each gateway uses, by gateway id, while the work page shows; none for a gateway that has not answered yet. */
+    val resources: Map<String, ResourceRead> = emptyMap(),
     /** The active gateway's fonts and pick; null while unknown and on an older gateway, and hides the font setting. */
     val fonts: GatewayFonts? = null,
     /** The picked font once it is on this phone; null shows the default font. */
@@ -559,6 +564,8 @@ internal data class AppModelTestHooks(
     val openUrl: (String) -> Unit = {},
     /** `GET /api/usage` as [GatewayApi.usage] answers it; the default is a gateway without it (404). */
     val usage: suspend () -> Usage? = { null },
+    /** `GET /api/resources` of the gateway with this id as [GatewayApi.resources] answers it; the default is a gateway without it (404). */
+    val resources: suspend (String) -> Resources? = { null },
     /** `GET /api/works/<id>` as [GatewayApi.workDetail] answers it; the default is a gateway without it (404). */
     val workDetail: suspend (String) -> WorkDetail = { throw GatewayException(404, "http_404") },
     /** The requests of a work's conversation; null: nothing opens one. */
@@ -3522,6 +3529,46 @@ class AppModel internal constructor(
             if (failure == UsageFailure.Held) usageAskedAt = null
             _ui.update { it.copy(usage = it.usage.afterFailure(failure)) }
         }
+    }
+
+    /** The reads of [readResources] that run, by gateway id. */
+    private val resourceReads = mutableMapOf<String, Job>()
+
+    /** The client of each gateway for its resources with the key it was made for: a new one would connect and check its fingerprint anew each time. */
+    private val resourceApis = ConcurrentHashMap<String, Pair<String, GatewayApi>>()
+
+    /**
+     * The gateways of the work page are seen (ui/ResourceMeters.kt). Each is asked by itself what its computer uses, so one that does not
+     * answer holds no other up, and it is not asked again while its last question runs. A refusal counts as no answer: there is no value to show.
+     */
+    fun readResources() {
+        for (entry in _ui.value.gateways) {
+            val id = entry.gatewayId
+            if (resourceReads[id]?.isActive == true) continue
+            resourceReads[id] = scope.launch {
+                val read = try {
+                    val answer = if (testHooks != null) testHooks.resources(id) else withContext(ioDispatcher) { resourceApi(entry).resources() }
+                    answer?.let { ResourceRead.Known(it) } ?: ResourceRead.Old
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    ResourceRead.Lost
+                }
+                _ui.update { it.copy(resources = it.resources + (id to read)) }
+            }
+        }
+    }
+
+    private fun resourceApi(entry: GatewayEntry): GatewayApi {
+        val target = GatewayTarget(entry, gateways.secrets(entry.gatewayId).load() ?: throw IOException("no credential"))
+        return resourceApis.compute(entry.gatewayId) { _, made -> made?.takeIf { it.first == target.key } ?: (target.key to target.api(userAgent, http)) }!!.second
+    }
+
+    /** The gateways of the work page are no longer seen: nothing more is asked, and no value stays to be shown old on the way back. */
+    fun forgetResources() {
+        resourceReads.values.forEach { it.cancel() }
+        resourceReads.clear()
+        _ui.update { it.copy(resources = emptyMap()) }
     }
 
     /** Whether the usage says what is used or what is left. It is the same for every gateway, so it is kept like [setThemeChoice]. */

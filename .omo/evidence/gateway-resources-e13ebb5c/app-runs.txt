@@ -1,0 +1,43 @@
+Work e13ebb5c (improvement 953), the app part: the first run, 2026-12-31 11:27 to 11:32 KST
+Command: the Gradle tasks of ./android/build.sh for the named tests (:core:test and :app:testDebugUnitTest), once in a heavy slot.
+Result: 128 tests of the app module, 11 failed. 7 of the 11 are pictures (ResourcesPictures.kt.txt), not tests of the repository.
+
+1. The app stopped when the list of the gateways opened (10 failures):
+   java.lang.IllegalArgumentException: Can't represent a width of 393517888 and height of 0 in Constraints
+     at dev.zigmini.app.ui.ResourceMetersKt$MeterRow (ResourceMeters.kt)
+   Cause: a menu asks its rows for their size without a limit to the width before it gives one. The row of the values divided that
+   unlimited width between its columns.
+   Fix: without a limit the row says the width of its four values in one line.
+   Tests that failed: ProfileLanguageScreenTest.aKoreanGatewayRowWithoutANameDescribesItsPictureAsJig,
+   ResourceMetersScreenTest.aRowOfTheOpenListKeepsTheHeightItOpenedWith,
+   ResourceMetersScreenTest.aScreenReaderHearsTheValuesUnderTheRowAndWithTheNameInTheList.
+2. StatusGatewaysScreenTest did not start: a new test gave a value back ("should be void"). This was the test, not the app.
+
+Passed in this run: ResourcesApiTest 3 (core), ResourcesGuardTest 3, StatusGatewaysGuardTest 4, UsageWorkModelTest 14, GatewayIsolationTest 7,
+GatewayUnreachableScreenTest 5, HeaderLayoutTest 9, NotifyConnectionsTest 6, WorkStatusScreenTest 44.
+
+The run after the fix, 2026-12-31 13:57 to 14:03 KST
+Code: the merge 22f35d815 (dev c9351bfd7) with the app part of this work. The sources were the same at the start and at the end (29d865c675474cc3).
+Command: the same Gradle tasks, compiled in one container and tested in a second one (bug 941), once in a heavy slot.
+Result: 142 tests of the app module and 5 of the core module passed, none failed. The 12 pictures were drawn as well.
+  EveryScreenCopyTest 9, FrameScreenTest 11, GatewayIsolationTest 7, GatewayUnreachableScreenTest 5, HeaderLayoutTest 9, NotifyConnectionsTest 6,
+  ProfileLanguageScreenTest 3, ResourceMetersScreenTest 9, ResourcesGuardTest 3, StatusGatewaysGuardTest 4, StatusGatewaysScreenTest 17,
+  UsageWorkModelTest 15, WorkStatusScreenTest 44, core: ResourcesApiTest 3, StringsCoverageTest 2.
+
+The gateway part on the same code: types pass; 405 unit and document tests pass, 0 fail, 7 for Windows only are skipped; 3 contract tests pass.
+Mutation, new seeds: 5 selected files kill all of their 176 mutants (engine-memory, heavy-capacity-publisher, host-resources, overlap-policy, windows-heavy).
+Not checked: the values on a real Windows PC, and the screen of a real phone.
+
+The mutants of the app, 2026-12-31 14:32 KST, every candidate and not a sample
+status-gateway-picker: 11 of 11 killed (seed 223693991141). status-gateways: 27 of 27 killed (seed 230474570436).
+resources: 131 of 137 killed (seed 215448291012), 6 lived:
+  3 were a gap of the guards: a CPU share of 1e999, which no number holds, is no value, and the greatest number still is one. Now they are checked.
+  3 no input tells from the code. They are listed with their reason in ResourcesGuardTest (RESOURCES_EQUIVALENT).
+The product code did not change. The run after this, 14:46 KST, kills 134 of 134 (seed 1004850654997).
+
+The shadow of the open list
+The pictures of ResourcesPictures.kt.txt come from a plain canvas, which draws no shadow at all: the bar at the bottom has one of 6dp in the code
+(ui/Frame.kt) and none in these pictures. Drawn with the platform's own renderer (the tests named shadow*), the list has a shadow on all four sides.
+At its upper edge the page goes from #FCFCFD to #EFEFF0, at its left edge to #DDDDDE; the plain canvas gives #FCFCFD up to the edge.
+The menu has the library's shadow of 3dp (MenuDefaults.ShadowElevation, material3 1.4.0). ui/Picker.kt and ui/Theme.kt are those of v4.0.1-beta, and
+the list of the models is the same menu.
