@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type * as TlsModule from "../../src/app-tls.ts";
 import type * as PortsModule from "../../src/phone-ports.ts";
-import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
+import type { Guard, MutationOperator, MutationRegion } from "../fixtures/mutation.ts";
 
 // Mutation guards of the encrypted home Wi-Fi connection: the identity of the computer, and which phone ports are open.
 // They take the modules as a parameter so the mutation run can execute them against a mutated copy of src/.
@@ -159,6 +159,55 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			deepStrictEqual([events, owner.isOpen(closing), owner.isOpen(other)], [[`${closing} stop`, `${closing} ended`], false, true]);
 		}
 	} },
+	{ name: "a port that opens again while the closed one still answers gets a listener of its own, which the late end of the old chats leaves alone", run: async ({ ports }) => {
+		const events: string[] = [];
+		const answering = [1, 0];
+		const cut = Promise.withResolvers<void>();
+		let opened = 0;
+		let plain = true;
+		const owner = new ports.PhoneListeners({
+			wanted: () => ({ plain, encrypted: false }),
+			openPlain: () => {
+				const nth = opened++;
+				return {
+					publish: () => { events.push(`${nth} publish`); },
+					stop: (all) => {
+						events.push(`${nth} ${all ? "ended" : "stop"}`);
+						if (all) cut.resolve();
+					},
+					get pendingRequests() { return answering[nth]!; },
+					url: new URL("http://192.168.0.5:8701"),
+				};
+			},
+			openEncrypted: () => { throw new Error("not wanted"); },
+		});
+		owner.sync();
+		plain = false;
+		owner.sync();
+		plain = true;
+		owner.sync();
+		deepStrictEqual([events.splice(0), opened, owner.isOpen("plain")], [["0 stop"], 2, true]);
+		answering[0] = 0;
+		await cut.promise;
+		owner.publish("chat", "x");
+		deepStrictEqual([events, owner.isOpen("plain")], [["0 ended", "1 publish"], true]);
+	} },
+	{ name: "when the gateway ends, both ports take no new connection at once, each ends its chats after its own answers, and a second end does nothing more", run: async (m) => {
+		const { events, state, owner, ended } = recorder(m, { plain: true, encrypted: true });
+		owner.sync();
+		events.splice(0);
+		state.answering = { plain: 1, encrypted: 1 };
+		const first = ended();
+		owner.stop();
+		owner.stop();
+		deepStrictEqual([events.splice(0), owner.open()], [["plain stop", "encrypted stop"], []]);
+		state.answering.encrypted = 0;
+		strictEqual(await first, "encrypted");
+		const second = ended();
+		state.answering.plain = 0;
+		strictEqual(await second, "plain");
+		deepStrictEqual(events, []);
+	} },
 	{ name: "an encrypted port that cannot open is a problem, not a stop, and the next sync tries again", run: (m) => {
 		const { events, state, owner } = recorder(m, { plain: true, encrypted: true });
 		state.fail = new Error("port in use");
@@ -226,6 +275,9 @@ export const GUARDS: readonly Guard<Modules>[] = [
 	}) },
 ];
 
+/** A port that is forgotten without being closed. The shared operators leave an assignment alone. */
+export const PORT_NOT_CLOSED: MutationOperator = { name: "port-not-closed", pattern: /\bclose\(this\.\w+\)/g, replace: () => "null" };
+
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/phone-ports.ts", anchor: "isOpen(port" },
 	{ file: "src/phone-ports.ts", anchor: "export function choseHomeWifi(" },
@@ -235,6 +287,7 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/phone-ports.ts", anchor: "export function portNumbers(" },
 	{ file: "src/phone-ports.ts", anchor: "function close(" },
 	{ file: "src/phone-ports.ts", anchor: "sync(mayOpen" },
+	{ file: "src/phone-ports.ts", anchor: "stop(): void {" },
 	{ file: "src/app-tls.ts", anchor: "function len(" },
 	{ file: "src/app-tls.ts", anchor: "function selfSigned(" },
 	{ file: "src/app-tls.ts", anchor: "export function pinOf(" },

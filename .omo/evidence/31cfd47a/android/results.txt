@@ -1,0 +1,44 @@
+# The final run of the app tests (21:42:51 to 21:49:33), from its result files: class, tests, failed
+dev.zigmini.app.AgentProfileGatewayTest.xml 2 0
+dev.zigmini.app.AppUpdateTest.xml 5 0
+dev.zigmini.app.ChangedControlsScreenTest.xml 9 0
+dev.zigmini.app.ClosedPortTest.xml 2 0
+dev.zigmini.app.EnrollAgainButtonTest.xml 12 3
+    FAILED theLargestLettersOnASmallPhoneScrollToTheLastLine | java.lang.AssertionError: cut off: Home
+    FAILED theLargestLettersOnANarrowPhoneAreNotCutOff | java.lang.AssertionError: cut off: Home
+    FAILED anEnrollmentThatDoesNotCompleteChangesNothing | androidx.compose.ui.test.ComposeTimeoutException: Condition still not satisfied after 20000 ms
+dev.zigmini.app.EnrollApprovalTest.xml 10 0
+dev.zigmini.app.EnrollmentGuardTest.xml 10 0
+dev.zigmini.app.GatewayIsolationTest.xml 9 0
+dev.zigmini.app.GatewayUnreachableScreenTest.xml 5 0
+dev.zigmini.app.GatewayUnreachableTest.xml 13 0
+dev.zigmini.app.MoreFirstScreenTest.xml 5 0
+dev.zigmini.app.MorePagesGuardTest.xml 3 0
+dev.zigmini.app.MoreScreenTest.xml 11 0
+dev.zigmini.app.PagesGuardTest.xml 9 0
+dev.zigmini.app.PairingStatusGuardTest.xml 2 0
+dev.zigmini.app.PairingStatusScreenTest.xml 1 0
+dev.zigmini.app.PinnedGatewayTest.xml 14 0
+dev.zigmini.app.Scratch31cfd47aTest.xml 4 0
+dev.zigmini.app.ScreensTest.xml 62 0
+dev.zigmini.app.StatusGatewaysScreenTest.xml 17 0
+dev.zigmini.core.AppDictionariesTest.xml 3 0
+dev.zigmini.core.AppUpdateApiTest.xml 4 0
+dev.zigmini.core.EnrollmentTest.xml 11 0
+dev.zigmini.core.PairingStatusTest.xml 7 0
+total 230 failed 3
+
+# The last rerun of EnrollAgainButtonTest (22:23), after only that test file changed
+dev.zigmini.app.EnrollAgainButtonTest.xml 12 0
+total 12 failed 0
+
+# The last run (22:38 to 22:47), on the committed files
+dev.zigmini.app.AgentProfileGatewayTest.xml 2 0
+dev.zigmini.app.EnrollAgainButtonTest.xml 12 0
+dev.zigmini.app.EnrollApprovalTest.xml 10 0
+dev.zigmini.app.EnrollmentGuardTest.xml 10 0
+dev.zigmini.app.GatewayIsolationTest.xml 9 0
+dev.zigmini.app.PairingStatusScreenTest.xml 1 0
+dev.zigmini.app.PinnedGatewayTest.xml 14 0
+dev.zigmini.core.EnrollmentTest.xml 11 0
+total 69 failed 0

@@ -1,0 +1,13 @@
+== the failure screen: screen=Unreachable failure=Refused page=Chat/null gateway=a
+   tag=null text=이 게이트웨이에 연결할 수 없어요 press=false Rect.fromLTRB(130.0, 750.0, 693.0, 808.0)
+   tag=null text=게이트웨이가 연결을 받지 않아요. 실행 중인지 확인해 주세요. press=false Rect.fromLTRB(48.0, 832.0, 774.0, 920.0)
+   tag=gateway-unreachable-retry text=null press=true Rect.fromLTRB(332.0, 944.0, 490.0, 1032.0)
+   tag=null text=다시 시도 press=false Rect.fromLTRB(364.0, 970.0, 458.0, 1006.0)
+   gateway-unreachable-retry=1, gateway-unreachable-enroll=0, status-gateways=0, page-bar=0, page-rail=0, page-more=0, more=0, scan=0, server=0, token=0
+== after a press on Try again: screen=Unreachable failure=Refused page=Chat/null gateway=a
+   tag=null text=이 게이트웨이에 연결할 수 없어요 press=false Rect.fromLTRB(130.0, 750.0, 693.0, 808.0)
+   tag=null text=게이트웨이가 연결을 받지 않아요. 실행 중인지 확인해 주세요. press=false Rect.fromLTRB(48.0, 832.0, 774.0, 920.0)
+   tag=gateway-unreachable-retry text=null press=true Rect.fromLTRB(332.0, 944.0, 490.0, 1032.0)
+   tag=null text=다시 시도 press=false Rect.fromLTRB(364.0, 970.0, 458.0, 1006.0)
+   gateway-unreachable-retry=1, gateway-unreachable-enroll=0, status-gateways=0, page-bar=0, page-rail=0, page-more=0, more=0, scan=0, server=0, token=0
+== Back: a screen of the app takes it=false the app closes=true

@@ -1242,8 +1242,8 @@ private val NOTICE_SHAPE = RoundedCornerShape(12.dp)
 private val NOTICE_HEIGHT = 44.dp
 
 /**
- * What needs the user before anything else, above the messages, in one box in the attention colours (work 52664c6d): the
- * re-enrollment, a new version of the gateway, an update that runs, a new session that is held, a new version of the app.
+ * What needs the user before anything else, above the messages, in one box in the attention colours (work 52664c6d):
+ * a new version of the gateway, an update that runs, a new session that is held, a new version of the app.
  * Each is a row with its icon, its words and at most one button; two rows stand under each other with a line between them.
  * [appUpdate]: the open memo leaves the new app version out (core chatBottomRowsOf).
  */
@@ -1253,16 +1253,10 @@ private fun ChatNotices(state: UiState, actions: AppActions, appUpdate: Boolean,
     val update = state.updateLine
     val force = sessionForceLine(state.forceStatus, LocalUiLanguage.current)
     val app = state.appUpdate?.takeIf { appUpdate }
-    if (!state.reenroll && version == null && update == null && force == null && app == null) return
+    if (version == null && update == null && force == null && app == null) return
     Column(modifier.fillMaxWidth().clip(NOTICE_SHAPE).background(Zig.warnWash).border(1.dp, Zig.warnLine, NOTICE_SHAPE).testTag("notices")) {
         // A line stands above every row but the first.
         var rows = 0
-        if (state.reenroll) {
-            NoticeDivider(rows++ > 0)
-            NoticeRow(ZigIcons.KeyRound, sx("screens.reenroll"), Modifier.testTag("reenroll")) {
-                NoticeButton(sx("screens.reenroll.button"), "reenroll-open") { actions.openMore(MorePage.Gateway) }
-            }
-        }
         if (version != null) {
             NoticeDivider(rows++ > 0)
             VersionNoticeBar(version, actions.dismissVersionNotice, state.updateBusy, actions.updateGateway, state.confirmationBadge) { actions.openPage(AppPage.Inbox) }

@@ -1,0 +1,46 @@
+== the failure screen: screen=Unreachable failure=Refused page=Chat/null gateway=a
+   tag=null text=Cannot connect to this gateway press=false Rect.fromLTRB(84.0, 694.0, 739.0, 752.0)
+   tag=null text=The gateway refused the connection. Check that it’s running. press=false Rect.fromLTRB(48.0, 776.0, 774.0, 864.0)
+   tag=status-gateways text=null press=true Rect.fromLTRB(266.0, 888.0, 556.0, 976.0)
+   tag=null text=Zig press=false Rect.fromLTRB(296.0, 913.0, 337.0, 951.0)
+   tag=null text=Disconnected press=false Rect.fromLTRB(353.0, 913.0, 512.0, 951.0)
+   tag=gateway-unreachable-retry text=null press=true Rect.fromLTRB(322.0, 1000.0, 500.0, 1088.0)
+   tag=null text=Try again press=false Rect.fromLTRB(354.0, 1026.0, 468.0, 1062.0)
+   gateway-unreachable-retry=1, gateway-unreachable-enroll=0, status-gateways=1, page-bar=0, page-rail=0, page-more=0, more=0, scan=0, server=0, token=0
+== after a press on Try again: screen=Unreachable failure=Refused page=Chat/null gateway=a
+   tag=null text=Cannot connect to this gateway press=false Rect.fromLTRB(84.0, 694.0, 739.0, 752.0)
+   tag=null text=The gateway refused the connection. Check that it’s running. press=false Rect.fromLTRB(48.0, 776.0, 774.0, 864.0)
+   tag=status-gateways text=null press=true Rect.fromLTRB(266.0, 888.0, 556.0, 976.0)
+   tag=null text=Zig press=false Rect.fromLTRB(296.0, 913.0, 337.0, 951.0)
+   tag=null text=Disconnected press=false Rect.fromLTRB(353.0, 913.0, 512.0, 951.0)
+   tag=gateway-unreachable-retry text=null press=true Rect.fromLTRB(322.0, 1000.0, 500.0, 1088.0)
+   tag=null text=Try again press=false Rect.fromLTRB(354.0, 1026.0, 468.0, 1062.0)
+   gateway-unreachable-retry=1, gateway-unreachable-enroll=0, status-gateways=1, page-bar=0, page-rail=0, page-more=0, more=0, scan=0, server=0, token=0
+== after a press on the row of the gateway: screen=Unreachable failure=Refused page=Chat/null gateway=a
+   tag=null text=Cannot connect to this gateway press=false Rect.fromLTRB(84.0, 694.0, 739.0, 752.0)
+   tag=null text=The gateway refused the connection. Check that it’s running. press=false Rect.fromLTRB(48.0, 776.0, 774.0, 864.0)
+   tag=status-gateways text=null press=true Rect.fromLTRB(266.0, 888.0, 556.0, 976.0)
+   tag=null text=Zig press=false Rect.fromLTRB(296.0, 913.0, 337.0, 951.0)
+   tag=null text=Disconnected press=false Rect.fromLTRB(353.0, 913.0, 512.0, 951.0)
+   tag=gateway-unreachable-retry text=null press=true Rect.fromLTRB(322.0, 1000.0, 500.0, 1088.0)
+   tag=null text=Try again press=false Rect.fromLTRB(354.0, 1026.0, 468.0, 1062.0)
+   tag=status-gateway-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa text=null press=true Rect.fromLTRB(0.0, 16.0, 640.0, 124.0)
+   tag=agent-avatar-default text=null press=false Rect.fromLTRB(28.0, 46.0, 76.0, 94.0)
+   tag=null text=Zig press=false Rect.fromLTRB(104.0, 32.0, 150.0, 72.0)
+   tag=null text=In use · disconnected press=false Rect.fromLTRB(104.0, 74.0, 340.0, 108.0)
+   tag=null text=In use press=false Rect.fromLTRB(525.0, 53.0, 594.0, 87.0)
+   tag=status-gateway-bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb text=null press=true Rect.fromLTRB(0.0, 124.0, 640.0, 232.0)
+   tag=agent-avatar-default text=null press=false Rect.fromLTRB(28.0, 154.0, 76.0, 202.0)
+   tag=null text=Office press=false Rect.fromLTRB(104.0, 140.0, 192.0, 180.0)
+   tag=null text=Tap to switch press=false Rect.fromLTRB(104.0, 182.0, 254.0, 216.0)
+   gateway-unreachable-retry=1, gateway-unreachable-enroll=0, status-gateways=1, page-bar=0, page-rail=0, page-more=0, more=0, scan=0, server=0, token=0
+== after a press on the other gateway: screen=Unreachable failure=Refused page=Chat/null gateway=b
+   tag=null text=Cannot connect to this gateway press=false Rect.fromLTRB(84.0, 694.0, 739.0, 752.0)
+   tag=null text=The gateway refused the connection. Check that it’s running. press=false Rect.fromLTRB(48.0, 776.0, 774.0, 864.0)
+   tag=status-gateways text=null press=true Rect.fromLTRB(248.0, 888.0, 575.0, 976.0)
+   tag=null text=Office press=false Rect.fromLTRB(278.0, 913.0, 356.0, 951.0)
+   tag=null text=Disconnected press=false Rect.fromLTRB(372.0, 913.0, 531.0, 951.0)
+   tag=gateway-unreachable-retry text=null press=true Rect.fromLTRB(322.0, 1000.0, 500.0, 1088.0)
+   tag=null text=Try again press=false Rect.fromLTRB(354.0, 1026.0, 468.0, 1062.0)
+   gateway-unreachable-retry=1, gateway-unreachable-enroll=0, status-gateways=1, page-bar=0, page-rail=0, page-more=0, more=0, scan=0, server=0, token=0
+== Back: a screen of the app takes it=false the app closes=true

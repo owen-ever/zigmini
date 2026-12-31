@@ -359,8 +359,11 @@ around a 16dp icon, memo text field filling the chat area, chat image max width 
   arrow).
 - **Waiting and unreachable screens**: the wait for the computer is centred on the flat page: the hint (15sp), the number
   (44sp ExtraBold `strong`, the largest thing on the screen), the time left (12sp muted), 취소. The screen of a gateway that
-  cannot be reached has a 22sp ExtraBold title, the reason (15sp muted), the gateway picker below, 다시 시도 (Main) and, for a
-  refused device, 이 기기 다시 등록하기 (tag `gateway-unreachable-enroll`).
+  cannot be reached has a 22sp ExtraBold title, the reason (15sp muted), the gateway picker below, 다시 시도 (Main) and, under it,
+  이 기기 다시 등록하기 (Plain, tag `gateway-unreachable-enroll`), which opens the gateway screen of More. Both
+  stand there on every failure and for every gateway, because nothing else on this screen leads to the enrollment. Back leads
+  from the gateway screen to this one, and the saved enrollment changes only when a new one is complete. One centred hint (12sp
+  muted, tag `gateway-unreachable-hint`) under the buttons says so, and when to enroll again, in the same words for every failure.
 - **Gateway picker** (`StatusGatewayPicker`, the work page and the unreachable screen, improvement 959): a `Picker` with the
   gateway in use, so ten gateways take the room of two. The dot is `ok` with 연결됨, `icon` with 연결하는 중… (also right after a
   switch) and `danger` with 연결 끊김. Its list is 320dp wide and at most 305dp high, five rows and a half, so a longer list
@@ -464,7 +467,7 @@ around a 16dp icon, memo text field filling the chat area, chat image max width 
   is at 72%; "Not delivered" and "Delivery unknown" are attention tags and add "Send again" (Main) and "Remove" (Plain) under
   the bubble. Tags as before.
 - **Notices** (`ChatNotices`): what needs the user stands above the messages, under the head, in one box (`warnWash`,
-  1dp `warnLine`, 12dp corners): the re-enrollment (key icon, "Enroll again"), a new version of the gateway (download icon,
+  1dp `warnLine`, 12dp corners): a new version of the gateway (download icon,
   "Update" and a quiet close; a row "Open the inbox" while questions wait), an update that runs (without a button; it goes when
   the update ends, and only a failed one or a refused request leaves its reason, with a quiet close), a new session that is held
   (without a button), a new version of the app (phone icon, its hint as a second line, "Download"). Each row is at

@@ -267,14 +267,11 @@ internal fun JsonObject.obj(key: String): JsonObject = this[key] as? JsonObject 
 data class PairingStatus(
     val state: String,
     val error: String? = null,
-    /** This phone was enrolled over the unencrypted home Wi-Fi port, which the next zigmini version closes. */
-    val reenroll: Boolean = false,
 ) {
     companion object {
         fun from(o: JsonObject) = PairingStatus(
             state = o.str("state") ?: "none",
             error = o.str("error"),
-            reenroll = o.bool("reenroll") ?: false,
         )
     }
 }
