@@ -311,25 +311,29 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual([counted.report.gcCandidates, counted.report.reconcileCandidates], [3, 2]);
 		const unread = await collectWith(modules, { deps: { housekeeping: async () => ({ unchecked: "까닭" }) } });
 		deepStrictEqual(cleanupItems(unread.report), [
-			{ id: "gc", label: "정리 후보 (회수)", status: "warn", detail: "확인하지 못함: 까닭", unchecked: true },
-			{ id: "reconcile", label: "정리 후보 (상태 정리)", status: "warn", detail: "확인하지 못함: 까닭", unchecked: true },
+			{ id: "gc", label: "정리 후보 (회수)", status: "warn", detail: "확인하지 못함: 까닭" },
+			{ id: "reconcile", label: "정리 후보 (상태 정리)", status: "warn", detail: "확인하지 못함: 까닭" },
 		]);
 		deepStrictEqual([unread.report.gcCandidates, unread.report.reconcileCandidates], [null, null]);
 		const without = await collectWith(modules);
 		deepStrictEqual(cleanupItems(without.report), []);
 		deepStrictEqual([without.report.gcCandidates, without.report.reconcileCandidates], [null, null]);
 	} },
-	{ name: "the-last-line-names-unchecked-cleanup-lines-unless-something-is-bad", run: async (modules) => {
+	{ name: "bug-982-the-last-line-names-every-warning-and-the-exit-code-stays", run: async (modules) => {
 		const last = async (deps: Partial<DoctorModule.DoctorDeps>) => {
 			const system = doctorSystem(modules.launchd, { deps });
 			const report = await modules.doctor.collect(system.deps, context());
 			return { line: modules.doctor.render(report).trimEnd().split("\n").at(-1), ok: report.ok, code: await modules.doctor.doctorCommand([], system.deps, context()) };
 		};
 		const housekeeping = () => ({ unchecked: "까닭" });
-		deepStrictEqual(await last({ housekeeping }), { line: "이상은 없지만 확인하지 못한 항목이 있습니다: 정리 후보 (회수), 정리 후보 (상태 정리)", ok: true, code: 0 });
+		const consent = () => ({ state: "missing", version: null, noticeVersion: 1 }) as const;
+		const warned = (names: string) => ({ line: `이상은 없지만 경고가 있습니다: ${names}. 위의 설명을 확인하세요.`, ok: true, code: 0 });
 		deepStrictEqual(await last({ housekeeping: () => ({ gc: 0, reconcile: 0 }) }), { line: "모두 정상입니다.", ok: true, code: 0 });
-		deepStrictEqual(await last({ housekeeping, consent: () => ({ state: "missing", version: null, noticeVersion: 1 }) }), { line: "이상: 권한 동의", ok: false, code: 1 });
-		deepStrictEqual(await last({ diskFree: () => 1 * GIB }), { line: "모두 정상입니다.", ok: true, code: 0 });
+		// Until bug 982 this line said that all was well: only what could not be checked was named.
+		deepStrictEqual(await last({ diskFree: () => 1 * GIB }), warned("디스크 여유"));
+		deepStrictEqual(await last({ housekeeping, diskFree: () => 1 * GIB }), warned("디스크 여유, 정리 후보 (회수), 정리 후보 (상태 정리)"));
+		deepStrictEqual(await last({ consent }), { line: "이상: 권한 동의", ok: false, code: 1 });
+		deepStrictEqual(await last({ consent, diskFree: () => 1 * GIB }), { line: "이상: 권한 동의. 경고: 디스크 여유", ok: false, code: 1 });
 	} },
 	{ name: "an-error-status-an-unreadable-answer-and-no-connection-each-give-their-own-reason", run: async (modules) => {
 		let answer = () => new Response("no", { status: 500 });
@@ -454,7 +458,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		ok(text.includes("  [경고] 디스크 여유  1.0GB\n"));
 		ok(text.includes("  [꺼짐(설정)] STT\n"));
 		ok(text.includes("  [정보] 게이트웨이 통계  승인된 기기 2, 대화 턴 7, 제공자 1\n"));
-		ok(text.endsWith("\n이상: com.zigmini.qa-9.bridge, 브리지 포트\n"));
+		ok(text.endsWith("\n이상: com.zigmini.qa-9.bridge, 브리지 포트. 경고: 디스크 여유\n"));
 	} },
 	{ name: "an-unknown-argument-exits-2-with-the-usage-and-checks-nothing", run: async (modules) => {
 		for (const argv of [["--force"], ["--json", "extra"], ["fix"]]) {

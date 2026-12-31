@@ -121,7 +121,7 @@ import { AccountsApi } from "./accounts/api.ts";
 import { bunInstallDir, globalEngineVersion, healthOmo, pendingNotice, readGuardState, readStoreSchema, SCHEMA_TOO_NEW } from "./engine/schema-guard.ts";
 import { loadNotice, readConsent, readPending, startRefusal } from "./consent/consent.ts";
 import { engine } from "./engine/index.ts";
-import { manifestOf } from "./engine/install.ts";
+import { acceptedLicenses, manifestOf } from "./engine/install.ts";
 import { message } from "./cli/messages.ts";
 import { ensureWatchAgent, launchGatewayRestart, launchUpdater, systemContext, systemDeps, updaterJob } from "./cli/launchd.ts";
 import { takeWatchNotice } from "./cli/service-watch.ts";
@@ -266,6 +266,7 @@ const updateApi: UpdateApiDeps = {
 	helper: updateHelper,
 	consent: () => readConsent(runtime.home),
 	pending: () => readPending(runtime.home),
+	licenses: () => acceptedLicenses(runtime.home),
 	store: () => readStoreSchema(agentDir()),
 	globalEngine: () => globalEngineVersion(bunInstallDir(process.env)),
 	snapshot: (path) => store.snapshotTo(path),

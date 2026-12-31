@@ -23,7 +23,14 @@ test("Todo 23 guard tests kill a seeded sample of code mutants of the update pre
 	const seed = process.env.ZGW_MUTATION_SEED ? Number(process.env.ZGW_MUTATION_SEED) : Math.floor(Math.random() * 2 ** 31);
 	const count = Number(process.env.ZGW_MUTATION_COUNT ?? 20);
 	const budgetMs = 240_000;
-	const candidates = enumerateMutants(MUTATION_REGIONS, [RELATIONAL_FLIP]).filter((mutant) => !(mutant.id in EQUIVALENT));
+	const candidates = enumerateMutants(MUTATION_REGIONS, [
+		RELATIONAL_FLIP,
+		// Bug 983: the consent to another engine license before the update.
+		{ name: "accepted-license-asked-again", pattern: / && !input\.licenses\.includes\(license\.sha256\)/g, replace: () => "" },
+		{ name: "license-asked-although-the-engine-stays", pattern: /engineChanged && license !== undefined/g, replace: () => "license !== undefined" },
+		{ name: "app-gets-the-license-question", pattern: /input\.origin === "app" \? refuse\("license_required"/g, replace: () => 'input.origin === "cli" ? refuse("license_required"' },
+		{ name: "another-license-accepted", pattern: /target\.license\?\.sha256 !== licenseSha256/g, replace: () => "target.license === undefined" },
+	]).filter((mutant) => !(mutant.id in EQUIVALENT));
 	const sample = sampleMutants(candidates, seed, count);
 	console.log(`MUTATION_SEED seed=${seed} sample=${sample.length} candidates=${candidates.length} excluded=${Object.keys(EQUIVALENT).length}`);
 	const started = performance.now();

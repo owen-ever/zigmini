@@ -8,20 +8,25 @@ import { say, type Text } from "../server-text.ts";
 import { parseVersion, registryUrl } from "./check.ts";
 import { HANDOFF_STRATEGY } from "./strategy.ts";
 import { type EngineBuild, engineBuild } from "../engine/build-id.ts";
+import { sha256 } from "../engine/artifact.ts";
 
 /**
  * The version an update installs, read before anything changes (plan Todo 23): its permission notice (re-consent when
- * the version differs) and its engine pin (schema warning when the engine changes). The package document of the
- * registry has the notice but not the engine pin, so the tarball itself is fetched and read: from the registry with
- * its sha512 integrity checked, or from ZIGMINI_UPDATE_SOURCE (a local tarball, tests only).
+ * the version differs), its engine pin (schema warning when the engine changes) and its engine license (consent when the
+ * text differs). The package document of the registry has only the notice, so the tarball itself is fetched and read: from the
+ * registry with its sha512 integrity checked, or from ZIGMINI_UPDATE_SOURCE (a local tarball, tests only).
  */
 
 export interface EnginePinInfo extends EngineBuild { readonly omo: string; readonly threadSchema: number | null }
+
+export interface EngineLicense { readonly sha256: string; readonly text: string }
 
 export interface TargetInfo {
 	readonly version: string;
 	readonly notice: PermissionNotice;
 	readonly engine: EnginePinInfo | null;
+	/** Bug 983: absent when the package has no license file. */
+	readonly license?: EngineLicense;
 	/** The `bun add -g` argument the helper installs. */
 	readonly source: string;
 	/** Improvement 77: the target offers the generation handoff, so a busy gateway is no reason to refuse. */
@@ -55,7 +60,7 @@ export interface TargetDeps {
 	readonly dir: string;
 }
 
-export function parseTarget(pkgText: string | null, compatText: string | null, source: string, manifestText?: string | null): TargetInfo {
+export function parseTarget(pkgText: string | null, compatText: string | null, source: string, manifestText?: string | null, licenseText?: string | null): TargetInfo {
 	if (pkgText === null) throw new TargetError(say(NO_PACKAGE_JSON));
 	let pkg: { name?: unknown; version?: unknown; zigmini?: { permissionNotice?: unknown; updateStrategies?: unknown } };
 	try {
@@ -81,7 +86,7 @@ export function parseTarget(pkgText: string | null, compatText: string | null, s
 	}
 	const strategies = pkg.zigmini?.updateStrategies;
 	const handoff = Array.isArray(strategies) && strategies.includes(HANDOFF_STRATEGY);
-	return { version: pkg.version, notice: { version: notice.version, text: notice.text }, engine, source, handoff };
+	return { version: pkg.version, notice: { version: notice.version, text: notice.text }, engine, ...(licenseText == null ? {} : { license: { sha256: sha256(licenseText), text: licenseText } }), source, handoff };
 }
 
 export function parseEnginePin(text: string | null): EnginePinInfo | null {
@@ -99,7 +104,7 @@ function inspect(tarball: string, source: string, deps: TargetDeps): TargetInfo 
 	const compat = deps.readEntry(tarball, "package/src/engine/compat.json");
 	const pin = parseEnginePin(compat);
 	const manifest = pin === null ? null : deps.readEntry(tarball, `package/host/omo-check/patches/omo-${pin.omo}-gateway-port.manifest.json`);
-	return parseTarget(deps.readEntry(tarball, "package/package.json"), compat, source, manifest);
+	return parseTarget(deps.readEntry(tarball, "package/package.json"), compat, source, manifest, deps.readEntry(tarball, "package/src/engine/omo-ai-LICENSE.md"));
 }
 
 /** `sha512-<base64>` as npm writes `dist.integrity`. */

@@ -7,6 +7,7 @@ import { join } from "node:path";
 import type * as ConsentModule from "../../src/consent/consent.ts";
 import type * as HelperModule from "../../src/update/helper.ts";
 import type * as InstallListModule from "../../src/update/install-list.ts";
+import { acceptedLicenses } from "../../src/engine/install.ts";
 import type * as RequestModule from "../../src/update/request.ts";
 import type * as StateModule from "../../src/update/state.ts";
 import type * as StrategyModule from "../../src/update/strategy.ts";
@@ -43,7 +44,7 @@ const SLEEP_BUDGET = 200;
 const TARGET: TargetInfo = { version: "1.0.1", notice: NOTICE_1, engine: { omo: "5.1.30", threadSchema: 7 }, source: "zigmini@1.0.1" };
 
 function input(over: Partial<RequestModule.PrecheckInput> = {}): RequestModule.PrecheckInput {
-	return { kind: "npm", origin: "web", current: { version: "1.0.0", engineOmo: "5.1.30" }, target: TARGET, consent: record(NOTICE_1), pending: null,
+	return { kind: "npm", origin: "web", current: { version: "1.0.0", engineOmo: "5.1.30" }, target: TARGET, consent: record(NOTICE_1), pending: null, licenses: [],
 		busy: false, force: false, confirmSchema: false, running: false, store: { state: "ok", version: 7 }, globalEngine: null, ...over };
 }
 
@@ -207,7 +208,7 @@ function apiDeps(m: Modules, home: string, over: Partial<RequestModule.UpdateApi
 	const launched: number[] = [];
 	const deps: RequestModule.UpdateApiDeps = {
 		kind: "npm", home, backups: join(home, "data", "backups"), current: { version: "1.0.0", engineOmo: "5.1.30" },
-		resolve: async () => TARGET, busy: () => false, questions: () => [], helper: async () => "stopped", consent: () => m.consent.readConsent(home), pending: () => m.consent.readPending(home),
+		resolve: async () => TARGET, busy: () => false, questions: () => [], helper: async () => "stopped", consent: () => m.consent.readConsent(home), pending: () => m.consent.readPending(home), licenses: () => [],
 		store: () => ({ state: "ok", version: 7 }), globalEngine: () => null,
 		snapshot: (path) => { snapshots.push(path); writeFileSync(path, "copy"); },
 		launch: async () => { launched.push(1); return null; },
@@ -283,6 +284,39 @@ const KO_GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(oldPending.ok ? "ok" : oldPending.code, "consent_required");
 		deepStrictEqual(m.request.precheck(input({ origin: "app" })), { ok: true, noticeChanged: false, engineChanged: false });
 	} },
+	{ name: "bug-983-a-new-engine-with-another-license-needs-the-consent-to-that-text-before-the-update", run: (m) => {
+		const license = { sha256: sha("새 라이선스"), text: "새 라이선스" };
+		const asks = { target: { ...TARGET, license }, current: { version: "1.0.0", engineOmo: "5.1.19" }, licenses: [sha("옛 라이선스")] };
+		const web = m.request.precheck(input(asks));
+		ok(!web.ok);
+		deepStrictEqual([web.code, web.license], ["license_required", license]);
+		const app = m.request.precheck(input({ ...asks, origin: "app" }));
+		ok(!app.ok);
+		deepStrictEqual([app.code, app.license, app.message.startsWith("맥에서")], ["license_required", undefined, true]);
+		for (const over of [{ licenses: [sha("옛 라이선스"), license.sha256] }, { target: TARGET }]) {
+			deepStrictEqual(m.request.precheck(input({ ...asks, ...over })), { ok: true, noticeChanged: false, engineChanged: true });
+		}
+		// The engine stays, so its installer, which would stop, does not run.
+		deepStrictEqual(m.request.precheck(input({ ...asks, current: input().current })), { ok: true, noticeChanged: false, engineChanged: false });
+	} },
+	{ name: "bug-983-the-consent-to-a-license-counts-for-the-text-that-was-shown-and-a-refusal-changes-nothing", run: (m) => withHome(m, async (home) => {
+		const license = { sha256: sha("새 라이선스"), text: "새 라이선스" };
+		const target = { ...TARGET, license };
+		const { deps, launched } = apiDeps(m, home, { resolve: async () => target, current: { version: "1.0.0", engineOmo: "5.1.19" }, licenses: () => acceptedLicenses(home) });
+		const answer = (body: Record<string, unknown>) => m.request.acceptUpdateConsent({ version: "1.0.1", answer: "동의", ...body }, deps);
+		const asked = await m.request.requestUpdate({ version: "1.0.1" }, "web", deps);
+		deepStrictEqual([asked.status, (asked.body as { code: string }).code, launched.length], [409, "license_required", 0]);
+		for (const [body, status, code] of [
+			[{ licenseSha256: license.sha256, answer: "아니요" }, 400, "declined"], [{ licenseSha256: sha("다른 글") }, 409, "license_changed"], [{ licenseSha256: 5 }, 400, "bad_request"],
+		] as const) {
+			const refused = await answer(body);
+			deepStrictEqual([refused.status, (refused.body as { code: string }).code], [status, code]);
+			strictEqual(existsSync(join(home, "omo")), false);
+		}
+		strictEqual((await answer({ licenseSha256: license.sha256 })).status, 200);
+		strictEqual((await m.request.requestUpdate({ version: "1.0.1" }, "web", deps)).status, 202);
+		strictEqual(launched.length, 1);
+	}) },
 	{ name: "an-engine-change-that-raises-the-shared-schema-needs-confirmation", run: (m) => {
 		const engine = { current: { version: "1.0.0", engineOmo: "5.1.19" }, store: { state: "ok", version: 6 } as const };
 		const ask = m.request.precheck(input(engine));
@@ -563,7 +597,7 @@ const KO_GUARDS: readonly Guard<Modules>[] = [
 			const deps = apiDeps(m, home, { resolve: async () => ({ ...TARGET, notice: NOTICE_2 }) }).deps;
 			deepStrictEqual(await m.request.acceptUpdateConsent({ version: "1.0.1", noticeVersion: 2, answer: "네" }, deps), { status: 400, body: { ok: false, code: "declined", message: "동의하지 않아 업데이트하지 않습니다" } });
 			deepStrictEqual(await m.request.acceptUpdateConsent({ version: "1.0.1", noticeVersion: 1, answer: "동의" }, deps), { status: 409, body: { ok: false, code: "notice_changed", message: "권한 안내문이 그사이 바뀌었습니다. 다시 확인하세요" } });
-			deepStrictEqual(await m.request.acceptUpdateConsent({ version: "1.0.1", answer: "동의" }, deps), { status: 400, body: { ok: false, code: "bad_request", message: "본문은 { version, noticeVersion, answer } 입니다" } });
+			deepStrictEqual(await m.request.acceptUpdateConsent({ version: "1.0.1", answer: "동의" }, deps), { status: 400, body: { ok: false, code: "bad_request", message: "본문은 { version, noticeVersion 또는 licenseSha256, answer } 입니다" } });
 			deepStrictEqual(await m.request.acceptUpdateConsent({ version: "1.0.1", noticeVersion: 2, answer: "동의" }, { ...deps, resolve: async () => { throw new Error("레지스트리 HTTP 503"); } }),
 				{ status: 502, body: { ok: false, code: "target_unavailable", message: "레지스트리 HTTP 503" } });
 			strictEqual(m.consent.readPending(home), null);
@@ -845,6 +879,11 @@ const KO_GUARDS: readonly Guard<Modules>[] = [
 			watcher.tick();
 		}
 		deepStrictEqual(events, ["install", "silent", "install", "done"]);
+	} },
+	{ name: "bug-983-the-target-tells-the-license-text-of-its-engine", run: (m) => {
+		const pkg = JSON.stringify({ name: "zigmini", version: "1.0.1", zigmini: { permissionNotice: { version: 2, sha256: "x", text: "t" } } });
+		deepStrictEqual(m.target.parseTarget(pkg, null, "s", null, "글\n").license, { sha256: sha("글\n"), text: "글\n" });
+		strictEqual("license" in m.target.parseTarget(pkg, null, "s", null, null), false);
 	} },
 	{ name: "the-target-needs-zigmini-a-version-and-a-notice-and-reads-the-engine-pin", run: (m) => {
 		const pkg = (over: Record<string, unknown> = {}) => JSON.stringify({ name: "zigmini", version: "1.0.1", zigmini: { permissionNotice: { version: 2, sha256: "x", text: "t" } }, ...over });

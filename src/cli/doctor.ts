@@ -52,11 +52,7 @@ export const SERVICES = ["gateway", "bridge"] as const;
 export type Service = (typeof SERVICES)[number];
 const MARK: Readonly<Record<Status, string>> = { ok: "정상", bad: "이상", warn: "경고", off: "꺼짐(설정)", info: "정보" };
 
-export interface DoctorItem {
-	readonly id: string; readonly label: string; readonly status: Status; readonly detail: string;
-	/** The check behind this line gave no result, so render() must not say that all is well. */
-	readonly unchecked?: true;
-}
+export interface DoctorItem { readonly id: string; readonly label: string; readonly status: Status; readonly detail: string }
 /** Open candidates per housekeeping role, or why they are not known. */
 export type HousekeepingScan = { readonly reconcile: number; readonly gc: number } | { readonly unchecked: string };
 export const HOUSEKEEPING_LIMIT_MS = 60_000;
@@ -247,7 +243,7 @@ export async function collect(deps: DoctorDeps, ctx: LaunchdContext, platform: s
 	const found = scan === null || "unchecked" in scan ? null : scan;
 	if (scan !== null) {
 		for (const [id, label] of [["gc", "정리 후보 (회수)"], ["reconcile", "정리 후보 (상태 정리)"]] as const) {
-			items.push("unchecked" in scan ? { id, label, status: "warn", detail: `확인하지 못함: ${scan.unchecked}`, unchecked: true }
+			items.push("unchecked" in scan ? { id, label, status: "warn", detail: `확인하지 못함: ${scan.unchecked}` }
 				: { id, label, status: "info", detail: `${scan[id]}개` });
 		}
 	}
@@ -287,10 +283,11 @@ export function render(report: DoctorReport): string {
 	const lines = ["zigmini 상태"];
 	for (const item of report.items) lines.push(`  [${MARK[item.status]}] ${item.label}${item.detail === "" ? "" : `  ${item.detail}`}`);
 	for (const line of report.rpcDaemons) lines.push(`      RPC 데몬: ${line}`);
-	const labels = (match: (item: DoctorItem) => boolean) => report.items.filter(match).map((item) => item.label).join(", ");
-	const unchecked = labels((item) => item.unchecked === true);
-	lines.push("", !report.ok ? `이상: ${labels((item) => item.status === "bad")}`
-		: unchecked !== "" ? `이상은 없지만 확인하지 못한 항목이 있습니다: ${unchecked}` : "모두 정상입니다.");
+	const labels = (status: Status) => report.items.filter((item) => item.status === status).map((item) => item.label).join(", ");
+	// Bug 982: `ok` and the exit code count only what is bad, so this line has to name the warnings for whoever reads nothing else.
+	const warned = labels("warn");
+	lines.push("", !report.ok ? `이상: ${labels("bad")}${warned === "" ? "" : `. 경고: ${warned}`}`
+		: warned === "" ? "모두 정상입니다." : `이상은 없지만 경고가 있습니다: ${warned}. 위의 설명을 확인하세요.`);
 	return `${lines.join("\n")}\n`;
 }
 
