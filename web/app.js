@@ -636,7 +636,7 @@ const pages = createPages({
 		renderWorkStatusAll();
 	},
 });
-const showCopied = setupAutoCopy(els.messages);
+const showCopied = setupAutoCopy();
 setupWorkIdCopy(statusParts.graph);
 
 function timeLabel(ts) {

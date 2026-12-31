@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.text.selection.DisableSelection
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -81,15 +82,17 @@ internal fun StatusGatewayList(state: UiState, onSelect: (String) -> Unit, modif
         state.gateways.forEachIndexed { index, entry ->
             val active = entry.gatewayId == state.activeGateway
             if (index > 0) MoreLine()
-            Row(
-                Modifier.fillMaxWidth().heightIn(min = 56.dp)
-                    .pressable(MORE_ROW_CORNER, enabled = !state.busy) { statusSwitchTarget(entry.gatewayId, state.activeGateway)?.let(onSelect) }
-                    .semantics { selected = active }.padding(vertical = 8.dp).testTag("status-gateway-${entry.gatewayId}"),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                GatewayLabel(entry, state, Modifier.weight(1f))
-                if (active) InUseChip()
+            DisableSelection {
+                Row(
+                    Modifier.fillMaxWidth().heightIn(min = 56.dp)
+                        .pressable(MORE_ROW_CORNER, enabled = !state.busy) { statusSwitchTarget(entry.gatewayId, state.activeGateway)?.let(onSelect) }
+                        .semantics { selected = active }.padding(vertical = 8.dp).testTag("status-gateway-${entry.gatewayId}"),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    GatewayLabel(entry, state, Modifier.weight(1f))
+                    if (active) InUseChip()
+                }
             }
         }
     }

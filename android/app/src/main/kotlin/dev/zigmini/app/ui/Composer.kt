@@ -28,6 +28,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.selection.DisableSelection
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalTextStyle
@@ -80,9 +81,7 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupPositionProvider
-import androidx.compose.ui.window.PopupProperties
 import dev.zigmini.app.Attachment
 import dev.zigmini.app.MAX_ATTACHMENTS
 import dev.zigmini.app.UiState
@@ -156,7 +155,9 @@ private fun plainFieldStyle(): TextStyle = LocalTextStyle.current.merge(TextStyl
 /** What an empty field of that kind says. */
 @Composable
 private fun FieldHint(words: String) {
-    Text(words, color = Zig.muted, fontSize = 16.sp, lineHeight = 22.sp)
+    DisableSelection {
+        Text(words, color = Zig.muted, fontSize = 16.sp, lineHeight = 22.sp)
+    }
 }
 
 private val MEMO_SHAPE = RoundedCornerShape(14.dp)
@@ -567,7 +568,7 @@ private fun ClipMenu(open: Boolean, state: UiState, actions: AppActions, draft: 
     val gap = with(LocalDensity.current) { TOOL_GAP.roundToPx() }
     val canAttach = !state.sendingImages && !state.preparingImages && state.hostDraft?.submission == null &&
         state.attachments.size + state.hostDraft?.documents.orEmpty().size < MAX_ATTACHMENTS
-    Popup(popupPositionProvider = remember(gap, state.hand) { AboveClip(gap, state.hand) }, onDismissRequest = close, properties = PopupProperties(focusable = open)) {
+    ZigPopup(remember(gap, state.hand) { AboveClip(gap, state.hand) }, open, close) {
         Column(
             Modifier.floats(glide).width(CLIP_MENU_WIDTH).glidingShadow(glide, 6.dp, CLIP_MENU_SHAPE).background(Zig.pop, CLIP_MENU_SHAPE).border(1.dp, Zig.neutral, CLIP_MENU_SHAPE)
                 .padding(6.dp).testTag("attach-menu"),
@@ -597,17 +598,19 @@ private fun ClipMenu(open: Boolean, state: UiState, actions: AppActions, draft: 
 /** A row of the clip's menu: its icon, its name with an optional line that says [how], and a short [note] at the end. */
 @Composable
 private fun ClipRow(icon: ImageVector, name: String, note: String, tag: String, enabled: Boolean = true, how: String? = null, onClick: () -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().heightIn(min = TOOL_SIZE).pressable(8.dp, enabled, onClick).alpha(if (enabled) 1f else 0.42f)
-            .padding(horizontal = 11.dp, vertical = 6.dp).testTag(tag),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(11.dp),
-    ) {
-        Icon(icon, contentDescription = null, tint = Zig.icon, modifier = Modifier.size(17.dp))
-        Column(Modifier.weight(1f)) {
-            Text(name, color = Zig.strong, fontSize = 13.sp, lineHeight = 19.sp, fontWeight = FontWeight.Medium)
-            how?.let { Text(it, color = Zig.muted, fontSize = 12.sp, lineHeight = 17.sp) }
+    DisableSelection {
+        Row(
+            Modifier.fillMaxWidth().heightIn(min = TOOL_SIZE).pressable(8.dp, enabled, onClick).alpha(if (enabled) 1f else 0.42f)
+                .padding(horizontal = 11.dp, vertical = 6.dp).testTag(tag),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(11.dp),
+        ) {
+            Icon(icon, contentDescription = null, tint = Zig.icon, modifier = Modifier.size(17.dp))
+            Column(Modifier.weight(1f)) {
+                Text(name, color = Zig.strong, fontSize = 13.sp, lineHeight = 19.sp, fontWeight = FontWeight.Medium)
+                how?.let { Text(it, color = Zig.muted, fontSize = 12.sp, lineHeight = 17.sp) }
+            }
+            Text(note, color = Zig.muted, fontSize = 12.sp, lineHeight = 17.sp, fontWeight = FontWeight.SemiBold)
         }
-        Text(note, color = Zig.muted, fontSize = 12.sp, lineHeight = 17.sp, fontWeight = FontWeight.SemiBold)
     }
 }

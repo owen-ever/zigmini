@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.selection.DisableSelection
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -60,9 +61,7 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupPositionProvider
-import androidx.compose.ui.window.PopupProperties
 import dev.zigmini.app.switchBeside
 import dev.zigmini.core.Usage
 import dev.zigmini.core.UsageAccount
@@ -295,14 +294,16 @@ private fun LimitRow(limit: UsageLimit, side: UsageSide, now: Long, compact: Boo
                 Text(tr(UsageStrings, "usage.side.${side.wire}"), color = Zig.muted, fontSize = 12.sp, lineHeight = 17.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
             }
             // TalkBack hears the name of the row with the press; the words on screen are its picture.
-            Row(
-                Modifier.testTag("usage-details-${limit.provider.wire}").pressable(6.dp, onClick = showDetails).semantics { contentDescription = said }
-                    .heightIn(min = 24.dp).padding(horizontal = 5.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-                Text(more, color = Zig.muted, fontSize = 12.sp, lineHeight = 17.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, modifier = Modifier.clearAndSetSemantics { })
-                Icon(ZigIcons.ChevronRight, contentDescription = null, tint = Zig.icon, modifier = Modifier.size(12.dp))
+            DisableSelection {
+                Row(
+                    Modifier.testTag("usage-details-${limit.provider.wire}").pressable(6.dp, onClick = showDetails).semantics { contentDescription = said }
+                        .heightIn(min = 24.dp).padding(horizontal = 5.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    Text(more, color = Zig.muted, fontSize = 12.sp, lineHeight = 17.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, modifier = Modifier.clearAndSetSemantics { })
+                    Icon(ZigIcons.ChevronRight, contentDescription = null, tint = Zig.icon, modifier = Modifier.size(12.dp))
+                }
             }
         }
         // Four and five accounts stand closer, as in the mockup.
@@ -457,7 +458,7 @@ private fun PaceBubble(open: Boolean, words: String, pace: Double, close: () -> 
     val ground = Zig.pop
     val line = Zig.neutral
     val press = remember { MutableInteractionSource() }
-    Popup(popupPositionProvider = stand, onDismissRequest = close, properties = PopupProperties(focusable = open)) {
+    ZigPopup(stand, open, close) {
         Text(
             words, color = Zig.text, fontSize = 13.sp, lineHeight = 19.sp,
             modifier = Modifier.floats(glide).widthIn(max = 300.dp).drawBehind { place?.let { drawBubble(it, ground, line) } }

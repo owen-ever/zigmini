@@ -17,6 +17,7 @@ import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.selection.DisableSelection
 import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -691,15 +692,17 @@ private fun AccountsStatusLines(accounts: AccountsState, online: Boolean, reload
 /** The row that unfolds the providers the phone does not sign in to: how many there are over what they offer, and an arrow that points down while they show. */
 @Composable
 private fun OtherProvidersRow(count: Int, open: Boolean, setOpen: (Boolean) -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().heightIn(min = 56.dp).pressable(MORE_ROW_CORNER) { setOpen(!open) }
-            .semantics { if (open) collapse { setOpen(false); true } else expand { setOpen(true); true } }
-            .padding(vertical = 8.dp).testTag("accounts-other-toggle"),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(14.dp),
-    ) {
-        MoreRowText(tr(AccountsStrings, "accounts.other", "count" to count.toString()), tr(AccountsStrings, "accounts.other.hint"), null, Modifier.weight(1f))
-        Icon(if (open) ZigIcons.ChevronDown else ZigIcons.ChevronRight, contentDescription = null, tint = Zig.icon, modifier = Modifier.size(18.dp))
+    DisableSelection {
+        Row(
+            Modifier.fillMaxWidth().heightIn(min = 56.dp).pressable(MORE_ROW_CORNER) { setOpen(!open) }
+                .semantics { if (open) collapse { setOpen(false); true } else expand { setOpen(true); true } }
+                .padding(vertical = 8.dp).testTag("accounts-other-toggle"),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            MoreRowText(tr(AccountsStrings, "accounts.other", "count" to count.toString()), tr(AccountsStrings, "accounts.other.hint"), null, Modifier.weight(1f))
+            Icon(if (open) ZigIcons.ChevronDown else ZigIcons.ChevronRight, contentDescription = null, tint = Zig.icon, modifier = Modifier.size(18.dp))
+        }
     }
 }
 
@@ -939,16 +942,18 @@ private fun PasteForm(prompt: AccountPrompt, usable: Boolean, answer: (String) -
         Text(prompt.title, color = Zig.text, fontSize = 13.sp, lineHeight = 19.sp, modifier = Modifier.testTag("account-login-title"))
     }
     prompt.message?.let { Text(it, color = Zig.muted, fontSize = 12.sp, lineHeight = 17.sp) }
-    OutlinedTextField(
-        value = pasted,
-        onValueChange = { pasted = it },
-        placeholder = { Text(prompt.placeholder ?: tr(AccountsStrings, "accounts.login.field")) },
-        singleLine = true,
-        colors = fieldColors(),
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-        shape = MoreFieldShape,
-        modifier = Modifier.fillMaxWidth().testTag("account-login-field"),
-    )
+    SecretField {
+        OutlinedTextField(
+            value = pasted,
+            onValueChange = { pasted = it },
+            placeholder = { Text(prompt.placeholder ?: tr(AccountsStrings, "accounts.login.field")) },
+            singleLine = true,
+            colors = fieldColors(),
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+            shape = MoreFieldShape,
+            modifier = Modifier.fillMaxWidth().testTag("account-login-field"),
+        )
+    }
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         PillButton(
             tr(AccountsStrings, "accounts.login.submit"), ButtonKind.Main, enabled = usable && pasted.isNotBlank(),
@@ -1055,17 +1060,19 @@ private fun KeyRow(
 private fun KeyForm(usable: Boolean, close: () -> Unit, save: (String) -> Unit) {
     // Plain remember, not rememberSaveable: a key must not reach the saved instance state. It is masked and leaves the field on save or cancel.
     var key by remember { mutableStateOf("") }
-    OutlinedTextField(
-        value = key,
-        onValueChange = { key = it },
-        placeholder = { Text(tr(AccountsStrings, "accounts.key.field")) },
-        singleLine = true,
-        colors = fieldColors(),
-        visualTransformation = PasswordVisualTransformation(),
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-        shape = MoreFieldShape,
-        modifier = Modifier.fillMaxWidth().testTag("account-key-field"),
-    )
+    DisableSelection {
+        OutlinedTextField(
+            value = key,
+            onValueChange = { key = it },
+            placeholder = { Text(tr(AccountsStrings, "accounts.key.field")) },
+            singleLine = true,
+            colors = fieldColors(),
+            visualTransformation = PasswordVisualTransformation(),
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+            shape = MoreFieldShape,
+            modifier = Modifier.fillMaxWidth().testTag("account-key-field"),
+        )
+    }
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         PillButton(tr(AccountsStrings, "accounts.key.save"), ButtonKind.Main, enabled = usable && key.isNotBlank(), modifier = Modifier.testTag("account-key-save")) {
             val value = key.trim()

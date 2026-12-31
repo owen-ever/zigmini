@@ -176,7 +176,7 @@ internal fun Modifier.glidingShadow(glide: Glide, elevation: Dp, around: Shape):
 @Composable
 internal fun Floating(open: Boolean, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     val glide = rememberGlide(open)
-    if (glide.there()) Box(modifier.floats(glide)) { content() }
+    if (glide.there()) Box(modifier.floats(glide)) { CopyOnSelect(pane = true, content = content) }
 }
 
 /** Cuts off what stands out of its place while [glides] says so. At rest a shadow or the line of the focus may reach out. */

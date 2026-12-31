@@ -179,6 +179,10 @@
 		color: light-dark(rgb(154 50 57 / 0.42), rgb(255 223 224 / 0.42));
 	}
 }
+/* What a copy says (web/autocopy.js), on the app's page and on the installer's. It is a popover, so the browser's own places and
+   margins for one are taken back. */
+.copy-toast { position: fixed; inset: auto auto 96px 50%; margin: 0; transform: translateX(-50%); z-index: 40; padding: 6px 14px; border-radius: 8px; background: var(--pop); border: 1px solid var(--ok); color: var(--ink); font-size: 13px; pointer-events: none; box-shadow: var(--shadow-pop); }
+.copy-toast.error { border-color: var(--danger-line); color: var(--danger-ink); }
 /* A list to choose from is drawn as a button; its arrow is the page's own. */
 :root select:is(.access-input, .pe-input) { --over: var(--chevron) right 12px center / 14px no-repeat; }
 

@@ -122,8 +122,10 @@
 </main>
 <script src="/app.js"></script>
 <script type="module">
+import { setupAutoCopy } from "/autocopy.js";
 import { mountLogo } from "/logo.js";
 mountLogo(document.querySelector(".setup-brand"), { win: window });
+setupAutoCopy();
 </script>
 </body>
 </html>

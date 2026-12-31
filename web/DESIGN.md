@@ -743,6 +743,14 @@ also works on a plain-http address. The button's word is no part of a text selec
 Only chat messages have the buttons. The question cards have none, since an answer option is a button itself and cannot hold
 another one, and the manual has none. No new tokens and no motion.
 
+### The copy of a drag (improvement 956, work 2d9848ce)
+Text that the mouse selects is copied when the button is let go, on every screen and in every window over it. `web/autocopy.js`
+listens on the document, so a new screen needs nothing of its own; the page of the first installation loads the same file. In a
+text field only a drag counts: a double click picks a word to type over. A key's selection, a masked field and the name of a button
+are not copied. The notice (`.copy-toast` in theme.css, 1.5 seconds) is a popover, because only the browser's top layer lies over
+an open `<dialog>`. `user-select: none` stays where a selection over several messages would take in what nobody wants to pass on:
+the line of a day, the numbers under an answer, the word of a copy button, and the names at the foot of the sidebar.
+
 ## 17. Font in the settings (work 2818469f)
 Brief. The user picks the font of the web and of every app in the Display card of the settings (Display and language), as one
 `set-row` directly under Low-spec mode. Theme and low-spec mode belong to the browser; the font belongs to the gateway, and the

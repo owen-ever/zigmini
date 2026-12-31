@@ -129,12 +129,12 @@ internal fun WorkTalkPage(state: UiState, actions: AppActions, beside: Boolean) 
             val over = !beside && state.talk.detail
             val glide = rememberGlide(over)
             if (glide.there() && detail != null) {
-                Box(Modifier.fillMaxSize().floats(glide).background(Zig.bg)) { WorkDetailPage(state, detail, actions) { actions.talk.showDetail(false) } }
+                Box(Modifier.fillMaxSize().floats(glide).background(Zig.bg)) { CopyOnSelect(pane = true) { WorkDetailPage(state, detail, actions) { actions.talk.showDetail(false) } } }
             }
         }
         if (beside && detail != null) {
             Box(Modifier.width(1.dp).fillMaxHeight().background(Zig.line))
-            Box(Modifier.width(DETAIL_WIDTH).fillMaxHeight()) { WorkDetailPage(state, detail, actions, back = null) }
+            Box(Modifier.width(DETAIL_WIDTH).fillMaxHeight()) { CopyOnSelect(pane = true) { WorkDetailPage(state, detail, actions, back = null) } }
         }
     }
 }
@@ -429,23 +429,25 @@ private fun ToolStep(step: WorkChatRow.Tool) {
     val more = output?.let { (step.lines ?: it.lines().size) - 1 } ?: 0
     val short = if (first != null && more > 0) tr(WorkChatStrings, "workchat.tool.more", "first" to first, "count" to more.toString()) else first
     Column(Modifier.fillMaxWidth().clip(STEP_SHAPE).background(Zig.deep)) {
-        Column(
-            Modifier.fillMaxWidth().then(if (output == null) Modifier else Modifier.clickable { open = !open }).padding(horizontal = 14.dp, vertical = 10.dp).testTag("work-talk-step"),
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-                Icon(if (step.status == WorkToolStatus.InProgress) ZigIcons.Loader else stepIcon(step.name), contentDescription = null, tint = Zig.icon, modifier = Modifier.size(15.dp))
-                Text(
-                    "$kind · ${tr(WorkChatStrings, "workchat.step.${step.status.name}")}", color = Zig.text, fontSize = 12.sp, lineHeight = 19.sp, fontWeight = FontWeight.Bold, maxLines = 1,
-                )
-                if (short != null) Text(
-                    short, color = if (step.status == WorkToolStatus.Failed) Zig.dangerInk else Zig.okInk, fontSize = 12.sp, lineHeight = 19.sp, fontWeight = FontWeight.Bold,
-                    textAlign = TextAlign.End, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f),
+        PressedWords(output != null) {
+            Column(
+                Modifier.fillMaxWidth().then(if (output == null) Modifier else Modifier.clickable { open = !open }).padding(horizontal = 14.dp, vertical = 10.dp).testTag("work-talk-step"),
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+                    Icon(if (step.status == WorkToolStatus.InProgress) ZigIcons.Loader else stepIcon(step.name), contentDescription = null, tint = Zig.icon, modifier = Modifier.size(15.dp))
+                    Text(
+                        "$kind · ${tr(WorkChatStrings, "workchat.step.${step.status.name}")}", color = Zig.text, fontSize = 12.sp, lineHeight = 19.sp, fontWeight = FontWeight.Bold, maxLines = 1,
+                    )
+                    if (short != null) Text(
+                        short, color = if (step.status == WorkToolStatus.Failed) Zig.dangerInk else Zig.okInk, fontSize = 12.sp, lineHeight = 19.sp, fontWeight = FontWeight.Bold,
+                        textAlign = TextAlign.End, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f),
+                    )
+                }
+                if (step.summary.isNotBlank()) Text(
+                    step.summary, color = Zig.muted, fontSize = 13.sp, lineHeight = 19.sp, maxLines = if (open) Int.MAX_VALUE else 2, overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(top = 4.dp),
                 )
             }
-            if (step.summary.isNotBlank()) Text(
-                step.summary, color = Zig.muted, fontSize = 13.sp, lineHeight = 19.sp, maxLines = if (open) Int.MAX_VALUE else 2, overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(top = 4.dp),
-            )
         }
         if (output != null) Unfolding(open) {
             CopyOnSelect {

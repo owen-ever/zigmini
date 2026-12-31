@@ -330,7 +330,9 @@ In the phone app the open memo takes the whole chat area and hides the chat inpu
 
 #### Auto copy
 
-Select text in the message list with the mouse and it's copied right away. A short "Copied" notice appears. Text selected inside the input box isn't auto copied.
+Drag over text with the mouse on any screen and it's copied right away. This works in the chat, the memo, the settings, the inbox, the work status, the manual and windows that open over a page. A short "Copied" notice appears.
+
+In places where you type, such as the memo or the input box, only a drag copies. A word you pick with a double click isn't copied, so you can replace it with something you copied earlier. Text you select with the keyboard (Cmd+A, Shift with an arrow key) and text in hidden fields, such as an API key, is never auto copied.
 
 Code blocks and quotes in messages have a **Copy** button that copies only that block. Code comes without its backtick lines and language name, and a quote comes without the `>` in front of its lines. A quote inside a quote has no button of its own. Copy the outer quote and you get both. The buttons stay hidden while an answer is being written and appear when it ends.
 
@@ -1080,7 +1082,9 @@ With two or more registered gateways, a list shows at the top; tap one to switch
 
 ### 4.7 Copying messages and references
 
-- Long press message text to select it, and the selection is copied right away. Below Android 13, a "Copied" toast shows.
+- Long press text on any screen to select it, and the selection is copied right away. This works in the chat, the memo, the inbox, the work status and **More**. Below Android 13, a "Copied" toast shows.
+- In places where you type, such as the memo or the input box, the phone's own menu with Paste still opens after the copy. To paste something you copied earlier, long press a spot without letters. A long press on a word copies that word.
+- The names of buttons, API key and sign-in code fields, and text you select with **Select all** aren't auto copied.
 - Code blocks and quotes in an answer have a **Copy** button under them. It copies only that block.
 - Swipe a message left to attach it as a reference. Up to 4 references.
 - The memo's **Copy** button copies the memo text.
