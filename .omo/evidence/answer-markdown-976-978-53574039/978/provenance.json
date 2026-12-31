@@ -1,0 +1,89 @@
+[
+	{
+		"version": "18.0.14",
+		"published": "2026-09-22T06:09:15.277Z",
+		"url": "https://registry.npmjs.org/marked/-/marked-18.0.14.tgz",
+		"integrity": "sha512-mBHK6FBHuBAlhgRe88w9F0O1AbwwXJUcQibUbC/QcdTbVGAD7aWza+xt3N6oT/jCZx3/OMeS+8rnuiHZcQ9s7A==",
+		"integrityOk": true,
+		"sha256": "21568877a938d2c4e7d74e27f18e60da96bb73a68809610ca39216e1efebae62",
+		"bytes": 46891,
+		"license": "MIT"
+	},
+	{
+		"version": "18.1.2",
+		"published": "2026-10-26T14:54:49.753Z",
+		"url": "https://registry.npmjs.org/marked/-/marked-18.1.2.tgz",
+		"integrity": "sha512-DfOnvLAQ6WYeWxWO1u4RyFOeqyHup6dks5PPqnoFiooU7ipRvidO/2j8plhAHIiZg574E9ZlzSjUiPMLAzFkgg==",
+		"integrityOk": true,
+		"sha256": "9eb730d2362ae1a8c6201698f17009e16671be6946d3d06503ddc0575283db7c",
+		"bytes": 49207,
+		"license": "MIT"
+	},
+	{
+		"version": "18.1.3",
+		"published": "2026-11-02T18:00:32.810Z",
+		"url": "https://registry.npmjs.org/marked/-/marked-18.1.3.tgz",
+		"integrity": "sha512-9ChMH8EVVgjgID49nsL6IWxWk5c6GtAsq/xw7U1ggkjkU5AGuv68oLTVlFRtvcUYZtpbNyjyvGo3YDu0fGapiw==",
+		"integrityOk": true,
+		"sha256": "c34a221dc89e91833a88822e7717b8a0cf27118f8c9a8779dffb48a6be31f97a",
+		"bytes": 50548,
+		"license": "MIT"
+	},
+	{
+		"version": "18.2.1",
+		"published": "2026-11-16T17:22:22.604Z",
+		"url": "https://registry.npmjs.org/marked/-/marked-18.2.1.tgz",
+		"integrity": "sha512-ii4bxCTCqqwpT86XZWgJNs+ZnAIZksmLGYMViWA7PDIXYIeNo1x6cDdX3JOip9NM/cI6p8z57FxliACboTruMA==",
+		"integrityOk": true,
+		"sha256": "bb95d4c15f1289f78486eaacebf3bb18688475ed58a040ef762ed49337090542",
+		"bytes": 52941,
+		"license": "MIT"
+	},
+	{
+		"version": "18.3.0",
+		"published": "2026-11-24T02:52:39.598Z",
+		"url": "https://registry.npmjs.org/marked/-/marked-18.3.0.tgz",
+		"integrity": "sha512-ed8zmPXlBb3UfGXN5iHMQyMhFpdqLgoV5umUXx/Q1R+FW3q8VpqpyoKUwlENL9appo2UMvNLURDVaT3AMOryGA==",
+		"integrityOk": true,
+		"sha256": "f8c7f128939415995e2219e8a84bec42fab27f5980d22e361339e6901da5eadf",
+		"bytes": 55534,
+		"license": "MIT"
+	},
+	{
+		"version": "18.4.2",
+		"published": "2026-12-15T03:30:52.131Z",
+		"url": "https://registry.npmjs.org/marked/-/marked-18.4.2.tgz",
+		"integrity": "sha512-EHujIgGWudiac7qfNcbxZNaxyQej0dGsZhcxGzbnO4HeqaAntrvOnVE5RGrDRMMLjnmooblSINei/xD05Ma0wQ==",
+		"integrityOk": true,
+		"sha256": "ea991c98719f156fce04f95081916679f274f1e5c54ae37f33df69daf162b70e",
+		"bytes": 62916,
+		"license": "MIT"
+	},
+	{
+		"version": "18.4.4",
+		"published": "2026-12-22T07:59:42.137Z",
+		"url": "https://registry.npmjs.org/marked/-/marked-18.4.4.tgz",
+		"integrity": "sha512-ckL5Z3LCJOwBqkBvc8CyXeLTQEuudO3UPs7aqAt//ffRQX8vsX/T5aIHmyl4ppMXUwQbZCRzGCQVtlYRgPbGkA==",
+		"integrityOk": true,
+		"sha256": "0ed2fd79984286a663bb6e8f0b049bf0b2013cbc1a8c577c00e219d60903571c",
+		"bytes": 67213,
+		"license": "MIT"
+	},
+	{
+		"version": "18.4.5",
+		"published": "2026-12-29T04:13:03.935Z",
+		"url": "https://registry.npmjs.org/marked/-/marked-18.4.5.tgz",
+		"integrity": "sha512-iabnNqolmUQPpe52I8bWvcPRrqf7Ytl5pxF1Yq3X0A1/+qiCQG0Oj4Pj63WwLuryY0E/Uc6hr852m0VfmKfjlA==",
+		"integrityOk": true,
+		"sha256": "f87bccdf9b1d7003932eccc61bf8c1057ffa480122c341ef2daaa6c8c2bc21b3",
+		"bytes": 75312,
+		"license": "MIT"
+	},
+	{
+		"package": "commonmark (judge)",
+		"version": "0.31.2",
+		"url": "https://registry.npmjs.org/commonmark/-/commonmark-0.31.2.tgz",
+		"integrity": "sha512-2fRLTyb9r/2835k5cwcAwOj0DEc44FARnMp5veGsJ+mEAZdi52sNopLu07ZyElQUz058H43whzlERDIaaSw4rg==",
+		"sha256": "4d124568b8d4490df72fea8aa0f9a144c5b581b0de0eb63d3a996104b2797edc"
+	}
+]
