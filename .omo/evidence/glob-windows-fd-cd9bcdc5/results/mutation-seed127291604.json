@@ -1,0 +1,298 @@
+{
+  "seed": 127291604,
+  "candidates": [
+    "host/omo-check/source/senpi/glob-windows-fd.patch#equality-flip#0#+\t\t\tfullPath && process.platform === \"win32\" ? globSource(fdStars(effectivePattern), EITHER_SEPARATOR) : undefined;",
+    "host/omo-check/source/senpi/glob-windows-fd.patch#logical-flip#0#+\t\t\tfullPath && process.platform === \"win32\" ? globSource(fdStars(effectivePattern), EITHER_SEPARATOR) : undefined;",
+    "host/omo-check/source/senpi/glob-windows-fd.patch#stars-as-they-are#0#+\t\t\tfullPath && process.platform === \"win32\" ? globSource(fdStars(effectivePattern), EITHER_SEPARATOR) : undefined;",
+    "host/omo-check/source/senpi/glob-windows-fd.patch#glob-flag-dropped#0#+\t\telse args.push(\"--glob\");",
+    "host/omo-check/source/senpi/glob-windows-fd.patch#equality-flip#0#+\tif (glob === \"**/\") return \"**\";",
+    "host/omo-check/source/senpi/glob-windows-fd.patch#equality-flip#0#+\treturn glob.replace(/(^|[/{,])\\*\\*(?=[/},]|$)|\\*{2,}/g, (stars, before) => (before === undefined ? \"*\" : stars));",
+    "host/omo-check/source/senpi/glob-windows-fd.patch#star-kept#0#+\treturn glob.replace(/(^|[/{,])\\*\\*(?=[/},]|$)|\\*{2,}/g, (stars, before) => (before === undefined ? \"*\" : stars));",
+    "host/omo-check/source/senpi/glob-windows-fd.patch#boolean-flip#0#+\t\t\t\tclosed = false;",
+    "host/omo-check/source/senpi/glob-windows-fd.patch#equality-flip#0#+\t\t\tif (char === \"}\") closed = false;",
+    "host/omo-check/source/senpi/glob-windows-fd.patch#boolean-flip#0#+\t\t\tif (char === \"}\") closed = false;",
+    "host/omo-check/source/senpi/glob-windows-fd.patch#equality-flip#0#+\treturn { source, closed: closed && braceDepth === 0 };",
+    "host/omo-check/source/senpi/glob-windows-fd.patch#logical-flip#0#+\treturn { source, closed: closed && braceDepth === 0 };",
+    "host/omo-check/source/senpi/glob-windows-fd.patch#one-separator#0#+const EITHER_SEPARATOR: Separators = { one: String.raw`[\\\\/]`, none: String.raw`[^\\\\/]` };",
+    "host/omo-check/source/senpi/glob-windows-fd.patch#one-separator#1#+const EITHER_SEPARATOR: Separators = { one: String.raw`[\\\\/]`, none: String.raw`[^\\\\/]` };",
+    "host/omo-check/source/senpi/glob-windows-fd.patch#part-swap#0#+\t\t\t\tsource += slashFollows ? `(?:.*${one})?` : \".*\";",
+    "host/omo-check/source/senpi/glob-windows-fd.patch#part-swap#0#+\t\t\t} else source += `${none}*`;",
+    "host/omo-check/source/senpi/glob-windows-fd.patch#equality-flip#0#+\t\t} else if (char === \"?\") source += none;",
+    "host/omo-check/source/senpi/glob-windows-fd.patch#part-swap#0#+\t\t} else if (char === \"?\") source += none;",
+    "host/omo-check/source/senpi/glob-windows-fd.patch#equality-flip#0#+\t\telse if (char === \"/\") source += one;",
+    "host/omo-check/source/senpi/glob-windows-fd.patch#part-swap#0#+\t\telse if (char === \"/\") source += one;",
+    "host/omo-check/source/senpi/glob-windows-fd.patch#class-unescaped#0#+\t\t\t\t\t.replace(/[\\\\[&~]/g, \"\\\\$&\")}]`;",
+    "host/omo-check/source/senpi/glob-windows-fd.patch#logical-flip#0#+\tif (config.pinned && !pinned) throw new Error(`Unsupported platform: ${plat}/${architecture}`);",
+    "host/omo-check/source/senpi/glob-windows-fd.patch#negation-removal#0#+\tif (config.pinned && !pinned) throw new Error(`Unsupported platform: ${plat}/${architecture}`);",
+    "host/omo-check/source/senpi/glob-windows-fd.patch#newest-release#0#+\tconst version = pinned?.version ?? (await getLatestVersion(config.repo));",
+    "host/omo-check/source/senpi/glob-windows-fd.patch#equality-flip#0#+\t\t\tif (sha256 !== pinned.sha256)",
+    "host/omo-check/source/senpi/glob-windows-fd.patch#negation-removal#0#+\t\t\t\tif (!existsSync(binaryPath)) throw error;",
+    "host/omo-check/source/senpi/glob-windows-fd.patch#equality-flip#0#+\t\tif (status.type === \"warning\") reason = status.message;",
+    "host/omo-check/source/senpi/glob-windows-fd.patch#reason-dropped#0#+\t\tif (status.type === \"warning\") reason = status.message;",
+    "host/omo-check/source/senpi/glob-windows-fd.patch#equality-flip#0#+\tif (path === undefined) throw new MachineOpError(\"io_error\", reason);"
+  ],
+  "results": [
+    {
+      "id": "host/omo-check/source/senpi/glob-windows-fd.patch#one-separator#1#+const EITHER_SEPARATOR: Separators = { one: String.raw`[\\\\/]`, none: String.raw`[^\\\\/]` };",
+      "file": "host/omo-check/source/senpi/glob-windows-fd.patch",
+      "line": 227,
+      "operator": "one-separator",
+      "killedBy": "bug 1003: on Windows fd gets a pattern with a folder as one regular expression, and it finds what fd finds on a Mac: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 1914
+    },
+    {
+      "id": "host/omo-check/source/senpi/glob-windows-fd.patch#boolean-flip#0#+\t\t\tif (char === \"}\") closed = false;",
+      "file": "host/omo-check/source/senpi/glob-windows-fd.patch",
+      "line": 278,
+      "operator": "boolean-flip",
+      "killedBy": "bug 1003: on Windows a pattern with an open bracket goes to fd as it is, so the search ends with fd's error and not with no files: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 6088
+    },
+    {
+      "id": "host/omo-check/source/senpi/glob-windows-fd.patch#negation-removal#0#+\t\t\t\tif (!existsSync(binaryPath)) throw error;",
+      "file": "host/omo-check/source/senpi/glob-windows-fd.patch",
+      "line": 165,
+      "operator": "negation-removal",
+      "killedBy": "bug 1003: searches that start together all get the fd that is in place first, also when it can't be replaced: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 6033
+    },
+    {
+      "id": "host/omo-check/source/senpi/glob-windows-fd.patch#equality-flip#0#+\t\t\tif (sha256 !== pinned.sha256)",
+      "file": "host/omo-check/source/senpi/glob-windows-fd.patch",
+      "line": 147,
+      "operator": "equality-flip",
+      "killedBy": "bug 1003: fd comes from the pinned release, without a question for the newest one: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 5950
+    },
+    {
+      "id": "host/omo-check/source/senpi/glob-windows-fd.patch#equality-flip#0#+\t\t\tfullPath && process.platform === \"win32\" ? globSource(fdStars(effectivePattern), EITHER_SEPARATOR) : undefined;",
+      "file": "host/omo-check/source/senpi/glob-windows-fd.patch",
+      "line": 209,
+      "operator": "equality-flip",
+      "killedBy": "bug 1003: on Windows fd gets a pattern with a folder as one regular expression, and it finds what fd finds on a Mac: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 1942
+    },
+    {
+      "id": "host/omo-check/source/senpi/glob-windows-fd.patch#part-swap#0#+\t\telse if (char === \"/\") source += one;",
+      "file": "host/omo-check/source/senpi/glob-windows-fd.patch",
+      "line": 255,
+      "operator": "part-swap",
+      "killedBy": "bug 1003: on Windows fd gets a pattern with a folder as one regular expression, and it finds what fd finds on a Mac: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 3316
+    },
+    {
+      "id": "host/omo-check/source/senpi/glob-windows-fd.patch#equality-flip#0#+\tif (path === undefined) throw new MachineOpError(\"io_error\", reason);",
+      "file": "host/omo-check/source/senpi/glob-windows-fd.patch",
+      "line": 21,
+      "operator": "equality-flip",
+      "killedBy": "bug 1003: an fd with another SHA-256 is not put in place, and the search says why: The input did not match the regular expression /fd-v[^ ]+ .*SHA-256.*81bf98a16d3d7230e4a9123fcede243d71ea31a577113476ed43f1cdf4773162/. Input:",
+      "verdict": "killed",
+      "ms": 6060
+    },
+    {
+      "id": "host/omo-check/source/senpi/glob-windows-fd.patch#glob-flag-dropped#0#+\t\telse args.push(\"--glob\");",
+      "file": "host/omo-check/source/senpi/glob-windows-fd.patch",
+      "line": 211,
+      "operator": "glob-flag-dropped",
+      "killedBy": "bug 1003: on Windows a pattern with an open bracket goes to fd as it is, so the search ends with fd's error and not with no files: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 5541
+    },
+    {
+      "id": "host/omo-check/source/senpi/glob-windows-fd.patch#equality-flip#0#+\t\telse if (char === \"/\") source += one;",
+      "file": "host/omo-check/source/senpi/glob-windows-fd.patch",
+      "line": 255,
+      "operator": "equality-flip",
+      "killedBy": "bug 1003: on Windows fd gets a pattern with a folder as one regular expression, and it finds what fd finds on a Mac: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 1730
+    },
+    {
+      "id": "host/omo-check/source/senpi/glob-windows-fd.patch#stars-as-they-are#0#+\t\t\tfullPath && process.platform === \"win32\" ? globSource(fdStars(effectivePattern), EITHER_SEPARATOR) : undefined;",
+      "file": "host/omo-check/source/senpi/glob-windows-fd.patch",
+      "line": 209,
+      "operator": "stars-as-they-are",
+      "killedBy": "bug 1003: on Windows fd gets a pattern with a folder as one regular expression, and it finds what fd finds on a Mac: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 2821
+    },
+    {
+      "id": "host/omo-check/source/senpi/glob-windows-fd.patch#equality-flip#0#+\treturn glob.replace(/(^|[/{,])\\*\\*(?=[/},]|$)|\\*{2,}/g, (stars, before) => (before === undefined ? \"*\" : stars));",
+      "file": "host/omo-check/source/senpi/glob-windows-fd.patch",
+      "line": 232,
+      "operator": "equality-flip",
+      "killedBy": "bug 1003: on Windows fd gets a pattern with a folder as one regular expression, and it finds what fd finds on a Mac: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 1870
+    },
+    {
+      "id": "host/omo-check/source/senpi/glob-windows-fd.patch#logical-flip#0#+\tif (config.pinned && !pinned) throw new Error(`Unsupported platform: ${plat}/${architecture}`);",
+      "file": "host/omo-check/source/senpi/glob-windows-fd.patch",
+      "line": 112,
+      "operator": "logical-flip",
+      "killedBy": "bug 1003: fd comes from the pinned release, without a question for the newest one: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 5853
+    },
+    {
+      "id": "host/omo-check/source/senpi/glob-windows-fd.patch#logical-flip#0#+\t\t\tfullPath && process.platform === \"win32\" ? globSource(fdStars(effectivePattern), EITHER_SEPARATOR) : undefined;",
+      "file": "host/omo-check/source/senpi/glob-windows-fd.patch",
+      "line": 209,
+      "operator": "logical-flip",
+      "killedBy": "elsewhere fd gets the pattern as a glob, and so it does on Windows for a pattern without a folder: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 6058
+    },
+    {
+      "id": "host/omo-check/source/senpi/glob-windows-fd.patch#class-unescaped#0#+\t\t\t\t\t.replace(/[\\\\[&~]/g, \"\\\\$&\")}]`;",
+      "file": "host/omo-check/source/senpi/glob-windows-fd.patch",
+      "line": 273,
+      "operator": "class-unescaped",
+      "killedBy": "bug 1003: on Windows fd gets a pattern with a folder as one regular expression, and it finds what fd finds on a Mac: The input was expected to not match the regular expression /[[&~]/. Input:",
+      "verdict": "killed",
+      "ms": 4601
+    },
+    {
+      "id": "host/omo-check/source/senpi/glob-windows-fd.patch#equality-flip#0#+\treturn { source, closed: closed && braceDepth === 0 };",
+      "file": "host/omo-check/source/senpi/glob-windows-fd.patch",
+      "line": 283,
+      "operator": "equality-flip",
+      "killedBy": "bug 1003: on Windows fd gets a pattern with a folder as one regular expression, and it finds what fd finds on a Mac: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 1946
+    },
+    {
+      "id": "host/omo-check/source/senpi/glob-windows-fd.patch#part-swap#0#+\t\t\t\tsource += slashFollows ? `(?:.*${one})?` : \".*\";",
+      "file": "host/omo-check/source/senpi/glob-windows-fd.patch",
+      "line": 249,
+      "operator": "part-swap",
+      "killedBy": "bug 1003: on Windows fd gets a pattern with a folder as one regular expression, and it finds what fd finds on a Mac: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 1981
+    },
+    {
+      "id": "host/omo-check/source/senpi/glob-windows-fd.patch#star-kept#0#+\treturn glob.replace(/(^|[/{,])\\*\\*(?=[/},]|$)|\\*{2,}/g, (stars, before) => (before === undefined ? \"*\" : stars));",
+      "file": "host/omo-check/source/senpi/glob-windows-fd.patch",
+      "line": 232,
+      "operator": "star-kept",
+      "killedBy": "bug 1003: on Windows fd gets a pattern with a folder as one regular expression, and it finds what fd finds on a Mac: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 1770
+    },
+    {
+      "id": "host/omo-check/source/senpi/glob-windows-fd.patch#equality-flip#0#+\t\t\tif (char === \"}\") closed = false;",
+      "file": "host/omo-check/source/senpi/glob-windows-fd.patch",
+      "line": 278,
+      "operator": "equality-flip",
+      "killedBy": "bug 1003: on Windows fd gets a pattern with a folder as one regular expression, and it finds what fd finds on a Mac: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 1859
+    },
+    {
+      "id": "host/omo-check/source/senpi/glob-windows-fd.patch#equality-flip#0#+\t\tif (status.type === \"warning\") reason = status.message;",
+      "file": "host/omo-check/source/senpi/glob-windows-fd.patch",
+      "line": 19,
+      "operator": "equality-flip",
+      "killedBy": "bug 1003: an fd with another SHA-256 is not put in place, and the search says why: The input did not match the regular expression /fd-v[^ ]+ .*SHA-256.*81bf98a16d3d7230e4a9123fcede243d71ea31a577113476ed43f1cdf4773162/. Input:",
+      "verdict": "killed",
+      "ms": 5697
+    },
+    {
+      "id": "host/omo-check/source/senpi/glob-windows-fd.patch#newest-release#0#+\tconst version = pinned?.version ?? (await getLatestVersion(config.repo));",
+      "file": "host/omo-check/source/senpi/glob-windows-fd.patch",
+      "line": 113,
+      "operator": "newest-release",
+      "killedBy": "bug 1003: fd comes from the pinned release, without a question for the newest one: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 5920
+    },
+    {
+      "id": "host/omo-check/source/senpi/glob-windows-fd.patch#logical-flip#0#+\treturn { source, closed: closed && braceDepth === 0 };",
+      "file": "host/omo-check/source/senpi/glob-windows-fd.patch",
+      "line": 283,
+      "operator": "logical-flip",
+      "killedBy": "bug 1003: on Windows a pattern with an open bracket goes to fd as it is, so the search ends with fd's error and not with no files: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 5544
+    },
+    {
+      "id": "host/omo-check/source/senpi/glob-windows-fd.patch#reason-dropped#0#+\t\tif (status.type === \"warning\") reason = status.message;",
+      "file": "host/omo-check/source/senpi/glob-windows-fd.patch",
+      "line": 19,
+      "operator": "reason-dropped",
+      "killedBy": "bug 1003: an fd with another SHA-256 is not put in place, and the search says why: The input did not match the regular expression /fd-v[^ ]+ .*SHA-256.*81bf98a16d3d7230e4a9123fcede243d71ea31a577113476ed43f1cdf4773162/. Input:",
+      "verdict": "killed",
+      "ms": 6033
+    },
+    {
+      "id": "host/omo-check/source/senpi/glob-windows-fd.patch#negation-removal#0#+\tif (config.pinned && !pinned) throw new Error(`Unsupported platform: ${plat}/${architecture}`);",
+      "file": "host/omo-check/source/senpi/glob-windows-fd.patch",
+      "line": 112,
+      "operator": "negation-removal",
+      "killedBy": "bug 1003: fd comes from the pinned release, without a question for the newest one: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 6072
+    },
+    {
+      "id": "host/omo-check/source/senpi/glob-windows-fd.patch#part-swap#0#+\t\t} else if (char === \"?\") source += none;",
+      "file": "host/omo-check/source/senpi/glob-windows-fd.patch",
+      "line": 254,
+      "operator": "part-swap",
+      "killedBy": "bug 1003: on Windows fd gets a pattern with a folder as one regular expression, and it finds what fd finds on a Mac: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 3524
+    },
+    {
+      "id": "host/omo-check/source/senpi/glob-windows-fd.patch#one-separator#0#+const EITHER_SEPARATOR: Separators = { one: String.raw`[\\\\/]`, none: String.raw`[^\\\\/]` };",
+      "file": "host/omo-check/source/senpi/glob-windows-fd.patch",
+      "line": 227,
+      "operator": "one-separator",
+      "killedBy": "bug 1003: on Windows fd gets a pattern with a folder as one regular expression, and it finds what fd finds on a Mac: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 1737
+    },
+    {
+      "id": "host/omo-check/source/senpi/glob-windows-fd.patch#boolean-flip#0#+\t\t\t\tclosed = false;",
+      "file": "host/omo-check/source/senpi/glob-windows-fd.patch",
+      "line": 267,
+      "operator": "boolean-flip",
+      "killedBy": "bug 1003: on Windows a pattern with an open bracket goes to fd as it is, so the search ends with fd's error and not with no files: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 5407
+    },
+    {
+      "id": "host/omo-check/source/senpi/glob-windows-fd.patch#equality-flip#0#+\t\t} else if (char === \"?\") source += none;",
+      "file": "host/omo-check/source/senpi/glob-windows-fd.patch",
+      "line": 254,
+      "operator": "equality-flip",
+      "killedBy": "bug 1003: on Windows fd gets a pattern with a folder as one regular expression, and it finds what fd finds on a Mac: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 1955
+    },
+    {
+      "id": "host/omo-check/source/senpi/glob-windows-fd.patch#equality-flip#0#+\tif (glob === \"**/\") return \"**\";",
+      "file": "host/omo-check/source/senpi/glob-windows-fd.patch",
+      "line": 231,
+      "operator": "equality-flip",
+      "killedBy": "bug 1003: on Windows fd gets a pattern with a folder as one regular expression, and it finds what fd finds on a Mac: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 1906
+    },
+    {
+      "id": "host/omo-check/source/senpi/glob-windows-fd.patch#part-swap#0#+\t\t\t} else source += `${none}*`;",
+      "file": "host/omo-check/source/senpi/glob-windows-fd.patch",
+      "line": 253,
+      "operator": "part-swap",
+      "killedBy": "bug 1003: on Windows fd gets a pattern with a folder as one regular expression, and it finds what fd finds on a Mac: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 1675
+    }
+  ],
+  "survivors": []
+}

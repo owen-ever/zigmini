@@ -4,6 +4,13 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- **On Windows, the agents find files in folders again** (bug 1003, work cd9bcdc5, engine patch `glob-windows-fd`). On a new Windows installation, the tools `find` and `glob` found `*.md`. But `**/*.md`, `sub/*.md` and every other pattern with a folder answered "No files found matching pattern", without an error. So an agent could tell you that a file doesn't exist although it was there. A PC with an older `fd` gave wrong answers, too: `sub/*.md` also listed files of deeper folders, and `sub/**/*.md` left out the files directly in `sub`.
+  - Why: the engine searches with a small program named `fd`. On Windows it rewrote such patterns for the `fd` of August 2026. `fd` 10.5.1 (November 4, 2026) reads the rewritten pattern in another way, and the engine always downloaded the newest `fd`.
+  - Now the engine turns the pattern into a regular expression, which every version of `fd` reads the same way. The answers are those of a Mac, also with an `fd` that is already on the PC. This goes for full paths, too, such as `C:\work\**\*.md`.
+  - The engine now downloads one fixed release of `fd` from its author's page on GitHub: 10.5.2, and 10.3.0 on an Intel Mac as before. It checks the SHA-256 of the file first. If the file is another one, the engine installs nothing and the search says why. This way a new release of `fd` can't change the searches behind our back, and a damaged file isn't started.
+  - Also fixed: when an agent's first searches started at the same time on a new installation, they could all fail with "fd is not available and could not be downloaded". The downloads wrote into the same file. Now each one has its own, and the searches use the `fd` that is in place first.
+  - What stays: searches on a Mac and on Linux, hidden files, `.gitignore` and the limit on results. An `fd` that is already installed is used as it is.
+  - Compatibility: there's nothing to do. The fix comes with the next engine.
 - Release evidence: the publish records of 4.2.0-beta (work a850d46e): the pack, the publish metadata, the checks before the publish (a fresh install 9/0, the setup page 11/0, the update from 4.1.0-beta 10/0) and the update of the operator's Mac. Why: they show which package was published, and that it installs and updates. Docs only; no behavior change.
 
 ## 4.2.0-beta - 2027-01-01

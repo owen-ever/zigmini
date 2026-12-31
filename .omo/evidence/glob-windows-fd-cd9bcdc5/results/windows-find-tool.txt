@@ -1,0 +1,118 @@
+# windows-all.cmd, the engine with the final patch
+===== before fresh
+no fd in the engine folder
+fresh before platform=win32/x64 fd=none
+   *.md 15 files
+   **/*.md ERROR fd is not available and could not be downloaded
+   sub/*.md ERROR fd is not available and could not be downloaded
+   sub/**/*.md ERROR fd is not available and could not be downloaded
+   network 302 https://github.com/sharkdp/fd/releases/latest | 302 https://github.com/sharkdp/fd/releases/latest | 302 https://github.com/sharkdp/fd/releases/latest | 302 https://github.com/sharkdp/fd/releases/latest | 200 https://github.com/sharkdp/fd/releases/download/v10.5.2/fd-v10.5.2-x86_64-pc-windows-msvc.zip | 200 https://github.com/sharkdp/fd/releases/download/v10.5.2/fd-v10.5.2-x86_64-pc-windows-msvc.zip | 200 https://github.com/sharkdp/fd/releases/download/v10.5.2/fd-v10.5.2-x86_64-pc-windows-msvc.zip | 200 https://github.com/sharkdp/fd/releases/download/v10.5.2/fd-v10.5.2-x86_64-pc-windows-msvc.zip
+   bin ["fd.exe"] fd now <bin>/fd.exe fd 10.5.2
+    fd.exe 2fe8ed92c57e0d1b3a84b66cf69ec8fac15330d0012147a64b4be521bbddfa83
+fresh before bad=3
+fd 10.5.2
+table before platform=win32/x64 fd=<bin>/fd.exe fd 10.5.2
+   WRONG **/*.md want 15 got 0 
+   WRONG sub/*.md want 4 got 0 
+   WRONG sub/**/*.md want 6 got 0 
+   WRONG **/sub/*.md want 4 got 0 
+   WRONG **/sub/**/*.md want 6 got 0 
+   WRONG **/deep/** want 3 got 0 
+   WRONG sub/** want 9 got 0 
+   WRONG sub/b.md want 1 got 0 
+   WRONG **/*.{md,txt} want 18 got 0 
+   WRONG {sub,other}/*.md want 5 got 0 
+   WRONG {sub/a,other/a}.md want 2 got 0 
+   WRONG sub/{a,b}.md want 2 got 0 
+   WRONG sub/?.md want 3 got 0 
+   WRONG s?b/*.md want 4 got 0 
+   WRONG sub/??.md want 1 got 0 
+   WRONG sub/[ab].md want 2 got 0 
+   WRONG [so]*/*.md want 5 got 0 
+   WRONG sub/[!a].md want 2 got 0 
+   WRONG **/br[[]1]/*.md want 1 got 0 
+   WRONG a+b/*.md want 1 got 0 
+   WRONG p(q)/*.md want 1 got 0 
+   WRONG with space/*.md want 1 got 0 
+   WRONG **/one two.md want 1 got 0 
+   WRONG 한글 폴더/*.md want 1 got 0 
+   WRONG **/메모.md want 1 got 0 
+   WRONG **/한글*/**/*.txt want 1 got 0 
+   WRONG upper/*.md want 1 got 0 
+   WRONG Upper/*.MD want 1 got 0 
+   WRONG **/*.MD want 1 got 0 
+   WRONG .hidden/*.md want 1 got 0 
+   WRONG <ABS>/**/*.md want 15 got 0 
+   right 56/240
+table before bad=184
+===== after fresh
+no fd in the engine folder
+fresh after platform=win32/x64 fd=none
+   *.md 15 files
+   **/*.md 15 files
+   sub/*.md 4 files
+   sub/**/*.md 6 files
+   network 200 https://github.com/sharkdp/fd/releases/download/v10.5.2/fd-v10.5.2-x86_64-pc-windows-msvc.zip | 200 https://github.com/sharkdp/fd/releases/download/v10.5.2/fd-v10.5.2-x86_64-pc-windows-msvc.zip | 200 https://github.com/sharkdp/fd/releases/download/v10.5.2/fd-v10.5.2-x86_64-pc-windows-msvc.zip | 200 https://github.com/sharkdp/fd/releases/download/v10.5.2/fd-v10.5.2-x86_64-pc-windows-msvc.zip
+   bin ["fd.exe"] fd now <bin>/fd.exe fd 10.5.2
+    fd.exe 2fe8ed92c57e0d1b3a84b66cf69ec8fac15330d0012147a64b4be521bbddfa83
+fresh after bad=0
+fd 10.5.2
+table after platform=win32/x64 fd=<bin>/fd.exe fd 10.5.2
+   right 240/240
+table after bad=0
+fd 10.5.2
+more after platform=win32/x64 fd=<bin>/fd.exe fd 10.5.2
+   {"**/*.md":[".dot/e.md","keep/a.md","keep/b.md","keep/c.md","keep/node_modules/f.md"],"keep/*.md":["keep/a.md","keep/b.md","keep/c.md"],"limit 2":["<file>\n<file>\n","[2 results limit reached. Use limit=4 for more, or refine pattern]"],"missing":"ENOENT: no such file or directory, stat '<folder>/more/none'"}
+more after bad=0
+===== before old fd 10.5.0 in the bin folder
+fd 10.5.0
+table before platform=win32/x64 fd=<bin>/fd.exe fd 10.5.0
+   WRONG sub/*.md want 4 got 6 
+   WRONG sub/**/*.md want 6 got 2 
+   WRONG **/sub/*.md want 4 got 6 
+   WRONG **/sub/**/*.md want 6 got 2 
+   WRONG {sub,other}/*.md want 5 got 7 
+   WRONG s?b/*.md want 4 got 6 
+   WRONG [so]*/*.md want 5 got 7 
+   right 198/240
+table before bad=42
+===== after old fd 10.5.0 in the bin folder
+fd 10.5.0
+table after platform=win32/x64 fd=<bin>/fd.exe fd 10.5.0
+   right 240/240
+table after bad=0
+fd 10.5.0
+more after platform=win32/x64 fd=<bin>/fd.exe fd 10.5.0
+   {"**/*.md":[".dot/e.md","keep/a.md","keep/b.md","keep/c.md","keep/node_modules/f.md"],"keep/*.md":["keep/a.md","keep/b.md","keep/c.md"],"limit 2":["<file>\n<file>\n","[2 results limit reached. Use limit=4 for more, or refine pattern]"],"missing":"ENOENT: no such file or directory, stat '<folder>/more/none'"}
+more after bad=0
+===== after old fd 8.7.1 on PATH
+no fd in the engine folder
+table after platform=win32/x64 fd=fd fd 8.7.1
+   right 240/240
+table after bad=0
+===== after another file
+no fd in the engine folder
+wrong after platform=win32/x64 fd=none
+   **/*.md ERROR Failed to download fd: fd-v10.5.2-x86_64-pc-windows-msvc.zip was not installed, because its SHA-256 is 100ef6a71bac925f709fe9c114c60460bf6e472cfdb9d44bd8adf1698135260f and should be 7edac75ef96b7e9a01ebb251a21ee86ea365a09adcfb865f1ec3346a906153b6. It was damaged on the way or is not the original file
+   network 200 https://github.com/sharkdp/fd/releases/download/v10.5.2/fd-v10.5.2-x86_64-pc-windows-msvc.zip
+   bin [] fd now none
+wrong after bad=1
+===== before another fd runs while the download is on its way
+no fd in the engine folder
+busy before platform=win32/x64 fd=none
+   **/*.md ERROR fd is not available and could not be downloaded
+   the other fd still runs: true
+   network 302 https://github.com/sharkdp/fd/releases/latest | 200 https://github.com/sharkdp/fd/releases/download/v10.5.2/fd-v10.5.2-x86_64-pc-windows-msvc.zip
+   bin ["fd.exe"] fd now <bin>/fd.exe fd 10.5.0
+    fd.exe d67d27a8e375ed7e9bca2b506a9dd5082bc24547aeba908b863f6f8b8ab0c3b9
+busy before bad=1
+===== after another fd runs while the download is on its way
+no fd in the engine folder
+busy after platform=win32/x64 fd=none
+   **/*.md 15 files
+   the other fd still runs: true
+   network 200 https://github.com/sharkdp/fd/releases/download/v10.5.2/fd-v10.5.2-x86_64-pc-windows-msvc.zip
+   bin ["fd.exe"] fd now <bin>/fd.exe fd 10.5.0
+    fd.exe d67d27a8e375ed7e9bca2b506a9dd5082bc24547aeba908b863f6f8b8ab0c3b9
+busy after bad=0
+ALL_DONE
