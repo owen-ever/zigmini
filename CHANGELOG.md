@@ -4,6 +4,13 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- Heavy slots stop a command that takes almost all of the memory (improvement 991, work ba4b483e). Why: on 2026-12-31 one mutation run grew to 28.3 GiB on a Mac with 24 GiB. Nothing stopped it and nobody was told, and the other commands had to wait because the computer ran short.
+  - A command in a heavy slot is stopped when it uses more than 75% of the computer's memory and the computer is short of memory at that moment. One of the two alone stops nothing. Of 862 measured runs on this Mac only two ever passed 75%, and the large normal ones use up to 9.8 GiB, so they go on.
+  - Everything the command started is stopped, and nothing else. It prints how much it used and why, and ends with exit code 122 (the time limit gives 124). If the work doesn't go on after that, the alert to main says it too.
+  - For one command, `--memory-limit <GiB>` sets another limit, and `--memory-limit off` turns it off. With Heavy slot auto-sizing off there's no limit unless you give one.
+  - The next run of a stopped command waits for a lot of free memory. Once it succeeds, the command starts as before. Other commands aren't affected.
+  - Not covered: work inside a virtual machine such as Docker, because its memory isn't part of the command.
+  - Compatibility: nothing to set or to migrate, and no new app. The end record of a run that was stopped this way has a new field. A gateway from before this version skips such a record; it reads all others as before.
 - Release evidence: the publish records of 4.1.0-beta and of its engine `0.0.6-beta` (work 7de3eb5e): the packs, the publish metadata, the checks before the publish (a fresh install 9/0, the setup page 11/0, the update from 4.0.1-beta 10/0) and the engine before and after an update with the package from npm. Why: they show which packages were published and that they install and update in an isolated home. Docs only; no behavior change.
 - Patch notes: bug 342 is planned for the version after 4.1.0 (work 7de3eb5e, docs only). Why: the user decided on 2026-12-31 to publish 4.1.0-beta with it, because 4.0.1-beta does the same. Nothing changes for users yet.
 - Patch notes: recorded bug 992 (work da6413c3, docs only). Why: when memory or CPU runs short, the gateway cuts the number of heavy slots and then adds them back one a minute. The expected start of a waiting command doesn't know that. It assumes that the number stays as it is, so the time comes out far too late, or there's none at all. In a replay the card said 60 minutes and the command started in under two. The command itself starts on time; only the time you see is wrong. Nothing changes for users yet.

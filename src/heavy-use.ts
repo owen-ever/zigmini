@@ -1,6 +1,7 @@
-import { GIB_PER_SLOT } from "./heavy-capacity.ts";
+import { GIB_PER_SLOT, memoryShort, SAMPLE_MS, SWAP_SAMPLES } from "./heavy-capacity.ts";
 import type { DurationLine } from "./heavy-schedule.ts";
 import { GIB, MIN_AVAILABLE_BYTES } from "./runtime/overlap-policy.ts";
+import type { HostMemory } from "./runtime/resource-sample.ts";
 import type { Machine } from "./runtime/tree-use.ts";
 
 /**
@@ -32,8 +33,7 @@ export interface FirstRunPolicy {
 	/**
 	 * Beside a single first run another may start earlier, once the most that one has used has not grown for this long; Infinity keeps it
 	 * alone for all of aloneMs. Only the most counts, and only when it grows by a twentieth (USE_STEP), so memory that goes up and down
-	 * keeps nobody back. When it grows again, it is alone again; what has started meanwhile goes on, since nothing running is ever
-	 * stopped for memory.
+	 * keeps nobody back. When it grows again, it is alone again; what has started meanwhile goes on.
 	 */
 	readonly settledMs: number;
 	/** What it needs where the records of its kind do not tell (firstNeed), and what it counts as for aloneMs; Infinity makes it wait until none runs. */
@@ -63,6 +63,50 @@ export const DRAIN_MS = 15 * 60_000;
 /** Once it has been held this long it keeps them back until it starts, so it never waits for ever. */
 export const HOLD_LIMIT_MS = 60 * 60_000;
 
+/**
+ * Improvement 991 (operator decision, 2026-12-31): a run is stopped when it uses more than this part of the memory of the computer and the
+ * computer is short of memory at that moment. One of the two is not enough: a large command may take what nobody else needs, and memory
+ * that is short because of other programs is not its fault. Of 862 measured runs only two passed this part on a computer of 16 or 24 GiB,
+ * and one of them had taken 28.3 GiB on a Mac with 24 (bug 990).
+ */
+export const MEMORY_SHARE = 0.75;
+/** The exit status of such a run, also in its history line; the time limit gives 124. */
+export const MEMORY_STATUS = 122;
+
+export interface MemoryStop {
+	/** What the run used when it was stopped, its limit and the memory of the computer. */
+	readonly bytes: number;
+	readonly limitBytes: number;
+	readonly totalBytes: number;
+	/** Why the computer was short of memory: a CapacityReason. */
+	readonly reason: string;
+}
+
+/** Decides at each reading of one run whether it has to stop. Swap is compared over the same time as in the gateway (step). */
+export class MemoryWatch {
+	private swap: readonly number[] = [];
+	private sampledAt = -Infinity;
+	private limitBytes = 0;
+
+	/** `given`: the limit of this run in bytes, Infinity for none; MEMORY_SHARE of the computer by default. */
+	constructor(private readonly host: () => HostMemory, private readonly given?: number) {}
+
+	check(bytes: number, now: number): MemoryStop | null {
+		const due = now - this.sampledAt >= SAMPLE_MS;
+		if (!due && bytes <= this.limitBytes) return null;
+		const memory = this.host();
+		const swapBefore = this.swap[0] ?? memory.swapUsedBytes;
+		if (due) {
+			this.sampledAt = now;
+			this.swap = [...this.swap, memory.swapUsedBytes].slice(-SWAP_SAMPLES);
+			this.limitBytes = this.given ?? memory.memBytes * MEMORY_SHARE;
+		}
+		if (bytes <= this.limitBytes) return null;
+		const reason = memoryShort(memory, swapBefore);
+		return reason === null ? null : { bytes, limitBytes: this.limitBytes, totalBytes: memory.memBytes, reason };
+	}
+}
+
 /** How heavy a measured run was: up to 1 is light. Work done in a virtual machine cannot be measured, so it never is. */
 export function useLoad({ mem = 0, cpu = 0, out }: Pick<DurationLine, "mem" | "cpu" | "out">): number {
 	return out ? Infinity : Math.max(mem / LIGHT_BYTES, cpu / LIGHT_CORES);
@@ -89,25 +133,31 @@ function telling(line: DurationLine): boolean {
  * What a first run of `kind` needs: as much as nine of ten commands of that kind on this computer, by their records of the last
  * days. One value for each command, so that one that runs often does not decide alone; compactDurations keeps the heaviest run of
  * each command, so the value stays when the history is shortened. A command that worked in a virtual machine counts as it does
- * everywhere. App commands keep besideBytes: they work in that machine, and a few that never reached it would say "nothing".
+ * everywhere. App commands keep besideBytes: they work in that machine, and a few that never reached it would say "nothing". A run
+ * that was stopped for its memory says nothing about other commands.
  */
 function firstNeed(history: readonly DurationLine[], kind: string, now: number, policy: FirstRunPolicy): number {
 	if (kind === "android") return policy.besideBytes;
 	const needs = new Map<string, number>();
 	for (const line of history) {
-		if (line.kind !== kind || line.cmd === undefined || now - Date.parse(line.at) > USE_TRUST_MS || !telling(line)) continue;
+		if (line.kind !== kind || line.cmd === undefined || now - Date.parse(line.at) > USE_TRUST_MS || !telling(line) || line.exit === MEMORY_STATUS) continue;
 		needs.set(line.cmd, Math.max(needs.get(line.cmd) ?? 0, Math.ceil(line.mem! * USE_MARGIN), line.out ? OUTSIDE_BYTES : 0));
 	}
 	if (needs.size < policy.kindCommands) return policy.besideBytes;
 	return [...needs.values()].sort((a, b) => a - b)[Math.ceil(needs.size * KIND_PART) - 1]!;
 }
 
-/** What the history says about the command `cmd`; `kind` lets the commands of its kind speak for a first run. */
+/**
+ * What the history says about the command `cmd`; `kind` lets the commands of its kind speak for a first run. A run that was stopped for its
+ * memory counts until the command succeeds again: the next one then waits until it has the computer for itself, and one that went wrong
+ * once does not make every later one wait for a week.
+ */
 export function commandUse(history: readonly DurationLine[], cmd: string | null, now: number, policy: FirstRunPolicy = FIRST_RUN, kind = ""): CommandUse {
 	const runs = history.filter((line) => line.cmd !== undefined && line.cmd === cmd && now - Date.parse(line.at) <= USE_TRUST_MS);
 	const succeeded = runs.filter((line) => line.exit === 0).slice(-USE_RUNS);
-	const used = [...succeeded, ...runs.filter((line) => line.exit !== 0 && telling(line)).slice(-USE_RUNS)];
 	const first = succeeded.length === 0;
+	const last = first ? -1 : runs.lastIndexOf(succeeded.at(-1)!);
+	const used = [...succeeded, ...runs.filter((line, i) => line.exit !== 0 && telling(line) && (line.exit !== MEMORY_STATUS || i > last)).slice(-USE_RUNS)];
 	if (used.length === 0) return { verdict: "none", measured: null, first, need: firstNeed(history, kind, now, policy), machine: null };
 	const mem = Math.max(...used.map((line) => line.mem!));
 	const external = used.filter((line) => line.out);

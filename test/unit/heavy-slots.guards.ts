@@ -2,6 +2,7 @@ import { deepStrictEqual, ok, strictEqual } from "node:assert/strict";
 import { mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import * as older from "../fixtures/heavy-slots-481993b38.ts";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
 
 type Module = typeof import("../../src/heavy-slots.ts");
@@ -21,7 +22,7 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	"function commandStart", "export function slotInfo", "function infoOf", "function readInfo", "export function slotOwner",
 	"function byStart", "export function readHeavySlots", "export class HeavySlotWatch", "export function readSessionHeader",
 	"function sessionName", "export function slotRun", "function readRun", "function isoTime", "function isLimit", "export function endRecordName",
-	"export function readEndRecord", "export function holderDeadline", "export function heavyOwned", "function readInputChanged",
+	"function endMemory", "export function readEndRecord", "export function holderDeadline", "export function heavyOwned", "function readInputChanged",
 	"function exclusiveKind", "export function slotsInUse",
 ].map((anchor) => ({ file: FILE, anchor }));
 
@@ -220,6 +221,16 @@ export const GUARDS: readonly Guard<Module>[] = [
 			endedAt: record.endedAt, exitCode: record.exitCode, signal: record.signal, timedOut: record.timedOut, limitMs: record.limitMs,
 		});
 		deepStrictEqual(readHeavySlots(dir, () => false, NOW).ended, [fields(23, edge), fields(22, alarm), fields(21, END)]);
+	}) },
+	{ name: "991: an end record tells the memory a run was stopped for; a malformed one is no record, and an older gateway skips such a record and reads the others", run: ({ readHeavySlots }) => withDir((dir) => {
+		const memory = { bytes: 19_542_101_196, limitBytes: 19_327_352_832 }, stopped = { ...END, exitCode: null, memory };
+		const write = (pid: number, value: unknown) => writeFileSync(join(dir, endName(START, pid)), JSON.stringify(value));
+		write(21, END);
+		write(22, stopped);
+		const invalid = [null, 5, "x", [], {}, { bytes: 1 }, { ...memory, bytes: 0 }, { ...memory, limitBytes: "1" }, { ...memory, more: 1 }];
+		for (const [i, value] of invalid.entries()) write(40 + i, { ...stopped, memory: value });
+		deepStrictEqual(readHeavySlots(dir, () => false, NOW).ended.map((end) => [end.pid, end.memory]), [[21, undefined], [22, memory]]);
+		deepStrictEqual(older.readHeavySlots(dir, () => false, NOW).ended.map((end) => [end.pid, end.exitCode]), [[21, 0]]);
 	}) },
 	{ name: "heavyOwned matches by session file name, or by the root session id read only when needed", run: ({ heavyOwned }) => {
 		const holder = { pid: 1, kind: "test" as const, slots: ["test-1"], ...fields, ...noRun };

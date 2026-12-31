@@ -1,4 +1,5 @@
 import type { Language } from "./cli/messages.ts";
+import { GIB } from "./runtime/overlap-policy.ts";
 
 /**
  * Improvement 514: the words of the 헤비슬롯 capacity reasons (the feed contract of the work-status cards), one list for the
@@ -22,4 +23,8 @@ function isReason(reason: string): reason is keyof typeof REASON_WORDS {
 
 export function reasonWord(reason: string, lang: Language): string | null {
 	return isReason(reason) ? REASON_WORDS[reason][lang] : null;
+}
+
+export function sizeText(bytes: number): string {
+	return bytes < GIB ? `${Math.ceil(bytes / 1024 ** 2)} MiB` : `${(bytes / GIB).toFixed(1)} GiB`;
 }

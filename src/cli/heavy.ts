@@ -5,11 +5,11 @@ import { heavySlotsEnabled } from "../heavy-switch.ts";
 import { resolveLanguage } from "./messages.ts";
 
 /**
- * `zigmini heavy <kind> [--clean-env] [--limit <minutes>] -- <command...>`, `zigmini heavy cancel ...` (improvement 514
+ * `zigmini heavy <kind> [--clean-env] [--limit <minutes>] [--memory-limit <GiB|off>] -- <command...>`, `zigmini heavy cancel ...` (improvement 514
  * todo 12) and `zigmini heavy check -- <command...>` (improvement 741). The arguments go to the slot engine's own command
  * entry (`run` is put in front of the kind), so there is one argument parser, and its texts name `zigmini heavy`. With the
- * 헤비슬롯 switch off the command runs at once through the engine's run without a slot (runUnslotted): a time limit only when
- * `--limit` is given, the stop signals of a slot run, and a history line of what the command used.
+ * 헤비슬롯 switch off the command runs at once through the engine's run without a slot (runUnslotted): a time or memory limit only
+ * when its option is given, the stop signals of a slot run, and a history line of what the command used.
  */
 export async function heavyCommand(args: readonly string[], env: Env = process.env,
 	engine: (args: readonly string[]) => Promise<number> = (engineArgs) => main(engineArgs, "cli")): Promise<number> {
@@ -22,5 +22,6 @@ export async function heavyCommand(args: readonly string[], env: Env = process.e
 		console.error(parsed.error);
 		return 2;
 	}
-	return runUnslotted(parsed.kind, parsed.command, { env, dir, lang, clean: parsed.clean, history: true, ...(parsed.limitMs === null ? {} : { limitMs: parsed.limitMs }) });
+	const { kind, command, clean, limitMs, memoryLimit } = parsed;
+	return runUnslotted(kind, command, { env, dir, lang, clean, memoryLimit, history: true, ...(limitMs === null ? {} : { limitMs }) });
 }

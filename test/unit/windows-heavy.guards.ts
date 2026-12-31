@@ -122,6 +122,10 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		const free = (freeBytes: number, commitBytes: number) => t.windowsReader(kernelOf(() => ({}), { memory: () => ({ totalBytes: 16 * GIB, freeBytes, commitBytes }) })).availableBytes();
 		deepStrictEqual([free(3, 5), free(5, 3)], [3, 3]);
 	} },
+	{ name: "991: a run on Windows is watched with the values the gateway samples there", run: ({ tree: t }) => {
+		const reader = t.windowsReader(kernelOf(() => ({}), { memory: () => ({ totalBytes: 16 * GIB, freeBytes: 2 * GIB - 1, commitBytes: 9 * GIB }), pageFileBytes: () => 77 }));
+		deepStrictEqual(reader.host!(), { memBytes: 16 * GIB, pressureLevel: 2, availableBytes: 2 * GIB - 1, swapUsedBytes: 77 });
+	} },
 	{ name: "the CPU time of children that ended counts, from the moment the command started", run: ({ tree: t }) => {
 		let cpuMs = 5_000;
 		const rows: Record<number, Row> = { 7: { parent: 1 }, 10: { parent: 7, bytes: 40, cpuMs: 1 } };

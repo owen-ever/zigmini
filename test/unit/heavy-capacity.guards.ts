@@ -15,7 +15,7 @@ export interface Modules {
 const FILE = "src/heavy-capacity.ts";
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: FILE, anchor: "export const DEFAULT_TOTAL", lines: 21 },
-	...["ceiling", "classify", "initialState", "resumeState", "step", "busyShare", "mutationCap", "kindCap", "capacityFile", "writeCapacity", "readCapacity"]
+	...["ceiling", "memoryShort", "classify", "initialState", "resumeState", "step", "busyShare", "mutationCap", "kindCap", "capacityFile", "writeCapacity", "readCapacity"]
 		.map((name) => ({ file: FILE, anchor: `export function ${name}` })),
 	{ file: FILE, anchor: "function nextTotal" },
 ];
@@ -81,6 +81,14 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		expect(c.classify(GOOD, 2 * G, 0.9)).toEqual({ level: "hold", reason: "normal" });
 		expect(c.classify(GOOD, G - 1, 0.2)).toEqual({ level: "bad", reason: "swap_growth" });
 		expect(c.classify(GOOD, G, 0.2)).toEqual({ level: "good", reason: "normal" });
+	} },
+	{ name: "991: the worst reason for short memory is named, and one that is not short names none", run: ({ capacity: c }) => {
+		const why = (change: Partial<CapacitySample>, swapBefore = 2 * G) => c.memoryShort({ ...GOOD, ...change }, swapBefore);
+		expect([why({ pressureLevel: 4 }), why({ availableBytes: G - 1 }), why({ availableBytes: G }), why({ pressureLevel: 2, availableBytes: G })])
+			.toEqual(["memory_critical", "memory_critical", "memory_low", "memory_pressure"]);
+		expect([why({ availableBytes: 2 * G - 1 }), why({ availableBytes: 2 * G }), why({}, G - 1), why({}, G)]).toEqual(["memory_low", null, "swap_growth", null]);
+		// A busy CPU is named before growing swap, and after every other reason of the memory.
+		expect([c.classify(GOOD, G - 1, 0.95).reason, c.classify({ ...GOOD, availableBytes: G }, 2 * G, 0.95).reason]).toEqual(["cpu_busy", "memory_low"]);
 	} },
 	{ name: "a sample is good only with room in memory and a known, low CPU use", run: ({ capacity: c }) => {
 		const level = (availableBytes: number, busy: number | null) => c.classify({ ...GOOD, availableBytes }, 2 * G, busy).level;

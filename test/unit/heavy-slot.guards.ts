@@ -41,12 +41,12 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 		// Improvement 514 todo 10: the waiting order, backfill, history and the run without a slot (ORDER_GUARDS).
 		"function exclusiveWaiting", "function slotUsable", "export async function runUnslotted", "function clockTime",
 		// Improvement 741: the memory rule, the measured history and check (MEMORY_GUARDS).
-		"function reachedUse", "function memoryHold", "function sizeText", "function holdText", "function readerOf", "function addHistory", "export function useWriter",
+		"function reachedUse", "function memoryHold", "function holdText", "function memoryLimitOf", "function memoryLimitFor", "export function memoryLine", "function readerOf", "function addHistory", "export function useWriter",
 		"function knownRuns", "export async function checkHeavy",
 	].map((anchor) => ({ file: ENGINE_FILE, anchor })),
 	...["const USE_STEP", "const CHECK_EXIT"].map((anchor) => ({ file: ENGINE_FILE, anchor, lines: 1 })),
 	// Improvement 514 todo 16: the reason words of the wait line and doctor.
-	...["function isReason", "export function reasonWord"].map((anchor) => ({ file: "src/heavy-words.ts", anchor })),
+	...["function isReason", "export function reasonWord", "export function sizeText"].map((anchor) => ({ file: "src/heavy-words.ts", anchor })),
 	// Improvement 514 todo 8: the cancel command and the input-change check, guarded by CANCEL_GUARDS.
 	...["export function takeCancel", "function owns", "export async function cancelHeavy"].map((anchor) => ({ file: CANCEL_FILE, anchor })),
 	...["export async function inputState", "export function watchInput"].map((anchor) => ({ file: INPUT_FILE, anchor })),
@@ -315,6 +315,16 @@ const PURE: readonly Guard<Modules>[] = [
 		deepStrictEqual(hs.parseArgs(["run", "test", "--limit", ".5", "x"]), { kind: "test", command: ["x"], clean: false, limitMs: 30_000 });
 		ok("error" in hs.parseArgs(["run", "test", "--limit"]), "a missing limit value");
 		ok("error" in hs.parseArgs(["run", "test", "--limit", "5", "--"]), "a limit without a command");
+	} },
+	{ name: "991-parses-a-memory-limit-in-gib-or-off-beside-the-other-options", run: ({ hs }) => {
+		const limit = (...args: string[]) => {
+			const parsed = hs.parseArgs(["run", "test", ...args], "en");
+			return "kind" in parsed ? [parsed.memoryLimit, parsed.limitMs, parsed.clean, parsed.command.join(" ")] : "error" in parsed ? parsed.error.split("\n")[0] : null;
+		};
+		deepStrictEqual(limit("--memory-limit", "20", "--limit", "1", "--clean-env", "--", "x", "--memory-limit", "3"), [20 * 1024 ** 3, 60_000, true, "x --memory-limit 3"]);
+		deepStrictEqual([limit("--memory-limit", "off", "x"), limit("--memory-limit", ".5", "x"), limit("x")], [[Infinity, null, false, "x"], [2 ** 29, null, false, "x"], [undefined, null, false, "x"]]);
+		for (const value of ["0", "-1", "OFF", "", "1e3", "18GiB", "0.0000000001"]) strictEqual(limit("--memory-limit", value, "--", "x"), `Invalid --memory-limit value (a number of GiB above 0, or off): ${value}`);
+		strictEqual(limit("--memory-limit"), "Invalid --memory-limit value (a number of GiB above 0, or off): (none)");
 	} },
 	{ name: "claims-carry-a-run-record-whose-deadline-starts-at-the-claim-beside-an-unchanged-info-record", run: ({ hs }) => withDir(async (dir) => {
 		const first = hs.tryAcquire(dir, "test", 1101, ALIVE)!;

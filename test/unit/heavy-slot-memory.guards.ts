@@ -7,6 +7,7 @@ import { appendDuration, type DurationLine, HISTORY_KEEP, readDurations, readRun
 import { readHeavySlots, slotRun, type SlotInfo } from "../../src/heavy-slots.ts";
 import { heavySlotsEnabled } from "../../src/heavy-switch.ts";
 import { commandUse, type FirstRunPolicy } from "../../src/heavy-use.ts";
+import type { HostMemory } from "../../src/runtime/resource-sample.ts";
 import { type Machine, processReader, type ProcessReader } from "../../src/runtime/tree-use.ts";
 import type { Guard } from "../fixtures/mutation.ts";
 import type { Modules } from "./heavy-slot.guards.ts";
@@ -730,8 +731,91 @@ const RULE: readonly Guard<Modules>[] = [
 	} },
 ];
 
+const isAlive = (pid: number) => {
+	try {
+		process.kill(pid, 0);
+		return true;
+	} catch {
+		return false;
+	}
+};
+/** A computer of 24 GiB: with memory to spare, and under pressure. */
+const ROOMY: HostMemory = { memBytes: 24 * GIB, pressureLevel: 1, availableBytes: 8 * GIB, swapUsedBytes: 0 };
+const PRESSED: HostMemory = { ...ROOMY, pressureLevel: 2 };
+
+/** Real processes on a pretended computer. `read` hears how often the tree of the command has been read. */
+function pretended(host: () => HostMemory, read: (times: number) => void = () => {}): ProcessReader {
+	const real = processReader()!;
+	let times = 0;
+	return { ...real, availableBytes: () => 100 * GIB, host, group: (pgid) => { read(++times); return real.group(pgid); } };
+}
+
 /** Real commands, measured by the kernel. */
 const MEASURED: readonly Guard<Modules>[] = [
+	{ name: "991: a run over its limit on a computer short of memory is stopped with everything it started, and the command beside it goes on", run: ({ hs, script }) => withDir(async (dir) => {
+		const slots = join(dir, "heavy-slots"), pids = join(dir, "pids"), beside = join(dir, "beside");
+		const other = Bun.spawn(["bun", script, "run", "test", "--", "sh", "-c", `echo $$ > "${beside}.tmp"; mv "${beside}.tmp" "${beside}"; exec sleep 60`], {
+			cwd: dir, env: { PATH: process.env.PATH!, HOME: dir, ZGW_HOME: dir, ZGW_HEAVY_MEMORY: "off" }, stdin: "ignore", stdout: "ignore", stderr: "inherit" });
+		try {
+			// The command waits for the one beside it; its second child leads a group of its own.
+			const command = `while [ ! -e "${beside}" ]; do sleep 0.05; done; sleep 60 & a=$!; /usr/bin/perl -e 'setpgrp(0, 0); exec @ARGV' sleep 60 & echo "$$ $a $!" > "${pids}.tmp"; mv "${pids}.tmp" "${pids}"; wait`;
+			const notices: string[] = [];
+			const status = await hs.runHeavy("test", ["sh", "-c", command], { env: { PATH: process.env.PATH }, dir: slots, cwd: dir, lang: "en", memoryLimit: 1, notice: (text) => { notices.push(text); },
+				reader: pretended(() => existsSync(pids) ? PRESSED : ROOMY) });
+			strictEqual(status, 122);
+			const tree = readFileSync(pids, "utf8").trim().split(" ").map(Number);
+			deepStrictEqual([tree.length, tree.filter(isAlive)], [3, []]);
+			deepStrictEqual([isAlive(Number(readFileSync(beside, "utf8"))), other.exitCode], [true, null]);
+			strictEqual(notices.length, 1, notices.join("\n"));
+			ok(/^Memory limit reached: the test run used \d+ MiB, more than its limit of 1 MiB, while the computer \(24\.0 GiB\) was short of memory \(memory pressure\), and was stopped\. /.test(notices[0]!), notices.join("\n"));
+			const [end, ...more] = readHeavySlots(slots, () => true).ended;
+			deepStrictEqual([end?.exitCode, end?.signal, end?.timedOut, end?.memory?.limitBytes, end!.memory!.bytes > 1, more], [null, null, false, 1, true, []]);
+			deepStrictEqual(readDurations(slots).map(({ exit, mem }) => [exit, mem! >= end!.memory!.bytes]), [[122, true]]);
+			deepStrictEqual(readHeavySlots(slots).holders.map(({ pid }) => pid), [other.pid]);
+		} finally {
+			other.kill("SIGTERM");
+			await other.exited;
+		}
+	}) },
+	{ name: "991: a run over its limit with memory to spare goes on, and so does a run below its limit, or without one, on a computer short of memory", run: ({ hs }) => withDir(async (dir) => {
+		for (const [i, [host, memoryLimit]] of ([[ROOMY, 1], [PRESSED, 8 * GIB], [PRESSED, undefined], [PRESSED, Infinity]] as const).entries()) {
+			const read = join(dir, `read-${i}`), notices: string[] = [];
+			const status = await hs.runHeavy("test", ["sh", "-c", `while [ ! -e "${read}" ]; do sleep 0.05; done; exit 3`], { env: { PATH: process.env.PATH }, dir: join(dir, "slots"), cwd: dir, memoryLimit,
+				notice: (text) => { notices.push(text); }, reader: pretended(() => host, (times) => { if (times === 4) writeFileSync(read, ""); }) });
+			deepStrictEqual([i, status, notices], [i, 3, []]);
+		}
+		deepStrictEqual(readHeavySlots(join(dir, "slots"), () => true).ended.map((end) => [end.exitCode, "memory" in end]), Array(4).fill([3, false]));
+	}) },
+	{ name: "991: without --memory-limit the limit is three quarters of the computer, and without a slot there is none", run: ({ hs }) => withDir(async (dir) => {
+		// A computer of 4 KiB, so that every command is above its limit.
+		const reader = pretended(() => ({ ...PRESSED, memBytes: 4_096 }));
+		const notices: string[] = [];
+		const base = { env: { PATH: process.env.PATH }, dir: join(dir, "slots"), cwd: dir, lang: "ko", reader, graceMs: 100, notice: (text: string) => { notices.push(text); } } as const;
+		strictEqual(await hs.runUnslotted("build", ["sh", "-c", "exit 6"], base), 6);
+		strictEqual(await hs.runUnslotted("build", ["sh", "-c", "exit 6"], { ...base, history: true }), 6);
+		strictEqual(notices.join("\n"), "");
+		strictEqual(await hs.runUnslotted("build", ["sleep", "60"], { ...base, memoryLimit: 1 }), 122);
+		strictEqual(await hs.runUnslotted("build", ["sleep", "60"], { ...base, memoryLimit: 1, history: true }), 122);
+		deepStrictEqual(readDurations(base.dir).map(({ exit }) => exit), [6, 122]);
+		strictEqual(await hs.runHeavy("build", ["sleep", "60"], base), 122);
+		strictEqual(readHeavySlots(base.dir, () => true).ended[0]?.memory?.limitBytes, 3_072);
+		ok(notices.length === 3 && notices.every((text) => text.startsWith("메모리 한도 초과: build 실행이 메모리 ") && text.includes("(메모리 압박) 멈췄습니다") && text.includes("--memory-limit off")), notices.join("\n"));
+	}) },
+	{ name: "991: the time limit and a signal that come while a run is stopped for its memory change neither its status nor its record", run: ({ hs }) => withDir(async (dir) => {
+		const slots = join(dir, "slots"), ready = join(dir, "ready"), notices: string[] = [];
+		let signal: (name: "SIGTERM") => void = () => {};
+		const status = await hs.runHeavy("test", ["sh", "-c", `trap "" TERM; echo > "${ready}"; while :; do sleep 0.05; done`], { env: { PATH: process.env.PATH }, dir: slots, cwd: dir, lang: "en", memoryLimit: 1,
+			limitMs: 1_500, graceMs: 2_500, signals: (stop) => { signal = stop; return () => {}; }, notice: (text) => { notices.push(text); signal("SIGTERM"); }, reader: pretended(() => existsSync(ready) ? PRESSED : ROOMY) });
+		const [end] = readHeavySlots(slots, () => true).ended;
+		deepStrictEqual([status, notices.length, end?.signal, end?.timedOut, "memory" in end!, readDurations(slots).map(({ exit }) => exit)], [122, 1, null, false, true, [122]]);
+	}) },
+	{ name: "991: when the memory of the computer cannot be read, that is told once and the command goes on", run: ({ hs }) => withDir(async (dir) => {
+		const read = join(dir, "read"), notices: string[] = [];
+		const reader = pretended(() => { throw new Error("no answer"); }, (times) => { if (times === 4) writeFileSync(read, ""); });
+		strictEqual(await hs.runHeavy("test", ["sh", "-c", `while [ ! -e "${read}" ]; do sleep 0.05; done; exit 4`], { env: { PATH: process.env.PATH }, dir: join(dir, "slots"), cwd: dir, reader,
+			notice: (text) => { notices.push(text); } }), 4);
+		deepStrictEqual(notices.map((text) => [text.split(":")[0], text.includes("no answer")]), [["HEAVY_MEMORY_FAILED", true]]);
+	}) },
 	{ name: "741: a run in a slot writes what it reached into its slot and its history line, and nothing without a reader", run: ({ hs }) => withDir(async (dir) => {
 		const slots = join(dir, "slots"), use = join(slots, "test-1", "use.txt"), seen = join(dir, "seen");
 		const run = (script: string, change: object = {}, env: Record<string, string> = {}) => hs.runHeavy("test", ["sh", "-c", script],

@@ -78,16 +78,29 @@ export function busyShare(before: CpuTimes | null, now: CpuTimes): number | null
 	return 1 - (now.idleMs - before.idleMs) / (now.totalMs - before.totalMs);
 }
 
-/** What one sample says; `swapBefore` is the swap use SWAP_SAMPLES samples ago, `busy` the CPU use since the last sample. */
+type MemoryReason = Extract<CapacityReason, "memory_critical" | "memory_pressure" | "memory_low" | "swap_growth">;
+
+/**
+ * Why the computer is short of memory, the worst reason first, or null; `swapBefore` is the swap use SWAP_SAMPLES samples ago. The gateway
+ * lowers the total by it, and a run that takes most of the memory is stopped by it (improvement 991).
+ */
+export function memoryShort({ pressureLevel, availableBytes, swapUsedBytes }: Pick<CapacitySample, "pressureLevel" | "availableBytes" | "swapUsedBytes">,
+	swapBefore: number): MemoryReason | null {
+	if (pressureLevel >= CRITICAL_PRESSURE || availableBytes < CRITICAL_AVAILABLE_BYTES) return "memory_critical";
+	if (pressureLevel !== NORMAL_PRESSURE) return "memory_pressure";
+	if (availableBytes < MIN_AVAILABLE_BYTES) return "memory_low";
+	return swapUsedBytes - swapBefore > MAX_SWAP_GROWTH_BYTES ? "swap_growth" : null;
+}
+
+/** What one sample says; `swapBefore` as in memoryShort, `busy` the CPU use since the last sample. */
 export function classify(sample: CapacitySample, swapBefore: number, busy: number | null): { readonly level: Level; readonly reason: CapacityReason } {
-	const { availableBytes, diskFreeBytes, pressureLevel } = sample;
+	const { availableBytes, diskFreeBytes } = sample;
 	if (diskFreeBytes < DISK_BLOCK_GIB * GIB) return { level: "blocked", reason: "disk_blocked" };
 	if (diskFreeBytes < DISK_ONE_GIB * GIB) return { level: "single", reason: "disk_low" };
-	if (pressureLevel >= CRITICAL_PRESSURE || availableBytes < CRITICAL_AVAILABLE_BYTES) return { level: "single", reason: "memory_critical" };
-	if (pressureLevel !== NORMAL_PRESSURE) return { level: "bad", reason: "memory_pressure" };
-	if (availableBytes < MIN_AVAILABLE_BYTES) return { level: "bad", reason: "memory_low" };
-	if (busy !== null && busy > SHRINK_BUSY) return { level: "bad", reason: "cpu_busy" };
-	if (sample.swapUsedBytes - swapBefore > MAX_SWAP_GROWTH_BYTES) return { level: "bad", reason: "swap_growth" };
+	const short = memoryShort(sample, swapBefore);
+	if (short === "memory_critical") return { level: "single", reason: short };
+	if (busy !== null && busy > SHRINK_BUSY && (short === null || short === "swap_growth")) return { level: "bad", reason: "cpu_busy" };
+	if (short !== null) return { level: "bad", reason: short };
 	const room = availableBytes >= MIN_AVAILABLE_BYTES + GIB_PER_SLOT * GIB && busy !== null && busy < GROW_BUSY;
 	return { level: room ? "good" : "hold", reason: "normal" };
 }
