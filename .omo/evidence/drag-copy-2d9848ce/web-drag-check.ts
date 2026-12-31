@@ -3,14 +3,15 @@
 // On the http address the page of today stops as it opens (bug 857: no crypto.randomUUID there), so this tool gives it that one function.
 // It copies for real, so the Mac's clipboard is kept out, as in work 050525fe: this headless Chrome may not reach it (sandbox-exec),
 // it must read its own copy back, and the run stops if the Mac's counter of changes moved. The clipboard's content is never read.
-// Run: bun <this file> <folder for the pictures> [<repository to look at, this one without it>]
+// Run: bun <this file> <folder for the pictures> <repository to look at> pages|installation   (each part ends within its 90 seconds)
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 
 const out = resolve(process.argv[2]!);
 mkdirSync(out, { recursive: true });
-const root = resolve(process.argv[3] ?? join(import.meta.dir, "../../.."));
+const root = resolve(process.argv[3]!), part = process.argv[4];
+if (part !== "pages" && part !== "installation") throw new Error("part_missing");
 const PORT = 5971, INSTALLER = 5980;
 const changesOfMac = async () => Number(await new Response(Bun.spawn(["osascript", "-l", "JavaScript", "-e", 'ObjC.import("AppKit"); $.NSPasteboard.generalPasteboard.changeCount'], { stdout: "pipe" }).stdout).text());
 const before = await changesOfMac();
@@ -157,7 +158,7 @@ async function run() {
 		await tab.tell("Input.insertText", { text });
 		await tab.put(KEPT);
 		const [x0, y0, x1] = await tab.until("the field", `(() => { const e = [...document.querySelectorAll(${JSON.stringify(selector)})].find((one) => one.checkVisibility()), b = e.getBoundingClientRect(), s = getComputedStyle(e);
-			const x = b.left + parseFloat(s.paddingLeft) + 1, y = b.top + parseFloat(s.paddingTop) + parseFloat(s.lineHeight || "20") / 2; return [x, Number.isFinite(y) ? y : b.top + b.height / 2, x + 60]; })()`);
+			const x = b.left + parseFloat(s.paddingLeft) + 1, y = b.top + parseFloat(s.paddingTop) + parseFloat(s.lineHeight || "20") / 2; return [x, e.tagName === "TEXTAREA" && Number.isFinite(y) ? y : b.top + b.height / 2, x + 60]; })()`);
 		await tab.drag([x0, y0, x1, y0]);
 		const selected: string = await tab.ask(`(() => { const e = document.activeElement; return e.value.slice(e.selectionStart, e.selectionEnd); })()`);
 		check(`${name}: some words are selected`, selected.length >= 3 && text.startsWith(selected) ? true : await tab.ask(`(() => { const e = document.activeElement; return { active: e.id || e.tagName, value: e.value, from: e.selectionStart, to: e.selectionEnd, at: ${JSON.stringify([x0, y0, x1])} }; })()`), true);
@@ -178,6 +179,7 @@ async function run() {
 		["http wide", "drag.test", "ko", 1280, 860, false], ["http phone", "drag.test", "ko", 390, 844, false],
 		["own address wide", "127.0.0.1", "en", 1280, 860, true],
 	] as const) {
+		if (part !== "pages") break;
 		const said = lang === "ko" ? "복사했습니다" : "Copied", phone = width < 640;
 		const tab = await page(`http://${host}:${PORT}/?lang=${lang}&theme=${phone ? "dark" : "light"}`, width, height, READY);
 		check(`${at}: the Clipboard API is there`, await tab.ask("navigator.clipboard !== undefined"), secure);
@@ -256,13 +258,16 @@ async function run() {
 		await tab.close();
 	}
 
-	const chat = await page(`http://drag.test:${PORT}/?lang=ko&theme=light&days=1`, 1280, 500, READY);
-	const top = () => chat.ask(`Math.round(document.querySelector("#messages").scrollTop)`), [mx, my] = await chat.middle("#messages"), start = await top();
-	await chat.tell("Input.dispatchMouseEvent", { type: "mouseWheel", x: mx, y: my, deltaX: 0, deltaY: -300 });
-	check("the wheel still scrolls the chat", (await chat.until("a scroll", `Math.round(document.querySelector("#messages").scrollTop) !== ${start}`)), true);
-	await chat.close();
+	if (part === "pages") {
+		const chat = await page(`http://drag.test:${PORT}/?lang=ko&theme=light&days=1`, 1280, 500, READY);
+		const top = () => chat.ask(`Math.round(document.querySelector("#messages").scrollTop)`), [mx, my] = await chat.middle("#messages"), start = await top();
+		await chat.tell("Input.dispatchMouseEvent", { type: "mouseWheel", x: mx, y: my, deltaX: 0, deltaY: -300 });
+		check("the wheel still scrolls the chat", (await chat.until("a scroll", `Math.round(document.querySelector("#messages").scrollTop) !== ${start}`)), true);
+		await chat.close();
+	}
 
 	for (const [at, width, height] of [["wide", 1280, 860], ["phone", 390, 844]] as const) {
+		if (part !== "installation") break;
 		const tab = await page(`http://127.0.0.1:${INSTALLER + 1}/`, width, height, `document.querySelector("#notice")?.textContent && document.querySelector(".setup-brand svg, .setup-brand canvas")`);
 		await words(tab, `first installation ${at}`, "#notice", "복사했습니다", true);
 		await inField(tab, `first installation ${at}: the answer`, "#consent-answer", "동의합니다 네", "복사했습니다");
@@ -283,7 +288,7 @@ try {
 	for (const child of [chrome, preview, installer]) { child.kill(); await child.exited; }
 	rmSync(profile, { recursive: true, force: true });
 	const failed = results.filter((one) => !one.ok).length;
-	writeFileSync(join(out, "result.json"), `${JSON.stringify({ passed: results.length - failed, failed, results }, null, "\t")}\n`);
+	writeFileSync(join(out, `${part}.json`), `${JSON.stringify({ passed: results.length - failed, failed, results }, null, "\t")}\n`);
 	console.log(`DRAG_DONE passed=${results.length - failed} failed=${failed}`);
 	process.exit(failed === 0 ? 0 : 1);
 }
