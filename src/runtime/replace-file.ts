@@ -1,4 +1,4 @@
-import { rmSync } from "node:fs";
+import { readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { FOLDER_IO, type FolderIo, moveFolder, whileBusy } from "./move-folder.ts";
 
 /** Shorter than a folder move: the caller is synchronous, so nothing else in the process runs meanwhile. */
@@ -10,6 +10,14 @@ export const REPLACE_RETRY_MS = 2000;
  */
 export function replaceFile(from: string, to: string, platform: string = process.platform, io?: FolderIo): void {
 	moveFolder(from, to, io, platform, REPLACE_RETRY_MS);
+}
+
+/** Shortens a file of lines that is over `maxBytes` to the lines `keep` returns, by way of `temp`. A line added meanwhile may be lost. */
+export function capLines(file: string, temp: string, maxBytes: number, keep: (lines: readonly string[]) => readonly string[]): void {
+	if ((statSync(file, { throwIfNoEntry: false })?.size ?? 0) <= maxBytes) return;
+	const lines = readFileSync(file, "utf8").trimEnd().split("\n");
+	writeFileSync(temp, keep(lines).map((text) => `${text}\n`).join(""));
+	replaceFile(temp, file);
 }
 
 /** Removes a file, or nothing when it is gone, with the same patience as replaceFile. */

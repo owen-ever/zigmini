@@ -71,7 +71,7 @@ import { AgentToolBindings, AgentToolInternalApi, compactionFailureLog, Hub, rot
 import { parseSummaryModels, SpeechSummarizer } from "./speech-summary.ts";
 import { MEDIA_MAX_BYTES, saveUpload, serveMedia } from "./media.ts";
 import { COMPACTION_FAILURE_KINDS, OmoClient } from "./omo/client.ts";
-import { bridgeLiveness, GenerationRouter, startupGenerations } from "./omo/generations.ts";
+import { bridgeLiveness, bridgeStatus, GenerationRouter, startupGenerations } from "./omo/generations.ts";
 import { type MainState, MainMover } from "./omo/main-move.ts";
 import { activeRecord, readRegistry, slotUrl } from "./runtime/slots.ts";
 import { NATIVE_LIFECYCLE_PREFIX } from "./omo/lifecycle.ts";
@@ -96,7 +96,9 @@ import { HeavyCapacityPublisher, openWorks } from "./heavy-capacity-publisher.ts
 import { HeavyOrder } from "./heavy-order.ts";
 import { SessionActivityReader } from "./engine/session-activity.ts";
 import { WorkChecks } from "./work-check.ts";
+import { ENGINE_MEMORY_FILE, recordEngineMemory, SAMPLE_MS } from "./engine-memory.ts";
 import { sampleHost } from "./runtime/resource-sample.ts";
+import { processReader } from "./runtime/tree-use.ts";
 import { watchConfigFromEnv, WorkWatcher } from "./work-watch.ts";
 import { DEFAULT_CACHE_WARM, workRuns } from "./cache-warm.ts";
 import { recoverWorks } from "./work-recovery.ts";
@@ -500,6 +502,7 @@ const omo = new GenerationRouter(startup.endpoints, startup.active, {
 		void Promise.resolve(hub.onEvent(e)).catch((error) => console.error("native event:", error)).then(() => mainMover.event(e));
 	},
 	onStatus: (s, d) => {
+		if (s === "ready") noteEngineMemory();
 		accounts.onStatus(s);
 		accountsChanged();
 		const generation = ++connectionGeneration;
@@ -521,6 +524,12 @@ const omo = new GenerationRouter(startup.endpoints, startup.active, {
 			return new Response();
 		}).catch(reportWorkRecovery);
 	},
+});
+// Bug 949: what the engine processes use, written down when an engine is ready and every SAMPLE_MS after that.
+const noteEngineMemory = () => void recordEngineMemory({
+	engines: () => omo.engines(), bridge: (url) => bridgeStatus(url, omoToken), reader: processReader,
+	file: join(runtime.logs, ENGINE_MEMORY_FILE), works: () => openWorks(store).filter((item) => workRuns(watcher.verdict(item))).length,
+	now: Date.now, log: (line) => console.error(line),
 });
 // Web onboarding todo 2: model accounts and sign-in on a dedicated engine session (src/accounts/service.ts).
 let accountsChecker: ReturnType<typeof defaultChecker> | undefined;
@@ -1664,6 +1673,7 @@ const updateWatcher = new UpdateWatcher({ read: () => readState(runtime.home, "c
 const updateTick = setInterval(() => updateWatcher.tick(), 1000);
 const sessionSweep = setInterval(() => void hub.sweepSessions(), config.sessionSweepMs);
 const daemonLook = setInterval(() => housekeepingScan("daemon_look"), config.daemonLookMs);
+const engineMemory = setInterval(noteEngineMemory, SAMPLE_MS);
 heavySlots.start();
 capacityPublisher.start();
 // Bug 73: one web/app notice per bridge refusal the schema guard recorded.
@@ -1709,6 +1719,7 @@ function shutdown(code: number): void {
 	shuttingDown = true;
 	clearInterval(sessionSweep);
 	clearInterval(daemonLook);
+	clearInterval(engineMemory);
 	clearInterval(minuteTick);
 	// Improvement 477: scheduled script groups end and their temp folders go before the exit (bounded, never rejects).
 	void stopAllScheduleScripts().finally(() => finishShutdown(code));
