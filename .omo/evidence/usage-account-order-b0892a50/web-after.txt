@@ -1,0 +1,10 @@
+$ bun host/heavy-slot.ts run test --clean-env --limit "10" -- sh "/tmp/zgw-b0892a50.UHCfVZ/web.sh"
+CAPTURE OK   the pages are in Korean {"language":"ko"}
+CAPTURE OK   the usage before the move ["182%","236%"]
+CAPTURE OK   the usage after the move ["136%","282%"]
+CAPTURE OK   the answer to /usage ["account-b","account-a"]
+CAPTURE asks of the provider before the move, for the move, for /usage: gateway [4,0,2], engine [2,0,0]
+CAPTURE when: engine account-a -8663ms, engine account-b -8663ms, gateway account-a -6878ms, gateway account-b -6878ms, gateway account-a -1048ms, gateway account-b -1048ms, gateway account-b 4709ms, gateway account-a 4709ms
+CAPTURE OK   the gateway asks nobody for the move 0
+CAPTURE_DONE failed=0
+CAPTURE after exit 0

@@ -33,7 +33,6 @@ const NOT_READ: Readonly<Record<string, { readonly names: readonly string[]; rea
 	"scripts/engine-pack.ts": { names: ["README.md"], reason: "writes the README.md of the npm package it makes in a temporary folder; reads no file of the repository's documentation" },
 	"scripts/mutation-select.ts": { names: ["ls-files"], reason: "lists untracked files to pick mutation targets; reads no documentation text" },
 	"src/omo-check-instructions.ts": { names: ["README.md", "host/omo-check/patches/README.md"], reason: "instruction text that tells an agent which file to read; the code reads nothing" },
-	"src/heavy-turn.ts": { names: ["ls-files"], reason: "counts the changed files of the caller's repository at run time; reads no documentation text" },
 	"src/security/git-guard.ts": { names: ["ls-files"], reason: "the git guard lists files of the user's repository at run time" },
 	"src/security/repo-scan.ts": { names: ["ls-files"], reason: "zigmini scan: the private data check that runs before every dev merge, documentation-only ones too" },
 	"test/contract/git-guard-recommit.contract.test.ts": { names: ["README.md"], reason: TEMP_REPO },
@@ -52,7 +51,6 @@ const NOT_READ: Readonly<Record<string, { readonly names: readonly string[]; rea
 	"test/unit/git-guard-memory.test.ts": { names: ["README.md"], reason: TEMP_REPO },
 	"test/unit/git-guard.test.ts": { names: ["README.md"], reason: TEMP_REPO },
 	"test/unit/heavy-slot.guards.ts": { names: ["README.md"], reason: TEMP_REPO },
-	"test/unit/heavy-turn.guards.ts": { names: ["ls-files"], reason: "scripted git answers of changedFiles(); no repository is read" },
 	"test/unit/http-answers-gateway.ts": { names: ["docs/manual.md"], reason: "makes the gateway it starts slow to find the file; any manual text passes" },
 	"test/unit/merge-check.guards.ts": { names: ["README.md", "README.ko.md", "android/README.ko.md", "docs/operator.ko.md", "docs/patch-notes-next.md",
 		"host/omo-check/patches/README.md"], reason: "names in temporary repositories and in path tables for the classifier" },
@@ -122,7 +120,6 @@ const NOT_A_READER: Readonly<Record<string, string>> = {
 	"test/unit/ci-workflow.test.ts": "checks that the command of test:all does not name the folder",
 	"test/unit/doc-links.test.ts": "lists Markdown files only",
 	"test/unit/heavy-slot.guards.ts": "makes a folder of that name in its own temporary project",
-	"test/unit/heavy-turn.guards.ts": "scripted git answers; no repository is read",
 	"test/unit/mutation-select.guards.ts": "makes a folder of that name in its own temporary repository",
 };
 

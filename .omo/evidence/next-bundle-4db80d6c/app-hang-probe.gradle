@@ -1,0 +1,4 @@
+allprojects { tasks.withType(Test).configureEach {
+	jvmArgs "-Xlog:gc:file=${System.getenv('PROBE_OUT')}/gc-%p.log:uptime"
+	testLogging { events 'started', 'passed', 'failed', 'skipped' }
+} }

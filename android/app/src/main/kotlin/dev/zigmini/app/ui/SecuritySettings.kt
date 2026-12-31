@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -373,9 +372,9 @@ internal fun InfoButton(title: String, detail: String, tag: String, inLine: Bool
         ) { Icon(ZigIcons.Info, contentDescription = null, tint = Zig.icon, modifier = Modifier.size(16.dp)) }
     }
     if (open) {
-        AlertDialog(
-            onDismissRequest = { open = false },
-            title = { Text(title) },
+        ZigDialog(
+            close = { open = false },
+            title = title,
             text = { Text(detail, modifier = Modifier.testTag("$tag-detail")) },
             confirmButton = {
                 TextButton(onClick = { open = false }, modifier = Modifier.testTag("$tag-detail-close")) { Text(tr(SettingsStrings, "settings.close")) }

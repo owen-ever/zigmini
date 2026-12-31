@@ -1630,13 +1630,13 @@ class AppModelTest {
     }
 
     @Test
-    fun updateProgressAndResultFramesShowTheUpdateLine() {
+    fun anUpdateProgressFrameShowsTheUpdateLineAndTheResultEndsIt() {
         val model = updateModel { null }
         assertNull(model.ui.value.updateLine)
         model.handleEnvelope(Envelope("update.progress", "*", "2026-10-15T00:00:00.000Z", buildJsonObject { put("from", "0.7.0-beta.14"); put("to", "0.7.0-beta.15"); put("label", "새 버전을 설치하는 중") }))
         assertEquals("Updating (0.7.0-beta.14 → 0.7.0-beta.15): 새 버전을 설치하는 중", model.ui.value.updateLine)
         model.handleEnvelope(Envelope("update.result", "*", "2026-10-15T00:00:00.000Z", buildJsonObject { put("from", "0.7.0-beta.14"); put("to", "0.7.0-beta.15"); put("ok", true) }))
-        assertEquals("Update finished: 0.7.0-beta.14 → 0.7.0-beta.15", model.ui.value.updateLine)
+        assertNull(model.ui.value.updateLine)
     }
 
     @Test

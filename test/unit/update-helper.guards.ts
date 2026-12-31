@@ -808,6 +808,44 @@ const KO_GUARDS: readonly Guard<Modules>[] = [
 		edge.tick();
 		strictEqual(published.length, 4, "a result exactly 10 minutes old is still announced");
 	} },
+	{ name: "bug-961-an-update-without-news-for-the-gateways-limit-ends-for-the-clients", run: (m) => withHome(m, async (home) => {
+		strictEqual(m.state.clientState(home, 0), null);
+		const at = "2026-10-15T12:00:00.000Z";
+		const running: StateModule.UpdateState = { id: "u1", from: "1.0.0", to: "1.0.1", phase: "install", at, result: null };
+		m.state.writeState(home, running);
+		const limit = Date.parse(at) + 20 * 60_000;
+		deepStrictEqual(m.state.clientState(home, limit - 1), running);
+		deepStrictEqual(m.state.clientState(home, limit), { ...running, result: { ok: false, from: "1.0.0", to: "1.0.1", rolledBack: false,
+			logPath: join(home, "update", "update-u1.log"), omo: null, finishedAt: "2026-10-15T12:20:00.000Z",
+			message: "업데이트가 진행 소식을 더 보내지 않아 끝났는지 알 수 없습니다. 컴퓨터를 다시 시작한 뒤 버전을 확인해 주세요." } });
+		deepStrictEqual(m.state.readState(home), running, "the record itself stays the helper's");
+		m.state.writeState(home, { ...running, at: "soon" });
+		strictEqual(m.state.clientState(home, limit)?.result?.finishedAt, "1970-01-01T00:20:00.000Z");
+		const done = finishedUpdate(m, home);
+		deepStrictEqual(m.state.clientState(home, limit), done, "a recorded result stays as it is");
+		m.state.writeState(home, { ...running, phase: "queued" });
+		m.state.launching.add(home);
+		try {
+			strictEqual(m.state.clientState(home, limit), null, "a queue that may still be withdrawn is nobody's news");
+		} finally {
+			m.state.launching.delete(home);
+		}
+	}) },
+	{ name: "bug-961-a-silent-update-that-goes-on-is-told-anew-with-its-step-and-its-real-result", run: (m) => {
+		const events: unknown[] = [];
+		const running: StateModule.UpdateState = { id: "u1", from: "1.0.0", to: "1.0.1", phase: "install", at: "2026-10-15T12:00:00.000Z", result: null };
+		const result = { ok: false, from: "1.0.0", to: "1.0.1", rolledBack: false, logPath: "/l", message: "silent", omo: null, finishedAt: "2026-10-15T12:20:00.000Z" };
+		const done = { ...result, ok: true, message: "done" };
+		let current = running;
+		const watcher = new m.state.UpdateWatcher({ read: () => current, now: () => 0, startedAt: Date.parse(running.at),
+			publish: (e) => { const data = e.data as { phase?: string; message?: string }; events.push(data.phase ?? data.message); } });
+		for (const next of [running, { ...running, result }, running, { ...running, result: done }]) {
+			current = next;
+			watcher.tick();
+			watcher.tick();
+		}
+		deepStrictEqual(events, ["install", "silent", "install", "done"]);
+	} },
 	{ name: "the-target-needs-zigmini-a-version-and-a-notice-and-reads-the-engine-pin", run: (m) => {
 		const pkg = (over: Record<string, unknown> = {}) => JSON.stringify({ name: "zigmini", version: "1.0.1", zigmini: { permissionNotice: { version: 2, sha256: "x", text: "t" } }, ...over });
 		deepStrictEqual(m.target.parseTarget(pkg(), '{"omo":"5.1.30","threadSchema":7}', "s"), { version: "1.0.1", notice: { version: 2, text: "t" }, engine: { omo: "5.1.30", threadSchema: 7 }, source: "s", handoff: false });
@@ -1401,6 +1439,7 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/update/install-list.ts", anchor: "export function judgeInstallList(" },
 	{ file: "src/update/install-list.ts", anchor: "export async function repairInstallList(" },
 	{ file: "src/update/state.ts", anchor: "export function updateRunning(" },
+	{ file: "src/update/state.ts", anchor: "export function clientState(" },
 	{ file: "src/update/state.ts", anchor: "export async function updateUnfinished(" },
 	{ file: "src/update/state.ts", anchor: "export function parseState(" },
 	{ file: "src/update/state.ts", anchor: "export function parseRequest(" },

@@ -34,6 +34,8 @@ const ASSETS: Readonly<Record<string, { readonly file: string; readonly type: st
 	"/icons.css": { file: join(WEB_DIR, "icons.css"), type: "text/css; charset=utf-8" },
 	"/logo.css": { file: join(WEB_DIR, "logo.css"), type: "text/css; charset=utf-8" },
 	"/setup-steps.css": { file: join(WEB_DIR, "setup-steps.css"), type: "text/css; charset=utf-8" },
+	"/autocopy.js": { file: join(WEB_DIR, "autocopy.js"), type: "text/javascript; charset=utf-8" },
+	"/i18n/autocopy.js": { file: join(WEB_DIR, "i18n/autocopy.js"), type: "text/javascript; charset=utf-8" },
 	"/logo.js": { file: join(WEB_DIR, "logo.js"), type: "text/javascript; charset=utf-8" },
 	"/logo-bi.js": { file: join(WEB_DIR, "logo-bi.js"), type: "text/javascript; charset=utf-8" },
 	"/zig.js": { file: join(WEB_DIR, "zig.js"), type: "text/javascript; charset=utf-8" },

@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.selection.DisableSelection
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -369,23 +370,25 @@ private fun OtherProblems(others: List<WorkStatusItem>, now: Long, open: (String
         Column(Modifier.fillMaxWidth().padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             for (other in others) {
                 val note = reasonLine(other, lang)
-                Column(
-                    Modifier.fillMaxWidth().heightIn(min = 44.dp).pressable(8.dp, onClick = { open(other.id) }).padding(vertical = 6.dp).testTag("work-detail-problem"),
-                    verticalArrangement = Arrangement.spacedBy(3.dp, Alignment.CenterVertically),
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        // The dot of the work's card in the drawing, so the list never shows another colour than the card.
-                        Box(Modifier.size(8.dp).background(stateColor(other.state), CircleShape))
-                        Text(
-                            other.title, color = Zig.strong, fontSize = 13.sp, lineHeight = 17.sp, fontWeight = FontWeight.Bold,
-                            maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f),
-                        )
-                        Text(
-                            "${stateLabel(other, lang)} · ${relativeTime(other.updatedAt, now, lang)}", color = toneInk(workToneOf(other.state), Zig.muted),
-                            fontSize = 12.sp, lineHeight = 17.sp, fontWeight = FontWeight.SemiBold, maxLines = 1,
-                        )
+                DisableSelection {
+                    Column(
+                        Modifier.fillMaxWidth().heightIn(min = 44.dp).pressable(8.dp, onClick = { open(other.id) }).padding(vertical = 6.dp).testTag("work-detail-problem"),
+                        verticalArrangement = Arrangement.spacedBy(3.dp, Alignment.CenterVertically),
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            // The dot of the work's card in the drawing, so the list never shows another colour than the card.
+                            Box(Modifier.size(8.dp).background(stateColor(other.state), CircleShape))
+                            Text(
+                                other.title, color = Zig.strong, fontSize = 13.sp, lineHeight = 17.sp, fontWeight = FontWeight.Bold,
+                                maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f),
+                            )
+                            Text(
+                                "${stateLabel(other, lang)} · ${relativeTime(other.updatedAt, now, lang)}", color = toneInk(workToneOf(other.state), Zig.muted),
+                                fontSize = 12.sp, lineHeight = 17.sp, fontWeight = FontWeight.SemiBold, maxLines = 1,
+                            )
+                        }
+                        if (note != null) Text(note, color = Zig.muted, fontSize = 12.sp, lineHeight = 18.sp)
                     }
-                    if (note != null) Text(note, color = Zig.muted, fontSize = 12.sp, lineHeight = 18.sp)
                 }
             }
         }

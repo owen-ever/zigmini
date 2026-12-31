@@ -7,6 +7,7 @@ import { setupAutoCopy } from "./autocopy.js";
 import { setupWorkIdCopy } from "./workid.js";
 import { copyWorkId, legacyCopy } from "./workid.js";
 import { addCopyButtons, copyableMarkdown } from "./blockcopy.js";
+import { typedMarkdown } from "./typed.js";
 import { parseOptionCommand } from "./commands.js";
 import {
 	askedWork, applyDecision, applyPage, applyUpdate, badgeCount, beginDetailGeneration, beginDetailLoad, beginPageReset, beginSubmit, buildRequest,
@@ -47,7 +48,7 @@ import { boardNews, followLogoState } from "./logo-state.js";
 import { drawDays, groupReplies, lineAbove, placeRows, rowsOf } from "./rows.js";
 import { createUsagePanel } from "./usage.js";
 import { createWorkPage } from "./workpage.js";
-import { applyLook, readLook, readSteps, writeSpec, writeSteps, writeTheme } from "./look.js";
+import { applyLook, readLook, readSteps, STEPS_KEYS, writeSpec, writeSteps, writeTheme } from "./look.js";
 import { arrive, keep, slideMark } from "./motion.js";
 import { decisionCommand, lastSentLabel, lastSentTooltip, nextLastSent } from "./lastsent.js";
 import { installTooltips, placeTip } from "./tooltip.js";
@@ -68,7 +69,7 @@ import {
 	voiceUnsupportedFrom,
 } from "./voice.js";
 import { createEnrollment, NO_DEVICES_LINE, openRequest, reenrollNotice, REVOKE_ARMED_LABEL, REVOKE_LABEL } from "./enroll.js";
-import { canUpdate, checkFailedLine, noticeLine, parseNotice, progressLine, questionGate, resultLine, UPDATE_CHECK_PATH, UPDATE_CONSENT_PATH, UPDATE_PATH, UPDATE_STATE_PATH, UPDATE_STATUS_PATH, updateStep, updateView } from "./update.js";
+import { canUpdate, checkFailedLine, createUpdateNews, noticeLine, parseNotice, progressLine, questionGate, resultLine, UPDATE_CHECK_PATH, UPDATE_CONSENT_PATH, UPDATE_PATH, UPDATE_STATE_PATH, UPDATE_STATUS_PATH, updateStep, updateView } from "./update.js";
 import { mountAccounts } from "./accounts.js";
 import { mountSetup } from "./onboarding.js";
 import { mountScheduledRuns } from "./schedules.js";
@@ -636,7 +637,7 @@ const pages = createPages({
 		renderWorkStatusAll();
 	},
 });
-const showCopied = setupAutoCopy(els.messages);
+const showCopied = setupAutoCopy();
 setupWorkIdCopy(statusParts.graph);
 
 function timeLabel(ts) {
@@ -783,7 +784,7 @@ function outboxRow({ id, data, at, state: delivery }) {
 	if (mode) body.querySelector(".msg-head").append(sendModes.tag(mode));
 	if (data.references) body.append(make("div", "msg-refs", lastSentLabel({ text: "", images: 0, references: data.references.length })));
 	if (data.images) body.append(imageStrip(data.images));
-	textBlock(body, data.text);
+	ownText(body, data.text);
 	if (delivery !== "sending") {
 		const actions = make("div", "outbox-actions");
 		actions.append(outboxAction("outbox.retry", () => outbox.retry(id)), outboxAction("outbox.remove", () => outbox.remove(id)));
@@ -920,14 +921,21 @@ function renderMarkdown(el, text, markdown = marked) {
  * A chat message: Markdown with a copy button on each code block and quote. The question cards and the manual use
  * renderMarkdown alone: an option of a card is a button itself and cannot hold another one.
  */
-function renderMessage(el, text) {
-	const { markdown, texts } = copyableMarkdown(marked);
+function renderMessage(el, text, rules = marked) {
+	const { markdown, texts } = copyableMarkdown(rules);
 	renderMarkdown(el, text, markdown);
 	addCopyButtons(el, texts, copyBlock);
 }
 
 async function copyBlock(text) {
 	showCopied(await copyText(text));
+}
+
+/** The memo's button says itself that it copied, so only a failure takes the notice. */
+async function copyMemo(text) {
+	const copied = await copyText(text);
+	if (!copied) showCopied(false);
+	return copied;
 }
 
 /** Question-card text (the question, the detail, an option's description) drawn like a chat message: Markdown through DOMPurify. */
@@ -952,12 +960,17 @@ function questionHead(parts) {
 	return head;
 }
 
-function textBlock(parent, text, streaming = false) {
+function textBlock(parent, text, streaming = false, rules = marked) {
 	const div = document.createElement("div");
 	div.className = `msg-text${streaming ? " streaming" : ""}`;
-	renderMessage(div, text);
+	renderMessage(div, text, rules);
 	parent.appendChild(div);
 	return div;
+}
+
+/** My own text, stored or still on its way: Markdown that keeps every character I typed (web/typed.js). */
+function ownText(parent, text) {
+	return textBlock(parent, text, false, typedMarkdown(marked));
 }
 
 function ensureLiveItem(itemId, ts, fromThinking = false) {
@@ -1629,7 +1642,7 @@ function renderEvent(e, fromHistory = false) {
 			if (quoted.length) body.appendChild(sentReferenceBlock(quoted, roleLabels()));
 			if (Array.isArray(e.data.images) && e.data.images.length) body.appendChild(imageStrip(e.data.images));
 			if (Array.isArray(e.data.attachments)) body.appendChild(sentDocumentBlock(e.data.attachments));
-			textBlock(body, visibleOwnerText(e.data));
+			ownText(body, visibleOwnerText(e.data));
 			const documents = (Array.isArray(e.data.attachments) ? e.data.attachments : []).filter(validDocument);
 			if (documents.length) documentSources.set(`${e.conv}:${e.seq}`, documents);
 			const source = referenceSource(e) ?? (documents.length ? {
@@ -2108,10 +2121,10 @@ function onServerEvent(e, generation, statusGeneration) {
 			loadUpdateStatus();
 			return;
 		case "update.progress":
-			showUpdateProgress(progressLine(e.data));
+			updateNews.tell(progressLine(e.data));
 			return;
 		case "update.result":
-			showUpdateProgress(resultLine(e.data));
+			updateNews.tell(resultLine(e.data));
 			loadUpdateStatus();
 			return;
 		case "security-check.updated":
@@ -2125,6 +2138,10 @@ function onServerEvent(e, generation, statusGeneration) {
 			return;
 		case "heavy-slots.updated":
 			heavySlots.apply(e.data);
+			return;
+		case "accounts.updated":
+			refreshUsage(true);
+			if (settings.open) void accountsPanel.reload();
 			return;
 		case "scheduled-runs.updated":
 			if (settings.open) void scheduledRuns.reload();
@@ -2965,6 +2982,7 @@ function renderTray() {
 		const box = document.createElement("div");
 		box.className = "attach-thumb";
 		const img = document.createElement("img");
+		img.className = "attach-picture";
 		img.src = item.url;
 		img.alt = item.file.name || t("attach.imageAlt");
 		const remove = document.createElement("button");
@@ -4554,7 +4572,7 @@ async function startVoiceInstall() {
 
 voiceInstallButton.onclick = () => void startVoiceInstall();
 
-const memoController = setupMemo({ uploadImage, reportError: (message) => systemLine(message, true) });
+const memoController = setupMemo({ uploadImage, reportError: (message) => systemLine(message, true), copy: copyMemo });
 
 // ---- 확인함: the server's durable decisions (GET /api/decisions), independent of the loaded chat page ----
 const inbox = {
@@ -4840,11 +4858,16 @@ let mainProvider = null;
 const USAGE_EVERY_MS = 600_000;
 let usageAskedAt = 0;
 
-/** `now`: something changed what the last answer says (an account, the connection), so the ten minutes do not count. */
+/**
+ * `now`: something changed what the last answer says (an account, the connection), so the ten minutes do not count. A hidden page asks
+ * then as soon as someone looks at it.
+ */
 function refreshUsage(now = false) {
-	if (!side || document.hidden || (!now && Date.now() - usageAskedAt < USAGE_EVERY_MS)) return;
+	if (now) usageAskedAt = 0;
+	if (!side || document.hidden || Date.now() - usageAskedAt < USAGE_EVERY_MS) return;
 	usageAskedAt = Date.now();
-	void side.usage.refresh().then(() => renderSide());
+	// Ten minutes apart no read still runs, so one that does is from before a change.
+	void side.usage.refresh(true).then(() => renderSide());
 }
 document.addEventListener("visibilitychange", () => refreshUsage());
 
@@ -5954,7 +5977,7 @@ async function checkUpdateNow() {
 let pageVersion = null;
 
 function loadUpdateStatus() {
-	fetch(UPDATE_STATUS_PATH)
+	updateNews.read(() => fetch(UPDATE_STATUS_PATH)
 		.then((res) => (res.ok ? res.json() : null))
 		.catch((error) => {
 			console.warn("update status load:", error);
@@ -5966,7 +5989,7 @@ function loadUpdateStatus() {
 			return fetch(UPDATE_STATE_PATH);
 		})
 		.then((res) => (res.ok ? res.json() : null))
-		.then((state) => showUpdateProgress(progressLine(state, pageVersion)))
+		.then((state) => progressLine(state, pageVersion)))
 		.catch((error) => console.warn("update state load:", error));
 }
 
@@ -5977,6 +6000,8 @@ function showUpdateProgress(line) {
 	$("update-progress").textContent = line ?? "";
 	$("update-progress").hidden = line === null;
 }
+
+const updateNews = createUpdateNews(showUpdateProgress);
 
 function askUpdate(message, { text = null, input = false, go, onGo }) {
 	$("update-ask").hidden = false;
@@ -6010,7 +6035,7 @@ async function requestUpdate() {
 	if (step.kind === "started") {
 		updateFlow.force = false;
 		updateFlow.confirmSchema = false;
-		showUpdateProgress(step.line);
+		updateNews.tell(step.line);
 	} else if (step.kind === "consent") {
 		askUpdate(step.message, { text: step.notice.text, input: true, go: t("settings.update.consentGo"), onGo: async () => {
 			const answer = $("update-ask-input").value;
@@ -6033,7 +6058,7 @@ async function requestUpdate() {
 	} else if (step.kind === "questions") {
 		$("update-questions-line").textContent = step.message;
 		$("update-questions").hidden = false;
-	} else showUpdateProgress(step.message);
+	} else updateNews.tell(step.message);
 }
 
 $("update-check").onclick = () => void checkUpdateNow();
@@ -9264,7 +9289,8 @@ function rerenderLanguage() {
 	renderAllowedValues();
 	renderSecurityBaseline();
 	renderUpdate(updateStatus);
-	// The gateway wrote the firewall's sentence, so it is read again in the new language.
+	// The gateway wrote the update's step and the firewall's sentence, so they are read again in the new language.
+	if (!$("update-progress").hidden) loadUpdateStatus();
 	if (accessEls.body?.firewall) void loadAccess();
 	else if (accessEls.body) renderAccess(accessEls.body);
 	if (settings.open) {
@@ -9337,6 +9363,7 @@ const workChat = mountWorkChat(workChatHost, {
 	draw: {
 		row: (spec) => caught(() => messageRow(spec)),
 		text: textBlock,
+		ownText,
 		retext: renderMessage,
 		// imageStrip scrolls the message list when a picture has loaded. A copy of the picture does not.
 		pictures(names) {
@@ -9466,8 +9493,8 @@ applyWaits.add((frame) => {
 renderSide();
 
 // ---- the lines of the steps in the two chats ----
-// A step is what the agent just did, one line each. The user hides them chat by chat (Settings, Display and language). The choice belongs
-// to this browser (web/look.js), and another tab of it follows at once.
+// A step is what the agent just did, one line each. They are hidden until the user turns them on, chat by chat (Settings, Display and
+// language). The choice belongs to this browser (web/look.js), and another tab of it follows at once.
 const stepSwitches = Object.entries({ main: $("toggle-steps"), work: $("toggle-work-steps") });
 
 function renderSteps() {
@@ -9490,6 +9517,9 @@ function showSteps() {
 	updateScrollNav();
 	fillViewport();
 }
+// The "1" of 4.0.0-beta means nothing to readSteps. This takes it out of the storage, and an open tab of that version hides its steps with
+// it. A later version can drop this line: no choice depends on it.
+for (const key of Object.values(STEPS_KEYS)) if (localStorage.getItem(key) === "1") localStorage.setItem(key, "0");
 for (const [chat, button] of stepSwitches) button.onclick = () => {
 	writeSteps(localStorage, chat, !readSteps(localStorage, chat));
 	renderSteps();

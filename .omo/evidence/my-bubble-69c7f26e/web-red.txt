@@ -1,0 +1,20 @@
+before FAIL every-case-of-the-shared-table-shows-its-words: a heading with number signs in it
+before FAIL what-the-table-leaves-open-keeps-its-characters-too: "\n\n앞뒤 빈 줄\n\n"
+before FAIL the-marks-that-apply-draw-their-elements: Expected values to be strictly equal:
+before FAIL no-text-brings-an-element-an-attribute-or-an-address-of-its-own: script from <script>alert(1)</script>
+before pass the-buttons-copy-what-was-typed
+before FAIL a-complete-diagram-stays-a-diagram-between-the-words-around-it: Expected values to be strictly deep-equal:
+before pass the-tokens-together-are-the-whole-text
+before pass an-answer-is-drawn-by-the-rules-it-had
+before FAIL my-text-is-the-same-while-it-waits-when-it-failed-and-when-it-is-stored-and-an-answer-has-its-own-rules: Expected "actual" to be strictly unequal to:
+WEB_GUARDS before failed=6/9
+after pass every-case-of-the-shared-table-shows-its-words
+after pass what-the-table-leaves-open-keeps-its-characters-too
+after pass the-marks-that-apply-draw-their-elements
+after pass no-text-brings-an-element-an-attribute-or-an-address-of-its-own
+after pass the-buttons-copy-what-was-typed
+after pass a-complete-diagram-stays-a-diagram-between-the-words-around-it
+after pass the-tokens-together-are-the-whole-text
+after pass an-answer-is-drawn-by-the-rules-it-had
+after pass my-text-is-the-same-while-it-waits-when-it-failed-and-when-it-is-stored-and-an-answer-has-its-own-rules
+WEB_GUARDS after failed=0/9

@@ -251,8 +251,12 @@ button:disabled { cursor: default; }
 
 /* The memo: a note over the messages that the user drags to size. */
 .memo { position: absolute; left: 28px; bottom: 8px; z-index: 5; display: flex; flex-direction: column; width: 400px; height: 400px; min-width: 220px; min-height: 160px; max-width: calc(100% - 80px); max-height: calc(100% - 16px); border-radius: 14px; background: var(--pop); box-shadow: inset 0 0 0 1px var(--line-strong), var(--shadow-pop); }
-.memo-head { display: flex; align-items: center; gap: 8px; padding: 8px 10px 8px 14px; border-bottom: 1px solid var(--line); font-size: 12px; font-weight: 700; color: var(--ink-soft); }
-.memo-head > :first-child { flex: 1; color: var(--ink-strong); }
+/* A memo too narrow for its head takes the buttons to a second line; the words in them never break. */
+.memo-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; padding: 8px 10px 8px 14px; border-bottom: 1px solid var(--line); font-size: 12px; font-weight: 700; color: var(--ink-soft); }
+.memo-head > * { flex: none; }
+.memo-head > :first-child { flex: 1 0 auto; color: var(--ink-strong); }
+/* As wide as its longer word in both languages, so the button beside it stands still when it says Copied. */
+#memo-copy { min-width: 68px; }
 .memo:has(.memo-text:focus-visible) { box-shadow: inset 0 0 0 1px var(--accent-line), var(--shadow-pop); }
 .memo .memo-text:focus-visible { outline: none; }
 .memo-text { flex: 1; min-height: 0; padding: 10px 14px; border: 0; background: none; outline: none; resize: none; font-size: 14px; line-height: 1.5; }
@@ -469,6 +473,15 @@ blockquote > .block-copy { float: right; margin: 4px 0 4px 8px; }
 .msg-text table { border-collapse: collapse; display: block; overflow-x: auto; }
 .msg-text th, .msg-text td { border: 1px solid var(--line-strong); padding: 4px 8px; text-align: left; }
 .msg-text th { background: var(--pop); }
+/* My own message keeps its spaces and blank lines (web/typed.js): a blank line is a paragraph of its own, so paragraphs have no margins.
+   Only what holds words keeps the spaces. In a list or a table the line breaks that Marked writes between the tags would show as empty lines. */
+.msg.mine .msg-text :is(p, h1, h2, h3, h4, h5, h6, th, td) { white-space: pre-wrap; }
+.msg.mine .msg-text p { margin: 0; }
+.msg.mine .msg-text :is(h1, h2, h3, h4, h5, h6) { margin: 0; font-size: 15px; line-height: 1.4; }
+.msg.mine .msg-text h1 { font-size: 17px; }
+.msg.mine .msg-text h2 { font-size: 16px; }
+/* The page breaks a word anywhere, which would squeeze a wide table to columns of one letter instead of scrolling it. */
+.msg.mine .msg-text table { overflow-wrap: break-word; }
 .msg-text hr { border: 0; border-top: 1px solid var(--line-strong); }
 .msg-text.streaming::after { content: "▍"; color: var(--ink-soft); }
 .msg-text:empty:not(.streaming) { display: none; }
@@ -507,8 +520,6 @@ blockquote > .block-copy { float: right; margin: 4px 0 4px 8px; }
 	.collab-time { flex: 1 0 100%; margin-left: 0; }
 	.collab-actions .text-btn, .collab-file .text-btn { min-height: 44px; min-width: 44px; }
 }
-.copy-toast { position: fixed; left: 50%; bottom: 96px; transform: translateX(-50%); z-index: 40; padding: 6px 14px; border-radius: 8px; background: var(--pop); border: 1px solid var(--ok); color: var(--ink); font-size: 13px; pointer-events: none; box-shadow: var(--shadow-pop); }
-.copy-toast.error { border-color: var(--danger-line); color: var(--danger-ink); }
 /* A lost connection (improvement 827), only on a page that tells it nowhere else: where the menu is narrow or a phone's, so the
    words of its connection line are hidden, and not beside the open inbox. It has a line of its own at the top, --lost high:
    everything that fills the screen begins under it. It stays on the page while it is empty, so a screen reader reads the text
@@ -584,9 +595,17 @@ blockquote > .block-copy { float: right; margin: 4px 0 4px 8px; }
 .security-card .security-actions { display: flex; gap: 8px; }
 .security-card.done { opacity: 0.75; }
 .attach-tray { display: flex; gap: 8px; align-items: center; margin: 0 16px 6px; flex-wrap: wrap; }
-.attach-thumb { position: relative; width: 64px; height: 64px; border-radius: 8px; overflow: hidden; background: var(--bar); }
-.attach-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.attach-thumb button { position: absolute; top: 2px; right: 2px; width: 20px; height: 20px; border: 0; border-radius: 50%; background: rgba(0, 0, 0, 0.7); color: var(--on-fill); cursor: pointer; line-height: 20px; padding: 0; }
+/* A picture that waits to be sent, in the input of the chat and in that of a work's conversation (bug 957): all of it in its own shape,
+   never a part cut out of its middle. A small one is drawn larger, a big one smaller; only one much taller than wide gets room at its
+   sides. Its edge shows on either page, and behind see-through parts lies a pattern on which dark and light lines both read. */
+.attach-picture { display: block; box-sizing: border-box; min-width: 36px; max-width: 240px; max-height: 80px; object-fit: contain; border: 1px solid var(--icon); border-radius: 8px; background: var(--see-through); }
+/* Its ✕ stands beside it: over it, the ✕ hid what a small picture shows. */
+.attach-thumb { --remove-w: 28px; position: relative; flex: none; display: flex; align-items: center; min-height: 36px; padding-right: var(--remove-w); border-radius: 8px; background: var(--bar); }
+.attach-thumb button { position: absolute; inset: 0 0 0 auto; width: var(--remove-w); min-width: 0; min-height: 0; border: 0; border-radius: 8px; background: none; color: var(--ink-soft); cursor: pointer; font: inherit; font-size: 16px; line-height: 1; padding: 0; }
+.attach-thumb button:hover:not(:disabled) { background: var(--hover); color: var(--ink); }
+.attach-thumb button:disabled { opacity: 0.6; cursor: default; }
+.attach-thumb button:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+@media (max-width: 640px), (pointer: coarse) { .attach-thumb { --remove-w: 44px; min-height: 44px; } }
 .attach-note { font-size: 12px; color: var(--ink-soft); }
 .msg-images { display: flex; gap: 6px; flex-wrap: wrap; margin: 4px 0; }
 .msg-images img { max-width: 240px; max-height: 240px; border-radius: 8px; display: block; }

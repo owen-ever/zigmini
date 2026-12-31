@@ -1,0 +1,7 @@
+seed=1872004067520 mutants=10 excluded=0 chosen=6
+StatusGatewayPicker@getBusy#0:negate killed: AssertionError: Assert failed: The component with TestTag = 'status-gateway-11111111111111111111111111111111' is not displayed!
+StatusGatewayPicker$lambda$2$2$0@invoke#0:delete killed: AssertionError: Failed: assertDoesNotExist.
+StatusGatewayPicker$lambda$2@areEqual#0:negate killed: AssertionError: Failed to assert the following: (Selected = 'true')
+StatusGatewayPicker$lambda$2$0$0@setSelected#0:negate killed: AssertionError: Failed to assert the following: (Selected = 'true')
+StatusGatewayPicker$lambda$2@getBusy#0:negate killed: AssertionError: Failed: assertDoesNotExist.
+StatusGatewayPicker$lambda$2$2$0@statusSwitchTarget#0:alsoForTheOneInUse killed: AssertionError: expected:<[]> but was:<[11111111111111111111111111111111]>

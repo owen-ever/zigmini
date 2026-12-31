@@ -39,6 +39,7 @@ import androidx.compose.ui.text.withLink
 import androidx.compose.ui.text.withStyle
 import androidx.core.view.WindowCompat
 import dev.zigmini.core.MARKDOWN_LINK
+import dev.zigmini.core.TYPED_LINK
 import dev.zigmini.core.WEB_ADDRESS
 import dev.zigmini.core.webAddress
 import dev.zigmini.core.webUrl
@@ -307,6 +308,15 @@ private val INLINE = Regex("\\*\\*([^*]+)\\*\\*|`([^`]+)`|$MARKDOWN_LINK|($WEB_A
 private val HEADING = Regex("^#{1,6}\\s+(.*)$")
 private val BULLET = Regex("^(\\s*)[-*+]\\s+(.*)$")
 
+/**
+ * The same marks in a text the user typed by hand: fewer of them, because every character that is no mark must stay. The groups are
+ * those of [INLINE], [HEADING] and [BULLET]. A heading and a bullet need words, and only one space goes with their mark. `**` in
+ * "x**2 + y**2" and "f(**a) and g(**b)" is code, so it is no mark behind or in front of a letter, a digit or the bracket of code.
+ */
+private val TYPED_INLINE = Regex("(?<![A-Za-z0-9_)\\]])\\*\\*(?!\\s)([^*]+)(?<![\\s(\\[\\{])\\*\\*(?![A-Za-z0-9_])|(?<!`)`([^`]+)`(?!`)|$TYPED_LINK|($WEB_ADDRESS)", RegexOption.IGNORE_CASE)
+private val TYPED_HEADING = Regex("^ {0,3}#{1,6} (.*\\S.*)$")
+private val TYPED_BULLET = Regex("^(\\s*)- (.*\\S.*)$")
+
 /** The look of `code` inside a line, in the colours of [colors]. */
 private fun codeSpan(colors: ZigColors) = SpanStyle(fontFamily = FontFamily.Monospace, color = colors.warnInk, background = colors.deep)
 
@@ -314,20 +324,21 @@ private fun codeSpan(colors: ZigColors) = SpanStyle(fontFamily = FontFamily.Mono
  * Enough markdown for chat answers: headings, bullets, quotes, **bold**, `code`, fenced blocks and links. Web addresses open in
  * the phone's browser, as on the web page; [link] is their color, and unspecified keeps the color of the text around them.
  * The text carries the colours of [colors]: a builder cannot read the theme, so the caller hands it over (in a composable:
- * `Zig`) and builds the text again when the theme changes.
+ * `Zig`) and builds the text again when the theme changes. [typed]: a text the user typed by hand, with the few marks of
+ * [TYPED_INLINE], [TYPED_HEADING] and [TYPED_BULLET]; its code blocks and quotes are blocks of [markdownBlocks].
  */
-fun markdownLite(text: String, colors: ZigColors, link: Color = colors.accentInk): AnnotatedString = buildAnnotatedString {
+fun markdownLite(text: String, colors: ZigColors, link: Color = colors.accentInk, typed: Boolean = false): AnnotatedString = buildAnnotatedString {
     val state = LiteState()
-    for (line in text.lines()) liteLine(line, state, colors, link)
+    for (line in text.lines()) liteLine(line, state, colors, link, typed)
 }
 
-/** Text shown as it was typed, such as the user's own messages: only its web addresses become links, except in code. [colors] as in [markdownLite]. */
+/** Text shown as it was written, such as a one-line notice: only its web addresses become links, except in code. [colors] as in [markdownLite]. */
 fun typedLite(text: String, colors: ZigColors): AnnotatedString = buildAnnotatedString {
     var inFence = false
     for ((index, line) in text.split("\n").withIndex()) {
         if (index > 0) append('\n')
         val fence = line.trimStart().startsWith("```")
-        if (fence || inFence) append(line) else inline(line, colors.accentInk, typed = true, colors = colors)
+        if (fence || inFence) append(line) else inline(line, colors.accentInk, keepMarks = true, rules = INLINE, colors = colors)
         if (fence) inFence = !inFence
     }
 }
@@ -342,33 +353,36 @@ internal fun rememberTyped(text: String): AnnotatedString {
 /** Where [markdownLite] is after some lines: inside a code fence or not, and whether a line was written yet. */
 private data class LiteState(var inFence: Boolean = false, var first: Boolean = true)
 
-private fun AnnotatedString.Builder.liteLine(line: String, state: LiteState, colors: ZigColors, link: Color) {
-    if (line.trimStart().startsWith("```")) {
+private fun AnnotatedString.Builder.liteLine(line: String, state: LiteState, colors: ZigColors, link: Color, typed: Boolean) {
+    if (!typed && line.trimStart().startsWith("```")) {
         state.inFence = !state.inFence
         return
     }
     if (!state.first) append('\n')
     state.first = false
+    val heading = if (typed) TYPED_HEADING else HEADING
+    val bullet = if (typed) TYPED_BULLET else BULLET
+    val rules = if (typed) TYPED_INLINE else INLINE
     when {
         state.inFence -> withStyle(SpanStyle(fontFamily = FontFamily.Monospace, color = colors.text, background = colors.deep)) { append(line) }
-        HEADING.matches(line) -> withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { inline(HEADING.find(line)!!.groupValues[1], link, colors = colors) }
-        BULLET.matches(line) -> {
-            val m = BULLET.find(line)!!
+        heading.matches(line) -> withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { inline(heading.find(line)!!.groupValues[1], link, rules = rules, colors = colors) }
+        bullet.matches(line) -> {
+            val m = bullet.find(line)!!
             append(m.groupValues[1])
             append("• ")
-            inline(m.groupValues[2], link, colors = colors)
+            inline(m.groupValues[2], link, rules = rules, colors = colors)
         }
-        line.startsWith(">") -> withStyle(SpanStyle(color = colors.muted)) { inline(line.removePrefix(">").trimStart(), link, colors = colors) }
-        else -> inline(line, link, colors = colors)
+        !typed && line.startsWith(">") -> withStyle(SpanStyle(color = colors.muted)) { inline(line.removePrefix(">").trimStart(), link, rules = rules, colors = colors) }
+        else -> inline(line, link, rules = rules, colors = colors)
     }
 }
 
 /**
  * Bug 119: [markdownLite] of an answer that grows while it streams. The complete lines parsed before are kept with the
  * parser state after them, and only the text after the last line break is parsed again. [render] always equals
- * `markdownLite(text, colors, link)`; a text that does not continue the previous one starts over.
+ * `markdownLite(text, colors, link, typed)`; a text that does not continue the previous one starts over.
  */
-class MarkdownLiteCache(private val colors: ZigColors, private val link: Color = colors.accentInk) {
+class MarkdownLiteCache(private val colors: ZigColors, private val link: Color = colors.accentInk, private val typed: Boolean = false) {
     private var head = ""
     private var headState = LiteState()
     private var headText = AnnotatedString("")
@@ -385,50 +399,54 @@ class MarkdownLiteCache(private val colors: ZigColors, private val link: Color =
             val chunk = text.substring(head.length, cut)
             val lines = chunk.removeSuffix("\n").let { if (it.endsWith('\r')) it.dropLast(1) else it }
             val state = headState.copy()
-            headText = headText + buildAnnotatedString { for (line in lines.lines()) liteLine(line, state, colors, link) }
+            headText = headText + buildAnnotatedString { for (line in lines.lines()) liteLine(line, state, colors, link, typed) }
             headState = state
             head = text.substring(0, cut)
         }
         val state = headState.copy()
-        return headText + buildAnnotatedString { for (line in text.substring(cut).lines()) liteLine(line, state, colors, link) }
+        return headText + buildAnnotatedString { for (line in text.substring(cut).lines()) liteLine(line, state, colors, link, typed) }
     }
 }
 
 /** The inline part of [markdownLite] alone (**bold**, `code` and links) for text that is already one line, such as a table cell. */
-fun inlineLite(text: String, colors: ZigColors): AnnotatedString = buildAnnotatedString { inline(text, colors.accentInk, colors = colors) }
+fun inlineLite(text: String, colors: ZigColors): AnnotatedString = buildAnnotatedString { inline(text, colors.accentInk, rules = INLINE, colors = colors) }
 
-/** [inlineLite] of [text] in the colours of the theme, kept until the text or the theme changes. */
+/** [inlineLite] of a text the user typed by hand, as [markdownLite] has it with `typed`. */
+internal fun typedInline(text: String, colors: ZigColors): AnnotatedString = buildAnnotatedString { inline(text, colors.accentInk, rules = TYPED_INLINE, colors = colors) }
+
+/** [inlineLite] of [text], or its [typedInline], in the colours of the theme, kept until the text or the theme changes. */
 @Composable
-internal fun rememberInline(text: String): AnnotatedString {
+internal fun rememberInline(text: String, typed: Boolean = false): AnnotatedString {
     val colors = Zig
-    return remember(text, colors) { inlineLite(text, colors) }
+    return remember(text, colors, typed) { if (typed) typedInline(text, colors) else inlineLite(text, colors) }
 }
 
 /**
- * One line with its **bold**, `code` and links. [typed] keeps the marks of bold and code as written. [link] is the color of a
- * link, or null inside the text of one, which cannot hold another. [colors] comes last, after the one parameter with a
+ * One line with its **bold**, `code` and links, as [rules] finds them: [INLINE], or [TYPED_INLINE] for what the user typed.
+ * [keepMarks] keeps the marks of bold and code as written: an answer has none inside its bold words. [link] is the color of a
+ * link, or null inside the text of one, which cannot hold another. [rules] and [colors] come last, after the one parameter with a
  * default: LinkMutationTest names the default's place in the compiled function.
  */
-private fun AnnotatedString.Builder.inline(s: String, link: Color?, typed: Boolean = false, colors: ZigColors) {
+private fun AnnotatedString.Builder.inline(s: String, link: Color?, keepMarks: Boolean = false, rules: Regex, colors: ZigColors) {
     var at = 0
     while (true) {
-        val m = INLINE.find(s, at) ?: break
+        val m = rules.find(s, at) ?: break
         append(s.substring(at, m.range.first))
         at = m.range.last + 1
         val (bold, code, label, target, written) = m.destructured
         when {
-            bold.isNotEmpty() && typed -> {
+            bold.isNotEmpty() && keepMarks -> {
                 append("**")
-                inline(bold, link, typed = true, colors = colors)
+                inline(bold, link, keepMarks = true, rules = rules, colors = colors)
                 append("**")
             }
-            bold.isNotEmpty() -> withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { inline(bold, link, typed = true, colors = colors) }
-            code.isNotEmpty() && typed -> append(m.value)
+            bold.isNotEmpty() -> withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { inline(bold, link, keepMarks = rules === INLINE, rules = rules, colors = colors) }
+            code.isNotEmpty() && keepMarks -> append(m.value)
             code.isNotEmpty() -> withStyle(codeSpan(colors)) { append(code) }
             // A link to a section of the same text: the app has no jump to a section, so only the words show.
-            label.isNotEmpty() && target.isEmpty() -> inline(label, null, typed, colors)
+            label.isNotEmpty() && target.isEmpty() -> inline(label, null, keepMarks, rules, colors)
             link == null -> append(m.value)
-            label.isNotEmpty() -> withLink(webLink(target, link)) { inline(label, null, typed, colors) }
+            label.isNotEmpty() -> withLink(webLink(target, link)) { inline(label, null, keepMarks, rules, colors) }
             else -> {
                 val address = webAddress(written)
                 withLink(webLink(address, link)) { append(address) }

@@ -121,10 +121,27 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			rmSync(dir, { recursive: true, force: true });
 		}
 	} },
+	{ name: "bug 949: a file of lines is shortened only above its limit", run: ({ capLines }) => {
+		const dir = mkdtempSync(join(tmpdir(), "zgw-cap-"));
+		try {
+			const file = join(dir, "lines"), temp = join(dir, ".lines.tmp");
+			const seen: (readonly string[])[] = [];
+			const last = (lines: readonly string[]) => { seen.push(lines); return lines.slice(-2); };
+			capLines(file, temp, 0, last);
+			writeFileSync(file, "a\nb\nc\n");
+			capLines(file, temp, 6, last);
+			deepStrictEqual([readFileSync(file, "utf8"), seen], ["a\nb\nc\n", []]);
+			capLines(file, temp, 5, last);
+			deepStrictEqual([readFileSync(file, "utf8"), seen, readdirSync(dir)], ["b\nc\n", [["a", "b", "c"]], ["lines"]]);
+		} finally {
+			rmSync(dir, { recursive: true, force: true });
+		}
+	} },
 ];
 
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/runtime/replace-file.ts", anchor: "export const REPLACE_RETRY_MS", lines: 1 },
+	{ file: "src/runtime/replace-file.ts", anchor: "export function capLines(" },
 	{ file: "src/runtime/replace-file.ts", anchor: "export function removeFile(" },
 	{ file: "src/runtime/move-folder.ts", anchor: "export function whileBusy(" },
 	{ file: "src/runtime/move-folder.ts", anchor: "export function moveFolder(" },

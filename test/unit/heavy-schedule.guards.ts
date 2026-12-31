@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type * as ScheduleModule from "../../src/heavy-schedule.ts";
 import type { DurationLine, Waiter, WorkOrder } from "../../src/heavy-schedule.ts";
+import { mayBackfill } from "../../src/heavy-turn.ts";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
 
 // Improvement 514 (with 596): the order of waiting heavy commands and their expected times. Clocks and files are given.
@@ -15,10 +16,10 @@ export interface Modules {
 const FILE = "src/heavy-schedule.ts";
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: FILE, anchor: "export const SHORT_RATIO", lines: 13 },
-	...["commandKey", "estimate", "estimateBySize", "rank", "schedule", "readDurations", "compactDurations", "waiterOf", "readRunOrder", "readWorkOrder"]
+	...["commandKey", "estimate", "commandEstimate", "rank", "schedule", "readDurations", "compactDurations", "waiterOf", "readRunOrder", "readWorkOrder"]
 		.map((name) => ({ file: FILE, anchor: `export function ${name}(` })),
 	...["bareCommand", "textKey"].map((name) => ({ file: FILE, anchor: `export function ${name}(` })),
-	...["compareBase", "mayPass", "median", "durationOf", "measuredRuns"].map((name) => ({ file: FILE, anchor: `function ${name}(` })),
+	...["compareBase", "mayPass", "median", "recentMutations", "durationOf", "measuredRuns"].map((name) => ({ file: FILE, anchor: `function ${name}(` })),
 ];
 
 export const MIN = 60_000;
@@ -28,12 +29,14 @@ const NO_ORDER: WorkOrder = new Map();
 const NONE_ALONE: ReadonlySet<number> = new Set();
 const line = (minutes: number, change: Partial<DurationLine> = {}): DurationLine =>
 	({ v: 1, kind: "test", key: `k${minutes}`, ms: minutes * MIN, waitMs: 0, exit: 0, at: "2026-12-21T00:00:00.000Z", ...change });
-/** Two successful runs for each length, so a waiter with the key `k<minutes>` has that estimate. */
-export const HISTORY: readonly DurationLine[] = [60, 30, 15.1, 15, 5, 4, 3, 1].flatMap((minutes) => [line(minutes), line(minutes)]);
+const mutation = (ms: number, change: Partial<DurationLine> = {}) => line(0, { kind: "mutation", key: "other", ms, ...change });
+/** Two successful runs for each length, so a waiter with the key `k<minutes>` has that estimate; one is enough for the mutation commands m260 and m130 (seconds). */
+export const HISTORY: readonly DurationLine[] = [...[60, 30, 15.1, 15, 5, 4, 3, 1].flatMap((minutes) => [line(minutes), line(minutes)]),
+	mutation(260_000, { key: "m260" }), mutation(130_000, { key: "m130" })];
 
 /** A test command that queued `ago` minutes before NOW and is expected to take `minutes` (null: unknown). */
 export function waiter(pid: number, ago: number, minutes: number | null, change: Partial<Waiter> = {}): Waiter {
-	return { pid, kind: "test", startedAt: NOW - ago * MIN, key: minutes === null ? null : `k${minutes}`, files: null, passedBy: 0, ...change };
+	return { pid, kind: "test", startedAt: NOW - ago * MIN, key: minutes === null ? null : `k${minutes}`, passedBy: 0, ...change };
 }
 
 const pids = (s: Modules["schedule"], waiters: readonly Waiter[], order: WorkOrder = NO_ORDER, now = NOW) =>
@@ -48,7 +51,56 @@ function inDir(body: (dir: string) => void): void {
 	}
 }
 
+const SECONDS_68 = 68_000;
+/** Bug 908: the 68 s mutation run is known by one run of its own, or only by the last runs of other mutation commands. */
+const KNOWN_MUTATION: readonly (readonly DurationLine[])[] = [[mutation(SECONDS_68, { key: "m" })], [mutation(30_000), mutation(SECONDS_68)]];
+
+/** The waiter of a mutation run whose record, written by an older copy, says 768 changed files. */
+function mutationOf768Files(s: Modules["schedule"], ago: number): Waiter {
+	let read: Waiter | undefined;
+	inDir((dir) => {
+		const file = join(dir, s.runOrderName(1));
+		writeFileSync(file, JSON.stringify({ v: 1, key: "m", files: 768, passedBy: 0 }));
+		read = s.waiterOf({ pid: 1, kind: "mutation", command: "bun run test:mutation", startedAt: new Date(NOW - ago * MIN).toISOString() }, s.readRunOrder(file));
+	});
+	return read!;
+}
+
 export const GUARDS: readonly Guard<Modules>[] = [
+	{ name: "910: a line keeps the owner of its machine, and a record with a malformed share counts its memory in full", run: ({ schedule: s }) => inDir((dir) => {
+		const measured = line(1, { cmd: "c", mem: 10, cpu: 1, out: true });
+		const rows = [measured, { ...measured, by: "a" }, { ...measured, by: 1 }];
+		writeFileSync(join(dir, s.DURATIONS_FILE), rows.map((row) => JSON.stringify(row)).join("\n"));
+		expect(s.readDurations(dir).map((row) => [row.cmd, row.by])).toEqual([["c", undefined], ["c", "a"]]);
+		const file = join(dir, "order.json"), order = { v: 1, key: null, files: null, passedBy: 0, mem: 10 } as const;
+		const valid = { by: "a", bytes: 10, from: 0 };
+		for (const vm of [valid, { ...valid, by: 1 }, { ...valid, bytes: 11 }, { ...valid, bytes: -1 }, { ...valid, from: -1 }, { by: "a", bytes: 1 }, "a", 1, null]) {
+			writeFileSync(file, JSON.stringify({ ...order, vm }));
+			expect(s.readRunOrder(file)).toEqual(vm === valid ? { ...order, vm: valid } : order);
+		}
+		writeFileSync(file, JSON.stringify({ ...order, mem: null, vm: valid }));
+		expect(s.readRunOrder(file)).toEqual({ ...order, mem: null });
+	}) },
+	{ name: "bug 908: a 68 s mutation run of 768 changed files that asked first is not passed by a 60 minute test", run: ({ schedule: s }) => {
+		for (const known of KNOWN_MUTATION) {
+			expect(s.rank([mutationOf768Files(s, 10), waiter(2, 5, 60)], [...HISTORY, ...known], NOW, NO_ORDER).map(({ pid }) => pid)).toEqual([1, 2]);
+		}
+	} },
+	{ name: "bug 908: a 68 s mutation run of 768 changed files goes ahead of a 60 minute test that asked first", run: ({ schedule: s }) => {
+		for (const known of KNOWN_MUTATION) {
+			expect(s.rank([waiter(2, 10, 60), mutationOf768Files(s, 5)], [...HISTORY, ...known], NOW, NO_ORDER).map(({ pid }) => pid)).toEqual([1, 2]);
+		}
+	} },
+	{ name: "bug 908: a 68 s mutation run of 768 changed files backfills beside a test with 80 minutes left", run: ({ schedule: s }) => {
+		const holder = { claimedAt: NOW, estimate: { ms: 80 * MIN, maxMs: 80 * MIN, basis: { runs: 2 } } };
+		for (const known of KNOWN_MUTATION) expect(mayBackfill(s.commandEstimate(known, mutationOf768Files(s, 5)), [holder], NOW)).toBe(true);
+	} },
+	{ name: "bug 908: an 82 minute test does not backfill beside a running 68 s mutation run of 768 changed files", run: ({ schedule: s }) => {
+		const test = { ms: 82 * MIN, maxMs: 82 * MIN, basis: { runs: 2 } };
+		for (const known of KNOWN_MUTATION) {
+			expect(mayBackfill(test, [{ claimedAt: NOW, estimate: s.commandEstimate(known, mutationOf768Files(s, 5)) }], NOW)).toBe(false);
+		}
+	} },
 	{ name: "guards B: two requests of the same time and work age go by pid", run: ({ schedule: s }) => {
 		expect(pids(s, [waiter(9, 5, null), waiter(3, 5, null)])).toEqual([3, 9]);
 	} },
@@ -75,8 +127,8 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		expect([kept === exact, readFileSync(file, "utf8").trimEnd().split("\n").length]).toEqual([true, s.HISTORY_KEEP]);
 	}) },
 	{ name: "the order constants keep their decided values", run: ({ schedule: s }) => {
-		expect([s.SHORT_RATIO, s.MAX_OVERTAKES, s.MAX_OVERTAKE_WAIT_MS, s.TIE_WINDOW_MS, s.MS_PER_CHANGED_FILE, s.HISTORY_RUNS, s.MIN_HISTORY_RUNS,
-			s.HISTORY_MAX_BYTES, s.HISTORY_KEEP, s.MEASURED_KEEP]).toEqual([0.25, 4, 3_600_000, 1_000, 26_000, 5, 2, 262_144, 500, 500]);
+		expect([s.SHORT_RATIO, s.MAX_OVERTAKES, s.MAX_OVERTAKE_WAIT_MS, s.TIE_WINDOW_MS, s.RECENT_RUNS, s.HISTORY_RUNS, s.MIN_HISTORY_RUNS,
+			s.HISTORY_MAX_BYTES, s.HISTORY_KEEP, s.MEASURED_KEEP]).toEqual([0.25, 4, 3_600_000, 1_000, 20, 5, 2, 262_144, 500, 500]);
 	} },
 	{ name: "a command key ignores an alarm wrapper and temp folders, and keeps script names", run: ({ schedule: s }) => {
 		const key = s.commandKey("bunx tsc --noEmit");
@@ -102,14 +154,34 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		expect(s.estimate(two, "test", "k")).toEqual({ ms: 15 * MIN, maxMs: 20 * MIN, basis: { runs: 2 } });
 		expect([s.estimate(two.slice(1), "test", "k"), s.estimate(two, "test", null)]).toEqual([null, null]);
 	} },
-	{ name: "a mutation run is estimated from its changed files, other kinds are not", run: ({ schedule: s }) => {
-		expect(s.estimateBySize("mutation", 3)).toEqual({ ms: 78_000, maxMs: 78_000, basis: { files: 3 } });
-		expect([s.estimateBySize("mutation", 0), s.estimateBySize("mutation", null), s.estimateBySize("test", 3)]).toEqual([null, null, null]);
+	{ name: "bug 908: one run of its own gives a mutation command its time, whatever the recent runs say", run: ({ schedule: s }) => {
+		const history = [mutation(50_000, { key: "m" }), ...Array.from({ length: 20 }, () => mutation(700_000))];
+		expect(s.commandEstimate(history, { kind: "mutation", key: "m" })).toEqual({ ms: 50_000, maxMs: 50_000, basis: { runs: 1 } });
 	} },
-	{ name: "the changed files win over the history; without them the history is used", run: ({ schedule: s }) => {
-		const history = [...HISTORY, line(9, { kind: "mutation", key: "m" }), line(9, { kind: "mutation", key: "m" })];
-		const of = (files: number | null) => s.rank([waiter(1, 1, null, { kind: "mutation", key: "m", files })], history, NOW, NO_ORDER)[0]!.estimate;
-		expect([of(2)!.ms, of(null)!.ms]).toEqual([52_000, 9 * MIN]);
+	{ name: "bug 908: a mutation command without a run goes by the 90th percentile of the last 20 mutation runs, not of 21", run: ({ schedule: s }) => {
+		const last20 = [20, 1, 19, 2, 18, 3, 17, 4, 16, 5, 15, 6, 14, 7, 13, 8, 12, 9, 11, 10].map((seconds) => mutation(seconds * 1_000));
+		const expected = { ms: 18_000, maxMs: 20_000, basis: { recent: 20 } };
+		for (const key of ["new", null]) expect(s.commandEstimate([mutation(999_000), ...last20], { kind: "mutation", key })).toEqual(expected);
+		expect(s.commandEstimate(last20.slice(0, 11), { kind: "mutation", key: "new" })).toEqual({ ms: 19_000, maxMs: 20_000, basis: { recent: 11 } });
+	} },
+	{ name: "bug 908: failed runs and other kinds are no recent mutation runs, and one run of another command is not enough", run: ({ schedule: s }) => {
+		const of = (history: readonly DurationLine[]) => s.commandEstimate(history, { kind: "mutation", key: "new" });
+		const others = [mutation(900_000, { exit: 1 }), line(60), line(60)];
+		expect(of([mutation(30_000), ...others, mutation(40_000), ...others])).toEqual({ ms: 40_000, maxMs: 40_000, basis: { recent: 2 } });
+		expect([of([mutation(30_000), ...others]), of([])]).toEqual([null, null]);
+	} },
+	{ name: "bug 908: another kind still needs two runs of its own and never goes by the runs of other commands", run: ({ schedule: s }) => {
+		const of = (key: string) => s.commandEstimate([...HISTORY, line(7)], { kind: "test", key });
+		expect([of("new"), of("k7"), of("k5")!.ms]).toEqual([null, null, 5 * MIN]);
+	} },
+	{ name: "bug 908: an expected time never passes the limit of its kind; an unknown kind has none", run: ({ schedule: s }) => {
+		const runs = (kind: string, ...minutes: number[]) => minutes.map((length) => line(length, { kind, key: "long" }));
+		const of = (history: readonly DurationLine[], kind: string, key = "long") => {
+			const found = s.commandEstimate(history, { kind, key })!;
+			return [found.ms / MIN, found.maxMs / MIN];
+		};
+		expect([of(runs("test", 100, 180), "test"), of(runs("test", 200, 200), "test"), of(runs("mutation", 95, 95), "mutation", "new"), of(runs("other", 1_000, 1_000), "other")])
+			.toEqual([[140, 150], [150, 150], [90, 90], [1_000, 1_000]]);
 	} },
 	{ name: "waiters go in request order when none is significantly shorter", run: ({ schedule: s }) => {
 		expect(pids(s, [waiter(1, 5, 4), waiter(2, 20, 4), waiter(3, 10, 5)])).toEqual([2, 3, 1]);
@@ -175,39 +247,51 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		const result = s.schedule([unknown, old, late], s.rank([waiter(1, 5, 1)], HISTORY, NOW, NO_ORDER), 3, () => 3, NOW, NONE_ALONE);
 		expect(result).toEqual({ ends: new Map([[9, null], [8, null], [7, null]]), waiters: [{ pid: 1, position: 1, expectedStart: null, basis: null }] });
 	} },
+	{ name: "911: only literal true in a wait record announces a drain", run: ({ schedule: s }) => inDir((dir) => {
+		const file = join(dir, s.runOrderName(5));
+		expect([true, false, 1, "true", undefined].map((drain) => {
+			writeFileSync(file, JSON.stringify({ v: 1, key: null, files: null, passedBy: 0, drain }));
+			return s.readRunOrder(file)?.drain;
+		})).toEqual([true, undefined, undefined, undefined, undefined]);
+	}) },
 	{ name: "a full kind lets the next waiter use the free slot", run: ({ schedule: s }) => {
 		const android = { pid: 9, kind: "android", claimedAt: NOW, estimate: { ms: 4 * MIN, maxMs: 4 * MIN, basis: { runs: 3 } } };
 		const ranked = s.rank([waiter(1, 20, null, { kind: "android" }), waiter(2, 10, 60)], HISTORY, NOW, NO_ORDER);
 		const cap = (kind: string) => kind === "android" ? 1 : 2;
 		expect(s.schedule([android], ranked, 2, cap, NOW, NONE_ALONE).waiters.map((w) => [w.pid, w.expectedStart])).toEqual([[1, NOW + 4 * MIN], [2, NOW]]);
 	} },
+	{ name: "with every slot taken a waiter of a free kind waits for the first end", run: ({ schedule: s }) => {
+		const run = (pid: number, minutes: number) => ({ pid, kind: "test", claimedAt: NOW, estimate: { ms: minutes * MIN, maxMs: minutes * MIN, basis: { runs: 2 } } });
+		const ranked = s.rank([waiter(1, 5, 1, { kind: "android" })], HISTORY, NOW, NO_ORDER);
+		expect(s.schedule([run(8, 7), run(9, 3)], ranked, 2, () => 2, NOW, NONE_ALONE).waiters[0]!.expectedStart).toBe(NOW + 3 * MIN);
+	} },
 	{ name: "no start is expected while the total is zero, and holders over a lower total must end first", run: ({ schedule: s }) => {
 		const run = (pid: number, minutes: number) => ({ pid, kind: "test", claimedAt: NOW, estimate: { ms: minutes * MIN, maxMs: minutes * MIN, basis: { runs: 2 } } });
 		const ranked = s.rank([waiter(1, 5, 1)], HISTORY, NOW, NO_ORDER);
 		expect(s.schedule([], ranked, 0, () => 0, NOW, NONE_ALONE).waiters[0]!.expectedStart).toBeNull();
-		expect(s.schedule([], s.rank([waiter(1, 5, null, { kind: "mutation", files: 1 })], HISTORY, NOW, NO_ORDER), 0, () => 0, NOW, new Set([1])).waiters[0]!.expectedStart).toBeNull();
+		expect(s.schedule([], s.rank([waiter(1, 5, null, { kind: "mutation", key: "m260" })], HISTORY, NOW, NO_ORDER), 0, () => 0, NOW, new Set([1])).waiters[0]!.expectedStart).toBeNull();
 		expect(s.schedule([run(8, 3), run(9, 6)], ranked, 1, () => 1, NOW, NONE_ALONE).waiters[0]!.expectedStart).toBe(NOW + 6 * MIN);
 	} },
 	{ name: "an older copy's exclusive run starts only on an empty pool, runs alone, and holds back the commands behind it", run: ({ schedule: s }) => {
 		const test = { pid: 9, kind: "test", claimedAt: NOW - 50 * MIN, estimate: { ms: 60 * MIN, maxMs: 60 * MIN, basis: { runs: 5 } } };
-		const ranked = s.rank([waiter(1, 20, null, { kind: "mutation", files: 10 }), waiter(2, 10, 5)], HISTORY, NOW, NO_ORDER);
+		const ranked = s.rank([waiter(1, 20, null, { kind: "mutation", key: "m260" }), waiter(2, 10, 5)], HISTORY, NOW, NO_ORDER);
 		expect(s.schedule([test], ranked, 3, () => 3, NOW, new Set([1])).waiters).toEqual([
 			{ pid: 1, position: 1, expectedStart: NOW + 10 * MIN, basis: { runs: 5 } },
-			{ pid: 2, position: 2, expectedStart: NOW + 10 * MIN + 260_000, basis: { files: 10 } },
+			{ pid: 2, position: 2, expectedStart: NOW + 10 * MIN + 260_000, basis: { runs: 1 } },
 		]);
 		const mutation = { ...test, kind: "mutation" };
 		expect(s.schedule([mutation], s.rank([waiter(2, 10, 5)], HISTORY, NOW, NO_ORDER), 3, () => 3, NOW, new Set([9])).waiters[0]!.expectedStart).toBe(NOW + 10 * MIN);
 	} },
 	{ name: "an older copy's waiting exclusive run holds back new starts even when it is ranked behind them", run: ({ schedule: s }) => {
 		const test = { pid: 9, kind: "test", claimedAt: NOW - 50 * MIN, estimate: { ms: 60 * MIN, maxMs: 60 * MIN, basis: { runs: 5 } } };
-		const ranked = s.rank([waiter(2, 20, 5), waiter(1, 10, null, { kind: "mutation", files: 10 })], HISTORY, NOW, NO_ORDER);
+		const ranked = s.rank([waiter(2, 20, 5), waiter(1, 10, null, { kind: "mutation", key: "m260" })], HISTORY, NOW, NO_ORDER);
 		expect(s.schedule([test], ranked, 3, () => 3, NOW, new Set([1])).waiters.map((w) => [w.pid, w.expectedStart])).toEqual([
 			[2, NOW + 10 * MIN + 260_000], [1, NOW + 10 * MIN],
 		]);
 	} },
 	{ name: "a mutation run is a normal kind under its cap", run: ({ schedule: s }) => {
 		const test = { pid: 9, kind: "test", claimedAt: NOW - 50 * MIN, estimate: { ms: 60 * MIN, maxMs: 60 * MIN, basis: { runs: 5 } } };
-		const ranked = s.rank([waiter(1, 20, null, { kind: "mutation", files: 10 }), waiter(3, 15, null, { kind: "mutation", files: 5 }), waiter(2, 10, 5)], HISTORY, NOW, NO_ORDER);
+		const ranked = s.rank([waiter(1, 20, null, { kind: "mutation", key: "m260" }), waiter(3, 15, null, { kind: "mutation", key: "m130" }), waiter(2, 10, 5)], HISTORY, NOW, NO_ORDER);
 		const cap = (kind: string) => kind === "mutation" ? 1 : 3;
 		expect(s.schedule([test], ranked, 3, cap, NOW, NONE_ALONE).waiters.map((w) => [w.pid, w.expectedStart])).toEqual([
 			[1, NOW], [3, NOW + 260_000], [2, NOW],
@@ -220,8 +304,10 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		for (const change of [{ v: 2 }, { kind: 1 }, { key: null }, { ms: -1 }, { ms: "5" }, { exit: "0" }]) {
 			writeFileSync(join(dir, s.DURATIONS_FILE), `${JSON.stringify({ ...line(3), ...change })}\n`, { flag: "a" });
 		}
-		s.appendDuration(dir, line(2, { files: 7 }));
-		expect(s.readDurations(dir)).toEqual([line(1), line(2, { files: 7 })]);
+		// Lines from before bug 908 carry the changed files of their run.
+		const older = { ...line(2), files: 7 };
+		s.appendDuration(dir, older);
+		expect(s.readDurations(dir)).toEqual([line(1), older]);
 	}) },
 	{ name: "a history over its size keeps its last 500 lines, a smaller one stays", run: ({ schedule: s }) => inDir((dir) => {
 		s.compactDurations(dir);
@@ -275,10 +361,14 @@ export const GUARDS: readonly Guard<Modules>[] = [
 	{ name: "a waiter's own record reads back and a broken one counts as absent", run: ({ schedule: s }) => inDir((dir) => {
 		const file = join(dir, s.runOrderName(42));
 		expect([s.runOrderName(42), s.readRunOrder(file)]).toEqual([".wait-42.order.json", null]);
-		const order = { v: 1, key: "abc", files: 3, passedBy: 2 } as const;
+		const order = { v: 1, key: "abc", files: null, passedBy: 2 } as const;
 		s.writeRunOrder(file, order);
 		expect([s.readRunOrder(file), readdirSync(dir)]).toEqual([order, [".wait-42.order.json"]]);
-		for (const change of [{ v: 2 }, { key: 1 }, { files: -1 }, { files: "3" }, { passedBy: -1 }, { passedBy: 1.5 }, { passedBy: null }]) {
+		// An older copy writes the changed files of a mutation run there, and refuses a record without the key.
+		expect(JSON.parse(readFileSync(file, "utf8"))).toEqual(order);
+		writeFileSync(file, JSON.stringify({ ...order, files: 768 }));
+		expect(s.readRunOrder(file)).toEqual(order);
+		for (const change of [{ v: 2 }, { key: 1 }, { passedBy: -1 }, { passedBy: 1.5 }, { passedBy: null }]) {
 			writeFileSync(file, JSON.stringify({ ...order, ...change }));
 			expect([change, s.readRunOrder(file)]).toEqual([change, null]);
 		}
@@ -303,9 +393,9 @@ export const GUARDS: readonly Guard<Modules>[] = [
 	{ name: "a waiter without its own record is judged by its display text", run: ({ schedule: s }) => {
 		const wait = { pid: 5, kind: "test", command: "bunx tsc --noEmit", startedAt: "2026-12-22T09:00:00.000Z" };
 		const base = { pid: 5, kind: "test", startedAt: NOW };
-		expect(s.waiterOf(wait, null)).toEqual({ ...base, key: s.commandKey("bunx tsc --noEmit"), files: null, passedBy: 0 });
-		expect(s.waiterOf(wait, { v: 1, key: "full", files: 2, passedBy: 3 })).toEqual({ ...base, key: "full", files: 2, passedBy: 3 });
-		expect(s.waiterOf({ ...wait, command: null, startedAt: null }, null)).toEqual({ ...base, startedAt: Infinity, key: null, files: null, passedBy: 0 });
+		expect(s.waiterOf(wait, null)).toEqual({ ...base, key: s.commandKey("bunx tsc --noEmit"), passedBy: 0 });
+		expect(s.waiterOf(wait, { v: 1, key: "full", files: null, passedBy: 3 })).toEqual({ ...base, key: "full", passedBy: 3 });
+		expect(s.waiterOf({ ...wait, command: null, startedAt: null }, null)).toEqual({ ...base, startedAt: Infinity, key: null, passedBy: 0 });
 	} },
 	{ name: "a waiter without a request time goes last", run: ({ schedule: s }) => {
 		expect(pids(s, [waiter(1, 0, null, { startedAt: Infinity }), waiter(2, 5, null), waiter(3, 0, null, { startedAt: Infinity })])).toEqual([2, 1, 3]);

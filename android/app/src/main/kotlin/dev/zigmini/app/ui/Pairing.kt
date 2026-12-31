@@ -10,8 +10,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.selection.DisableSelection
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -169,24 +169,28 @@ private fun GatewayEnrollment(state: UiState, actions: AppActions) {
         MoreGroupTitle(tr(MorePageStrings, "more.gateway.enroll"))
         MoreLabelButton(sx("screens.pair.scan"), ButtonKind.Main, Modifier.fillMaxWidth().testTag("scan"), ZigIcons.QrCode, enabled = !state.busy, large = true) { actions.scanQr() }
         MoreHint(sx("screens.pair.manualHint"))
-        OutlinedTextField(
-            value = server,
-            onValueChange = { server = it },
-            label = { Text(sx("screens.pair.address")) },
-            singleLine = true,
-            colors = fieldColors(),
-            shape = MoreFieldShape,
-            modifier = Modifier.fillMaxWidth().testTag("server"),
-        )
-        OutlinedTextField(
-            value = token,
-            onValueChange = { token = it },
-            label = { Text(sx("screens.pair.token")) },
-            singleLine = true,
-            colors = fieldColors(),
-            shape = MoreFieldShape,
-            modifier = Modifier.fillMaxWidth().testTag("token"),
-        )
+        DisableSelection {
+            OutlinedTextField(
+                value = server,
+                onValueChange = { server = it },
+                label = { Text(sx("screens.pair.address")) },
+                singleLine = true,
+                colors = fieldColors(),
+                shape = MoreFieldShape,
+                modifier = Modifier.fillMaxWidth().testTag("server"),
+            )
+        }
+        SecretField {
+            OutlinedTextField(
+                value = token,
+                onValueChange = { token = it },
+                label = { Text(sx("screens.pair.token")) },
+                singleLine = true,
+                colors = fieldColors(),
+                shape = MoreFieldShape,
+                modifier = Modifier.fillMaxWidth().testTag("token"),
+            )
+        }
         MoreLabelButton(
             sx("screens.pair.enroll"), ButtonKind.Plain, Modifier.fillMaxWidth().testTag("enroll"),
             enabled = enrollReady(state.busy, server, token), large = true,
@@ -208,7 +212,9 @@ private fun GatewayRow(entry: GatewayEntry, state: UiState, removing: Boolean, s
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         val press = if (active) Modifier else Modifier.pressable(MORE_ROW_CORNER, enabled = !state.busy, onClick = select).testTag("select-$id")
-        GatewayLabel(entry, state, Modifier.weight(1f).heightIn(min = 64.dp).then(press).padding(vertical = 8.dp), address = true, avatarTag = "gateway-avatar-$id")
+        PressedWords(!active) {
+            GatewayLabel(entry, state, Modifier.weight(1f).heightIn(min = 64.dp).then(press).padding(vertical = 8.dp), address = true, avatarTag = "gateway-avatar-$id")
+        }
         if (active) InUseChip()
         if (removing) {
             PillButton(sx("screens.pair.confirmRemove"), ButtonKind.Stop, modifier = Modifier.testTag("confirm-remove-$id"), onClick = remove)
@@ -239,9 +245,9 @@ private fun GatewayVersionRow(state: UiState, actions: AppActions) {
     val offer = gatewayUpdateOffer(notice != null, notice?.updatable == true, state.updateBusy, state.confirmationBadge)
     var confirming by remember { mutableStateOf(false) }
     if (confirming && notice != null) {
-        AlertDialog(
-            onDismissRequest = { confirming = false },
-            title = { Text(sx("screens.update.title")) },
+        ZigDialog(
+            close = { confirming = false },
+            title = sx("screens.update.title"),
             text = { Text(updateConfirmText(notice.current, notice.latest, lang), modifier = Modifier.testTag("gateway-update-confirm-text")) },
             confirmButton = {
                 TextButton(onClick = { confirming = false; actions.updateGateway() }, modifier = Modifier.testTag("gateway-update-confirm")) { Text(sx("screens.update.button")) }

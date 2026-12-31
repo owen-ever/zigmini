@@ -1,0 +1,277 @@
+{
+  "target": "bug 717 outbox (web/outbox.js, web/app.js)",
+  "seed": 1393167991,
+  "count": 24,
+  "candidates": 130,
+  "excluded": {
+    "web/outbox.js#statement-deletion#0#return null;": "parseCopy then returns undefined for text that does not parse, and its only caller, savedCopies, asks just whether there is a copy."
+  },
+  "ms": 5009,
+  "results": [
+    {
+      "id": "web/outbox.js#statement-drop#0#append({ id: page.id(), conv, data, at: page.now() });",
+      "file": "web/outbox.js",
+      "line": 115,
+      "operator": "statement-drop",
+      "before": "\t\t\tappend({ id: page.id(), conv, data, at: page.now() });",
+      "after": "",
+      "killedBy": "O01 a text the break swallowed stays on screen as sending and is stored once after the reconnect: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 102
+    },
+    {
+      "id": "web/outbox.js#equality-flip#0#receipts = event.data.capabilities?.textReceipts === 1;",
+      "file": "web/outbox.js",
+      "line": 123,
+      "operator": "equality-flip",
+      "before": "\t\t\t\t\treceipts = event.data.capabilities?.textReceipts === 1;",
+      "after": "\t\t\t\t\treceipts = event.data.capabilities?.textReceipts !== 1;",
+      "killedBy": "O01 a text the break swallowed stays on screen as sending and is stored once after the reconnect: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 82
+    },
+    {
+      "id": "web/outbox.js#statement-drop#0#page.clearTimer(entry.timer);#copy4",
+      "file": "web/outbox.js",
+      "line": 159,
+      "operator": "statement-drop",
+      "before": "\t\t\t\tpage.clearTimer(entry.timer);",
+      "after": "",
+      "killedBy": "O09 a silent path: 15 s without a receipt close the socket, and the reconnect delivers the text: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 111
+    },
+    {
+      "id": "web/outbox.js#statement-deletion#0#if (!entry) return null;",
+      "file": "web/outbox.js",
+      "line": 81,
+      "operator": "statement-deletion",
+      "before": "\t\tif (!entry) return null;",
+      "after": "",
+      "killedBy": "O05 a gateway without receipts gets every text as before: no id, no waiting row, no timer, nothing again after a break: undefined is not an object (evaluating 'entry.timer')",
+      "verdict": "killed",
+      "ms": 136
+    },
+    {
+      "id": "web/app.js#statement-drop#0#button.type = \"button\";",
+      "file": "web/app.js",
+      "line": 767,
+      "operator": "statement-drop",
+      "before": "\tbutton.type = \"button\";",
+      "after": "",
+      "killedBy": "O07 a refused text says it was not delivered, is not sent again by itself, and goes behind the queue with its id on request: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 113
+    },
+    {
+      "id": "web/outbox.js#statement-drop#0#flush();#copy2",
+      "file": "web/outbox.js",
+      "line": 124,
+      "operator": "statement-drop",
+      "before": "\t\t\t\t\tflush();",
+      "after": "",
+      "killedBy": "O01 a text the break swallowed stays on screen as sending and is stored once after the reconnect: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 67
+    },
+    {
+      "id": "web/outbox.js#statement-drop#0#page.changed();",
+      "file": "web/outbox.js",
+      "line": 74,
+      "operator": "statement-drop",
+      "before": "\t\tpage.changed();",
+      "after": "",
+      "killedBy": "O01 a text the break swallowed stays on screen as sending and is stored once after the reconnect: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 91
+    },
+    {
+      "id": "web/outbox.js#logical-flip#2#const valid = typeof conv === \"string\" && typeof data.text === \"string\" && lists && Number.isFinite(at) && Number.isFinite(order)",
+      "file": "web/outbox.js",
+      "line": 19,
+      "operator": "logical-flip",
+      "before": "\t\tconst valid = typeof conv === \"string\" && typeof data.text === \"string\" && lists && Number.isFinite(at) && Number.isFinite(order)",
+      "after": "\t\tconst valid = typeof conv === \"string\" && typeof data.text === \"string\" && lists || Number.isFinite(at) && Number.isFinite(order)",
+      "killedBy": "O18 a broken saved copy is dropped, and the good one beside it still goes out: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 106
+    },
+    {
+      "id": "web/outbox.js#logical-flip#1#const valid = typeof conv === \"string\" && typeof data.text === \"string\" && lists && Number.isFinite(at) && Number.isFinite(order)",
+      "file": "web/outbox.js",
+      "line": 19,
+      "operator": "logical-flip",
+      "before": "\t\tconst valid = typeof conv === \"string\" && typeof data.text === \"string\" && lists && Number.isFinite(at) && Number.isFinite(order)",
+      "after": "\t\tconst valid = typeof conv === \"string\" && typeof data.text === \"string\" || lists && Number.isFinite(at) && Number.isFinite(order)",
+      "killedBy": "O18 a broken saved copy is dropped, and the good one beside it still goes out: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 219
+    },
+    {
+      "id": "web/outbox.js#logical-flip#1#for (const entry of entries.filter((e) => e.state === \"sending\" && !e.onWire && !e.stored)) {",
+      "file": "web/outbox.js",
+      "line": 89,
+      "operator": "logical-flip",
+      "before": "\t\tfor (const entry of entries.filter((e) => e.state === \"sending\" && !e.onWire && !e.stored)) {",
+      "after": "\t\tfor (const entry of entries.filter((e) => e.state === \"sending\" && !e.onWire || !e.stored)) {",
+      "killedBy": "O04 a second snapshot of the same connection sends nothing again: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 72
+    },
+    {
+      "id": "web/outbox.js#statement-drop#0#page.storage.setItem(OUTBOX_PREFIX + id, JSON.stringify({ conv, data, state, at, order }));",
+      "file": "web/outbox.js",
+      "line": 53,
+      "operator": "statement-drop",
+      "before": "\t\t\tpage.storage.setItem(OUTBOX_PREFIX + id, JSON.stringify({ conv, data, state, at, order }));",
+      "after": "",
+      "killedBy": "O15 a text saved before its send goes out once with its old id after the page was closed and opened, and its copy goes with the receipt: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 92
+    },
+    {
+      "id": "web/outbox.js#statement-deletion#0#if (receipts === false) return page.transmit({ type: \"input.text\", conv, data });",
+      "file": "web/outbox.js",
+      "line": 114,
+      "operator": "statement-deletion",
+      "before": "\t\t\tif (receipts === false) return page.transmit({ type: \"input.text\", conv, data });",
+      "after": "",
+      "killedBy": "O13 a socket that closes under the queue keeps the rest for the next connection: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 111
+    },
+    {
+      "id": "web/app.js#equality-flip#0#if (els.messages.lastElementChild !== box) {",
+      "file": "web/app.js",
+      "line": 814,
+      "operator": "equality-flip",
+      "before": "\tif (els.messages.lastElementChild !== box) {",
+      "after": "\tif (els.messages.lastElementChild === box) {",
+      "killedBy": "O01 a text the break swallowed stays on screen as sending and is stored once after the reconnect: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 66
+    },
+    {
+      "id": "web/outbox.js#boolean-flip#2#const added = { ...entry, order, state: \"sending\", sent: false, onWire: false, stored: false, timer: null };",
+      "file": "web/outbox.js",
+      "line": 70,
+      "operator": "boolean-flip",
+      "before": "\t\tconst added = { ...entry, order, state: \"sending\", sent: false, onWire: false, stored: false, timer: null };",
+      "after": "\t\tconst added = { ...entry, order, state: \"sending\", sent: false, onWire: false, stored: true, timer: null };",
+      "killedBy": "O01 a text the break swallowed stays on screen as sending and is stored once after the reconnect: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 67
+    },
+    {
+      "id": "web/app.js#logical-flip#0#if (obj.type === \"input.text\" && !obj.data.submissionId) return outbox.add(obj.conv, obj.data);",
+      "file": "web/app.js",
+      "line": 701,
+      "operator": "logical-flip",
+      "before": "\tif (obj.type === \"input.text\" && !obj.data.submissionId) return outbox.add(obj.conv, obj.data);",
+      "after": "\tif (obj.type === \"input.text\" || !obj.data.submissionId) return outbox.add(obj.conv, obj.data);",
+      "killedBy": "O01 a text the break swallowed stays on screen as sending and is stored once after the reconnect: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 101
+    },
+    {
+      "id": "web/outbox.js#logical-flip#0#let entries = savedCopies().sort((a, b) => a.order - b.order || a.at - b.at).map((copy) => ({ ...copy, sent: true, onWire: false, stored: false, timer: null }));",
+      "file": "web/outbox.js",
+      "line": 31,
+      "operator": "logical-flip",
+      "before": "\tlet entries = savedCopies().sort((a, b) => a.order - b.order || a.at - b.at).map((copy) => ({ ...copy, sent: true, onWire: false, stored: false, timer: null }));",
+      "after": "\tlet entries = savedCopies().sort((a, b) => a.order - b.order && a.at - b.at).map((copy) => ({ ...copy, sent: true, onWire: false, stored: false, timer: null }));",
+      "killedBy": "O16 saved texts of two tabs go out in the order they were written, and a refused one keeps its state, its actions and its copy: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 129
+    },
+    {
+      "id": "web/outbox.js#statement-drop#0#page.changed();#copy3",
+      "file": "web/outbox.js",
+      "line": 150,
+      "operator": "statement-drop",
+      "before": "\t\t\t\t\tpage.changed();",
+      "after": "",
+      "killedBy": "O07 a refused text says it was not delivered, is not sent again by itself, and goes behind the queue with its id on request: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 79
+    },
+    {
+      "id": "web/app.js#statement-drop#0#body = messageRow({ who: nickname, bot: false, ts: new Date(at).toISOString(), tag: OUTBOX_TAGS[delivery] });",
+      "file": "web/app.js",
+      "line": 779,
+      "operator": "statement-drop",
+      "before": "\t\tbody = messageRow({ who: nickname, bot: false, ts: new Date(at).toISOString(), tag: OUTBOX_TAGS[delivery] });",
+      "after": "",
+      "killedBy": "O01 a text the break swallowed stays on screen as sending and is stored once after the reconnect: undefined is not an object (evaluating 'parent.append')",
+      "verdict": "killed",
+      "ms": 101
+    },
+    {
+      "id": "web/outbox.js#return-change#0#if (!entry) return null;",
+      "file": "web/outbox.js",
+      "line": 81,
+      "operator": "return-change",
+      "before": "\t\tif (!entry) return null;",
+      "after": "\t\tif (!entry) return \"context_changed\";",
+      "killedBy": "O13 a socket that closes under the queue keeps the rest for the next connection: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 155
+    },
+    {
+      "id": "web/app.js#boolean-flip#0#changed = true;#copy2",
+      "file": "web/app.js",
+      "line": 811,
+      "operator": "boolean-flip",
+      "before": "\t\tchanged = true;",
+      "after": "\t\tchanged = false;",
+      "killedBy": "O22 the rows are arranged again when a waiting text comes, goes alone or moves below an answer that is being written, so the line with the date stands right: it came",
+      "verdict": "killed",
+      "ms": 117
+    },
+    {
+      "id": "web/app.js#state-swap#0#if (delivery !== \"sending\") {",
+      "file": "web/app.js",
+      "line": 788,
+      "operator": "state-swap",
+      "before": "\tif (delivery !== \"sending\") {",
+      "after": "\tif (delivery !== \"failed\") {",
+      "killedBy": "O07 a refused text says it was not delivered, is not sent again by itself, and goes behind the queue with its id on request: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 130
+    },
+    {
+      "id": "web/outbox.js#logical-flip#0#&& [\"sending\", \"failed\", \"unknown\"].includes(state);",
+      "file": "web/outbox.js",
+      "line": 20,
+      "operator": "logical-flip",
+      "before": "\t\t\t&& [\"sending\", \"failed\", \"unknown\"].includes(state);",
+      "after": "\t\t\t|| [\"sending\", \"failed\", \"unknown\"].includes(state);",
+      "killedBy": "O18 a broken saved copy is dropped, and the good one beside it still goes out: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 302
+    },
+    {
+      "id": "web/app.js#statement-drop#0#changed = true;#copy2",
+      "file": "web/app.js",
+      "line": 811,
+      "operator": "statement-drop",
+      "before": "\t\tchanged = true;",
+      "after": "",
+      "killedBy": "O22 the rows are arranged again when a waiting text comes, goes alone or moves below an answer that is being written, so the line with the date stands right: it came",
+      "verdict": "killed",
+      "ms": 137
+    },
+    {
+      "id": "web/outbox.js#state-swap#1#&& [\"sending\", \"failed\", \"unknown\"].includes(state);",
+      "file": "web/outbox.js",
+      "line": 20,
+      "operator": "state-swap",
+      "before": "\t\t\t&& [\"sending\", \"failed\", \"unknown\"].includes(state);",
+      "after": "\t\t\t&& [\"sending\", \"sending\", \"unknown\"].includes(state);",
+      "killedBy": "O16 saved texts of two tabs go out in the order they were written, and a refused one keeps its state, its actions and its copy: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 99
+    }
+  ],
+  "survivors": []
+}

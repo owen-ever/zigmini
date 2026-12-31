@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.selection.DisableSelection
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -60,9 +61,7 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupPositionProvider
-import androidx.compose.ui.window.PopupProperties
 import dev.zigmini.app.switchBeside
 import dev.zigmini.core.Usage
 import dev.zigmini.core.UsageAccount
@@ -109,15 +108,22 @@ import kotlin.math.roundToInt
 /**
  * What the panel knows of the gateway in use. [supported] is null until the gateway answered once, and false for a gateway
  * that has no usage to give (404): the panel is then not there at all. [usage] is the last good answer, which stays on
- * screen through a read that [failure] ended.
+ * screen through a read that [failure] ended. [changes] counts how often the accounts changed on the gateway: with each change the
+ * seen panel asks at once.
  */
-data class UsageView(val supported: Boolean? = null, val usage: Usage? = null, val loading: Boolean = false, val failure: UsageFailure? = null)
+data class UsageView(
+    val supported: Boolean? = null, val usage: Usage? = null, val loading: Boolean = false, val failure: UsageFailure? = null, val changes: Int = 0,
+)
 
 /** The panel after an answer; null is the answer of a gateway without the usage. */
-internal fun UsageView.afterAnswer(answer: Usage?): UsageView = if (answer == null) UsageView(supported = false) else UsageView(supported = true, usage = answer)
+internal fun UsageView.afterAnswer(answer: Usage?): UsageView =
+    if (answer == null) UsageView(supported = false) else UsageView(supported = true, usage = answer, changes = changes)
 
 /** The panel after a read that gave nothing: the last good values stay. */
 internal fun UsageView.afterFailure(failure: UsageFailure): UsageView = copy(loading = false, failure = failure)
+
+/** The panel after the accounts changed: the numbers it shows may be others now, and a read that ran is no longer waited for. */
+internal fun UsageView.afterChange(): UsageView = copy(loading = false, changes = changes + 1)
 
 /** How often the seen panel looks at the clock: the time a limit has left ages on screen, and the model is told that the panel is seen. */
 private const val LOOK_MS = 30_000L
@@ -143,15 +149,16 @@ internal fun usagePanelShown(view: UsageView): Boolean =
 
 /**
  * The time of [clock], taken again every [LOOK_MS] while the screen is started. With each look the model hears that the usage
- * is seen ([AppActions.readUsage]) and reads it when a read is due; in the background neither happens.
+ * is seen ([AppActions.readUsage]) and reads it when a read is due; in the background neither happens. [changes] is the one of
+ * [UsageView].
  */
 @Composable
-internal fun rememberUsageLook(online: Boolean, actions: AppActions, clock: () -> Long = System::currentTimeMillis): Long {
+internal fun rememberUsageLook(online: Boolean, changes: Int, actions: AppActions, clock: () -> Long = System::currentTimeMillis): Long {
     val seen = screenStarted()
     var now by remember { mutableLongStateOf(clock()) }
     val look by rememberUpdatedState { actions.readUsage(false) }
-    // A new connection asks at once: the model reads then without waiting for the ten minutes.
-    LaunchedEffect(seen, online) {
+    // A new connection and a change of the accounts ask at once: the model reads then without waiting for the ten minutes.
+    LaunchedEffect(seen, online, changes) {
         if (!seen) return@LaunchedEffect
         while (true) {
             now = clock()
@@ -172,7 +179,7 @@ internal fun UsagePanel(
     view: UsageView, side: UsageSide, online: Boolean, actions: AppActions, modifier: Modifier = Modifier,
     compact: Boolean = false, clock: () -> Long = System::currentTimeMillis, foldButton: (@Composable () -> Unit)? = null,
 ) {
-    val now = rememberUsageLook(online, actions, clock)
+    val now = rememberUsageLook(online, view.changes, actions, clock)
     if (!usagePanelShown(view)) return
     val usage = view.usage
     val notice = usageNoticeOf(usage, view.loading, view.failure)
@@ -295,14 +302,16 @@ private fun LimitRow(limit: UsageLimit, side: UsageSide, now: Long, compact: Boo
                 Text(tr(UsageStrings, "usage.side.${side.wire}"), color = Zig.muted, fontSize = 12.sp, lineHeight = 17.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
             }
             // TalkBack hears the name of the row with the press; the words on screen are its picture.
-            Row(
-                Modifier.testTag("usage-details-${limit.provider.wire}").pressable(6.dp, onClick = showDetails).semantics { contentDescription = said }
-                    .heightIn(min = 24.dp).padding(horizontal = 5.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-                Text(more, color = Zig.muted, fontSize = 12.sp, lineHeight = 17.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, modifier = Modifier.clearAndSetSemantics { })
-                Icon(ZigIcons.ChevronRight, contentDescription = null, tint = Zig.icon, modifier = Modifier.size(12.dp))
+            DisableSelection {
+                Row(
+                    Modifier.testTag("usage-details-${limit.provider.wire}").pressable(6.dp, onClick = showDetails).semantics { contentDescription = said }
+                        .heightIn(min = 24.dp).padding(horizontal = 5.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    Text(more, color = Zig.muted, fontSize = 12.sp, lineHeight = 17.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, modifier = Modifier.clearAndSetSemantics { })
+                    Icon(ZigIcons.ChevronRight, contentDescription = null, tint = Zig.icon, modifier = Modifier.size(12.dp))
+                }
             }
         }
         // Four and five accounts stand closer, as in the mockup.
@@ -457,7 +466,7 @@ private fun PaceBubble(open: Boolean, words: String, pace: Double, close: () -> 
     val ground = Zig.pop
     val line = Zig.neutral
     val press = remember { MutableInteractionSource() }
-    Popup(popupPositionProvider = stand, onDismissRequest = close, properties = PopupProperties(focusable = open)) {
+    ZigPopup(stand, open, close) {
         Text(
             words, color = Zig.text, fontSize = 13.sp, lineHeight = 19.sp,
             modifier = Modifier.floats(glide).widthIn(max = 300.dp).drawBehind { place?.let { drawBubble(it, ground, line) } }

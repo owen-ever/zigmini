@@ -613,7 +613,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			const context: Record<string, unknown> = {
 				e: { type: "message.user", conv: "main", seq: 9, data }, fromHistory, decisionCommand: () => false, messageRow: () => body, nickname: "Owner",
 				sentReferences: () => [], sentReferenceBlock: () => new Node("div"), roleLabels: () => ({}), imageStrip: () => new Node("div"), sentDocumentBlock: () => new Node("div"),
-				textBlock: (_: unknown, text: string) => { blocks.push(text); }, visibleOwnerText: (d: { text?: string }) => d.text ?? "", validDocument: () => true, documentSources: new Map(),
+				ownText: (_: unknown, text: string) => { blocks.push(text); }, visibleOwnerText: (d: { text?: string }) => d.text ?? "", validDocument: () => true, documentSources: new Map(),
 				referenceSource: () => null, markReferenceable() {}, setLastSent() {}, nextLastSent: () => null, lastSent: { rec: null }, rememberSent() {}, markRead() {},
 				knownMode: m.sendmode.knownMode, sendModes: p.api, riseFrom: (...args: unknown[]) => { risen.push(args); }, els: { input: { getBoundingClientRect: () => ({ top: 640 }) } },
 			};

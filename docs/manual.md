@@ -68,7 +68,7 @@ The header of the chat has these items.
 | **…** (More) | Opens a small menu with the four items below. |
 | … > Voice | Opens the voice settings. See [2.9 Voice on the web](#29-voice-on-the-web). |
 | … > AI subscription usage | Goes to the usage panel. |
-| … > Events | Opens the event panel in place of the side column. While it's open, the chat also shows the agent's thinking and all of its tool lines. Tool lines you turned off in [Chat details](#chat-details) stay hidden in the chat, but the panel still lists them. The panel's **Clear** button clears the events shown. |
+| … > Events | Opens the event panel in place of the side column. The panel lists every tool the agent uses. While it's open, the chat also shows the agent's thinking. If you turned on the tool lines in [Chat details](#chat-details), the chat shows all of them too. The panel's **Clear** button clears the events shown. |
 | … > Agents | Opens the Agents window. In this version it shows only a notice that agents are coming in an update. |
 
 The input box has **Memo**, the clip, the mic and Send. The clip opens a menu: attach images, attach a file of this computer, refer to a message, or pick a skill or command. While the agent writes its answer, **Stop** shows beside Send. If the browser can't use a microphone, the mic doesn't show.
@@ -105,6 +105,26 @@ A message you send shows **Sending** until the gateway has stored it, which usua
 Your newest message that the gateway has stored shows **Read**. It doesn't mean the agent has started to answer.
 
 Messages you send one after another reach the agent in that order. A message you send while the conversation is being summarized goes to the agent when the summary ends.
+
+#### Markdown in your messages
+
+Your own messages are drawn as Markdown, like the agent's answers. This is the same on the web, in the Android app and in the conversation with a work. A message that is being sent or didn't arrive looks the same, and so does an old one when you open it again.
+
+| What you type | What it shows |
+|---|---|
+| `# Heading` (one to six `#`) | A heading |
+| `- item` | A list |
+| `**bold**` | Bold text |
+| Text between backticks (`` ` ``) | Code in the line |
+| Text between two lines of three backticks (the first line may name a language, such as `sh`) | A code block |
+| `> quote` | A quote |
+| A table with a head and a `\|---\|` line | A table |
+| `[name](https://example.com)` | A link |
+| `![name](https://example.com/a.png)` | A picture |
+
+Every other character stays as you typed it: line breaks, blank lines, spaces at the start, tags such as `<div>`, `~/path`, `a_b_c`, `#953`, numbers such as `1.` and lines that start with `*`. A code block without its closing line, or a table with more cells than its head, stays as typed too.
+
+A wide table or a long line of code scrolls sideways inside the message. The agent always gets the text as you typed it, and references and recalled messages use it as well. In the app, selecting all the text of a message copies what you typed, and selecting a part copies the words you see.
 
 #### Ultra send and Swarm send
 
@@ -324,13 +344,15 @@ Right-click a message to attach it as a reference tag above the input box. The m
 
 #### Memo
 
-The **Memo** button opens and closes the memo. Keep frequent prompts or notes there. It saves on its own. **Keep an image** keeps up to 2 images in it. A click outside the memo closes it too.
+The **Memo** button opens and closes the memo. Keep frequent prompts or notes there. It saves on its own. **Keep an image** keeps up to 2 images in it. **Copy** copies the words of the memo, not its images. You can't press it while the memo has no words. A click outside the memo closes it too.
 
 In the phone app the open memo takes the whole chat area and hides the chat input and the **New app version** row. Close it with its **Close** button or Back. Press an image in the memo to save it to the phone's photos (`Pictures/zigmini`). Only the ✕ on the image removes it from the memo.
 
 #### Auto copy
 
-Select text in the message list with the mouse and it's copied right away. A short "Copied" notice appears. Text selected inside the input box isn't auto copied.
+Drag over text with the mouse on any screen and it's copied right away. This works in the chat, the memo, the settings, the inbox, the work status, the manual and windows that open over a page. A short "Copied" notice appears.
+
+In places where you type, such as the memo or the input box, only a drag copies. A word you pick with a double click isn't copied, so you can replace it with something you copied earlier. Text you select with the keyboard (Cmd+A, Shift with an arrow key) and text in hidden fields, such as an API key, is never auto copied.
 
 Code blocks and quotes in messages have a **Copy** button that copies only that block. Code comes without its backtick lines and language name, and a quote comes without the `>` in front of its lines. A quote inside a quote has no button of its own. Copy the outer quote and you get both. The buttons stay hidden while an answer is being written and appear when it ends.
 
@@ -407,7 +429,7 @@ At phone width, press **Work** in the bar at the bottom. Press a slot and the co
 A work does what Zig gave it in a conversation of its own. You can read that conversation and write to the work yourself, without going through Zig.
 
 1. Click a slot in the work status drawing. The work's conversation opens in the middle.
-2. Read it. What Zig told the work is marked **Instruction from main**, and what you wrote is marked **Written directly**. The work's own rows are named "zigmini (the first eight characters of the work ID)". A tool line shows what came out in one line at its right; click it to see all of it.
+2. Read it. What Zig told the work is marked **Instruction from main**, and what you wrote is marked **Written directly**. The work's own rows are named "zigmini (the first eight characters of the work ID)". To see which tools it used, turn on **Tool lines in the chat with a work** in [Chat details](#chat-details). A tool line shows what came out in one line at its right; click it to see all of it.
 3. Write in **Write to this work** and press **Send**. **Picture** attaches up to four pictures.
 
 - When your message and Zig's instruction differ, the work follows yours. Zig reads what you wrote on its next turn. If the goal, the scope or the end time of the work changes, the work tells Zig right away.
@@ -421,7 +443,7 @@ A work does what Zig gave it in a conversation of its own. You can read that con
 The work's details have two tabs:
 
 - **Info**: **Stop the whole work** or **Empty the slot**, the owner, the model, when it started, the work ID with **Copy**, and the recent activity.
-- **List**: the to-do list the work keeps for itself. Each task reads "Done", "In progress", "To do" or "Dropped". When the work changes its list, the screen changes too. Some works have no list.
+- **Todo**: the to-do list the work keeps for itself. Each task reads "Done", "In progress", "To do" or "Dropped". When the work changes its list, the screen changes too. Some works have no list.
 
 At phone width, the button at the top right of the conversation opens the details.
 
@@ -431,6 +453,7 @@ Without a conversation open, the **Work status** screen shows the details of the
 
 The usage panel stands at the top of the side column (on a phone, at the top of **Work**). It has a row for each limit of your Claude and ChatGPT accounts, and in it a cell for each account: its number, a percentage, a bar and the time until the limit starts over.
 
+- The accounts have the same numbers and the same order as in **Settings > Model accounts**. The account at the top there is number 1. When you move one with **↑** or **↓**, the web, the app and the answer to `/usage` follow at once. The providers aren't asked again for that.
 - **Used** and **Left** switch every number and every bar between what you have used and what is left.
 - Point at the line across a bar to see the **suggested usage**: how much would be used by now if you used the same amount every hour until the limit starts over. On a phone's web page, press the line. In the app, press the bar. In the "Used" view, a bar that ends before the line lasts until the limit starts over.
 - Press **Details** at the end of a row to see all limits of those accounts.
@@ -458,7 +481,7 @@ Press **Settings** in the menu. The list on the left has eight groups, and the c
 
 **Screen effects** has three choices. It starts at **Standard**. The buttons keep their places and work the same with each of them.
 
-- **Low-spec** turns the see-through buttons and their waves into plain buttons. The logo doesn't move: its picture only changes with the state. Choose it when the computer is slow. The work status drawing keeps moving, because its movement tells you what the works do.
+- **Low-spec** turns the see-through buttons and their waves into plain buttons. The logo doesn't move: its picture only changes with the state. Choose it when the computer is slow. The work status drawing keeps moving while there are works, because its movement tells you what they do. When there's no work and Zig rests, the drawing stands still too.
 - **Standard** has the see-through buttons and their waves, and the Zig in the logo moves with the state.
 - **High-spec** changes only the logo: glass letters with moving water, violet from Monday to Friday and dark red on Saturday and Sunday. The buttons and everything else stay as in **Standard**.
 
@@ -470,14 +493,16 @@ Both choices belong to this browser only. The phone app has its own.
 
 #### Chat details
 
-Each time the agent uses a tool, a line such as "Run code · Done" appears in the chat. Two switches hide these lines:
+Each time the agent uses a tool, the chat can show a line such as "Run code · Done". Two switches show these lines:
 
 - **Tool lines in Chat**: the lines in the main chat.
 - **Tool lines in the chat with a work**: the lines on the screen where you [talk to a work directly](#talk-to-a-work-directly). You see this switch only when your gateway offers that screen.
 
-Both are on by default. In **Chat**, while the event panel is closed, only the newest of several tool lines in a row shows.
+Both are off by default. To see the lines, open **Settings > Display and language > Chat details** and turn on the switch you want. It stays on until you turn it off. In **Chat**, while the event panel is closed, only the newest of several tool lines in a row shows.
 
-When a switch is off, only its tool lines are hidden, also those that are running or have failed. Answers, questions, thinking and errors stay. The text you're reading stays where it is. You can still tell that the agent is working, because the **Stop** button is there. To see every step, open the event panel with **… > Events**.
+In 4.0.0-beta both switches started on. When you update from that version, they turn off once, even if you had turned them on yourself. Turn them on again if you want the lines.
+
+While a switch is off, only its tool lines are hidden, also those that are running or have failed. Answers, questions, thinking and errors stay. The text you're reading stays where it is. You can still tell that the agent is working, because the **Stop** button is there. To see every step, open the event panel with **… > Events**.
 
 The choice belongs to this browser only. The phone app doesn't have these lines.
 
@@ -792,9 +817,9 @@ Turn on Heavy slot auto-sizing in the settings to let the gateway decide how man
 
 With it on, the gateway checks the computer every 15 seconds and keeps the total between 1 and 8. The most it allows can be lower, depending on the cores and the memory. Builds, Android and OMO checks each run one at a time. The gateway adds a slot slowly: only while the CPU is under 60 % busy, memory and swap look fine and a command is waiting. It removes one at once when the CPU is over 90 % busy, memory runs low or swap grows. Low disk space drops the total to 1, and under 15 GiB free no new command starts. A lower total never stops a running command. Cards show `Heavy slots <used>/<total> · <reason>`, for example `CPU busy` or `low disk space`.
 
-Waiting commands go in request order. A much shorter command (a quarter of the time or less) may go first. A long command is passed at most 4 times, though, and not at all once it has waited 60 minutes. A waiting card shows its position and `expected start HH:MM` with the basis, for example `(median of the last 5 runs)` or `(from 12 changed files)`. A running command shows `expected end HH:MM`. Without an estimate the card says `no estimate`.
+Waiting commands go in request order. A much shorter command (a quarter of the time or less) may go first. A long command is passed at most 4 times, though, and not at all once it has waited 60 minutes. A waiting card shows its position and `expected start HH:MM` with the basis, for example `(median of the last 5 runs)` or `(from the last 20 mutation runs)`. A running command shows `expected end HH:MM`. Without an estimate the card says `no estimate`.
 
-The gateway measures and remembers how much memory and CPU each command uses. A command starts beside others only when it fits into the free memory. Nobody knows yet how much a new command will use, so two new commands never start within 3 minutes of each other while the first one still runs. Agents look a command up with `zigmini heavy check -- <command>`: it's `light`, `heavy` or has `no record`. Only light commands run outside a heavy slot, and sub-tasks get the same instruction. With Heavy slot auto-sizing off, commands are still measured, but none of them waits.
+The gateway measures and remembers how much memory and CPU each command uses. A command starts beside others only when it fits into the free memory. Nobody knows yet how much a new command will use, so two new commands never start within 3 minutes of each other while the first one still runs. A command that has waited long for memory keeps back the commands behind it for a while, so a large one doesn't wait for ever. Agents look a command up with `zigmini heavy check -- <command>`: it's `light`, `heavy` or has `no record`. Only light commands run outside a heavy slot, and sub-tasks get the same instruction. With Heavy slot auto-sizing off, commands are still measured, but none of them waits.
 
 Want a work's heavy commands to go first? Tell main in the chat. There's no button or command for it. Main changes the order only when you ask, and the card then shows `operator priority`.
 
@@ -1032,9 +1057,11 @@ Tool access requests from agents (see Tool permissions in 2.11) appear here as *
 
 Open it from **Work** in the bottom menu. The AI subscription usage is at the top, and the work status screen is below it.
 
-The usage shows a percentage, a bar and the time until the limit resets for each signed-in account. **Used** and **Left** switch what the numbers mean. The mark on a bar shows where it would stand now if you used the limit evenly. **Details** shows every limit of each account. An older gateway doesn't send this, and then the usage isn't there.
+The usage shows a percentage, a bar and the time until the limit resets for each signed-in account. **Used** and **Left** switch what the numbers mean. The mark on a bar shows where it would stand now if you used the limit evenly. **Details** shows every limit of each account. The accounts have the same numbers as on the **Model accounts** screen. You change their order in the web settings on the computer, and the app follows at once. An older gateway doesn't send this, and then the usage isn't there.
 
-With two or more registered gateways, a list shows at the top; tap one to switch to it. Slot states include **In progress**, **Waiting for input**, **Waiting**, **Waiting for child tasks**, **Waiting on work**, **Stopped**, **Not responding**, **Broken**, **Done**, **Failed** and **Cancelled**. Section 2.7 says what **Waiting**, **Waiting on work**, **Stopped** and **Not responding** mean. Long press a slot to see why.
+With two or more registered gateways, a one-line picker shows right below the usage. It names the gateway you're using and its connection: "Connected", "Connecting…" or "Disconnected". Tap it to open the list of your gateways, then tap another one to switch to it. A long list scrolls on its own. To keep the gateway you have, tap outside the list or go back. The screen that says a gateway can't be reached has the same picker.
+
+Slot states include **In progress**, **Waiting for input**, **Waiting**, **Waiting for child tasks**, **Waiting on work**, **Stopped**, **Not responding**, **Broken**, **Done**, **Failed** and **Cancelled**. Section 2.7 says what **Waiting**, **Waiting on work**, **Stopped** and **Not responding** mean. Long press a slot to see why.
 
 - Tap a slot to open that work's conversation, whatever state the work is in. See [Talk to a work in the app](#talk-to-a-work-in-the-app).
 - To clear a **Done** or **Cancelled** slot, long press it and tap **Empty the slot**. The work's conversation and its details have the same button. A **Broken** or **Failed** slot can't be cleared. A **Failed** slot stays until the work moves on, as on the web.
@@ -1057,7 +1084,7 @@ With two or more registered gateways, a list shows at the top; tap one to switch
 - On a phone, the button at the top right of the conversation opens the work details. **Stop the whole work** is there, and it asks once before it stops the work.
 - **Stop this answer**, **Reopen** and the questions of the work do the same as on the web. See [Talk to a work directly](#talk-to-a-work-directly).
 - Back or the arrow at the top left leads to the work status screen. Another menu closes the conversation too. A message you haven't sent stays there until you close the app.
-- The to-do list of a work (**List**) is on the web only.
+- The to-do list of a work (**Todo**) is on the web only.
 
 ### 4.5 Update and download
 
@@ -1080,7 +1107,9 @@ With two or more registered gateways, a list shows at the top; tap one to switch
 
 ### 4.7 Copying messages and references
 
-- Long press message text to select it, and the selection is copied right away. Below Android 13, a "Copied" toast shows.
+- Long press text on any screen to select it, and the selection is copied right away. This works in the chat, the memo, the inbox, the work status and **More**. Below Android 13, a "Copied" toast shows.
+- In places where you type, such as the memo or the input box, the phone's own menu with Paste still opens after the copy. To paste something you copied earlier, long press a spot without letters. A long press on a word copies that word.
+- The names of buttons, API key and sign-in code fields, and text you select with **Select all** aren't auto copied.
 - Code blocks and quotes in an answer have a **Copy** button under them. It copies only that block.
 - Swipe a message left to attach it as a reference. Up to 4 references.
 - The memo's **Copy** button copies the memo text.
