@@ -5,6 +5,7 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 ## Unreleased
 
 - Release evidence: the publish records of 4.2.0-beta (work a850d46e): the pack, the publish metadata, the checks before the publish (a fresh install 9/0, the setup page 11/0, the update from 4.1.0-beta 10/0) and the update of the operator's Mac. Why: they show which package was published, and that it installs and updates. Docs only; no behavior change.
+- Patch notes: recorded bugs 1004 to 1010, 1012 and 1014 and improvement 1011 (work 41b396a6, found by work d8ab33ce, docs only). Why: we checked on a Mac and on a Windows 10 PC whether the other programs and packages that engine `0.0.6-beta` needs arrive and start on a new computer. Most of them do. These don't, or not always: the search by code shape (1004), skills that call `node` (1005), Python that is offered but too old (1006), the data analysis setup (1007), advice to use a skill that we left out (1008), telling two of our own engines apart (1009), advice to install the original OMO (1010), and skill documents that name missing files (1012). On a Mac without Apple's developer tools, the agent can't save its memory (1014). We saw that only in an imitated setup, not on a real Mac without the tools. Improvement 1011 is about downloads that nobody checks; nothing is broken there today. Nothing changes for users yet.
 
 ## 4.2.0-beta - 2027-01-01
 
