@@ -259,6 +259,12 @@ export interface AccountsAttentionData {
 }
 
 /**
+ * Bug 966: a live event (conv "*") without data: an account came, went or changed its place in the settings. A client that shows the
+ * accounts or their usage reads them again (GET /api/usage, the accounts routes); the numbers are in those answers.
+ */
+export const ACCOUNTS_UPDATED = "accounts.updated";
+
+/**
  * Bug 717: what became of an `input.text` the client numbered (`submissionId`). The gateway answers it as `input.receipt` to the socket
  * it came from, before the engine is asked for anything. "done": a command that stores no message; "held": the security check's card has it.
  */

@@ -218,12 +218,12 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			deepStrictEqual([index.status, index.headers.get("content-type"), index.headers.get("cache-control")], [200, "text/html; charset=utf-8", "no-store"]);
 			// Whatever the page names, this server has it: a link to a file it does not serve would leave the first page without its look.
 			const named = [...(await index.text()).matchAll(/<(?:link|script)\b[^>]*\b(?:href|src)="([^"]+)"|\bfrom "([^"]+)"/g)].map((match) => (match[1] ?? match[2])!);
-			deepStrictEqual(named, ["/zigmini-tab.svg", "/vendor/pretendard-1.3.9/pretendardvariable.css", "/font.css", "/theme.css", "/icons.css", "/logo.css", "/setup-steps.css", "/style.css", "/app.js", "/logo.js"]);
-			// What the logo's module loads at once, and what that loads. The glass logo is asked for by a look the installer never has.
-			const loads = ["/logo.js"];
+			deepStrictEqual(named, ["/zigmini-tab.svg", "/vendor/pretendard-1.3.9/pretendardvariable.css", "/font.css", "/theme.css", "/icons.css", "/logo.css", "/setup-steps.css", "/style.css", "/app.js", "/autocopy.js", "/logo.js"]);
+			// What the modules load at once, and what that loads. The glass logo is asked for by a look the installer never has.
+			const loads = ["/autocopy.js", "/logo.js"];
 			for (const file of loads) for (const [, next] of readFileSync(join(WEB, file), "utf8").matchAll(/^import .* from "\.(\/[^"]+)";$/gm)) if (!loads.includes(next!)) loads.push(next!);
-			deepStrictEqual(loads, ["/logo.js", "/logo-bi.js", "/zig.js"]);
-			named.push(...loads.slice(1));
+			deepStrictEqual(loads, ["/autocopy.js", "/logo.js", "/i18n/autocopy.js", "/logo-bi.js", "/zig.js"]);
+			named.push(...loads.slice(2));
 			for (const path of named) {
 				const res = await request(page, path, proof);
 				deepStrictEqual([path, res.status, res.headers.get("content-type"), res.headers.get("cache-control")],

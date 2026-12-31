@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { userInfo } from "node:os";
 import { join } from "node:path";
+import { isDeepStrictEqual } from "node:util";
 import { say, type Text } from "./server-text.ts";
 
 /**
@@ -182,6 +183,20 @@ function ownerOf({ credential, accountId }: Account): string {
 /** The engine keeps a Claude CLI account in `<agent dir>/anthropic-subscription-claude/<dirId>` and refuses any other id shape. */
 const CLAUDE_CLI_DIR_ID = /^[0-9a-f]{32}$/;
 
+/**
+ * Bug 966: the accounts of a pool in the order of the settings, which their numbers follow. The engine keeps a move in the entry's
+ * `order` and leaves `accounts` as they are; the accounts `order` does not name come after the named ones (engine auth/pool/select
+ * applyAccountOrder).
+ */
+function inOrder(pool: readonly unknown[], order: unknown): unknown[] {
+	const names: readonly unknown[] = Array.isArray(order) ? order : [];
+	const place = (account: unknown) => {
+		const at = names.indexOf(record(account)?.name);
+		return at < 0 ? names.length : at;
+	};
+	return [...pool].sort((a, b) => place(a) - place(b));
+}
+
 /** One account per slot: a provider entry with `accounts[]` is a pool, any other entry is the single slot `default`. */
 function readAccounts(auth: unknown, agentDir: string | undefined): Account[] {
 	const accounts: Account[] = [];
@@ -189,7 +204,7 @@ function readAccounts(auth: unknown, agentDir: string | undefined): Account[] {
 		const entry = record(value);
 		if (!entry) continue;
 		const kind = Object.hasOwn(USAGE_PROVIDERS, provider) ? USAGE_PROVIDERS[provider]! : null;
-		const pool = Array.isArray(entry.accounts) && entry.accounts.length > 0 ? entry.accounts : [{ ...entry, name: "default" }];
+		const pool = Array.isArray(entry.accounts) && entry.accounts.length > 0 ? inOrder(entry.accounts, entry.order) : [{ ...entry, name: "default" }];
 		pool.forEach((raw, index) => {
 			const account = record(raw);
 			if (!account) return;
@@ -209,6 +224,11 @@ function readAccounts(auth: unknown, agentDir: string | undefined): Account[] {
 		});
 	}
 	return accounts;
+}
+
+/** Whether two readings of auth.json show the same account with the same sign-in, whatever its place and its pin. */
+function sameSignIn(a: Account, b: Account): boolean {
+	return isDeepStrictEqual({ ...a, slot: "", pinned: false }, { ...b, slot: "", pinned: false });
 }
 
 /** The Keychain item Claude Code (2.1.x) keeps a `CLAUDE_CONFIG_DIR=<dir>` login in: the first 8 hex digits of the dir's SHA-256. */
@@ -564,22 +584,33 @@ export interface UsageLook {
 	readonly at: number;
 }
 
+/** A look and the accounts it was about, in the order of its rows. `changed`: something about the accounts changed since then. */
+interface Known {
+	readonly look: UsageLook;
+	readonly accounts: readonly Account[];
+	changed: boolean;
+}
+
 /** How old an answer recent() may give again: weekly limits move slowly, and the providers refuse frequent looks with 429. */
 export const USAGE_REUSE_MS = 10 * 60_000;
 
 /** The one reader behind `/usage` and `GET /api/usage`, so that both show the same values and callers at the same moment share a look. */
 export class UsageReader {
 	private readonly last = new Map<string, SeenWindows>();
-	private known: UsageLook | null = null;
+	private known: Known | null = null;
 	private running: Promise<UsageLook> | null = null;
+	/** The accounts in their places, as invalidate() last saw them. */
+	private places: string;
 
-	constructor(private readonly deps: Omit<UsageDeps, "readAuth"> & { readonly dir: string; readonly inContainer: boolean; readonly now?: () => number }) {}
+	constructor(private readonly deps: Omit<UsageDeps, "readAuth"> & { readonly dir: string; readonly inContainer: boolean; readonly now?: () => number }) {
+		this.places = placesOf(this.accounts() ?? []);
+	}
 
 	/** A new look, or the one that is running. */
 	look(): Promise<UsageLook> {
 		if (this.running !== null) return this.running;
-		const running = this.read().then((look) => {
-			if (this.running === running && look.problem === null) this.known = look;
+		const running = this.read().then(({ look, accounts }) => {
+			if (this.running === running && look.problem === null) this.known = { look, accounts, changed: false };
 			return look;
 		}).finally(() => {
 			if (this.running === running) this.running = null;
@@ -590,32 +621,63 @@ export class UsageReader {
 
 	/** The last look while it is at most USAGE_REUSE_MS old, else a new one. */
 	async recent(): Promise<UsageLook> {
-		return this.known !== null && this.now() - this.known.at <= USAGE_REUSE_MS ? this.known : this.look();
+		if (this.known === null || this.now() - this.known.look.at > USAGE_REUSE_MS) return this.look();
+		return this.known.changed ? this.moved(this.known) ?? this.look() : this.known.look;
 	}
 
-	/** The accounts changed: what is remembered, and what a running look will bring, is about the accounts before. */
-	invalidate(): void {
-		this.known = null;
+	/**
+	 * The accounts changed: what a running look will bring is about the accounts before, and what is remembered is given again only when
+	 * it still holds. True when the accounts or their places are others than at the last change, so whoever shows them reads them again.
+	 */
+	invalidate(): boolean {
+		if (this.known !== null) this.known.changed = true;
 		this.running = null;
+		const accounts = this.accounts();
+		if (accounts === null) return false;
+		const before = this.places;
+		this.places = placesOf(accounts);
+		return this.places !== before;
+	}
+
+	/**
+	 * A known look for accounts that since then changed only their places or pins: the same values, without asking the providers again.
+	 * Null when auth.json shows any other change, or none: a change it does not show may be one of a sign-in.
+	 */
+	private moved({ look, accounts }: Known): UsageLook | null {
+		const now = this.accounts() ?? [];
+		const from = now.map((account) => accounts.findIndex((before) => sameSignIn(before, account)));
+		if (now.length !== accounts.length || from.includes(-1) || isDeepStrictEqual(now, accounts)) return null;
+		return { ...look, rows: now.map(({ slot, pinned }, index) => ({ ...look.rows[from[index]!]!, slot, pinned })) };
+	}
+
+	/** The accounts of auth.json as it stands; null when it is missing or cannot be read. */
+	private accounts(): Account[] | null {
+		const auth = readJson(join(this.deps.dir, "auth.json"));
+		return "value" in auth ? readAccounts(auth.value, this.deps.dir) : null;
 	}
 
 	private now(): number {
 		return (this.deps.now ?? Date.now)();
 	}
 
-	private async read(): Promise<UsageLook> {
+	private async read(): Promise<Omit<Known, "changed">> {
 		const at = this.now();
-		if (this.deps.inContainer) return { problem: "container", rows: [], at };
+		const none = (problem: UsageLook["problem"]) => ({ look: { problem, rows: [], at }, accounts: [] });
+		if (this.deps.inContainer) return none("container");
 		const readAuth = () => readJson(join(this.deps.dir, "auth.json"));
 		const auth = readAuth();
-		if (!("value" in auth)) return { problem: "missing" in auth ? "missing" : "broken", rows: [], at };
+		if (!("value" in auth)) return none("missing" in auth ? "missing" : "broken");
 		const pool = readJson(join(this.deps.dir, "credential-pool-state.json"));
 		const rows = await collectUsage(auth.value, "value" in pool ? pool.value : null, at, {
 			...this.deps,
 			readAuth: () => { const again = readAuth(); return "value" in again ? again.value : null; },
 		}, this.last);
-		return { problem: null, rows, at };
+		return { look: { problem: null, rows, at }, accounts: readAccounts(auth.value, this.deps.dir) };
 	}
+}
+
+function placesOf(accounts: readonly Account[]): string {
+	return JSON.stringify(accounts.map(({ provider, name }) => [provider, name]));
 }
 
 const PROBLEM_TEXT = { container: USAGE_UNAVAILABLE, missing: USAGE_TEXT.emptyAuth, broken: USAGE_TEXT.brokenAuth };

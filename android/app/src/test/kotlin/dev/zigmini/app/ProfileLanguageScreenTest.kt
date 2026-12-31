@@ -9,6 +9,8 @@ import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performClick
 import dev.zigmini.app.ui.AppActions
 import dev.zigmini.app.ui.ZigApp
 import dev.zigmini.app.ui.ZigTheme
@@ -93,6 +95,7 @@ class ProfileLanguageScreenTest {
             gateways = listOf(unnamed, office), activeGateway = unnamed.gatewayId,
         )
         rule.setContent { ZigTheme { ZigApp(state, AppActions()) } }
+        rule.onNodeWithTag("status-gateways").performClick()
         val row = hasAnyAncestor(hasTestTag("status-gateway-${unnamed.gatewayId}"))
         rule.onAllNodes(row and hasContentDescription("지그"), useUnmergedTree = true).assertCountEquals(1)
         rule.onAllNodes(row and hasContentDescription("Zig"), useUnmergedTree = true).assertCountEquals(0)

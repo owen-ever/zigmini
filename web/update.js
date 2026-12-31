@@ -90,6 +90,27 @@ export function updateStep(status, body) {
 	return { kind: "error", message };
 }
 
+/**
+ * Paints the update's line with [show], newest news last. Bug 961: a read of the state can be answered after a frame or a later
+ * read, and the old step it carries then stood over the result for good.
+ */
+export function createUpdateNews(show) {
+	let newest = 0;
+	return {
+		/** News of this moment: a frame of the gateway, or the answer to this page's own request. */
+		tell(line) {
+			newest++;
+			show(line);
+		},
+		/** Shows the line [ask] resolves to, unless newer news came while it was on its way. */
+		async read(ask) {
+			const mine = ++newest;
+			const line = await ask();
+			if (mine === newest) show(line);
+		},
+	};
+}
+
 /** The line for an `update.result` payload. */
 export function resultLine(result) {
 	if (result === null || typeof result !== "object" || typeof result.ok !== "boolean") return null;

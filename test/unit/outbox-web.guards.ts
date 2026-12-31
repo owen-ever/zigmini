@@ -162,7 +162,7 @@ class FakeStorage {
 	get texts(): string[] { return [...this.items.values()].map((value) => JSON.parse(value).data.text); }
 }
 
-const FUNCTIONS = ["send", "transmit", "sendText", "sendWithImages", "connect", "onServerEvent", "renderEvent", "messageRow", "out", "make", "clearMessages",
+const FUNCTIONS = ["send", "transmit", "sendText", "sendWithImages", "connect", "onServerEvent", "renderEvent", "messageRow", "ownText", "out", "make", "clearMessages",
 	"selectConversation", "sendHistory", "trackSeq", "applyHistory", "applyHistoryPage"];
 const BLOCK_START = "\nconst OUTBOX_TAGS = {", BLOCK_END = "\nels.messages.append(outboxView.box);\n";
 

@@ -765,6 +765,7 @@ function seeded(seed: number): () => number {
 }
 
 interface Race {
+	readonly prepare?: (dir: string) => void;
 	readonly total: number;
 	/** Slots of live commands that were claimed before the race, maybe under a higher total. */
 	readonly held: readonly (readonly [string, number])[];
@@ -785,6 +786,7 @@ function race(hs: Hs, scenario: Race, seed: number, lockstep: boolean): readonly
 	const dir = mkdtempSync(join(tmpdir(), "zgw-heavy-race-"));
 	try {
 		for (const [name, pid] of scenario.held) held(dir, name, pid);
+		scenario.prepare?.(dir);
 		const random = seeded(seed);
 		const before = new Map<string, Set<number>>();
 		for (const [name, pid] of scenario.held) {
@@ -955,6 +957,31 @@ const DYNAMIC: readonly Guard<Modules>[] = [
 
 /** Last in GUARDS: they take most of the guard time, and a mutant another guard kills never reaches them. */
 const RACES: readonly Guard<Modules>[] = [
+	{ name: "911: an owner whose record failed blocks others, never itself", run: ({ hs }) => withDir((dir) => {
+		held(dir, hs.EXCLUSIVE_WAIT, 3);
+		strictEqual(once(hs, dir, test(1), 2), "busy");
+		deepStrictEqual(names(once(hs, dir, test(3), 2)), ["total-1", "test-1"]);
+	}) },
+	{ name: "911: seeded claims ahead of a recorded owner keep one memory share, preserve its folder and obey zero capacity", run: ({ hs }) => {
+		const now = Date.parse(INFO.startedAt);
+		const need = 5 * 1024 ** 3;
+		const use = { first: false, need };
+		const gate = { expected: () => use, available: () => 2 * need, bytesOf: () => 0, policy: { aloneMs: 180_000, besideBytes: 4 * 1024 ** 3, admitMeasured: true } };
+		const order = { v: 1, key: null, files: null, passedBy: 0, mem: need } as const;
+		const claimers = [1, 2].map((pid) => ({ ...test(pid), order, memory: { use, now, gate } }));
+		const prepare = (dir: string) => {
+			for (const pid of [1, 2, 3, 4]) {
+				writeFileSync(join(dir, `.wait-${pid}.json`), JSON.stringify({ ...INFO, kind: "test", startedAt: new Date(now + pid * 1_000).toISOString() }));
+				writeFileSync(join(dir, `.wait-${pid}.order.json`), JSON.stringify(order));
+			}
+			strictEqual(once(hs, dir, test(1), 0), "busy");
+			strictEqual(once(hs, dir, test(4), 2), "busy");
+			const ahead = once(hs, dir, test(1), 2);
+			ok(ahead && typeof ahead === "object", `ahead: ${ahead}`);
+			ahead.release();
+		};
+		races(hs, { total: 2, held: [["exclusive-wait", 3]], prepare, claimers, done: (kept) => kept.length === 1 }, 4);
+	} },
 	{ name: "514 race: two claimers beside a live total-3 under a total of 2 never both keep (200 seeded orders)", run: ({ hs }) => {
 		races(hs, { total: 2, held: [["total-3", 900]], claimers: [test(1), test(2)], done: (kept) => kept.length === 1 }, 100);
 	} },
@@ -1156,25 +1183,6 @@ const GAPS_C: readonly Guard<Modules>[] = [
 			runner.kill("SIGKILL");
 		}
 	}) },
-	{ name: "514: a mutation run in a git tree writes its changed-file count into its history line", run: ({ hs }) => withDir(async (dir) => {
-		const repo = join(dir, "repo");
-		mkdirSync(join(repo, "test", "mutation"), { recursive: true });
-		writeFileSync(join(repo, "test", "mutation", "a.test.ts"), "test(\"a\", () => {});\n");
-		const ident = { GIT_AUTHOR_NAME: "t", GIT_AUTHOR_EMAIL: "t@example.com", GIT_COMMITTER_NAME: "t", GIT_COMMITTER_EMAIL: "t@example.com" };
-		const git = (...args: string[]) => {
-			const result = Bun.spawnSync(["git", "-C", repo, ...args], { env: { ...process.env, ...ident }, stdin: "ignore", timeout: 10_000 });
-			strictEqual(result.exitCode, 0, `git ${args[0]}: ${result.stderr.toString()}`);
-			return result.stdout.toString().trim();
-		};
-		git("init", "-q");
-		git("add", "-A");
-		git("commit", "-q", "-m", "seed");
-		writeFileSync(join(repo, "changed.txt"), "new\n");
-		const slots = join(dir, "slots");
-		strictEqual(await within(hs.runHeavy("mutation", ["sh", "-c", "exit 0"], { env: { PATH: process.env.PATH }, dir: slots, cwd: repo, notice: () => {} }), 20_000, "mutation run"), 0);
-		const lines = readFileSync(join(slots, ".durations.jsonl"), "utf8").trim().split("\n").map((text) => JSON.parse(text) as { kind: string; files?: number });
-		deepStrictEqual(lines.map((line) => [line.kind, line.files]), [["mutation", 1]]);
-	}) },
 	{ name: "514: the command runs in a process group of its own", run: ({ hs }) => withDir(async (dir) => {
 		const out = join(dir, "group.txt");
 		const command = ["sh", "-c", `echo "$$ $(ps -o pgid= -p $$)" > "${out}"`];
@@ -1182,20 +1190,6 @@ const GAPS_C: readonly Guard<Modules>[] = [
 		const [pid, group] = readFileSync(out, "utf8").trim().split(/\s+/);
 		ok(pid, "the command wrote no pid");
 		strictEqual(group, pid);
-	}) },
-	{ name: "514: a changed-file count that arrives after the wait ended writes no order record", run: ({ hs }) => withDir(async (dir) => {
-		const files = Promise.withResolvers<number | null>();
-		const at = Date.parse("2026-12-22T00:00:00.000Z");
-		const options = { pid: 51, alive: (pid: number) => pid === 51, now: () => at, sleep: () => Promise.resolve(), random: () => 0.5, notice: () => {}, files: files.promise };
-		const slot = await within(hs.acquire(dir, "test", options, { ...INFO, kind: "test", startedAt: new Date(at).toISOString() }), 10_000, "the claim");
-		try {
-			files.resolve(3);
-			await files.promise;
-			await new Promise<void>((resolve) => setImmediate(resolve));
-			deepStrictEqual(readdirSync(dir).filter((name) => name.startsWith(".wait-")), []);
-		} finally {
-			slot.release();
-		}
 	}) },
 	{ name: "514: an Android waiter beside one running test command at a total of 2 claims at once", run: ({ hs }) => withDir(async (dir) => {
 		const live = new Set([11, 21]);
@@ -1281,6 +1275,8 @@ const GAPS_C: readonly Guard<Modules>[] = [
 	{ name: "514: with unreadable order files a waiter does not start beside another command's exclusive wait", run: ({ hs }) => withDir(async (dir) => {
 		mkdirSync(join(dir, ".durations.jsonl"));
 		held(dir, hs.EXCLUSIVE_WAIT, 3151);
+		// Also when the files become unreadable between the poll and the claim.
+		strictEqual(once(hs, dir, test(3152), 2), "busy");
 		const alive = (pid: number) => pid === 3151 || pid === 3152;
 		const stop = Promise.withResolvers<"SIGTERM">();
 		let t = 0;
@@ -1311,25 +1307,24 @@ const GAPS_C: readonly Guard<Modules>[] = [
 	{ name: "514: after one failed write a waiter writes no order record any more", run: ({ hs }) => withDir(async (dir) => {
 		const pid = 3161;
 		const at = Date.parse("2026-12-22T00:00:00.000Z");
-		ok([3162, 3163].every((holder) => hs.tryAcquire(dir, "test", holder, ALIVE, { ...INFO, kind: "test" })));
+		const [first, second] = [3162, 3163].map((holder) => hs.tryAcquire(dir, "test", holder, ALIVE, { ...INFO, kind: "test" }));
+		ok(first && second);
 		// The temp path of the record is a folder, so the first write fails; the failure path removes that folder.
 		mkdirSync(join(dir, `.wait-${pid}.order.tmp`, "x"), { recursive: true });
-		const files = Promise.withResolvers<number | null>();
-		const waited = Promise.withResolvers<void>();
 		const stop = Promise.withResolvers<"SIGTERM">();
 		const notices: string[] = [];
-		const notice = (line: string) => {
-			notices.push(line);
-			if (line.startsWith("Heavy slot wait")) waited.resolve();
-		};
-		const run = hs.acquire(dir, "test", { pid, alive: ALIVE, now: () => at, sleep: () => new Promise<void>(() => {}), random: () => 0.5, lang: "en",
-			stop: stop.promise, notice, files: files.promise }, { ...INFO, kind: "test", startedAt: new Date(at).toISOString() });
+		let polled = Promise.withResolvers<() => void>();
+		const run = hs.acquire(dir, "test", { pid, alive: ALIVE, now: () => at, sleep: () => new Promise<void>((resolve) => polled.resolve(resolve)), random: () => 0.5, lang: "en",
+			stop: stop.promise, notice: (line) => { notices.push(line); } }, { ...INFO, kind: "test", startedAt: new Date(at).toISOString() });
 		let written = true;
 		try {
-			await within(waited.promise, 10_000, "no wait line");
-			files.resolve(3);
-			await files.promise;
-			await new Promise<void>((resolve) => setImmediate(resolve));
+			const next = await within(polled.promise, 10_000, "the first poll did not end");
+			// A command that asked later takes a slot: the overtake is a reason to write the record again.
+			first.release();
+			ok(hs.tryAcquire(dir, "test", 3164, ALIVE, { ...INFO, kind: "test", startedAt: new Date(at + 1_000).toISOString() }));
+			polled = Promise.withResolvers<() => void>();
+			next();
+			await within(polled.promise, 10_000, "the second poll did not end");
 			written = existsSync(join(dir, `.wait-${pid}.order.json`));
 		} finally {
 			stop.resolve("SIGTERM");

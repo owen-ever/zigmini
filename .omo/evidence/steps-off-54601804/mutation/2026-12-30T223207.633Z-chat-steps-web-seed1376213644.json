@@ -1,0 +1,143 @@
+{
+  "target": "the day lines of the main chat (web/app.js)",
+  "seed": 1376213644,
+  "count": 12,
+  "candidates": 35,
+  "excluded": {},
+  "ms": 1518,
+  "results": [
+    {
+      "id": "web/app.js#equality-flip#0#if (!sink && !(e.type === \"progress.update\" && els.messages.classList.contains(\"no-steps\"))) scrollToBottom();",
+      "file": "web/app.js",
+      "line": 1749,
+      "operator": "equality-flip",
+      "before": "\tif (!sink && !(e.type === \"progress.update\" && els.messages.classList.contains(\"no-steps\"))) scrollToBottom();",
+      "after": "\tif (!sink && !(e.type !== \"progress.update\" && els.messages.classList.contains(\"no-steps\"))) scrollToBottom();",
+      "killedBy": "S07 a step that is hidden is nothing new to go down for, and one that shows is, like every other row: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 59
+    },
+    {
+      "id": "web/app.js#negation-removal#0#if (!sink && !(e.type === \"progress.update\" && els.messages.classList.contains(\"no-steps\"))) scrollToBottom();",
+      "file": "web/app.js",
+      "line": 1749,
+      "operator": "negation-removal",
+      "before": "\tif (!sink && !(e.type === \"progress.update\" && els.messages.classList.contains(\"no-steps\"))) scrollToBottom();",
+      "after": "\tif (sink && !(e.type === \"progress.update\" && els.messages.classList.contains(\"no-steps\"))) scrollToBottom();",
+      "killedBy": "S07 a step that is hidden is nothing new to go down for, and one that shows is, like every other row: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 57
+    },
+    {
+      "id": "web/app.js#statement-drop#0#showSteps();",
+      "file": "web/app.js",
+      "line": 9475,
+      "operator": "statement-drop",
+      "before": "\tshowSteps();",
+      "after": "",
+      "killedBy": "S01 each switch says what this browser chose, a press turns it around for its own chat alone, both chats hide their steps before any choice, and another language writes it again: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 49
+    },
+    {
+      "id": "web/app.js#statement-drop#0#dated = dated.filter((row) => !row.matches(hidden));",
+      "file": "web/app.js",
+      "line": 254,
+      "operator": "statement-drop",
+      "before": "\t\tdated = dated.filter((row) => !row.matches(hidden));",
+      "after": "",
+      "killedBy": "S05 with the steps hidden the line of a day stands above the first row that shows, and a day with nothing to see has none: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 55
+    },
+    {
+      "id": "web/app.js#equality-flip#0#if (els.messages.clientHeight === 0 || els.messages.classList.contains(\"no-steps\") === hide) return;",
+      "file": "web/app.js",
+      "line": 9485,
+      "operator": "equality-flip",
+      "before": "\tif (els.messages.clientHeight === 0 || els.messages.classList.contains(\"no-steps\") === hide) return;",
+      "after": "\tif (els.messages.clientHeight !== 0 || els.messages.classList.contains(\"no-steps\") === hide) return;",
+      "killedBy": "S01 each switch says what this browser chose, a press turns it around for its own chat alone, both chats hide their steps before any choice, and another language writes it again: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 51
+    },
+    {
+      "id": "web/app.js#boolean-flip#0#applyWaits.add((frame) => { if (frame.type === \"state.snapshot\") $(\"toggle-work-steps-row\").hidden = frame.data.workChat !== true; });",
+      "file": "web/app.js",
+      "line": 9504,
+      "operator": "boolean-flip",
+      "before": "applyWaits.add((frame) => { if (frame.type === \"state.snapshot\") $(\"toggle-work-steps-row\").hidden = frame.data.workChat !== true; });",
+      "after": "applyWaits.add((frame) => { if (frame.type === \"state.snapshot\") $(\"toggle-work-steps-row\").hidden = frame.data.workChat !== false; });",
+      "killedBy": "S04 a choice made in another tab arrives at once, and the switch of the works is there only where the gateway offers their chats: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 52
+    },
+    {
+      "id": "web/app.js#statement-drop#0#pages.relayout();",
+      "file": "web/app.js",
+      "line": 3584,
+      "operator": "statement-drop",
+      "before": "\tpages.relayout();",
+      "after": "",
+      "killedBy": "S08 the event panel arranges the rows each time it opens or closes, because it decides whether a day with only steps and thinking has something to see: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 62
+    },
+    {
+      "id": "web/app.js#statement-drop#0#arrangeRows();",
+      "file": "web/app.js",
+      "line": 3585,
+      "operator": "statement-drop",
+      "before": "\tarrangeRows();",
+      "after": "",
+      "killedBy": "S08 the event panel arranges the rows each time it opens or closes, because it decides whether a day with only steps and thinking has something to see: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 73
+    },
+    {
+      "id": "web/app.js#logical-flip#1#if (!sink && !(e.type === \"progress.update\" && els.messages.classList.contains(\"no-steps\"))) scrollToBottom();",
+      "file": "web/app.js",
+      "line": 1749,
+      "operator": "logical-flip",
+      "before": "\tif (!sink && !(e.type === \"progress.update\" && els.messages.classList.contains(\"no-steps\"))) scrollToBottom();",
+      "after": "\tif (!sink && !(e.type === \"progress.update\" || els.messages.classList.contains(\"no-steps\"))) scrollToBottom();",
+      "killedBy": "S07 a step that is hidden is nothing new to go down for, and one that shows is, like every other row: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 64
+    },
+    {
+      "id": "web/app.js#statement-drop#0#onLanguageChange(renderSteps);",
+      "file": "web/app.js",
+      "line": 9502,
+      "operator": "statement-drop",
+      "before": "onLanguageChange(renderSteps);",
+      "after": "",
+      "killedBy": "S01 each switch says what this browser chose, a press turns it around for its own chat alone, both chats hide their steps before any choice, and another language writes it again: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 52
+    },
+    {
+      "id": "web/app.js#statement-drop#0#new ResizeObserver(showSteps).observe(els.messages);",
+      "file": "web/app.js",
+      "line": 9500,
+      "operator": "statement-drop",
+      "before": "new ResizeObserver(showSteps).observe(els.messages);",
+      "after": "",
+      "killedBy": "S03 a main chat that is under the settings waits with the choice until it is back on the screen: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 70
+    },
+    {
+      "id": "web/app.js#statement-drop#0#writeSteps(localStorage, chat, !readSteps(localStorage, chat));",
+      "file": "web/app.js",
+      "line": 9497,
+      "operator": "statement-drop",
+      "before": "\twriteSteps(localStorage, chat, !readSteps(localStorage, chat));",
+      "after": "",
+      "killedBy": "S01 each switch says what this browser chose, a press turns it around for its own chat alone, both chats hide their steps before any choice, and another language writes it again: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 55
+    }
+  ],
+  "survivors": []
+}

@@ -10,6 +10,8 @@ export type WorkChatDraw<E> = {
 	row(spec: WorkChatRowSpec): E;
 	/** Appends a text as Markdown to a body and returns its element. `streaming`: the text is still being written. */
 	text(body: E, text: string, streaming?: boolean): E;
+	/** Appends a text of the user, which keeps every character as typed. */
+	ownText(body: E, text: string): E;
 	/** Writes the element of text() again. */
 	retext(element: E, text: string): void;
 	/** The pictures of a message, by their upload names. */

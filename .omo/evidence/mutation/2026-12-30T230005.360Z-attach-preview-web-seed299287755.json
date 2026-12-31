@@ -1,0 +1,143 @@
+{
+  "target": "the previews of pictures that wait to be sent (web/style.css, web/theme.css, web/app.js, web/workchat.js)",
+  "seed": 299287755,
+  "count": 12,
+  "candidates": 21,
+  "excluded": {},
+  "ms": 4621,
+  "results": [
+    {
+      "id": "web/style.css#fit-cover#0#.attach-picture { display: block; box-sizing: border-box; min-width: 36px; max-width: 240px; max-height: 80px; object-fit: contain; border: 1px solid var(--icon); border-radius: 8px; background: var(--see-through); }",
+      "file": "web/style.css",
+      "line": 590,
+      "operator": "fit-cover",
+      "before": ".attach-picture { display: block; box-sizing: border-box; min-width: 36px; max-width: 240px; max-height: 80px; object-fit: contain; border: 1px solid var(--icon); border-radius: 8px; background: var(--see-through); }",
+      "after": ".attach-picture { display: block; box-sizing: border-box; min-width: 36px; max-width: 240px; max-height: 80px; object-fit: cover; border: 1px solid var(--icon); border-radius: 8px; background: var(--see-through); }",
+      "killedBy": "P01 a picture of any shape is seen whole, unstretched and large enough to tell what it is, wherever it waits: a long page in the input of the chat",
+      "verdict": "killed",
+      "ms": 149
+    },
+    {
+      "id": "web/workchat.js#class-drop#0#return part(\"div\", \"attach-thumb\", thumb(picture), remove);",
+      "file": "web/workchat.js",
+      "line": 425,
+      "operator": "class-drop",
+      "before": "\t\t\treturn part(\"div\", \"attach-thumb\", thumb(picture), remove);",
+      "after": "\t\t\treturn part(\"div\", \"\", thumb(picture), remove);",
+      "killedBy": "P02 the ✕ stands beside its picture and never over it, and a finger gets 44px of it: the input of a work's conversation",
+      "verdict": "killed",
+      "ms": 484
+    },
+    {
+      "id": "web/style.css#limit-drop#1#.attach-picture { display: block; box-sizing: border-box; min-width: 36px; max-width: 240px; max-height: 80px; object-fit: contain; border: 1px solid var(--icon); border-radius: 8px; background: var(--see-through); }",
+      "file": "web/style.css",
+      "line": 590,
+      "operator": "limit-drop",
+      "before": ".attach-picture { display: block; box-sizing: border-box; min-width: 36px; max-width: 240px; max-height: 80px; object-fit: contain; border: 1px solid var(--icon); border-radius: 8px; background: var(--see-through); }",
+      "after": ".attach-picture { display: block; box-sizing: border-box; min-width: 36px; max-height: 80px; object-fit: contain; border: 1px solid var(--icon); border-radius: 8px; background: var(--see-through); }",
+      "killedBy": "P01 a picture of any shape is seen whole, unstretched and large enough to tell what it is, wherever it waits: the operator's screenshot in the input of the chat takes 305x80",
+      "verdict": "killed",
+      "ms": 94
+    },
+    {
+      "id": "web/style.css#limit-shrink#0#.attach-picture { display: block; box-sizing: border-box; min-width: 36px; max-width: 240px; max-height: 80px; object-fit: contain; border: 1px solid var(--icon); border-radius: 8px; background: var(--see-through); }",
+      "file": "web/style.css",
+      "line": 590,
+      "operator": "limit-shrink",
+      "before": ".attach-picture { display: block; box-sizing: border-box; min-width: 36px; max-width: 240px; max-height: 80px; object-fit: contain; border: 1px solid var(--icon); border-radius: 8px; background: var(--see-through); }",
+      "after": ".attach-picture { display: block; box-sizing: border-box; min-width: 36px; max-width: 48px; max-height: 80px; object-fit: contain; border: 1px solid var(--icon); border-radius: 8px; background: var(--see-through); }",
+      "killedBy": "P01 a picture of any shape is seen whole, unstretched and large enough to tell what it is, wherever it waits: the operator's screenshot in the input of the chat is drawn at 46x12",
+      "verdict": "killed",
+      "ms": 87
+    },
+    {
+      "id": "web/style.css#limit-drop#0#.attach-thumb { --remove-w: 28px; position: relative; flex: none; display: flex; align-items: center; min-height: 36px; padding-right: var(--remove-w); border-radius: 8px; background: var(--bar); }",
+      "file": "web/style.css",
+      "line": 592,
+      "operator": "limit-drop",
+      "before": ".attach-thumb { --remove-w: 28px; position: relative; flex: none; display: flex; align-items: center; min-height: 36px; padding-right: var(--remove-w); border-radius: 8px; background: var(--bar); }",
+      "after": ".attach-thumb { --remove-w: 28px; position: relative; flex: none; display: flex; align-items: center; padding-right: var(--remove-w); border-radius: 8px; background: var(--bar); }",
+      "killedBy": "P02 the ✕ stands beside its picture and never over it, and a finger gets 44px of it: the input of the chat: 28px wide,  high",
+      "verdict": "killed",
+      "ms": 457
+    },
+    {
+      "id": "web/app.js#class-drop#0#img.className = \"attach-picture\";",
+      "file": "web/app.js",
+      "line": 2968,
+      "operator": "class-drop",
+      "before": "\t\timg.className = \"attach-picture\";",
+      "after": "\t\timg.className = \"\";",
+      "killedBy": "P01 a picture of any shape is seen whole, unstretched and large enough to tell what it is, wherever it waits: the operator's screenshot in the input of the chat takes 369x95",
+      "verdict": "killed",
+      "ms": 91
+    },
+    {
+      "id": "web/workchat.js#class-drop#0#const thumb = (picture) => Object.assign(part(\"img\", \"attach-picture\"), { src: picture.url, alt: t(\"workchat.picture.alt\") });",
+      "file": "web/workchat.js",
+      "line": 162,
+      "operator": "class-drop",
+      "before": "\tconst thumb = (picture) => Object.assign(part(\"img\", \"attach-picture\"), { src: picture.url, alt: t(\"workchat.picture.alt\") });",
+      "after": "\tconst thumb = (picture) => Object.assign(part(\"img\", \"\"), { src: picture.url, alt: t(\"workchat.picture.alt\") });",
+      "killedBy": "P01 a picture of any shape is seen whole, unstretched and large enough to tell what it is, wherever it waits: the operator's screenshot in the input of a work's conversation takes 369x95",
+      "verdict": "killed",
+      "ms": 185
+    },
+    {
+      "id": "web/style.css#edge-faint#0#.attach-picture { display: block; box-sizing: border-box; min-width: 36px; max-width: 240px; max-height: 80px; object-fit: contain; border: 1px solid var(--icon); border-radius: 8px; background: var(--see-through); }",
+      "file": "web/style.css",
+      "line": 590,
+      "operator": "edge-faint",
+      "before": ".attach-picture { display: block; box-sizing: border-box; min-width: 36px; max-width: 240px; max-height: 80px; object-fit: contain; border: 1px solid var(--icon); border-radius: 8px; background: var(--see-through); }",
+      "after": ".attach-picture { display: block; box-sizing: border-box; min-width: 36px; max-width: 240px; max-height: 80px; object-fit: contain; border: 1px solid var(--page); border-radius: 8px; background: var(--see-through); }",
+      "killedBy": "P04 the edge of a picture and the lines of a see-through one stand out on a light and on a dark page: the input of the chat: edge 1",
+      "verdict": "killed",
+      "ms": 531
+    },
+    {
+      "id": "web/app.js#splice-wide#0#attach.items.splice(i, 1);",
+      "file": "web/app.js",
+      "line": 2978,
+      "operator": "splice-wide",
+      "before": "\t\t\tattach.items.splice(i, 1);",
+      "after": "\t\t\tattach.items.splice(i, 2);",
+      "killedBy": "P03 a ✕ takes its own picture out and no other, and none while the pictures are sent: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 530
+    },
+    {
+      "id": "web/style.css#finger-shrink#1#@media (max-width: 640px), (pointer: coarse) { .attach-thumb { --remove-w: 44px; min-height: 44px; } }",
+      "file": "web/style.css",
+      "line": 597,
+      "operator": "finger-shrink",
+      "before": "@media (max-width: 640px), (pointer: coarse) { .attach-thumb { --remove-w: 44px; min-height: 44px; } }",
+      "after": "@media (max-width: 640px), (pointer: coarse) { .attach-thumb { --remove-w: 44px; min-height: 28px; } }",
+      "killedBy": "P02 the ✕ stands beside its picture and never over it, and a finger gets 44px of it: the input of the chat: 44px wide, 28px high",
+      "verdict": "killed",
+      "ms": 486
+    },
+    {
+      "id": "web/style.css#fit-drop#0#.attach-picture { display: block; box-sizing: border-box; min-width: 36px; max-width: 240px; max-height: 80px; object-fit: contain; border: 1px solid var(--icon); border-radius: 8px; background: var(--see-through); }",
+      "file": "web/style.css",
+      "line": 590,
+      "operator": "fit-drop",
+      "before": ".attach-picture { display: block; box-sizing: border-box; min-width: 36px; max-width: 240px; max-height: 80px; object-fit: contain; border: 1px solid var(--icon); border-radius: 8px; background: var(--see-through); }",
+      "after": ".attach-picture { display: block; box-sizing: border-box; min-width: 36px; max-width: 240px; max-height: 80px; border: 1px solid var(--icon); border-radius: 8px; background: var(--see-through); }",
+      "killedBy": "P01 a picture of any shape is seen whole, unstretched and large enough to tell what it is, wherever it waits: a long page in the input of the chat",
+      "verdict": "killed",
+      "ms": 166
+    },
+    {
+      "id": "web/workchat.js#statement-deletion#0#return part(\"div\", \"attach-thumb\", thumb(picture), remove);",
+      "file": "web/workchat.js",
+      "line": 425,
+      "operator": "statement-deletion",
+      "before": "\t\t\treturn part(\"div\", \"attach-thumb\", thumb(picture), remove);",
+      "after": "",
+      "killedBy": "P01 a picture of any shape is seen whole, unstretched and large enough to tell what it is, wherever it waits: undefined is not an object (evaluating 'node.parent')",
+      "verdict": "killed",
+      "ms": 82
+    }
+  ],
+  "survivors": []
+}

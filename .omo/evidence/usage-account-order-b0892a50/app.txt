@@ -1,0 +1,24 @@
+$ bun host/heavy-slot.ts run android --clean-env --limit "45" -- bash "~/Developer/zigmini-gateway-wt/usage-account-order-b0892a50/.omo/evidence/usage-account-order-b0892a50/run-app.sh" "/tmp/zgw-b0892a50.UHCfVZ/app"
+APP before: gradle exit 1, 2 result files, 0 pictures
+APP suite "dev.zigmini.app.AccountsFlowTest" tests="6" skipped="0" failures="1" errors="0"
+APP suite "dev.zigmini.app.UsageWorkModelTest" tests="13" skipped="0" failures="1" errors="0"
+APP after: gradle exit 0, 14 result files, 1 pictures
+APP suite "dev.zigmini.app.AccountsApiTest" tests="9" skipped="0" failures="0" errors="0"
+APP suite "dev.zigmini.app.AccountsFlowTest" tests="6" skipped="0" failures="0" errors="0"
+APP suite "dev.zigmini.app.AccountsGuardTest" tests="22" skipped="0" failures="0" errors="0"
+APP suite "dev.zigmini.app.AccountsModelTest" tests="24" skipped="0" failures="0" errors="0"
+APP suite "dev.zigmini.app.AccountsScreenTest" tests="17" skipped="0" failures="0" errors="0"
+APP suite "dev.zigmini.app.FrameScreenTest" tests="11" skipped="0" failures="0" errors="0"
+APP suite "dev.zigmini.app.PagesGuardTest" tests="9" skipped="0" failures="0" errors="0"
+APP suite "dev.zigmini.app.SideMotionScreenTest" tests="5" skipped="0" failures="0" errors="0"
+APP suite "dev.zigmini.app.UsageGuardTest" tests="12" skipped="0" failures="0" errors="0"
+APP suite "dev.zigmini.app.UsageOrderCaptureTest" tests="1" skipped="0" failures="0" errors="0"
+APP suite "dev.zigmini.app.UsagePaceGuardTest" tests="3" skipped="0" failures="0" errors="0"
+APP suite "dev.zigmini.app.UsagePaceScreenTest" tests="5" skipped="0" failures="0" errors="0"
+APP suite "dev.zigmini.app.UsageScreenTest" tests="6" skipped="0" failures="0" errors="0"
+APP suite "dev.zigmini.app.UsageWorkModelTest" tests="13" skipped="0" failures="0" errors="0"
+APP_DONE
+
+The two failures on the code before the change:
+<failure message="java.lang.AssertionError: expected:&lt;[Account 1, 30% left, Account 2, 60% left, Account 3, 90% left]&gt; but was:&lt;[Account 1, 90% left, Account 2, 30% left, Account 3, 60% left]&gt;"
+<failure message="java.lang.AssertionError"

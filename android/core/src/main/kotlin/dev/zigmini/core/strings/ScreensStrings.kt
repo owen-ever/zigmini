@@ -484,6 +484,7 @@ val ScreensStrings: Map<String, Pair<String, String>> = mapOf(
     "screens.update.button" to ("Update" to "업데이트"),
     "screens.update.busy" to ("Updating" to "업데이트 중"),
     "screens.update.dismiss" to ("Close the new version notice" to "새 버전 알림 닫기"),
+    "screens.update.close" to ("Close the update notice" to "업데이트 알림 닫기"),
     "screens.update.openInbox" to ("Open the inbox" to "확인함 열기"),
     "screens.appUpdate.version" to ("New app version {version}" to "새 앱 버전 {version}"),
     "screens.appUpdate.permission" to ("Permission to install unknown apps is needed" to "출처를 알 수 없는 앱 설치 허가가 필요합니다"),

@@ -5,7 +5,7 @@ import type { RunUse } from "./runtime/tree-use.ts";
 
 /**
  * Improvement 514 B: the decisions a waiting heavy command makes at each poll. Plain functions of the facts the engine
- * reads (the ranked queue, the holders, the clock, git); no timer, no loop and no claim here. The order itself comes
+ * reads (the ranked queue, the holders, the clock); no timer, no loop and no claim here. The order itself comes
  * from rank() in heavy-schedule.ts, the folder view from heavy-queue.ts.
  */
 
@@ -20,7 +20,7 @@ export interface TurnFacts {
 	/** The pids of the live waiters in rank order, this waiter included. */
 	readonly order: readonly number[];
 	readonly pid: number;
-	/** A slot is free now that this waiter could use (total and its kind cap). */
+	/** This waiter could start now: a slot is free for it (total and its kind cap), and the memory rule has room for it (bug 967). */
 	readonly usable: boolean;
 	/** From the previous poll's Turn; null at the first poll. */
 	readonly freeSince: number | null;
@@ -89,9 +89,9 @@ function backfillWindow(holders: readonly Pick<Holder, "claimedAt" | "estimate">
 }
 
 /**
- * An exclusive waiter (the exclusive-wait folder) is a mutation run of a copy from before improvement 514 E or a command
- * that the memory rule holds back (improvement 741, drains() in heavy-use.ts). While it waits, another waiter may start only when it is expected to end before the current
- * holders do. The exclusive waiter cannot starve: it needs every slot free, which happens when the holders end, at the
+ * A pre-514 E exclusive waiter keeps all other waiters back. A memory drain keeps only later ranks back while its kind
+ * has room (bug 911). Either allows a backfill expected to end before the current holders do. Even a command needing
+ * every slot free can then start when the holders end, at the
  * end of the window W. A backfill run is expected to end inside W, so the window never grows past W; W only shrinks
  * as time passes, and at 0 nothing fits. An unknown holder or waiter never backfills, and an overrun only delays the
  * exclusive waiter until that run's own time limit.
@@ -110,48 +110,12 @@ export const runGit: GitRunner = async (cwd, args) => {
 	return { code, stdout };
 };
 
-const BASE_REFS = ["origin/dev", "origin/HEAD"] as const;
-
-/**
- * The change size of a mutation run (task-4-values.md): files that differ from the merge base with origin/dev (else
- * origin/HEAD, else HEAD), committed and uncommitted, plus untracked files, each once. A rename counts as both paths,
- * as in scripts/mutation-select.ts, whose runs set MS_PER_CHANGED_FILE. Null outside a git tree or when git fails.
- * No call takes a git lock, so a waiter never blocks the work in its own tree, and a call that has not answered in
- * `limitMs` or could not start counts as failed, so the size never holds a command.
- */
-export async function changedFiles(cwd: string, run: GitRunner = runGit, limitMs = GIT_LIMIT_MS): Promise<number | null> {
-	const git = async (...args: string[]) => {
-		let timer: ReturnType<typeof setTimeout> | undefined;
-		const late = new Promise<null>((resolve) => { timer = setTimeout(() => resolve(null), limitMs); });
-		try {
-			const result = await Promise.race([run(cwd, ["--no-optional-locks", ...args]).catch(() => null), late]);
-			return result !== null && result.code === 0 ? result.stdout : null;
-		} finally {
-			clearTimeout(timer);
-		}
-	};
-	if ((await git("rev-parse", "--is-inside-work-tree"))?.trim() !== "true") return null;
-	let base = "HEAD";
-	for (const ref of BASE_REFS) {
-		if (await git("rev-parse", "--verify", "--quiet", `${ref}^{commit}`) === null) continue;
-		const mergeBase = await git("merge-base", "HEAD", ref);
-		if (mergeBase === null) return null;
-		base = mergeBase.trim();
-		break;
-	}
-	const tracked = await git("diff", "--name-only", "--no-renames", "-z", base, "--", ":/");
-	const untracked = await git("ls-files", "--others", "--exclude-standard", "-z", "--", ":/");
-	if (tracked === null || untracked === null) return null;
-	return new Set(`${tracked}${untracked}`.split("\0").filter(Boolean)).size;
-}
-
 export interface FinishedRun {
 	readonly kind: string;
 	readonly key: string | null;
 	readonly requestedAt: number;
 	readonly claimedAt: number;
 	readonly endedAt: number;
-	readonly files: number | null;
 	/** The exit status, 128 + n when the command died by its own signal; null for a run stopped from outside: cancel, signal or time limit. */
 	readonly exit: number | null;
 	/** Improvement 741: the key that compares runs by use, and what the run reached; absent where it could not be measured. */
@@ -167,11 +131,11 @@ const STOPPED_EXIT = 124;
  * line only when it was heavy already.
  */
 export function historyLine(run: FinishedRun): DurationLine | null {
-	const use = run.cmd && run.use ? { cmd: run.cmd, mem: run.use.mem, cpu: run.use.cpu, ...(run.use.outside ? { out: true as const } : {}) } : null;
+	const outside = run.use?.outside ? { out: true as const, ...(run.use.by ? { by: run.use.by } : {}) } : {};
+	const use = run.cmd && run.use ? { cmd: run.cmd, mem: run.use.mem, cpu: run.use.cpu, ...outside } : null;
 	if (run.key === null || (run.exit === null && (use === null || useLoad(use) <= 1))) return null;
-	const line: DurationLine = {
+	return {
 		v: 1, kind: run.kind, key: run.key, ms: Math.max(0, Math.round(run.endedAt - run.claimedAt)),
 		waitMs: Math.max(0, Math.round(run.claimedAt - run.requestedAt)), exit: run.exit ?? STOPPED_EXIT, at: new Date(run.endedAt).toISOString(), ...use,
 	};
-	return run.files === null ? line : { ...line, files: run.files };
 }

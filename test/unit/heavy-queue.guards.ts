@@ -61,6 +61,47 @@ const times = (view: HeavyQueue) => ({
 });
 
 export const GUARDS: readonly Guard<Modules>[] = [
+	{ name: "911: a recorded exclusive waiter delays only later ranks, unlike a pre-514 E owner", run: ({ queue: q, schedule: s }) => inDir((dir) => {
+		mkdirSync(join(dir, "exclusive-wait"));
+		writeFileSync(join(dir, "exclusive-wait", "pid"), "22\n");
+		const snapshot = { holders: [holder(9, 1)], waiting: [wait(21, 5), wait(22, 3, { kind: "mutation" }), wait(23, 1)], ended: [] };
+		const old = q.heavyQueue(dir, snapshot, NOW);
+		s.writeRunOrder(join(dir, s.runOrderName(22)), { v: 1, key: null, files: null, passedBy: 0, held: true });
+		const current = q.heavyQueue(dir, snapshot, NOW, old);
+		expect([old, current].map((view) => view.waiting.map((entry) => entry.expectedStart))).toEqual([[null, null, null], [NOW, null, null]]);
+	}) },
+	{ name: "911: a drain without the folder changes the cached times behind it only", run: ({ queue: q, schedule: s, capacity: c }) => inDir((dir) => {
+		c.writeCapacity(dir, capacityFile(4, "normal", NOW));
+		const snapshot = { holders: [holder(9, 1)], waiting: [wait(21, 5), wait(22, 3), wait(23, 1)], ended: [] };
+		const file = join(dir, s.runOrderName(22));
+		const record = { v: 1, key: null, files: null, passedBy: 0, held: true };
+		writeFileSync(file, JSON.stringify(record));
+		const before = q.heavyQueue(dir, snapshot, NOW);
+		writeFileSync(file, JSON.stringify({ ...record, drain: true }));
+		const after = q.heavyQueue(dir, snapshot, NOW + 1, before);
+		expect([before, after].map((view) => view.waiting.map((entry) => entry.expectedStart))).toEqual([[NOW, null, NOW], [NOW + 1, null, null]]);
+	}) },
+	{ name: "911: later ranks wait behind the first one that drains, behind none while its kind is full, and all behind a pre-514 E owner", run: ({ queue: q, schedule: s, capacity: c }) => inDir((dir) => {
+		c.writeCapacity(dir, capacityFile(4, "normal", NOW));
+		const record = (pid: number, change: object = {}) =>
+			writeFileSync(join(dir, s.runOrderName(pid)), JSON.stringify({ v: 1, key: null, files: null, passedBy: 0, held: true, ...change }));
+		const waiting = [wait(21, 5, { kind: "android" }), wait(22, 3), wait(23, 1)];
+		const barrier = (holders: readonly HeavyHolder[] = []) => q.heavyQueue(dir, { holders, waiting, ended: [] }, NOW).barrier;
+		for (const { pid } of waiting) record(pid);
+		const seen = [barrier()];
+		record(23, { drain: true });
+		seen.push(barrier());
+		record(21, { drain: true });
+		seen.push(barrier());
+		const android = holder(9, 1, { kind: "android", slots: ["android-1", "total-1"] });
+		seen.push(barrier([android]));
+		mkdirSync(join(dir, "exclusive-wait"));
+		writeFileSync(join(dir, "exclusive-wait", "pid"), "22\n");
+		seen.push(barrier([android]));
+		rmSync(join(dir, s.runOrderName(22)));
+		seen.push(barrier([android]));
+		expect(seen).toEqual([null, 3, 1, 3, 2, 0]);
+	}) },
 	{ name: "a view of an unchanged slot folder keeps its times while the clock moves", run: ({ queue: q, schedule: s }) => inDir((dir) => {
 		history(s, dir, 30);
 		const snapshot: HeavySnapshot = { holders: [holder(5, 10)], waiting: [wait(21, 5), wait(22, 3)], ended: [] };
@@ -120,17 +161,19 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		const next = q.heavyQueue(dir, snapshot, NOW + MIN, first);
 		expect([next.capacity.reason, next.capacity.source, times(next)]).toEqual(["memory_low", "published", times(first)]);
 	}) },
-	{ name: "a holder's own order.json gives its estimate by changed files first, then by its key's history", run: ({ queue: q, schedule: s }) => inDir((dir) => {
+	{ name: "a holder's own order.json gives its estimate by its key's history; without it a mutation run goes by the recent ones", run: ({ queue: q, schedule: s }) => inDir((dir) => {
 		history(s, dir, 10, "mutation", "km");
+		history(s, dir, 20, "mutation", "other");
 		mkdirSync(join(dir, "mutation-1"));
 		const order = join(dir, "mutation-1", q.SLOT_ORDER_FILE);
 		const run = holder(7, 1, { kind: "mutation", slots: ["mutation-1", "total-1", "total-2"], command: "bun run test:mutation…" });
 		const snapshot: HeavySnapshot = { holders: [run], waiting: [], ended: [] };
-		expect(times(q.heavyQueue(dir, snapshot, NOW)).ends).toEqual([[7, null, null]]);
-		s.writeRunOrder(order, { v: 1, key: "km", files: 3, passedBy: 0 });
-		expect(times(q.heavyQueue(dir, snapshot, NOW)).ends).toEqual([[7, NOW - MIN + 78_000, { files: 3 }]]);
-		s.writeRunOrder(order, { v: 1, key: "km", files: null, passedBy: 0 });
-		expect(times(q.heavyQueue(dir, snapshot, NOW)).ends).toEqual([[7, NOW + 9 * MIN, { runs: 2 }]]);
+		expect(times(q.heavyQueue(dir, snapshot, NOW)).ends).toEqual([[7, NOW + 19 * MIN, { recent: 4 }]]);
+		// Bug 908: the changed files in the record of an older copy count for nothing.
+		for (const files of [3, null]) {
+			writeFileSync(order, JSON.stringify({ v: 1, key: "km", files, passedBy: 0 }));
+			expect(times(q.heavyQueue(dir, snapshot, NOW)).ends).toEqual([[7, NOW + 9 * MIN, { runs: 2 }]]);
+		}
 	}) },
 	{ name: "a broken order.json counts as absent and the display text stands in", run: ({ queue: q, schedule: s }) => inDir((dir) => {
 		history(s, dir, 30);
@@ -185,9 +228,10 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		mkdirSync(join(dir, "exclusive-wait"));
 		writeFileSync(join(dir, "exclusive-wait", "pid"), "31\n");
 		history(s, dir, 30);
-		s.writeRunOrder(join(dir, s.runOrderName(31)), { v: 1, key: "km", files: 3, passedBy: 0 });
+		history(s, dir, 2, "mutation", "km");
+		s.writeRunOrder(join(dir, s.runOrderName(31)), { v: 1, key: "km", files: null, passedBy: 0 });
 		const snapshot: HeavySnapshot = { holders: [holder(5, 10)], waiting: [wait(31, 6, { kind: "mutation", command: "bun run test:mutation" }), wait(32, 4)], ended: [] };
-		expect(times(q.heavyQueue(dir, snapshot, NOW)).waiting).toEqual([[31, 1, NOW + 20 * MIN, { runs: 2 }], [32, 2, NOW + 20 * MIN + 78_000, { files: 3 }]]);
+		expect(times(q.heavyQueue(dir, snapshot, NOW)).waiting).toEqual([[31, 1, NOW + 20 * MIN, { runs: 2 }], [32, 2, NOW + 22 * MIN, { runs: 2 }]]);
 	}) },
 ];
 

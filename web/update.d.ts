@@ -41,5 +41,9 @@ export type UpdateStep =
 export function questionGate(counters: { readonly pending: number; readonly needsReview: number } | null | undefined): string | null;
 export function canUpdate(status: unknown): boolean;
 export function updateStep(status: number, body: unknown): UpdateStep;
+export function createUpdateNews(show: (line: string | null) => void): {
+	tell(line: string | null): void;
+	read(ask: () => Promise<string | null>): Promise<void>;
+};
 export function resultLine(result: unknown): string | null;
 export function progressLine(data: unknown, loadedVersion?: string | null): string | null;

@@ -97,9 +97,9 @@
     <div class="device-requests" id="device-requests"></div>
     <div class="sr-only" id="device-request-alert" role="alert"></div>
     <div class="messages-wrap">
-      <section class="messages" id="messages" aria-live="polite"></section>
+      <section class="messages no-steps" id="messages" aria-live="polite"></section>
       <div class="memo" id="memo" hidden>
-        <div class="memo-head"><span data-i18n="memo.title">Memo</span><span id="memo-image-count">0/2</span><button class="text-btn" id="memo-add-image" type="button" data-i18n="memo.addImage">Keep an image</button></div>
+        <div class="memo-head"><span data-i18n="memo.title">Memo</span><span id="memo-image-count">0/2</span><button class="text-btn" id="memo-add-image" type="button" data-i18n="memo.addImage">Keep an image</button><button class="text-btn" id="memo-copy" type="button" data-i18n="memo.copy" disabled>Copy</button></div>
         <textarea class="memo-text" id="memo-text" data-i18n-attr="placeholder:memo.placeholder" spellcheck="false"></textarea>
         <input id="memo-image-input" type="file" accept="image/png,image/jpeg,image/gif,image/webp" multiple data-i18n-attr="aria-label:memo.imageInput.label" hidden>
         <div id="memo-images" class="memo-images" hidden></div>
@@ -291,7 +291,7 @@
               <p class="switch-summary" id="toggle-steps-summary" data-i18n="settings.steps.summary">The line that appears in the chat each time the agent runs code or reads a web page, for example "Run code · Done". When this is off, only these lines are hidden. Answers and questions stay. Applies to this device only.</p>
             </div>
             <span class="switch-state" id="toggle-steps-state" aria-hidden="true"></span>
-            <button type="button" class="switch" id="toggle-steps" role="switch" aria-checked="true" aria-labelledby="toggle-steps-label toggle-steps-state" aria-describedby="toggle-steps-summary"></button>
+            <button type="button" class="switch" id="toggle-steps" role="switch" aria-checked="false" aria-labelledby="toggle-steps-label toggle-steps-state" aria-describedby="toggle-steps-summary"></button>
           </div>
           <!-- Shown once the gateway says that it offers the conversation of a work. -->
           <div class="set-row" id="toggle-work-steps-row" hidden>
@@ -300,7 +300,7 @@
               <p class="switch-summary" id="toggle-work-steps-summary" data-i18n="settings.workSteps.summary">The same lines on the screen where you talk to a work directly, for example "Read file · Done". Applies to this device only.</p>
             </div>
             <span class="switch-state" id="toggle-work-steps-state" aria-hidden="true"></span>
-            <button type="button" class="switch" id="toggle-work-steps" role="switch" aria-checked="true" aria-labelledby="toggle-work-steps-label toggle-work-steps-state" aria-describedby="toggle-work-steps-summary"></button>
+            <button type="button" class="switch" id="toggle-work-steps" role="switch" aria-checked="false" aria-labelledby="toggle-work-steps-label toggle-work-steps-state" aria-describedby="toggle-work-steps-summary"></button>
           </div>
         </div>
       </section>

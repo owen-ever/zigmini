@@ -1,0 +1,119 @@
+{
+ "base": "48387a935",
+ "mutants": 14,
+ "survived": 0,
+ "rows": [
+  {
+   "file": "src/update/state.ts",
+   "line": 171,
+   "operator": "equality-flip",
+   "before": "if (state === null || state.result !== null || updateRunning(state, now)) return state;",
+   "after": "if (state !== null || state.result !== null || updateRunning(state, now)) return state;",
+   "killedBy": "bug-961-an-update-without-news-for-the-gateways-limit-ends-for-the-clients: null is not an object (evaluating 'state.result')"
+  },
+  {
+   "file": "src/update/state.ts",
+   "line": 171,
+   "operator": "equality-flip",
+   "before": "if (state === null || state.result !== null || updateRunning(state, now)) return state;",
+   "after": "if (state === null || state.result === null || updateRunning(state, now)) return state;",
+   "killedBy": "bug-961-an-update-without-news-for-the-gateways-limit-ends-for-the-clients: Expected values to be strictly deep-equal:"
+  },
+  {
+   "file": "src/update/state.ts",
+   "line": 171,
+   "operator": "logical-flip",
+   "before": "if (state === null || state.result !== null || updateRunning(state, now)) return state;",
+   "after": "if (state === null && state.result !== null || updateRunning(state, now)) return state;",
+   "killedBy": "bug-961-an-update-without-news-for-the-gateways-limit-ends-for-the-clients: null is not an object (evaluating 'state.result')"
+  },
+  {
+   "file": "src/update/state.ts",
+   "line": 171,
+   "operator": "logical-flip",
+   "before": "if (state === null || state.result !== null || updateRunning(state, now)) return state;",
+   "after": "if (state === null || state.result !== null && updateRunning(state, now)) return state;",
+   "killedBy": "bug-961-an-update-without-news-for-the-gateways-limit-ends-for-the-clients: Expected values to be strictly deep-equal:"
+  },
+  {
+   "file": "src/update/state.ts",
+   "line": 171,
+   "operator": "statement-deletion",
+   "before": "if (state === null || state.result !== null || updateRunning(state, now)) return state;",
+   "after": "",
+   "killedBy": "bug-961-an-update-without-news-for-the-gateways-limit-ends-for-the-clients: null is not an object (evaluating 'state.from')"
+  },
+  {
+   "file": "src/update/state.ts",
+   "line": 172,
+   "operator": "boolean-flip",
+   "before": "return { ...state, result: { ok: false, from: state.from, to: state.to, rolledBack: false, logPath: join(updateDir(home), `update-${state.id}.log`),",
+   "after": "return { ...state, result: { ok: true, from: state.from, to: state.to, rolledBack: false, logPath: join(updateDir(home), `update-${state.id}.log`),",
+   "killedBy": "bug-961-an-update-without-news-for-the-gateways-limit-ends-for-the-clients: Expected values to be strictly deep-equal:"
+  },
+  {
+   "file": "src/update/state.ts",
+   "line": 172,
+   "operator": "boolean-flip",
+   "before": "return { ...state, result: { ok: false, from: state.from, to: state.to, rolledBack: false, logPath: join(updateDir(home), `update-${state.id}.log`),",
+   "after": "return { ...state, result: { ok: false, from: state.from, to: state.to, rolledBack: true, logPath: join(updateDir(home), `update-${state.id}.log`),",
+   "killedBy": "bug-961-an-update-without-news-for-the-gateways-limit-ends-for-the-clients: Expected values to be strictly deep-equal:"
+  },
+  {
+   "file": "src/update/state.ts",
+   "line": 173,
+   "operator": "logical-flip",
+   "before": "message: say(HELPER_SILENT), omo: null, finishedAt: new Date((Date.parse(state.at) || 0) + STALE_MS).toISOString() } };",
+   "after": "message: say(HELPER_SILENT), omo: null, finishedAt: new Date((Date.parse(state.at) && 0) + STALE_MS).toISOString() } };",
+   "killedBy": "bug-961-an-update-without-news-for-the-gateways-limit-ends-for-the-clients: Expected values to be strictly deep-equal:"
+  },
+  {
+   "file": "src/update/state.ts",
+   "line": 173,
+   "operator": "number-shift",
+   "before": "message: say(HELPER_SILENT), omo: null, finishedAt: new Date((Date.parse(state.at) || 0) + STALE_MS).toISOString() } };",
+   "after": "message: say(HELPER_SILENT), omo: null, finishedAt: new Date((Date.parse(state.at) || 1) + STALE_MS).toISOString() } };",
+   "killedBy": "bug-961-an-update-without-news-for-the-gateways-limit-ends-for-the-clients: Expected values to be strictly equal:"
+  },
+  {
+   "file": "src/update/state.ts",
+   "line": 210,
+   "operator": "left-out",
+   "before": "this.phaseKey = null;",
+   "after": "",
+   "killedBy": "bug-961-a-silent-update-that-goes-on-is-told-anew-with-its-step-and-its-real-result: Expected values to be strictly deep-equal:"
+  },
+  {
+   "file": "src/update/state.ts",
+   "line": 219,
+   "operator": "left-out",
+   "before": "this.announced = null;",
+   "after": "",
+   "killedBy": "bug-961-a-silent-update-that-goes-on-is-told-anew-with-its-step-and-its-real-result: Expected values to be strictly deep-equal:"
+  },
+  {
+   "file": "web/update.js",
+   "line": 109,
+   "operator": "equality-flip",
+   "before": "if (mine === newest) show(line);",
+   "after": "if (mine !== newest) show(line);",
+   "killedBy": "bug-961-a-state-that-was-read-before-the-result-does-not-stand-over-it: a frame is newer than a read on its way"
+  },
+  {
+   "file": "web/update.js",
+   "line": 102,
+   "operator": "left-out",
+   "before": "newest++;",
+   "after": "",
+   "killedBy": "bug-961-a-state-that-was-read-before-the-result-does-not-stand-over-it: a frame is newer than a read on its way"
+  },
+  {
+   "file": "web/update.js",
+   "line": 103,
+   "operator": "left-out",
+   "before": "show(line);",
+   "after": "",
+   "killedBy": "bug-961-a-state-that-was-read-before-the-result-does-not-stand-over-it: a frame is newer than a read on its way"
+  }
+ ]
+}

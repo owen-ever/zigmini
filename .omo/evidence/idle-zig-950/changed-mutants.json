@@ -1,0 +1,90 @@
+{
+ "file": "web/workstatus-zig.js",
+ "changedLines": [
+  58,
+  59,
+  60,
+  127,
+  128,
+  139,
+  140,
+  141,
+  142,
+  143,
+  160
+ ],
+ "mutants": 10,
+ "survived": 0,
+ "rows": [
+  {
+   "line": 60,
+   "operator": "boolean-flip",
+   "before": "onLite: (run) => new MutationObserver(run).observe(document.documentElement, { attributes: true, attributeFilter: [\"data-lite\"] }),",
+   "after": "onLite: (run) => new MutationObserver(run).observe(document.documentElement, { attributes: false, attributeFilter: [\"data-lite\"] }),",
+   "killedBy": "F19 on a low-spec page Zig asleep over a board without works is its still picture and asks for no frame and no timer; a work, an answer of main or other effects wake it, and the standard page breathes on: the change of the mark wakes the clock"
+  },
+  {
+   "line": 128,
+   "operator": "equality-flip",
+   "before": "const still = () => clock.lite() && minis.size === 0 && hub.state === \"rest\" && quiet();",
+   "after": "const still = () => clock.lite() && minis.size !== 0 && hub.state === \"rest\" && quiet();",
+   "killedBy": "F19 on a low-spec page Zig asleep over a board without works is its still picture and asks for no frame and no timer; a work, an answer of main or other effects wake it, and the standard page breathes on: main is done: nothing is asked for or drawn"
+  },
+  {
+   "line": 128,
+   "operator": "equality-flip",
+   "before": "const still = () => clock.lite() && minis.size === 0 && hub.state === \"rest\" && quiet();",
+   "after": "const still = () => clock.lite() && minis.size === 0 && hub.state !== \"rest\" && quiet();",
+   "killedBy": "F19 on a low-spec page Zig asleep over a board without works is its still picture and asks for no frame and no timer; a work, an answer of main or other effects wake it, and the standard page breathes on: main is done: nothing is asked for or drawn"
+  },
+  {
+   "line": 128,
+   "operator": "logical-flip",
+   "before": "const still = () => clock.lite() && minis.size === 0 && hub.state === \"rest\" && quiet();",
+   "after": "const still = () => clock.lite() || minis.size === 0 && hub.state === \"rest\" && quiet();",
+   "killedBy": "F19 on a low-spec page Zig asleep over a board without works is its still picture and asks for no frame and no timer; a work, an answer of main or other effects wake it, and the standard page breathes on: main answers: 0 pictures in 3 s"
+  },
+  {
+   "line": 128,
+   "operator": "logical-flip",
+   "before": "const still = () => clock.lite() && minis.size === 0 && hub.state === \"rest\" && quiet();",
+   "after": "const still = () => clock.lite() && minis.size === 0 || hub.state === \"rest\" && quiet();",
+   "killedBy": "F19 on a low-spec page Zig asleep over a board without works is its still picture and asks for no frame and no timer; a work, an answer of main or other effects wake it, and the standard page breathes on: main answers: 0 pictures in 3 s"
+  },
+  {
+   "line": 128,
+   "operator": "logical-flip",
+   "before": "const still = () => clock.lite() && minis.size === 0 && hub.state === \"rest\" && quiet();",
+   "after": "const still = () => clock.lite() && minis.size === 0 && hub.state === \"rest\" || quiet();",
+   "killedBy": "F07 the flat Zig is painted only in the hub; as dots its pose is only computed, and a picture of the user's own leaves it alone: none: Zig is left alone"
+  },
+  {
+   "line": 140,
+   "operator": "left-out",
+   "before": "hub.settle();",
+   "after": "",
+   "killedBy": "F19 on a low-spec page Zig asleep over a board without works is its still picture and asks for no frame and no timer; a work, an answer of main or other effects wake it, and the standard page breathes on: main is done: Zig asleep is its still picture"
+  },
+  {
+   "line": 141,
+   "operator": "left-out",
+   "before": "last = null;",
+   "after": "",
+   "killedBy": "F19 on a low-spec page Zig asleep over a board without works is its still picture and asks for no frame and no timer; a work, an answer of main or other effects wake it, and the standard page breathes on: the first picture of a new pose is its first one, however long Zig stood: 0.1 is not within 0.001 of 0.03333333333333333"
+  },
+  {
+   "line": 142,
+   "operator": "left-out",
+   "before": "return;",
+   "after": "",
+   "killedBy": "F19 on a low-spec page Zig asleep over a board without works is its still picture and asks for no frame and no timer; a work, an answer of main or other effects wake it, and the standard page breathes on: main is done: nothing is asked for or drawn"
+  },
+  {
+   "line": 160,
+   "operator": "left-out",
+   "before": "clock.onLite(wake);",
+   "after": "",
+   "killedBy": "F19 on a low-spec page Zig asleep over a board without works is its still picture and asks for no frame and no timer; a work, an answer of main or other effects wake it, and the standard page breathes on: the standard page: 0 pictures in 3 s"
+  }
+ ]
+}

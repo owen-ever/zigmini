@@ -28,8 +28,8 @@ test("the page has the notice above the chat and the 설정 업데이트 area at
 
 test("app.js hides the stored result only against the version the page first loaded on, and live update.result stays unfiltered", () => {
 	const app = read("web/app.js");
-	expect(app).toContain("showUpdateProgress(progressLine(state, pageVersion))");
-	expect(app).toContain("showUpdateProgress(resultLine(e.data))");
+	expect(app).toContain(".then((state) => progressLine(state, pageVersion))");
+	expect(app).toContain("updateNews.tell(resultLine(e.data))");
 });
 
 test("the 설정 업데이트 area has the check button, the failure and restart lines, and reloads the status on every connect", () => {

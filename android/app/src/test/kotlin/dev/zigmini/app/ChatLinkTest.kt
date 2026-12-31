@@ -187,7 +187,8 @@ class ChatLinkTest {
     @Test
     fun aSectionLinkIsCopiedAndSwipedLikeTheTextAroundIt() {
         show(user(SECTION), bot("| 할 일 | 절 |\n| - | - |\n| 확인 | [사용 한도](#사용-한도) |"))
-        for ((shown, part) in listOf(SECTION_SHOWN to "계정", "사용 한도" to "한도")) {
+        // My own message keeps the mark of a section, because the user typed it and the app has no jump to one.
+        for ((shown, part) in listOf(SECTION to "계정", "사용 한도" to "한도")) {
             val node = rule.onNodeWithText(shown, useUnmergedTree = true)
             val at = node.middleOf(part)
             node.performTouchInput { longClick(at) }
@@ -196,7 +197,7 @@ class ChatLinkTest {
             assertTrue("copied <$copied> from <$shown>", part in copied && copied in shown)
         }
         assertTrue("a long press adds no reference", references.isEmpty())
-        val node = rule.onNodeWithText(SECTION_SHOWN)
+        val node = rule.onNodeWithText(SECTION)
         val from = node.middleOf("계정")
         node.performTouchInput {
             down(from)

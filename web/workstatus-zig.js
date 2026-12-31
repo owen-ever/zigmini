@@ -55,6 +55,9 @@ const pageClock = () => ({
 	later: (run, ms) => setTimeout(run, ms), drop: (id) => clearTimeout(id),
 	hidden: () => document.hidden, onHidden: (run) => document.addEventListener("visibilitychange", run),
 	onSeen: (node, run) => new IntersectionObserver((entries) => run(entries.at(-1).isIntersecting)).observe(node),
+	// A low-spec page is marked by web/look.js, also while it is open.
+	lite: () => document.documentElement.hasAttribute("data-lite"),
+	onLite: (run) => new MutationObserver(run).observe(document.documentElement, { attributes: true, attributeFilter: ["data-lite"] }),
 });
 
 /** Zig and the minis of one drawing. Nothing is drawn while the page is hidden or the drawing cannot be seen. They live in `layer`, which outlasts the renders, so a pose changes and never jumps. */
@@ -121,6 +124,8 @@ export function createFigures(layer, clock = pageClock()) {
 
 	const everyone = () => [...(shape === "none" ? [] : [hub]), ...[...minis.values()].map(({ zig }) => zig)];
 	const quiet = () => flights.length === 0 && timers.length === 0 && everyone().every((zig) => QUIET.has(zig.state) && zig.q > SETTLED_S);
+	/** A low-spec page is for a slow computer: there Zig asleep over a board without works is one still picture, and nothing asks for the next (bug 950). */
+	const still = () => clock.lite() && minis.size === 0 && hub.state === "rest" && quiet();
 	const running = () => hub !== null && motion && shown && seen && !clock.hidden();
 
 	/** Asking for every frame of the display costs more than the few pictures of a quiet board, so between those it naps. */
@@ -131,6 +136,11 @@ export function createFigures(layer, clock = pageClock()) {
 	}
 	function tick(now) {
 		frame = 0;
+		if (still()) {
+			hub.settle();
+			last = null;
+			return;
+		}
 		if (last === null || now - last >= (quiet() ? QUIET_MS - 5 : FRAME_MS - 1)) {
 			step(last === null ? FRAME_MS / 1000 : Math.min(0.1, (now - last) / 1000));
 			last = now;
@@ -147,6 +157,7 @@ export function createFigures(layer, clock = pageClock()) {
 		nap = 0;
 	}
 	clock.onHidden(wake);
+	clock.onLite(wake);
 	clock.onSeen(layer.parentNode, (on) => { seen = on; wake(); });
 
 	/** Without a connection nothing is on its way any more. */

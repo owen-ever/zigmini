@@ -10,7 +10,7 @@ export type UsageState = "ok" | "stale" | "failed" | "sign_in" | "not_shared";
 
 export interface UsageAccountView {
 	readonly provider: "claude" | "chatgpt";
-	/** The account's place among the accounts of its provider in auth.json, from 1. */
+	/** The account's place among the accounts of its provider, from 1, as in the settings. Only src/usage.ts puts them in order; the web and the app show this number. */
 	readonly number: number;
 	readonly name: string;
 	readonly pinned: boolean;

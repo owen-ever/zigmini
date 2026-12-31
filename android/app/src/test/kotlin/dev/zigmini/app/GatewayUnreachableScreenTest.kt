@@ -88,7 +88,7 @@ class GatewayUnreachableScreenTest {
     private fun verifyAndCapture(name: String, heading: String, reason: String) {
         rule.onNodeWithText(heading).assertIsDisplayed()
         rule.onNodeWithText(reason).assertIsDisplayed()
-        rule.onNodeWithTag("status-gateway-${alternate.gatewayId}").assertIsDisplayed()
+        rule.onNodeWithTag("status-gateways").assertIsDisplayed()
         rule.onNodeWithTag("gateway-unreachable-retry").assertIsDisplayed()
         rule.runOnIdle {
             val view = rule.activity.window.decorView
@@ -127,9 +127,10 @@ class GatewayUnreachableScreenTest {
         verifyAndCapture("bug464-tablet-ko", "이 게이트웨이에 연결할 수 없어요", "채팅 연결을 시작하지 못했어요.")
     }
 
-    @Test fun oneTapSwitchesToTheOtherSavedGateway() {
+    @Test fun theRowOfTheGatewayOpensTheListThatSwitchesToTheOtherSavedOne() {
         show(502, UiLanguage.EN)
 
+        rule.onNodeWithTag("status-gateways").performClick()
         rule.onNodeWithTag("status-gateway-${alternate.gatewayId}").performClick()
 
         rule.onNodeWithTag("scan").assertIsDisplayed()

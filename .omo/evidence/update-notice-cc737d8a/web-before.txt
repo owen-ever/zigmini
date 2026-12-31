@@ -1,0 +1,2 @@
+CASE1 gateway says running: false | page shows: 업데이트 중 (3.3.2-beta → 4.0.0-beta): 새 버전을 설치하는 중
+CASE2 page shows after the result: 업데이트 중 (3.3.2-beta → 4.0.0-beta): 게이트웨이와 브리지를 다시 시작하는 중

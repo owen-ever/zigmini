@@ -11,6 +11,9 @@ import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.getBoundsInRoot
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
@@ -31,6 +34,7 @@ import dev.zigmini.app.ui.clock
 import dev.zigmini.core.ChatState
 import dev.zigmini.core.DecisionInfo
 import dev.zigmini.core.GatewaySocket
+import dev.zigmini.core.I18n
 import dev.zigmini.core.InboxState
 import dev.zigmini.core.WorkChatState
 import dev.zigmini.core.WorkDelivery
@@ -42,6 +46,7 @@ import dev.zigmini.core.WorkStatus
 import dev.zigmini.core.WorkStatusItem
 import dev.zigmini.core.WorkStopKind
 import dev.zigmini.core.parseEnvelope
+import dev.zigmini.core.strings.WorkChatStrings
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -233,6 +238,17 @@ class WorkTalkScreenTest {
         rule.runOnIdle { state.value = state.value.copy(talk = WorkTalk(chat.retried("m1").answered("m1", WorkSendResult.Taken(WorkDelivery.Waiting)))) }
         rule.onNodeWithTag("work-talk-retry").assertDoesNotExist()
         assertEquals(1, rule.onAllNodesWithTag("work-talk-discard").fetchSemanticsNodes().size)
+    }
+
+    @Test
+    fun aPhotoOnItsWayIsSeenWhole() {
+        for (shape in PHOTO_SHAPES.withIndex()) {
+            val photo = Attachment("p", bandedPhoto(shape.value), ByteArray(0), "image/jpeg", "p.jpg")
+            val chat = page().let { it.drafted(it.draft.copy(photos = listOf(photo))).sent("m1", at(2), reopen = false) }
+            if (shape.index == 0) show(chat) else rule.runOnIdle { state.value = state.value.copy(talk = WorkTalk(chat)) }
+            val label = I18n.t(WorkChatStrings, "workchat.picture", state.value.uiLanguage)
+            rule.assertSeenWhole(rule.onNode(hasContentDescription(label) and hasAnyAncestor(hasTestTag("work-talk-rows"))), shape.value)
+        }
     }
 
     @Test

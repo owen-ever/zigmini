@@ -1,0 +1,7 @@
+preflight pass 258ms 홈 ~/.zigmini/qa/zigmini-qa-32-20261230235445/home, BUN_INSTALL ~/.zigmini/qa/zigmini-qa-32-20261230235445/home/.bun, 포트 18640-18648, 라벨 com.zigmini.qa-32.20261230235445.*
+pack pass 8209ms HEAD 66681ad4677a, APK sha256 47307043af7b (4.0.0-beta), 0.0.0-qa.20261230235445.1 23904560B, 0.0.0-qa.20261230235445.2 23904560B, 0.0.0-qa.20261230235445.3 23878025B
+readme-4-setup pass 14478ms setup 종료 코드 0, Engine: 0.0.5-beta installed and smoke-tested., 라벨 com.zigmini.qa-32.20261230235445.watch, com.zigmini.qa-32.20261230235445.bridge, com.zigmini.qa-32.20261230235445.gateway (plist HOME=임시 홈, 프로그램=서비스 Bun)
+update pass 16702ms 0.0.0-qa.20261230235445.1 → 0.0.0-qa.20261230235445.2, omo=ready
+update-rollback pass 136200ms 0.0.0-qa.20261230235445.2 → 0.0.0-qa.20261230235445.3 실패, 자동 되돌리기(rolledBack=true), 0.0.0-qa.20261230235445.2 omo=ready
+uninstall pass 2744ms 라벨·plist·프로세스·포트 0, 패키지와 ~/.zigmini 삭제
+cleanup pass 2887ms 정리 확인: 라벨·plist·프로세스·포트·폴더 0 (동작 2개)

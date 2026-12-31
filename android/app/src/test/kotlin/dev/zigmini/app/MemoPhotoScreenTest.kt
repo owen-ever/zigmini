@@ -24,6 +24,8 @@ import androidx.compose.ui.test.click
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onChildren
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
@@ -38,6 +40,7 @@ import dev.zigmini.core.GatewaySocket
 import dev.zigmini.core.UiLanguage
 import kotlinx.coroutines.CompletableDeferred
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -46,7 +49,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import org.robolectric.shadows.ShadowToast
 
-/** Improvement 897: a press on a photo of the memo saves it to the gallery, and only the ✕ removes it. */
+/** Improvement 897: a press on a photo of the memo saves it to the gallery, and only the ✕ removes it. Bug 957: the photo is seen whole. */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [35], qualifiers = "w390dp-h844dp-xxhdpi")
@@ -97,6 +100,25 @@ class MemoPhotoScreenTest {
         assertEquals(emptyList<String>(), removed)
         rule.onAllNodesWithTag("memo-image-save").assertCountEquals(2)
         rule.onAllNodesWithTag("memo-image-save")[0].assertContentDescriptionEquals("이미지 저장")
+    }
+
+    @Test
+    fun aPhotoOfAnyShapeIsSeenWholeBesideItsCrossAndMovesNoOther() {
+        val shapes = PHOTO_SHAPES.associateBy { (width, height) -> "whole-${width}x$height.jpg" }
+        for ((name, shape) in shapes) loading[name] = CompletableDeferred(bandedPhoto(shape))
+        open("other.jpg", shapes.keys.first())
+        val other = photo(0).getBoundsInRoot()
+        for ((name, shape) in shapes) {
+            state = state.copy(memoImages = listOf("other.jpg", name))
+            rule.waitForIdle()
+            val seen = photo(1).onChildren().onFirst()
+            // Half of the memo's row without the ✕.
+            rule.assertSeenWhole(seen, shape, widest = photo(1).getBoundsInRoot().size.width.value - 24f)
+            assertTrue("the ✕ of $shape", rule.onAllNodesWithTag("memo-image-remove")[1].getBoundsInRoot().right - 24.dp >= seen.getBoundsInRoot().right - 0.5.dp)
+            assertEquals("the other photo beside $shape", other, photo(0).getBoundsInRoot())
+        }
+        state = state.copy(memoImages = listOf("other.jpg"))
+        assertEquals("the other photo alone", other, photo(0).getBoundsInRoot())
     }
 
     @Test

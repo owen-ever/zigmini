@@ -9,6 +9,8 @@ import androidx.compose.foundation.text.contextmenu.provider.TextContextMenuProv
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.text.TextRange
+import dev.zigmini.app.ui.FieldSelection
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
@@ -112,6 +114,85 @@ internal object ToolbarMutator : CodeMutator(
     }
 }
 
+private const val FIELDS_TARGET = "dev.zigmini.app.ui.FieldCopies"
+
+/** The rules of what a field copies while its menu is open, of the shipped class or of a mutant of it. */
+internal class FieldRules(type: Class<*>) {
+    private val rules = type.getDeclaredConstructor().newInstance()
+    private val shows = type.getMethod("shows", FieldSelection::class.java)
+    private val selectsAll = type.getMethod("selectsAll")
+    private val closes = type.getMethod("closes", Boolean::class.javaPrimitiveType)
+    fun shows(now: FieldSelection?): String? = shows.invoke(rules, now) as String?
+    fun selectsAll() { selectsAll.invoke(rules) }
+    fun closes(windowFocused: Boolean) { closes.invoke(rules, windowFocused) }
+}
+
+internal val shippedFields: () -> FieldRules = { FieldRules(Class.forName(FIELDS_TARGET)) }
+
+private val alpha = FieldSelection(1, TextRange(0, 5), "alpha")
+private val whole = FieldSelection(1, TextRange(0, 16), "alpha beta alpha")
+
+/** Mutation guard 5: the words that a finger selected are copied once, and no selection copies nothing. */
+internal fun guardFieldCopiesOnce(make: () -> FieldRules) {
+    val rules = make()
+    assertEquals(null, rules.shows(null))
+    assertEquals("alpha", rules.shows(alpha))
+    assertEquals(null, rules.shows(alpha))
+    assertEquals(null, rules.shows(null))
+}
+
+/** Mutation guard 6: a selection that the phone widens is copied as it stands then, and the same words elsewhere are other ones. */
+internal fun guardFieldFollowsTheSelection(make: () -> FieldRules) {
+    val rules = make()
+    assertEquals("alpha", rules.shows(alpha))
+    assertEquals(whole.text, rules.shows(whole))
+    assertEquals("alpha", rules.shows(alpha.copy(range = TextRange(11, 16))))
+    assertEquals("alpha", rules.shows(alpha.copy(field = 2)))
+}
+
+/** Mutation guard 7: "Select all" copies nothing, and the next selection is copied again. */
+internal fun guardFieldLeavesSelectAllAlone(make: () -> FieldRules) {
+    for (windowFocused in listOf(true, false)) {
+        val rules = make()
+        assertEquals("alpha", rules.shows(alpha))
+        rules.selectsAll()
+        assertEquals(null, rules.shows(whole))
+        rules.closes(windowFocused)
+        assertEquals("the window has the focus: $windowFocused", "alpha", rules.shows(alpha))
+    }
+}
+
+/** Mutation guard 8: a selection that waited for the window to come back is not copied again, and one of a new gesture is. */
+internal fun guardFieldKeepsWhatWasCopiedElsewhere(make: () -> FieldRules) {
+    val rules = make()
+    assertEquals("alpha", rules.shows(alpha))
+    rules.closes(windowFocused = false)
+    assertEquals(null, rules.shows(alpha))
+    rules.closes(windowFocused = true)
+    assertEquals("alpha", rules.shows(alpha))
+}
+
+internal fun fieldGuards(make: () -> FieldRules) {
+    guardFieldCopiesOnce(make)
+    guardFieldFollowsTheSelection(make)
+    guardFieldLeavesSelectAllAlone(make)
+    guardFieldKeepsWhatWasCopiedElsewhere(make)
+}
+
+/** The in-house bytecode mutator ([CodeMutator]) on the rules of `FieldCopies`. */
+internal object FieldsMutator : CodeMutator(
+    FIELDS_TARGET, { it in setOf("shows", "selectsAll", "closes") },
+    mapOf(Regex("shows@ARETURN#0:returnNull") to "the first return is the one for a selection that was copied already, and it returns null itself"),
+) {
+    fun rulesOf(bytes: ByteArray): () -> FieldRules {
+        val loader = object : ClassLoader(FieldsMutator::class.java.classLoader!!) {
+            fun define(): Class<*> = defineClass(FIELDS_TARGET, bytes, 0, bytes.size)
+        }
+        val type = loader.define()
+        return { FieldRules(type) }
+    }
+}
+
 class AutoCopyGuardTest {
     @Test fun theCopyItemRunsOnceThenTheToastCallback() = guardCopiesOnce(shippedToolbar)
 
@@ -128,5 +209,19 @@ class AutoCopyGuardTest {
         val all = ToolbarMutator.all()
         assertTrue("the mutator finds mutants in showTextContextMenu", all.isNotEmpty())
         assertTrue(all.all { it.id.startsWith("showTextContextMenu@") })
+    }
+
+    @Test fun aFieldCopiesASelectionOnce() = guardFieldCopiesOnce(shippedFields)
+
+    @Test fun aFieldFollowsASelectionThatThePhoneWidens() = guardFieldFollowsTheSelection(shippedFields)
+
+    @Test fun aFieldLeavesSelectAllAlone() = guardFieldLeavesSelectAllAlone(shippedFields)
+
+    @Test fun aFieldKeepsWhatWasCopiedInAnotherApp() = guardFieldKeepsWhatWasCopiedElsewhere(shippedFields)
+
+    @Test
+    fun theMutantLoaderReproducesTheShippedFieldRules() {
+        fieldGuards(FieldsMutator.rulesOf(FieldsMutator.original))
+        assertTrue("the mutator finds mutants in the rules", FieldsMutator.all().isNotEmpty())
     }
 }

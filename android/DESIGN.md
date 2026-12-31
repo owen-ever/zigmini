@@ -160,7 +160,7 @@ a font in a screen, except `FontFamily.Monospace` and the sample of the Font cho
 | Row name of a screen of More | 15sp | SemiBold, `strong` | 20sp |
 | Large button of the enrollment | 15sp | Bold on Main, SemiBold else | 21sp |
 | Answer text | 15sp | Normal, `strong` | 23sp |
-| My message in its bubble | 15sp | Medium, `strong` | 21sp |
+| My message in its bubble (a heading only Bold; code and table cells as in an answer) | 15sp | Medium, `strong` | 21sp |
 | Name in the head of a reply, word of a tool button, button of a notice | 13sp | Bold | 19sp |
 | Group name on a screen of More | 13sp | ExtraBold, `muted` | 19sp |
 | Name of a choice | 13sp | ExtraBold, in the ink of its button | 19sp |
@@ -242,8 +242,8 @@ around a 16dp icon, memo text field filling the chat area, chat image max width 
   one line with an ellipsis. An optional description stands under the label in the ink of the button (a question
   option's explanation), and `trailing` after it. A screen writes `PillButton(label, ButtonKind.Main) { ... }`.
 - **Chat head** (`ChatHeader`, `HeaderLayout`, `ui/ChatScreen.kt`, work 52664c6d): one row of at least 56dp with 16dp at
-  each side and no box around anything. From the left: the model (a 7dp `ok` dot, `icon` grey while a switch runs, its
-  name in 13sp SemiBold and a 14dp chevron; tag `model-picker`, its menu lists the models by provider), a 1x18dp
+  each side and no box around anything. From the left: the model (a `Picker` with an `ok` dot, `icon` grey while a switch
+  runs; tag `model-picker`, its list shows the models by provider), a 1x18dp
   `neutral` line with 14dp at each side, and New session (a 15dp rotate icon and its 13sp SemiBold label; tag
   `new-session`, it opens the dialog). At the right end the connection: a 7dp dot and a 12sp SemiBold word, `ok` with
   `okInk` or `danger` with `dangerInk` (tag `connection-status`). A tap on it opens the gateway screen of More and a long
@@ -347,7 +347,7 @@ around a 16dp icon, memo text field filling the chat area, chat image max width 
   - 버전: 게이트웨이 버전 over `current`, or "`current` · 새 버전 `latest`" while the gateway names a newer one, with 업데이트 at the end of
     the row (`gatewayUpdateOffer`: none for an install the gateway cannot update; 업데이트 중 and switched off while one runs;
     switched off with the line of the waiting questions and 확인함 열기 while inbox questions wait). The button opens the same
-    confirmation as the chat's notice; the line of a running update and of its end stands under the row (`liveRegion =
+    confirmation as the chat's notice; the line of a running update or of a failed one stands under the row (`liveRegion =
     Polite`). The second row is 앱 버전 as `versionName (versionCode)`.
   - 음성: the read-only row of the language screen, and here also the bar and the step of a running install and the reason of
     the last failure.
@@ -359,11 +359,15 @@ around a 16dp icon, memo text field filling the chat area, chat image max width 
   arrow).
 - **Waiting and unreachable screens**: the wait for the computer is centred on the flat page: the hint (15sp), the number
   (44sp ExtraBold `strong`, the largest thing on the screen), the time left (12sp muted), 취소. The screen of a gateway that
-  cannot be reached has a 22sp ExtraBold title, the reason (15sp muted), the gateways to switch to, 다시 시도 (Main) and, for a
+  cannot be reached has a 22sp ExtraBold title, the reason (15sp muted), the gateway picker below, 다시 시도 (Main) and, for a
   refused device, 이 기기 다시 등록하기 (tag `gateway-unreachable-enroll`).
-- **Gateway list to switch** (`StatusGatewayList`, the work page and the unreachable screen): rows of at least 56dp divided
-  by lines, each a `GatewayLabel` with the chip 사용 중 for the gateway in use; the whole row is the press and says "selected".
-  Tags `status-gateways`, `status-gateway-<id>`.
+- **Gateway picker** (`StatusGatewayPicker`, the work page and the unreachable screen, improvement 959): a `Picker` with the
+  gateway in use, so ten gateways take the room of two. The dot is `ok` with 연결됨, `icon` with 연결하는 중… (also right after a
+  switch) and `danger` with 연결 끊김. Its list is 320dp wide and at most 305dp high, five rows and a half, so a longer list
+  scrolls in itself. On the unreachable screen the row stands in the middle of a place as wide as the list, and the list
+  opens in the middle of the page. Each of its rows is a `GatewayLabel` with the chip 사용 중 for the gateway in use
+  and says "selected"; what comes for each gateway later (improvement 953) goes under its connection line. Neither the row nor
+  the list takes a press while the app is `busy`. Tags `status-gateways` (the row), `status-gateway-<id>` (in the list).
 - **Accounts notice** (`ui/AccountsSettings.kt`, plan web-onboarding-login todo 9): the `dangerInk` line under the "Model
   accounts" row of the More page, never a row in the chat header (work c9818246 removed that row: it took screen
   space while chat still worked). An account that must sign in again shows "Sign in again: <names>" (known providers by their
@@ -418,7 +422,14 @@ around a 16dp icon, memo text field filling the chat area, chat image max width 
   line, and for the left hand it still ends 18dp from the right edge and a long one begins at the line. Under the bubble one line: the
   time, the tags (voice, send mode) and, for the newest one, "· Read". It ends with the words for the right hand and with the bubble
   for the left one, and keeps beside a button like the words. TalkBack hears the user's name with that line and finds the reference
-  action there. Tags: `reference-message-<key>`, `reference-action-<seq>`, `read-<key>`.
+  action there. Tags: `my-bubble`, `reference-message-<key>`, `reference-action-<seq>`, `read-<key>`.
+  Its words are Markdown from the renderer of the answers (`typed` in `ui/Markdown.kt`, `ui/Theme.kt` and `ui/Tables.kt`), the same
+  while they wait and when they are stored. The user typed them by hand, so only the marks of these go: a heading, a `- ` bullet,
+  bold and code in a line, a closed code block with one word at most behind its marks, a `> ` quote, a table no row of which is
+  longer than its head, a link to an http(s) address, and a picture whose address begins with `http://`, `https://` or `/`. All else stays as typed, with every blank line; the table of both clients
+  is `core/src/test/resources/typed-message.json`. The bubble is as wide as its words need: a code block does not wrap and scrolls
+  sideways in its box, and so does a table. A selection of all the words copies the text as typed (`ui/TypedMessage.kt`), and a part
+  copies the words of that part.
 - **Reply** (`ReplyRow`): the rows of the agent that follow each other (a notice, an answer, a question card) are one reply
   under one head: the agent's picture (26dp, tag `bot-avatar`), the name (`strong`), the time and a tag. A new day, a message of mine, a line of the gateway or a held
   message begins the next reply. A later row of the same minute has no head; TalkBack still finds the agent's name and the reference action in
@@ -440,8 +451,9 @@ around a 16dp icon, memo text field filling the chat area, chat image max width 
   the bubble. Tags as before.
 - **Notices** (`ChatNotices`): what needs the user stands above the messages, under the head, in one box (`warnWash`,
   1dp `warnLine`, 12dp corners): the re-enrollment (key icon, "Enroll again"), a new version of the gateway (download icon,
-  "Update" and a quiet close; a row "Open the inbox" while questions wait), an update that runs, a new session that is held
-  (both without a button), a new version of the app (phone icon, its hint as a second line, "Download"). Each row is at
+  "Update" and a quiet close; a row "Open the inbox" while questions wait), an update that runs (without a button; it goes when
+  the update ends, and only a failed one or a refused request leaves its reason, with a quiet close), a new session that is held
+  (without a button), a new version of the app (phone icon, its hint as a second line, "Download"). Each row is at
   least 44dp: a 16dp `warn` icon, 13sp SemiBold `warnInk` words, one small plain button with its word in `accentInk`. Two
   rows stand under each other with a `warnLine` line between them. The open memo leaves the new app version out. The new
   version is said in the language of the screen. Tags as before, and `notices` for the box.
@@ -492,7 +504,10 @@ around a 16dp icon, memo text field filling the chat area, chat image max width 
   In the memo (improvement 897) the whole photo is a press that saves it, named "Save photo", under the press of the ✕. The
   download icon on the same 22dp scrim stands at the bottom start, away from the ✕; it is "…" while the photo is saved. A photo
   that is being uploaded or is not loaded has no such mark and saves nothing. Tag: `memo-image-save`.
-- **DropdownMenu** (model picker): Material 3 defaults with 12sp Bold muted provider headers.
+- **Picker** (`ui/Picker.kt`, the model of the chat head and the gateway of the work page): what is in use in one row without
+  a box, at least 44dp high: a 7dp dot, the name in 13sp SemiBold, an optional state in 12sp muted and a 14dp chevron, 8dp
+  apart. A long name is cut, the state never is. A press opens a Material 3 `DropdownMenu` in its defaults on `pop`; a press
+  beside it and Back close it. A screen reader hears a drop-down list. The models have 12sp Bold muted provider headers.
 - **Scroll buttons**: two round 44dp buttons, 6dp apart, 16dp from the right edge (for the left hand from the left edge) and 8dp
   above the composer, in the plain
   button material over a ground of `input` at 40%, so the message shows through a button and is not cut off by it; the low-spec look is
@@ -607,9 +622,18 @@ around a 16dp icon, memo text field filling the chat area, chat image max width 
   `accentInk` and underlined. In the description of an option button a link keeps the ink of the button, so a button has one ink. A
   tap on the letters opens the address in the phone's browser through Compose's `UriHandler`, like a tapped chat image. Only
   `http`, `https` and `www.` addresses become links; code, file paths, a permission card's command and other schemes stay text.
-  A link to a section of the same text (`[text](#section)`) shows only its words, because the app has no jump to a section.
+  A link to a section of the same text (`[text](#section)`) shows only its words, because the app has no jump to a section; in my
+  own message it stays as typed.
   The tap is only watched, as in a diagram, so a long press, a drag, the left swipe and a tap that stops a moving list work on
   a link as on any other text. TalkBack finds the link inside its message.
+- **The copy of a long press** (`ui/AutoCopy.kt`, improvement 956): text on every screen is selected with a long press and a drag,
+  and copied when the finger lifts. The app, each dialog (`ZigDialog`) and each popup (`ZigPopup`) stand in one
+  `CopyOnSelectWindow`, so a new screen needs nothing. A selection takes every text between its two ends by their height on the
+  screen, so what stands beside or over other text has a `CopyOnSelect(pane = true)` of its own: the side column, the detail of a
+  work, the memo and the bubbles. A message keeps its own as before. The words of what is pressed stand in `DisableSelection`, or a long
+  press would copy a button's name in place of pressing it. A field opens the phone's own menu, with Paste, and copies too; a
+  masked field and a `SecretField` do not copy. A `Picker` and the list it opens stand in one `DisableSelection`, since that list is
+  a window of its own with nothing to copy.
 - **MarkdownTable** (`ui/Tables.kt`, recognised by `ui/Markdown.kt`): a Markdown table inside a zigmini answer. A table is a
   header row with at least one `|`, a delimiter row with the same number of cells (`---`, `:--`, `:-:` or `--:` per column,
   outer pipes optional) and the pipe rows after it until a blank line, a line without a pipe or a code fence; `\|` is a
@@ -624,7 +648,7 @@ around a 16dp icon, memo text field filling the chat area, chat image max width 
   and the text around the table. Tags: `md-table` (the scrolling viewport), `md-table-grid`, `md-table-header`,
   `md-table-cell`. The streaming cursor is not table input: it follows the last text block or appears below a final table.
 - **Copy buttons of an answer** (`ui/CopyButton.kt`, the blocks found by `ui/Markdown.kt` with `copyable`): every fenced code
-  block and every quote of a zigmini answer has the outlined copy button of the work ID (12sp SemiBold, 1dp `neutral`, 8dp
+  block and every quote of a zigmini answer and of my own message has the outlined copy button of the work ID (12sp SemiBold, 1dp `neutral`, 8dp
   corners, 48dp touch area) under it, at its start. There it covers no text and stays clear of the scroll buttons that float
   over the end of the chat. The code stands on `deep` with 8dp corners and 8dp padding, monospace 15sp / 22sp, and wraps as
   before; a quote looks as before. The code button copies the lines without the fence, the language and the indentation of a
@@ -637,7 +661,7 @@ around a 16dp icon, memo text field filling the chat area, chat image max width 
   the chat keeps its scroll. The head is one row of 56dp: the name "작업 현황" (22sp / 29sp, ExtraBold, `strong`) and at its
   end one tag for each state that is a problem with its count, in the order failed, broken, not responding ("실패 2");
   a state without a work has no tag, and on a narrow screen the tags go under the name. Under a 1dp `line` the page is one
-  scroll: the subscription usage, the gateways to switch to (two or more), the drawing, and its legend (an 8dp dot in the
+  scroll: the subscription usage, the gateway picker (with two or more), the drawing, and its legend (an 8dp dot in the
   card's own state colour with the states it stands for, 12sp SemiBold, 18dp between items). The drawing has its own
   height; the page around it scrolls. From 800dp the same drawing also stands in the side column beside the chat and the
   inbox, under the usage and in one scroll with it, never in two places at once.

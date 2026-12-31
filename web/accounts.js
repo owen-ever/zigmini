@@ -420,6 +420,11 @@ export function mountAccounts(deps) {
 		render();
 	}
 
+	/** The accounts changed on the gateway. While a change of this page runs, that change reads the list itself. */
+	async function reload() {
+		if (!s.busy) await load();
+	}
+
 	/** Opening the settings: earlier result lines are gone, the list is current. */
 	async function start() {
 		s.notes.clear();
@@ -793,5 +798,5 @@ export function mountAccounts(deps) {
 	}
 
 	onLanguageChange(render);
-	return { start, reload: load };
+	return { start, reload };
 }

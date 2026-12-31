@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -57,13 +56,11 @@ internal fun SecurityHoldCard(hold: SecurityHold, supported: Boolean, online: Bo
             Text(tr(SecurityHoldsStrings, "sec.title"), color = Zig.strong, fontSize = 15.sp, lineHeight = 22.sp, fontWeight = FontWeight.Bold)
             SecurityNote("${hold.conv} · ${hold.id}")
         }
-        if (hold.occurrences.isNotEmpty()) SelectionContainer {
-            Column(Modifier.cardBlock(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                for ((index, occurrence) in hold.occurrences.withIndex()) {
-                    SecurityNote("${occurrence.label} · ${occurrence.kind}")
-                    Text(occurrence.canonicalValue.ifEmpty { occurrence.value }, color = Zig.text, fontFamily = FontFamily.Monospace, fontSize = 13.sp, lineHeight = 19.sp,
-                        modifier = Modifier.testTag("security-value-$index"))
-                }
+        if (hold.occurrences.isNotEmpty()) Column(Modifier.cardBlock(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            for ((index, occurrence) in hold.occurrences.withIndex()) {
+                SecurityNote("${occurrence.label} · ${occurrence.kind}")
+                Text(occurrence.canonicalValue.ifEmpty { occurrence.value }, color = Zig.text, fontFamily = FontFamily.Monospace, fontSize = 13.sp, lineHeight = 19.sp,
+                    modifier = Modifier.testTag("security-value-$index"))
             }
         }
         SecurityNote(
@@ -133,12 +130,10 @@ private fun SecurityRowLine() {
     Box(Modifier.fillMaxWidth().height(1.dp).background(Zig.line))
 }
 
-/** A value as it was written, in the monospace of the mockup's rows; a long press selects it. */
+/** A value as it was written, in the monospace of the mockup's rows. */
 @Composable
 private fun SecurityValueText(value: String, modifier: Modifier) {
-    SelectionContainer {
-        Text(value, color = Zig.strong, fontFamily = FontFamily.Monospace, fontSize = 14.sp, lineHeight = 20.sp, fontWeight = FontWeight.SemiBold, modifier = modifier)
-    }
+    Text(value, color = Zig.strong, fontFamily = FontFamily.Monospace, fontSize = 14.sp, lineHeight = 20.sp, fontWeight = FontWeight.SemiBold, modifier = modifier)
 }
 
 /**

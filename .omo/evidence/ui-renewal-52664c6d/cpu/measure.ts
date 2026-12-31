@@ -8,7 +8,7 @@
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { cpus, tmpdir } from "node:os";
 import { join } from "node:path";
-import { KEEP_SOCKET, pagesOf, serve, STATES, used } from "./parts.ts";
+import { KEEP_SOCKET, pagesOf, pairOf, serve, STATES, used } from "./parts.ts";
 import { Busy, calm, GAVE_WAY, watchOthers } from "./quiet.ts";
 
 const [oldCopy, newCopy, out, only, roundsArg] = process.argv.slice(2);
@@ -21,7 +21,7 @@ const servers = await serve([oldCopy, newCopy]);
 /** VARIANTS=<module>: ways to draw the logo, as scripts for the new dark page, in place of the four pages. */
 const PAGES: readonly { readonly page: string; readonly port: number; readonly query: string; readonly js?: string }[] = process.env.VARIANTS
 	? ((await import(process.env.VARIANTS)).default as { name: string; js: string }[]).map(({ name, js }) => ({ page: name, port: servers[1]!.port, query: "&theme=dark", js }))
-	: pagesOf(servers[0]!.port, servers[1]!.port);
+	: (process.env.PAIR ? pairOf : pagesOf)(servers[0]!.port, servers[1]!.port).filter(({ page }) => !process.env.PAIR || process.env.PAIR === "1" || page.endsWith(process.env.PAIR));
 
 const profile = mkdtempSync(join(tmpdir(), "zgw-ui-renewal-cpu-"));
 Bun.spawnSync(["open", "-g", "-j", "-n", "-a", "/Applications/Google Chrome.app", "--args", "--headless=new", "--mute-audio", "--no-first-run", "--no-default-browser-check", "--disable-extensions", "--disable-sync",
