@@ -1,0 +1,71 @@
+--- a/test/contract/update-background.harness.ts
++++ b/test/contract/zz992.harness.ts
+@@ -1,3 +1,5 @@
++import { config } from "./zz992.config.ts";
+ import { expect } from "bun:test";
++import { bridgeStatus } from "../../src/omo/generations.ts";
+ import { existsSync, mkdirSync, readdirSync, readFileSync, watch, writeFileSync } from "node:fs";
+ import { dirname, join } from "node:path";
+@@ -94,4 +96,8 @@
+ 	readonly allow: (card: Card) => Promise<number>;
+ 	readonly log: () => string;
++	readonly base: string;
++	readonly timeline: { t: number; type: string; conv?: string; data: any; seq?: number }[];
++	readonly engine: () => Promise<{ pid: number; status: string } | null>;
++	readonly killEngine: (signal?: "SIGKILL" | "SIGTERM") => Promise<{ pid: number; at: number; chain: number[] }>;
+ }
+ 
+@@ -105,5 +111,5 @@
+ 
+ export interface ScenarioOptions {
+-	readonly instructions: (probe: string) => string;
++	readonly instructions?: (probe: string) => string;
+ 	/** After this many seconds an eval cell detaches by itself; 600 keeps a running cell in the foreground. */
+ 	readonly foregroundSeconds?: number;
+@@ -119,5 +125,5 @@
+ 	const lanPort = freePort();
+ 	const base = `http://127.0.0.1:${port}`;
+-	const h = await startHarness({ workUrl: base, inheritedEnv: { ...process.env, SENPI_CODEMODE_FOREGROUND_SECONDS: String(options.foregroundSeconds ?? 1), ...options.env },
++	const h = await startHarness({ modelFixture: join(ROOT, "test/fixtures/zz992-model.ts"), workUrl: base, inheritedEnv: { ...process.env, SENPI_CODEMODE_FOREGROUND_SECONDS: String(options.foregroundSeconds ?? 1), ...options.env },
+ 		extensions: [join(ROOT, "test/fixtures/hold-turn-start.ts")],
+ 		...(options.compacts ? { modelGeometry: { contextWindow: 64_000, maxTokens: 4_096 }, compactionSettings: { keepRecentTokens: 500, speculativeEnabled: false, idleCompactionEnabled: false } } : {}) });
+@@ -146,4 +152,16 @@
+ 	};
+ 	const logs: string[] = [];
++	const timeline: Scenario["timeline"] = [];
++	const activeUrl = () => `ws://127.0.0.1:${ports[activeRecord(registry).slot]}`;
++	const engine: Scenario["engine"] = async () => { const s = await bridgeStatus(activeUrl(), h.token); return s === null ? null : { pid: (s as { omoPid?: number }).omoPid ?? 0, status: (s as { omo: string }).omo }; };
++	// Only an engine whose ancestors include this test process is ever killed.
++	const killEngine: Scenario["killEngine"] = async (signal = "SIGKILL") => {
++		const pid = (await engine())?.pid ?? 0;
++		const chain = [pid];
++		while (chain.at(-1)! > 1) chain.push(Number(Bun.spawnSync(["ps", "-o", "ppid=", "-p", String(chain.at(-1))]).stdout.toString().trim() || "0"));
++		if (pid <= 1 || !chain.includes(process.pid)) throw new Error(`engine ${pid} is not a child of this test: ${chain.join(" ")}`);
++		process.kill(pid, signal);
++		return { pid, at: Date.now(), chain };
++	};
+ 	const t0 = Date.now();
+ 	const mark = (step: string) => console.log(`BG704 T+${Date.now() - t0}ms ${step}`);
+@@ -181,4 +199,5 @@
+ 		await watched.ready;
+ 		web = await connectSocket(`ws://127.0.0.1:${port}/ws`);
++		web.socket.addEventListener("message", (message) => { const e = JSON.parse(String(message.data)); timeline.push({ t: Date.now(), type: e.type, conv: e.conv, data: e.data, seq: e.seq }); });
+ 		web.socket.send(JSON.stringify({ type: "hello", data: { client: "web-dev", version: "0.1.0" } }));
+ 		await event(web, "gateway OMO ready", (e) => (e.type === "state.snapshot" && (e.data as { omo?: string }).omo === "ready") ||
+@@ -268,10 +287,15 @@
+ 		console.log(`BG704_ENV ${JSON.stringify({ HOME: env.HOME, ZIGMINI_HOME: env.ZIGMINI_HOME, prefix: env.ZIGMINI_LAUNCHD_PREFIX, ports: [port, lanPort, ports.a], launchctl: Bun.which("launchctl", { PATH: (env as Record<string, string>).PATH }), zigmini: Bun.which("zigmini", { PATH: (env as Record<string, string>).PATH }) })}`);
+ 		for (const used of [port, lanPort, ports.a]) expect([8700, 8701, 18990]).not.toContain(used);
++		const four = { home: env.ZIGMINI_HOME, zgw: env.ZGW_HOME, port: env.ZGW_PORT, prefix: env.ZIGMINI_LAUNCHD_PREFIX, bun: (env as Record<string, string>).BUN_INSTALL };
++		console.log("REPRO_FOUR " + JSON.stringify(four).replaceAll(config.realHome, "~"));
++		if (!config.realHome || [four.home, four.zgw].some((p) => p.startsWith(config.realHome + "/.zigmini")) || four.port === "8700" || four.prefix === "com.zigmini" || !four.bun || four.bun === config.realHome + "/.bun") throw new Error("not isolated from production");
+ 		await startGateway();
+ 		for (const gate of ["bg-peer", "bg-cut"]) expect((await control("hold", gate)).ok).toBe(true);
++		if (options.instructions !== undefined) {
+ 		const started = say(`ZGW_TEST_TOOL ${JSON.stringify({ name: "zgw_work_start", id: "call_bg_start", args: { title: "background", goal: "bug 704", cwd: h.workDir, instructions: options.instructions(probe) } })}`);
+ 		if (options.permissionPreset !== undefined) expect(await allow(await nextCard())).toBe(200);
+ 		await started;
+-		await run({ h, probe, say, post, update, mark, file, ticks, entries, said, outcome, control, api, cards, nextCard, allow,
++		}
++		await run({ base, timeline, engine, killEngine, h, probe, say, post, update, mark, file, ticks, entries, said, outcome, control, api, cards, nextCard, allow,
+ 			events: () => web?.events ?? [],
+ 			workItem: async () => ((await (await api("/api/work-status")).json()) as { items: { kind: string; id: string; state: string }[] }).items.find((item) => item.kind === "work"),
