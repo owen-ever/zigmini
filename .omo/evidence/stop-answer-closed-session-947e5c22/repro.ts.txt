@@ -1,0 +1,94 @@
+// Work 947e5c22. Real Store, WorkRouter and WorkWatcher of commit 4e432affd in a temporary folder; only the engine is a stand-in.
+// Usage: bun repro.ts <source tree>... The order of the engine's refusal of the hold and of the session's end is the only thing that changes.
+import { mkdtempSync, rmSync, mkdirSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+const load = async (tree: string) => ({ ...await import(join(tree, "src/store.ts")), ...await import(join(tree, "src/work.ts")), ...await import(join(tree, "src/work-watch.ts")), ...await import(join(tree, "src/omo/client.ts")) }) as any;
+const SESSION = "work-session", MIN = 60_000;
+type Order = "closed, then refused later" | "closed and refused in one step" | "refused, then closed" | "closed, no stop" | "hold taken, then closed" | "refused, session goes on";
+type Case = { readonly name: string; readonly order: Order; readonly end?: Record<string, unknown>; readonly report?: "progress" | "waiting"; readonly link?: boolean };
+
+async function run({ Store, WorkRouter, WorkWatcher, DEFAULT_WATCH, OmoCommandError }: any, c: Case) {
+	const dir = mkdtempSync(join(tmpdir(), "zgw-stop-closed-"));
+	const cwd = join(dir, "folder"); mkdirSync(cwd);
+	const store = new Store(dir);
+	const mainPath = join(dir, "main.jsonl"), workPath = join(dir, "work.jsonl");
+	store.createConversation("main", "main"); store.setThread("main", mainPath);
+	const { work } = store.createWork({ ownerConv: "main", title: "A work", goal: "The goal", cwd, sessionPath: workPath, sourceSessionPath: mainPath, requestKey: "start", payload: { instructions: "Begin" } });
+	const engine = { streaming: false, opens: 0, prompts: [] as string[], hold: null as PromiseWithResolvers<unknown> | null, asked: Promise.withResolvers<void>() };
+	const omo: any = { currentStatus: "ready", send() {}, async command(type: string, params: any = {}) {
+		if (type === "open_session") { engine.opens++; return { sessionId: SESSION, state: { sessionId: "durable", pendingQuestions: [] } }; }
+		if (type === "extension_request" && params.name === "omo.task.list") return { tasks: [] };
+		if (type === "list_sessions") return { sessions: [] };
+		if (type === "get_entries") return { entries: [] };
+		if (type === "get_state") return { isStreaming: engine.streaming, lifecycle: { state: engine.streaming ? "running" : "done", waitingOn: { children: 0, background: [] } } };
+		if (type === "prompt") { const text = String(params.message); const body = JSON.parse(text.slice(text.indexOf("{"))); engine.prompts.push(body.payload.watcher ?? body.kind);
+			// The start command's turn is started by the script; a later prompt starts a turn by itself, as in the engine.
+			if (engine.prompts.length > 1) setImmediate(() => { engine.streaming = true; recordAt = clock(); event("agent_start"); }); return { disposition: "started" }; }
+		if (type === "interrupt") { engine.hold = Promise.withResolvers(); engine.asked.resolve(); return engine.hold.promise; }
+		return {};
+	} };
+	let shift = 0;
+	const clock = () => Date.now() + shift;
+	let recordAt = Date.now();
+	const errors: string[] = [], alerts: string[] = [], audit: string[] = [];
+	let router: any;
+	const watcher = new WorkWatcher(store, { requestStatus: (id: string, key: string, text: string) => void router.requestStatus(id, key, text), alerted() { alerts.push("alert"); }, changed() {},
+		stopOver: (id: string) => router.stopOver(id), sessionActivityAt: () => recordAt }, DEFAULT_WATCH, clock);
+	router = new WorkRouter(store, omo, { sessionDir: dir, permissionPreset: "full-access", onPublished() {}, onUpdate() {}, ...watcher.routerHooks(),
+		audit: { append: (line: any) => audit.push(line.id.split(":").slice(0, 2).join(":")) }, onError: (e: any) => errors.push(e.message ?? String(e)) });
+	const quiet = async () => { for (let still = 0; still < 8; still = router.scheduled.size + router.flights.size > 0 ? 0 : still + 1) await new Promise((r) => setImmediate(r)); };
+	const event = (type: string, data = {}) => router.onEvent({ type, sessionId: SESSION, ...data });
+	const now = () => store.getWork(work.id);
+	const rows: Record<string, unknown>[] = [];
+	const look = (at: string) => { const v = watcher.verdict(now(), clock()); rows.push({ at, stored: `${now().status} (${now().statusReason})`, card: `${v.state} (${v.reason})`, note: v.note ?? null,
+		answering: router.answering(work.id), bound: router.bindings.has(work.id), opens: engine.opens, prompts: engine.prompts.join(","), toMain: store.unreportedWorkUpdates("main").map((u: any) => u.summary) }); };
+	try {
+		watcher.beginObserving(); await router.onStatus("ready"); watcher.resume(); // the order of src/work-recovery.ts
+		await router.dispatch(work.id);
+		engine.streaming = true; event("agent_start");
+		if (c.report) store.recordWorkUpdate(work.id, { sourceKey: "report", kind: c.report, commandSeq: 1, summary: "the work's " + c.report + " report", details: {} });
+		await quiet(); look("turn runs");
+		const refusal = () => c.link ? new Error("omo_disconnected") : new OmoCommandError("interrupt", "session_worker_exited");
+		const end = () => { engine.streaming = false;
+			if (c.link) { omo.currentStatus = "disconnected"; watcher.pause(); void router.onStatus("disconnected"); return; }
+			event("agent_settled", { reason: "session_closed" }); event("session_closed", { reason: "error", ...c.end }); };
+		if (c.order === "closed, no stop") end();
+		else {
+			let answer = "no answer";
+			const stop = router.stopAnswer(work.id).then(() => { answer = "stopped"; }, (e: any) => { answer = "refused: " + (e.code ?? e.message); });
+			await engine.asked.promise; look("stop pressed, engine has not answered");
+			if (c.order === "closed, then refused later") { end(); await quiet(); look("session closed, still no answer"); engine.hold!.reject(refusal()); }
+			if (c.order === "closed and refused in one step") { if (c.link) engine.hold!.reject(refusal()); end(); if (!c.link) engine.hold!.reject(refusal()); }
+			if (c.order === "refused, then closed") { engine.hold!.reject(refusal()); await stop; await quiet(); end(); }
+			if (c.order === "refused, session goes on") engine.hold!.reject(refusal());
+			if (c.order === "hold taken, then closed") { engine.hold!.resolve({}); await stop; await quiet(); end(); }
+			await stop; rows.push({ at: "answer of the stop to the page", answer });
+		}
+		await quiet(); look("after both");
+		if (c.link) { omo.currentStatus = "ready"; watcher.beginObserving(); await router.onStatus("ready"); watcher.resume(); await quiet(); look("engine back"); }
+		for (const [label, ms] of [["1 min", MIN], ["9 min 50 s", 9 * MIN + 50_000], ["10 min 5 s", 10 * MIN + 5_000], ["61 min", 61 * MIN], ["3 h 5 min", 185 * MIN], ["25 h", 1500 * MIN]] as const) {
+			// Once the work writes again, or is closed, the state is right and nothing more is to be seen.
+			if (engine.streaming || ["completed", "failed", "cancelled"].includes(now().status)) break;
+			shift = ms; watcher.evaluate(); await quiet(); look(label);
+		}
+	} finally { watcher.stop(); router.stop(); store.close(); rmSync(dir, { recursive: true, force: true }); }
+	return { case: c.name, order: c.order, rows, audit, errors };
+}
+const cases: Case[] = [
+	{ name: "A the race", order: "closed, then refused later" },
+	{ name: "B both in one step", order: "closed and refused in one step" },
+	{ name: "C refusal first", order: "refused, then closed" },
+	{ name: "D no stop at all (the normal way)", order: "closed, no stop" },
+	{ name: "E hold taken", order: "hold taken, then closed" },
+	{ name: "F the race, the work had reported progress", order: "closed, then refused later", report: "progress" },
+	{ name: "G no stop, the work had reported progress", order: "closed, no stop", report: "progress" },
+	{ name: "H the race, the work had reported that it waits", order: "closed, then refused later", report: "waiting" },
+	{ name: "I the race, the session is parked for the next engine", order: "closed, then refused later", end: { reason: "handoff_parked" } },
+	{ name: "J the race, an update's deadline ended the old engine", order: "closed, then refused later", end: { reason: "generation_ended", synthetic: true, cutByUpdate: true } },
+	{ name: "K the whole link to the engine is lost while the stop waits", order: "closed and refused in one step", link: true },
+	{ name: "M the whole link to the engine is lost, no stop", order: "closed, no stop", link: true },
+	{ name: "N the stop is refused, the session goes on", order: "refused, session goes on" },
+];
+for (const tree of process.argv.slice(2)) { const parts = await load(tree); for (const c of cases) console.log(JSON.stringify({ tree: tree.split("/").at(-1), ...await run(parts, c) })); }
+process.exit(0);

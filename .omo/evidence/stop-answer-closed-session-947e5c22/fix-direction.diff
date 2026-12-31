@@ -1,0 +1,41 @@
+@@ -482,6 +482,8 @@
+ 	private readonly branches: WorkBranches;
+ 	// Improvement 470: works whose bound session started a turn (agent_start) that has not settled yet.
+ 	private readonly turning = new Set<string>();
++	/** Works that wait only because the user's answer stop is on its way to the engine. */
++	private readonly stopping = new Set<string>();
+ 	// Bug 768: the last lift (lastLift) of each ended work whose last turn is over and whose session is not held yet.
+ 	private readonly holdsDue = new Map<string, number>();
+ 	private generation = 0;
+@@ -1047,17 +1049,21 @@
+ 		const turns = binding?.turns;
+ 		const state = binding && await this.omo.command<State>("get_state", { sessionId: binding.sessionId });
+ 		if (!binding || state?.isStreaming !== true || !this.current(workId, binding)) throw new RoutingError("not_running");
++		if (this.work(workId).status !== "waiting") this.stopping.add(workId);
+ 		const note = this.store.noteAnswerStopped(workId);
+ 		this.noteHold(workId, ENDED_HOLD_SENT_KEY, lastLift(this.store, workId), "answer_stop_hold_sent");
+ 		try {
+ 			if (!(await holdSession(this.omo, binding.sessionId))) throw new RoutingError("stop_unsupported", 503);
+ 		} catch (error) {
+ 			this.store.dropAnswerStopped(note);
+-			this.store.observeWork(workId, "running", "answer_stop_failed");
++			// The session may have ended meanwhile, and what that made of the work stands.
++			if (this.work(workId).statusReason === "answer_stopped") this.store.observeWork(workId, "running", "answer_stop_failed");
++			if (!this.current(workId, binding)) this.schedule(workId);
+ 			// Bug 943: a turn ended or began since "it runs" was read, so that may not be true any more: the session is read again.
+ 			if (this.current(workId, binding) && binding.turns !== turns) void this.reconcile(workId).then(() => this.schedule(workId)).catch((late) => this.fail(late));
+ 			throw error;
+ 		} finally {
++			this.stopping.delete(workId);
+ 			this.notify(workId);
+ 		}
+ 	}
+@@ -1684,7 +1690,7 @@
+ 
+ 	/** Bug 767: a work that waits lost no turn with its session, so its wait stands. Any other unfinished work is unknown now. */
+ 	private sessionLost(work: WorkItem, reason: "session_closed" | "omo_disconnected"): void {
+-		if (work.status !== "waiting") this.store.observeWork(work.id, "unknown", reason);
++		if (work.status !== "waiting" || this.stopping.has(work.id)) this.store.observeWork(work.id, "unknown", reason);
+ 	}
+ 
+ 	async reconcile(workId: string): Promise<void> {
