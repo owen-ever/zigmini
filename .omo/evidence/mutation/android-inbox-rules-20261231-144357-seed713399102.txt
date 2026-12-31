@@ -1,0 +1,44 @@
+seed=713399102 mutants=43 excluded=11 chosen=32
+excluded inboxFocusIndex@ICONST_0#0:0to1: dead store to the inline marker $i$f$map, never read
+excluded inboxFocusIndex@ICONST_0#0:0to-1: dead store to the inline marker $i$f$map, never read
+excluded inboxFocusIndex@ICONST_0#1:0to1: dead store to the inline marker $i$f$mapTo, never read
+excluded inboxFocusIndex@ICONST_0#1:0to-1: dead store to the inline marker $i$f$mapTo, never read
+excluded inboxFocusIndex@ICONST_0#2:0to1: dead store to the inline marker $i$a$-map-InboxRulesKt$inboxFocusIndex$1, never read
+excluded inboxFocusIndex@ICONST_0#2:0to-1: dead store to the inline marker $i$a$-map-InboxRulesKt$inboxFocusIndex$1, never read
+excluded inboxFocusIndex@ICONST_0#3:0to1: dead store to the inline marker $i$f$indexOfFirst, never read
+excluded inboxFocusIndex@ICONST_0#3:0to-1: dead store to the inline marker $i$f$indexOfFirst, never read
+excluded inboxFocusIndex@ICONST_0#5:0to1: dead store to the inline marker $i$a$-indexOfFirst-InboxRulesKt$inboxFocusIndex$2, never read
+excluded inboxFocusIndex@ICONST_0#5:0to-1: dead store to the inline marker $i$a$-indexOfFirst-InboxRulesKt$inboxFocusIndex$2, never read
+excluded inboxFocusIndex@ICONST_1#0:1to2: non-zero 1 and 2 take the same IFEQ branch
+inboxNoticeOf@IFEQ#0:negate killed: AssertionError: expected:<Error> but was:<None>
+inboxNoticeOf@IFEQ#1:negate killed: AssertionError: expected:<Error> but was:<None>
+inboxNoticeOf@IFEQ#2:negate killed: AssertionError: expected:<Loading> but was:<None>
+inboxNoticeOf@IFEQ#3:negate killed: AssertionError: expected:<Loading> but was:<None>
+inboxNoticeOf@IFNE#0:negate killed: AssertionError: expected:<Loading> but was:<None>
+inboxNoticeOf@IFEQ#4:negate killed: AssertionError: expected:<None> but was:<Offline>
+inboxNoticeOf@IFNE#1:negate killed: AssertionError: reconnecting over an old list expected:<Connecting> but was:<Offline>
+inboxNoticeOf@IFNE#2:negate killed: AssertionError: a fresh start expected:<Connecting> but was:<Offline>
+inboxNoticeOf@ARETURN#0:returnNull killed: NullPointerException: null cannot be cast to non-null type dev.zigmini.app.InboxNotice
+inboxFocusDone@IFNE#0:negate killed: AssertionError: expected:<true> but was:<false>
+inboxFocusDone@IFEQ#0:negate killed: AssertionError: answered elsewhere: the current list lacks it expected:<true> but was:<false>
+inboxFocusDone@IFEQ#1:negate killed: AssertionError: answered elsewhere: the current list lacks it expected:<true> but was:<false>
+inboxFocusDone@IFNE#1:negate killed: AssertionError: answered elsewhere: the current list lacks it expected:<true> but was:<false>
+inboxFocusDone@IFNE#2:negate killed: AssertionError: answered elsewhere: the current list lacks it expected:<true> but was:<false>
+inboxFocusDone@ICONST_1#0:1to2 killed: AssertionError: expected:<true> but was:<false>
+inboxFocusDone@ICONST_1#0:1to0 killed: AssertionError: expected:<true> but was:<false>
+inboxFocusDone@ICONST_0#0:0to1 killed: AssertionError: an old list while offline expected:<false> but was:<true>
+inboxFocusDone@ICONST_0#0:0to-1 killed: AssertionError: an old list while offline expected:<false> but was:<true>
+inboxFocusIndex@BIPUSH#0:10to11 SURVIVED
+inboxFocusIndex@BIPUSH#0:10to9 SURVIVED
+inboxFocusIndex@IFEQ#0:negate killed: AssertionError: expected:<0> but was:<-1>
+inboxFocusIndex@ICONST_0#4:0to1 killed: AssertionError: expected:<0> but was:<1>
+inboxFocusIndex@ICONST_0#4:0to-1 killed: AssertionError: expected:<0> but was:<-1>
+inboxFocusIndex@IFEQ#1:negate killed: AssertionError: expected:<0> but was:<-1>
+inboxFocusIndex@IFNE#0:negate killed: AssertionError: expected:<1> but was:<0>
+inboxFocusIndex@IFEQ#2:negate killed: AssertionError: expected:<1> but was:<0>
+inboxFocusIndex@ICONST_1#0:1to0 killed: AssertionError: expected:<0> but was:<-1>
+inboxFocusIndex@ICONST_0#6:0to1 killed: AssertionError: expected:<1> but was:<0>
+inboxFocusIndex@ICONST_0#6:0to-1 killed: AssertionError: expected:<1> but was:<0>
+inboxFocusIndex@IFEQ#3:negate killed: AssertionError: expected:<0> but was:<1>
+inboxFocusIndex@ICONST_M1#0:-1to0 killed: AssertionError: answered elsewhere expected:<-1> but was:<0>
+inboxFocusIndex@ICONST_M1#0:-1to-2 killed: AssertionError: answered elsewhere expected:<-1> but was:<-2>

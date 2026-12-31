@@ -44,7 +44,7 @@ test("the helper keeps the running package with the real `bun pm pack` on a PATH
 			{
 				home, packageRoot: root, bunPath: process.execPath, bunInstall: join(home, "bun"), registry: null, dataDir: join(home, "data"), omoCurrent: join(home, "omo", "current"),
 				run: async (args, cwd, env) => args[1] === "pm" ? await cli.runCommand(args, cwd, { ...env, PATH: noTools }) : { code: 1, stdout: "", stderr: "stop here" },
-				restart: async () => null, stop: async () => {}, start: async () => null, probe: async () => null,
+				prepare: async () => {}, restart: async () => null, stop: async () => {}, start: async () => null, renewSupervisor: async () => null, probe: async () => null,
 				strategy: { name: "test", run: async () => null }, sleep: async () => {}, now: () => 0, readyWaitMs: 0,
 			},
 		);
@@ -127,6 +127,19 @@ test("zigmini update asks for the new notice in the terminal, records it, retrie
 	expect(out.join("")).toContain("- 새 버전을 설치하는 중");
 });
 
+test("bug 983: zigmini update shows a new engine license, records the consent to that text and goes on; a refusal starts nothing", async () => {
+	const refusal = { path: "/api/update", status: 409, body: { ok: false, code: "license_required", message: "까닭", license: { sha256: "s1", text: "새 라이선스" } } };
+	const gw = fakeGateway([refusal, { path: "/api/update/consent", status: 200, body: { ok: true } }, { path: "/api/update", status: 409, body: { ok: false, code: "busy", message: "b" } }]);
+	const { out, deps } = cliDeps(gw.fetcher, ["동의"]);
+	expect(await cli.updateCommand(["1.0.1"], deps)).toBe(1);
+	expect(gw.sent[1]!.body).toEqual({ version: "1.0.1", licenseSha256: "s1", answer: "동의" });
+	expect(gw.sent.map((s) => s.path)).toEqual(["/api/update", "/api/update/consent", "/api/update"]);
+	expect(out[0]).toContain("새 라이선스\n까닭");
+	const declined = fakeGateway([refusal]);
+	expect(await cli.updateCommand([], cliDeps(declined.fetcher, ["y"]).deps)).toBe(consent.EXIT_DECLINED);
+	expect(declined.sent.map((s) => s.path)).toEqual(["/api/update"]);
+});
+
 test("zigmini update exits 3 on a declined notice, 1 on busy without --force, and 1 when the gateway is down", async () => {
 	const declined = fakeGateway([{ path: "/api/update", status: 409, body: { ok: false, code: "consent_required", message: "m", notice: { version: 2, text: "t" } } }]);
 	expect(await cli.updateCommand([], cliDeps(declined.fetcher, [""]).deps)).toBe(consent.EXIT_DECLINED);
@@ -175,13 +188,14 @@ test("the web update texts follow the gateway's answers", () => {
 	expect(web.canUpdate({ current: "1.0.0", latest: "1.0.1", updatable: true, available: true })).toBe(true);
 	expect(web.canUpdate({ current: "1.0.0", latest: "1.0.1", updatable: false, available: true })).toBe(false);
 	expect(web.updateStep(202, { id: "u1", from: "1.0.0", to: "1.0.1" })).toEqual({ kind: "started", id: "u1", line: "업데이트를 시작했습니다: 1.0.0 → 1.0.1" });
-	expect(web.updateStep(409, { code: "consent_required", message: "m", notice: { version: 2, text: "t" } })).toEqual({ kind: "consent", message: "m", notice: { version: 2, text: "t" } });
+	expect(web.updateStep(409, { code: "consent_required", message: "m", notice: { version: 2, text: "t" } })).toEqual({ kind: "consent", message: "m", text: "t", accept: { noticeVersion: 2 } });
 	expect(web.updateStep(409, { code: "schema_confirm", message: "m", lines: ["a", 5] })).toEqual({ kind: "schema", message: "m", lines: ["a"] });
 	expect(web.updateStep(409, { code: "busy", message: "진행 중인 턴이 끊깁니다" })).toEqual({ kind: "busy", message: "진행 중인 턴이 끊깁니다" });
 	expect(web.updateStep(0, null)).toEqual({ kind: "error", message: "업데이트 요청 실패 (HTTP 0)" });
 	expect(web.progressLine({ from: "1.0.0", to: "1.0.1", phase: "install", label: "새 버전을 설치하는 중", result: null })).toBe("업데이트 중 (1.0.0 → 1.0.1): 새 버전을 설치하는 중");
 	expect(web.progressLine(null)).toBeNull();
 	expect(web.resultLine({ ok: true, from: "1.0.0", to: "1.0.1" })).toBe("업데이트를 마쳤습니다: 1.0.0 → 1.0.1. 페이지를 새로 고치세요.");
+	expect(web.resultLine({ ok: true, from: "1.0.0", to: "1.0.1", message: "x", supervisorError: "y" })).toBe(web.resultLine({ ok: true, from: "1.0.0", to: "1.0.1" }));
 	expect(web.resultLine({ ok: false, message: "되돌렸습니다.", logPath: "/l" })).toBe("되돌렸습니다. (로그: /l)");
 	expect(web.progressLine({ phase: "done", result: { ok: false, message: "x", logPath: "" } })).toBe("x");
 });

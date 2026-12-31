@@ -2,6 +2,7 @@ import { afterEach, expect, test } from "bun:test";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { waitingCards } from "../../src/card-notices.ts";
 import { OmoCheckNotifications } from "../../src/omo-check-notifications.ts";
 import type { Envelope } from "../../src/protocol.ts";
 import { QuestionNotifications, type QuestionNotification } from "../../src/question-notifications.ts";
@@ -32,15 +33,18 @@ function setup() {
 	let now = BEFORE;
 	const broadcast: Envelope[] = [];
 	const phone: QuestionNotification[] = [];
-	const notifications = new QuestionNotifications<object>((_connection, notification) => phone.push(notification));
-	notifications.connectDevice({}, "phone");
 	let gate: OmoCheckNotifications;
+	const notifications = new QuestionNotifications<object>((_connection, notification) => phone.push(notification), {
+		waiting: () => waitingCards({ store: currentStore, night: gate, held: () => [] }),
+		open: (id) => currentStore.getDecision(id)?.status !== "closed",
+	});
 	const publish = (event: Envelope) => {
 		if (!gate.allow(event)) return;
 		broadcast.push(event);
-		notifications.onEnvelope(event);
+		notifications.refresh();
 	};
 	gate = new OmoCheckNotifications(store, publish, () => now);
+	notifications.connectDevice({}, "phone");
 	return {
 		dir, store, broadcast, phone, notifications, publish,
 		get gate() { return gate; },
@@ -88,7 +92,7 @@ test("scheduled question waits until 07:00 and uses original event and phone ide
 	h.publish(event);
 	h.publish(event);
 	h.gate.tick();
-	h.notifications.sync(h.gate.filterApprovals([data]));
+	h.notifications.refresh();
 	expect(h.broadcast).toEqual([]);
 	expect(h.phone).toEqual([]);
 	expect(h.gate.visible(event)).toBe(false);
@@ -96,7 +100,7 @@ test("scheduled question waits until 07:00 and uses original event and phone ide
 	h.atMorning();
 	h.gate.tick();
 	h.gate.tick();
-	h.notifications.sync(h.gate.filterApprovals([data]));
+	h.notifications.refresh();
 	expect(h.broadcast).toEqual([event]);
 	expect(h.phone.map((notice) => notice.id)).toEqual([`question:${data.actionId}`]);
 	expect(h.gate.visible(event)).toBe(true);
@@ -169,7 +173,7 @@ test("permission with only decisionId waits and scope-only question resolves by 
 	h.atMorning();
 	h.gate.tick();
 	expect(h.broadcast).toEqual([permission]);
-	expect(h.phone).toEqual([]);
+	expect(h.phone.map((notice) => notice.actionId)).toEqual([data.actionId]);
 
 	const other = setup();
 	const question = request(other.store);

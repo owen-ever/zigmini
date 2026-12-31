@@ -73,6 +73,7 @@
 		"test/unit/heavy-switch.test.ts",
 		"test/unit/heavy-turn.test.ts",
 		"test/unit/heavy-use.test.ts",
+		"test/unit/host-resources.test.ts",
 		"test/unit/http-answers-gateway.test.ts",
 		"test/unit/http-answers.test.ts",
 		"test/unit/inbox-chat-question-web.test.ts",

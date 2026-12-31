@@ -1,0 +1,63 @@
+// The engine's own terminal extension, without the gateway: <variant> is up (upstream source, no patch) or zg (all zigmini patches).
+import { appendFileSync, existsSync, mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+const [variant, out, how] = process.argv.slice(2) as [string, string, "handoff" | "close" | "closed" | "reload"];
+const base = "<work>/src/" + variant + "/senpi/packages/coding-agent/src/core/extensions/builtin/terminal/";
+const dir = realpathSync(mkdtempSync(join(tmpdir(), "zgw-28711f24-engine-")));
+process.env.SENPI_CODING_AGENT_DIR = join(dir, "agent");
+const { registerTerminalExtension } = await import(base + "extension.ts");
+const { createTerminalManifestStore } = await import(base + "terminal-manifest.ts");
+const { whenRestoreDecided } = await import(base + "restore-session.ts");
+type Loose = Record<string, any>;
+const loose = (own: Loose) => new Proxy(own, { get: (target, key) => typeof key === "string" && key in target ? target[key] : () => undefined });
+async function open(id: string, cwd: string, sent: { at: number; type: string; text: string; delivery: unknown; engine: number }[], engine: number) {
+	const handlers = new Map<string, (event: Loose, ctx: Loose) => unknown>(), tools = new Map<string, any>();
+	const pi = loose({ events: undefined, rpc: undefined, isLoopRemote: () => false, getActiveTools: () => [],
+		sendMessage: (m: Loose, delivery: unknown) => { sent.push({ at: Date.now(), type: m.customType, text: String(m.content).replaceAll(dir, "<temp>"), delivery, engine }); },
+		on(name: string, handler: any) { handlers.set(name, handler); }, registerTool(tool: any) { tools.set(tool.name, tool); } });
+	const sessionManager = { getSessionId: () => id, getSessionDir: () => join(dir, "sessions", id), getSessionFile: () => undefined };
+	const ctx = { cwd, agentDir: join(dir, "agent"), mode: "rpc", model: { api: "openai-responses", provider: "p", id: "m" }, thinkingLevel: "high", goalStoreFile: join(dir, "goals.json"),
+		browserEngine: "aside", sessionEnv: {}, isProjectTrusted: () => false, ui: loose({}), sessionManager };
+	const store = createTerminalManifestStore(sessionManager);
+	registerTerminalExtension(pi);
+	await handlers.get("session_start")!({ type: "session_start", reason: engine === 1 ? "startup" : how === "reload" ? "reload" : "resume" }, ctx);
+	await whenRestoreDecided(id);
+	return { store, tool: (name: string, input: Loose) => tools.get(name).execute("call-1", input, undefined, undefined, ctx),
+		end: () => handlers.get("session_shutdown")!({ type: "session_shutdown", ...(how === "reload" && engine === 1 ? { reason: "reload" } : { reason: "quit", ...(how === "handoff" ? { handoff: true } : {}), ...(how === "closed" ? { closed: true } : {}) }) }, ctx) };
+}
+try {
+	const whens = how === "reload" ? ["before", "atmove"] : ["before", "atmove", "gap"];
+	await Promise.all(["cmd", "file"].flatMap((kind) => [true, false].flatMap((persistent) => whens.map((when) => ({ kind, persistent, when })))).concat(["line", "again"].map((kind) => ({ kind, persistent: true, when: "atmove" }))).filter(({ kind }) => process.argv[5] !== "lines" || kind === "line" || kind === "again").map(async ({ kind, persistent, when }) => {
+		const id = how + "-" + kind + "-" + (persistent ? "persist" : "once") + "-" + when, cwd = join(dir, id), sent: any[] = [];
+		mkdirSync(cwd, { recursive: true });
+		const fire = join(cwd, "REPRO_FIRED.txt"), life = persistent ? { persistent } : { timeout_ms: 600_000 };
+		const first = await open(id, cwd, sent, 1);
+		const answer = await first.tool("monitor", kind === "file" ? { description: "watch", path: fire, event: "create", ...life }
+			: { description: "watch", filter: "^REPRO_FIRED", command: `until [ -e ${fire} ]; do sleep 0.05; done; ${kind === "line" ? `rm ${fire}; ` : ""}echo REPRO_FIRED${kind === "cmd" ? "" : `; touch ${cwd}/printed; sleep 60`}`, ...life });
+		if (answer.isError) throw new Error(JSON.stringify(answer));
+		while (!existsSync(first.store.filePath)) await Bun.sleep(20);
+		let settledMs: number | null = null;
+		if (when !== "gap") {
+			const t = Date.now();
+			writeFileSync(fire, "x");
+			if (kind === "line" || kind === "again") { while (!existsSync(join(cwd, "printed"))) await Bun.sleep(5); await Bun.sleep(100); }
+			else while (existsSync(first.store.filePath)) await Bun.sleep(5); // the ended watch left the saved list
+			settledMs = Date.now() - t;
+			if (when === "before") await Bun.sleep(3_000);
+		}
+		const closing = Date.now();
+		await first.end();
+		const saved = existsSync(first.store.filePath);
+		if (when === "gap") writeFileSync(fire, "x");
+		const second = await open(id, cwd, sent, 2);
+		await Bun.sleep(6_000);
+		await second.end();
+		const notices = sent.filter((m) => m.type === "senpi-monitor:notification" && m.text.includes("REPRO_FIRED")).length;
+		const line = { engine: variant, case: id, notices, settledMs, savedForNextEngine: saved, delivered: sent.some((m) => m.type === "senpi-monitor:notification" && m.text.includes("REPRO_FIRED")),
+			sent: sent.map((m) => ({ engine: m.engine, type: m.type, msFromClose: m.at - closing, delivery: m.delivery, text: m.text.slice(0, 260) })) };
+		appendFileSync(out, JSON.stringify(line) + "\n");
+		console.log("ENGINE_ONLY " + JSON.stringify(line));
+	}));
+} finally { rmSync(dir, { recursive: true, force: true }); }
+process.exit(0);

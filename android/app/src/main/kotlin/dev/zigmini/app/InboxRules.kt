@@ -21,3 +21,10 @@ internal fun inboxNoticeOf(online: Boolean, connecting: Boolean, loaded: Boolean
  */
 internal fun inboxFocusDone(found: Boolean, online: Boolean, loaded: Boolean, loading: Boolean, failed: Boolean): Boolean =
     found || (online && loaded && !loading && !failed)
+
+/**
+ * Bug 975: where the inbox draws the card that [focus] names, or -1. The held messages ([held], their ids) stand above every other
+ * card, whenever they came; the cards below them are named by their id or by their chat action id ([cards]).
+ */
+internal fun inboxFocusIndex(focus: String, held: List<String>, cards: List<Pair<String, String>>): Int =
+    (held.map { it to it } + cards).indexOfFirst { (id, actionId) -> focus == id || focus == actionId }

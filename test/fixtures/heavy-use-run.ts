@@ -5,6 +5,7 @@
  */
 import { runHeavy } from "../../host/heavy-slot.ts";
 import { readHeavySlots } from "../../src/heavy-slots.ts";
+import { FIRST_RUN } from "../../src/heavy-use.ts";
 import { MIN_AVAILABLE_BYTES } from "../../src/runtime/overlap-policy.ts";
 import { childBytes, processReader } from "../../src/runtime/tree-use.ts";
 
@@ -14,6 +15,6 @@ const real = processReader();
 if (real === null) throw new Error("this fixture needs macOS");
 const availableBytes = () => MIN_AVAILABLE_BYTES + Number(free) * MIB - readHeavySlots(dir).holders.reduce((sum, { pid }) => sum + childBytes(real, pid), 0);
 process.exit(await runHeavy("test", command, {
-	dir, reader: { ...real, availableBytes }, firstRun: { aloneMs: 300, besideBytes: Number(share) * MIB, admitMeasured: true }, pollMs: 100, notice: () => {},
+	dir, reader: { ...real, availableBytes }, firstRun: { ...FIRST_RUN, aloneMs: 300, besideBytes: Number(share) * MIB }, pollMs: 100, notice: () => {},
 	env: { PATH: process.env.PATH, HOME: process.env.HOME },
 }));

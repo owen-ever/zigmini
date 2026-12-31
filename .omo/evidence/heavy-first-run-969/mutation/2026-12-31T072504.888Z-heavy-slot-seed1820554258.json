@@ -1,0 +1,193 @@
+{
+  "target": "improvement 40 src/heavy-slot.ts",
+  "seed": 1820554258,
+  "count": 16,
+  "candidates": 508,
+  "excluded": {
+    "src/heavy-slot.ts#boolean-flip#0#const top = Bun.spawnSync([\"git\", \"-C\", cwd, \"rev-parse\", \"--show-toplevel\"], { stdout: \"pipe\", stderr: \"ignore\", windowsHide: true });": "windowsHide only keeps a console window from showing on Windows; the program that runs, its output and its exit code are the same, and a Mac ignores the option (test/unit/windows-hide.test.ts requires it at every site)",
+    "src/heavy-slot.ts#statement-deletion#0#return false;#copy2": "isLeftover's catch: without it the function returns undefined, and both callers in reap() use the result only as a condition (`!isLeftover(...)` and `owner !== null || isLeftover(...)`), where undefined acts as false",
+    "src/heavy-slot.ts#number-shift#0#const outcome = await supervise(command, childEnv, limitMs, options.graceMs ?? KILL_GRACE_MS, () => notice(limitLine(kind, limitMs ?? 0, lang)), (bound) => {": "runUnslotted's onLimit callback is called only by supervise's limit timer, which exists only when limitMs !== null, and limitMs is a constant of the run; so `limitMs ?? 0` always takes limitMs and the fallback is only there for the type",
+    "src/heavy-slot.ts#number-shift#0#const first = owners.get(\"total-1\");": "exclusiveHolder: holdsAlone is true only when one pid owns both total-1 and total-2, and then owners.get(\"total-1\") and owners.get(\"total-2\") are that same pid; for every other owner map (one of them missing, or two different owners) both lookups lead to false. The map is built by liveOwners, so no content of the shared folder can make the two lookups differ in the result",
+    "src/heavy-slot.ts#boolean-flip#0#let restart = false;": "acquire's first restart value is read by turn() only while freeSince is still null: both are local variables that only the same branch sets (freeSince from turn(), restart right after it), so no file in the shared slot folder can set one without the other, and turn() takes `now` for a null freeSince either way, so true and false give the same claim decision"
+  },
+  "ms": 111555,
+  "results": [
+    {
+      "id": "src/heavy-slot.ts#negation-removal#0#if (!needsSlot(env, kind)) {",
+      "file": "src/heavy-slot.ts",
+      "line": 1070,
+      "operator": "negation-removal",
+      "before": "\tif (!needsSlot(env, kind)) {",
+      "after": "\tif (needsSlot(env, kind)) {",
+      "killedBy": "runs-the-command-inside-a-slot-and-keeps-its-exit-code: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 145
+    },
+    {
+      "id": "src/heavy-slot.ts#statement-deletion#0#if (more.length === 0 && /^[1-9]\\d*$/.test(value ?? \"\") && Number.isSafeInteger(pid)) return { cancel: pid };",
+      "file": "src/heavy-slot.ts",
+      "line": 929,
+      "operator": "statement-deletion",
+      "before": "\t\tif (more.length === 0 && /^[1-9]\\d*$/.test(value ?? \"\") && Number.isSafeInteger(pid)) return { cancel: pid };",
+      "after": "",
+      "killedBy": "514: the cancel word of the repository entry goes to the cancel command, not to a run: cancel takes one pid (a whole number above 0): 123",
+      "verdict": "killed",
+      "ms": 9107
+    },
+    {
+      "id": "src/heavy-slot.ts#negation-removal#0#if ((!own.group && own.pids.length === 0) || deps.now() >= until) return table;",
+      "file": "src/heavy-slot.ts",
+      "line": 1342,
+      "operator": "negation-removal",
+      "before": "\t\tif ((!own.group && own.pids.length === 0) || deps.now() >= until) return table;",
+      "after": "\t\tif ((own.group && own.pids.length === 0) || deps.now() >= until) return table;",
+      "killedBy": "stopping-a-group-that-already-ended-is-quick-and-not-an-error: stopping an ended group waited for the grace or the kill wait",
+      "verdict": "killed",
+      "ms": 56853
+    },
+    {
+      "id": "src/heavy-slot.ts#equality-flip#0#return waiter !== null && waiter !== pid;",
+      "file": "src/heavy-slot.ts",
+      "line": 512,
+      "operator": "equality-flip",
+      "before": "\treturn waiter !== null && waiter !== pid;",
+      "after": "\treturn waiter === null && waiter !== pid;",
+      "killedBy": "a-failed-mutation-wait-leaves-the-exclusive-lock-of-another-live-waiter: Missing expected rejection.",
+      "verdict": "killed",
+      "ms": 69
+    },
+    {
+      "id": "src/heavy-slot.ts#equality-flip#0#if (own === undefined) return yield* giveUp(\"busy\");",
+      "file": "src/heavy-slot.ts",
+      "line": 644,
+      "operator": "equality-flip",
+      "before": "\tif (own === undefined) return yield* giveUp(\"busy\");",
+      "after": "\tif (own !== undefined) return yield* giveUp(\"busy\");",
+      "killedBy": "publishes-one-complete-wait-record-then-retains-info-in-each-claimed-slot: null == true",
+      "verdict": "killed",
+      "ms": 68
+    },
+    {
+      "id": "src/heavy-slot.ts#equality-flip#1#return !isBypassed(env) && kind === \"mutation\" && isKind(outer) && outer !== kind ? outer : null;",
+      "file": "src/heavy-slot.ts",
+      "line": 313,
+      "operator": "equality-flip",
+      "before": "\treturn !isBypassed(env) && kind === \"mutation\" && isKind(outer) && outer !== kind ? outer : null;",
+      "after": "\treturn !isBypassed(env) && kind === \"mutation\" && isKind(outer) && outer === kind ? outer : null;",
+      "killedBy": "bug-608-a-mutation-run-inside-the-slot-of-another-kind-is-refused: android",
+      "verdict": "killed",
+      "ms": 108
+    },
+    {
+      "id": "src/heavy-slot.ts#negation-removal#0#if (owner === null ? !isLeftover(path, now) : alive(owner, join(path, PID_FILE))) continue;",
+      "file": "src/heavy-slot.ts",
+      "line": 453,
+      "operator": "negation-removal",
+      "before": "\t\tif (owner === null ? !isLeftover(path, now) : alive(owner, join(path, PID_FILE))) continue;",
+      "after": "\t\tif (owner === null ? isLeftover(path, now) : alive(owner, join(path, PID_FILE))) continue;",
+      "killedBy": "bug-520-a-waiting-mutation-reclaims-a-slot-folder-left-without-its-pid: the leftover kept the mutation waiting",
+      "verdict": "killed",
+      "ms": 111
+    },
+    {
+      "id": "src/heavy-slot.ts#negation-removal#0#let usable = kindFree && slotUsable(snapshot, { pid, total }) && (!held || backfill);",
+      "file": "src/heavy-slot.ts",
+      "line": 841,
+      "operator": "negation-removal",
+      "before": "\t\t\t\tlet usable = kindFree && slotUsable(snapshot, { pid, total }) && (!held || backfill);",
+      "after": "\t\t\t\tlet usable = kindFree && slotUsable(snapshot, { pid, total }) && (held || backfill);",
+      "killedBy": "publishes-one-complete-wait-record-then-retains-info-in-each-claimed-slot: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 61
+    },
+    {
+      "id": "src/heavy-slot.ts#negation-removal#1#return !isBypassed(env) && !isKind(env.ZGW_HEAVY_SLOT ?? \"\");",
+      "file": "src/heavy-slot.ts",
+      "line": 307,
+      "operator": "negation-removal",
+      "before": "\treturn !isBypassed(env) && !isKind(env.ZGW_HEAVY_SLOT ?? \"\");",
+      "after": "\treturn !isBypassed(env) && isKind(env.ZGW_HEAVY_SLOT ?? \"\");",
+      "killedBy": "needs-a-slot-unless-bypassed-or-already-inside-one-of-the-kind: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 174
+    },
+    {
+      "id": "src/heavy-slot.ts#equality-flip#0#const timer = limitMs === null ? undefined : setTimeout(() => {",
+      "file": "src/heavy-slot.ts",
+      "line": 1279,
+      "operator": "equality-flip",
+      "before": "\tconst timer = limitMs === null ? undefined : setTimeout(() => {",
+      "after": "\tconst timer = limitMs !== null ? undefined : setTimeout(() => {",
+      "killedBy": "bypass-runs-without-touching-the-slot-dir: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 596
+    },
+    {
+      "id": "src/heavy-slot.ts#boolean-flip#0#marked = true;",
+      "file": "src/heavy-slot.ts",
+      "line": 877,
+      "operator": "boolean-flip",
+      "before": "\t\t\t\tmarked = true;",
+      "after": "\t\t\t\tmarked = false;",
+      "killedBy": "publishes-one-complete-wait-record-then-retains-info-in-each-claimed-slot: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 62
+    },
+    {
+      "id": "src/heavy-slot.ts#boolean-flip#0#let failed = false;",
+      "file": "src/heavy-slot.ts",
+      "line": 1033,
+      "operator": "boolean-flip",
+      "before": "\tlet failed = false;",
+      "after": "\tlet failed = true;",
+      "killedBy": "969: a first run lets the next one in once its memory stands still for a minute; waves count for nothing, growth starts the minute again, and after three minutes it no longer matters: still",
+      "verdict": "killed",
+      "ms": 6756
+    },
+    {
+      "id": "src/heavy-slot.ts#number-shift#1#const end = /^\\.end-\\d+-([1-9]\\d*)\\.(json|tmp)$/.exec(name);",
+      "file": "src/heavy-slot.ts",
+      "line": 445,
+      "operator": "number-shift",
+      "before": "\t\tconst end = /^\\.end-\\d+-([1-9]\\d*)\\.(json|tmp)$/.exec(name);",
+      "after": "\t\tconst end = /^\\.end-\\d+-([1-10]\\d*)\\.(json|tmp)$/.exec(name);",
+      "killedBy": "reap-removes-end-records-past-the-keep-time-and-temp-records-of-dead-writers: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 396
+    },
+    {
+      "id": "src/heavy-slot.ts#number-shift#0#if (!alive(Number(temp[1]), join(dir, name))) removeFolder(join(dir, name));",
+      "file": "src/heavy-slot.ts",
+      "line": 442,
+      "operator": "number-shift",
+      "before": "\t\t\tif (!alive(Number(temp[1]), join(dir, name))) removeFolder(join(dir, name));",
+      "after": "\t\t\tif (!alive(Number(temp[2]), join(dir, name))) removeFolder(join(dir, name));",
+      "killedBy": "reclaims-only-slots-whose-owner-is-gone: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 403
+    },
+    {
+      "id": "src/heavy-slot.ts#logical-flip#0#const use = meter === null || last === undefined ? null : meter.end(Date.now(), { maxRss: last.maxRSS, cpuMs: Number(last.cpuTime.total) / 1_000 });",
+      "file": "src/heavy-slot.ts",
+      "line": 1292,
+      "operator": "logical-flip",
+      "before": "\tconst use = meter === null || last === undefined ? null : meter.end(Date.now(), { maxRss: last.maxRSS, cpuMs: Number(last.cpuTime.total) / 1_000 });",
+      "after": "\tconst use = meter === null && last === undefined ? null : meter.end(Date.now(), { maxRss: last.maxRSS, cpuMs: Number(last.cpuTime.total) / 1_000 });",
+      "killedBy": "bypass-runs-without-touching-the-slot-dir: null is not an object (evaluating 'meter.end')",
+      "verdict": "killed",
+      "ms": 1104
+    },
+    {
+      "id": "src/heavy-slot.ts#return-change#0#if (memory === undefined) return null;",
+      "file": "src/heavy-slot.ts",
+      "line": 574,
+      "operator": "return-change",
+      "before": "\tif (memory === undefined) return null;",
+      "after": "\tif (memory === undefined) return \"context_changed\";",
+      "killedBy": "publishes-one-complete-wait-record-then-retains-info-in-each-claimed-slot: null == true",
+      "verdict": "killed",
+      "ms": 132
+    }
+  ],
+  "survivors": []
+}

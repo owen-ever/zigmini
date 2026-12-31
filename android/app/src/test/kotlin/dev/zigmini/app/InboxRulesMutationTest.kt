@@ -11,7 +11,7 @@ import kotlin.random.Random
 
 /**
  * Mutation run for the bug 166 inbox rules, local only like [ErrorNoticeMutationTest]: each run picks [MUTANTS] code
- * mutants at random (ZGW_MUTATION_SEED replays a run; ZGW_MUTANTS=all runs every mutant) and runs the two guards of
+ * mutants at random (ZGW_MUTATION_SEED replays a run; ZGW_MUTANTS=all runs every mutant) and runs the three guards of
  * [InboxRulesGuardTest] against each one. A surviving mutant fails the run; the log goes to build/mutation/inbox-rules.txt.
  */
 class InboxRulesMutationTest {
@@ -25,6 +25,7 @@ class InboxRulesMutationTest {
         fun guards(rule: InboxRule) {
             guardInboxNotice(rule)
             guardInboxFocus(rule)
+            guardInboxFocusIndex(rule)
         }
         guards(InboxRulesMutator.ruleOf(InboxRulesMutator.original))
         val log = StringBuilder("seed=$seed mutants=${all.size} excluded=${excluded.size} chosen=${chosen.size}\n")

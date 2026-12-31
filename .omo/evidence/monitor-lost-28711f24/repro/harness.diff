@@ -1,0 +1,61 @@
+--- a/test/contract/update-background.harness.ts
++++ b/harness.ts
+@@ -1 +1,2 @@
++import { config } from "./config.ts";
+ import { expect } from "bun:test";
+@@ -4,11 +5,11 @@
+ import type { Subprocess } from "bun";
+-import type { MainMove } from "../../src/omo/main-move.ts";
+-import type { Envelope } from "../../src/protocol.ts";
+-import type { RuntimeSlot } from "../../src/runtime/paths.ts";
+-import { activeRecord, otherSlot, type SlotRecord, type SlotRegistry, writeRegistry } from "../../src/runtime/slots.ts";
+-import { type BridgeGeneration, type HandoffDeps, type HandoffResult, runHandoff } from "../../src/update/handoff.ts";
+-import { generationHealth } from "../../src/update/handoff-system.ts";
+-import { testTrashEnv } from "../fixtures/owned-temp.ts";
+-import { freePort, type Harness, isolatedBridgeEnvironment, startHarness, waitForLine, within } from "./harness.ts";
+-import { connectSocket, type SocketClient } from "./question-notifications.harness.ts";
++import type { MainMove } from "<repo>/src/omo/main-move.ts";
++import type { Envelope } from "<repo>/src/protocol.ts";
++import type { RuntimeSlot } from "<repo>/src/runtime/paths.ts";
++import { activeRecord, otherSlot, type SlotRecord, type SlotRegistry, writeRegistry } from "<repo>/src/runtime/slots.ts";
++import { type BridgeGeneration, type HandoffDeps, type HandoffResult, runHandoff } from "<repo>/src/update/handoff.ts";
++import { generationHealth } from "<repo>/src/update/handoff-system.ts";
++import { testTrashEnv } from "<repo>/test/fixtures/owned-temp.ts";
++import { freePort, type Harness, isolatedBridgeEnvironment, startHarness, waitForLine, within } from "<repo>/test/contract/harness.ts";
++import { connectSocket, type SocketClient } from "<repo>/test/contract/question-notifications.harness.ts";
+ 
+@@ -18,3 +19,5 @@
+ 
+-const ROOT = new URL("../..", import.meta.url).pathname;
++const ROOT = "<repo>/";
++const MODEL = new URL("./model.ts", import.meta.url).pathname;
++const PRELOAD = config.preload;
+ export type Entry = { type: string; customType?: string; timestamp?: string; data?: Record<string, unknown>; message?: { role: string; content?: unknown; toolCallId?: string; stopReason?: string; isError?: boolean } };
+@@ -120,3 +123,3 @@
+ 	const base = `http://127.0.0.1:${port}`;
+-	const h = await startHarness({ workUrl: base, inheritedEnv: { ...process.env, SENPI_CODEMODE_FOREGROUND_SECONDS: String(options.foregroundSeconds ?? 1), ...options.env },
++	const h = await startHarness({ modelFixture: MODEL, workUrl: base, inheritedEnv: { ...process.env, SENPI_CODEMODE_FOREGROUND_SECONDS: String(options.foregroundSeconds ?? 1), ...options.env },
+ 		extensions: [join(ROOT, "test/fixtures/hold-turn-start.ts")],
+@@ -177,3 +180,3 @@
+ 	const startGateway = async () => {
+-		const proc = Bun.spawn(["bun", "src/main.ts"], { cwd: ROOT, env, stdin: "ignore", stdout: "pipe", stderr: "pipe" });
++		const proc = Bun.spawn(["bun", ...(PRELOAD ? ["--preload", PRELOAD] : []), "src/main.ts"], { cwd: ROOT, env, stdin: "ignore", stdout: "pipe", stderr: "pipe" });
+ 		const watched = waitForLine(proc, /zigmini-gateway listening on/, "gateway", 120_000, (text) => { logs.push(text); });
+@@ -197,3 +200,3 @@
+ 	};
+-	const update: Scenario["update"] = ({ refuseMain = false } = {}) => {
++	const update: Scenario["update"] = ({ refuseMain = false, beforeDrain, afterDrain } = {} as any) => {
+ 		const draining = Promise.withResolvers<void>();
+@@ -219,3 +222,5 @@
+ 			generation: async (record, action) => {
++				if (action === "drain") await beforeDrain?.();
+ 				const answer = await generation(record.slot, action);
++				if (action === "drain") await afterDrain?.();
+ 				if (action === "drain") {
+@@ -269,2 +274,6 @@
+ 		for (const used of [port, lanPort, ports.a]) expect([8700, 8701, 18990]).not.toContain(used);
++		const real = process.env.REPRO_REAL_HOME!;
++		const four = { home: env.ZIGMINI_HOME, zgw: env.ZGW_HOME, port: env.ZGW_PORT, prefix: env.ZIGMINI_LAUNCHD_PREFIX, bun: (env as Record<string, string>).BUN_INSTALL };
++		console.log("REPRO_FOUR " + JSON.stringify(four).replaceAll(real, "~"));
++		if (!real || [four.home, four.zgw].some((p) => p.startsWith(real + "/.zigmini")) || four.port === "8700" || four.prefix === "com.zigmini" || !four.bun || four.bun === real + "/.bun") throw new Error("not isolated from production");
+ 		await startGateway();

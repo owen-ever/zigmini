@@ -1,0 +1,82 @@
+# state
+GUARD home=<다른 설치의 사용자 폴더>\zgw970\home port=28700 prefix=com.zigmini-test-970 bun=<다른 설치의 사용자 폴더>\zgw970\bun
+installed 9.70.0-beta | health HTTP 200 omo=ready version=9.70.0-beta
+supervisor pid=17472 started=13:04:28 version=(none written)
+service bridge pid=3316 started=13:04:28 stopped=false
+service gateway pid=3736 started=13:07:25 stopped=false
+service updater pid=- started=- stopped=false
+update {
+ "id": "umyb1ixiy",
+ "from": "9.70.0-beta",
+ "to": "9.70.4-beta",
+ "phase": "rollback",
+ "at": "2026-12-31T04:07:21.444Z",
+ "result": null
+}
+STEP_EXIT 0
+
+# logs 40
+GUARD home=<다른 설치의 사용자 폴더>\zgw970\home port=28700 prefix=com.zigmini-test-970 bun=<다른 설치의 사용자 폴더>\zgw970\bun
+--- updater.log
+2026-12-31T04:05:07.423Z handoff umyb1ixiy 자원: 압박 1, 여유 15597998080, 스왑 0, 이전 세대 274874368, 새 세대 null
+2026-12-31T04:05:07.424Z handoff umyb1ixiy 최대 겹침 마감 2026-12-31T10:05:01.802Z (자원 충분: 최대 6시간)
+2026-12-31T04:05:15.612Z handoff umyb1ixiy 새 세대 슬롯 b 준비됨 (9.70.4-beta-b7d0059ec77f, 엔진 0.0.5-beta)
+2026-12-31T04:07:21.442Z handoff umyb1ixiy 실패: 게이트웨이가 새 버전으로 준비되지 않았습니다
+SyntaxError: Export named 'nameOfVersionD' not found in module '<T>\bun\install\global\node_modules\zigmini\src\cli\launchd.ts'.
+
+Bun v1.5.0 (Windows x64)
+
+--- supervisor.log
+2026-12-31T04:04:28.814Z bridge started (pid 3316)
+2026-12-31T04:04:29.155Z gateway started (pid 4084)
+zigmini supervisor: running (pid 17472, control port 57017)
+2026-12-31T04:04:59.327Z gateway started (pid 3836)
+2026-12-31T04:05:00.372Z updater started (pid 17284)
+2026-12-31T04:05:07.777Z bridge-b started (pid 16000)
+2026-12-31T04:05:15.731Z gateway started (pid 16024)
+2026-12-31T04:05:15.747Z gateway ended (code 1, signal -); starting again in 10 s
+2026-12-31T04:05:25.732Z gateway started (pid 12944)
+2026-12-31T04:05:25.753Z gateway ended (code 1, signal -); starting again in 10 s
+2026-12-31T04:05:35.734Z gateway started (pid 14800)
+2026-12-31T04:05:35.749Z gateway ended (code 1, signal -); starting again in 10 s
+2026-12-31T04:05:45.734Z gateway started (pid 10028)
+2026-12-31T04:05:45.751Z gateway ended (code 1, signal -); starting again in 10 s
+2026-12-31T04:05:55.735Z gateway started (pid 15112)
+2026-12-31T04:05:55.751Z gateway ended (code 1, signal -); starting again in 10 s
+2026-12-31T04:06:05.736Z gateway started (pid 10732)
+2026-12-31T04:06:05.752Z gateway ended (code 1, signal -); starting again in 10 s
+2026-12-31T04:06:15.736Z gateway started (pid 9972)
+2026-12-31T04:06:15.754Z gateway ended (code 1, signal -); starting again in 10 s
+2026-12-31T04:06:25.736Z gateway started (pid 6668)
+2026-12-31T04:06:25.756Z gateway ended (code 1, signal -); starting again in 10 s
+2026-12-31T04:06:35.736Z gateway started (pid 17372)
+2026-12-31T04:06:35.753Z gateway ended (code 1, signal -); starting again in 10 s
+2026-12-31T04:06:45.737Z gateway started (pid 7716)
+2026-12-31T04:06:45.753Z gateway ended (code 1, signal -); starting again in 10 s
+2026-12-31T04:06:55.736Z gateway started (pid 7048)
+2026-12-31T04:06:55.753Z gateway ended (code 1, signal -); starting again in 10 s
+2026-12-31T04:07:05.737Z gateway started (pid 9928)
+2026-12-31T04:07:05.756Z gateway ended (code 1, signal -); starting again in 10 s
+2026-12-31T04:07:15.739Z gateway started (pid 13484)
+2026-12-31T04:07:15.757Z gateway ended (code 1, signal -); starting again in 10 s
+2026-12-31T04:07:22.217Z updater ended (code 1); not started again
+2026-12-31T04:07:25.739Z gateway started (pid 3736)
+
+--- update-umyb1ixiy.log
+2026-12-31T04:05:00.426Z 업데이트 9.70.0-beta → 9.70.4-beta (출처 <T>\p5.tgz, 요청 cli, 전략 auto)
+2026-12-31T04:05:00.427Z 단계: pack
+2026-12-31T04:05:00.428Z 설치 목록(업데이트 전): file, 의존 <사용자 폴더>/zgw970/p1.tgz, bun.lock 줄 1, 설치 9.70.0-beta
+2026-12-31T04:05:00.678Z $ bun pm pack -> 0
+2026-12-31T04:05:00.679Z 단계: install
+2026-12-31T04:05:01.725Z $ bun add -g <T>\p5.tgz -> 0
+2026-12-31T04:05:01.725Z 단계: restart
+2026-12-31T04:05:01.727Z 전략: generationHandoff
+2026-12-31T04:07:21.443Z handoff: ZGW_HANDOFF FAILED {"untouched":false,"message":"게이트웨이가 새 버전으로 준비되지 않았습니다"}
+2026-12-31T04:07:21.443Z 실패: 게이트웨이가 새 버전으로 준비되지 않았습니다
+2026-12-31T04:07:21.444Z 단계: rollback
+2026-12-31T04:07:21.448Z 되돌리기 정지 실패: 정지: Export named 'nameOfVersionD' not found in module '<T>\bun\install\global\node_modules\zigmini\src\cli\launchd.ts'.
+2026-12-31T04:07:22.210Z $ bun add -g <T>\home\update\prev-9.70.0-beta.tgz -> 0
+2026-12-31T04:07:22.211Z 설치 목록(되돌린 뒤): file, 의존 <사용자 폴더>/zgw970/home/update/prev-9.70.0-beta.tgz, bun.lock 줄 1, 설치 9.70.0-beta
+2026-12-31T04:07:22.212Z 되돌리기 시작 실패: 시작: Export named 'nameOfVersionD' not found in module '<T>\bun\install\global\node_modules\zigmini\src\cli\launchd.ts'.
+
+STEP_EXIT 0

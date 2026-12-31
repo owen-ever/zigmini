@@ -2,11 +2,12 @@ import { existsSync, mkdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { localize, message } from "../cli/messages.ts";
 import { CONSENT_WORD, type ConsentRecord, noticeSha256, type PermissionNotice, writePending } from "../consent/consent.ts";
+import { acceptNextEngineLicense } from "../engine/install.ts";
 import { SCHEMA_INCOMPATIBLE, storeIncompatibility, type StoreReading, updateSchemaNotice } from "../engine/schema-guard.ts";
 import type { InstallKind } from "../runtime/install-kind.ts";
 import { removeFile } from "../runtime/replace-file.ts";
 import { type HelperJob, type Origin, REQUEST_FILE, STATE_FILE, type UpdateRequest, launching, readState, updateDir, updateRunning, writeJson, writeRecord, writeState } from "./state.ts";
-import { TargetError, type TargetInfo } from "./target.ts";
+import { type EngineLicense, TargetError, type TargetInfo } from "./target.ts";
 import { engineBuildId } from "../engine/build-id.ts";
 import { say, serverLanguage, type Text } from "../server-text.ts";
 
@@ -42,21 +43,29 @@ const TARGET_SUPPORT_LINE: Text = { en: "Target engine supports {supported}", ko
 const IN_PROGRESS: Text = { en: "An update is already in progress", ko: "업데이트가 이미 진행 중입니다" };
 const SAME_VERSION: Text = { en: "Already on {version}", ko: "이미 {version}입니다" };
 const CONSENT_REQUIRED: Text = { en: "You must agree to the new permission notice (notice version {version}) before updating", ko: "새 권한 안내(안내문 버전 {version})에 동의해야 업데이트합니다" };
+const LICENSE_REQUIRED: Text = {
+	en: "You haven't accepted this text of the engine license yet. Read it, then type '동의' (I agree) to update. If you don't agree, the version you have now keeps running",
+	ko: "이 엔진 라이선스의 내용에 아직 동의하지 않았습니다. 읽고 '동의'를 입력하면 업데이트합니다. 동의하지 않으면 지금 버전이 그대로 돕니다",
+};
+const LICENSE_ON_MAC: Text = { en: "You must agree to the engine license of this version on the Mac. Update there in the web settings", ko: "맥에서 이 버전의 엔진 라이선스에 동의해야 합니다. 맥의 웹 설정에서 업데이트하세요",
+	windows: { en: "You must agree to the engine license of this version on the PC. Update there in the web settings", ko: "PC에서 이 버전의 엔진 라이선스에 동의해야 합니다. PC의 웹 설정에서 업데이트하세요" } };
 const BAD_UPDATE_BODY: Text = { en: "The body must be { version?, force?, confirmSchema? }", ko: "본문은 { version?, force?, confirmSchema? } 입니다" };
 const TARGET_CHECK_FAILED: Text = { en: "Could not check the target version: {error}", ko: "대상 버전을 확인하지 못했습니다: {error}" };
 const BACKUP_FAILED: Text = { en: "DB backup failed: {error}", ko: "DB 백업 실패: {error}" };
 const HELPER_START_FAILED: Text = { en: "Could not start the update helper: {error}", ko: "업데이트 도우미를 시작하지 못했습니다: {error}" };
-const BAD_CONSENT_BODY: Text = { en: "The body must be { version, noticeVersion, answer }", ko: "본문은 { version, noticeVersion, answer } 입니다" };
+const BAD_CONSENT_BODY: Text = { en: "The body must be { version, noticeVersion or licenseSha256, answer }", ko: "본문은 { version, noticeVersion 또는 licenseSha256, answer } 입니다" };
 const DECLINED: Text = { en: "Update cancelled because you did not agree", ko: "동의하지 않아 업데이트하지 않습니다" };
 const NOTICE_CHANGED: Text = { en: "The permission notice changed in the meantime. Check it again", ko: "권한 안내문이 그사이 바뀌었습니다. 다시 확인하세요" };
+const LICENSE_CHANGED: Text = { en: "The engine license changed in the meantime. Check it again", ko: "엔진 라이선스가 그사이 바뀌었습니다. 다시 확인하세요" };
 
-export type RefusalCode = "not_updatable" | "in_progress" | "same_version" | "busy" | "consent_on_mac" | "consent_required" | "schema_confirm" | "pending_questions" | typeof SCHEMA_INCOMPATIBLE;
+export type RefusalCode = "not_updatable" | "in_progress" | "same_version" | "busy" | "consent_on_mac" | "consent_required" | "license_required" | "schema_confirm" | "pending_questions" | typeof SCHEMA_INCOMPATIBLE;
 
 export interface Refusal {
 	readonly ok: false;
 	readonly code: RefusalCode;
 	readonly message: string;
 	readonly notice?: PermissionNotice;
+	readonly license?: EngineLicense;
 	readonly lines?: readonly string[];
 	readonly count?: number;
 	readonly titles?: readonly string[];
@@ -91,6 +100,8 @@ export interface PrecheckInput {
 	readonly target: TargetInfo;
 	readonly consent: ConsentRecord | null;
 	readonly pending: ConsentRecord | null;
+	/** The SHA-256 of every engine license text the user has accepted. */
+	readonly licenses: readonly string[];
 	readonly busy: boolean;
 	readonly force: boolean;
 	readonly confirmSchema: boolean;
@@ -99,7 +110,7 @@ export interface PrecheckInput {
 	readonly globalEngine: string | null;
 }
 
-function refuse(code: RefusalCode, message: string, extra: { notice?: PermissionNotice; lines?: readonly string[] } = {}): Refusal {
+function refuse(code: RefusalCode, message: string, extra: Pick<Refusal, "notice" | "license" | "lines"> = {}): Refusal {
 	return { ok: false, code, message, ...extra };
 }
 
@@ -142,6 +153,11 @@ export function precheck(input: PrecheckInput): Precheck {
 	const { engineOmo, engineVersion, engineRevision } = input.current;
 	const engineChanged = input.target.engine !== null && (engineOmo === null ||
 		engineBuildId(input.target.engine.omo, input.target.engine) !== engineBuildId(engineOmo, { version: engineVersion, revision: engineRevision }));
+	// Bug 983: the installer of the new engine stops without this consent, and nobody can answer there. An unchanged engine is not installed.
+	const { license } = input.target;
+	if (engineChanged && license !== undefined && !input.licenses.includes(license.sha256)) {
+		return input.origin === "app" ? refuse("license_required", say(LICENSE_ON_MAC)) : refuse("license_required", say(LICENSE_REQUIRED), { license });
+	}
 	const lines = engineChanged && !input.confirmSchema ? schemaLines(input.target, input.store, input.globalEngine) : null;
 	if (lines !== null) return refuse("schema_confirm", say(ROLLBACK_SCHEMA_WARNING), { lines });
 	return { ok: true, noticeChanged, engineChanged };
@@ -173,6 +189,7 @@ export interface UpdateApiDeps {
 	readonly helper: () => Promise<HelperJob>;
 	readonly consent: () => ConsentRecord | null;
 	readonly pending: () => ConsentRecord | null;
+	readonly licenses: () => readonly string[];
 	readonly store: () => StoreReading;
 	readonly globalEngine: () => string | null;
 	/** VACUUM INTO with the gateway's own DB connection. */
@@ -244,7 +261,7 @@ async function queueRequest(body: UpdateBody, origin: Origin, deps: UpdateApiDep
 	}
 	const started = helperRefusal(await deps.helper());
 	if (started !== null) return started;
-	const check = precheck({ kind: deps.kind, origin, current: deps.current, target, consent: deps.consent(), pending: deps.pending(), busy: deps.busy(),
+	const check = precheck({ kind: deps.kind, origin, current: deps.current, target, consent: deps.consent(), pending: deps.pending(), licenses: deps.licenses(), busy: deps.busy(),
 		force: body.force, confirmSchema: body.confirmSchema, running: false, store: deps.store(), globalEngine: deps.globalEngine() });
 	if (!check.ok) return { status: 409, body: check };
 	const now = deps.now();
@@ -296,11 +313,11 @@ async function queueRequest(body: UpdateBody, origin: Origin, deps: UpdateApiDep
 	return { status: 202, body: { ok: true, id, from: request.from, to: request.to } };
 }
 
-/** The web window's (or the terminal's) `동의` for the target's new notice, kept as consent.pending.json until the helper promotes it. */
+/** The web window's (or the terminal's) `동의` for the target's new notice, kept as consent.pending.json until the helper promotes it, or for its engine license. */
 export async function acceptUpdateConsent(raw: unknown, deps: Pick<UpdateApiDeps, "kind" | "home" | "resolve" | "now">): Promise<ApiAnswer> {
-	const { version, noticeVersion, answer } = (raw ?? {}) as Record<string, unknown>;
+	const { version, noticeVersion, licenseSha256, answer } = (raw ?? {}) as Record<string, unknown>;
 	if (deps.kind !== "npm") return { status: 409, body: refuse("not_updatable", say(CHECKOUT_MESSAGE)) };
-	if (typeof version !== "string" || typeof noticeVersion !== "number" || typeof answer !== "string") {
+	if (typeof version !== "string" || (typeof noticeVersion !== "number" && typeof licenseSha256 !== "string") || typeof answer !== "string") {
 		return { status: 400, body: { ok: false, code: "bad_request", message: say(BAD_CONSENT_BODY) } };
 	}
 	if (answer.normalize("NFC") !== CONSENT_WORD) return { status: 400, body: { ok: false, code: "declined", message: say(DECLINED) } };
@@ -310,7 +327,12 @@ export async function acceptUpdateConsent(raw: unknown, deps: Pick<UpdateApiDeps
 	} catch (error) {
 		return { status: 502, body: { ok: false, code: "target_unavailable", message: error instanceof Error ? error.message : String(error) } };
 	}
+	if (typeof licenseSha256 === "string") {
+		if (target.license?.sha256 !== licenseSha256) return { status: 409, body: { ok: false, code: "license_changed", message: say(LICENSE_CHANGED) } };
+		acceptNextEngineLicense(deps.home, licenseSha256);
+		return { status: 200, body: { ok: true } };
+	}
 	if (target.notice.version !== noticeVersion) return { status: 409, body: { ok: false, code: "notice_changed", message: say(NOTICE_CHANGED) } };
-	writePending(deps.home, { noticeVersion, noticeSha256: noticeSha256(target.notice.text), acceptedAt: deps.now().toISOString(), zigminiVersion: target.version });
+	writePending(deps.home, { noticeVersion: target.notice.version, noticeSha256: noticeSha256(target.notice.text), acceptedAt: deps.now().toISOString(), zigminiVersion: target.version });
 	return { status: 200, body: { ok: true } };
 }

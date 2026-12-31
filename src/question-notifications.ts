@@ -1,8 +1,4 @@
-import type { Envelope } from "./protocol.ts";
-import { say, type Text } from "./server-text.ts";
-
-const DEFAULT_TITLE: Text = { en: "An answer is needed", ko: "답변이 필요합니다" };
-
+/** What a phone shows for an inbox card. The wire name `question.notification` is older than the other cards (bug 975). */
 export interface QuestionNotification {
 	readonly id: string;
 	readonly conv: string;
@@ -11,120 +7,90 @@ export interface QuestionNotification {
 	readonly text: string;
 }
 
+/** An inbox card that waits for the user's answer (src/card-notices.ts). */
+export interface WaitingCard extends Omit<QuestionNotification, "id"> {
+	/** The decision's id. It stays when the engine asks again under a new request id. */
+	readonly key: string;
+	/** Main's git security card: its guard record, and the records of the older cards it takes the place of (improvement 822). */
+	readonly guard?: { readonly card: string; readonly replaces: readonly string[] };
+}
+
+/** The stored inbox, read each time before anything is sent: a card answered elsewhere a moment ago rings no phone. */
+export interface WaitingInbox {
+	waiting(): readonly WaitingCard[];
+	/** Whether a card that is not waiting now can wait again (its answer is on the way, its engine is away). */
+	open(key: string): boolean;
+}
+
 type DeviceConnection = {
 	readonly deviceId: string;
 	readonly sent: Set<string>;
 };
 
-type PendingQuestion = {
-	notification: QuestionNotification;
+type Announced = {
+	/** The alert's id on the phone. A card that replaces another keeps the older one's id, so the app updates that alert without ringing. */
+	readonly id: string;
 	readonly acknowledgedDevices: Set<string>;
+	card: WaitingCard;
+	waiting: boolean;
 };
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-	return typeof value === "object" && value !== null;
-}
-
-function questionText(data: Record<string, unknown>, fallback: string): string {
-	if (!Array.isArray(data.questions)) return typeof data.detail === "string" && data.detail.trim() ? data.detail.trim() : fallback;
-	const lines = data.questions.flatMap((value) => {
-		if (!isRecord(value) || typeof value.question !== "string" || !value.question.trim()) return [];
-		const header = typeof value.header === "string" && value.header.trim() ? `${value.header.trim()}: ` : "";
-		return [`${header}${value.question.trim()}`];
-	});
-	return lines.length > 0 ? lines.join("\n") : fallback;
-}
-
-function notificationOf(data: unknown, envelopeConv = "*"): QuestionNotification | null {
-	if (!isRecord(data) || data.method !== "question" || typeof data.actionId !== "string" || !data.actionId) return null;
-	const conv = typeof data.conv === "string" && data.conv ? data.conv : envelopeConv;
-	const title = typeof data.title === "string" && data.title.trim() ? data.title.trim() : say(DEFAULT_TITLE);
-	return {
-		id: `question:${data.actionId}`,
-		conv,
-		actionId: data.actionId,
-		title,
-		text: questionText(data, title),
-	};
-}
-
-/** Tracks live work questions and offers each one once per paired-device connection until acknowledged. */
+/** Offers each inbox card that waits for an answer once per paired-device connection until the device acknowledged it. */
 export class QuestionNotifications<Connection extends object> {
 	private readonly devices = new Map<Connection, DeviceConnection>();
 	private readonly webPresence = new Map<Connection, boolean>();
-	private readonly pending = new Map<string, PendingQuestion>();
+	private readonly announced = new Map<string, Announced>();
 
-	constructor(private readonly send: (connection: Connection, notification: QuestionNotification) => void) {}
+	constructor(private readonly send: (connection: Connection, notification: QuestionNotification) => void, private readonly inbox: WaitingInbox) {}
 
 	connectDevice(connection: Connection, deviceId: string): void {
 		if (this.devices.get(connection)?.deviceId === deviceId) return;
 		this.devices.set(connection, { deviceId, sent: new Set() });
-		this.deliverOutstanding();
+		this.refresh();
 	}
 
 	disconnectDevice(connection: Connection): void {
 		if (!this.devices.delete(connection)) return;
-		this.deliverOutstanding();
+		this.refresh();
 	}
 
 	setWebPresence(connection: Connection, visible: boolean): void {
 		this.webPresence.set(connection, visible);
-		if (!this.hasVisibleWeb()) this.deliverOutstanding();
+		this.refresh();
 	}
 
 	disconnectWeb(connection: Connection): void {
 		if (!this.webPresence.delete(connection)) return;
-		if (!this.hasVisibleWeb()) this.deliverOutstanding();
+		this.refresh();
 	}
 
-	onEnvelope(envelope: Pick<Envelope, "type" | "conv" | "data">): void {
-		switch (envelope.type) {
-			case "action.request": {
-				const notification = notificationOf(envelope.data, envelope.conv);
-				if (notification) this.upsert(notification);
-				return;
-			}
-			case "action.resolved": {
-				if (!isRecord(envelope.data) || typeof envelope.data.actionId !== "string") return;
-				this.remove(envelope.data.actionId);
-				return;
-			}
-			default:
-				return;
+	/** Reads the inbox again and sends what a device has not seen. Every change of a card calls it. */
+	refresh(): void {
+		const waiting = new Set<string>();
+		for (const card of this.inbox.waiting()) {
+			waiting.add(card.key);
+			const known = this.announced.get(card.key);
+			if (known) Object.assign(known, { card, waiting: true });
+			else this.announced.set(card.key, { id: this.replacedBy(card)?.id ?? `question:${card.actionId}`, acknowledgedDevices: new Set(), card, waiting: true });
 		}
-	}
-
-	sync(approvals: unknown): void {
-		if (!Array.isArray(approvals)) return;
-		const live = new Set<string>();
-		for (const approval of approvals) {
-			const notification = notificationOf(approval);
-			if (!notification) continue;
-			live.add(notification.id);
-			this.upsert(notification);
+		for (const [key, known] of this.announced) {
+			if (waiting.has(key)) continue;
+			known.waiting = false;
+			if (!this.inbox.open(key)) this.announced.delete(key);
 		}
-		for (const id of this.pending.keys()) {
-			if (!live.has(id)) this.pending.delete(id);
-		}
+		this.deliverOutstanding();
 	}
 
 	ack(connection: Connection, id: string): boolean {
 		const device = this.devices.get(connection);
-		const question = this.pending.get(id);
-		if (!device || !question || !device.sent.has(id)) return false;
-		question.acknowledgedDevices.add(device.deviceId);
+		const known = [...this.announced.values()].find((candidate) => candidate.id === id);
+		if (!device || !known || !device.sent.has(known.card.key)) return false;
+		known.acknowledgedDevices.add(device.deviceId);
 		return true;
 	}
 
-	private upsert(notification: QuestionNotification): void {
-		const existing = this.pending.get(notification.id);
-		if (existing) existing.notification = notification;
-		else this.pending.set(notification.id, { notification, acknowledgedDevices: new Set() });
-		this.deliverOutstanding();
-	}
-
-	private remove(actionId: string): void {
-		this.pending.delete(`question:${actionId}`);
+	private replacedBy(card: WaitingCard): Announced | undefined {
+		return [...this.announced.values()].find((known) => known.card.guard !== undefined && card.guard?.replaces.includes(known.card.guard.card));
 	}
 
 	private hasVisibleWeb(): boolean {
@@ -133,16 +99,17 @@ export class QuestionNotifications<Connection extends object> {
 
 	private deliverOutstanding(): void {
 		if (this.hasVisibleWeb()) return;
-		for (const [id, question] of this.pending) {
+		for (const [key, { id, card, waiting, acknowledgedDevices }] of this.announced) {
+			if (!waiting) continue;
 			const activeDeliveries = new Set(
 				[...this.devices.values()]
-					.filter((device) => device.sent.has(id))
+					.filter((device) => device.sent.has(key))
 					.map((device) => device.deviceId),
 			);
 			for (const [connection, device] of this.devices) {
-				if (question.acknowledgedDevices.has(device.deviceId) || activeDeliveries.has(device.deviceId)) continue;
-				this.send(connection, question.notification);
-				device.sent.add(id);
+				if (acknowledgedDevices.has(device.deviceId) || activeDeliveries.has(device.deviceId)) continue;
+				this.send(connection, { id, conv: card.conv, actionId: card.actionId, title: card.title, text: card.text });
+				device.sent.add(key);
 				activeDeliveries.add(device.deviceId);
 			}
 		}

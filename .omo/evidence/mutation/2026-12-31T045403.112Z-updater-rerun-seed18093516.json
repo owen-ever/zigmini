@@ -1,0 +1,88 @@
+{
+  "target": "bug 706 a finished update request is not run again (src/update/cli.ts helperCommand)",
+  "seed": 18093516,
+  "count": 20,
+  "candidates": 7,
+  "excluded": {},
+  "ms": 7392,
+  "results": [
+    {
+      "id": "src/update/cli.ts#equality-flip#1#if (last?.id === request.id && last.result !== null) {",
+      "file": "src/update/cli.ts",
+      "line": 279,
+      "operator": "equality-flip",
+      "before": "\tif (last?.id === request.id && last.result !== null) {",
+      "after": "\tif (last?.id === request.id && last.result === null) {",
+      "killedBy": "an update that finished is not installed again at the next logins: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 369
+    },
+    {
+      "id": "src/update/cli.ts#statement-deletion#0#return 0;",
+      "file": "src/update/cli.ts",
+      "line": 281,
+      "operator": "statement-deletion",
+      "before": "\t\treturn 0;",
+      "after": "",
+      "killedBy": "an update that finished is not installed again at the next logins: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 342
+    },
+    {
+      "id": "src/update/cli.ts#statement-deletion#0#return result.ok ? 0 : EXIT_FAILED;",
+      "file": "src/update/cli.ts",
+      "line": 285,
+      "operator": "statement-deletion",
+      "before": "\treturn result.ok ? 0 : EXIT_FAILED;",
+      "after": "",
+      "killedBy": "an update that finished is not installed again at the next logins: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 329
+    },
+    {
+      "id": "src/update/cli.ts#statement-deletion#0#return EXIT_USAGE;",
+      "file": "src/update/cli.ts",
+      "line": 276,
+      "operator": "statement-deletion",
+      "before": "\t\treturn EXIT_USAGE;",
+      "after": "",
+      "killedBy": "without a readable request the helper changes nothing and answers a usage error: null is not an object (evaluating 'request.id')",
+      "verdict": "killed",
+      "ms": 2686
+    },
+    {
+      "id": "src/update/cli.ts#equality-flip#0#if (request === null) {",
+      "file": "src/update/cli.ts",
+      "line": 274,
+      "operator": "equality-flip",
+      "before": "\tif (request === null) {",
+      "after": "\tif (request !== null) {",
+      "killedBy": "an update that finished is not installed again at the next logins: 업데이트 요청 파일이 없거나 올바르지 않습니다: /tmp/zgw-mutant-run-wQ4lgY/zgw-updater-rerun-CSAIng/home/update/request.json",
+      "verdict": "killed",
+      "ms": 89
+    },
+    {
+      "id": "src/update/cli.ts#equality-flip#0#if (last?.id === request.id && last.result !== null) {",
+      "file": "src/update/cli.ts",
+      "line": 279,
+      "operator": "equality-flip",
+      "before": "\tif (last?.id === request.id && last.result !== null) {",
+      "after": "\tif (last?.id !== request.id && last.result !== null) {",
+      "killedBy": "an update that finished is not installed again at the next logins: null is not an object (evaluating 'last.result')",
+      "verdict": "killed",
+      "ms": 90
+    },
+    {
+      "id": "src/update/cli.ts#logical-flip#0#if (last?.id === request.id && last.result !== null) {",
+      "file": "src/update/cli.ts",
+      "line": 279,
+      "operator": "logical-flip",
+      "before": "\tif (last?.id === request.id && last.result !== null) {",
+      "after": "\tif (last?.id === request.id || last.result !== null) {",
+      "killedBy": "an update that finished is not installed again at the next logins: null is not an object (evaluating 'last.result')",
+      "verdict": "killed",
+      "ms": 86
+    }
+  ],
+  "survivors": []
+}

@@ -1,0 +1,176 @@
+{
+  "target": "whether an engine runs from a folder (src/cli/engine-in-use.ts)",
+  "seed": 35404473,
+  "count": 16,
+  "candidates": 15,
+  "excluded": {},
+  "ms": 12595,
+  "results": [
+    {
+      "id": "src/cli/engine-in-use.ts#boolean-flip#0#if (look >= LOOKS) return true;",
+      "file": "src/cli/engine-in-use.ts",
+      "line": 19,
+      "operator": "boolean-flip",
+      "before": "\t\tif (look >= LOOKS) return true;",
+      "after": "\t\tif (look >= LOOKS) return false;",
+      "killedBy": "an-engine-that-ends-between-two-looks-is-not-in-use-and-one-that-stays-is: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 61
+    },
+    {
+      "id": "src/cli/engine-in-use.ts#logical-flip#3#return found !== null && names.includes(found.version) && (found.file.startsWith(CORE_SCRIPTS) || found.file.startsWith(`${ENGINE_PACKAGE}/bin/`) || found.file.startsWith(\".bin/\"));",
+      "file": "src/cli/engine-in-use.ts",
+      "line": 34,
+      "operator": "logical-flip",
+      "before": "\t\treturn found !== null && names.includes(found.version) && (found.file.startsWith(CORE_SCRIPTS) || found.file.startsWith(`${ENGINE_PACKAGE}/bin/`) || found.file.startsWith(\".bin/\"));",
+      "after": "\t\treturn found !== null && names.includes(found.version) && (found.file.startsWith(CORE_SCRIPTS) || found.file.startsWith(`${ENGINE_PACKAGE}/bin/`) && found.file.startsWith(\".bin/\"));",
+      "killedBy": "the-engine-of-the-folder-counts-its-helpers-and-other-folders-do-not: omo-ai/bin/omo.js",
+      "verdict": "killed",
+      "ms": 62
+    },
+    {
+      "id": "src/cli/engine-in-use.ts#statement-deletion#0#return found !== null && names.includes(found.version) && (found.file.startsWith(CORE_SCRIPTS) || found.file.startsWith(`${ENGINE_PACKAGE}/bin/`) || found.file.startsWith(\".bin/\"));",
+      "file": "src/cli/engine-in-use.ts",
+      "line": 34,
+      "operator": "statement-deletion",
+      "before": "\t\treturn found !== null && names.includes(found.version) && (found.file.startsWith(CORE_SCRIPTS) || found.file.startsWith(`${ENGINE_PACKAGE}/bin/`) || found.file.startsWith(\".bin/\"));",
+      "after": "",
+      "killedBy": "the-engine-of-the-folder-counts-its-helpers-and-other-folders-do-not: @code-yeongyu/senpi/dist/bundle/cli.js",
+      "verdict": "killed",
+      "ms": 91
+    },
+    {
+      "id": "src/cli/engine-in-use.ts#relational-flip#0#if (look >= LOOKS) return true;",
+      "file": "src/cli/engine-in-use.ts",
+      "line": 19,
+      "operator": "relational-flip",
+      "before": "\t\tif (look >= LOOKS) return true;",
+      "after": "\t\tif (look > LOOKS) return true;",
+      "killedBy": "an-engine-that-ends-between-two-looks-is-not-in-use-and-one-that-stays-is: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 279
+    },
+    {
+      "id": "src/cli/engine-in-use.ts#equality-flip#0#const names = readEngineLink(paths.omoCurrent) === id ? [id, \"current\"] : [id];",
+      "file": "src/cli/engine-in-use.ts",
+      "line": 31,
+      "operator": "equality-flip",
+      "before": "\tconst names = readEngineLink(paths.omoCurrent) === id ? [id, \"current\"] : [id];",
+      "after": "\tconst names = readEngineLink(paths.omoCurrent) !== id ? [id, \"current\"] : [id];",
+      "killedBy": "the-engine-of-the-folder-counts-its-helpers-and-other-folders-do-not: @code-yeongyu/senpi/dist/bundle/cli.js",
+      "verdict": "killed",
+      "ms": 68
+    },
+    {
+      "id": "src/cli/engine-in-use.ts#number-shift#0#for (let look = 1; await runs(); look++) {",
+      "file": "src/cli/engine-in-use.ts",
+      "line": 18,
+      "operator": "number-shift",
+      "before": "\tfor (let look = 1; await runs(); look++) {",
+      "after": "\tfor (let look = 2; await runs(); look++) {",
+      "killedBy": "an-engine-that-ends-between-two-looks-is-not-in-use-and-one-that-stays-is: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 111
+    },
+    {
+      "id": "src/cli/engine-in-use.ts#equality-flip#0#return found !== null && names.includes(found.version) && (found.file.startsWith(CORE_SCRIPTS) || found.file.startsWith(`${ENGINE_PACKAGE}/bin/`) || found.file.startsWith(\".bin/\"));",
+      "file": "src/cli/engine-in-use.ts",
+      "line": 34,
+      "operator": "equality-flip",
+      "before": "\t\treturn found !== null && names.includes(found.version) && (found.file.startsWith(CORE_SCRIPTS) || found.file.startsWith(`${ENGINE_PACKAGE}/bin/`) || found.file.startsWith(\".bin/\"));",
+      "after": "\t\treturn found === null && names.includes(found.version) && (found.file.startsWith(CORE_SCRIPTS) || found.file.startsWith(`${ENGINE_PACKAGE}/bin/`) || found.file.startsWith(\".bin/\"));",
+      "killedBy": "the-engine-of-the-folder-counts-its-helpers-and-other-folders-do-not: null is not an object (evaluating 'found.version')",
+      "verdict": "killed",
+      "ms": 70
+    },
+    {
+      "id": "src/cli/engine-in-use.ts#logical-flip#2#return found !== null && names.includes(found.version) && (found.file.startsWith(CORE_SCRIPTS) || found.file.startsWith(`${ENGINE_PACKAGE}/bin/`) || found.file.startsWith(\".bin/\"));",
+      "file": "src/cli/engine-in-use.ts",
+      "line": 34,
+      "operator": "logical-flip",
+      "before": "\t\treturn found !== null && names.includes(found.version) && (found.file.startsWith(CORE_SCRIPTS) || found.file.startsWith(`${ENGINE_PACKAGE}/bin/`) || found.file.startsWith(\".bin/\"));",
+      "after": "\t\treturn found !== null && names.includes(found.version) && (found.file.startsWith(CORE_SCRIPTS) && found.file.startsWith(`${ENGINE_PACKAGE}/bin/`) || found.file.startsWith(\".bin/\"));",
+      "killedBy": "the-engine-of-the-folder-counts-its-helpers-and-other-folders-do-not: @code-yeongyu/senpi/dist/bundle/cli.js",
+      "verdict": "killed",
+      "ms": 114
+    },
+    {
+      "id": "src/cli/engine-in-use.ts#boolean-flip#0#return false;",
+      "file": "src/cli/engine-in-use.ts",
+      "line": 22,
+      "operator": "boolean-flip",
+      "before": "\treturn false;",
+      "after": "\treturn true;",
+      "killedBy": "an-engine-that-ends-between-two-looks-is-not-in-use-and-one-that-stays-is: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 61
+    },
+    {
+      "id": "src/cli/engine-in-use.ts#logical-flip#1#return found !== null && names.includes(found.version) && (found.file.startsWith(CORE_SCRIPTS) || found.file.startsWith(`${ENGINE_PACKAGE}/bin/`) || found.file.startsWith(\".bin/\"));",
+      "file": "src/cli/engine-in-use.ts",
+      "line": 34,
+      "operator": "logical-flip",
+      "before": "\t\treturn found !== null && names.includes(found.version) && (found.file.startsWith(CORE_SCRIPTS) || found.file.startsWith(`${ENGINE_PACKAGE}/bin/`) || found.file.startsWith(\".bin/\"));",
+      "after": "\t\treturn found !== null && names.includes(found.version) || (found.file.startsWith(CORE_SCRIPTS) || found.file.startsWith(`${ENGINE_PACKAGE}/bin/`) || found.file.startsWith(\".bin/\"));",
+      "killedBy": "the-engine-of-the-folder-counts-its-helpers-and-other-folders-do-not: null is not an object (evaluating 'found.file')",
+      "verdict": "killed",
+      "ms": 87
+    },
+    {
+      "id": "src/cli/engine-in-use.ts#statement-deletion#0#return false;",
+      "file": "src/cli/engine-in-use.ts",
+      "line": 22,
+      "operator": "statement-deletion",
+      "before": "\treturn false;",
+      "after": "",
+      "killedBy": "an-engine-that-ends-between-two-looks-is-not-in-use-and-one-that-stays-is: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 65
+    },
+    {
+      "id": "src/cli/engine-in-use.ts#statement-deletion#0#if (look >= LOOKS) return true;",
+      "file": "src/cli/engine-in-use.ts",
+      "line": 19,
+      "operator": "statement-deletion",
+      "before": "\t\tif (look >= LOOKS) return true;",
+      "after": "",
+      "killedBy": "timeout: no verdict in 10000 ms (SIGKILL)",
+      "verdict": "timeout",
+      "ms": 10042
+    },
+    {
+      "id": "src/cli/engine-in-use.ts#logical-flip#0#return found !== null && names.includes(found.version) && (found.file.startsWith(CORE_SCRIPTS) || found.file.startsWith(`${ENGINE_PACKAGE}/bin/`) || found.file.startsWith(\".bin/\"));",
+      "file": "src/cli/engine-in-use.ts",
+      "line": 34,
+      "operator": "logical-flip",
+      "before": "\t\treturn found !== null && names.includes(found.version) && (found.file.startsWith(CORE_SCRIPTS) || found.file.startsWith(`${ENGINE_PACKAGE}/bin/`) || found.file.startsWith(\".bin/\"));",
+      "after": "\t\treturn found !== null || names.includes(found.version) && (found.file.startsWith(CORE_SCRIPTS) || found.file.startsWith(`${ENGINE_PACKAGE}/bin/`) || found.file.startsWith(\".bin/\"));",
+      "killedBy": "the-engine-of-the-folder-counts-its-helpers-and-other-folders-do-not: null is not an object (evaluating 'found.version')",
+      "verdict": "killed",
+      "ms": 68
+    },
+    {
+      "id": "src/cli/engine-in-use.ts#helpers-count#0#return found !== null && names.includes(found.version) && (found.file.startsWith(CORE_SCRIPTS) || found.file.startsWith(`${ENGINE_PACKAGE}/bin/`) || found.file.startsWith(\".bin/\"));",
+      "file": "src/cli/engine-in-use.ts",
+      "line": 34,
+      "operator": "helpers-count",
+      "before": "\t\treturn found !== null && names.includes(found.version) && (found.file.startsWith(CORE_SCRIPTS) || found.file.startsWith(`${ENGINE_PACKAGE}/bin/`) || found.file.startsWith(\".bin/\"));",
+      "after": "\t\treturn found !== null && names.includes(found.version);",
+      "killedBy": "the-engine-of-the-folder-counts-its-helpers-and-other-folders-do-not: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 63
+    },
+    {
+      "id": "src/cli/engine-in-use.ts#link-ignored#0#const names = readEngineLink(paths.omoCurrent) === id ? [id, \"current\"] : [id];",
+      "file": "src/cli/engine-in-use.ts",
+      "line": 31,
+      "operator": "link-ignored",
+      "before": "\tconst names = readEngineLink(paths.omoCurrent) === id ? [id, \"current\"] : [id];",
+      "after": "\tconst names = readEngineLink(paths.omoCurrent) === id ? [id] : [id];",
+      "killedBy": "the-engine-of-the-folder-counts-its-helpers-and-other-folders-do-not: @code-yeongyu/senpi/dist/bundle/cli.js",
+      "verdict": "killed",
+      "ms": 60
+    }
+  ],
+  "survivors": []
+}

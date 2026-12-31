@@ -154,6 +154,8 @@ type Binding = {
 	hold?: ReturnType<typeof setTimeout>;
 	/** Bug 887: when the last turn began (ms). */
 	turnAt?: number;
+	/** Bug 943: how many turn starts and ends the engine told on this binding. */
+	turns: number;
 };
 /**
  * An open_session under way and everyone who waits for its binding. `missed`: the engine left it unanswered past the bound, so the
@@ -1042,6 +1044,7 @@ export class WorkRouter {
 	 */
 	async stopAnswer(workId: string): Promise<void> {
 		const binding = this.bindings.get(this.work(workId).id);
+		const turns = binding?.turns;
 		const state = binding && await this.omo.command<State>("get_state", { sessionId: binding.sessionId });
 		if (!binding || state?.isStreaming !== true || !this.current(workId, binding)) throw new RoutingError("not_running");
 		const note = this.store.noteAnswerStopped(workId);
@@ -1051,6 +1054,8 @@ export class WorkRouter {
 		} catch (error) {
 			this.store.dropAnswerStopped(note);
 			this.store.observeWork(workId, "running", "answer_stop_failed");
+			// Bug 943: a turn ended or began since "it runs" was read, so that may not be true any more: the session is read again.
+			if (this.current(workId, binding) && binding.turns !== turns) void this.reconcile(workId).then(() => this.schedule(workId)).catch((late) => this.fail(late));
 			throw error;
 		} finally {
 			this.notify(workId);
@@ -1474,7 +1479,7 @@ export class WorkRouter {
 				sessionId: opened.sessionId, sessionPath: work.sessionPath,
 			};
 			const binding: Binding = { sessionId: opened.sessionId, generation, questions: new Set(), owner,
-				retryPhase: opened.state?.isStreaming === true ? "running" : "idle", retryRevision: 0 };
+				retryPhase: opened.state?.isStreaming === true ? "running" : "idle", retryRevision: 0, turns: 0 };
 			binding.originalInput = originalInputProtected(opened.state);
 			this.bindings.set(work.id, binding);
 			this.observeModel(work.id, ticket, opened.state, [], starting);
@@ -1796,6 +1801,7 @@ export class WorkRouter {
 		const ticket = this.modelRead(workId);
 		const attempt = ++this.attempts;
 		const retryRevision = binding.retryRevision;
+		const turns = binding.turns;
 		const [entries, state] = await Promise.all([
 			this.entriesAfter(binding.sessionId, this.store.workEntryCursor(workId), () => {
 				replyRevision = this.options.replies?.revision();
@@ -1804,7 +1810,10 @@ export class WorkRouter {
 			this.omo.command<State>("get_state", { sessionId: binding.sessionId }),
 		]);
 		const stateReadAt = new Date().toISOString();
-		if (!entries || !this.current(workId, binding) || !this.applies(workId, attempt)) return;
+		if (!entries || !this.current(workId, binding)) return;
+		// Bug 943: a turn began or ended since the commands were sent, so the answers tell what was true before that: read again.
+		if (binding.turns !== turns) return this.readEvidence(workId);
+		if (!this.applies(workId, attempt)) return;
 		// Bug 655: the work is read now, so an earlier refusal says nothing about it any more and no recheck is due.
 		this.refused.delete(workId);
 		this.endRecheck(workId);
@@ -1956,6 +1965,8 @@ export class WorkRouter {
 		}
 		const [workId, binding] = found;
 		if (!this.current(workId, binding)) return false;
+		// Bug 943: a state read sent before this boundary is not applied. The settle of a closing session does not count: it cannot be read.
+		if (event.type === "agent_start" || (event.type === "agent_settled" && event.reason !== "session_closed")) binding.turns++;
 		// Native sends agent_settled before the idle boundary that commits failure/retry facts.
 		// Keep an error provisional until a state read started at idle; normal dispatch still uses agent_settled.
 		if (event.type === "agent_start") {

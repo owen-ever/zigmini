@@ -9,10 +9,11 @@ import * as slots from "../../src/runtime/slots.ts";
 import * as windowsProcess from "../../src/runtime/windows-process.ts";
 import * as control from "../../src/supervisor/control.ts";
 import * as core from "../../src/supervisor/core.ts";
+import * as main from "../../src/supervisor/main.ts";
 import * as services from "../../src/supervisor/services.ts";
 import { GUARDS } from "./supervisor.guards.ts";
 
-const modules = { core, services, shutdown, control, launchd, paths, windowsProcess };
+const modules = { core, services, shutdown, control, launchd, paths, windowsProcess, main };
 const onMac = process.platform === "win32" ? test.skip : test;
 /** These also check the Mac side, which needs a Mac's own links, file modes or path separators, so they run on a Mac only. */
 const MAC_HOST = new Set([
@@ -230,9 +231,14 @@ onMac("supervisor: a handover and a closed session end only the supervisor; the 
 		await ready(first);
 		await rig.waitUps({ bridge: 1, gateway: 1 });
 		const before = pidsOf(await rig.request({ action: "status" }));
+		const written = () => control.readControl(join(rig.home, "run", "supervisor.json"))!.version;
+		expect(written()).toBe("9.9.9");
+		// As after an update: the supervisor that takes over runs another package version.
+		writeFileSync(join(rig.pkg, "package.json"), JSON.stringify({ name: "zigmini", version: "10.0.0" }));
 		const second = rig.run("--take-over");
 		await ready(second);
 		expect(await first.exited).toBe(0);
+		expect(written()).toBe("10.0.0");
 		expect(pidsOf(await rig.request({ action: "status" }))).toEqual(before);
 		second.kill("SIGHUP");
 		expect(await second.exited).toBe(0);

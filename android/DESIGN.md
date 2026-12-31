@@ -366,8 +366,22 @@ around a 16dp icon, memo text field filling the chat area, chat image max width 
   switch) and `danger` with 연결 끊김. Its list is 320dp wide and at most 305dp high, five rows and a half, so a longer list
   scrolls in itself. On the unreachable screen the row stands in the middle of a place as wide as the list, and the list
   opens in the middle of the page. Each of its rows is a `GatewayLabel` with the chip 사용 중 for the gateway in use
-  and says "selected"; what comes for each gateway later (improvement 953) goes under its connection line. Neither the row nor
-  the list takes a press while the app is `busy`. Tags `status-gateways` (the row), `status-gateway-<id>` (in the list).
+  and says "selected". Neither the row nor the list takes a press while the app is `busy`. On the work page (`WorkGateways`,
+  improvement 953) the picker also stands for a single gateway, what the computer of the gateway in use uses stands under the row, at
+  most 444dp wide, and each row of the list has the same for its own computer under its name. There the list is at most 418dp high,
+  with a 1dp `line` between two rows. Tags `status-gateways` (the row), `status-resources` (the values under it),
+  `status-gateway-<id>` (in the list).
+- **Resource meters** (`ResourceMeters`, `ui/ResourceMeters.kt`, improvement 953): CPU, RAM, 디스크 and 엔진 beside each other,
+  10dp apart, in columns of 0.7 : 1 : 1.12 : 1. Each has its name (12sp `muted`) over its value (12sp SemiBold `strong`) and a
+  bar 4dp high with round ends, `accentInk` on `track`, as long as the share in use and never shorter than 2%. A value always
+  stands with its whole ("15.6/24GB"); the engine is measured against the memory of its computer. Where the room is under
+  270dp for text of the normal size the four take two lines, 8dp apart. A value that was not read is "-" with an empty bar.
+  Before the first answer the names and the empty bars stand alone. A gateway older than the route says 업데이트하면 보입니다 and one
+  that does not answer 연결할 수 없음 (12sp `muted`). Under the picker these words keep the height of the values, so no answer moves
+  the page. A row of the open list keeps the height it opened with; in a list that opens with the words they stand 38dp in,
+  under the name, and the row is lower. A screen reader hears sentences instead of the bars ("RAM 24GB 가운데 15.6GB 사용"). The
+  app asks every gateway by itself every 15 seconds while the work page shows and the app is in front, and at once when the
+  connection of the gateway in use changes; when the page is left the values are forgotten.
 - **Accounts notice** (`ui/AccountsSettings.kt`, plan web-onboarding-login todo 9): the `dangerInk` line under the "Model
   accounts" row of the More page, never a row in the chat header (work c9818246 removed that row: it took screen
   space while chat still worked). An account that must sign in again shows "Sign in again: <names>" (known providers by their
@@ -661,7 +675,7 @@ around a 16dp icon, memo text field filling the chat area, chat image max width 
   the chat keeps its scroll. The head is one row of 56dp: the name "작업 현황" (22sp / 29sp, ExtraBold, `strong`) and at its
   end one tag for each state that is a problem with its count, in the order failed, broken, not responding ("실패 2");
   a state without a work has no tag, and on a narrow screen the tags go under the name. Under a 1dp `line` the page is one
-  scroll: the subscription usage, the gateway picker (with two or more), the drawing, and its legend (an 8dp dot in the
+  scroll: the subscription usage, the gateway picker with what the computer uses, the drawing, and its legend (an 8dp dot in the
   card's own state colour with the states it stands for, 12sp SemiBold, 18dp between items). The drawing has its own
   height; the page around it scrolls. From 800dp the same drawing also stands in the side column beside the chat and the
   inbox, under the usage and in one scroll with it, never in two places at once.

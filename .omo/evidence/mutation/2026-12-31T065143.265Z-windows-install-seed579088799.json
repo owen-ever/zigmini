@@ -1,0 +1,185 @@
+{
+  "target": "windows-install",
+  "seed": 579088799,
+  "count": 16,
+  "results": [
+    {
+      "id": "src/update/handoff.ts#return-change#0#if (dir === null) return null;",
+      "file": "src/update/handoff.ts",
+      "line": 120,
+      "operator": "return-change",
+      "before": "\tif (dir === null) return null;",
+      "after": "\tif (dir === null) return \"context_changed\";",
+      "killedBy": "handoff-snapshot-name-takes-the-last-part-on-both-platforms: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 82
+    },
+    {
+      "id": "src/runtime/engine-link.ts#statement-deletion#0#return null;",
+      "file": "src/runtime/engine-link.ts",
+      "line": 22,
+      "operator": "statement-deletion",
+      "before": "\t\treturn null;",
+      "after": "",
+      "killedBy": "mac-link-keeps-the-raw-value-and-switches-by-rename: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 80
+    },
+    {
+      "id": "src/runtime/move-folder.ts#negation-removal#0#if (!isBusy(error, platform) || io.now() + wait > deadline) throw error;",
+      "file": "src/runtime/move-folder.ts",
+      "line": 22,
+      "operator": "negation-removal",
+      "before": "\t\t\tif (!isBusy(error, platform) || io.now() + wait > deadline) throw error;",
+      "after": "\t\t\tif (isBusy(error, platform) || io.now() + wait > deadline) throw error;",
+      "killedBy": "windows-folder-move-retries-a-held-file-for-a-bounded-time: EBUSY",
+      "verdict": "killed",
+      "ms": 78
+    },
+    {
+      "id": "src/runtime/engine-link.ts#equality-flip#0#if (previous !== null) io.unlink(current);",
+      "file": "src/runtime/engine-link.ts",
+      "line": 53,
+      "operator": "equality-flip",
+      "before": "\tif (previous !== null) io.unlink(current);",
+      "after": "\tif (previous === null) io.unlink(current);",
+      "killedBy": "windows-switch-removes-only-the-junction-and-links-the-absolute-folder: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 83
+    },
+    {
+      "id": "src/runtime/engine-link.ts#equality-flip#0#if ((error as NodeJS.ErrnoException).code !== \"ENOENT\") throw error;",
+      "file": "src/runtime/engine-link.ts",
+      "line": 51,
+      "operator": "equality-flip",
+      "before": "\t\tif ((error as NodeJS.ErrnoException).code !== \"ENOENT\") throw error;",
+      "after": "\t\tif ((error as NodeJS.ErrnoException).code === \"ENOENT\") throw error;",
+      "killedBy": "windows-sets-the-engine-link-as-a-junction-to-a-full-path: ENOENT: no such file or directory, readlink '/private/tmp/zgw-mutant-run-fDo7Eo/zgw-win-install-emDRzT/current'",
+      "verdict": "killed",
+      "ms": 76
+    },
+    {
+      "id": "src/runtime/move-folder.ts#statement-deletion#0#if (!isBusy(error, platform) || io.now() + wait > deadline) throw error;",
+      "file": "src/runtime/move-folder.ts",
+      "line": 22,
+      "operator": "statement-deletion",
+      "before": "\t\t\tif (!isBusy(error, platform) || io.now() + wait > deadline) throw error;",
+      "after": "",
+      "killedBy": "windows-folder-move-gives-up-at-the-bound-and-on-other-errors: Missing expected exception.",
+      "verdict": "killed",
+      "ms": 79
+    },
+    {
+      "id": "src/update/handoff.ts#statement-deletion#0#if (isWindows(platform)) return win32.basename(dir) || null;",
+      "file": "src/update/handoff.ts",
+      "line": 122,
+      "operator": "statement-deletion",
+      "before": "\tif (isWindows(platform)) return win32.basename(dir) || null;",
+      "after": "",
+      "killedBy": "handoff-snapshot-name-takes-the-last-part-on-both-platforms: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 81
+    },
+    {
+      "id": "src/runtime/engine-link.ts#junction-relative-target#0#io.link(win32.resolve(folder, target), current);",
+      "file": "src/runtime/engine-link.ts",
+      "line": 55,
+      "operator": "junction-relative-target",
+      "before": "\t\tio.link(win32.resolve(folder, target), current);",
+      "after": "\t\tio.link(target, current);",
+      "killedBy": "windows-switch-removes-only-the-junction-and-links-the-absolute-folder: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 77
+    },
+    {
+      "id": "src/update/handoff.ts#equality-flip#0#if (dir === null) return null;",
+      "file": "src/update/handoff.ts",
+      "line": 120,
+      "operator": "equality-flip",
+      "before": "\tif (dir === null) return null;",
+      "after": "\tif (dir !== null) return null;",
+      "killedBy": "handoff-snapshot-name-takes-the-last-part-on-both-platforms: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 89
+    },
+    {
+      "id": "src/engine/install.ts#statement-deletion#0#return env;",
+      "file": "src/engine/install.ts",
+      "line": 394,
+      "operator": "statement-deletion",
+      "before": "\treturn env;",
+      "after": "",
+      "killedBy": "windows-smoke-env-sets-userprofile-once-and-drops-rpc-host-variables: undefined is not an object (evaluating 'Object.keys(env)')",
+      "verdict": "killed",
+      "ms": 82
+    },
+    {
+      "id": "src/engine/install.ts#negation-removal#1#return rel !== \"..\" && !rel.startsWith(`..${path.sep}`) && !path.isAbsolute(rel);",
+      "file": "src/engine/install.ts",
+      "line": 44,
+      "operator": "negation-removal",
+      "before": "\treturn rel !== \"..\" && !rel.startsWith(`..${path.sep}`) && !path.isAbsolute(rel);",
+      "after": "\treturn rel !== \"..\" && !rel.startsWith(`..${path.sep}`) && path.isAbsolute(rel);",
+      "killedBy": "windows-candidate-starts-from-omo-js-and-refuses-an-escape: engine_candidate_executable_escape",
+      "verdict": "killed",
+      "ms": 79
+    },
+    {
+      "id": "src/engine/install.ts#negation-removal#0#return rel !== \"..\" && !rel.startsWith(`..${path.sep}`) && !path.isAbsolute(rel);",
+      "file": "src/engine/install.ts",
+      "line": 44,
+      "operator": "negation-removal",
+      "before": "\treturn rel !== \"..\" && !rel.startsWith(`..${path.sep}`) && !path.isAbsolute(rel);",
+      "after": "\treturn rel !== \"..\" && rel.startsWith(`..${path.sep}`) && !path.isAbsolute(rel);",
+      "killedBy": "windows-candidate-starts-from-omo-js-and-refuses-an-escape: engine_candidate_executable_escape",
+      "verdict": "killed",
+      "ms": 79
+    },
+    {
+      "id": "src/runtime/engine-link.ts#boolean-flip#0#rmSync(temp, { force: true });",
+      "file": "src/runtime/engine-link.ts",
+      "line": 70,
+      "operator": "boolean-flip",
+      "before": "\t\trmSync(temp, { force: true });",
+      "after": "\t\trmSync(temp, { force: false });",
+      "killedBy": "mac-link-keeps-the-raw-value-and-switches-by-rename: ENOENT: no such file or directory, lstat '/private/tmp/zgw-mutant-run-fDo7Eo/zgw-win-install-PaThNy/.current-b520173d-94a2-4784-9b3b-480690adbfa3'",
+      "verdict": "killed",
+      "ms": 78
+    },
+    {
+      "id": "src/runtime/engine-link.ts#statement-deletion#0#return isWindows(platform) ? win32.basename(raw) : raw;",
+      "file": "src/runtime/engine-link.ts",
+      "line": 14,
+      "operator": "statement-deletion",
+      "before": "\treturn isWindows(platform) ? win32.basename(raw) : raw;",
+      "after": "",
+      "killedBy": "windows-sets-the-engine-link-as-a-junction-to-a-full-path: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 81
+    },
+    {
+      "id": "src/runtime/engine-link.ts#return-change#0#return null;",
+      "file": "src/runtime/engine-link.ts",
+      "line": 22,
+      "operator": "return-change",
+      "before": "\t\treturn null;",
+      "after": "\t\treturn \"context_changed\";",
+      "killedBy": "mac-link-keeps-the-raw-value-and-switches-by-rename: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 73
+    },
+    {
+      "id": "src/runtime/move-folder.ts#negation-removal#0#if (!isWindows(platform)) return step();",
+      "file": "src/runtime/move-folder.ts",
+      "line": 16,
+      "operator": "negation-removal",
+      "before": "\tif (!isWindows(platform)) return step();",
+      "after": "\tif (isWindows(platform)) return step();",
+      "killedBy": "windows-folder-move-retries-a-held-file-for-a-bounded-time: EBUSY",
+      "verdict": "killed",
+      "ms": 80
+    }
+  ],
+  "survivors": [],
+  "excluded": {}
+}

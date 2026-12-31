@@ -2,7 +2,7 @@ import { SCHEMA_TOO_NEW } from "../engine/schema-guard.ts";
 import { phonePorts, portNumbers } from "../phone-ports.ts";
 import { activeRecord, readRegistry } from "../runtime/slots.ts";
 import { commandFolder } from "../supervisor/account.ts";
-import { accountState, commandStep, inspectServices, loginStep, reviveServices } from "../supervisor/commands.ts";
+import { accountState, commandStep, inspectServices, loginStep, reviveServices, type ServicesView } from "../supervisor/commands.ts";
 import type { DoctorDeps, DoctorItem, DoctorReport, Service, WindowsChecks } from "./doctor.ts";
 import { lookAtFirewall, readFirewall } from "./firewall.ts";
 import { type LaunchdContext, waitReady } from "./launchd.ts";
@@ -22,12 +22,23 @@ function speaker(deps: DoctorDeps, ctx: LaunchdContext): Say {
 
 const detailOf = (error: unknown) => error instanceof Error ? error.message : String(error);
 
-async function serviceItems(deps: DoctorDeps, ctx: LaunchdContext, say: Say): Promise<DoctorItem[]> {
+/** Bug 970: an update can leave the supervisor on the old version's code. Everything still works, so only this line tells. */
+function versionItems({ supervisor, supervisorVersion: running, updating }: ServicesView, installed: string | null, say: Say): DoctorItem[] {
+	if (supervisor === null || (running !== null && running === installed)) return [];
+	const item = { id: "supervisor.version", label: say("doctorSupervisorVersionLabel") };
+	// Not yet a fault: stopping zigmini now would cut the work that runs, for something the update does itself.
+	if (updating) return [{ ...item, status: "info", detail: say("doctorSupervisorUpdating") }];
+	const detail = say(running === null ? "doctorSupervisorUnversioned" : "doctorSupervisorOtherVersion", { running: running ?? "-", installed: installed ?? "-" });
+	return [{ ...item, status: "warn", detail }];
+}
+
+async function serviceItems(deps: DoctorDeps, ctx: LaunchdContext, say: Say, installed: string | null): Promise<DoctorItem[]> {
 	const supervisor = { id: "supervisor", label: say("doctorSupervisorLabel") };
 	try {
 		const view = await inspectServices(deps, ctx);
 		return [
 			view.supervisor === null ? { ...supervisor, status: "bad", detail: say("doctorSupervisorDown") } : { ...supervisor, status: "ok", detail: `pid ${view.supervisor}` },
+			...versionItems(view, installed, say),
 			...view.services.map(({ target, label, service }): DoctorItem => {
 				const id = `service.${target}`;
 				// Not "bad": the services run on without their supervisor, and a restart would cut the agents' work.
@@ -103,7 +114,7 @@ export async function inspectWindows(deps: DoctorDeps, ctx: LaunchdContext): Pro
 	const say = speaker(deps, ctx);
 	const bash = checks.gitBash();
 	return {
-		services: await serviceItems(deps, ctx, say),
+		services: await serviceItems(deps, ctx, say, checks.installedVersion()),
 		bridgePort: bridgePort(ctx),
 		engine: (omo, bridgeOpen) => engineItems(checks, say, omo, bridgeOpen),
 		hostsUnknown: say("doctorHostsUnknown"),

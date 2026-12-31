@@ -1,0 +1,93 @@
+격리: HOME <qa-home>, ZIGMINI_HOME <qa-home>/.zigmini, 포트 18640·18642, launchd 접두사 com.zigmini.qa-32.20261231063404, BUN_INSTALL <qa-home>/.bun
+
+# 고치기 전: 발행된 4.0.1-beta에서 라이선스가 바뀐 버전으로 업데이트
+
+### 설치
+$ bun add -g zigmini@4.0.1-beta 2>&1 | tail -2 && zigmini setup --lang ko --non-interactive --accept-license --access lan
+
+외부 접속: lan https://<LAN 주소>:18648 (앱 포트 18647, 폰 등록 QR이 이 주소를 씁니다)
+음성: 꺼짐 (웹·앱 설정에서 바꿉니다)
+등록됨: com.zigmini.qa-32.20261231063404.bridge (<qa-home>/Library/LaunchAgents/com.zigmini.qa-32.20261231063404.bridge.plist)
+등록됨: com.zigmini.qa-32.20261231063404.gateway (<qa-home>/Library/LaunchAgents/com.zigmini.qa-32.20261231063404.gateway.plist)
+게이트웨이 준비를 기다리는 중 (최대 600초): http://127.0.0.1:18640/api/health
+준비됨: http://127.0.0.1:18640
+설치를 마쳤습니다.
+  웹: http://127.0.0.1:18640
+  상태 확인: zigmini status
+  멈추기: zigmini stop
+http://127.0.0.1:18640 웹 화면에서 '설정'을 여세요. '앱 내려받기'에서 '생성'을 누르고 QR을 스캔해 앱을 받으세요. 그다음 '기기 등록'에서 '생성'을 누르고 앱에서 그 QR을 스캔하세요.
+종료 코드 0 (18.2초)
+통과: 엔진 연결
+버전 4.0.1-beta, 엔진 0.0.5-beta, 동의 기록 LICENSE-ACCEPTED.json b61ac928f152
+
+### 업데이트
+$ zigmini update 4.0.2-beta
+업데이트 시작: 4.0.1-beta → 4.0.2-beta
+- 업데이트 도우미를 시작하는 중
+- 지금 버전을 되돌리기용으로 저장하는 중
+업데이트에 실패했습니다: 새 엔진 설치 실패: 엔진 설치 실패: 엔진 라이선스의 내용이 바뀌었는데 여기서는 동의를 물을 수 없습니다. 업데이트하다가 이 말이 나왔으면 먼저 설치할 버전을 배포 노트에서 확인하세요: https://github.com/owen-ever/zigmini/releases. 업데이트가 아니면 `zigmini setup --engine-only`를 실행해 새 내용을 읽고 동의하세요. 실행 중인 게이트웨이와 브리지는 다시 시작하지 않았고, 설치를 4.0.1-beta 버전으로 되돌렸습니다. 설치 목록이 꼬여 있고(bun.lock에 zigmini가 2번 있습니다) 정리하지 못했습니다(   at bun.lock:8:9 | Saved lockfile). 맥이 인터넷에 연결된 때 `zigmini doctor --fix`를 실행하세요. 이 버전이 .tgz 파일로 설치한 개발판이면 `bun add -g <파일>`로 그 파일을 다시 설치하세요.
+결과: ok=false rolledBack=true 4.0.1-beta → 4.0.2-beta
+로그: <qa-home>/.zigmini/update/update-umyb7cbpx.log
+종료 코드 1 (2.2초)
+통과: 재현: 라이선스를 묻지 않고, 엔진 설치에서 실패해 되돌아감
+버전 4.0.1-beta, 엔진 0.0.5-beta, 동의 기록 LICENSE-ACCEPTED.json b61ac928f152
+
+# 고친 뒤: 이 브랜치의 꾸러미에서 같은 업데이트
+
+### 새 꾸러미로 바꿈
+$ zigmini stop >/dev/null; bun remove -g zigmini >/dev/null 2>&1; bun add -g <qa>/work/branch.tgz 2>&1 | tail -2 && zigmini start
+1 package installed [127.00ms]
+등록됨: com.zigmini.qa-32.20261231063404.bridge (<qa-home>/Library/LaunchAgents/com.zigmini.qa-32.20261231063404.bridge.plist)
+등록됨: com.zigmini.qa-32.20261231063404.gateway (<qa-home>/Library/LaunchAgents/com.zigmini.qa-32.20261231063404.gateway.plist)
+게이트웨이 준비를 기다리는 중 (최대 600초): http://127.0.0.1:18640/api/health
+준비됨: http://127.0.0.1:18640
+종료 코드 0 (4.6초)
+통과: 엔진 연결
+
+### 업데이트, 동의하지 않음
+$ zigmini update 4.0.2-beta
+
+"Your license" is the license granted to you for the software under these terms.
+
+"Use" means anything you do with the software requiring your license.
+
+"Trademark" means trademarks, service marks, and similar rights.
+
+QA: this line is new in the license text.
+
+이 엔진 라이선스의 내용에 아직 동의하지 않았습니다. 읽고 '동의'를 입력하면 업데이트합니다. 동의하지 않으면 지금 버전이 그대로 돕니다
+
+동의하려면 '동의'를 입력하세요. 다른 입력이나 Enter는 동의 안 함입니다: 동의하지 않아 업데이트하지 않았습니다.
+종료 코드 3 (0.2초)
+통과: 바뀐 라이선스의 전문을 보여 줌
+통과: 동의하지 않으면 아무것도 바뀌지 않고 그대로 돎
+
+### 웹 설정에서 같은 업데이트
+묻는 글: 이 엔진 라이선스의 내용에 아직 동의하지 않았습니다. 읽고 '동의'를 입력하면 업데이트합니다. 동의하지 않으면 지금 버전이 그대로 돕니다
+'yes'를 입력했을 때: 동의하지 않아 업데이트하지 않습니다
+'동의'를 입력한 뒤: 업데이트 중 (4.0.1-beta → 4.0.2-beta): 새 버전을 설치하는 중
+통과: 웹이 바뀐 라이선스의 전문을 보여 주고, 다른 말은 동의로 받지 않음
+업데이트 결과: {"ok":true,"rolledBack":false,"omo":"ready","message":"4.0.2-beta 버전으로 업데이트했습니다","from":"4.0.1-beta","to":"4.0.2-beta","logPath":"<qa-home>/.zigmini/update/update-umyb7cipo.log","finishedAt":"2026-12-31T06:48:21.120Z"}
+통과: 업데이트가 끝나고 새 엔진이 연결됨
+버전 4.0.2-beta, 엔진 0.0.4-beta, 동의 기록 LICENSE-ACCEPTED.json b61ac928f152, LICENSE-ACCEPTED.next.json b11c06fe183f
+
+### 새 버전에서 엔진 설치를 다시 부름(물을 수 없는 모양)
+$ zigmini setup --lang ko --non-interactive --engine-only
+권한 동의: 확인됨(안내문 버전 1, 2026-12-31T06:47:32.804Z)
+엔진: 0.0.4-beta 설치와 기본 동작 확인을 마쳤습니다.
+종료 코드 0 (8.8초)
+통과: 동의를 다시 묻지 않음
+
+### 정리
+$ zigmini stop --uninstall
+중지됨: com.zigmini.qa-32.20261231063404.gateway
+삭제됨: <qa-home>/Library/LaunchAgents/com.zigmini.qa-32.20261231063404.gateway.plist
+중지됨: com.zigmini.qa-32.20261231063404.watch
+삭제됨: <qa-home>/Library/LaunchAgents/com.zigmini.qa-32.20261231063404.watch.plist
+중지됨: com.zigmini.qa-32.20261231063404.bridge-b
+삭제됨: <qa-home>/Library/LaunchAgents/com.zigmini.qa-32.20261231063404.bridge-b.plist
+중지됨: com.zigmini.qa-32.20261231063404.updater
+삭제됨: <qa-home>/Library/LaunchAgents/com.zigmini.qa-32.20261231063404.updater.plist
+종료 코드 0 (1.3초)
+남은 launchd 등록 0개, 정리 종료 코드 0
+결과: 통과 8/8

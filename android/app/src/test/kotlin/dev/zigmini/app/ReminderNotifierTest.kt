@@ -41,8 +41,8 @@ class ReminderNotifierTest {
         """{"v":1,"id":"e-$id","ts":"2026-09-28T05:50:00.000Z","conv":"*","type":"reminder","data":{"id":"$id","title":"$title","start":"2026-09-28T15:00:00.000+09:00","end":null,"allDay":false,"minutesBefore":10,"note":"보험증 챙기기"}}""",
     )!!
 
-    private fun question(id: String, title: String, text: String = "계속할까요?") = parseEnvelope(
-        """{"v":1,"id":"e-$id","ts":"2026-10-01T01:00:00.000Z","conv":"main","type":"question.notification","data":{"id":"$id","conv":"main","actionId":"action-$id","title":"$title","text":"$text"}}""",
+    private fun question(id: String, title: String, text: String = "계속할까요?", actionId: String = "action-$id") = parseEnvelope(
+        """{"v":1,"id":"e-$id","ts":"2026-10-01T01:00:00.000Z","conv":"main","type":"question.notification","data":{"id":"$id","conv":"main","actionId":"$actionId","title":"$title","text":"$text"}}""",
     )!!
 
     private fun reply(id: String, work: Boolean = false) = parseEnvelope(
@@ -196,6 +196,45 @@ class ReminderNotifierTest {
         assertVibratingChannel(posted, questions)
         assertTrue(posted.flags and Notification.FLAG_ONLY_ALERT_ONCE != 0)
         assertNotNull(posted.contentIntent)
+    }
+
+    /** The gateway announces every inbox card that waits for the user in the question envelope. */
+    @Test
+    fun everyKindOfWaitingInboxCardPostsOneNotificationThatOpensIt() {
+        val cards = listOf(
+            Triple("dialog-git-1", "Git security check", "The push to demo-orchard waits for your choice"),
+            Triple("dialog-run-1", "Run permission", "Run the build script in demo-harbor"),
+            Triple("decision-proposal-1", "Schedule proposal", "Check demo-orchard every morning"),
+            Triple("work-broken-1", "Broken work", "The work in demo-harbor stopped answering"),
+            Triple("held-message-1", "Held message", "A message to demo-orchard waits for you"),
+        )
+        cards.forEachIndexed { index, (actionId, title, text) ->
+            val id = "question:$actionId"
+            sent.clear()
+            assertTrue(actionId, notifier.handle(gw, question(id, title, text, actionId)) { sent += it; true })
+
+            assertEquals("$actionId adds one notification", index + 1, shadow.allNotifications.size)
+            val posted = shadow.getNotification(id, gatewayNotificationId(gw.id, ReminderNotifier.QUESTION_ID))
+            assertNotNull(actionId, posted)
+            assertEquals(title, posted.extras.getCharSequence(Notification.EXTRA_TEXT).toString())
+            assertEquals("$title\n$text", posted.extras.getCharSequence(Notification.EXTRA_BIG_TEXT).toString())
+            assertEquals(listOf(questionNotificationAck(id)), sent)
+            assertEquals(NotifyTarget(gw.id, "question", actionId), ReminderNotifier.notifyTargetOf(shadowOf(posted.contentIntent).savedIntent))
+        }
+    }
+
+    /** Main's newer git security card takes the place of the older one under the same notification id. */
+    @Test
+    fun aReplacedInboxCardKeepsOneNotificationThatOpensTheNewCardAndAlertsOnce() {
+        val id = "question:dialog-git-1"
+        assertTrue(notifier.handle(gw, question(id, "Git security check", "The push to demo-orchard waits", "dialog-git-1")) { true })
+        assertTrue(notifier.handle(gw, question(id, "New git security check", "The push to demo-harbor waits", "dialog-git-2")) { true })
+
+        val posted = shadow.allNotifications.single()
+        assertEquals("New git security check", posted.extras.getCharSequence(Notification.EXTRA_TEXT).toString())
+        assertEquals("New git security check\nThe push to demo-harbor waits", posted.extras.getCharSequence(Notification.EXTRA_BIG_TEXT).toString())
+        assertEquals(NotifyTarget(gw.id, "question", "dialog-git-2"), ReminderNotifier.notifyTargetOf(shadowOf(posted.contentIntent).savedIntent))
+        assertTrue(posted.flags and Notification.FLAG_ONLY_ALERT_ONCE != 0)
     }
 
     @Test

@@ -1,0 +1,130 @@
+import { config } from "./zz992.config.ts";
+import { test } from "bun:test";
+import { appendFileSync, existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { type Entry, type Scenario, scenario, until } from "./zz992.harness.ts";
+
+// Work 992e1bab. main.stream | main.tool | work.stream | work.tool: the engine is killed in the middle, then 65 s are watched.
+// update.*: the same moment, but an update moves the sessions. update.*.cut: the overlap deadline ends the old engine.
+const clean = (text: string) => text.replaceAll(config.realHome, "~");
+const lines = (path: string) => existsSync(path) ? readFileSync(path, "utf8").trim().split("\n").filter(Boolean) : [];
+const alive = (pid: number) => { try { process.kill(pid, 0); return true; } catch { return false; } };
+const brief = (e: Entry) => `${e.timestamp?.slice(11, 23)} ${e.customType ?? e.message?.role ?? e.type}${e.message?.stopReason ? "/" + e.message.stopReason : ""} ${clean(JSON.stringify(e.message?.content ?? e.data ?? "")).slice(0, 260)}`;
+const QUIET = new Set(["message.delta", "progress.update", "history"]);
+
+async function record(name: string, s: Scenario, zero: number, extra: Record<string, unknown>, untilMs: number) {
+	const { probe } = s;
+	const shown = s.timeline.filter((e) => e.t >= zero - 4_000 && !QUIET.has(e.type)).map((e) => ({ ms: e.t - zero, type: e.type, conv: e.conv, data: clean(JSON.stringify(e.data ?? null)).slice(0, 420) }));
+	const deltas = s.timeline.filter((e) => e.type === "message.delta");
+	const out = {
+		case: name, ...extra, watchedMs: untilMs,
+		events: shown,
+		deltas: { count: deltas.length, lastMs: deltas.length ? deltas.at(-1)!.t - zero : null, text: deltas.filter((e) => e.t <= zero + 200).map((e) => e.data.delta).join("").slice(-120) },
+		finals: s.timeline.filter((e) => e.type === "message.final").map((e) => ({ ms: e.t - zero, conv: e.conv, text: clean(String(e.data.text)).slice(0, 400) })),
+		tool: { runs: lines(join(probe, "tool.runs")), ends: lines(join(probe, "tool.ends")), ticks: lines(join(probe, "tool.ticks")).length },
+		streamTicks: lines(join(probe, "stream.ticks")).length,
+		requests: lines(join(probe, "requests.jsonl")).map((line) => { const r = JSON.parse(line); return { ms: r.at - zero, kind: r.kind, work: r.work, count: r.count, last: clean(JSON.stringify(r.tail.at(-1))).slice(0, 300) }; }),
+		main: s.mainEntries().slice(-14).map(brief), work: s.entries().slice(-24).map(brief),
+	};
+	appendFileSync(config.out, JSON.stringify(out) + "\n");
+	console.log("REPRO_CASE " + name + " " + JSON.stringify({ ...out, main: undefined, work: undefined }).slice(0, 6000));
+}
+
+for (const name of config.cases) test(name, async () => {
+	const [where, kind, cut] = name.split(".") as [string, "stream" | "tool", string?];
+	const inWork = where === "work" || (where === "update" && name.includes("work"));
+	const words = (probe: string) => `${name.includes("tool") ? "REPRO_TOOL" : "REPRO_STREAM"} ${probe}`;
+	if (name === "web") return await scenario({ foregroundSeconds: 600 } as never, async (s) => {
+		const ctl = config.ctl, { probe } = s, zero = Date.now();
+		writeFileSync(join(ctl, "probe"), probe);
+		writeFileSync(join(ctl, "url"), s.base);
+		for (const round of ["1", "2"]) {
+			const from = lines(join(probe, "stream.ticks")).length;
+			await until("an answer the page asked for is in the middle", [probe], () => lines(join(probe, "stream.ticks")).length >= from + 12 || undefined, 420_000);
+			writeFileSync(join(ctl, "killed" + round), JSON.stringify(await s.killEngine()));
+		}
+		await until("done", [ctl], () => existsSync(join(ctl, "done")) || undefined, 240_000);
+		await record(name, s, zero, {}, Date.now() - zero);
+	});
+	const both = name === "main.both";
+	await scenario({ foregroundSeconds: 600, ...(both ? { instructions: (probe: string) => { writeFileSync(join(probe, "tool-seconds"), "25"); return `REPRO_TOOL ${probe}`; } } : inWork ? { instructions: (probe: string) => { writeFileSync(join(probe, "tool-seconds"), name.endsWith("cut") ? "60" : "25"); if (name.startsWith("update")) writeFileSync(join(probe, "stream-max"), "100"); return words(probe); } } : {}) } as never, async (s) => {
+		const { probe } = s;
+		if (!inWork) {
+			if (name.startsWith("update")) writeFileSync(join(probe, "stream-max"), "100");
+			s.post(words(probe));
+		}
+		await until("it is in the middle", [probe], () => lines(join(probe, name.includes("tool") ? "tool.ticks" : "stream.ticks")).length >= 6 || undefined, 90_000);
+		if (both) { const end = Date.now() + 30_000; while (Date.now() < end && !(lines(join(probe, "tool.ticks")).length >= 1 && lines(join(probe, "stream.ticks")).length >= 6)) await Bun.sleep(50); }
+		const before = await s.engine();
+		if (where === "update") {
+			const zero = Date.now();
+			const update = s.update();
+			let cutAt: number | null = null;
+			if (name.endsWith("cut")) { await update.draining; await Bun.sleep(3_000); cutAt = Date.now() - zero; await s.terminate(); }
+			const result = await Promise.race([update.done, Bun.sleep(150_000).then(() => "not finished in 150 s")]);
+			const doneMs = Date.now() - zero;
+			const settle = Date.now() + 40_000;
+			const over = async () => inWork ? ["completed", "failed"].includes((await s.workItem())?.state ?? "") : s.timeline.some((e) => e.type === "turn.completed" && e.conv === "main" && e.t > zero);
+			while (Date.now() < settle && !(await over())) await Bun.sleep(250);
+			await Bun.sleep(1_500);
+			await record(name, s, zero, { before, after: await s.engine(), update: result, doneMs, cutAt, signals: update.signals, workItem: await s.workItem() }, Date.now() - zero);
+			return;
+		}
+		if (name.endsWith(".bridge")) {
+			// What `zigmini restart bridge` does: the bridge gets SIGTERM, ends its engine and exits; a new one starts on the same port.
+			const zero = Date.now(), port = new URL(s.h.url).port;
+			await s.h.stopBridge();
+			const stoppedMs = Date.now() - zero;
+			const bridge = await s.h.spawnBridge({ ZGW_OMO_PORT: port }, "bridge-again");
+			await Bun.sleep(20_000);
+			const quietMs = Date.now() - zero;
+			const from = s.timeline.length;
+			s.post(`REPRO_NEXT ${probe}`);
+			const end = Date.now() + 25_000;
+			while (Date.now() < end && !s.timeline.slice(from).some((e) => e.type === "turn.completed" && e.conv === "main")) await Bun.sleep(100);
+			await Bun.sleep(1_000);
+			await record(name, s, zero, { stoppedMs, nextMessageMs: quietMs, before, after: await s.engine() }, quietMs);
+			await bridge.stop();
+			return;
+		}
+		const killed = await s.killEngine(name.includes(".clean") ? "SIGTERM" : "SIGKILL");
+		const zero = killed.at;
+		if (name.endsWith(".resume")) {
+			// Does the engine's own Resume for an interrupted run close the gap? Asked on a second connection, once the gateway has the session open again.
+			const till = async (what: () => boolean | Promise<boolean>, ms: number) => { const end = Date.now() + ms; while (Date.now() < end) { if (await what()) return true; await Bun.sleep(100); } return false; };
+			const reopened = await till(() => s.timeline.some((e) => e.t > zero && e.type === "activity.updated" && e.conv === "main" && e.data.state === "idle"), 30_000);
+			await Bun.sleep(3_000);
+			const listed = await s.h.omo.command<{ sessions: Record<string, unknown>[] }>("list_sessions", { include_workers: true }).catch((error: Error) => ({ sessions: [], error: error.message }));
+			const sessionId = listed.sessions.find((row) => !String(row.sessionPath ?? "").includes("zgw-work-"))?.sessionId;
+			const askedMs = Date.now() - zero;
+			const state = await s.h.omo.command<Record<string, any>>("get_state", { sessionId }).catch((error: Error) => ({ refused: error.message }) as Record<string, any>);
+			const held = { paused: state.paused, runPaused: state.runPaused, holds: state.holds, pause: state.pause, lifecycle: state.lifecycle?.state, refused: state.refused };
+			const row = listed.sessions.find((one) => one.sessionId === sessionId);
+			const attached = await s.h.omo.command("attach_session", { sessionId, durableSessionId: row?.durableSessionId ?? state.sessionId }).catch((error: Error) => ({ refused: error.message }));
+			const answer = await s.h.omo.command("resume_session", { sessionId, mode: "interrupted", unlessStopped: true, effectId: "repro-1", ...(state.pause?.pauseSeq === undefined ? {} : { expectedSeq: state.pause.pauseSeq }) }).catch((error: Error) => ({ refused: error.message }));
+			const closed = await till(() => s.timeline.some((e) => e.t > zero && e.type === "turn.completed" && e.conv === "main"), 45_000);
+			await Bun.sleep(1_000);
+			await record(name, s, zero, { killed, reopened, listed: (listed as { error?: string }).error ?? listed.sessions.length, askedMs, held, attached, resumeAnswer: answer, closed }, Date.now() - zero);
+			return;
+		}
+		const pid = Number(lines(join(probe, "tool.pid"))[0] ?? 0);
+		const seen: Record<string, unknown>[] = [];
+		let ready: number | null = null;
+		while (Date.now() < zero + 65_000) {
+			const engine = await s.engine();
+			if (ready === null && engine?.status === "running" && engine.pid > 0 && engine.pid !== killed.pid) ready = Date.now() - zero;
+			const state = JSON.stringify({ engine: engine?.status, item: await s.workItem().catch(() => "no answer"), toolAlive: pid ? alive(pid) : null });
+			if (JSON.stringify(seen.at(-1)?.state) !== JSON.stringify(state)) seen.push({ ms: Date.now() - zero, state });
+			await Bun.sleep(500);
+		}
+		const quietEnd = Date.now() - zero;
+		if (!inWork) {
+			const from = s.timeline.length;
+			s.post(`REPRO_NEXT ${probe}`);
+			const end = Date.now() + 30_000;
+			while (Date.now() < end && !s.timeline.slice(from).some((e) => e.type === "turn.completed" && e.conv === "main")) await Bun.sleep(100);
+			await Bun.sleep(1_500);
+		}
+		await record(name, s, zero, { killed, ready, states: seen, nextMessageMs: inWork ? null : quietEnd }, quietEnd);
+	});
+}, 1_700_000);

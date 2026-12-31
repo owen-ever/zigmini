@@ -3,6 +3,7 @@ package dev.zigmini.app
 import android.app.Application
 import android.content.Context
 import dev.zigmini.core.GatewayEntry
+import dev.zigmini.core.MemoDraft
 import dev.zigmini.core.Outbox
 import dev.zigmini.core.OutboxEntry
 import dev.zigmini.core.provisionalGatewayId
@@ -94,5 +95,18 @@ class GatewayStoreTest {
         assertEquals(listOf("s1"), store.outbox("new").entries.map { it.id })
         store.forget("new")
         assertTrue(store.outbox("new").entries.isEmpty())
+    }
+
+    @Test
+    fun theUnsavedWordsOfTheMemoStayWithTheirGatewayThroughItsRealIdAndLeaveWithIt() {
+        val store = GatewayStore(app, testKey)
+        val draft = MemoDraft("milk\nbread", "milk", "milk\nb")
+        store.saveMemoDraft("old", draft)
+        assertNull(store.memoDraft("other"))
+        store.rename("old", "new")
+        assertNull(store.memoDraft("old"))
+        assertEquals(draft, store.memoDraft("new"))
+        store.forget("new")
+        assertNull(store.memoDraft("new"))
     }
 }

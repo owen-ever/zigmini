@@ -1,0 +1,14 @@
+#!/bin/bash
+D=<work>
+until [ -s $D/ctl2/url ]; do [ -e $D/ctl2/stop ] && exit 0; sleep 0.5; done
+U=$(cat $D/ctl2/url)
+case "$U" in http://127.0.0.1:8700*|http://127.0.0.1:8701*) echo "WEB_REFUSED production port"; exit 9;; esac
+bad=0
+for r in 1 2; do
+  sed "s#__URL__#$U#" $D/web-$r.js > $D/web-$r.run.js
+  perl -e 'alarm shift; exec @ARGV' 125 aside repl "$(cat $D/web-$r.run.js)" > $D/out/web2-$r.txt 2>&1
+  c=$?; grep -q "after next message" $D/out/web2-$r.txt || bad=1
+  echo "WEB_ROUND $r exit=$c looks=$(grep -c '^LOOK' $D/out/web2-$r.txt) closed=$(grep -c '^CLOSED' $D/out/web2-$r.txt)"
+done
+[ $bad = 0 ] && touch $D/ctl2/done && echo WEB_DONE || echo WEB_FAILED
+exit $bad

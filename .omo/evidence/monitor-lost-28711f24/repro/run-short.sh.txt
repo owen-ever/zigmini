@@ -1,0 +1,10 @@
+#!/bin/bash
+cd "<repo>" || exit 9
+status=0; FIX="<work>/engine-fix/node_modules/.bin/omo"
+end() { echo "REPRO_STEP_END $1 exit=$2 $(date +%H:%M:%S)"; [ $2 = 0 ] || status=1; }
+echo "REPRO_START $(date +%H:%M:%S)"
+for v in zg fixA fixB; do bun "<work>/repro/engine-variants.ts" $v "<work>/out/lines.jsonl" handoff lines > "<work>/out/lines-$v.log" 2>&1; end "lines-$v" $?; done
+gw() { cp "<work>/repro/config.$1.json" "<work>/repro/config.json"; bun test --timeout 600000 "<work>/repro/$2" > "<work>/out/gw-$1-$3.log" 2>&1; end "$1-$3" $?; }
+gw normal normal-close.test.ts stock
+export ZGW_OMO_BIN="$FIX"; gw normal normal-close.test.ts fix
+exit $status

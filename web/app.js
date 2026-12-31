@@ -6037,10 +6037,10 @@ async function requestUpdate() {
 		updateFlow.confirmSchema = false;
 		updateNews.tell(step.line);
 	} else if (step.kind === "consent") {
-		askUpdate(step.message, { text: step.notice.text, input: true, go: t("settings.update.consentGo"), onGo: async () => {
+		askUpdate(step.message, { text: step.text, input: true, go: t("settings.update.consentGo"), onGo: async () => {
 			const answer = $("update-ask-input").value;
 			const sent = await macOwnerFetch((owner) => fetch(UPDATE_CONSENT_PATH, { method: "POST", headers: { "content-type": "application/json", ...owner },
-				body: JSON.stringify({ version, noticeVersion: step.notice.version, answer }) })).catch(() => null);
+				body: JSON.stringify({ version, ...step.accept, answer }) })).catch(() => null);
 			const body = sent === null ? null : await sent.json().catch(() => null);
 			if (sent?.status === 200) return requestUpdate();
 			$("update-ask-message").textContent = body?.message ?? t("settings.update.consentFailed");

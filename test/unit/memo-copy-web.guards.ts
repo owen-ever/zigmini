@@ -1,105 +1,25 @@
 import { deepStrictEqual, notStrictEqual, strictEqual } from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import type * as I18n from "../../web/i18n.js";
-import type * as Memo from "../../web/memo.js";
 import { type Guard, type MutationOperator, type MutationRegion, NUMBER_SHIFT } from "../fixtures/mutation.ts";
-import { FakeDocument, FakeNode } from "./agent-tool-web.guards.ts";
+import { loadMemo, MemoGateway, type MemoModules, type MemoPage, memoPage, type Patch, SAVE_MS, settled } from "../fixtures/memo-page.ts";
 import { appFunctions } from "./settings-i18n-web.guards.ts";
 
 // Mutation guard tests for the copy button of the memo (improvement 955: web/memo.js and copyMemo of web/app.js). The memo runs
 // as it is shipped; the page, the gateway's answers, the clipboard and the clock are stand-ins.
 
-export interface Modules {
+export interface Modules extends MemoModules {
 	/** The text of web/app.js. */
 	readonly app: string;
-	readonly i18n: typeof I18n;
-	readonly memo: typeof Memo;
 }
 
-class PageNode extends FakeNode {
-	contains(node: FakeNode | null): boolean {
-		for (let at = node; at; at = at.parentNode) if (at === this) return true;
-		return false;
-	}
+/** The page around the memo, with a gateway that answers at once and whose memo holds [text]. */
+function page(m: Modules, text: string, run: (rig: MemoPage & { gateway: MemoGateway }) => Promise<void> | void): Promise<void> {
+	const gateway = new MemoGateway({ text, images: ["up-1.png", "up-2.png"] }, true);
+	return memoPage(m, { fetch: gateway.fetch }, (rig) => run(Object.assign(rig, { gateway })));
 }
 
-/** An event with a target of its own, as the page's listener for a press outside the memo reads it. */
-type Press = { target: FakeNode };
-
-/** The page around the memo, with the gateway's memo holding [text]. The clipboard takes a copy or not, as `works` says. */
-async function page(m: Modules, text: string, run: (rig: Awaited<ReturnType<typeof open>>) => Promise<void> | void): Promise<void> {
-	const world = globalThis as Record<string, unknown>;
-	const names = ["document", "window", "localStorage", "fetch", "setTimeout", "clearTimeout"] as const;
-	const had = names.map((name) => [name, Object.getOwnPropertyDescriptor(world, name)] as const);
-	const language = m.i18n.getLanguage();
-	try {
-		m.i18n.setLanguage("ko", null as unknown as Document);
-		await run(await open(m, text, (name, value) => Object.defineProperty(world, name, { configurable: true, writable: true, value })));
-	} finally {
-		for (const [name, descriptor] of had) {
-			if (descriptor) Object.defineProperty(world, name, descriptor);
-			else delete world[name];
-		}
-		m.i18n.setLanguage(language, null as unknown as Document);
-	}
-}
-
-async function open(m: Modules, text: string, set: (name: string, value: unknown) => void) {
-	const doc = new FakeDocument();
-	const node = (id: string, tag = "div") => Object.assign(new PageNode(tag), { id });
-	const box = node("memo"), field = node("memo-text", "textarea"), button = node("memo-copy", "button");
-	button.setAttribute("data-i18n", "memo.copy");
-	const count = node("memo-image-count", "span");
-	box.append(count, node("memo-add-image", "button"), button, field, node("memo-image-input", "input"), node("memo-images"), node("memo-status"), node("memo-resize"));
-	doc.body.append(box, node("toggle-memo", "button"));
-	m.i18n.applyI18n(box as unknown as Document);
-	const heard: ((event: Press) => void)[] = [];
-	set("document", Object.assign(doc, { addEventListener: (type: string, listener: (event: Press) => void) => { if (type === "pointerdown") heard.push(listener); } }));
-	set("window", { addEventListener() {} });
-	set("localStorage", { getItem: () => JSON.stringify({ open: true }), setItem() {} });
-	const answered: Promise<unknown>[] = [];
-	set("fetch", () => {
-		const answer = Promise.resolve({ ok: true, json: async () => ({ text, images: ["up-1.png", "up-2.png"] }) });
-		answered.push(answer);
-		return answer;
-	});
-	const clock = new Map<number, { run: () => void; ms: number }>();
-	let timer = 0;
-	set("setTimeout", (tick: () => void, ms: number) => { clock.set(++timer, { run: tick, ms }); return timer; });
-	set("clearTimeout", (id: number) => { clock.delete(id); });
-	const clipboard: string[] = [];
-	const rig = {
-		box, button, clipboard, count, field, heard, works: true,
-		/** The writer goes elsewhere on the page. */
-		leave: () => { doc.activeElement = null; },
-		type: (value: string) => { doc.activeElement = field; field.value = value; field.dispatch("input"); },
-		/** One press on the copy button, until the clipboard has answered. */
-		press: async () => { button.click(); await settled(); },
-		/** Ends the time of the newest timer that waits [ms]. */
-		pass: (ms: number) => {
-			const [id, entry] = [...clock].reverse().find(([, waiting]) => waiting.ms === ms)!;
-			clock.delete(id);
-			entry.run();
-		},
-		/** How many timers wait [ms]. */
-		waiting: (ms: number) => [...clock.values()].filter((entry) => entry.ms === ms).length,
-		memo: m.memo.setupMemo({
-			uploadImage: async () => "", reportError: (message) => { throw new Error(message); },
-			copy: async (value): Promise<boolean> => { clipboard.push(value); return rig.works; },
-		}),
-	};
-	await settled();
-	strictEqual(answered.length > 0, true);
-	return rig;
-}
-
-/** Lets the promises of the stand-ins run out: each is already resolved, so a fixed number of turns is enough. */
-async function settled(): Promise<void> {
-	for (let turn = 0; turn < 12; turn++) await Promise.resolve();
-}
-
-const SHOWN_MS = 1500, SAVE_MS = 400;
+const SHOWN_MS = 1500;
 
 export const GUARDS: readonly Guard<Modules>[] = [
 	{ name: "a-press-copies-the-words-of-the-memo-as-they-are-and-nothing-of-its-images", run: (m) => page(m, "  첫 줄\n\n둘째 줄 <b> ", async ({ button, clipboard, count, press, type, waiting }) => {
@@ -114,7 +34,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		await press();
 		deepStrictEqual(clipboard.slice(1), ["새로 쓴 글"]);
 	}) },
-	{ name: "a-memo-without-words-cannot-be-copied", run: (m) => page(m, "", async ({ button, clipboard, memo, press, type }) => {
+	{ name: "a-memo-without-words-cannot-be-copied", run: (m) => page(m, "", async ({ button, clipboard, gateway, memo, press, type }) => {
 		strictEqual(button.disabled, true);
 		await press();
 		deepStrictEqual(clipboard, []);
@@ -126,24 +46,27 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		type(" ");
 		strictEqual(button.disabled, false);
 		// Another device empties the memo while these words are still being written.
-		memo.receive({ text: "", clientId: "phone" });
+		memo.receive(gateway.save({ text: "" }, "phone"));
 		strictEqual(button.disabled, false, "words that are not saved yet stay");
 	}) },
-	{ name: "the-button-follows-a-memo-that-another-device-changes", run: (m) => page(m, "글", ({ button, field, leave, memo, pass, type }) => {
-		memo.receive({ text: "", clientId: "phone" });
+	{ name: "the-button-follows-a-memo-that-another-device-changes", run: (m) => page(m, "글", async ({ button, field, gateway, leave, memo, pause, type }) => {
+		const phone = (patch: Patch) => memo.receive(gateway.save(patch, "phone"));
+		phone({ text: "" });
 		strictEqual(button.disabled, true);
-		memo.receive({ text: "폰에서 쓴 글", clientId: "phone" });
+		phone({ text: "폰에서 쓴 글" });
 		strictEqual(button.disabled, false);
-		memo.receive({ images: [], clientId: "phone" });
+		phone({ images: [] });
 		strictEqual(field.value, "폰에서 쓴 글", "a change of the images leaves the words");
 		type("웹에서 쓴 글");
-		pass(SAVE_MS);
-		memo.receive({ text: "", clientId: "phone" });
+		await pause();
+		phone({ text: "" });
 		strictEqual(button.disabled, true, "words that are saved follow the phone, also with the cursor in them");
 		type("아직 저장하지 않은 글");
+		phone({ text: "다시 폰에서" });
+		strictEqual(field.value, "아직 저장하지 않은 글");
 		leave();
-		memo.receive({ text: "다시 폰에서", clientId: "phone" });
-		strictEqual(field.value, "다시 폰에서");
+		await settled();
+		strictEqual(gateway.memo.text, "아직 저장하지 않은 글");
 	}) },
 	{ name: "it-says-copied-for-a-second-and-a-half", run: (m) => page(m, "글", async ({ button, pass, press, waiting }) => {
 		strictEqual(button.textContent, "복사");
@@ -215,7 +138,7 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "web/memo.js", anchor: "function renderCopy(" },
 	{ file: "web/memo.js", anchor: "function labelCopy(" },
 	{ file: "web/memo.js", anchor: "async function copyWords(" },
-	{ file: "web/memo.js", anchor: "function apply(" },
+	{ file: "web/memo.js", anchor: "function show(", lines: 4 },
 	{ file: "web/memo.js", anchor: 'copyButton.addEventListener("pointerdown"', lines: 2 },
 	{ file: "web/memo.js", anchor: 'text.addEventListener("input"', lines: 6 },
 	{ file: "web/app.js", anchor: "async function copyMemo(" },
@@ -228,9 +151,5 @@ export const EXTRA_OPERATORS: readonly MutationOperator[] = [
 	{ name: "guard-drop", pattern: /\bif \(!?copied\) /g, replace: () => "" },
 ];
 
-export const load = async (_src: string, root: string): Promise<Modules> => {
-	const i18n = await import(join(root, "web/i18n.js")) as typeof I18n;
-	// The page registers these: the button's own word stands in index.html.
-	i18n.registerStrings((await import(join(root, "web/i18n/main.js")) as { default: Parameters<typeof I18n.registerStrings>[0] }).default);
-	return { app: readFileSync(join(root, "web/app.js"), "utf8"), i18n, memo: await import(join(root, "web/memo.js")) as typeof Memo };
-};
+export const load = async (_src: string, root: string): Promise<Modules> =>
+	({ app: readFileSync(join(root, "web/app.js"), "utf8"), ...await loadMemo(root) });

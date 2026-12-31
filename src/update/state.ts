@@ -72,6 +72,8 @@ export interface UpdateResult {
 	/** `/api/health` omo after the last restart; null when the gateway did not answer. */
 	readonly omo: string | null;
 	readonly finishedAt: string;
+	/** Bug 970: the update worked (`ok`), but the Windows supervisor is not the new version's, and why. */
+	readonly supervisorError?: string;
 }
 
 export interface UpdateState {

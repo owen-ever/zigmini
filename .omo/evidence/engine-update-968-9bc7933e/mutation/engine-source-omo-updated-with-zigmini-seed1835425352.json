@@ -1,0 +1,168 @@
+{
+  "seed": 1835425352,
+  "candidates": [
+    "host/omo-check/source/omo/updated-with-zigmini.patch#original-update#0#+export const ZIGMINI_UPDATE_COMMAND = \"zigmini update\"",
+    "host/omo-check/source/omo/updated-with-zigmini.patch#reinstall-without-stop#0#+  \"zigmini stop, then delete the folder ~/.zigmini/omo, then zigmini setup (this ends running work; conversations and settings stay)\"",
+    "host/omo-check/source/omo/updated-with-zigmini.patch#reinstall-without-removal#0#+  \"zigmini stop, then delete the folder ~/.zigmini/omo, then zigmini setup (this ends running work; conversations and settings stay)\"",
+    "host/omo-check/source/omo/updated-with-zigmini.patch#how-left-out#0#+To update, choose Update in the settings on zigmini's web page, or run this in a terminal: ${ZIGMINI_UPDATE_COMMAND}",
+    "host/omo-check/source/omo/updated-with-zigmini.patch#how-left-out#0#+업데이트하려면 지그미니 웹 화면의 설정에서 \"업데이트\"를 누르거나, 터미널에서 이 명령을 실행하세요: ${ZIGMINI_UPDATE_COMMAND}`",
+    "host/omo-check/source/omo/updated-with-zigmini.patch#update-in-the-profile#0#+    // zigmini: no `update`. With one the engine asks npm for the original OMO at every start in a terminal and offers it (bug 968).",
+    "host/omo-check/source/omo/updated-with-zigmini.patch#doctor-installs-original#0#+    ...migrationReport(ports, null),",
+    "host/omo-check/source/omo/updated-with-zigmini.patch#command-left-out#0#+  const details = { reason: \"part_of_zigmini\", command: ZIGMINI_UPDATE_COMMAND }",
+    "host/omo-check/source/omo/updated-with-zigmini.patch#how-left-out#0#+  return failure(\"unsupported\", UPDATED_WITH_ZIGMINI, `Update zigmini instead: ${ZIGMINI_UPDATE_COMMAND}`, details)",
+    "host/omo-check/source/omo/updated-with-zigmini.patch#answered-as-done#0#+  return failure(\"unsupported\", UPDATED_WITH_ZIGMINI, `Update zigmini instead: ${ZIGMINI_UPDATE_COMMAND}`, details)",
+    "host/omo-check/source/omo/updated-with-zigmini.patch#answer-of-another-code#0#+  return failure(\"unsupported\", UPDATED_WITH_ZIGMINI, `Update zigmini instead: ${ZIGMINI_UPDATE_COMMAND}`, details)",
+    "host/omo-check/source/omo/updated-with-zigmini.patch#reinstall-original#0#+  return { command: ZIGMINI_REINSTALL_STEPS }",
+    "host/omo-check/source/omo/updated-with-zigmini.patch#silent-update#0#+    process.stderr.write(`${(await update()).error.message}\\n`)",
+    "host/omo-check/source/omo/updated-with-zigmini.patch#exit-as-updated#0#+    process.exitCode = 1",
+    "host/omo-check/source/omo/updated-with-zigmini.patch#doctor-original-update#0#+  const update = ZIGMINI_UPDATE_COMMAND",
+    "host/omo-check/source/omo/updated-with-zigmini.patch#doctor-without-version#0#+      `omo · Edition: Native · Installed: ${installed} (engine: senpi ${engine})`,"
+  ],
+  "results": [
+    {
+      "id": "host/omo-check/source/omo/updated-with-zigmini.patch#how-left-out#0#+업데이트하려면 지그미니 웹 화면의 설정에서 \"업데이트\"를 누르거나, 터미널에서 이 명령을 실행하세요: ${ZIGMINI_UPDATE_COMMAND}`",
+      "file": "host/omo-check/source/omo/updated-with-zigmini.patch",
+      "line": 411,
+      "operator": "how-left-out",
+      "killedBy": "omo update on a Mac says how zigmini is updated and changes nothing: This omo is part of zigmini and is updated together with it. Nothing was changed.",
+      "verdict": "killed",
+      "ms": 1748
+    },
+    {
+      "id": "host/omo-check/source/omo/updated-with-zigmini.patch#doctor-installs-original#0#+    ...migrationReport(ports, null),",
+      "file": "host/omo-check/source/omo/updated-with-zigmini.patch",
+      "line": 78,
+      "operator": "doctor-installs-original",
+      "killedBy": "omo doctor names zigmini's update and doesn't look on npm: FAIL plugin manifest: missing plugin/package.json",
+      "verdict": "killed",
+      "ms": 2898
+    },
+    {
+      "id": "host/omo-check/source/omo/updated-with-zigmini.patch#reinstall-without-stop#0#+  \"zigmini stop, then delete the folder ~/.zigmini/omo, then zigmini setup (this ends running work; conversations and settings stay)\"",
+      "file": "host/omo-check/source/omo/updated-with-zigmini.patch",
+      "line": 398,
+      "operator": "reinstall-without-stop",
+      "killedBy": "a damaged installation is told to come back through zigmini: delete the folder ~/.zigmini/omo, then zigmini setup (this ends running work; conversations and settings stay)",
+      "verdict": "killed",
+      "ms": 2705
+    },
+    {
+      "id": "host/omo-check/source/omo/updated-with-zigmini.patch#how-left-out#0#+To update, choose Update in the settings on zigmini's web page, or run this in a terminal: ${ZIGMINI_UPDATE_COMMAND}",
+      "file": "host/omo-check/source/omo/updated-with-zigmini.patch",
+      "line": 401,
+      "operator": "how-left-out",
+      "killedBy": "omo update on a Mac says how zigmini is updated and changes nothing: This omo is part of zigmini and is updated together with it. Nothing was changed.",
+      "verdict": "killed",
+      "ms": 1916
+    },
+    {
+      "id": "host/omo-check/source/omo/updated-with-zigmini.patch#exit-as-updated#0#+    process.exitCode = 1",
+      "file": "host/omo-check/source/omo/updated-with-zigmini.patch",
+      "line": 362,
+      "operator": "exit-as-updated",
+      "killedBy": "omo update on a Mac says how zigmini is updated and changes nothing: This omo is part of zigmini and is updated together with it. Nothing was changed.",
+      "verdict": "killed",
+      "ms": 2085
+    },
+    {
+      "id": "host/omo-check/source/omo/updated-with-zigmini.patch#reinstall-original#0#+  return { command: ZIGMINI_REINSTALL_STEPS }",
+      "file": "host/omo-check/source/omo/updated-with-zigmini.patch",
+      "line": 464,
+      "operator": "reinstall-original",
+      "killedBy": "a damaged installation is told to come back through zigmini: bun add -g --trust omo-ai@beta",
+      "verdict": "killed",
+      "ms": 2807
+    },
+    {
+      "id": "host/omo-check/source/omo/updated-with-zigmini.patch#answered-as-done#0#+  return failure(\"unsupported\", UPDATED_WITH_ZIGMINI, `Update zigmini instead: ${ZIGMINI_UPDATE_COMMAND}`, details)",
+      "file": "host/omo-check/source/omo/updated-with-zigmini.patch",
+      "line": 339,
+      "operator": "answered-as-done",
+      "killedBy": "a script that calls install.update gets the same answer and nothing is started: {\"kind\":\"ok\",\"value\":{},\"error\":{\"message\":\"This omo is part of zigmini and is updated together with it. Nothing was changed.\\nTo update, choose Update in the settings on zigmini's web page, or run this in a terminal: zigmini update\\n\\n이 omo는 지그미니에 들어 있어서 지그미니와 함께 업데이트됩니다. 바뀐 것은 없습니다.\\n업데이트하려면 지그미니 웹 화면의 설정에서 \\\"업데이트\\\"를 누르거나, 터미널에서 이 명령을 실행하세요: zigmini update\"}}",
+      "verdict": "killed",
+      "ms": 2407
+    },
+    {
+      "id": "host/omo-check/source/omo/updated-with-zigmini.patch#reinstall-without-removal#0#+  \"zigmini stop, then delete the folder ~/.zigmini/omo, then zigmini setup (this ends running work; conversations and settings stay)\"",
+      "file": "host/omo-check/source/omo/updated-with-zigmini.patch",
+      "line": 398,
+      "operator": "reinstall-without-removal",
+      "killedBy": "a damaged installation is told to come back through zigmini: zigmini stop, then zigmini setup (this ends running work; conversations and settings stay)",
+      "verdict": "killed",
+      "ms": 2641
+    },
+    {
+      "id": "host/omo-check/source/omo/updated-with-zigmini.patch#command-left-out#0#+  const details = { reason: \"part_of_zigmini\", command: ZIGMINI_UPDATE_COMMAND }",
+      "file": "host/omo-check/source/omo/updated-with-zigmini.patch",
+      "line": 338,
+      "operator": "command-left-out",
+      "killedBy": "a script that calls install.update gets the same answer and nothing is started: {\"kind\":\"error\",\"error\":{\"code\":\"unsupported\",\"message\":\"This omo is part of zigmini and is updated together with it. Nothing was changed.\\nTo update, choose Update in the settings on zigmini's web page, or run this in a terminal: zigmini update\\n\\n이 omo는 지그미니에 들어 있어서 지그미니와 함께 업데이트됩니다. 바뀐 것은 없습니다.\\n업데이트하려면 지그미니 웹 화면의 설정에서 \\\"업데이트\\\"를 누르거나, 터미널에서 이 명령을 실행하세요: zigmini update\",\"next_action\":\"Update zigmini instead: zigmini update\",\"details\":{\"reason\":\"part_of_zigmini\"}}}",
+      "verdict": "killed",
+      "ms": 2416
+    },
+    {
+      "id": "host/omo-check/source/omo/updated-with-zigmini.patch#original-update#0#+export const ZIGMINI_UPDATE_COMMAND = \"zigmini update\"",
+      "file": "host/omo-check/source/omo/updated-with-zigmini.patch",
+      "line": 395,
+      "operator": "original-update",
+      "killedBy": "omo update on a Mac says how zigmini is updated and changes nothing: This omo is part of zigmini and is updated together with it. Nothing was changed.",
+      "verdict": "killed",
+      "ms": 1666
+    },
+    {
+      "id": "host/omo-check/source/omo/updated-with-zigmini.patch#doctor-original-update#0#+  const update = ZIGMINI_UPDATE_COMMAND",
+      "file": "host/omo-check/source/omo/updated-with-zigmini.patch",
+      "line": 45,
+      "operator": "doctor-original-update",
+      "killedBy": "omo doctor names zigmini's update and doesn't look on npm: FAIL plugin manifest: missing plugin/package.json",
+      "verdict": "killed",
+      "ms": 2807
+    },
+    {
+      "id": "host/omo-check/source/omo/updated-with-zigmini.patch#how-left-out#0#+  return failure(\"unsupported\", UPDATED_WITH_ZIGMINI, `Update zigmini instead: ${ZIGMINI_UPDATE_COMMAND}`, details)",
+      "file": "host/omo-check/source/omo/updated-with-zigmini.patch",
+      "line": 339,
+      "operator": "how-left-out",
+      "killedBy": "a script that calls install.update gets the same answer and nothing is started: Update zigmini instead: ",
+      "verdict": "killed",
+      "ms": 2316
+    },
+    {
+      "id": "host/omo-check/source/omo/updated-with-zigmini.patch#doctor-without-version#0#+      `omo · Edition: Native · Installed: ${installed} (engine: senpi ${engine})`,",
+      "file": "host/omo-check/source/omo/updated-with-zigmini.patch",
+      "line": 52,
+      "operator": "doctor-without-version",
+      "killedBy": "omo doctor names zigmini's update and doesn't look on npm: FAIL plugin manifest: missing plugin/package.json",
+      "verdict": "killed",
+      "ms": 2766
+    },
+    {
+      "id": "host/omo-check/source/omo/updated-with-zigmini.patch#update-in-the-profile#0#+    // zigmini: no `update`. With one the engine asks npm for the original OMO at every start in a terminal and offers it (bug 968).",
+      "file": "host/omo-check/source/omo/updated-with-zigmini.patch",
+      "line": 112,
+      "operator": "update-in-the-profile",
+      "killedBy": "the engine doesn't ask npm for a newer version and has none to offer: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 2096
+    },
+    {
+      "id": "host/omo-check/source/omo/updated-with-zigmini.patch#answer-of-another-code#0#+  return failure(\"unsupported\", UPDATED_WITH_ZIGMINI, `Update zigmini instead: ${ZIGMINI_UPDATE_COMMAND}`, details)",
+      "file": "host/omo-check/source/omo/updated-with-zigmini.patch",
+      "line": 339,
+      "operator": "answer-of-another-code",
+      "killedBy": "a script that calls install.update gets the same answer and nothing is started: {\"kind\":\"error\",\"error\":{\"code\":\"install_failed\",\"message\":\"This omo is part of zigmini and is updated together with it. Nothing was changed.\\nTo update, choose Update in the settings on zigmini's web page, or run this in a terminal: zigmini update\\n\\n이 omo는 지그미니에 들어 있어서 지그미니와 함께 업데이트됩니다. 바뀐 것은 없습니다.\\n업데이트하려면 지그미니 웹 화면의 설정에서 \\\"업데이트\\\"를 누르거나, 터미널에서 이 명령을 실행하세요: zigmini update\",\"next_action\":\"Update zigmini instead: zigmini update\",\"details\":{\"reason\":\"part_of_zigmini\",\"command\":\"zigmini update\"}}}",
+      "verdict": "killed",
+      "ms": 2556
+    },
+    {
+      "id": "host/omo-check/source/omo/updated-with-zigmini.patch#silent-update#0#+    process.stderr.write(`${(await update()).error.message}\\n`)",
+      "file": "host/omo-check/source/omo/updated-with-zigmini.patch",
+      "line": 361,
+      "operator": "silent-update",
+      "killedBy": "omo update on a Mac says how zigmini is updated and changes nothing: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 2127
+    }
+  ],
+  "survivors": []
+}

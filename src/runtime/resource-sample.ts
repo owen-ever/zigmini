@@ -41,6 +41,17 @@ export function parseSwapUsedBytes(output: string): number {
 	return Number(match[1]) * 1024 ** exponent;
 }
 
+/**
+ * What the drives of a Mac have written since it started, from the list of DRIVES. A mounted disk image is listed as a drive too, but it
+ * is a file on one of the others, which counts its bytes already.
+ */
+export function parseWrittenBytes(output: string): number {
+	const drives = output.split(/^\+-o /m).filter((drive) => !drive.includes('"Physical Interconnect"="Virtual Interface"'));
+	const written = drives.flatMap((drive) => /"Bytes \(Write\)"=(\d+)/.exec(drive)?.[1] ?? []);
+	if (written.length === 0) throw new ResourceParseError("written_bytes");
+	return written.reduce((sum, bytes) => sum + Number(bytes), 0);
+}
+
 export function parseProcessRss(output: string): readonly ProcessRss[] {
 	return output.trim().split("\n").filter((line) => !/^\s*PID\s+PPID\s+RSS\s*$/.test(line)).map((line) => {
 		const match = /^\s*(\d+)\s+(\d+)\s+(\d+)\s*$/.exec(line);
@@ -92,10 +103,15 @@ export interface HostSample {
 	readonly availableBytes: number;
 	readonly swapUsedBytes: number;
 	readonly diskFreeBytes: number;
+	readonly diskTotalBytes: number;
+	/** What all drives have written since the computer started: the difference between two samples is what counts. */
+	readonly diskWrittenBytes: number | null;
 }
 
 const SYSCTL = "/usr/sbin/sysctl";
 const VM_STAT = "/usr/bin/vm_stat";
+/** Every drive with its driver below it, which counts the bytes. iostat adds reads and writes together. */
+const DRIVES = ["/usr/sbin/ioreg", "-r", "-c", "IOBlockStorageDevice", "-d", "2", "-l", "-w", "0"];
 
 type HostMemory = Pick<HostSample, "memBytes" | "pressureLevel" | "availableBytes" | "swapUsedBytes">;
 
@@ -128,20 +144,23 @@ async function macMemory(run: ResourceCommand): Promise<HostMemory> {
 }
 
 /**
- * Read-only probes for the heavy-slot cap. On a Mac absolute binaries keep the sample independent of the launchd PATH, and
+ * Read-only probes for the heavy-slot cap and the resource values. On a Mac absolute binaries keep the sample independent of the launchd PATH, and
  * memory is available bytes (free+inactive+speculative+purgeable), never os.freemem(), which counts free pages only.
  * diskFreeBytes covers the runtime-home volume and uses bavail, which leaves out APFS purgeable space (conservative).
- * Any failing probe rejects.
+ * Any failing probe rejects, but for the written bytes: the heavy slots do not need them, so they are null then.
  */
 export async function sampleHost(
 	home: string,
 	run: ResourceCommand = runResourceCommand,
 	os: { availableParallelism(): number; cpus(): readonly Pick<nodeOs.CpuInfo, "times">[] } = nodeOs,
-	statfs: (path: string) => { bavail: number; bsize: number } = statfsSync,
+	statfs: (path: string) => { bavail: number; blocks: number; bsize: number } = statfsSync,
 	platform: string = process.platform,
 	kernel: () => WindowsKernel = windowsKernel,
 ): Promise<HostSample> {
-	const memory = isWindows(platform) ? windowsMemory(kernel()) : await macMemory(run);
+	const windows = isWindows(platform) ? kernel() : null;
+	const [memory, diskWrittenBytes] = windows
+		? [windowsMemory(windows), windows.diskWrittenBytes()]
+		: await Promise.all([macMemory(run), run(DRIVES).then(parseWrittenBytes).catch(() => null)]);
 	const times = os.cpus().map((core) => core.times);
 	const disk = statfs(home);
 	return {
@@ -152,6 +171,8 @@ export async function sampleHost(
 		},
 		...memory,
 		diskFreeBytes: disk.bavail * disk.bsize,
+		diskTotalBytes: disk.blocks * disk.bsize,
+		diskWrittenBytes,
 	};
 }
 

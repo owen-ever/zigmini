@@ -1,0 +1,99 @@
+{
+  "target": "small server texts (manual, schema guard, security check, store, persona files)",
+  "seed": 1902596070,
+  "count": 8,
+  "candidates": 19,
+  "excluded": {},
+  "ms": 1673,
+  "results": [
+    {
+      "id": "src/repo-security-setting.ts#statement-deletion#0#return DISABLED_TEXT[lang];",
+      "file": "src/repo-security-setting.ts",
+      "line": 20,
+      "operator": "statement-deletion",
+      "before": "\treturn DISABLED_TEXT[lang];",
+      "after": "",
+      "killedBy": "repository-check-notice-names-the-label-of-its-language: undefined is not an object (evaluating 'en.includes')",
+      "verdict": "killed",
+      "ms": 123
+    },
+    {
+      "id": "src/manual.ts#equality-flip#0#if (lang === null) return Response.json({ error: \"unknown_lang\", message: say(UNKNOWN_LANG) }, { status: 400 });",
+      "file": "src/manual.ts",
+      "line": 32,
+      "operator": "equality-flip",
+      "before": "\tif (lang === null) return Response.json({ error: \"unknown_lang\", message: say(UNKNOWN_LANG) }, { status: 400 });",
+      "after": "\tif (lang !== null) return Response.json({ error: \"unknown_lang\", message: say(UNKNOWN_LANG) }, { status: 400 });",
+      "killedBy": "manual-messages-follow-the-server-language: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 117
+    },
+    {
+      "id": "src/engine/schema-guard.ts#statement-deletion#0#return say(TOO_NEW, { schema, version: globalVersion ?? say(VERSION_UNKNOWN) });",
+      "file": "src/engine/schema-guard.ts",
+      "line": 168,
+      "operator": "statement-deletion",
+      "before": "\treturn say(TOO_NEW, { schema, version: globalVersion ?? say(VERSION_UNKNOWN) });",
+      "after": "",
+      "killedBy": "schema-guard-notice-and-message-follow-the-server-language: undefined is not an object (evaluating 'en.message.startsWith')",
+      "verdict": "killed",
+      "ms": 125
+    },
+    {
+      "id": "src/security-check.ts#statement-deletion#0#return say(HOLD_MESSAGE, { summary: findingSummary(findings) });",
+      "file": "src/security-check.ts",
+      "line": 180,
+      "operator": "statement-deletion",
+      "before": "\treturn say(HOLD_MESSAGE, { summary: findingSummary(findings) });",
+      "after": "",
+      "killedBy": "security-check-hold-message-and-summary-follow-the-server-language: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 133
+    },
+    {
+      "id": "src/store.ts#logical-flip#0#return typeof title === \"string\" && title.trim() !== \"\" ? title : say(UNTITLED_QUESTION);",
+      "file": "src/store.ts",
+      "line": 6221,
+      "operator": "logical-flip",
+      "before": "\t\t\t\treturn typeof title === \"string\" && title.trim() !== \"\" ? title : say(UNTITLED_QUESTION);",
+      "after": "\t\t\t\treturn typeof title === \"string\" || title.trim() !== \"\" ? title : say(UNTITLED_QUESTION);",
+      "killedBy": "untitled-question-fallback-follows-the-server-language: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 147
+    },
+    {
+      "id": "src/manual.ts#statement-deletion#0#if (lang === null) return Response.json({ error: \"unknown_lang\", message: say(UNKNOWN_LANG) }, { status: 400 });",
+      "file": "src/manual.ts",
+      "line": 32,
+      "operator": "statement-deletion",
+      "before": "\tif (lang === null) return Response.json({ error: \"unknown_lang\", message: say(UNKNOWN_LANG) }, { status: 400 });",
+      "after": "",
+      "killedBy": "manual-messages-follow-the-server-language: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 121
+    },
+    {
+      "id": "src/engine/schema-guard.ts#statement-deletion#0#return { key: saved.at, title: say(saved.state === \"unknown\" ? ENGINE_UNKNOWN_TITLE : NOTICE_TITLE), note: saved.message ?? \"\" };",
+      "file": "src/engine/schema-guard.ts",
+      "line": 268,
+      "operator": "statement-deletion",
+      "before": "\treturn { key: saved.at, title: say(saved.state === \"unknown\" ? ENGINE_UNKNOWN_TITLE : NOTICE_TITLE), note: saved.message ?? \"\" };",
+      "after": "",
+      "killedBy": "schema-guard-notice-and-message-follow-the-server-language: undefined is not an object (evaluating 'm.guard.pendingNotice(saved, \"disconnected\", null).title')",
+      "verdict": "killed",
+      "ms": 118
+    },
+    {
+      "id": "src/store.ts#statement-deletion#0#return typeof title === \"string\" && title.trim() !== \"\" ? title : say(UNTITLED_QUESTION);",
+      "file": "src/store.ts",
+      "line": 6221,
+      "operator": "statement-deletion",
+      "before": "\t\t\t\treturn typeof title === \"string\" && title.trim() !== \"\" ? title : say(UNTITLED_QUESTION);",
+      "after": "",
+      "killedBy": "untitled-question-fallback-follows-the-server-language: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 151
+    }
+  ],
+  "survivors": []
+}
