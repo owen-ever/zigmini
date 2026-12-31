@@ -5633,9 +5633,7 @@ export class Hub {
 		this.keepCutText(convId, after);
 		const marked = state.holds?.some((hold) => hold.key === INTERRUPTED_RUN) === true;
 		const finished = turnFinished(after) && !(marked && ranOn(after));
-		// An update moves the session: the next engine goes on by itself, and watchHandover looks whether it did.
-		if (!marked && rt.handedOver !== null && !finished) await this.readMovedCells(sessionId, rt.handedOver);
-		if (!marked && rt.handedOver !== null && (!finished || rt.handedOver.cells.size > 0)) return true;
+		if (!marked && await this.leftToNextEngine(rt, sessionId, finished)) return true;
 		const stopped = this.turnStopped(convId);
 		if (stopped || finished) {
 			if (marked) await this.liftCutMark(sessionId);
@@ -5753,7 +5751,8 @@ export class Hub {
 		const turn = this.store.mainTurn(convId);
 		if (turn === null) return null;
 		// Unlike turnStopped: a message written after the Stop waits for a turn of its own here, and does not take the Stop back.
-		const stopped = this.store.lastSeq(convId, TURN_STOP) > Math.max(this.store.lastSeq(convId, "turn.completed"), turn.inputs.at(-1)?.seq ?? 0);
+		const stop = this.store.lastSeq(convId, TURN_STOP);
+		const stopped = stop > this.store.lastSeq(convId, "turn.completed") && turn.inputs.every((input) => input.seq < stop);
 		return this.rt(convId).handedOver ??= { cells: new Set(), stopped, working: false, failures: 0, timer: undefined };
 	}
 
@@ -5764,6 +5763,13 @@ export class Hub {
 		if (!oldest || (this.rt(convId).running && this.rt(convId).handedOver?.stopped)) return;
 		if (this.store.eventsOf(convId, ["notice"], oldest.seq).some(({ data }) => (data as { kind?: string }).kind === MESSAGE_WAITS)) return;
 		this.emit(convId, "notice", { kind: MESSAGE_WAITS, level: "info", message: say(HUB_TEXT.messageWaits) });
+	}
+
+	/** An update moves the session: the next engine goes on by itself, and watchHandover looks whether it did. */
+	private async leftToNextEngine(rt: ConvRuntime, sessionId: string, finished: boolean): Promise<boolean> {
+		if (rt.handedOver === null) return false;
+		if (!finished) await this.readMovedCells(sessionId, rt.handedOver);
+		return !finished || rt.handedOver.cells.size > 0;
 	}
 
 	/** The gateway was away when the old engine put the tools in the background, so it asks which of them still run there. */
@@ -5800,7 +5806,8 @@ export class Hub {
 		if (move.stopped && !moving) return false;
 		if (move.cells.size > 0) return true;
 		if (!moving) return false;
-		const ledger = await this.currentLedger(convId, sessionId, generation);
+		const ledger = await this.currentLedger(convId, sessionId, generation)
+			.catch((error: unknown) => console.error(`moved turn not read (${convId}): ${errorMessage(error)}`));
 		if (!ledger) return true; // The recovery on the next engine reads it again.
 		const last = this.store.ledgerPath(ledger.sessionPath, ledger.leafId, (entry) => entry.type === "message")?.entries ?? [];
 		return !turnFinished(last) && !turnFailed(last) && !(move.stopped && turnAborted(last));
@@ -5821,8 +5828,7 @@ export class Hub {
 		if (move.timer !== undefined) (timers?.clearTimeout ?? clearTimeout)(move.timer);
 		const look = () => {
 			move.timer = undefined;
-			// The end of a run looks again, and so does the next connection.
-			if (rt.handedOver !== move || rt.running || this.omoStatus !== "ready") return;
+			if (rt.running) return; // Its end looks again, and so does the next connection.
 			if (rt.opening !== null || (rt.sessionId !== null && this.options.moving?.(rt.sessionId))) return this.watchHandover(convId);
 			if (rt.sessionId !== null) {
 				this.endHandover(rt);

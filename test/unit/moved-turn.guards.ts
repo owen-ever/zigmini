@@ -23,8 +23,7 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/hub.ts", anchor: "if (rt.running) this.endHandover(rt);", lines: 1 },
 	{ file: "src/hub.ts", anchor: "private holdForNextEngine(convId: string)" },
 	{ file: "src/hub.ts", anchor: "private async readMovedCells(sessionId: string" },
-	{ file: "src/hub.ts", anchor: "if (this.waitsForNextEngine(conv.id)) await this.recoverConversation(current);", lines: 2 },
-	{ file: "src/hub.ts", anchor: "(rt.handedOver === null && this.store.pendingMainUsers(convId).length > 0)) return true;", lines: 1 },
+	{ file: "src/hub.ts", anchor: "if (this.waitsForNextEngine(conv.id)) await this.recoverConversation(current);", lines: 1 },
 	{ file: "src/hub.ts", anchor: "if (generation !== this.generation) return; // Only the engine's connection was lost.", lines: 3 },
 	{ file: "src/hub.ts", anchor: "if (rt.handedOver !== null && !rt.handedOver.working && !this.options.moving?.(sessionId)) {", lines: 4 },
 	{ file: "src/hub.ts", anchor: "if (this.waitsForNextEngine(convId)) return Promise.resolve();", lines: 1 },
@@ -42,7 +41,8 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/hub.ts", anchor: "if (rt.running) this.movedRun(conv.id, data.sessionId);", lines: 1 },
 	{ file: "src/hub.ts", anchor: "if (!rt.running) this.watchHandover(conv.id);", lines: 1 },
 	{ file: "src/hub.ts", anchor: "if (data.state?.isStreaming !== true && this.options.moving?.(data.sessionId)) this.startHandover(conv.id);", lines: 1 },
-	{ file: "src/hub.ts", anchor: "if (!marked && rt.handedOver !== null && !finished) await this.readMovedCells(", lines: 2 },
+	{ file: "src/hub.ts", anchor: "if (!marked && await this.leftToNextEngine(rt, sessionId, finished)) return true;", lines: 1 },
+	{ file: "src/hub.ts", anchor: "private async leftToNextEngine(rt: ConvRuntime" },
 	{ file: "src/hub.ts", anchor: "if (rt.handedOver === null) return;", lines: 4 },
 ];
 
@@ -81,7 +81,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		t.engine.end("the tool said 42");
 		await t.ended(1);
 		deepStrictEqual(story(t), ["turn.started", "I wait for the tool", "the tool said 42", "turn.completed"]);
-		strictEqual(t.activity(), false);
+		deepStrictEqual([t.activity(), t.shown(), t.logged], [false, false, []]);
 	}),
 	guard("the notice of another tool does not end the wait", async (t) => {
 		await leaving(t);
@@ -95,14 +95,17 @@ export const GUARDS: readonly Guard<Modules>[] = [
 	}),
 	guard("main never looks idle on the way", async (t) => {
 		strictEqual(t.hub.finishActivityRecovery(await t.ready() as number), true);
-		await leaving(t);
+		const before = busy(t).length;
+		await t.ask("run it");
+		strictEqual(t.activity(), true);
+		t.engine.leave();
+		await t.settled();
 		await t.park();
 		t.engine.goOn();
 		t.engine.tell("cell-1");
 		t.engine.end("done");
 		await t.ended(1);
-		const states = busy(t);
-		deepStrictEqual([states.slice(states.indexOf("busy")).filter((state) => state !== "busy"), states.at(-1)], [["idle"], "idle"]);
+		deepStrictEqual(busy(t).slice(before), ["busy", "idle"]);
 	}),
 	guard("the start of the next run is known from the open alone", async (t) => {
 		await leaving(t, null);
@@ -135,10 +138,46 @@ export const GUARDS: readonly Guard<Modules>[] = [
 	...[["a whole answer", "stop", 0], ["an answer the model failed at", "error", 1]].map(([what, stop, errors]) => guard(`${what} on the old engine ends the turn at once`, async (t) => {
 		await t.ask("short");
 		t.engine.leaving = t.engine.id;
-		t.engine.end("done", stop as string);
+		t.engine.say("done", stop as string);
+		t.engine.note("rules");
+		t.engine.settle();
 		await t.ended(1);
 		deepStrictEqual([t.turns(), t.activity(), t.errors(), t.looks()], [["completed"], false, errors, []]);
 	})),
+	guard("a run on the next engine that ends without an answer ends the turn, as any run does", async (t) => {
+		await leaving(t, null);
+		await t.park();
+		t.engine.goOn();
+		t.engine.end("cut", "aborted");
+		await t.settled();
+		deepStrictEqual([t.turns(), t.looks()], [["completed"], []]);
+	}),
+	guard("a turn whose last message cannot be read when the old engine ends its run stays open", async (t) => {
+		await t.ask("run it");
+		const command = t.engine.command.bind(t.engine);
+		t.engine.command = async (type, params) => {
+			if (type === "get_entries") throw new Error("busy");
+			return command(type, params);
+		};
+		t.engine.leave(null);
+		await t.settled();
+		deepStrictEqual([t.turns(), t.activity(), t.looks()], [[], true, [10_000]]);
+		match(t.logged.join("\n"), /moved turn not read \(main\): busy/);
+	}),
+	guard("a run the engine started by itself moves without a turn, and nothing waits for its tool", async (t) => {
+		await t.ask("one");
+		t.engine.end("done");
+		await t.ended(1);
+		t.engine.streaming = true;
+		t.engine.event("agent_start");
+		t.engine.say("", "toolUse");
+		t.engine.leave();
+		await t.settled();
+		const opened = t.engine.count("open_session");
+		await t.park();
+		await t.hub.sendText("main", "two", src, "owner");
+		deepStrictEqual([t.looks(), t.turns().length, t.prompts().length, t.engine.count("open_session")], [[], 1, 2, opened + 1]);
+	}),
 	guard("without an update a tool in the background keeps no turn open, and a Stop leaves it running", async (t) => {
 		await t.ask("run it");
 		t.engine.say("", "toolUse");
@@ -262,6 +301,21 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		await t.ended(1);
 		deepStrictEqual([t.turns(), t.answering()], [["completed"], false]);
 	}),
+	guard("a message the engine took after a Stop takes the Stop back, so the move does not stop it", async (t) => {
+		await t.ask("run it");
+		const command = t.engine.command.bind(t.engine);
+		t.engine.command = async (type, params) => type === "abort" ? {} : command(type, params);
+		await t.hub.interrupt("main");
+		await t.hub.sendText("main", "two", src, "owner");
+		t.engine.command = command;
+		t.engine.say("", "toolUse");
+		t.engine.leave(null);
+		await t.settled();
+		await t.park();
+		t.engine.goOn();
+		await t.settled();
+		deepStrictEqual([t.engine.count("abort"), t.engine.streaming, t.turns()], [0, true, []]);
+	}),
 	guard("a message sent after a Stop goes to a turn of its own", async (t) => {
 		await leaving(t, null);
 		await t.hub.interrupt("main");
@@ -298,7 +352,11 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		t.engine.end("I wait for the tool");
 		await t.settled();
 		strictEqual(t.prompts().length, 1);
-		t.engine.tell("cell-1");
+		t.engine.streaming = true;
+		t.engine.event("agent_start");
+		await t.settled();
+		strictEqual(t.prompts().length, 1);
+		t.engine.event("message_end", { message: { role: "custom", customType: "senpi-codemode:notification", content: "cell-1 completed" } });
 		await t.engine.until("prompt", 2);
 		await t.settled();
 		t.engine.end("the tool said 42, and two");
@@ -444,7 +502,22 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual(t.looks(), [10_000]);
 		t.look();
 		await t.ended(1);
-		deepStrictEqual([t.turns(), t.notices(), t.prompts().length, t.activity()], [["completed"], [], 1, false]);
+		deepStrictEqual([t.turns(), t.notices(), t.prompts().length, t.activity(), t.shown()], [["completed"], [], 1, false, false]);
+	}),
+	guard("a connection lost between two runs of the next engine still waits for how the tool ended", async (t) => {
+		await leaving(t);
+		await t.park();
+		t.engine.goOn();
+		t.engine.end("I wait for the tool");
+		await t.settled();
+		t.away();
+		t.engine.kept = true;
+		await t.ready();
+		deepStrictEqual([t.turns(), t.activity()], [[], true]);
+		t.engine.tell("cell-1");
+		t.engine.end("the tool said 42");
+		await t.ended(1);
+		deepStrictEqual([t.turns(), t.prompts().length], [["completed"], 1]);
 	}),
 	guard("a look during the run, or while the old engine still has the session, ends nothing", async (t) => {
 		await leaving(t);

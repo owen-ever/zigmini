@@ -1,0 +1,55 @@
+{
+  "target": "bug 997 (src/hub.ts notifyWorkUpdates, retryReports)",
+  "seed": 645104269,
+  "count": 20,
+  "candidates": 26,
+  "excluded": {},
+  "ms": 1512,
+  "results": [
+    {
+      "id": "src/hub.ts#statement-deletion#0#this.endReportRetry(rt);",
+      "file": "src/hub.ts",
+      "line": 2534,
+      "operator": "statement-deletion",
+      "before": "\t\tthis.endReportRetry(rt);",
+      "after": "",
+      "killedBy": "a new report is tried at once, and the same one waits: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 264
+    },
+    {
+      "id": "src/hub.ts#statement-deletion#0#this.retryReports(convId, waiting, errorMessage(error));",
+      "file": "src/hub.ts",
+      "line": 2516,
+      "operator": "statement-deletion",
+      "before": "\t\t\tthis.retryReports(convId, waiting, errorMessage(error));",
+      "after": "",
+      "killedBy": "a refused open is tried again after waits that double up to a minute, and never without one: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 209
+    },
+    {
+      "id": "src/hub.ts#equality-flip#0#if (rt.waking !== flight) return;",
+      "file": "src/hub.ts",
+      "line": 2518,
+      "operator": "equality-flip",
+      "before": "\t\t\tif (rt.waking !== flight) return;",
+      "after": "\t\t\tif (rt.waking === flight) return;",
+      "killedBy": "a refused open is tried again after waits that double up to a minute, and never without one: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 207
+    },
+    {
+      "id": "src/hub.ts#logical-flip#0#if (retry !== null && retry.timer !== null && retry.session === rt.sessionId && waiting.every((id) => retry.tried.has(id))) return Promise.resolve();",
+      "file": "src/hub.ts",
+      "line": 2512,
+      "operator": "logical-flip",
+      "before": "\t\tif (retry !== null && retry.timer !== null && retry.session === rt.sessionId && waiting.every((id) => retry.tried.has(id))) return Promise.resolve();",
+      "after": "\t\tif (retry !== null || retry.timer !== null && retry.session === rt.sessionId && waiting.every((id) => retry.tried.has(id))) return Promise.resolve();",
+      "killedBy": "a refused open is tried again after waits that double up to a minute, and never without one: null is not an object (evaluating 'retry.timer')",
+      "verdict": "killed",
+      "ms": 213
+    }
+  ],
+  "survivors": []
+}

@@ -43,6 +43,8 @@ export class Engine {
 	interrupts = false;
 	/** The next open finds the session where it was, with its old id. */
 	kept = false;
+	/** The events the gateway failed at. */
+	readonly broken: unknown[] = [];
 	/** What the gateway still does about the ends of runs. */
 	handled: Promise<unknown> = Promise.resolve();
 	private readonly waits: { readonly type: string; readonly count: number; readonly resolve: () => void }[] = [];
@@ -67,7 +69,7 @@ export class Engine {
 		});
 	}
 	event(type: string, extra: Params = {}): void {
-		const done = this.hub.onEvent({ type, sessionId: this.id, ...extra } as never);
+		const done = this.hub.onEvent({ type, sessionId: this.id, ...extra } as never).catch((error: unknown) => { this.broken.push(error); });
 		if (type === "agent_settled") this.handled = Promise.all([this.handled, done]);
 	}
 	add(message: Params, extra: Params = {}): void {
@@ -162,7 +164,7 @@ export class Engine {
 		this.say(text, stopReason);
 		this.settle();
 	}
-	private settle(): void {
+	settle(): void {
 		this.streaming = false;
 		this.event("agent_end", { messages: [] });
 		this.event("agent_settled");
@@ -249,6 +251,8 @@ function rig(m: Modules) {
 		/** The one look is due. */
 		look: () => { looks.shift()!.run(); },
 		activity: () => hub.activity("main").main,
+		/** What the web and the app were told last about main. */
+		shown: () => main("activity.updated").at(-1)?.main,
 		/** Settles once the gateway is through with every end of a run. The fake engine answers without a timer, so one turn of the loop is enough. */
 		settled: async () => {
 			await new Promise((resolve) => setImmediate(resolve));
@@ -306,6 +310,7 @@ export const guard = (name: string, run: (t: Rig) => Promise<void>): Guard<Modul
 	try {
 		await t.ready();
 		await run(t);
+		if (t.engine.broken.length > 0) throw t.engine.broken[0];
 	} finally {
 		await t.hub.onOmoStatus("disconnected");
 		t.cleanup();

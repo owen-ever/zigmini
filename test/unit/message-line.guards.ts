@@ -28,7 +28,7 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/store.ts", anchor: "mainUserDispatched(conv: string, messageSeq: number): boolean" },
 	{ file: "src/store.ts", anchor: "reopenMainUser(conv: string, messageSeq: number, reason: string): void" },
 	{ file: "src/hub.ts", anchor: "if (input && !command) rt.unanswered.add(input);", lines: 2 },
-	{ file: "src/hub.ts", anchor: "...(line && rt.responseInterrupt ?", lines: 1 },
+	{ file: "src/hub.ts", anchor: "...(line && rt.responseInterrupt && !options.waited ?", lines: 1 },
 	{ file: "src/hub.ts", anchor: "rt.responseInterrupt = data.state?.responseInterrupt", lines: 1 },
 	{ file: "src/hub.ts", anchor: "if (resumable && [...rt.unanswered].some(", lines: 3 },
 	{ file: "src/hub.ts", anchor: "const sending = new Set(", lines: 1 },

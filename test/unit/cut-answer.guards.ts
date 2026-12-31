@@ -26,7 +26,7 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/hub.ts", anchor: "else if (this.rt(conv.id).cutRun !== null)", lines: 1 },
 	{ file: "src/hub.ts", anchor: "if (rt.running && this.store.mainTurn(conv) === null) rt.cutRun =", lines: 1 },
 	{ file: "src/hub.ts", anchor: "function ranOn(entries: readonly LedgerEntry[])" },
-	{ file: "src/hub.ts", anchor: "rt.handedOver = event.type === \"session_parked\"", lines: 1 },
+	{ file: "src/hub.ts", anchor: "const moved = event.type === \"session_parked\"", lines: 1 },
 ];
 
 /** Runs `act` between the engine's look at the cut session, after its entries were read, and the gateway's next step. */
@@ -466,6 +466,15 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		t.engine.event("session_parked");
 		await t.hub.recover();
 		deepStrictEqual([t.resumes(), t.prompts().length, t.notices(), t.turns()], [0, 1, [], []]);
+	}),
+	guard("a session an update moved while main answers a work report is left to the new engine, and the report is not given twice", async (t) => {
+		t.report();
+		await t.hub.notifyWorkUpdates("main");
+		t.engine.streaming = false;
+		t.engine.say("half", "toolUse");
+		t.engine.event("session_parked");
+		await t.hub.recover();
+		deepStrictEqual([t.resumes(), t.engine.count("send_custom_message"), t.notices(), t.turns()], [0, 1, [], []]);
 	}),
 	guard("a cut after an update moved the session and its run went on is continued", async (t) => {
 		await t.ask("long task");
