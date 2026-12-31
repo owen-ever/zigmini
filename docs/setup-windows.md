@@ -261,6 +261,7 @@ You can update while an agent is writing. The answer is not cut off. If question
      ```
   2. Wait a minute, then run `zigmini doctor`. The gateway starts the new engine by itself.
   3. If the command says that the engine is running, it changed nothing. Wait until no work is running, because the next step cuts off running work. Then run `zigmini stop`, the command from step 1, and `zigmini start`.
+  4. If the command ends with `engine_hash_mismatch`, or if it says that it's done and the engine still doesn't work, the content of a file was probably changed, and Bun's download cache has the same damaged file. Wait until no work is running, and run `zigmini stop`. Delete the folder `.bun\install\cache` in your user folder. Then run the command from step 1 and `zigmini start`. The cache holds only downloads, and Bun gets them again.
 - **The agent doesn't answer.** Open **Settings**, then **Model accounts**, and check that an account is signed in.
 - **The phone can't connect.** Check that the PC is awake and that you are signed in to Windows with the account that installed zigmini. Signing out stops the gateway. For **Home Wi-Fi only**, check that the phone is on the same network and that Windows has the network set to private. Then press **Change** under **External access** again, and choose Yes when Windows asks.
 - **Nothing helps.** The logs are in the folder `.zigmini\logs` of your user folder. This command opens it:
