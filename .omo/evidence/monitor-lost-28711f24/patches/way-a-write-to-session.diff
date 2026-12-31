@@ -1,0 +1,59 @@
+--- a/packages/coding-agent/src/core/extensions/builtin/terminal/extension.ts
++++ b/packages/coding-agent/src/core/extensions/builtin/terminal/extension.ts
+@@ -274,6 +274,7 @@
+ 		state.bundle ??= createBundle(state);
+ 		state.bundle.monitors.setRunawayGuard(state.settings.monitorRunaway);
+ 		state.bundle.bind(bundleSinks(pi, state));
++		for (const event of state.bundle.carried.splice(0)) state.monitorNotifier?.notifyEvent(event);
+ 		ownedStop?.();
+ 		ownedStop = ownedExecution.register(ctx.sessionManager.getSessionId(), "terminal", () => stopOwnedTerminals(state));
+ 		stopReplay?.();
+@@ -364,6 +365,8 @@
+ 		ownedStop = undefined;
+ 		stopReplay?.();
+ 		stopReplay = undefined;
++		if (event.reason === "reload") state.bundle?.carried.push(...(state.monitorNotifier?.takePending() ?? []));
++		else if (event.closed !== true) state.monitorNotifier?.handOver();
+ 		state.monitorNotifier?.dispose();
+ 		state.monitorNotifier = null;
+ 		state.notifier = null;
+--- a/packages/coding-agent/src/core/extensions/builtin/terminal/monitor-notify.ts
++++ b/packages/coding-agent/src/core/extensions/builtin/terminal/monitor-notify.ts
+@@ -129,6 +129,25 @@
+ 		this.resume([id]);
+ 	}
+ 
++	/** The results that still wait for their batch, for the notifier that goes on with this session. */
++	takePending(): MonitorEvent[] {
++		const events = this.#events;
++		this.dispose();
++		return events;
++	}
++
++	/** The session closes and may open again: what waits for its batch goes out now, and the closing session keeps it. */
++	handOver(): void {
++		this.#lastInjectionAt.clear();
++		this.#pacer.clear();
++		for (let left = this.#pendingIds().size; left > 0; ) {
++			this.#flush();
++			const now = this.#pendingIds().size;
++			if (now >= left) break;
++			left = now;
++		}
++	}
++
+ 	dispose(): void {
+ 		if (this.#timer !== undefined) this.#scheduler.clearTimeout(this.#timer);
+ 		this.#timer = undefined;
+--- a/packages/coding-agent/src/core/extensions/builtin/terminal/session-bundle.ts
++++ b/packages/coding-agent/src/core/extensions/builtin/terminal/session-bundle.ts
+@@ -65,6 +65,9 @@
+ 		});
+ 	}
+ 
++	/** Results of ended watches that a reload hands to the next notifier. */
++	readonly carried: MonitorEvent[] = [];
++
+ 	/** Install live sinks, re-publish channel state, and flush everything buffered while parked. */
+ 	bind(sinks: TerminalEventSinks): void {
+ 		if (this.#torndown) return;
