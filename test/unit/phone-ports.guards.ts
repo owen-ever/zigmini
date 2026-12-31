@@ -26,14 +26,23 @@ function withSecrets(run: (dir: string, file: string) => void): void {
 	}
 }
 
-/** Listeners that only record what happened to them; `fail` makes the next encrypted open throw. */
+/**
+ * Listeners that only record what happened to them; `fail` makes the next encrypted open throw, `answering` is what each still answers. The end
+ * of the open connections comes after the answers: `ended` resolves with the next one.
+ */
 function recorder(m: Modules, start: PortsModule.PhonePorts, mayOpen?: () => boolean) {
 	const events: string[] = [];
-	const state = { wanted: start, fail: null as Error | null };
-	const listener = (name: string): PortsModule.PhoneListener => ({
+	const state = { wanted: start, fail: null as Error | null, answering: { plain: 0, encrypted: 0 } };
+	let cut = Promise.withResolvers<string>();
+	const ended = () => cut.promise;
+	const listener = (name: PortsModule.PhonePort): PortsModule.PhoneListener => ({
 		publish: (topic, text) => { events.push(`${name} publish ${topic} ${text}`); },
-		stop: () => { events.push(`${name} stop`); },
-		pendingRequests: name === "plain" ? 2 : 3,
+		stop: (all) => {
+			if (!all) return events.push(`${name} stop`);
+			cut.resolve(name);
+			cut = Promise.withResolvers();
+		},
+		get pendingRequests() { return state.answering[name]; },
 		url: new URL(name === "plain" ? "http://192.168.0.5:8701" : "https://192.168.0.5:8702"),
 	});
 	const owner = new m.ports.PhoneListeners({
@@ -46,7 +55,7 @@ function recorder(m: Modules, start: PortsModule.PhonePorts, mayOpen?: () => boo
 			return listener("encrypted");
 		},
 	});
-	return { events, state, owner };
+	return { events, state, owner, ended };
 }
 
 export const GUARDS: readonly Guard<Modules>[] = [
@@ -61,9 +70,11 @@ export const GUARDS: readonly Guard<Modules>[] = [
 				strictEqual(open(access, true, platform), "plain encrypted", JSON.stringify([access, platform]));
 			}
 		}
-		for (const access of [LAN, null]) for (const phone of [false, true]) {
-			strictEqual(open(access, phone, "darwin"), "plain encrypted");
-			strictEqual(open(access, phone, "win32"), "- encrypted");
+		// On a Mac only the choice itself closes the plain port: while nothing is chosen, a proxy set up by hand may stand in front of it.
+		for (const phone of [false, true]) {
+			strictEqual(open(LAN, phone, "darwin"), "- encrypted");
+			strictEqual(open(null, phone, "darwin"), "plain encrypted");
+			for (const access of [LAN, null]) strictEqual(open(access, phone, "win32"), "- encrypted");
 		}
 	} },
 	{ name: "no phone port is open while the app port is off", run: ({ ports }) => {
@@ -72,12 +83,12 @@ export const GUARDS: readonly Guard<Modules>[] = [
 				deepStrictEqual(ports.phonePorts({ appPort, access, encryptedPhone, platform }), { plain: false, encrypted: false });
 			}
 		}
-		deepStrictEqual(ports.phonePorts({ appPort: 1, access: LAN, encryptedPhone: false, platform: "darwin" }), { plain: true, encrypted: true });
+		deepStrictEqual(ports.phonePorts({ appPort: 1, access: null, encryptedPhone: false, platform: "darwin" }), { plain: true, encrypted: true });
 	} },
 	{ name: "only home Wi-Fi and an install without a choice enroll on the encrypted port", run: ({ ports }) => {
 		deepStrictEqual([LAN, null, DOMAIN, TAILSCALE, "invalid" as const].map((access) => ports.enrollsEncrypted(access)), [true, true, false, false, false]);
 	} },
-	{ name: "a phone of the plain port is asked to enroll again only when home Wi-Fi was chosen, not while nothing is chosen", run: ({ ports }) => {
+	{ name: "home Wi-Fi counts as chosen only when it was chosen, not while nothing is chosen", run: ({ ports }) => {
 		deepStrictEqual([LAN, null, DOMAIN, TAILSCALE, "invalid" as const].map((access) => ports.choseHomeWifi(access)), [true, false, false, false, false]);
 	} },
 	{ name: "a wanted port that may not open is held closed, an open one stays open, and a look decides for that moment only", run: (m) => {
@@ -108,6 +119,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 	} },
 	{ name: "the listeners follow the wanted set while the gateway runs and keep one that stays wanted", run: (m) => {
 		const { events, state, owner } = recorder(m, { plain: true, encrypted: false });
+		state.answering = { plain: 2, encrypted: 3 };
 		owner.sync();
 		owner.sync();
 		deepStrictEqual(events.splice(0), ["plain open"]);
@@ -115,6 +127,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		state.wanted = { plain: true, encrypted: true };
 		owner.sync();
 		strictEqual(owner.pendingRequests, 5);
+		state.answering = { plain: 0, encrypted: 0 };
 		deepStrictEqual(owner.open(), ["http:8701", "https:8702"]);
 		owner.publish("chat", "x");
 		deepStrictEqual(events.splice(0), ["encrypted open", "plain publish chat x", "encrypted publish chat x"]);
@@ -128,6 +141,23 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		owner.stop();
 		owner.publish("chat", "z");
 		deepStrictEqual(events, ["plain stop"]);
+	} },
+	{ name: "a port that closes ends its open connections once its answers are out, so no chat stays that would get no event any more; the other port is left alone", run: async (m) => {
+		const { events, state, owner, ended } = recorder(m, { plain: true, encrypted: true });
+		for (const [closing, other] of [["plain", "encrypted"], ["encrypted", "plain"]] as const) {
+			state.wanted = { plain: true, encrypted: true };
+			owner.sync();
+			events.splice(0);
+			state.answering[closing] = 1;
+			state.wanted = { ...state.wanted, [closing]: false };
+			const cut = ended().then((name) => { events.push(`${name} ended`); });
+			owner.sync();
+			await Promise.resolve();
+			deepStrictEqual(events, [`${closing} stop`], "an answer is still under way");
+			state.answering[closing] = 0;
+			await cut;
+			deepStrictEqual([events, owner.isOpen(closing), owner.isOpen(other)], [[`${closing} stop`, `${closing} ended`], false, true]);
+		}
 	} },
 	{ name: "an encrypted port that cannot open is a problem, not a stop, and the next sync tries again", run: (m) => {
 		const { events, state, owner } = recorder(m, { plain: true, encrypted: true });
@@ -203,6 +233,7 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/phone-ports.ts", anchor: "export function phonePorts(" },
 	{ file: "src/phone-ports.ts", anchor: "export function encryptedUrl(" },
 	{ file: "src/phone-ports.ts", anchor: "export function portNumbers(" },
+	{ file: "src/phone-ports.ts", anchor: "function close(" },
 	{ file: "src/phone-ports.ts", anchor: "sync(mayOpen" },
 	{ file: "src/app-tls.ts", anchor: "function len(" },
 	{ file: "src/app-tls.ts", anchor: "function selfSigned(" },

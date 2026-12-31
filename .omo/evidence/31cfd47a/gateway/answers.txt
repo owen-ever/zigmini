@@ -1,0 +1,49 @@
+Real answers of two gateway processes to an enrolled phone (method | port | path). Written by the scratch script of work 31cfd47a.
+
+tailscale | plain | /api/device/status
+  4.1.0-beta: 200 {"state":"approved"}
+  new:        200 {"state":"approved"}
+
+tailscale | plain | /api/app/version
+  4.1.0-beta: 200 {"available":true,"versionCode":69,"versionName":"4.1.0-beta","sha256":"<the released APK>","size":17077979}
+  new:        200 {"available":true,"versionCode":69,"versionName":"4.1.0-beta","sha256":"<the released APK>","size":17077979}
+
+tailscale | plain | /api/app/download-link
+  4.1.0-beta: 200 {"path":"/app/zigmini.apk?t=<token>","url":"http://<tailscale name>:<port>/app/zigmini.apk?t=<token>","expiresAt":"<in 10 minutes>","versionCode":69,"versionName":"4.1.0-beta","sha256":"<the released APK>"}
+  new:        200 {"path":"/app/zigmini.apk?t=<token>","url":"http://<tailscale name>:<port>/app/zigmini.apk?t=<token>","expiresAt":"<in 10 minutes>","versionCode":69,"versionName":"4.1.0-beta","sha256":"<the released APK>"}
+
+tailscale | encrypted | /api/device/status
+  4.1.0-beta: 200 {"state":"approved"}
+  new:        200 {"state":"approved"}
+
+tailscale | encrypted | /api/app/version
+  4.1.0-beta: 200 {"available":true,"versionCode":69,"versionName":"4.1.0-beta","sha256":"<the released APK>","size":17077979}
+  new:        200 {"available":true,"versionCode":69,"versionName":"4.1.0-beta","sha256":"<the released APK>","size":17077979}
+
+tailscale | encrypted | /api/app/download-link
+  4.1.0-beta: 200 {"path":"/app/zigmini.apk?t=<token>","url":"https://github.com/owen-ever/zigmini/releases/download/v4.1.0-beta/zigmini.apk","expiresAt":"<in 10 minutes>","versionCode":69,"versionName":"4.1.0-beta","sha256":"<the released APK>"}
+  new:        200 {"url":"https://github.com/owen-ever/zigmini/releases/download/v4.1.0-beta/zigmini.apk","expiresAt":"<in 10 minutes>","versionCode":69,"versionName":"4.1.0-beta","sha256":"<the released APK>"}
+
+lan | plain | /api/device/status
+  4.1.0-beta: 200 {"state":"approved","reenroll":true}
+  new:        no connection ConnectionRefused
+
+lan | plain | /api/app/version
+  4.1.0-beta: 200 {"available":true,"versionCode":69,"versionName":"4.1.0-beta","sha256":"<the released APK>","size":17077979}
+  new:        no connection ConnectionRefused
+
+lan | plain | /api/app/download-link
+  4.1.0-beta: 200 {"path":"/app/zigmini.apk?t=<token>","url":"http://127.0.0.1:<port>/app/zigmini.apk?t=<token>","expiresAt":"<in 10 minutes>","versionCode":69,"versionName":"4.1.0-beta","sha256":"<the released APK>"}
+  new:        no connection ConnectionRefused
+
+lan | encrypted | /api/device/status
+  4.1.0-beta: 200 {"state":"approved"}
+  new:        200 {"state":"approved"}
+
+lan | encrypted | /api/app/version
+  4.1.0-beta: 200 {"available":true,"versionCode":69,"versionName":"4.1.0-beta","sha256":"<the released APK>","size":17077979}
+  new:        200 {"available":true,"versionCode":69,"versionName":"4.1.0-beta","sha256":"<the released APK>","size":17077979}
+
+lan | encrypted | /api/app/download-link
+  4.1.0-beta: 200 {"path":"/app/zigmini.apk?t=<token>","url":"https://github.com/owen-ever/zigmini/releases/download/v4.1.0-beta/zigmini.apk","expiresAt":"<in 10 minutes>","versionCode":69,"versionName":"4.1.0-beta","sha256":"<the released APK>"}
+  new:        200 {"url":"https://github.com/owen-ever/zigmini/releases/download/v4.1.0-beta/zigmini.apk","expiresAt":"<in 10 minutes>","versionCode":69,"versionName":"4.1.0-beta","sha256":"<the released APK>"}

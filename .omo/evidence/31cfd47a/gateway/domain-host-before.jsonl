@@ -1,0 +1,6 @@
+{"before":"tailscale","hostThatTheProxyPasses":"gw.example.com","theProxyGot":[[403,"{\"error\":\"forbidden_host\"}"]],"choosingTheDomain":[502,"ping_failed"]}
+{"before":"tailscale","hostThatTheProxyPasses":"the address of the computer","theProxyGot":[[200,"{\"ok\":true}"]],"choosingTheDomain":[200,"saved"]}
+{"before":"nothing chosen","hostThatTheProxyPasses":"gw.example.com","theProxyGot":[[403,"{\"error\":\"forbidden_host\"}"]],"choosingTheDomain":[502,"ping_failed"]}
+{"before":"nothing chosen","hostThatTheProxyPasses":"the address of the computer","theProxyGot":[[200,"{\"ok\":true}"]],"choosingTheDomain":[200,"saved"]}
+{"before":"home Wi-Fi","hostThatTheProxyPasses":"gw.example.com","theProxyGot":[[403,"{\"error\":\"forbidden_host\"}"]],"choosingTheDomain":[502,"ping_failed"]}
+{"before":"home Wi-Fi","hostThatTheProxyPasses":"the address of the computer","theProxyGot":[[200,"{\"ok\":true}"]],"choosingTheDomain":[200,"saved"]}

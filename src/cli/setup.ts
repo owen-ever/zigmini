@@ -23,7 +23,7 @@ import { engineInUse } from "./engine-in-use.ts";
 import { SYSTEM_NETWORK, type Network } from "../enroll.ts";
 import { phonePorts, phoneUrl, portNumbers } from "../phone-ports.ts";
 import {
-	ACCESS_CHOICES, type AccessChoice, type AccessRecord, appPortEnv, parseDomain, pingAccess, type PingResult, proxyGuide, readAccess,
+	ACCESS_CHOICES, ACCESS_PATH, type AccessChoice, type AccessRecord, appPortEnv, parseDomain, PING_TIMEOUT_MS, pingAccess, type PingResult, proxyGuide, readAccess,
 	resolveAccess, systemTailscale, type TailscaleRun, writeAccess,
 } from "./access.ts";
 import { firewallAskStep, type FirewallDeps, systemFirewallDeps } from "./firewall.ts";
@@ -596,7 +596,12 @@ export function systemSetupDeps(zigminiVersion: string, env: Env = process.env):
 		network: SYSTEM_NETWORK,
 		tailscale: systemTailscale,
 		firewall: systemFirewallDeps(ctx.paths.run),
-		ping: (url) => pingAccess((target, init) => fetch(target, init), url, undefined, resolveLanguage(ctx.paths.home, ctx.env)),
+		ping: async (url) => {
+			// A Mac's gateway that ran with home Wi-Fi opens the app port for the domain saved just now when it is asked for the choice, and by itself
+			// only within a minute. If it does not answer, the ping below reports that the domain leads nowhere.
+			if (!isWindows()) await fetch(`http://127.0.0.1:${ctx.paths.ports.web}${ACCESS_PATH}`, { signal: AbortSignal.timeout(PING_TIMEOUT_MS) }).catch(() => null);
+			return await pingAccess((target, init) => fetch(target, init), url, undefined, resolveLanguage(ctx.paths.home, ctx.env));
+		},
 		isDir: (path) => {
 			try {
 				return statSync(path).isDirectory();

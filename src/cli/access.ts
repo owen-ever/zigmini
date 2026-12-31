@@ -1,7 +1,8 @@
+import { randomBytes } from "node:crypto";
 import { chmodSync, existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join, win32 } from "node:path";
 import { APP_IDENTITY_FILE, AppIdentityError, readAppIdentity, trustOnly } from "../app-tls.ts";
-import { isPrivateIPv4, type Network } from "../enroll.ts";
+import { ENROLL_PING_PATH, isPrivateIPv4, type Network } from "../enroll.ts";
 import { pageOrigin } from "../page-origin.ts";
 import { encryptedUrl, enrollsEncrypted, phoneUrl, type SavedAccess } from "../phone-ports.ts";
 import { DEFAULT_PORTS, type RuntimePorts } from "../runtime/paths.ts";
@@ -150,6 +151,47 @@ export async function pingAccess(fetcher: Fetch, url: string, timeoutMs = PING_T
 		return body?.ok === true ? { ok: true } : { ok: false, detail: message(lang, "pingBody") };
 	} catch (error) {
 		return { ok: false, detail: error instanceof Error ? error.message : String(error) };
+	}
+}
+
+interface CheckListener { stop(cut: boolean): unknown }
+
+/**
+ * The check of a domain while home Wi-Fi keeps the app port closed (a Mac). The domain is saved only after its proxy has reached that port, so for
+ * the time of the check a listener of its own stands there. It leads nowhere into the gateway: it answers the one question that carries the
+ * word of this check, and refuses everything else, so no phone gets in without encryption. The port is closed again however the check ends.
+ */
+export class DomainCheck {
+	private listener: CheckListener | null = null;
+
+	constructor(private readonly listen: (answer: (req: Request) => Response) => CheckListener) {}
+
+	async ping(fetcher: Fetch, url: string): Promise<PingResult> {
+		const word = randomBytes(32).toString("base64url");
+		const answer = (req: Request): Response => {
+			const { pathname, searchParams } = new URL(req.url);
+			if (req.method === "GET" && pathname === ENROLL_PING_PATH && searchParams.get("check") === word) return Response.json({ ok: true });
+			return new Response(null, { status: 503, headers: { connection: "close" } });
+		};
+		this.end();
+		let mine: CheckListener;
+		try {
+			mine = this.listen(answer);
+		} catch (error) {
+			return { ok: false, detail: error instanceof Error ? error.message : String(error) };
+		}
+		this.listener = mine;
+		try {
+			return await pingAccess((target, init) => fetcher(`${target}?check=${word}`, init), url);
+		} finally {
+			if (this.listener === mine) this.end();
+		}
+	}
+
+	/** Gives the port up at once: the check is over, another one begins, or the gateway opens the port itself. */
+	end(): void {
+		this.listener?.stop(true);
+		this.listener = null;
 	}
 }
 

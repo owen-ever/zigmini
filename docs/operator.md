@@ -629,11 +629,14 @@ The gateway has two ports for phones. The app port (`ZGW_LAN_PORT`, 8701) uses h
 | --- | --- | --- | --- |
 | Your own domain (https) | Open | Closed (*) | `https://<domain>` |
 | Tailscale | Open | Closed (*) | `http://<tailscale name>:8701` |
-| Home Wi-Fi only, or nothing chosen | Open. With Home Wi-Fi only, this is for one more version, for phones enrolled before | Open | `https://<Wi-Fi address>:8702` and the fingerprint of the computer |
+| Home Wi-Fi only | Closed | Open | `https://<Wi-Fi address>:8702` and the fingerprint of the computer |
+| Nothing chosen | Open on a Mac, because a reverse proxy that you set up by hand may use it. Closed on Windows | Open | The same as with Home Wi-Fi only |
 
 (*) It stays open while a phone that was enrolled through it is still registered.
 
 - The gateway opens and closes the ports when you change the access method. No restart is necessary.
+- With Home Wi-Fi only, a phone that was enrolled on the app port can't connect. This includes every phone that was enrolled with your own domain or Tailscale before you changed the method, and phones that were enrolled before the encrypted port existed. Enroll such a phone again, or change the method back.
+- When you change from Home Wi-Fi only to your own domain on a Mac, the gateway first checks that your proxy reaches the app port. During this check, 5 seconds at most, the port is open but answers only the check. Any other request gets an empty 503 answer. If the check fails, the port is closed again and the method stays as it was.
 - A firewall between the phones and the computer must let the encrypted port through.
 - A reverse proxy on another device keeps using the app port 8701 with http.
 - The old Docker layout (`compose.yaml`) publishes the app port only.

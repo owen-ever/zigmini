@@ -1,4 +1,4 @@
-import { deepStrictEqual, ok, strictEqual } from "node:assert/strict";
+import { deepStrictEqual, match, notStrictEqual, ok, strictEqual } from "node:assert/strict";
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import type { NetworkInterfaceInfo } from "node:os";
 import { tmpdir } from "node:os";
@@ -270,6 +270,54 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual((await call(access, apiDeps(home), "GET")).json, { access: null, invalid: true, appPort: APP_PORT, problem: null });
 	}) },
 	GET_PORTS,
+	{ name: "a domain is checked on the closed app port by a listener of its own, which answers the one question of this check and is cut off however the check ends", run: async ({ access }) => {
+		const events: string[] = [];
+		let answer: (req: Request) => Response = () => { throw new Error("nothing listens"); };
+		const check = new access.DomainCheck((given) => {
+			events.push("open");
+			answer = given;
+			return { stop: (cut) => { events.push(cut ? "cut" : "left open"); } };
+		});
+		const asked: URL[] = [];
+		const through = async (url: string) => { asked.push(new URL(url)); return answer(new Request(url)); };
+		deepStrictEqual([await check.ping(through, "https://gw.example.com"), events.splice(0)], [{ ok: true }, ["open", "cut"]]);
+		strictEqual(`${asked[0]!.origin}${asked[0]!.pathname}`, "https://gw.example.com/api/enroll/ping");
+		match(asked[0]!.search, /^\?check=[A-Za-z0-9_-]{43}$/);
+		const second = await check.ping(async (url) => {
+			for (const other of [asked[0]!.href, url.split("?")[0]!, `${url}x`, url.replace("/ping", "/exchange"), url.replace("/api/enroll/ping", "/api/device/status")]) {
+				const refused = answer(new Request(other));
+				deepStrictEqual([refused.status, refused.headers.get("connection"), await refused.text()], [503, "close", ""], other);
+			}
+			strictEqual(answer(new Request(url, { method: "POST" })).status, 503);
+			return await through(url);
+		}, "https://gw.example.com");
+		deepStrictEqual([second, events.splice(0)], [{ ok: true }, ["open", "cut"]]);
+		notStrictEqual(asked[1]!.search, asked[0]!.search, "every check has its own word");
+		deepStrictEqual([await check.ping(async () => new Response("", { status: 502 }), "https://gw.example.com"), events.splice(0)], [{ ok: false, detail: "HTTP 502" }, ["open", "cut"]]);
+		deepStrictEqual([await check.ping(async () => { throw new Error("unreachable"); }, "https://gw.example.com"), events.splice(0)], [{ ok: false, detail: "unreachable" }, ["open", "cut"]]);
+		// The gateway opens the port itself, or another check begins: the one that runs gives the port up first, and its end leaves the next one alone.
+		// A failed comparison inside a question ends as the detail of its result, so the result is compared too.
+		const given = await check.ping(async (url) => {
+			check.end();
+			deepStrictEqual(events.splice(0), ["open", "cut"]);
+			return await through(url);
+		}, "https://gw.example.com");
+		deepStrictEqual(given, { ok: true });
+		check.end();
+		deepStrictEqual(events, [], "no check runs");
+		const next = Promise.withResolvers<Response>();
+		let later: Promise<unknown> = Promise.resolve();
+		const replaced = await check.ping(async (url) => {
+			later = check.ping(() => next.promise, "https://gw.example.com");
+			deepStrictEqual(events.splice(0), ["open", "cut", "open"]);
+			return await through(url);
+		}, "https://gw.example.com");
+		deepStrictEqual([replaced, events], [{ ok: false, detail: "HTTP 503" }, []], "the next check does not know the word of this one");
+		next.resolve(Response.json({ ok: true }));
+		deepStrictEqual([await later, events.splice(0)], [{ ok: true }, ["cut"]]);
+		const busy = new access.DomainCheck(() => { throw new Error("port in use"); });
+		deepStrictEqual(await busy.ping(through, "https://gw.example.com"), { ok: false, detail: "port in use" });
+	} },
 	{ name: "a change request from another origin is refused with 403 and writes nothing; own origin and no origin pass", run: async ({ access }) => withHome(async (home) => {
 		const file = join(home, "access.json");
 		const own = [`http://127.0.0.1:${WEB_PORT}`, `http://localhost:${WEB_PORT}`];
@@ -406,6 +454,7 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/cli/access.ts", anchor: "export function appPortEnv(" },
 	{ file: "src/cli/access.ts", anchor: "export function proxyGuide(" },
 	{ file: "src/cli/access.ts", anchor: "export async function pingAccess(" },
+	{ file: "src/cli/access.ts", anchor: "export class DomainCheck {" },
 	{ file: "src/cli/access.ts", anchor: "export async function accessItem(" },
 	{ file: "src/cli/access.ts", anchor: "export function encryptedPortProblem(" },
 	{ file: "src/cli/access.ts", anchor: "export async function phoneAccessItem(" },
