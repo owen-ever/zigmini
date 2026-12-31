@@ -1,0 +1,358 @@
+{
+ "input": {
+  "sha256": "21349d0e9ba9fb3db8ce768a9aea9bda48d69afca0a1f7f1b29c4b8b7ef972a6",
+  "lines": 1049,
+  "first": "2026-12-28T02:10:38.893Z",
+  "last": "2026-12-31T07:32:23.248Z"
+ },
+ "measured": {
+  "runs": 862,
+  "exit0": 757,
+  "commands": 635
+ },
+ "outside": {
+  "runs": 187,
+  "exit0": 152,
+  "android": 138,
+  "mutation": 36,
+  "test": 13,
+  "mostOnHostGiB": 5.4
+ },
+ "limits": [
+  {
+   "ramGiB": 8,
+   "percent": 50,
+   "limitGiB": 4,
+   "stopped": 21,
+   "test": 13,
+   "mutation": 8,
+   "build": 0,
+   "exit0": 16,
+   "exitOther": 5,
+   "commands": 18
+  },
+  {
+   "ramGiB": 8,
+   "percent": 60,
+   "limitGiB": 4.8,
+   "stopped": 16,
+   "test": 9,
+   "mutation": 7,
+   "build": 0,
+   "exit0": 12,
+   "exitOther": 4,
+   "commands": 14
+  },
+  {
+   "ramGiB": 8,
+   "percent": 75,
+   "limitGiB": 6,
+   "stopped": 14,
+   "test": 9,
+   "mutation": 5,
+   "build": 0,
+   "exit0": 11,
+   "exitOther": 3,
+   "commands": 12
+  },
+  {
+   "ramGiB": 8,
+   "percent": 90,
+   "limitGiB": 7.2,
+   "stopped": 12,
+   "test": 8,
+   "mutation": 4,
+   "build": 0,
+   "exit0": 9,
+   "exitOther": 3,
+   "commands": 10
+  },
+  {
+   "ramGiB": 16,
+   "percent": 50,
+   "limitGiB": 8,
+   "stopped": 11,
+   "test": 8,
+   "mutation": 3,
+   "build": 0,
+   "exit0": 8,
+   "exitOther": 3,
+   "commands": 9
+  },
+  {
+   "ramGiB": 16,
+   "percent": 60,
+   "limitGiB": 9.6,
+   "stopped": 5,
+   "test": 2,
+   "mutation": 3,
+   "build": 0,
+   "exit0": 4,
+   "exitOther": 1,
+   "commands": 5
+  },
+  {
+   "ramGiB": 16,
+   "percent": 75,
+   "limitGiB": 12,
+   "stopped": 2,
+   "test": 0,
+   "mutation": 2,
+   "build": 0,
+   "exit0": 1,
+   "exitOther": 1,
+   "commands": 2
+  },
+  {
+   "ramGiB": 16,
+   "percent": 90,
+   "limitGiB": 14.4,
+   "stopped": 2,
+   "test": 0,
+   "mutation": 2,
+   "build": 0,
+   "exit0": 1,
+   "exitOther": 1,
+   "commands": 2
+  },
+  {
+   "ramGiB": 24,
+   "percent": 50,
+   "limitGiB": 12,
+   "stopped": 2,
+   "test": 0,
+   "mutation": 2,
+   "build": 0,
+   "exit0": 1,
+   "exitOther": 1,
+   "commands": 2
+  },
+  {
+   "ramGiB": 24,
+   "percent": 60,
+   "limitGiB": 14.4,
+   "stopped": 2,
+   "test": 0,
+   "mutation": 2,
+   "build": 0,
+   "exit0": 1,
+   "exitOther": 1,
+   "commands": 2
+  },
+  {
+   "ramGiB": 24,
+   "percent": 75,
+   "limitGiB": 18,
+   "stopped": 2,
+   "test": 0,
+   "mutation": 2,
+   "build": 0,
+   "exit0": 1,
+   "exitOther": 1,
+   "commands": 2
+  },
+  {
+   "ramGiB": 24,
+   "percent": 90,
+   "limitGiB": 21.6,
+   "stopped": 1,
+   "test": 0,
+   "mutation": 1,
+   "build": 0,
+   "exit0": 0,
+   "exitOther": 1,
+   "commands": 1
+  }
+ ],
+ "over4GiB": [
+  {
+   "line": 1032,
+   "kind": "mutation",
+   "gib": 28.29,
+   "exit": 1,
+   "seconds": 721,
+   "at": "2026-12-31T07:08:55.187Z",
+   "cmd": "4bee5c05788b568d"
+  },
+  {
+   "line": 38,
+   "kind": "mutation",
+   "gib": 20.74,
+   "exit": 0,
+   "seconds": 45,
+   "at": "2026-12-28T08:09:46.034Z",
+   "cmd": "8a5b982b7c9b4f6e"
+  },
+  {
+   "line": 731,
+   "kind": "test",
+   "gib": 9.83,
+   "exit": 0,
+   "seconds": 157,
+   "at": "2026-12-30T23:49:11.432Z",
+   "cmd": "ef5e58c52f0bf006"
+  },
+  {
+   "line": 299,
+   "kind": "test",
+   "gib": 9.8,
+   "exit": 0,
+   "seconds": 1091,
+   "at": "2026-12-29T19:22:20.392Z",
+   "cmd": "25bfd67645c1ef4e"
+  },
+  {
+   "line": 832,
+   "kind": "mutation",
+   "gib": 9.7,
+   "exit": 0,
+   "seconds": 70,
+   "at": "2026-12-31T02:22:55.160Z",
+   "cmd": "e6bc75c7ef0d8077"
+  },
+  {
+   "line": 728,
+   "kind": "test",
+   "gib": 9.43,
+   "exit": 1,
+   "seconds": 1327,
+   "at": "2026-12-30T23:36:13.017Z",
+   "cmd": "ef5e58c52f0bf006"
+  },
+  {
+   "line": 658,
+   "kind": "test",
+   "gib": 9.36,
+   "exit": 0,
+   "seconds": 271,
+   "at": "2026-12-30T18:08:04.121Z",
+   "cmd": "81ca4c3d217083eb"
+  },
+  {
+   "line": 942,
+   "kind": "test",
+   "gib": 8.99,
+   "exit": 1,
+   "seconds": 1070,
+   "at": "2026-12-31T05:27:47.301Z",
+   "cmd": "25bfd67645c1ef4e"
+  },
+  {
+   "line": 51,
+   "kind": "test",
+   "gib": 8.62,
+   "exit": 0,
+   "seconds": 35,
+   "at": "2026-12-28T08:49:00.100Z",
+   "cmd": "594ec3e9f1b432ef"
+  },
+  {
+   "line": 673,
+   "kind": "test",
+   "gib": 8.08,
+   "exit": 0,
+   "seconds": 590,
+   "at": "2026-12-30T18:58:58.810Z",
+   "cmd": "9c47b6f1ca872872"
+  },
+  {
+   "line": 52,
+   "kind": "test",
+   "gib": 8.05,
+   "exit": 0,
+   "seconds": 20,
+   "at": "2026-12-28T08:49:35.844Z",
+   "cmd": "6e304678b4a248b0"
+  },
+  {
+   "line": 370,
+   "kind": "mutation",
+   "gib": 7.98,
+   "exit": 0,
+   "seconds": 187,
+   "at": "2026-12-30T02:13:39.857Z",
+   "cmd": "e1593ae880b303f3"
+  },
+  {
+   "line": 662,
+   "kind": "test",
+   "gib": 7.11,
+   "exit": 0,
+   "seconds": 335,
+   "at": "2026-12-30T18:16:40.286Z",
+   "cmd": "d648af8f8ac7ae13"
+  },
+  {
+   "line": 759,
+   "kind": "mutation",
+   "gib": 6.82,
+   "exit": 0,
+   "seconds": 144,
+   "at": "2026-12-31T00:47:19.337Z",
+   "cmd": "eca57514d78a50ee"
+  },
+  {
+   "line": 742,
+   "kind": "mutation",
+   "gib": 5.43,
+   "exit": 1,
+   "seconds": 66,
+   "at": "2026-12-31T00:04:06.567Z",
+   "cmd": "fa11725fc2118ddd"
+  },
+  {
+   "line": 1022,
+   "kind": "mutation",
+   "gib": 5.24,
+   "exit": 0,
+   "seconds": 229,
+   "at": "2026-12-31T06:51:50.943Z",
+   "cmd": "c1d64f4a25691404"
+  },
+  {
+   "line": 669,
+   "kind": "test",
+   "gib": 4.74,
+   "exit": 0,
+   "seconds": 264,
+   "at": "2026-12-30T18:28:33.597Z",
+   "cmd": "16bda48329bf7170"
+  },
+  {
+   "line": 605,
+   "kind": "test",
+   "gib": 4.53,
+   "exit": 1,
+   "seconds": 87,
+   "at": "2026-12-30T16:28:01.952Z",
+   "cmd": "aeaa2a7d70861a12"
+  },
+  {
+   "line": 1042,
+   "kind": "mutation",
+   "gib": 4.25,
+   "exit": 0,
+   "seconds": 12,
+   "at": "2026-12-31T07:20:58.672Z",
+   "cmd": "ad69918e54256931"
+  },
+  {
+   "line": 852,
+   "kind": "test",
+   "gib": 4.19,
+   "exit": 0,
+   "seconds": 64,
+   "at": "2026-12-31T03:58:12.832Z",
+   "cmd": "b727708c503848ac"
+  },
+  {
+   "line": 613,
+   "kind": "test",
+   "gib": 4.04,
+   "exit": 0,
+   "seconds": 90,
+   "at": "2026-12-30T16:31:06.019Z",
+   "cmd": "aeaa2a7d70861a12"
+  }
+ ]
+}
