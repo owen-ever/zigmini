@@ -327,12 +327,12 @@ export const GUARDS: readonly Guard<Modules>[] = [
 				writeFileSync(join(f.home, path), JSON.stringify(manifest));
 				return m.readEnginePackageFiles(f.home);
 			};
-			const artifact = { sha256: "a".repeat(64), size: 1, urls: ["https://example.com/engine.tar.gz"] };
+			const artifact = { sha256: "a".repeat(64), size: 1, urls: ["https://example.com/engine.tar.gz"], packages: {} };
 			deepStrictEqual(read({ revision: 1, artifact }), [...m.AGENT_TOOL_RUNTIME_FILES, path]);
 			throws(() => read({ revision: 1, artifact, patches: ["a.patch"] }), /^Error: engine_manifest_two_kinds$/);
 			throws(() => read({ revision: 0, artifact }), /^Error: engine_revision_invalid/);
 			throws(() => read({ revision: 1, artifact: null }), /^Error: engine_manifest_invalid:artifact\.sha256$/);
-			for (const [field, value] of [["sha256", "a"], ["size", 0], ["urls", "https://example.com/engine.tar.gz"]] as const) {
+			for (const [field, value] of [["sha256", "a"], ["size", 0], ["urls", "https://example.com/engine.tar.gz"], ["packages", null]] as const) {
 				throws(() => read({ revision: 1, artifact: { ...artifact, [field]: value } }), new RegExp(`^Error: engine_manifest_invalid:artifact\\.${field}$`));
 			}
 		} finally { f.clean(); }
@@ -357,7 +357,7 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/engine/install.ts", anchor: "export function pinCapabilities(" },
 	{ file: "src/engine/install.ts", anchor: "const capabilities = options.smoke?.capabilities", lines: 1 },
 	{ file: "src/engine/install.ts", anchor: "await bounded(proveCapabilities(", lines: 1 },
-	{ file: "src/engine/install.ts", anchor: "const check = () => smokeEngine(options.home, candidate, {", lines: 1 },
+	{ file: "src/engine/install.ts", anchor: "await smokeEngine(options.home, candidate, {", lines: 1 },
 	{ file: "scripts/package-shape.ts", anchor: "export function enginePatchFiles(" },
 	{ file: "scripts/package-shape.ts", anchor: "export function readEnginePackageFiles(" },
 	{ file: "scripts/package-shape.ts", anchor: "export function findEnginePackViolations(" },

@@ -419,6 +419,23 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			strictEqual(existsSync(join(box.home, LANGUAGE_FILE)), false);
 		});
 	} },
+	{ name: "bug-998: a Ctrl+C during --engine-only ends the install, which cleans up, and says that the engine stayed", run: async ({ setup }) => {
+		await withSandbox({}, async (box) => {
+			const steps: string[] = [];
+			strictEqual(await setup.runSetup({ ...BASE, engineOnly: true }, { ...box.deps, installEngine: async (request) => {
+				// At the question about the license there is nothing to clean up yet.
+				strictEqual(box.calls.interrupts.length, 0);
+				request.onPhase!("download");
+				request.onPhase!("check");
+				strictEqual(box.calls.interrupts.length, 1);
+				request.signal!.addEventListener("abort", () => steps.push("cleaned up"));
+				box.calls.interrupts[0]!();
+				request.signal!.throwIfAborted();
+				return "9.9.9-zgw";
+			} }), 130);
+			deepStrictEqual([steps, box.calls.interrupts, box.err], [["cleaned up"], [], [message("ko", "engineStopped")]]);
+		});
+	} },
 	{ name: "interactive --engine-only asks for the engine license in the terminal; y accepts, anything else declines", run: async ({ setup }) => {
 		await withSandbox({ answers: ["Y"] }, async (box) => {
 			strictEqual(await setup.runSetup({ ...BASE, nonInteractive: false, acceptLicense: false, engineOnly: true }, box.deps), 0);

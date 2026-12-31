@@ -31,6 +31,40 @@ async function repo(artifact: EngineArtifact, urls: readonly string[] | "patched
 }
 
 export const GUARDS: readonly Guard<Modules>[] = [
+	{ name: "bug-998-the-contents-of-the-packages-from-npm-are-written-into-the-pin-from-an-install-with-an-empty-cache", run: async (m) => {
+		const npm = { a: { id: "a@1.0.0", files: { "index.js": "a\n" } }, "a/b": { id: "b@2.0.0", files: { "index.js": "b\n" } }, mac: { id: "mac@1.0.0", files: { "mac.js": "m\n" }, os: "darwin", cpu: "arm64" },
+			pc: { id: "pc@1.0.0", files: { "pc.js": "p\n" }, os: "win32", cpu: "x64" }, other: { id: "other@1.0.0", files: { "o.js": "o\n" }, os: "none" } };
+		const artifact = engineArtifact({ npm });
+		await repo(artifact, [NPM, SPARE], async (root, file) => {
+			const path = join(root, "host/omo-check/patches/omo-1.0.0-gateway-port.manifest.json"), pinned = JSON.parse(readFileSync(path, "utf8")) as { artifact: { packages?: object } };
+			const { packages: _, ...unwritten } = pinned.artifact;
+			writeFileSync(path, JSON.stringify({ ...pinned, artifact: unwritten }));
+			const installed = (missing: string) => (cmd: readonly string[], cwd: string, env?: Readonly<Record<string, string>>) => {
+				deepStrictEqual(cmd.slice(1), ["install", "--cwd", cwd, "--frozen-lockfile", "--ignore-scripts", "--linker", "hoisted", "--os=*", "--cpu=*"]);
+				strictEqual(existsSync(env!.BUN_INSTALL_CACHE_DIR!), false);
+				for (const [at, { files }] of Object.entries(npm)) if (at !== "other" && at !== missing) for (const [name, text] of Object.entries(files)) {
+					const folder = join(cwd, "node_modules", at.replace("/", "/node_modules/"));
+					mkdirSync(folder, { recursive: true });
+					writeFileSync(join(folder, name), text);
+				}
+				return { code: 0, stdout: "", stderr: "" };
+			};
+			deepStrictEqual(await m.writeContents(root, file, () => ({ code: 1, stdout: "", stderr: "first\nerror: ConnectionRefused\n" })), ["bun_install_failed: error: ConnectionRefused"]);
+			strictEqual(readFileSync(path, "utf8"), JSON.stringify({ ...pinned, artifact: unwritten }));
+			deepStrictEqual(await m.writeContents(root, file, installed("pc")), ["engine_content_missing: pc@1.0.0"]);
+			deepStrictEqual(await m.writeContents(root, file, installed("none")), []);
+			const { packages, ...rest } = m.enginePin(root)!.source, { "other@1.0.0": __, ...known } = artifact.source().packages;
+			deepStrictEqual([packages, Object.keys(packages)], [known, ["a@1.0.0", "b@2.0.0", "mac@1.0.0", "pc@1.0.0"]]);
+			deepStrictEqual(rest, unwritten);
+			deepStrictEqual(await m.enginePack(root, file), []);
+			// The contents of the engine before, which has another version of one package.
+			writeFileSync(path, JSON.stringify({ ...pinned, artifact: { ...unwritten, packages: { ...known, "b@1.9.0": known["b@2.0.0"], "b@2.0.0": undefined } } }));
+			deepStrictEqual(await m.enginePack(root, file), ["engine_content_missing: b@2.0.0", "engine_content_of_another_engine: b@1.9.0"]);
+			writeFileSync(file, "another file");
+			deepStrictEqual(await m.writeContents(root, file, installed("none")), ["engine_file_mismatch: engine-from-the-build.tar.gz is not the file of the pin"]);
+		});
+		await repo(artifact, "patched", async (root, file) => { deepStrictEqual(await m.writeContents(root, file), ["engine_not_built_by_zigmini"]); });
+	} },
 	{ name: "the-pin-names-the-package-version-and-the-engine-file", run: async (m) => {
 		const artifact = engineArtifact();
 		await repo(artifact, [NPM, SPARE], (root) => {
@@ -124,7 +158,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 ];
 
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
-	...["export function addressProblems(", "export async function unreachable(", "export async function enginePack("].map((anchor) => ({ file: "scripts/engine-pack.ts", anchor })),
+	...["export function addressProblems(", "export async function unreachable(", "export function contentProblems(", "export async function writeContents(", "export async function enginePack("].map((anchor) => ({ file: "scripts/engine-pack.ts", anchor })),
 	{ file: "scripts/package-shape.ts", anchor: "export function enginePin(" },
 ];
 

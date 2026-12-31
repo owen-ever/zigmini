@@ -393,7 +393,7 @@ export const GUARDS: readonly Guard<typeof Publish>[] = [
 			pin({});
 			strictEqual(await releasePublish(deps, { publish: false, otp: null, verifyPublished: false, engine: true }), 1);
 			ok(f.errs.at(-1)!.startsWith("release-publish: engine_not_built_by_zigmini"));
-			pin({ artifact: { sha256: "a".repeat(64), size: 1, urls: [] } });
+			pin({ artifact: { sha256: "a".repeat(64), size: 1, urls: [], packages: {} } });
 			strictEqual(await releasePublish(deps, { publish: false, otp: null, verifyPublished: false, engine: true }), 1);
 			ok(f.errs.at(-1)!.includes(`pack_missing: .omo/evidence/release/${NAME}-${OWN}/pack.json (bun scripts/engine-pack.ts`));
 			deepStrictEqual(f.calls, []);

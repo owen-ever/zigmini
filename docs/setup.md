@@ -339,7 +339,7 @@ Use these workarounds.
 
 - **The wizard shows only "no health response" in "Waiting for the gateway".** The gateway does not answer on the web port. The cause is not found yet. The wizard now shows the launchd state and the last log lines while it waits, and stops after 600 seconds. Run `zigmini status` and `zigmini doctor`, and read `~/.zigmini/logs/gateway.log` and `~/.zigmini/logs/bridge.log`. If the engine is missing or damaged, install it again as the next entry says.
 - **The terminal says "OMO remains disconnected", or files of the engine are missing or damaged.** This installs the engine again. Your conversations, settings and sign-ins stay.
-  1. Run this command. If it asks for the language, type 1 or 2. It shows the engine license if you haven't accepted it yet, and downloads the engine if its files are damaged. This can take a few minutes.
+  1. Run this command. If it asks for the language, type 1 or 2. It shows the engine license if you haven't accepted it yet, and downloads all files of the engine again if one is damaged. This can take a few minutes.
      ```sh
      zigmini setup --engine-only --accept-license
      ```

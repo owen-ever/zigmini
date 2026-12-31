@@ -39,7 +39,7 @@ async function untilLine(stream: ReadableStream<Uint8Array>, pattern: RegExp, se
 // Todo 6 (G4) on the real CLI: Ctrl+C sends SIGINT to the setup process itself, which starts with the default SIGINT disposition (spawned
 // here from Bun, not as a background job of a non-interactive shell, which would ignore SIGINT). The engine download is stalled on an
 // address that never answers, so the abort has to end it (engine-artifact-install.guards.ts holds the abort of the `bun install` after it).
-test("SIGINT during a stalled engine download ends setup with 130, removes .smoke-* and *-install-*, and releases the lock", async () => {
+async function stalledSetup(args: readonly string[], run: (setup: { readonly proc: Bun.Subprocess<"ignore", "pipe", "pipe">; readonly root: string; readonly home: string; readonly requested: Promise<void> }) => Promise<void>): Promise<void> {
 	const root = mkdtempSync(join(tmpdir(), "zgw-setup-sigint-"));
 	const requested = Promise.withResolvers<void>();
 	const address = Bun.serve({ hostname: "127.0.0.1", port: 0, fetch: () => { requested.resolve(); return new Promise<Response>(() => {}); } });
@@ -50,29 +50,45 @@ test("SIGINT during a stalled engine download ends setup with 130, removes .smok
 		ZIGMINI_HOME: home, ZIGMINI_LAUNCHD_PREFIX: "com.zigmini.qa-wol6.unit", ZGW_PORT: "18961", ZGW_LAN_PORT: "18962", ZGW_OMO_PORT: "18963",
 		ZGW_STT_PORT: "18964", ZGW_TTS_PORT: "18965", ZIGMINI_REGISTRY_URL: "http://127.0.0.1:9", ZIGMINI_ENGINE_ARTIFACT: `http://127.0.0.1:${address.port}/engine.tar.gz`, ZGW_HEAVY_SLOTS: "off",
 	};
-	const proc = Bun.spawn([process.execPath, "--preload", MAC_PRELOAD, join(ROOT, "src/cli/main.ts"), "setup", "--no-open", "--accept-license", "--lang", "en",
+	const proc = Bun.spawn([process.execPath, "--preload", MAC_PRELOAD, join(ROOT, "src/cli/main.ts"), "setup", ...args, "--accept-license", "--lang", "en",
 		"--agent-dir", join(root, "agent")], { env, stdin: "ignore", stdout: "pipe", stderr: "pipe" });
 	try {
-		const stderr = new Response(proc.stderr).text();
-		const [url] = await untilLine(proc.stdout, /http:\/\/127\.0\.0\.1:\d+\/start\?token=[0-9a-f]+/, { text: "" });
-		const exchanged = await fetch(url, { redirect: "manual" });
-		const headers = { cookie: exchanged.headers.get("set-cookie")!.split(";")[0]!, "x-zigmini-setup": "1", "content-type": "application/json" };
-		const origin = new URL(url).origin;
-		const post = (path: string, body: unknown) => fetch(`${origin}${path}`, { method: "POST", headers, body: JSON.stringify(body) });
-		expect(((await (await post("/api/setup/language", { lang: "en" })).json()) as { step: string }).step).toBe("install");
-		expect((await post("/api/setup/install", {})).status).toBe(202);
-		await requested.promise;
-		expect(readdirSync(join(home, "omo")).some((name) => name.includes("-install-"))).toBe(true);
-		proc.kill("SIGINT");
-		expect(await proc.exited).toBe(130);
-		expect(readdirSync(join(home, "omo")).filter((name) => name.startsWith(".smoke-") || name.includes("-install-"))).toEqual([]);
-		expect(readdirSync(join(root, "tmp")).filter((name) => name.startsWith("zigmini-setup-"))).toEqual([]);
-		expect(await stderr).toContain(messages.message("en", "pageStopped", { steps: messages.message("en", "stepNone") }));
-		expect(await fetch(url).then(() => "open", () => "closed")).toBe("closed");
+		await run({ proc, root, home, requested: requested.promise });
 	} finally {
 		if (proc.exitCode === null) proc.kill("SIGKILL");
 		await proc.exited;
 		await address.stop(true);
 		rmSync(root, { recursive: true, force: true });
 	}
-}, 60_000);
+}
+const leftovers = (home: string) => readdirSync(join(home, "omo")).filter((name) => name.startsWith(".smoke-") || name.includes("-install-"));
+
+test("SIGINT during a stalled engine download ends setup with 130, removes .smoke-* and *-install-*, and releases the lock", () => stalledSetup(["--no-open"], async ({ proc, root, home, requested }) => {
+	const stderr = new Response(proc.stderr).text();
+	const [url] = await untilLine(proc.stdout, /http:\/\/127\.0\.0\.1:\d+\/start\?token=[0-9a-f]+/, { text: "" });
+	const exchanged = await fetch(url, { redirect: "manual" });
+	const headers = { cookie: exchanged.headers.get("set-cookie")!.split(";")[0]!, "x-zigmini-setup": "1", "content-type": "application/json" };
+	const origin = new URL(url).origin;
+	const post = (path: string, body: unknown) => fetch(`${origin}${path}`, { method: "POST", headers, body: JSON.stringify(body) });
+	expect(((await (await post("/api/setup/language", { lang: "en" })).json()) as { step: string }).step).toBe("install");
+	expect((await post("/api/setup/install", {})).status).toBe(202);
+	await requested;
+	expect(leftovers(home).some((name) => name.includes("-install-"))).toBe(true);
+	proc.kill("SIGINT");
+	expect(await proc.exited).toBe(130);
+	expect(leftovers(home)).toEqual([]);
+	expect(readdirSync(join(root, "tmp")).filter((name) => name.startsWith("zigmini-setup-"))).toEqual([]);
+	expect(await stderr).toContain(messages.message("en", "pageStopped", { steps: messages.message("en", "stepNone") }));
+	expect(await fetch(url).then(() => "open", () => "closed")).toBe("closed");
+}), 60_000);
+
+test("bug 998: SIGINT during `setup --engine-only` ends it with 130, removes its folder and says that the engine stayed", () => stalledSetup(["--engine-only", "--non-interactive"], async ({ proc, home, requested }) => {
+	const out = new Response(proc.stdout).text(), stderr = new Response(proc.stderr).text();
+	await requested;
+	expect(leftovers(home)).toHaveLength(1);
+	proc.kill("SIGINT");
+	expect(await proc.exited).toBe(130);
+	expect(leftovers(home)).toEqual([]);
+	expect(await stderr).toContain(messages.message("en", "engineStopped"));
+	await out;
+}), 60_000);
