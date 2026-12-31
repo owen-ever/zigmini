@@ -20,7 +20,7 @@ test("plan todo 10 guard tests kill a seeded sample of code mutants of zigmini s
 	const candidates = enumerateMutants(MUTATION_REGIONS, [
 		RELATIONAL_FLIP, NUMBER_SHIFT,
 		{ name: "license-not-shown", pattern: /\bshowLicense\(/g, replace: () => "void (" },
-		{ name: "changed-license-not-named", pattern: /if \(engineLicenseChanged\(deps\.paths\.home\)\)/g, replace: () => "if (false)" },
+		{ name: "changed-license-not-named", pattern: /if \(hasLicenseReceipt\(deps\.paths\.home\)\)/g, replace: () => "if (false)" },
 		{ name: "accepted-license-shown-again", pattern: /options\.acceptLicense && !engineLicenseAccepted\(deps\.paths\.home\)/g, replace: () => "options.acceptLicense" },
 	]).filter((mutant) => !(mutant.id in EQUIVALENT));
 	// ZGW_MUTATION_SLICE=k/n runs the k-th of n fixed slices of all candidates instead of a seeded sample, so separate
