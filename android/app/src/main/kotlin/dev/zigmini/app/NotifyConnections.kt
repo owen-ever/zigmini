@@ -11,15 +11,16 @@ import dev.zigmini.core.connectionPlan
 import dev.zigmini.core.connectionSummary
 import dev.zigmini.core.gatewayLabel
 import dev.zigmini.core.keepsRunning
+import okhttp3.OkHttpClient
 import java.util.concurrent.Executor
 
-/** A gateway the connection service keeps a notify connection to: its saved entry and its device credential. */
+/** An enrolled gateway to ask besides the one in use, for a notify connection or for its resources: its saved entry and its device credential. */
 internal class GatewayTarget(val entry: GatewayEntry, val credential: String) {
     /** Changes when the connection must be opened again: another address, credential, cookie mode or fingerprint. */
     val key: String get() = "${entry.baseUrl}\n$credential\n${entry.legacyCookie}\n${entry.pin}"
 
-    fun api(userAgent: String) =
-        GatewayApi(entry.baseUrl, { credential }, userAgent, legacyCookie = { entry.legacyCookie }, pin = entry.pin)
+    fun api(userAgent: String, http: OkHttpClient = GatewayApi.defaultHttpClient()) =
+        GatewayApi(entry.baseUrl, { credential }, userAgent, http, legacyCookie = { entry.legacyCookie }, pin = entry.pin)
 
     override fun toString() = "GatewayTarget(${entry.gatewayId})"
 }

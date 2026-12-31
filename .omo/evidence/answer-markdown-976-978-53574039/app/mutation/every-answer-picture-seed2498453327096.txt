@@ -1,0 +1,78 @@
+seed=2498453327096 mutants=77 excluded=26 chosen=51
+excluded cutAtPictures@ICONST_0#0:0to1: the ignoreCase of contains, which the call leaves out: its mask 2 is that bit, so false replaces this value
+excluded cutAtPictures@ICONST_0#0:0to-1: the ignoreCase of contains, which the call leaves out: its mask 2 is that bit, so false replaces this value
+excluded cutAtPictures@ICONST_2#0:2to3: the masks of contains and findAll: 3 adds the bit of the text, which has no default and is never read; 1 takes the 0 beside it, which is the default
+excluded cutAtPictures@ICONST_2#0:2to1: the masks of contains and findAll: 3 adds the bit of the text, which has no default and is never read; 1 takes the 0 beside it, which is the default
+excluded cutAtPictures@ARETURN#0:returnNull: this return already returns null
+excluded cutAtPictures@ICONST_0#1:0to1: the startIndex of findAll, which the call leaves out: its mask 2 is that bit, so 0 replaces this value
+excluded cutAtPictures@ICONST_0#1:0to-1: the startIndex of findAll, which the call leaves out: its mask 2 is that bit, so 0 replaces this value
+excluded cutAtPictures@ICONST_2#1:2to3: the masks of contains and findAll: 3 adds the bit of the text, which has no default and is never read; 1 takes the 0 beside it, which is the default
+excluded cutAtPictures@ICONST_2#1:2to1: the masks of contains and findAll: 3 adds the bit of the text, which has no default and is never read; 1 takes the 0 beside it, which is the default
+excluded cutAtPictures@ICONST_1#0:1to2: non-zero 1 and 2 take the same IFNE branch
+excluded cutAtPictures@ICONST_0#3:0to1: dead store to the inline marker $i$f$indexOfLast, never read
+excluded cutAtPictures@ICONST_0#3:0to-1: dead store to the inline marker $i$f$indexOfLast, never read
+excluded cutAtPictures@ICONST_0#4:0to1: dead store to the inline marker $i$a$-indexOfLast-MarkdownKt$cutAtPictures$1, never read
+excluded cutAtPictures@ICONST_0#4:0to-1: dead store to the inline marker $i$a$-indexOfLast-MarkdownKt$cutAtPictures$1, never read
+excluded cutAtPictures@ICONST_1#1:1to2: non-zero 1 and 2 take the same IFEQ branch
+excluded cutAtPictures@ICONST_M1#0:-1to0: what indexOfLast gives when no line begins before the mark: the first line begins at 0, so there is always one
+excluded cutAtPictures@ICONST_M1#0:-1to-2: what indexOfLast gives when no line begins before the mark: the first line begins at 0, so there is always one
+excluded cutAtPictures@ARETURN#1:returnNull: this return already returns null
+excluded cutAtPictures$flush@ICONST_1#1:1to2: non-zero 1 and 2 take the same IFEQ branch
+excluded cutAtPictures$flush@ICONST_0#2:0to1: typed, pictures and growing of markdownBlocks, which the call leaves out: its mask 28 has their bits, so false replaces them
+excluded cutAtPictures$flush@ICONST_0#2:0to-1: typed, pictures and growing of markdownBlocks, which the call leaves out: its mask 28 has their bits, so false replaces them
+excluded cutAtPictures$flush@ICONST_0#3:0to1: typed, pictures and growing of markdownBlocks, which the call leaves out: its mask 28 has their bits, so false replaces them
+excluded cutAtPictures$flush@ICONST_0#3:0to-1: typed, pictures and growing of markdownBlocks, which the call leaves out: its mask 28 has their bits, so false replaces them
+excluded cutAtPictures$flush@ICONST_0#4:0to1: typed, pictures and growing of markdownBlocks, which the call leaves out: its mask 28 has their bits, so false replaces them
+excluded cutAtPictures$flush@ICONST_0#4:0to-1: typed, pictures and growing of markdownBlocks, which the call leaves out: its mask 28 has their bits, so false replaces them
+excluded cutAtPictures$flush@BIPUSH#1:28to29: the mask of markdownBlocks: 29 adds the bit of the text, which has no default and is never read
+cutAtPictures@IFNE#0:negate killed: AssertionError: 설치하세요.
+cutAtPictures@IFEQ#0:negate killed: AssertionError: expected:<[Text(text=앞 `![그림](/api/media/a.png), asTyped=false)]> but was:<[Text(text=앞 `, asTyped=false), Picture(words=그림, address=/api/media/a.png)]>
+cutAtPictures@IFEQ#1:negate killed: AssertionError: 설치하세요.
+cutAtPictures@ICONST_2#2:2to3 killed: AssertionError: 설치하세요.
+cutAtPictures@ICONST_2#2:2to1 killed: AssertionError: 설치하세요.
+cutAtPictures@ICONST_3#0:3to4 killed: IndexOutOfBoundsException: No group 4
+cutAtPictures@ICONST_3#0:3to2 killed: AssertionError: 설치하세요.
+cutAtPictures@IFNE#1:negate killed: AssertionError: 설치하세요.
+cutAtPictures@ICONST_1#0:1to0 killed: AssertionError: `![설명](https://example.com/a.png)` 뒤 ![그림](/api/media/a.png) `![설명](https://example.com/a.png)` growing=false expected:<[Text(text=`![설명](https://example.com/a.png)` 뒤 , asTyped=false), Picture(words=그림, address=/api/media/a.png), Text(text= `![설명](https://example.com/a.png)`, asTyped=false)]> but was:<[Picture(words=, address=), Text(text= 뒤 , asTyped=false), Picture(words=그림, address=/api/media/a.png), Picture(words=, address=)]>
+cutAtPictures@ICONST_0#2:0to1 killed: AssertionError: 설치하세요.
+cutAtPictures@ICONST_0#2:0to-1 killed: AssertionError: 설치하세요.
+cutAtPictures@IFNE#2:negate killed: AssertionError: 설치하세요.
+cutAtPictures@IFEQ#2:negate killed: AssertionError: ```markdown
+cutAtPictures@IF_ICMPGT#0:negate killed: AssertionError: ```
+cutAtPictures@IF_ICMPGT#0:boundary killed: AssertionError: ```
+cutAtPictures@ICONST_1#1:1to0 killed: AssertionError: ```markdown
+cutAtPictures@ICONST_0#5:0to1 killed: AssertionError: ```
+cutAtPictures@ICONST_0#5:0to-1 killed: AssertionError: ```
+cutAtPictures@IFEQ#3:negate killed: AssertionError: ```
+cutAtPictures@IFEQ#4:negate killed: AssertionError: 설치하세요.
+cutAtPictures@ICONST_1#2:1to2 killed: AssertionError: 앞 ![그림](/api/media/a.png) 뒤
+cutAtPictures@ICONST_1#2:1to0 killed: AssertionError: 설치하세요.
+cutAtPictures@IADD#0:toISUB killed: AssertionError: 설치하세요.
+cutAtPictures@IFEQ#5:negate killed: AssertionError: 설치하세요.
+cutAtPictures@ARETURN#2:returnNull killed: AssertionError: 설치하세요.
+codeLines@ICONST_0#0:0to1 killed: AssertionError: ```
+codeLines@ICONST_0#0:0to-1 killed: IndexOutOfBoundsException: Index -1 out of bounds for length 5
+codeLines@IF_ICMPGE#0:negate killed: AssertionError: ```markdown
+codeLines@IF_ICMPGE#0:boundary killed: IndexOutOfBoundsException: Index 5 out of bounds for length 5
+codeLines@IFNONNULL#0:negate killed: NullPointerException: Cannot invoke "kotlin.Pair.component1()" because "<local3>" is null
+codeLines@IFNONNULL#1:negate killed: NullPointerException: Cannot invoke "kotlin.Pair.component1()" because "<local3>" is null
+codeLines@ICONST_1#0:1to2 killed: AssertionError: 1. 예
+codeLines@ICONST_1#0:1to0 killed: timeout
+codeLines@IADD#0:toISUB killed: IndexOutOfBoundsException: Index -1 out of bounds for length 5
+codeLines@IFEQ#0:negate killed: AssertionError: 설치하세요.
+codeLines@IFEQ#1:negate killed: NullPointerException: Cannot invoke "dev.zigmini.app.ui.MarkdownBlock$Quote.getText()" because "block" is null
+codeLines@IFEQ#2:negate killed: NoSuchElementException: null
+codeLines@IADD#1:toISUB killed: AssertionError: 가
+codeLines@ARETURN#0:returnNull killed: NullPointerException: Cannot invoke "java.util.Set.contains(Object)" because "<local17>" is null
+cutAtPictures$flush@ICONST_1#0:1to2 killed: AssertionError: \u0000
+cutAtPictures$flush@ICONST_1#0:1to0 killed: ArrayIndexOutOfBoundsException: Index 0 out of bounds for length 0
+cutAtPictures$flush@ICONST_0#0:0to1 killed: ArrayIndexOutOfBoundsException: Index 1 out of bounds for length 1
+cutAtPictures$flush@ICONST_0#0:0to-1 killed: ArrayIndexOutOfBoundsException: Index -1 out of bounds for length 1
+cutAtPictures$flush@BIPUSH#0:10to11 killed: AssertionError: 설치하세요.
+cutAtPictures$flush@BIPUSH#0:10to9 killed: AssertionError: 설치하세요.
+cutAtPictures$flush@IFNE#0:negate killed: AssertionError: 설치하세요.
+cutAtPictures$flush@ICONST_1#1:1to0 killed: AssertionError: 설치하세요.
+cutAtPictures$flush@ICONST_0#1:0to1 killed: AssertionError: ![](<https://example.com/가.png> "제목")
+cutAtPictures$flush@ICONST_0#1:0to-1 killed: AssertionError: ![](<https://example.com/가.png> "제목")
+cutAtPictures$flush@IFEQ#0:negate killed: AssertionError: 설치하세요.
+cutAtPictures$flush@BIPUSH#1:28to27 killed: AssertionError: ```

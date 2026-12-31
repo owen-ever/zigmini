@@ -1,0 +1,21 @@
+# bun test test/unit/housekeeping-guards.test.ts, the new guards of test/unit/reconcile-work.guards.ts
+
+## On src/work.ts of origin/dev de797b82e
+(fail) guard (unmutated) reconcileWork: bug-943-a-read-from-before-the-end-of-a-turn-is-read-again [29.10ms]
+(fail) guard (unmutated) reconcileWork: bug-943-a-read-from-before-the-start-of-a-turn-is-read-again [35.28ms]
+(pass) guard (unmutated) reconcileWork: bug-943-other-events-and-the-settle-of-a-closing-session-read-once [34.26ms]
+(pass) guard (unmutated) reconcileWork: bug-943-a-read-of-a-session-that-was-parked-is-dropped [33.12ms]
+(fail) guard (unmutated) reconcileWork: bug-943-a-failed-answer-stop-after-the-turn-ended-is-read-again [63.76ms]
+ 99 pass
+ 3 fail
+Ran 102 tests across 1 file. [2.76s]
+
+## On the fixed src/work.ts (with scheduled-runs-guards, doc-tests and decision-reconcile)
+(pass) guard (unmutated) reconcileWork: bug-943-a-read-from-before-the-end-of-a-turn-is-read-again [15.21ms]
+(pass) guard (unmutated) reconcileWork: bug-943-a-read-from-before-the-start-of-a-turn-is-read-again [14.73ms]
+(pass) guard (unmutated) reconcileWork: bug-943-other-events-and-the-settle-of-a-closing-session-read-once [16.09ms]
+(pass) guard (unmutated) reconcileWork: bug-943-a-read-of-a-session-that-was-parked-is-dropped [16.40ms]
+(pass) guard (unmutated) reconcileWork: bug-943-a-failed-answer-stop-after-the-turn-ended-is-read-again [35.15ms]
+ 168 pass
+ 0 fail
+Ran 168 tests across 4 files. [6.46s]

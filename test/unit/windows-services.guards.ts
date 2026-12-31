@@ -42,6 +42,8 @@ export const HOME = "C:\\Users\\u\\.zigmini";
 const BUN = "C:\\Users\\u\\.bun\\bin\\bun.exe";
 const PACKAGE = "C:\\Users\\u\\.bun\\install\\global\\node_modules\\zigmini";
 export const FOLDER = `${HOME}\\bin`;
+/** The installed package version of the fake PC, and by default the one its supervisor wrote. */
+export const VERSION = "4.1.0-beta";
 const APP_DATA = "C:\\Users\\u\\AppData\\Roaming";
 const MENU_ENTRY = `${APP_DATA}\\Microsoft\\Windows\\Start Menu\\Programs\\Zigmini.url`;
 
@@ -92,7 +94,7 @@ export interface World {
 const PID = 700;
 
 /** A PC with a supervisor (`up`), without one, or with services whose supervisor is `gone`; `launch` brings one up, as the real one does. */
-export function world(m: Modules, options: { rule?: "kept" | "removed"; up?: boolean; gone?: boolean; account?: AccountOptions; engines?: string[]; comesUp?: boolean; config?: string; slots?: string; left?: string[]; keepers?: { ended: number[]; left: number[] }; answers?: (request: Control.ControlRequest) => unknown } = {}): World {
+export function world(m: Modules, options: { rule?: "kept" | "removed"; up?: boolean; gone?: boolean; account?: AccountOptions; engines?: string[]; comesUp?: boolean; config?: string; slots?: string; left?: string[]; keepers?: { ended: number[]; left: number[] }; version?: string | null; answers?: (request: Control.ControlRequest) => unknown } = {}): World {
 	const config = options.config === undefined ? {} : m.launchd.parseConfigEnv(options.config);
 	// As systemContext does: config.env over the shell, at the home whose file it is.
 	const env = { HOME: "C:\\Users\\u", LANG: "en_US.UTF-8", ...config, ZIGMINI_HOME: HOME };
@@ -112,7 +114,7 @@ export function world(m: Modules, options: { rule?: "kept" | "removed"; up?: boo
 		w.saved.push({ spec: spec(name, w.config), process: null, stopped: false, lastExit: null });
 	}
 	const windows: Commands.WindowsDeps = {
-		control: () => supervisor === null ? null : { pid: supervisor, port: 1, token: "t", protocol: 1 },
+		control: () => supervisor === null ? null : { pid: supervisor, port: 1, token: "t", protocol: 1, ...options.version === null ? {} : { version: options.version ?? VERSION } },
 		alive: (pid) => pid === supervisor,
 		request: async (record, request) => {
 			strictEqual(record.pid, supervisor);

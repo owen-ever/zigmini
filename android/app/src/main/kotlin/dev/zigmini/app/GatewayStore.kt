@@ -3,10 +3,12 @@ package dev.zigmini.app
 import android.content.Context
 import android.content.SharedPreferences
 import dev.zigmini.core.GatewayList
+import dev.zigmini.core.MemoDraft
 import dev.zigmini.core.Outbox
 import dev.zigmini.core.encoded
 import dev.zigmini.core.fontPath
 import dev.zigmini.core.legacyGatewayEntry
+import dev.zigmini.core.restoredMemoDraft
 import dev.zigmini.core.restoredOutbox
 import javax.crypto.SecretKey
 
@@ -49,6 +51,12 @@ class GatewayStore(
     /** Has [outbox]'s texts on disk when it returns; false when the phone could not write them. */
     fun saveOutbox(gatewayId: String, outbox: Outbox): Boolean = settings(gatewayId).edit().putString(KEY_OUTBOX, outbox.encoded()).commit()
 
+    /** Bug 979: the words of the memo that gateway [gatewayId] had not confirmed when the app last ran or last used it. */
+    fun memoDraft(gatewayId: String): MemoDraft? = restoredMemoDraft(settings(gatewayId).getString(KEY_MEMO, null))
+
+    /** Keeps [draft], or drops the kept one with null. It is written at every key, so nothing waits for the disk. */
+    fun saveMemoDraft(gatewayId: String, draft: MemoDraft?) = settings(gatewayId).edit().putString(KEY_MEMO, draft?.encoded()).apply()
+
     /** Gateway [from] got its real id [to]: its credential and settings follow it, then the old copies are dropped. */
     @Synchronized
     fun rename(from: String, to: String) {
@@ -62,6 +70,7 @@ class GatewayStore(
         if (old.contains(KEY_TTS)) moved.putBoolean(KEY_TTS, old.getBoolean(KEY_TTS, false))
         old.getString(KEY_UI_LANGUAGE, null)?.let { moved.putString(KEY_UI_LANGUAGE, it) }
         old.getString(KEY_OUTBOX, null)?.let { moved.putString(KEY_OUTBOX, it) }
+        old.getString(KEY_MEMO, null)?.let { moved.putString(KEY_MEMO, it) }
         moved.commit()
         old.edit().clear().commit()
     }
@@ -93,6 +102,7 @@ class GatewayStore(
         internal const val KEY_TTS = "tts"
         internal const val KEY_UI_LANGUAGE = "ui_language"
         internal const val KEY_OUTBOX = "outbox"
+        internal const val KEY_MEMO = "memo"
         internal const val KEY_FONTS = "fonts"
 
         /** The look this device chose (work 52664c6d) and the hand that holds it (improvement 900): one value for every gateway, so they stay in the app's own preferences. */

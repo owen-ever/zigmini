@@ -1,0 +1,479 @@
+$ bun host/heavy-slot.ts run test --clean-env --limit "15" -- sh -c "bun run typecheck && bun test ./test/unit/card-notices.test.ts ./test/unit/question-notifications.test.ts ./test/unit/omo-check-notifications.test.ts ./test/unit/misc-text.test.ts ./test/unit/git-guard.test.ts ./test/unit/git-guard-held.test.ts ./test/unit/git-guard-allow.test.ts ./test/unit/git-guard-turn-end.test.ts ./test/unit/security-check.test.ts ./test/unit/decisions.test.ts ./test/unit/decision-store.test.ts ./test/unit/hub-text.test.ts ./test/unit/manual.test.ts ./test/unit/doc-links.test.ts ./test/unit/scheduled-runs-proposal.test.ts ./test/contract/inbox-card-alerts.contract.test.ts ./test/contract/question-notifications.contract.test.ts ./test/contract/notification-server.contract.test.ts ./test/contract/work-question-handoff.contract.test.ts"
+$ tsc --noEmit
+bun test v1.4.2 (744846f84)
+
+test/unit/card-notices.test.ts:
+(pass) card notices guard: every-kind-of-card-that-waits-rings-with-its-own-words-en [44.11ms]
+(pass) card notices guard: every-kind-of-card-that-waits-rings-with-its-own-words-ko [10.58ms]
+(pass) card notices guard: the-alert-names-the-card-as-the-app-finds-it [6.81ms]
+(pass) card notices guard: a-card-nobody-waits-on-rings-no-phone [6.42ms]
+(pass) card notices guard: the-waiting-cards-are-read-through-the-index-of-the-open-ones [4.74ms]
+(pass) card notices guard: each-device-gets-a-card-once-until-it-acknowledges-it [6.96ms]
+(pass) card notices guard: a-card-that-comes-back-does-not-ring-again [5.48ms]
+(pass) card notices guard: a-card-answered-elsewhere-a-moment-ago-does-not-ring [5.29ms]
+(pass) card notices guard: a-page-that-closes-while-it-was-on-screen-lets-the-phone-ring [4.70ms]
+(pass) card notices guard: a-newer-security-card-updates-the-older-alert [5.39ms]
+(pass) card notices guard: a-card-of-the-nightly-check-rings-in-the-morning-also-after-its-time-limit [6.54ms]
+(pass) card notices guard: the-only-card-of-a-night-rings-in-the-morning [5.19ms]
+(pass) card notices guard: the-other-connection-of-a-device-gets-a-card-the-first-one-did-not-acknowledge [4.45ms]
+(pass) card notices guard: a-security-card-gives-only-its-repository-and-counts [0.05ms]
+(pass) card notices guard: a-security-card-of-another-form-quotes-nothing [3.87ms]
+(pass) card notices guard: a-schedule-card-of-an-existing-schedule-names-it [5.68ms]
+(pass) card notices guard: a-question-without-a-title-or-lines-still-says-what-it-is [4.24ms]
+(pass) card notices guard: the-tool-names-are-the-ones-of-the-web-card [0.06ms]
+
+test/unit/question-notifications.test.ts:
+(pass) QuestionNotifications > a visible identified web client suppresses a pending question until it leaves [0.14ms]
+(pass) QuestionNotifications > repeat publication is deduplicated and an acknowledged device reconnect stays quiet [0.03ms]
+(pass) QuestionNotifications > an unacknowledged question survives reconnect but resolution removes it [0.03ms]
+(pass) QuestionNotifications > a question asked again under a new request id does not ring a device that has it [0.03ms]
+(pass) QuestionNotifications > acks require a connected device that was actually sent the pending notification [0.02ms]
+
+test/unit/omo-check-notifications.test.ts:
+(pass) scheduled question waits until 07:00 and uses original event and phone identity once [14.54ms]
+(pass) ordinary questions and unrelated notification envelopes remain immediate before 07:00 [14.44ms]
+(pass) durable queue survives Store reopen and expired native resolution still needs inbox resume [19.65ms]
+(pass) closed held question never broadcasts or delivers a phone notice [15.58ms]
+(pass) a failed publication keeps the due decision for the next gateway instance [20.05ms]
+(pass) permission with only decisionId waits and scope-only question resolves by persisted alias [28.24ms]
+(pass) periodic wake targets only eligible scheduled report owners after 07:00 [15.53ms]
+
+test/unit/misc-text.test.ts:
+(pass) misc text guard: manual-messages-follow-the-server-language [0.55ms]
+(pass) misc text guard: schema-guard-notice-and-message-follow-the-server-language [0.10ms]
+(pass) misc text guard: bug-724-an-engine-that-does-not-state-its-schema-support-is-named-in-the-server-language [4.13ms]
+(pass) misc text guard: repository-check-notice-names-the-label-of-its-language [0.57ms]
+(pass) misc text guard: security-check-finding-labels-follow-the-server-language [0.65ms]
+(pass) misc text guard: security-check-hold-message-and-summary-follow-the-server-language [0.09ms]
+(pass) misc text guard: untitled-question-fallback-follows-the-server-language [12.24ms]
+(pass) misc text guard: agent-copy-suffix-follows-the-server-language [12.53ms]
+
+test/unit/git-guard.test.ts:
+(pass) git guard guard: bypass-commands-are-refused [1.19ms]
+(pass) git guard guard: ordinary-commands-pass [0.14ms]
+(pass) git guard guard: eval-code-bypass-words [0.53ms]
+(pass) git guard guard: bug-397-harmless-eval-cells-pass [0.79ms]
+(pass) git guard guard: bug-397-ways-around-the-guard-in-eval-cells-stay-refused [0.85ms]
+(pass) git guard guard: bug-397-bash-reads-of-guard-words-pass-and-writes-stay-refused [0.13ms]
+(pass) git guard guard: commit-plans-scan-plain-commits-only [0.17ms]
+(pass) git guard guard: scan-exit-codes-map-to-outcomes [0.10ms]
+(pass) git guard guard: session-git-environment-round-trips [0.09ms]
+(pass) git guard guard: bug-499-guard-home-is-the-home-of-the-guard-state [0.02ms]
+(pass) git guard guard: bug-499-a-guard-scan-asks-the-gateway-the-guard-belongs-to [0.02ms]
+(pass) git guard guard: engine-memory-root-follows-the-engine-environment [0.04ms]
+(pass) git guard guard: memory-root-environment-is-a-way-around [0.07ms]
+(pass) git guard guard: memory-store-is-the-real-root-only [227.19ms]
+(pass) git guard guard: push-input-and-scopes [0.19ms]
+(pass) git guard guard: state-approval-is-used-once-and-passes-expire [1.40ms]
+(pass) git guard guard: denials-are-claimed-only-by-the-session-that-made-them [0.79ms]
+(pass) git guard guard: engine-denials-are-carded-only-while-actionable [0.94ms]
+(pass) git guard guard: approval-is-bound-to-its-session-and-ten-minutes [0.98ms]
+(pass) git guard guard: card-shows-rules-locations-and-choices [0.09ms]
+(pass) git guard guard: card-shows-the-found-text-in-its-lines-and-hides-it-from-the-model [0.14ms]
+(pass) git guard guard: card-offers-allow-only-when-every-value-can-be-kept-and-shown [0.26ms]
+(pass) git guard guard: card-cuts-long-lines-around-the-found-text-and-lists-the-rest [0.16ms]
+(pass) git guard guard: allow-line-travels-with-the-card-title-and-only-a-well-formed-one-counts [0.22ms]
+(pass) git guard guard: scan-reveal-rows-reach-the-card-in-their-own-shape-only [0.13ms]
+(pass) git guard guard: finding-excerpt-marks-the-located-values-in-their-lines [0.13ms]
+(pass) git guard guard: bug-381-a-failed-scan-names-its-own-reason [0.07ms]
+(pass) git guard guard: bug-419-a-pass-closes-the-cards-of-its-session-repository-and-kind-once [3.27ms]
+(pass) git guard guard: scan-guard-scopes-parse [0.23ms]
+(pass) git guard guard: borrowed: git-in-cmd-powershell-or-wsl-is-refused-on-windows-and-a-mac-does-not-change [0.41ms]
+(pass) git guard guard: borrowed: the-guard-folders-are-protected-in-every-windows-form-and-a-mac-keeps-its-forms [0.60ms]
+(pass) git guard guard: borrowed: a-windows-write-path-is-compared-in-any-case-and-separator-and-a-mac-path-as-before [0.08ms]
+(pass) git guard guard: borrowed: a-windows-commit-folder-is-resolved-by-windows-rules-and-a-root-path-is-left-to-the-hook [0.08ms]
+(pass) git guard guard: borrowed: the-windows-engine-memory-root-comes-from-the-profile-folder-and-a-mac-root-from-home [0.05ms]
+(pass) git guard guard: bug-828-commands-the-guard-missed-are-refused [0.28ms]
+(pass) git guard guard: bug-828-commands-the-guard-stopped-by-mistake-pass [0.07ms]
+(pass) git guard guard: bug-828-commands-the-guard-judged-right-keep-their-result [0.08ms]
+(pass) git guard guard: bug-828-text-that-is-no-command-the-guard-can-read-passes [0.11ms]
+(pass) git guard guard: bug-828-a-wrapper-is-read-by-its-option-table [0.13ms]
+(pass) git guard guard: bug-828-sh-words-groups-and-redirections-stand-around-the-command [0.17ms]
+(pass) git guard guard: bug-828-multi-line-input-is-data-unless-a-shell-runs-it [0.23ms]
+(pass) git guard guard: bug-828-quotes-make-one-word-and-substitutions-run [0.10ms]
+(pass) git guard guard: bug-828-commit-and-push-options-are-read-as-git-reads-them [0.18ms]
+(pass) git guard guard: bug-828-an-unknown-program-may-run-its-arguments [0.11ms]
+(pass) git guard guard: bug-828-inner-scripts-are-read-like-the-command-line [0.19ms]
+(pass) git guard guard: bug-828-an-unreadable-command-is-refused-only-with-a-commit-or-push [0.05ms]
+(pass) git guard guard: bug-828-eval-cells-read-argument-lists-and-leave-messages-alone [0.35ms]
+(pass) git guard guard: bug-828-commit-plans-use-the-same-reading [0.18ms]
+(pass) git guard guard: bug-860-a-command-may-read-the-guard-folders-but-not-delete-them [0.35ms]
+(pass) git guard guard: bug-828-a-windows-shell-name-in-a-commit-message-passes [0.04ms]
+(pass) a clean commit passes the guard hook and the repository's own pre-commit hook still runs [741.57ms]
+(pass) a commit with a baseline value is refused with rule, location and count, never the value [170.78ms]
+(pass) bug 832: code whose property is named like a server is committed and pushed; the same name in a string is refused [1123.07ms]
+(pass) commit -a is checked with the content it really records [155.75ms]
+(pass) the output check switch off lets the commit pass (scan exit 4) [227.10ms]
+(pass) a scan that cannot run (no baseline, exit 3) refuses the commit as a failed check [169.59ms]
+(pass) bug 381: a failed baseline revision check names the scan's own reason on the card and in the guard's denial record [170.12ms]
+(pass) a push is refused when a middle commit added a value that the next commit removed [430.41ms]
+(pass) a clean push passes and the repository's own pre-push hook gets the same input [358.18ms]
+(pass) content that already passed is not scanned again by the hook (one check per content) [185.74ms]
+(pass) a one-time approval lets exactly one hook run through [315.11ms]
+(pass) the stall limit ends a scan with no progress; steady progress outlives it; the total limit still ends it [3363.35ms]
+(pass) the real scan CLI reports progress lines for the staged scope [156.21ms]
+(pass) PreToolUse refuses a way around the guard before git runs [0.54ms]
+(pass) bug 397: PreToolUse lets an eval cell that only reads the hooks path run, refuses an override, and reads the cell in its language [0.14ms]
+(pass) PreToolUse scans a work commit: refusal shows the card, a proceed answer approves once for the hook [591.09ms]
+(pass) bug 756: a notice to main that cannot even be addressed is logged and leaves no unhandled rejection [149.93ms]
+(pass) the real scan CLI reveals the found values, their lines and whether they can be allowed only with --reveal [263.18ms]
+(pass) work 5e22b96e: a value allowed on one file's card passes in another file and repository until it is deleted, for each kind of finding [2163.38ms]
+(pass) main is refused at once; the answer the gateway brings later approves the commit once, for main's session [549.38ms]
+(pass) a refusal by the session hook (push, eval scripts) becomes the same card through the tool result [1.39ms]
+(pass) the hook records the caller's session file: a bash child, an eval Bun.$ child, and engine git without a session [395.78ms]
+(pass) two work sessions with open calls: only the session whose git was refused gets the card; engine git goes to neither [272.84ms]
+(pass) main shows engine git's sessionless denial without a tool call, and its proceed answer approves engine git only [339.35ms]
+git guard: dropped 1 engine denial(s) older than 10 minutes without a card
+(pass) main drops stale engine denials (left by the old code, or older than 10 minutes) without a card and still shows a fresh one (bug 399) [1.75ms]
+
+test/unit/git-guard-held.test.ts:
+(pass) improvement 822 guard (unmutated): main's card is still open days after every time limit, and its answer lets the refused commit run once [760.28ms]
+(pass) improvement 822 guard (unmutated): the three-hour session change: the same card stays answerable, the answer goes to main's session of then, and only that session's git gets the approval [829.36ms]
+(pass) improvement 822 guard (unmutated): a forced session change: the same card stays answerable, the answer goes to main's session of then, and only that session's git gets the approval [824.85ms]
+(pass) improvement 822 guard (unmutated): an update: the same card stays answerable, the answer goes to main's session of then, and only that session's git gets the approval [715.24ms]
+(pass) improvement 822 guard (unmutated): a restart of the gateway: the same card stays answerable, the answer goes to main's session of then, and only that session's git gets the approval [706.94ms]
+(pass) improvement 822 guard (unmutated): a restart of the engine: the same card stays answerable, the answer goes to main's session of then, and only that session's git gets the approval [751.26ms]
+omo history read {"conv":"main","kind":"full","entries":0}
+(pass) improvement 822 guard (unmutated): a turn's end, a lost link and two session changes: the same card stays answerable, the answer goes to main's session of then, and only that session's git gets the approval [834.99ms]
+(pass) improvement 822 guard (unmutated): nothing waits on the card: the engine's dialog ends at once without a choice, and no turn, session change or retry is held [217.98ms]
+(pass) improvement 822 guard (unmutated): every client sees the held card with its choices, also after a restart of the gateway, and the chat card answers it [175.58ms]
+(pass) improvement 822 guard (unmutated): a changed file gets a new card, and the card it replaces closes and says why [301.38ms]
+(pass) improvement 822 guard (unmutated): the same content asked again keeps the one open card [387.11ms]
+(pass) improvement 822 guard (unmutated): a commit card and a push card of one repository do not replace each other, and a card with an answer on its way stays [307.58ms]
+(pass) improvement 822 guard (unmutated): a file changed while the card was open is not covered by the answer: it is checked again and asked about again [481.66ms]
+(pass) improvement 822 guard (unmutated): a refusal approves nothing, and main hears it [464.04ms]
+(pass) improvement 822 guard (unmutated): an answer that is delivered again gives no second approval [655.88ms]
+(pass) improvement 822 guard (unmutated): an answer whose message a session change overtakes takes its unused approval along, and leaves none behind [512.02ms]
+(pass) improvement 822 guard (unmutated): the ten minutes of an approval count from the answer, also when main hears it later [407.17ms]
+(pass) improvement 822 guard (unmutated): a Stop of main's running turn closes the card with its reason, and an idle main's Stop leaves it, as before [288.94ms]
+(pass) improvement 822 guard (unmutated): a clean commit of the fixed file in main's next session closes the card of the session before [599.35ms]
+(pass) improvement 822 guard (unmutated): a commit that has nothing to do with the refused file leaves its card open, and the answer still lets that file through [754.10ms]
+(pass) improvement 822 guard (unmutated): a clean part of the refused file is committed, but the refused content still waits: the card stays [964.60ms]
+(pass) improvement 822 guard (unmutated): a push card closes with the push that replaces its commits, not with a push of another branch [843.11ms]
+(pass) improvement 822 guard (unmutated): a refused push of the refused commits and more asks in one card, which takes the place of the first [513.60ms]
+(pass) improvement 822 guard (unmutated): a card stays when git cannot tell about its commits or its repository, and a record that is gone already is no error [212.10ms]
+(pass) improvement 822 guard (unmutated): a file changed after the answer and before main hears it is checked again; the approval is not used [409.40ms]
+(pass) improvement 822 guard (unmutated): a work cannot use or make main's approval: not with the same commit, not with a copy of the answer message, not through its own guard [711.45ms]
+(pass) improvement 822 guard (unmutated): an approval that moves to main's next session is never in two sessions, also when the move breaks in the middle [240.60ms]
+(pass) improvement 822 guard (unmutated): an approval whose write breaks after its record is lost, never given twice [251.56ms]
+(pass) improvement 822 guard (unmutated): the card of the engine's own git has no time limit either: its approval is that git's alone, and main is told to do nothing [707.36ms]
+(pass) improvement 822 guard (unmutated): main never gets the found text: not with an answer, not when the card is deleted [344.14ms]
+git guard allow conv:main::a1b04e12-770a-4ec6-962a-a4d2112c3546: Error
+(pass) improvement 822 guard (unmutated): allow and proceed keeps the shown values once and approves this commit; a value that cannot be kept still approves it [938.40ms]
+(pass) improvement 822 guard (unmutated): the inbox takes only the owner's choice on a held card [280.67ms]
+git guard answer (main): extension_request: unknown_extension_request
+(pass) improvement 822 guard (unmutated): a guard that refuses the answer approves nothing, and main still hears it [401.00ms]
+(pass) improvement 822 guard (unmutated): a dialog the engine shows again after a lost link opens no second card and ends again [467.83ms]
+(pass) improvement 822 guard (unmutated): a report of main cannot make a card that approves git [289.31ms]
+(pass) improvement 822 guard (unmutated): a push card's answer lets that push through once [622.98ms]
+(pass) improvement 822 guard (unmutated): a stopped decision service holds no card [206.09ms]
+(pass) improvement 822 guard (unmutated): an answer given while a session change reads the old session stops that change, and the old session gets the answer and the approval [692.75ms]
+(pass) improvement 822 guard (unmutated): an answer goes to main's session of then only for a card of main itself that nobody waits on, never for a permission or a guard card the gateway does not keep [0.20ms]
+(pass) improvement 822 guard (unmutated): the gateway keeps a card only with the guard's mark and what the guard said about it, and never a work's [0.04ms]
+(pass) improvement 822 guard (unmutated): a guard card without the line for the gateway and another extension's choice stay dialogs that the engine waits on [73.30ms]
+(pass) improvement 822 guard (unmutated): clients get the kept card and main's released questions, and no other open decision; an answer on its way asks nothing more [202.48ms]
+(pass) improvement 822 guard (unmutated): a new card and a Stop reach every client at once, and a Stop ends no other card [75.44ms]
+(pass) improvement 822 guard (unmutated): a pass closes only the unanswered guard cards of its call and title: the session's own, and the ones the gateway keeps [78.57ms]
+(pass) improvement 822 guard (unmutated): only the message that carries the owner's answer brings it to the guard [345.46ms]
+(pass) improvement 822 guard (unmutated): a link lost while the answer goes to the guard holds main's message back, and both go after the next connection [450.81ms]
+(pass) improvement 822 guard (unmutated): the line for the gateway holds what the guard wrote, and a line of another shape holds nothing [1.30ms]
+(pass) improvement 822 guard (unmutated): a card asks about the files with a finding, and about every file when the finding names none of them [0.10ms]
+
+test/unit/git-guard-allow.test.ts:
+(pass) git guard allow guard (unmutated): the card shows no allow line and its allow answer keeps the values before the engine gets the answer [15.08ms]
+(pass) git guard allow guard (unmutated): other answers, a cancel and a card without the option keep nothing [14.90ms]
+(pass) git guard allow guard (unmutated): a card the engine sends again keeps its allow, and an answer after the card ended keeps nothing [13.58ms]
+git guard allow conv:main::down: Error
+(pass) git guard allow guard (unmutated): a failed keep is a notice and the answer still reaches the engine [14.48ms]
+(pass) git guard allow guard (unmutated): the store keeps allowed values for messages and the repository, once each, in one revision [14.17ms]
+
+test/unit/git-guard-turn-end.test.ts:
+omo history read {"conv":"main","kind":"full","entries":0}
+omo history read {"conv":"main","kind":"full","entries":0}
+(pass) bug 812 guard (unmutated): a turn end cancels the permission and every other dialog of the turn; main's guard card is none and stays [18.87ms]
+omo history read {"conv":"main","kind":"full","entries":0}
+(pass) bug 812 guard (unmutated): a guard card of main without the line for the gateway is a dialog of its turn, and says why it closed [15.76ms]
+omo history read {"conv":"main","kind":"full","entries":0}
+omo history read {"conv":"main","kind":"full","entries":0}
+(pass) bug 812 guard (unmutated): a reconnect does not open an idle main for its guard card, and the card stays answerable meanwhile [15.88ms]
+omo history read {"conv":"main","kind":"full","entries":0}
+(pass) bug 812 guard (unmutated): a Stop does not close a card of main whose answer is on its way [15.71ms]
+omo history read {"conv":"main","kind":"full","entries":0}
+omo history read {"conv":"main","kind":"full","entries":0}
+(pass) bug 812 guard (unmutated): an open guard card of main does not hold the provider retry [16.78ms]
+omo history read {"conv":"main","kind":"full","entries":0}
+omo history read {"conv":"main","kind":"full","entries":0}
+(pass) bug 812 guard (unmutated): the retry a reconnect picks up again is not held by the guard card either [16.82ms]
+omo history read {"conv":"main","kind":"full","entries":0}
+omo history read {"conv":"main","kind":"full","entries":0}
+(pass) bug 812 guard (unmutated): any other open dialog still holds the provider retry until it ends [519.14ms]
+omo history read {"conv":"main","kind":"full","entries":0}
+omo history read {"conv":"main","kind":"full","entries":0}
+(pass) bug 812 guard (unmutated): an open decision whose dialog the turn end cancelled still holds the provider retry [18.20ms]
+omo history read {"conv":"main","kind":"full","entries":0}
+omo history read {"conv":"main","kind":"full","entries":0}
+(pass) bug 812 guard (unmutated): an engine state with an open dialog offers no retry [18.18ms]
+omo history read {"conv":"main","kind":"full","entries":0}
+(pass) bug 812 guard (unmutated): interrupting a work closes that work's guard card and leaves main's [17.36ms]
+omo history read {"conv":"main","kind":"full","entries":0}
+(pass) bug 812 guard (unmutated): a work's guard card still ends with its time limit; main's does not [78.22ms]
+dialog answer choice: extension_ui_response: unknown_extension_ui_request
+dialog answer guard: extension_ui_response: unknown_extension_ui_request
+omo history read {"conv":"main","kind":"full","entries":0}
+(pass) bug 812 guard (unmutated): an answer the engine refuses closes a work's guard card and says that it did not arrive; another dialog's card stays [18.15ms]
+dialog answer guard: omo_disconnected
+omo history read {"conv":"main","kind":"full","entries":0}
+(pass) bug 812 guard (unmutated): a refusal counts only for the card's own answer, while the card is open and the service runs [16.54ms]
+dialog answer guard: omo_disconnected
+dialog answer work-choice: omo_disconnected
+omo history read {"conv":"main","kind":"full","entries":0}
+(pass) bug 812 guard (unmutated): an answer lost with the link goes again when the engine shows a work's guard dialog again, and only the guard's [18.27ms]
+dialog answer guard: omo_disconnected
+(pass) bug 812 guard (unmutated): a guard answer that cannot go again says that its delivery is unknown [15.78ms]
+dialog answer guard: omo_disconnected
+dialog answer work-choice: omo_disconnected
+(pass) bug 812 guard (unmutated): a receipt after a lost link delivers a work's guard card, and leaves another dialog's card held for its lost owner as before [17.07ms]
+omo history read {"conv":"main","kind":"full","entries":0}
+(pass) bug 812 guard (unmutated): a receipt delivers another dialog's card held as unknown, as before [14.94ms]
+
+test/unit/security-check.test.ts:
+(pass) improvement 165 guard: clean-text-has-no-findings [0.55ms]
+(pass) improvement 165 guard: each-kind-is-counted-without-values [0.21ms]
+(pass) improvement 165 guard: allow-list-and-entropy-filter [0.16ms]
+(pass) improvement 165 guard: unknown-rule-and-empty-match-are-safe [0.05ms]
+(pass) improvement 165 guard: guard-default-on-off-file-and-persisted-set [0.98ms]
+(pass) improvement 165 guard: occurrences-carry-value-line-and-column [0.10ms]
+(pass) improvement 165 guard: hold-keeps-the-send-until-the-user-decides [0.58ms]
+(pass) improvement 165 guard: held-api-lists-sends-drops-and-refuses [0.45ms]
+(pass) improvement 165 guard: setting-api-get-put-and-errors [0.13ms]
+(pass) the security check setting file defaults to <data dir>/security-check [0.04ms]
+(pass) every omo prompt and decision answer entry goes through the message guard [1.01ms]
+(pass) a decision answer with a finding is held before the store; the 422 body carries the held entry for the user screen [15.06ms]
+
+test/unit/decisions.test.ts:
+(pass) discriminants reject control modes carrying prior answers and mixed responses [0.12ms]
+(pass) HTTP service claim returns latest decision, dedupes and sends only once [15.02ms]
+(pass) legacy action uses the same completeness check and cannot resolve a required group partially [14.82ms]
+(pass) only the matching owning question result resolves a persisted complete answer [15.05ms]
+(pass) a native comment-submitted result delivers only a matching complete grouped answer [60.86ms]
+(pass) native permission delivery requires the exact asked identity and persisted explicit choice [46.49ms]
+(pass) stored native permission evidence publishes nothing and still binds a decision created after it at a later boundary [13.80ms]
+(pass) cancel, cascades, old receipts and contradictory native outcomes remain unresolved [58.93ms]
+(pass) timeout after live submission preserves its route and never creates a follow-up [14.90ms]
+(pass) unproven native receipt returns to the badge at the bounded receipt deadline [26.64ms]
+(pass) absent live owner accepts durable intent without pretending delivery [14.67ms]
+(pass) expired ordinary resume creates and dispatches the already accepted main input [14.21ms]
+(pass) list and detail return DTOs with global counters and cursor validation [14.70ms]
+(pass) cleanup attempts every socket and server stop despite gate and socket failures [0.29ms]
+(pass) expiry before submission rejects the stale live route and requires explicit resume [15.28ms]
+(pass) changed options reject old revisions and values before any live send [15.50ms]
+(pass) a received recheck without replacement returns to review and remains required [14.74ms]
+(pass) different owning tools with identical structured question text remain two required decisions [14.51ms]
+(pass) changed or missing native question identity is not replaced: {"toolCallId":"","sourceEventSeq":0,"questions":[{"id":"install","header":"Install","question":"Install?","options":[{"label":"Yes","description":"Install now"}]}]} [13.98ms]
+(pass) changed or missing native question identity is not replaced: {"questions":[{"id":"install","header":"Install","question":"Install?","options":[{"label":"Yes","description":"Install now"}]}]} [14.04ms]
+(pass) changed or missing native question identity is not replaced: {"toolCallId":"owning-tool","sourceEventSeq":0,"questions":[{"id":"different","header":"Install","question":"Install?","options":[{"label":"Yes","description":"Install now"}]}]} [13.92ms]
+(pass) changed or missing native question identity is not replaced: {"toolCallId":"owning-tool","sourceEventSeq":0,"questions":[{"id":"install","header":"Install","question":"Changed?","options":[{"label":"Yes","description":"Install now"}]}]} [13.87ms]
+(pass) changed or missing native question identity is not replaced: {"toolCallId":"owning-tool","sourceEventSeq":0,"questions":[{"id":"install","header":"Install","question":"Install?","options":[{"label":"Yes","description":"Install now"}],"multiSelect":true}]} [13.91ms]
+(pass) changed or missing native question identity is not replaced: {"toolCallId":"owning-tool","sourceEventSeq":0,"questions":[{"id":"install","header":"Install","question":"Install?","options":[{"label":"No"}]}]} [14.22ms]
+(pass) changed or missing native question identity is not replaced: {"toolCallId":"owning-tool","sourceEventSeq":0,"questions":[{"id":"install","header":"Install","question":"Install?","options":[{"label":"Yes","description":"Different effect"}]}]} [14.36ms]
+(pass) uncertain native outcome does not authorize replacement: {"outcome":"answered","answers":{"install":{"selected":["Yes"]}}} [14.33ms]
+(pass) uncertain native outcome does not authorize replacement: {"outcome":"answered","answers":{}} [14.02ms]
+(pass) uncertain native outcome does not authorize replacement: {"outcome":"comment-submitted","comment":"later"} [14.07ms]
+(pass) uncertain native outcome does not authorize replacement: {"outcome":"cancelled","answers":{"install":{"selected":["Yes"]}}} [13.71ms]
+(pass) uncertain native outcome does not authorize replacement: {"outcome":"cancelled","comment":"partial intent"} [14.39ms]
+(pass) uncertain native outcome does not authorize replacement: {"outcome":"timed_out"} [14.18ms]
+(pass) uncertain native outcome does not authorize replacement: {"outcome":"unknown"} [13.80ms]
+(pass) native reissue preserves excluded decision state: active [14.20ms]
+(pass) native reissue preserves excluded decision state: permission [15.95ms]
+(pass) native reissue preserves excluded decision state: submitted [15.56ms]
+(pass) native reissue preserves excluded decision state: delivered [14.76ms]
+(pass) native reissue preserves excluded decision state: closed [14.29ms]
+(pass) native reissue preserves excluded decision state: no-history [14.00ms]
+(pass) native reissue preserves excluded decision state: recheck [14.84ms]
+(pass) native reissue preserves excluded decision state: other-session [14.10ms]
+(pass) native reissue preserves excluded decision state: other-conversation [13.87ms]
+(pass) native reissue preserves excluded decision state: new-permission [13.78ms]
+(pass) native reissue preserves excluded decision state: new-optional [13.62ms]
+(pass) native reissue preserves excluded decision state: new-submitted [14.15ms]
+(pass) native reissue preserves excluded decision state: no-current-binding [14.61ms]
+(pass) native reissue preserves excluded decision state: concurrent [13.97ms]
+(pass) native reissue preserves excluded decision state: context-changed [14.00ms]
+(pass) native reissue preserves excluded decision state: contradictory-history [14.96ms]
+(pass) normal HTTP list reconciliation backfills an existing pair only after current binding and is idempotent [14.50ms]
+(pass) deleting an answered item hides it from the inbox and keeps its record and answer [14.62ms]
+(pass) deleting a live waiting question sends the native cancel, leaves the inbox and rejects later answers [15.08ms]
+(pass) deleting a live question whose native wait already ended closes it without a cancel error [14.65ms]
+(pass) deleting a live question still reports a cancel that its open native wait did not accept [14.46ms]
+(pass) deleting a waiting work question queues a cancel to that work and clears its required count [14.62ms]
+(pass) deleting an expired main question tells main through a decision command input [13.85ms]
+(pass) an answer in transit, a stale revision or a malformed request cannot delete an item [14.54ms]
+
+test/unit/decision-store.test.ts:
+(pass) waiting decision titles: pending and needs_review of main and works, oldest first; submitted, delivered and closed are not waiting [13.65ms]
+(pass) stable UUID, source identity, aliases and required defaults survive reopen [15.35ms]
+(pass) native question replacement survives reopen and requires an exact current binding [18.91ms]
+(pass) NULL source paths dedupe across connections while source scope and path remain distinct [14.41ms]
+(pass) reused source or legacy alias rejects changes rather than overwriting the question [13.38ms]
+(pass) question edits share the binding revision and stale choices cannot submit [13.09ms]
+(pass) two connections submit one winner and return latest decision on stale CAS [14.69ms]
+(pass) submission dedupe survives reopen and later revisions; changed payload and reused IDs conflict [17.30ms]
+(pass) timeout before submission preserves pending and requires explicit resume [13.37ms]
+(pass) timeout after live submission never changes the chosen route or loses the answer [13.52ms]
+(pass) missing or mismatched pending observation stays review without speculative routing: undefined [13.24ms]
+(pass) missing or mismatched pending observation stays review without speculative routing: {"sourceSessionPath":"/wrong","sourceRequestId":"q1"} [12.73ms]
+(pass) missing or mismatched pending observation stays review without speculative routing: {"sourceSessionPath":"/sessions/main.jsonl","sourceRequestId":"wrong"} [13.47ms]
+(pass) unknown binding cannot be revived by caller observation and report-only questions can resume [14.67ms]
+(pass) expired permission cannot reuse an approval, while explicit live denial is persisted as a selection [14.00ms]
+(pass) cancel preserves unresolved required intent and cannot be delivered as an answer [13.30ms]
+(pass) required grouped answers reject partial, comment-only, malformed and mixed payloads [13.63ms]
+(pass) malformed Store inputs and stale state are rejected without partial mutations [13.61ms]
+(pass) keyset pages use the UUID tie-breaker and global counters exclude terminal records [67.71ms]
+(pass) submission transaction rolls back repeatedly, including its idempotency key [14.30ms]
+(pass) old action history backfills complete, denied, timeout, partial, cancelled and missing records without replay [22.11ms]
+(pass) backfill and marker rollback on repeated interruption then migrate exactly once [21.52ms]
+(pass) legacy missing options or request IDs remain review, and synthetic keys cannot collide with real aliases [15.68ms]
+(pass) cancel is accepted only for a live answer, never an unknown binding [13.63ms]
+(pass) a required question that expired unanswered does not block completion and closes with the work, keeping its record (bug 22) [16.59ms]
+(pass) required submitted survives expiry and blocks completion atomically across reopen [17.59ms]
+(pass) required needs_review survives expiry and blocks completion atomically across reopen [18.44ms]
+(pass) a delivered answer resumes a work that waits for input only when it was the work's last unresolved decision (bug 19) [15.08ms]
+(pass) a question report with no unresolved decision of its own work is refused and changes nothing (bug 24) [15.12ms]
+(pass) correlated ordinary answer report reconciles lost ACK before the required guard and allows completion [14.51ms]
+(pass) nonmatching command receipt cannot resolve a decision: {"decision_operation":"recheck"} [14.33ms]
+(pass) nonmatching command receipt cannot resolve a decision: {"decision_operation":"request_permission"} [13.99ms]
+(pass) nonmatching command receipt cannot resolve a decision: {"decision_id":"another"} [14.04ms]
+(pass) nonmatching command receipt cannot resolve a decision: {"submission_id":"another"} [14.04ms]
+(pass) nonmatching command receipt cannot resolve a decision: {"decision_revision":999} [13.70ms]
+(pass) nonmatching command receipt cannot resolve a decision: {"response":{"value":"B"}} [13.54ms]
+(pass) one delivered sibling does not erase the remaining required decision [14.06ms]
+(pass) permission re-request ACK blocks both before and after an unanswered native replacement exists [15.18ms]
+(pass) cancelled user intent remains required even after a completed worker report [13.62ms]
+(pass) completion observes a required decision committed by another Store connection [15.02ms]
+(pass) failed closes only its own unresolved decisions and keeps delivered evidence [13.84ms]
+(pass) cancelled closes only its own unresolved decisions and keeps delivered evidence [14.68ms]
+(pass) optional leftovers close on completion, while unknown observations never close required decisions [14.47ms]
+(pass) answer receipt and completion roll back together: BEFORE UPDATE OF status ON decisions WHEN NEW.status = 'delivered' [15.78ms]
+(pass) answer receipt and completion roll back together: BEFORE INSERT ON work_updates [16.48ms]
+(pass) answer receipt and completion roll back together: BEFORE UPDATE OF omo_cursor ON work_items [15.78ms]
+(pass) a waiting_input write fault also rolls back the positive command receipt [15.07ms]
+(pass) a stale completion remains history rather than waiting_input for a newer instruction [14.01ms]
+(pass) atomic ordinary claim creates exactly one command and dedupes after reopen [15.73ms]
+(pass) answer route, command and request key roll back together: BEFORE INSERT ON work_commands [15.75ms]
+(pass) answer route, command and request key roll back together: BEFORE INSERT ON events WHEN NEW.type = 'decision.operation' [15.51ms]
+(pass) main late answer and accepted-user pending intent commit together [15.46ms]
+(pass) two Store connections cannot create two answer commands [14.98ms]
+(pass) an uncertain live answer can recheck without changing its answer or route [14.52ms]
+(pass) sibling answer commands do not stale one another but general instructions do [14.17ms]
+(pass) ordinary recheck explicitly replaces the question, accepts a new answer, and permits completion [15.73ms]
+(pass) replacement fault rolls back new question, old closure, receipt and work report [15.41ms]
+(pass) main history requires the exact accepted envelope in the current owning session [14.71ms]
+(pass) known terminal work rejects a new late-answer command [14.20ms]
+(pass) a rechecked work dialog card whose answer the dialog consumed closes only from its own work session, then the work completes (bug 401) [15.95ms]
+(pass) main replacement reports bind owner, received command and exact question; valid replay is idempotent [14.71ms]
+(pass) main recheck links an already answered newer question by replacement_decision_id; foreign, stale and mismatched links stay rejected [14.54ms]
+
+test/unit/hub-text.test.ts:
+compaction_failed {"failureKind":"refused","provider":"unknown","model":"unknown","error":"unknown","inputTokens":"unknown","inputTokensSource":"unknown","requestSent":"unknown"}
+compaction_failed {"failureKind":"refused","provider":"unknown","model":"unknown","error":"unknown","inputTokens":"unknown","inputTokensSource":"unknown","requestSent":"unknown"}
+(pass) hub text guard: compaction-notices-use-the-language-at-the-moment-they-are-made [16.08ms]
+(pass) hub text guard: rotation-reasons-are-named-in-the-asked-language [13.84ms]
+(pass) hub text guard: a-refused-compact-notice-is-said-in-the-ui-language-and-a-protected-payload-fails [13.68ms]
+(pass) hub text guard: the-missed-answer-note-counts-in-both-languages [0.07ms]
+(pass) hub text guard: the-transcript-names-a-session-change-in-the-ui-language [0.07ms]
+(pass) hub text guard: a-dialog-past-its-deadline-is-cancelled-with-a-reason-in-the-ui-language [2.73ms]
+(pass) every hub text has an English copy without Hangul and a Korean copy with the same placeholders [0.29ms]
+(pass) the held-rotation message keeps its Korean copy and is recognized in both languages [0.02ms]
+(pass) inbox deletion reasons have both copies and keep the Korean text [0.02ms]
+(pass) a permission dialog title and its cancel reason follow the UI language [14.16ms]
+
+test/unit/manual.test.ts:
+(pass) manual guard: lang-query-picks-korean-by-default [0.03ms]
+(pass) manual guard: route-serves-the-chosen-file [0.76ms]
+(pass) manual guard: route-refuses-other-methods-and-languages [0.34ms]
+(pass) manual guard: route-missing-file-is-404-with-a-hint [0.23ms]
+(pass) manual guard: web-url-and-language-switch [0.02ms]
+(pass) manual guard: web-language-links-are-recognized [0.05ms]
+(pass) manual guard: web-section-links-are-recognized [0.04ms]
+(pass) manual guard: web-failure-lines-in-both-languages [0.08ms]
+(pass) both manuals exist where the route reads them and link each other on the first line [0.33ms]
+(pass) every link of a manual to one of its sections names exactly one heading, and both manuals link the same sections [1.08ms]
+(pass) every manual section the first-run tour links to is a heading of the manual in that language [0.31ms]
+(pass) the tab with a work's to-do list has a word that no other list on the page has, and both manuals call it by that word [0.29ms]
+(pass) the npm package ships both manuals [0.06ms]
+(pass) the gateway routes /api/manual before the app-port-only and native paths, for both ports [0.07ms]
+(pass) 설정 has the 매뉴얼 button and app.js renders the fetched Markdown with the chat renderer [1.13ms]
+(pass) the manual opens in the UI language, its texts come from web/i18n/manual.js, and a language change reloads an open manual [0.41ms]
+
+test/unit/doc-links.test.ts:
+(pass) doc links (Todo 31) > every relative link in README, AGENTS.md, docs, host and android resolves [120.44ms]
+(pass) doc links (Todo 31) > a link to a heading that does not exist is reported, and so is a picture that does not exist [0.71ms]
+(pass) doc links (Todo 31) > duplicate headings get GitHub's -1 suffix [0.02ms]
+(pass) doc links (Todo 31) > every `zigmini <command>` in the public README and setup guides exists in `zigmini --help` [43.97ms]
+
+test/unit/scheduled-runs-proposal.test.ts:
+(pass) main proposes a script schedule, the card shows it, and the owner's approval creates it once [17.73ms]
+(pass) the card opens with the warning, before the details and the content block, in Korean and English [14.65ms]
+(pass) a fresh proposal card waits for the owner's answer and is not marked as a question asked again [14.27ms]
+(pass) schedule_list answers the settings list with open proposals [15.24ms]
+(pass) a work session cannot use the schedule tools [15.12ms]
+(pass) a registered agent's main session in another conversation cannot use the schedule tools [13.18ms]
+(pass) a rejected proposal creates nothing [15.29ms]
+(pass) deleting the card from the inbox rejects the proposal, so nothing lists or applies it later [14.93ms]
+(pass) a second approval of the same card applies nothing more [14.98ms]
+(pass) an update proposal whose schedule was edited on the web before approval ends in conflict [18.75ms]
+(pass) a proposed script holding a secret is refused before any card [14.88ms]
+(pass) an approval without the owner's identity leaves the card open and creates nothing [14.26ms]
+(pass) a once schedule whose time passes before approval ends in conflict [14.57ms]
+
+test/contract/inbox-card-alerts.contract.test.ts:
+CARD_ALERTS [
+ [
+  "watch:broken:bb43f3fa-d8a3-43a8-81a0-bf2887887d76:1:1",
+  "Broken work: Weekly report\n확인함에서 답해 주세요."
+ ],
+ [
+  "agent-tool:b10a9cc0-93ed-4e46-b34f-9baa5b28cff3",
+  "도구 사용 허가\n에이전트: Coach\n도구: 웹 검색"
+ ],
+ [
+  "guard-1",
+  "Git 보안검사: 커밋 거부\n저장소: alerts-demo\n찾은 것: 이메일 주소 2건"
+ ],
+ [
+  "permission-1",
+  "권한 요청: bash\n허용하거나 거절할 때까지 에이전트가 기다립니다."
+ ],
+ [
+  "confirm-1",
+  "Add MCP server?\n확인함에서 답해 주세요."
+ ],
+ [
+  "question-1",
+  "Storage\nStorage: Which database should this use?"
+ ],
+ [
+  "schedule-proposal:[\"<tmp>/zgw-contract-card-alerts-MGSbHT/sessions/zgw-main.jsonl\",\"proposal-1\"]",
+  "예약 작업으로 만들까요?\n이름: Morning check"
+ ],
+ [
+  "26913a21-b897-435b-8f97-da70084c1100",
+  "메시지 보안 확인\n찾은 것: 이메일 주소 1건\n아직 보내지 않았습니다. 보낼지 골라 주세요."
+ ]
+]
+(pass) bug 975: every inbox card that waits for an answer reaches the phone once, without the found values or the command [562.42ms]
+(pass) bug 975: a newer security card takes the place of the older alert, and a settled or expired card reaches no phone [577.62ms]
+
+test/contract/question-notifications.contract.test.ts:
+(pass) real gateway routes pending questions only to absent-web paired notify sockets [285.49ms]
+
+test/contract/notification-server.contract.test.ts:
+(pass) real gateway shares modes and delivers native per-message replies with durable authorized receipts [252.25ms]
+(pass) real gateway routes bound native work live and recovered messages without synthetic replies [257.69ms]
+
+test/contract/work-question-handoff.contract.test.ts:
+(pass) optional work questions closed by an update handoff stay answerable; a JSON-string recheck report replaces its question [11188.13ms]
+
+ 362 pass
+ 0 fail
+ 1472 expect() calls
+Ran 362 tests across 19 files. [50.77s]

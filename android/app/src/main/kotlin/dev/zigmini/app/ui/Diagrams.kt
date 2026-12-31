@@ -154,7 +154,7 @@ internal fun diagramAnnouncement(diagram: ChatDiagram, selection: DiagramSelecti
 internal fun diagramInvalidReason(reason: String, path: String, min: Int?, max: Int?, lang: UiLanguage): String =
     I18n.t(DiagramsStrings, "diagram.invalid.$reason", lang, "path" to path, "min" to min?.toString().orEmpty(), "max" to max?.toString().orEmpty())
 
-/** Keep the existing image path outside diagram fences, including during streaming. */
+/** An answer in the chat, with its pictures. The words of a diagram's fence are never one, also while the fence is still written. */
 @Composable
 fun AnswerDiagramText(text: String, serverUrl: String, streaming: Boolean) {
     val parts = remember(text) { diagramMessageParts(text) }
@@ -163,8 +163,7 @@ fun AnswerDiagramText(text: String, serverUrl: String, streaming: Boolean) {
     Column {
         for ((index, part) in parts.withIndex()) {
             val lastStreaming = streaming && index == parts.lastIndex
-            if (part.diagramSource) AnswerMarkdown(part.text, lastStreaming, style = style, copyable = true)
-            else AnswerText(part.text, serverUrl, lastStreaming) { body, active -> AnswerMarkdown(body, active, style = style, copyable = true) }
+            AnswerMarkdown(part.text, lastStreaming, style = style, copyable = true, serverUrl = serverUrl.takeUnless { part.diagramSource })
         }
     }
 }

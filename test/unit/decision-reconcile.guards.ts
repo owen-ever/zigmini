@@ -206,7 +206,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		for (const label of ["attached", "parked"]) {
 			const work = t.work(label);
 			t.store.recordWorkUpdate(work.id, { sourceKey: `${label}-done`, kind: "completed", commandSeq: work.latestCommandSeq, summary: "done", details: null });
-			if (label === "attached") t.router["bindings"].set(work.id, { sessionId: "native-attached", generation: 0, questions: new Set(), retryPhase: "idle", retryRevision: 0,
+			if (label === "attached") t.router["bindings"].set(work.id, { sessionId: "native-attached", generation: 0, questions: new Set(), retryPhase: "idle", retryRevision: 0, turns: 0,
 				owner: { conv: "main", scope: `work:${work.id}`, sessionPath: work.sessionPath, sessionId: "native-attached", workId: work.id } as never });
 		}
 		await t.router.onStatus("disconnected");

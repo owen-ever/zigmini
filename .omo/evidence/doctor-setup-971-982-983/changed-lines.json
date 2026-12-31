@@ -1,0 +1,272 @@
+{
+  "target": "every mutant of the operators that work bd7d68db added",
+  "sampled": false,
+  "killed": 33,
+  "total": 33,
+  "results": [
+    {
+      "operator": "license-comparison-flip",
+      "file": "src/engine/install.ts",
+      "line": 246,
+      "before": "return typeof sha256 === \"string\" && (receipt === NEXT_LICENSE_RECEIPT || license === LICENSE) ? sha256 : null;",
+      "after": "return typeof sha256 === \"string\" && (receipt !== NEXT_LICENSE_RECEIPT || license === LICENSE) ? sha256 : null;",
+      "killedBy": "a-declined-license-and-an-engine-only-run-nobody-can-answer-record-no-consent: Missing expected rejection."
+    },
+    {
+      "operator": "license-comparison-flip",
+      "file": "src/engine/install.ts",
+      "line": 246,
+      "before": "return typeof sha256 === \"string\" && (receipt === NEXT_LICENSE_RECEIPT || license === LICENSE) ? sha256 : null;",
+      "after": "return typeof sha256 === \"string\" && (receipt === NEXT_LICENSE_RECEIPT || license !== LICENSE) ? sha256 : null;",
+      "killedBy": "a-declined-license-and-an-engine-only-run-nobody-can-answer-record-no-consent: 엔진 라이선스의 내용이 바뀌었는데 여기서는 동의를 물을 수 없습니다. 업데이트하다가 이 말이 나왔으면 먼저 설치할 버전을 배포 노트에서 확인하세요: https://github.com/owen-ever/zigmini/releases. 업데이트가 아니면 `zigmini setup --engine-only`를 실행해 새 내용을 읽고 동의하세요"
+    },
+    {
+      "operator": "first-consent-called-a-change",
+      "file": "src/engine/license-receipt.ts",
+      "line": 12,
+      "before": "return existsSync(join(home, LICENSE_RECEIPT));",
+      "after": "return true;",
+      "killedBy": "a-declined-license-and-an-engine-only-run-nobody-can-answer-record-no-consent: Expected values to be strictly deep-equal:"
+    },
+    {
+      "operator": "license-comparison-flip",
+      "file": "src/engine/install.ts",
+      "line": 270,
+      "before": "if (acceptedText(home, LICENSE_RECEIPT) !== OMO_LICENSE_SHA256 && acceptedText(home, NEXT_LICENSE_RECEIPT) === OMO_LICENSE_SHA256) {",
+      "after": "if (acceptedText(home, LICENSE_RECEIPT) === OMO_LICENSE_SHA256 && acceptedText(home, NEXT_LICENSE_RECEIPT) === OMO_LICENSE_SHA256) {",
+      "killedBy": "bug-983-the-consent-for-an-update-keeps-the-one-to-the-running-version-and-a-broken-receipt-is-none: Expected values to be strictly deep-equal:"
+    },
+    {
+      "operator": "license-comparison-flip",
+      "file": "src/engine/install.ts",
+      "line": 270,
+      "before": "if (acceptedText(home, LICENSE_RECEIPT) !== OMO_LICENSE_SHA256 && acceptedText(home, NEXT_LICENSE_RECEIPT) === OMO_LICENSE_SHA256) {",
+      "after": "if (acceptedText(home, LICENSE_RECEIPT) !== OMO_LICENSE_SHA256 && acceptedText(home, NEXT_LICENSE_RECEIPT) !== OMO_LICENSE_SHA256) {",
+      "killedBy": "bug-983-the-consent-for-an-update-keeps-the-one-to-the-running-version-and-a-broken-receipt-is-none: Expected values to be strictly equal:"
+    },
+    {
+      "operator": "license-and-or",
+      "file": "src/engine/install.ts",
+      "line": 270,
+      "before": "if (acceptedText(home, LICENSE_RECEIPT) !== OMO_LICENSE_SHA256 && acceptedText(home, NEXT_LICENSE_RECEIPT) === OMO_LICENSE_SHA256) {",
+      "after": "if (acceptedText(home, LICENSE_RECEIPT) !== OMO_LICENSE_SHA256 || acceptedText(home, NEXT_LICENSE_RECEIPT) === OMO_LICENSE_SHA256) {",
+      "killedBy": "bug-983-the-consent-for-an-update-keeps-the-one-to-the-running-version-and-a-broken-receipt-is-none: Expected values to be strictly equal:"
+    },
+    {
+      "operator": "license-record-deletion",
+      "file": "src/engine/install.ts",
+      "line": 271,
+      "before": "writeLicenseReceipt(home, LICENSE_RECEIPT, { license: LICENSE, sha256: OMO_LICENSE_SHA256 });",
+      "after": "void 0;",
+      "killedBy": "bug-983-the-consent-for-an-update-keeps-the-one-to-the-running-version-and-a-broken-receipt-is-none: Expected values to be strictly deep-equal:"
+    },
+    {
+      "operator": "license-record-deletion",
+      "file": "src/engine/install.ts",
+      "line": 273,
+      "before": "writeLicenseReceipt(home, NEXT_LICENSE_RECEIPT, { sha256 });",
+      "after": "void 0;",
+      "killedBy": "bug-983-the-consent-for-an-update-keeps-the-one-to-the-running-version-and-a-broken-receipt-is-none: Expected values to be strictly deep-equal:"
+    },
+    {
+      "operator": "license-record-deletion",
+      "file": "src/engine/install.ts",
+      "line": 296,
+      "before": "if (!engineLicenseAccepted(home)) writeLicenseReceipt(home, LICENSE_RECEIPT, { license: LICENSE, sha256: OMO_LICENSE_SHA256 });",
+      "after": "if (!engineLicenseAccepted(home)) void 0;",
+      "killedBy": "a-declined-license-and-an-engine-only-run-nobody-can-answer-record-no-consent: ENOENT: no such file or directory, open '/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-mutant-tmp-wnckf0/zgw-engine-install-aLkgWF/omo/LICENSE-ACCEPTED.json'"
+    },
+    {
+      "operator": "license-and-or",
+      "file": "src/engine/install.ts",
+      "line": 288,
+      "before": "if (options.engineOnly && !options.acceptLicense && options.confirmLicense === undefined) {",
+      "after": "if (options.engineOnly || !options.acceptLicense && options.confirmLicense === undefined) {",
+      "killedBy": "a-declined-license-and-an-engine-only-run-nobody-can-answer-record-no-consent: The input did not match the regular expression /engine_license_declined/. Input:"
+    },
+    {
+      "operator": "license-and-or",
+      "file": "src/engine/install.ts",
+      "line": 288,
+      "before": "if (options.engineOnly && !options.acceptLicense && options.confirmLicense === undefined) {",
+      "after": "if (options.engineOnly && !options.acceptLicense || options.confirmLicense === undefined) {",
+      "killedBy": "a-declined-license-and-an-engine-only-run-nobody-can-answer-record-no-consent: The input did not match the regular expression /engine_license_declined/. Input:"
+    },
+    {
+      "operator": "license-comparison-flip",
+      "file": "src/engine/install.ts",
+      "line": 38,
+      "before": "if (sha(text) !== OMO_LICENSE_SHA256) throw new Error(\"engine_license_integrity_mismatch:omo-ai-LICENSE.md\");",
+      "after": "if (sha(text) === OMO_LICENSE_SHA256) throw new Error(\"engine_license_integrity_mismatch:omo-ai-LICENSE.md\");",
+      "killedBy": "exact-patch-and-idempotent-candidate-preserve-stock: engine_license_integrity_mismatch:omo-ai-LICENSE.md"
+    },
+    {
+      "operator": "license-comparison-flip",
+      "file": "src/engine/install.ts",
+      "line": 595,
+      "before": "const damaged = error instanceof Error && error.message.startsWith(ENGINE_ENDED) && before !== undefined && folderOf(target) === before;",
+      "after": "const damaged = error instanceof Error && error.message.startsWith(ENGINE_ENDED) && before !== undefined && folderOf(target) !== before;",
+      "killedBy": "bug-971-an-engine-that-ends-at-its-start-is-installed-again-although-its-files-look-right: The input did not match the regular expression /^engine_download_failed: 127\\.0\\.0\\.1:1: /. Input:"
+    },
+    {
+      "operator": "engine-in-use-not-asked",
+      "file": "src/engine/install.ts",
+      "line": 596,
+      "before": "if (!artifact || !damaged || options.inUse === undefined || await options.inUse(target)) throw error;",
+      "after": "if (!artifact || !damaged || options.inUse === undefined) throw error;",
+      "killedBy": "bug-971-an-engine-that-ends-at-its-start-is-installed-again-although-its-files-look-right: Expected values to be strictly equal:"
+    },
+    {
+      "operator": "missing-rights-on-a-mac-read-as-busy",
+      "file": "src/runtime/move-folder.ts",
+      "line": 11,
+      "before": "return isWindows(platform) && BUSY.has((error as NodeJS.ErrnoException).code ?? \"\");",
+      "after": "return BUSY.has((error as NodeJS.ErrnoException).code ?? \"\");",
+      "killedBy": "bug-971-a-damaged-folder-stays-as-it-is-while-its-engine-runs-and-when-the-repair-fails: Expected values to be strictly equal:"
+    },
+    {
+      "operator": "npm-file-check-deletion",
+      "file": "src/engine/artifact-install.ts",
+      "line": 235,
+      "before": "assertFiles(folder);",
+      "after": "void 0;",
+      "killedBy": "bug-971-a-folder-with-any-damage-is-replaced-by-a-finished-one-when-no-engine-runs-from-it: node_modules/from-npm/index.js"
+    },
+    {
+      "operator": "engine-in-use-ignored",
+      "file": "src/engine/artifact-install.ts",
+      "line": 259,
+      "before": "if (await tools.inUse?.(id)) throw inUse();",
+      "after": "if (await tools.inUse?.(id)) void 0;",
+      "killedBy": "bug-971-a-damaged-folder-stays-as-it-is-while-its-engine-runs-and-when-the-repair-fails: Expected values to be strictly equal:"
+    },
+    {
+      "operator": "old-folder-not-put-back",
+      "file": "src/engine/artifact-install.ts",
+      "line": 268,
+      "before": "move(aside, target);",
+      "after": "void 0;",
+      "killedBy": "bug-971-a-damaged-folder-stays-as-it-is-while-its-engine-runs-and-when-the-repair-fails: ENOENT: no such file or directory, open '/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-mutant-tmp-luW48C/zgw-engine-artifact-hSw300/omo/1.0.0-zgw/node_modules/omo-ai/index.js'"
+    },
+    {
+      "operator": "foreign-folder-replaced",
+      "file": "src/engine/artifact-install.ts",
+      "line": 327,
+      "before": "if (![null, request.source.sha256].includes(receiptArtifact(target))) throw new Error(message(\"ko\", \"engineForeign\", { path: tildeHome(target) }), { cause: error });",
+      "after": "if (!true) throw new Error(message(\"ko\", \"engineForeign\", { path: tildeHome(target) }), { cause: error });",
+      "killedBy": "bug-971-a-damaged-folder-stays-as-it-is-while-its-engine-runs-and-when-the-repair-fails: Expected values to be strictly equal:"
+    },
+    {
+      "operator": "engine-in-use-ignored",
+      "file": "src/engine/artifact-install.ts",
+      "line": 329,
+      "before": "if (await tools.inUse?.(id)) throw inUse();",
+      "after": "if (await tools.inUse?.(id)) void 0;",
+      "killedBy": "bug-971-a-damaged-folder-stays-as-it-is-while-its-engine-runs-and-when-the-repair-fails: Expected values to be strictly equal:"
+    },
+    {
+      "operator": "accepted-license-asked-again",
+      "file": "src/update/request.ts",
+      "line": 158,
+      "before": "if (engineChanged && license !== undefined && !input.licenses.includes(license.sha256)) {",
+      "after": "if (engineChanged && license !== undefined) {",
+      "killedBy": "bug-983-a-new-engine-with-another-license-needs-the-consent-to-that-text-before-the-update: Expected values to be strictly deep-equal:"
+    },
+    {
+      "operator": "license-asked-although-the-engine-stays",
+      "file": "src/update/request.ts",
+      "line": 158,
+      "before": "if (engineChanged && license !== undefined && !input.licenses.includes(license.sha256)) {",
+      "after": "if (license !== undefined && !input.licenses.includes(license.sha256)) {",
+      "killedBy": "bug-983-a-new-engine-with-another-license-needs-the-consent-to-that-text-before-the-update: Expected values to be strictly deep-equal:"
+    },
+    {
+      "operator": "app-gets-the-license-question",
+      "file": "src/update/request.ts",
+      "line": 159,
+      "before": "return input.origin === \"app\" ? refuse(\"license_required\", say(LICENSE_ON_MAC)) : refuse(\"license_required\", say(LICENSE_REQUIRED), { license });",
+      "after": "return input.origin === \"cli\" ? refuse(\"license_required\", say(LICENSE_ON_MAC)) : refuse(\"license_required\", say(LICENSE_REQUIRED), { license });",
+      "killedBy": "bug-983-a-new-engine-with-another-license-needs-the-consent-to-that-text-before-the-update: Expected values to be strictly deep-equal:"
+    },
+    {
+      "operator": "another-license-accepted",
+      "file": "src/update/request.ts",
+      "line": 331,
+      "before": "if (target.license?.sha256 !== licenseSha256) return { status: 409, body: { ok: false, code: \"license_changed\", message: say(LICENSE_CHANGED) } };",
+      "after": "if (target.license === undefined) return { status: 409, body: { ok: false, code: \"license_changed\", message: say(LICENSE_CHANGED) } };",
+      "killedBy": "bug-983-the-consent-to-a-license-counts-for-the-text-that-was-shown-and-a-refusal-changes-nothing: Expected values to be strictly deep-equal:"
+    },
+    {
+      "operator": "license-question-lost",
+      "file": "web/update.js",
+      "line": 88,
+      "before": "if (b.code === \"license_required\" && license !== null && typeof license === \"object\" && typeof license.sha256 === \"string\" && typeof license.text === \"string\") {",
+      "after": "if (b.code === \"consent_required\" && license !== null && typeof license === \"object\" && typeof license.sha256 === \"string\" && typeof license.text === \"string\") {",
+      "killedBy": "updateStep-maps-a-start-each-question-refusal-and-anything-else"
+    },
+    {
+      "operator": "license-text-not-checked",
+      "file": "web/update.js",
+      "line": 88,
+      "before": "if (b.code === \"license_required\" && license !== null && typeof license === \"object\" && typeof license.sha256 === \"string\" && typeof license.text === \"string\") {",
+      "after": "if (b.code === \"license_required\" && license !== null && typeof license === \"object\" && typeof license.sha256 === \"string\") {",
+      "killedBy": "updateStep-maps-a-start-each-question-refusal-and-anything-else"
+    },
+    {
+      "operator": "changed-license-not-named",
+      "file": "src/cli/setup.ts",
+      "line": 244,
+      "before": "if (hasLicenseReceipt(deps.paths.home)) deps.out(message(lang, \"engineLicenseRenewed\"));",
+      "after": "if (false) deps.out(message(lang, \"engineLicenseRenewed\"));",
+      "killedBy": "bug-983: --accept-license shows the whole license before it counts, once, and a changed text is named: false == true"
+    },
+    {
+      "operator": "accepted-license-shown-again",
+      "file": "src/cli/setup.ts",
+      "line": 246,
+      "before": "if (options.acceptLicense && !engineLicenseAccepted(deps.paths.home)) {",
+      "after": "if (options.acceptLicense) {",
+      "killedBy": "bug-983: --accept-license shows the whole license before it counts, once, and a changed text is named: Expected values to be strictly deep-equal:"
+    },
+    {
+      "operator": "license-not-shown",
+      "file": "src/cli/setup.ts",
+      "line": 247,
+      "before": "showLicense(message(lang, \"engineSummary\", { path: ENGINE_LICENSE_PATH }));",
+      "after": "void (message(lang, \"engineSummary\", { path: ENGINE_LICENSE_PATH }));",
+      "killedBy": "bug-983: --accept-license shows the whole license before it counts, once, and a changed text is named: --accept-license를 붙여 실행했으므로 이 라이선스에 동의한 것으로 기록합니다."
+    },
+    {
+      "operator": "license-not-shown",
+      "file": "src/cli/setup.ts",
+      "line": 251,
+      "before": "showLicense(summary);",
+      "after": "void (summary);",
+      "killedBy": "interactive --engine-only asks for the engine license in the terminal; y accepts, anything else declines: false == true"
+    },
+    {
+      "operator": "warnings-not-named",
+      "file": "src/cli/doctor.ts",
+      "line": 288,
+      "before": "const warned = labels(\"warn\");",
+      "after": "const warned = \"\";",
+      "killedBy": "bug-982-the-last-line-names-every-warning-and-the-exit-code-stays: Expected values to be strictly deep-equal:"
+    },
+    {
+      "operator": "warned-flip",
+      "file": "src/cli/doctor.ts",
+      "line": 289,
+      "before": "lines.push(\"\", !report.ok ? `이상: ${labels(\"bad\")}${warned === \"\" ? \"\" : `. 경고: ${warned}`}`",
+      "after": "lines.push(\"\", !report.ok ? `이상: ${labels(\"bad\")}${warned !== \"\" ? \"\" : `. 경고: ${warned}`}`",
+      "killedBy": "bug-982-the-last-line-names-every-warning-and-the-exit-code-stays: Expected values to be strictly deep-equal:"
+    },
+    {
+      "operator": "warned-flip",
+      "file": "src/cli/doctor.ts",
+      "line": 290,
+      "before": ": warned === \"\" ? \"모두 정상입니다.\" : `이상은 없지만 경고가 있습니다: ${warned}. 위의 설명을 확인하세요.`);",
+      "after": ": warned !== \"\" ? \"모두 정상입니다.\" : `이상은 없지만 경고가 있습니다: ${warned}. 위의 설명을 확인하세요.`);",
+      "killedBy": "bug-982-the-last-line-names-every-warning-and-the-exit-code-stays: Expected values to be strictly deep-equal:"
+    }
+  ]
+}

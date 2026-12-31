@@ -1,0 +1,549 @@
+{
+ "target": "every mutant on a line changed since the base",
+ "base": "de797b82e",
+ "ms": 128075,
+ "mutants": 60,
+ "survivors": [],
+ "results": [
+  {
+   "file": "src/heavy-use.ts",
+   "line": 54,
+   "operator": "number-shift",
+   "id": "src/heavy-use.ts#number-shift#0#const KIND_PART = 0.9;",
+   "before": "const KIND_PART = 0.9;",
+   "after": "const KIND_PART = 1.9;",
+   "killedBy": "969: once twenty commands of its kind are measured here, a first run needs what nine of ten of them needed: expect(received).toEqual(expected)"
+  },
+  {
+   "file": "src/heavy-use.ts",
+   "line": 85,
+   "operator": "equality-flip",
+   "id": "src/heavy-use.ts#equality-flip#0#return line.exit === 0 || useLoad(line) > 1;",
+   "before": "return line.exit === 0 || useLoad(line) > 1;",
+   "after": "return line.exit !== 0 || useLoad(line) > 1;",
+   "killedBy": "969: once twenty commands of its kind are measured here, a first run needs what nine of ten of them needed: expect(received).toEqual(expected)"
+  },
+  {
+   "file": "src/heavy-use.ts",
+   "line": 85,
+   "operator": "logical-flip",
+   "id": "src/heavy-use.ts#logical-flip#0#return line.exit === 0 || useLoad(line) > 1;",
+   "before": "return line.exit === 0 || useLoad(line) > 1;",
+   "after": "return line.exit === 0 && useLoad(line) > 1;",
+   "killedBy": "910: only agreement across counted outside runs identifies the machine share: expect(received).toEqual(expected)"
+  },
+  {
+   "file": "src/heavy-use.ts",
+   "line": 85,
+   "operator": "relational-flip",
+   "id": "src/heavy-use.ts#relational-flip#0#return line.exit === 0 || useLoad(line) > 1;",
+   "before": "return line.exit === 0 || useLoad(line) > 1;",
+   "after": "return line.exit === 0 || useLoad(line) >= 1;",
+   "killedBy": "one measured success makes a small command light, with its values and a margin on its memory: expect(received).toEqual(expected)"
+  },
+  {
+   "file": "src/heavy-use.ts",
+   "line": 85,
+   "operator": "number-shift",
+   "id": "src/heavy-use.ts#number-shift#0#return line.exit === 0 || useLoad(line) > 1;",
+   "before": "return line.exit === 0 || useLoad(line) > 1;",
+   "after": "return line.exit === 1 || useLoad(line) > 1;",
+   "killedBy": "969: once twenty commands of its kind are measured here, a first run needs what nine of ten of them needed: expect(received).toEqual(expected)"
+  },
+  {
+   "file": "src/heavy-use.ts",
+   "line": 85,
+   "operator": "number-shift",
+   "id": "src/heavy-use.ts#number-shift#1#return line.exit === 0 || useLoad(line) > 1;",
+   "before": "return line.exit === 0 || useLoad(line) > 1;",
+   "after": "return line.exit === 0 || useLoad(line) > 2;",
+   "killedBy": "969: once twenty commands of its kind are measured here, a first run needs what nine of ten of them needed: expect(received).toBe(expected)"
+  },
+  {
+   "file": "src/heavy-use.ts",
+   "line": 85,
+   "operator": "statement-deletion",
+   "id": "src/heavy-use.ts#statement-deletion#0#return line.exit === 0 || useLoad(line) > 1;",
+   "before": "return line.exit === 0 || useLoad(line) > 1;",
+   "after": "",
+   "killedBy": "910: only agreement across counted outside runs identifies the machine share: expect(received).toEqual(expected)"
+  },
+  {
+   "file": "src/heavy-use.ts",
+   "line": 95,
+   "operator": "equality-flip",
+   "id": "src/heavy-use.ts#equality-flip#0#if (kind === \"android\") return policy.besideBytes;",
+   "before": "if (kind === \"android\") return policy.besideBytes;",
+   "after": "if (kind !== \"android\") return policy.besideBytes;",
+   "killedBy": "969: once twenty commands of its kind are measured here, a first run needs what nine of ten of them needed: expect(received).toEqual(expected)"
+  },
+  {
+   "file": "src/heavy-use.ts",
+   "line": 95,
+   "operator": "statement-deletion",
+   "id": "src/heavy-use.ts#statement-deletion#0#if (kind === \"android\") return policy.besideBytes;",
+   "before": "if (kind === \"android\") return policy.besideBytes;",
+   "after": "",
+   "killedBy": "969: commands of the kind that work in a virtual machine count as a slot's share, and app commands keep theirs whatever the records say: expect(received).toEqual(expected)"
+  },
+  {
+   "file": "src/heavy-use.ts",
+   "line": 98,
+   "operator": "equality-flip",
+   "id": "src/heavy-use.ts#equality-flip#0#if (line.kind !== kind || line.cmd === undefined || now - Date.parse(line.at) > USE_TRUST_MS || !telling(line)) continue;",
+   "before": "if (line.kind !== kind || line.cmd === undefined || now - Date.parse(line.at) > USE_TRUST_MS || !telling(line)) continue;",
+   "after": "if (line.kind === kind || line.cmd === undefined || now - Date.parse(line.at) > USE_TRUST_MS || !telling(line)) continue;",
+   "killedBy": "969: once twenty commands of its kind are measured here, a first run needs what nine of ten of them needed: expect(received).toEqual(expected)"
+  },
+  {
+   "file": "src/heavy-use.ts",
+   "line": 98,
+   "operator": "equality-flip",
+   "id": "src/heavy-use.ts#equality-flip#1#if (line.kind !== kind || line.cmd === undefined || now - Date.parse(line.at) > USE_TRUST_MS || !telling(line)) continue;",
+   "before": "if (line.kind !== kind || line.cmd === undefined || now - Date.parse(line.at) > USE_TRUST_MS || !telling(line)) continue;",
+   "after": "if (line.kind !== kind || line.cmd !== undefined || now - Date.parse(line.at) > USE_TRUST_MS || !telling(line)) continue;",
+   "killedBy": "969: once twenty commands of its kind are measured here, a first run needs what nine of ten of them needed: expect(received).toEqual(expected)"
+  },
+  {
+   "file": "src/heavy-use.ts",
+   "line": 98,
+   "operator": "logical-flip",
+   "id": "src/heavy-use.ts#logical-flip#0#if (line.kind !== kind || line.cmd === undefined || now - Date.parse(line.at) > USE_TRUST_MS || !telling(line)) continue;",
+   "before": "if (line.kind !== kind || line.cmd === undefined || now - Date.parse(line.at) > USE_TRUST_MS || !telling(line)) continue;",
+   "after": "if (line.kind !== kind && line.cmd === undefined || now - Date.parse(line.at) > USE_TRUST_MS || !telling(line)) continue;",
+   "killedBy": "969: once twenty commands of its kind are measured here, a first run needs what nine of ten of them needed: expect(received).toEqual(expected)"
+  },
+  {
+   "file": "src/heavy-use.ts",
+   "line": 98,
+   "operator": "logical-flip",
+   "id": "src/heavy-use.ts#logical-flip#1#if (line.kind !== kind || line.cmd === undefined || now - Date.parse(line.at) > USE_TRUST_MS || !telling(line)) continue;",
+   "before": "if (line.kind !== kind || line.cmd === undefined || now - Date.parse(line.at) > USE_TRUST_MS || !telling(line)) continue;",
+   "after": "if (line.kind !== kind || line.cmd === undefined && now - Date.parse(line.at) > USE_TRUST_MS || !telling(line)) continue;",
+   "killedBy": "969: once twenty commands of its kind are measured here, a first run needs what nine of ten of them needed: expect(received).toBe(expected)"
+  },
+  {
+   "file": "src/heavy-use.ts",
+   "line": 98,
+   "operator": "logical-flip",
+   "id": "src/heavy-use.ts#logical-flip#2#if (line.kind !== kind || line.cmd === undefined || now - Date.parse(line.at) > USE_TRUST_MS || !telling(line)) continue;",
+   "before": "if (line.kind !== kind || line.cmd === undefined || now - Date.parse(line.at) > USE_TRUST_MS || !telling(line)) continue;",
+   "after": "if (line.kind !== kind || line.cmd === undefined || now - Date.parse(line.at) > USE_TRUST_MS && !telling(line)) continue;",
+   "killedBy": "969: once twenty commands of its kind are measured here, a first run needs what nine of ten of them needed: expect(received).toBe(expected)"
+  },
+  {
+   "file": "src/heavy-use.ts",
+   "line": 98,
+   "operator": "negation-removal",
+   "id": "src/heavy-use.ts#negation-removal#0#if (line.kind !== kind || line.cmd === undefined || now - Date.parse(line.at) > USE_TRUST_MS || !telling(line)) continue;",
+   "before": "if (line.kind !== kind || line.cmd === undefined || now - Date.parse(line.at) > USE_TRUST_MS || !telling(line)) continue;",
+   "after": "if (line.kind !== kind || line.cmd === undefined || now - Date.parse(line.at) > USE_TRUST_MS || telling(line)) continue;",
+   "killedBy": "969: once twenty commands of its kind are measured here, a first run needs what nine of ten of them needed: expect(received).toEqual(expected)"
+  },
+  {
+   "file": "src/heavy-use.ts",
+   "line": 98,
+   "operator": "relational-flip",
+   "id": "src/heavy-use.ts#relational-flip#0#if (line.kind !== kind || line.cmd === undefined || now - Date.parse(line.at) > USE_TRUST_MS || !telling(line)) continue;",
+   "before": "if (line.kind !== kind || line.cmd === undefined || now - Date.parse(line.at) > USE_TRUST_MS || !telling(line)) continue;",
+   "after": "if (line.kind !== kind || line.cmd === undefined || now - Date.parse(line.at) >= USE_TRUST_MS || !telling(line)) continue;",
+   "killedBy": "969: once twenty commands of its kind are measured here, a first run needs what nine of ten of them needed: expect(received).toBe(expected)"
+  },
+  {
+   "file": "src/heavy-use.ts",
+   "line": 99,
+   "operator": "number-shift",
+   "id": "src/heavy-use.ts#number-shift#0#needs.set(line.cmd, Math.max(needs.get(line.cmd) ?? 0, Math.ceil(line.mem! * USE_MARGIN), line.out ? OUTSIDE_BYTES : 0));",
+   "before": "needs.set(line.cmd, Math.max(needs.get(line.cmd) ?? 0, Math.ceil(line.mem! * USE_MARGIN), line.out ? OUTSIDE_BYTES : 0));",
+   "after": "needs.set(line.cmd, Math.max(needs.get(line.cmd) ?? 1, Math.ceil(line.mem! * USE_MARGIN), line.out ? OUTSIDE_BYTES : 0));",
+   "killedBy": "969: once twenty commands of its kind are measured here, a first run needs what nine of ten of them needed: expect(received).toBe(expected)"
+  },
+  {
+   "file": "src/heavy-use.ts",
+   "line": 99,
+   "operator": "number-shift",
+   "id": "src/heavy-use.ts#number-shift#1#needs.set(line.cmd, Math.max(needs.get(line.cmd) ?? 0, Math.ceil(line.mem! * USE_MARGIN), line.out ? OUTSIDE_BYTES : 0));",
+   "before": "needs.set(line.cmd, Math.max(needs.get(line.cmd) ?? 0, Math.ceil(line.mem! * USE_MARGIN), line.out ? OUTSIDE_BYTES : 0));",
+   "after": "needs.set(line.cmd, Math.max(needs.get(line.cmd) ?? 0, Math.ceil(line.mem! * USE_MARGIN), line.out ? OUTSIDE_BYTES : 1));",
+   "killedBy": "969: once twenty commands of its kind are measured here, a first run needs what nine of ten of them needed: expect(received).toBe(expected)"
+  },
+  {
+   "file": "src/heavy-use.ts",
+   "line": 101,
+   "operator": "relational-flip",
+   "id": "src/heavy-use.ts#relational-flip#0#if (needs.size < policy.kindCommands) return policy.besideBytes;",
+   "before": "if (needs.size < policy.kindCommands) return policy.besideBytes;",
+   "after": "if (needs.size <= policy.kindCommands) return policy.besideBytes;",
+   "killedBy": "969: once twenty commands of its kind are measured here, a first run needs what nine of ten of them needed: expect(received).toEqual(expected)"
+  },
+  {
+   "file": "src/heavy-use.ts",
+   "line": 101,
+   "operator": "statement-deletion",
+   "id": "src/heavy-use.ts#statement-deletion#0#if (needs.size < policy.kindCommands) return policy.besideBytes;",
+   "before": "if (needs.size < policy.kindCommands) return policy.besideBytes;",
+   "after": "",
+   "killedBy": "a command without a measured run has no record and needs the share of a first run: expect(received).toEqual(expected)"
+  },
+  {
+   "file": "src/heavy-use.ts",
+   "line": 102,
+   "operator": "number-shift",
+   "id": "src/heavy-use.ts#number-shift#0#return [...needs.values()].sort((a, b) => a - b)[Math.ceil(needs.size * KIND_PART) - 1]!;",
+   "before": "return [...needs.values()].sort((a, b) => a - b)[Math.ceil(needs.size * KIND_PART) - 1]!;",
+   "after": "return [...needs.values()].sort((a, b) => a - b)[Math.ceil(needs.size * KIND_PART) - 2]!;",
+   "killedBy": "969: once twenty commands of its kind are measured here, a first run needs what nine of ten of them needed: expect(received).toEqual(expected)"
+  },
+  {
+   "file": "src/heavy-use.ts",
+   "line": 102,
+   "operator": "statement-deletion",
+   "id": "src/heavy-use.ts#statement-deletion#0#return [...needs.values()].sort((a, b) => a - b)[Math.ceil(needs.size * KIND_PART) - 1]!;",
+   "before": "return [...needs.values()].sort((a, b) => a - b)[Math.ceil(needs.size * KIND_PART) - 1]!;",
+   "after": "",
+   "killedBy": "969: once twenty commands of its kind are measured here, a first run needs what nine of ten of them needed: expect(received).toEqual(expected)"
+  },
+  {
+   "file": "src/heavy-use.ts",
+   "line": 169,
+   "operator": "equality-flip",
+   "id": "src/heavy-use.ts#equality-flip#0#if (firsts.length === 1 && !isGrowing(firsts[0]!, now, policy)) return true;",
+   "before": "if (firsts.length === 1 && !isGrowing(firsts[0]!, now, policy)) return true;",
+   "after": "if (firsts.length !== 1 && !isGrowing(firsts[0]!, now, policy)) return true;",
+   "killedBy": "910: the room of one machine counts once, growth since the earliest claim only once, and own peaks stay: Cannot destructure property 'grownAt' from null or undefined value"
+  },
+  {
+   "file": "src/heavy-use.ts",
+   "line": 169,
+   "operator": "logical-flip",
+   "id": "src/heavy-use.ts#logical-flip#0#if (firsts.length === 1 && !isGrowing(firsts[0]!, now, policy)) return true;",
+   "before": "if (firsts.length === 1 && !isGrowing(firsts[0]!, now, policy)) return true;",
+   "after": "if (firsts.length === 1 || !isGrowing(firsts[0]!, now, policy)) return true;",
+   "killedBy": "910: the room of one machine counts once, growth since the earliest claim only once, and own peaks stay: Cannot destructure property 'grownAt' from null or undefined value"
+  },
+  {
+   "file": "src/heavy-use.ts",
+   "line": 169,
+   "operator": "negation-removal",
+   "id": "src/heavy-use.ts#negation-removal#0#if (firsts.length === 1 && !isGrowing(firsts[0]!, now, policy)) return true;",
+   "before": "if (firsts.length === 1 && !isGrowing(firsts[0]!, now, policy)) return true;",
+   "after": "if (firsts.length === 1 && isGrowing(firsts[0]!, now, policy)) return true;",
+   "killedBy": "969: a first run whose memory has stood still for a minute lets the next first run in, growth keeps it back again, for three minutes at most: expect(received).toEqual(expected)"
+  },
+  {
+   "file": "src/heavy-use.ts",
+   "line": 169,
+   "operator": "boolean-flip",
+   "id": "src/heavy-use.ts#boolean-flip#0#if (firsts.length === 1 && !isGrowing(firsts[0]!, now, policy)) return true;",
+   "before": "if (firsts.length === 1 && !isGrowing(firsts[0]!, now, policy)) return true;",
+   "after": "if (firsts.length === 1 && !isGrowing(firsts[0]!, now, policy)) return false;",
+   "killedBy": "969: a first run whose memory has stood still for a minute lets the next first run in, growth keeps it back again, for three minutes at most: expect(received).toEqual(expected)"
+  },
+  {
+   "file": "src/heavy-use.ts",
+   "line": 169,
+   "operator": "number-shift",
+   "id": "src/heavy-use.ts#number-shift#0#if (firsts.length === 1 && !isGrowing(firsts[0]!, now, policy)) return true;",
+   "before": "if (firsts.length === 1 && !isGrowing(firsts[0]!, now, policy)) return true;",
+   "after": "if (firsts.length === 2 && !isGrowing(firsts[0]!, now, policy)) return true;",
+   "killedBy": "969: a first run whose memory has stood still for a minute lets the next first run in, growth keeps it back again, for three minutes at most: expect(received).toEqual(expected)"
+  },
+  {
+   "file": "src/heavy-use.ts",
+   "line": 169,
+   "operator": "number-shift",
+   "id": "src/heavy-use.ts#number-shift#1#if (firsts.length === 1 && !isGrowing(firsts[0]!, now, policy)) return true;",
+   "before": "if (firsts.length === 1 && !isGrowing(firsts[0]!, now, policy)) return true;",
+   "after": "if (firsts.length === 1 && !isGrowing(firsts[1]!, now, policy)) return true;",
+   "killedBy": "969: a first run whose memory has stood still for a minute lets the next first run in, growth keeps it back again, for three minutes at most: Cannot destructure property 'grownAt' from null or undefined value"
+  },
+  {
+   "file": "src/heavy-use.ts",
+   "line": 169,
+   "operator": "statement-deletion",
+   "id": "src/heavy-use.ts#statement-deletion#0#if (firsts.length === 1 && !isGrowing(firsts[0]!, now, policy)) return true;",
+   "before": "if (firsts.length === 1 && !isGrowing(firsts[0]!, now, policy)) return true;",
+   "after": "",
+   "killedBy": "969: a first run whose memory has stood still for a minute lets the next first run in, growth keeps it back again, for three minutes at most: expect(received).toEqual(expected)"
+  },
+  {
+   "file": "src/heavy-use.ts",
+   "line": 171,
+   "operator": "relational-flip",
+   "id": "src/heavy-use.ts#relational-flip#0#return ages.every((age, i) => age >= (i + 1) * policy.aloneMs);",
+   "before": "return ages.every((age, i) => age >= (i + 1) * policy.aloneMs);",
+   "after": "return ages.every((age, i) => age > (i + 1) * policy.aloneMs);",
+   "killedBy": "969: a first run whose memory has stood still for a minute lets the next first run in, growth keeps it back again, for three minutes at most: expect(received).toEqual(expected)"
+  },
+  {
+   "file": "src/heavy-use.ts",
+   "line": 171,
+   "operator": "number-shift",
+   "id": "src/heavy-use.ts#number-shift#0#return ages.every((age, i) => age >= (i + 1) * policy.aloneMs);",
+   "before": "return ages.every((age, i) => age >= (i + 1) * policy.aloneMs);",
+   "after": "return ages.every((age, i) => age >= (i + 2) * policy.aloneMs);",
+   "killedBy": "969: a first run whose memory has stood still for a minute lets the next first run in, growth keeps it back again, for three minutes at most: expect(received).toEqual(expected)"
+  },
+  {
+   "file": "src/heavy-use.ts",
+   "line": 171,
+   "operator": "statement-deletion",
+   "id": "src/heavy-use.ts#statement-deletion#0#return ages.every((age, i) => age >= (i + 1) * policy.aloneMs);",
+   "before": "return ages.every((age, i) => age >= (i + 1) * policy.aloneMs);",
+   "after": "",
+   "killedBy": "910: the room of one machine counts once, growth since the earliest claim only once, and own peaks stay: expect(received).toEqual(expected)"
+  },
+  {
+   "file": "src/heavy-use.ts",
+   "line": 176,
+   "operator": "equality-flip",
+   "id": "src/heavy-use.ts#equality-flip#0#return grownAt === null || now - grownAt < policy.settledMs;",
+   "before": "return grownAt === null || now - grownAt < policy.settledMs;",
+   "after": "return grownAt !== null || now - grownAt < policy.settledMs;",
+   "killedBy": "969: a first run whose memory has stood still for a minute lets the next first run in, growth keeps it back again, for three minutes at most: expect(received).toEqual(expected)"
+  },
+  {
+   "file": "src/heavy-use.ts",
+   "line": 176,
+   "operator": "logical-flip",
+   "id": "src/heavy-use.ts#logical-flip#0#return grownAt === null || now - grownAt < policy.settledMs;",
+   "before": "return grownAt === null || now - grownAt < policy.settledMs;",
+   "after": "return grownAt === null && now - grownAt < policy.settledMs;",
+   "killedBy": "969: a first run whose memory has stood still for a minute lets the next first run in, growth keeps it back again, for three minutes at most: expect(received).toEqual(expected)"
+  },
+  {
+   "file": "src/heavy-use.ts",
+   "line": 176,
+   "operator": "relational-flip",
+   "id": "src/heavy-use.ts#relational-flip#0#return grownAt === null || now - grownAt < policy.settledMs;",
+   "before": "return grownAt === null || now - grownAt < policy.settledMs;",
+   "after": "return grownAt === null || now - grownAt <= policy.settledMs;",
+   "killedBy": "969: a first run whose memory has stood still for a minute lets the next first run in, growth keeps it back again, for three minutes at most: expect(received).toEqual(expected)"
+  },
+  {
+   "file": "src/heavy-use.ts",
+   "line": 176,
+   "operator": "statement-deletion",
+   "id": "src/heavy-use.ts#statement-deletion#0#return grownAt === null || now - grownAt < policy.settledMs;",
+   "before": "return grownAt === null || now - grownAt < policy.settledMs;",
+   "after": "",
+   "killedBy": "969: a first run whose memory has stood still for a minute lets the next first run in, growth keeps it back again, for three minutes at most: expect(received).toEqual(expected)"
+  },
+  {
+   "file": "src/heavy-use.ts",
+   "line": 109,
+   "operator": "equality-flip",
+   "id": "src/heavy-use.ts#equality-flip#0#const used = [...succeeded, ...runs.filter((line) => line.exit !== 0 && telling(line)).slice(-USE_RUNS)];",
+   "before": "const used = [...succeeded, ...runs.filter((line) => line.exit !== 0 && telling(line)).slice(-USE_RUNS)];",
+   "after": "const used = [...succeeded, ...runs.filter((line) => line.exit === 0 && telling(line)).slice(-USE_RUNS)];",
+   "killedBy": "910: only agreement across counted outside runs identifies the machine share: expect(received).toEqual(expected)"
+  },
+  {
+   "file": "src/heavy-use.ts",
+   "line": 109,
+   "operator": "logical-flip",
+   "id": "src/heavy-use.ts#logical-flip#0#const used = [...succeeded, ...runs.filter((line) => line.exit !== 0 && telling(line)).slice(-USE_RUNS)];",
+   "before": "const used = [...succeeded, ...runs.filter((line) => line.exit !== 0 && telling(line)).slice(-USE_RUNS)];",
+   "after": "const used = [...succeeded, ...runs.filter((line) => line.exit !== 0 || telling(line)).slice(-USE_RUNS)];",
+   "killedBy": "one measured success makes a small command light, with its values and a margin on its memory: expect(received).toEqual(expected)"
+  },
+  {
+   "file": "src/heavy-use.ts",
+   "line": 109,
+   "operator": "number-shift",
+   "id": "src/heavy-use.ts#number-shift#0#const used = [...succeeded, ...runs.filter((line) => line.exit !== 0 && telling(line)).slice(-USE_RUNS)];",
+   "before": "const used = [...succeeded, ...runs.filter((line) => line.exit !== 0 && telling(line)).slice(-USE_RUNS)];",
+   "after": "const used = [...succeeded, ...runs.filter((line) => line.exit !== 1 && telling(line)).slice(-USE_RUNS)];",
+   "killedBy": "910: only agreement across counted outside runs identifies the machine share: expect(received).toEqual(expected)"
+  },
+  {
+   "file": "src/heavy-use.ts",
+   "line": 111,
+   "operator": "equality-flip",
+   "id": "src/heavy-use.ts#equality-flip#0#if (used.length === 0) return { verdict: \"none\", measured: null, first, need: firstNeed(history, kind, now, policy), machine: null };",
+   "before": "if (used.length === 0) return { verdict: \"none\", measured: null, first, need: firstNeed(history, kind, now, policy), machine: null };",
+   "after": "if (used.length !== 0) return { verdict: \"none\", measured: null, first, need: firstNeed(history, kind, now, policy), machine: null };",
+   "killedBy": "910: only agreement across counted outside runs identifies the machine share: expect(received).toEqual(expected)"
+  },
+  {
+   "file": "src/heavy-use.ts",
+   "line": 111,
+   "operator": "number-shift",
+   "id": "src/heavy-use.ts#number-shift#0#if (used.length === 0) return { verdict: \"none\", measured: null, first, need: firstNeed(history, kind, now, policy), machine: null };",
+   "before": "if (used.length === 0) return { verdict: \"none\", measured: null, first, need: firstNeed(history, kind, now, policy), machine: null };",
+   "after": "if (used.length === 1) return { verdict: \"none\", measured: null, first, need: firstNeed(history, kind, now, policy), machine: null };",
+   "killedBy": "910: a container command that asks counts what its machine can still grow by, together with the ones that run: expect(received).toEqual(expected)"
+  },
+  {
+   "file": "src/heavy-use.ts",
+   "line": 111,
+   "operator": "statement-deletion",
+   "id": "src/heavy-use.ts#statement-deletion#0#if (used.length === 0) return { verdict: \"none\", measured: null, first, need: firstNeed(history, kind, now, policy), machine: null };",
+   "before": "if (used.length === 0) return { verdict: \"none\", measured: null, first, need: firstNeed(history, kind, now, policy), machine: null };",
+   "after": "",
+   "killedBy": "a command without a measured run has no record and needs the share of a first run: expect(received).toEqual(expected)"
+  },
+  {
+   "file": "src/heavy-use.ts",
+   "line": 152,
+   "operator": "statement-deletion",
+   "id": "src/heavy-use.ts#statement-deletion#0#return young ? Math.max(grown, policy.besideBytes) : grown;",
+   "before": "return young ? Math.max(grown, policy.besideBytes) : grown;",
+   "after": "",
+   "killedBy": "969: a first run whose memory has stood still for a minute lets the next first run in, growth keeps it back again, for three minutes at most: expect(received).toEqual(expected)"
+  },
+  {
+   "file": "src/heavy-use.ts",
+   "line": 226,
+   "operator": "equality-flip",
+   "id": "src/heavy-use.ts#equality-flip#0#const isYoung = (run: Running) => run.first && (run.claimedAt === null || now - run.claimedAt < policy.aloneMs);",
+   "before": "const isYoung = (run: Running) => run.first && (run.claimedAt === null || now - run.claimedAt < policy.aloneMs);",
+   "after": "const isYoung = (run: Running) => run.first && (run.claimedAt !== null || now - run.claimedAt < policy.aloneMs);",
+   "killedBy": "969: a running first run counts as a slot's share for all of its three minutes, also when its memory stands still: expect(received).toEqual(expected)"
+  },
+  {
+   "file": "src/heavy-use.ts",
+   "line": 226,
+   "operator": "logical-flip",
+   "id": "src/heavy-use.ts#logical-flip#0#const isYoung = (run: Running) => run.first && (run.claimedAt === null || now - run.claimedAt < policy.aloneMs);",
+   "before": "const isYoung = (run: Running) => run.first && (run.claimedAt === null || now - run.claimedAt < policy.aloneMs);",
+   "after": "const isYoung = (run: Running) => run.first || (run.claimedAt === null || now - run.claimedAt < policy.aloneMs);",
+   "killedBy": "969: a running first run counts as a slot's share for all of its three minutes, also when its memory stands still: expect(received).toEqual(expected)"
+  },
+  {
+   "file": "src/heavy-use.ts",
+   "line": 226,
+   "operator": "logical-flip",
+   "id": "src/heavy-use.ts#logical-flip#1#const isYoung = (run: Running) => run.first && (run.claimedAt === null || now - run.claimedAt < policy.aloneMs);",
+   "before": "const isYoung = (run: Running) => run.first && (run.claimedAt === null || now - run.claimedAt < policy.aloneMs);",
+   "after": "const isYoung = (run: Running) => run.first && (run.claimedAt === null && now - run.claimedAt < policy.aloneMs);",
+   "killedBy": "969: a running first run counts as a slot's share for all of its three minutes, also when its memory stands still: expect(received).toEqual(expected)"
+  },
+  {
+   "file": "src/heavy-use.ts",
+   "line": 226,
+   "operator": "relational-flip",
+   "id": "src/heavy-use.ts#relational-flip#0#const isYoung = (run: Running) => run.first && (run.claimedAt === null || now - run.claimedAt < policy.aloneMs);",
+   "before": "const isYoung = (run: Running) => run.first && (run.claimedAt === null || now - run.claimedAt < policy.aloneMs);",
+   "after": "const isYoung = (run: Running) => run.first && (run.claimedAt === null || now - run.claimedAt <= policy.aloneMs);",
+   "killedBy": "969: a running first run counts as a slot's share for all of its three minutes, also when its memory stands still: expect(received).toEqual(expected)"
+  },
+  {
+   "file": "src/heavy-use.ts",
+   "line": 227,
+   "operator": "logical-flip",
+   "id": "src/heavy-use.ts#logical-flip#0#if (first ? !mayJoin(running, now, policy) : !policy.admitMeasured && running.some((run) => isYoung(run) && isGrowing(run, now, policy))) return { why: \"first_run\" };",
+   "before": "if (first ? !mayJoin(running, now, policy) : !policy.admitMeasured && running.some((run) => isYoung(run) && isGrowing(run, now, policy))) return { why: \"first_run\" };",
+   "after": "if (first ? !mayJoin(running, now, policy) : !policy.admitMeasured || running.some((run) => isYoung(run) && isGrowing(run, now, policy))) return { why: \"first_run\" };",
+   "killedBy": "969: a first run whose memory has stood still for a minute lets the next first run in, growth keeps it back again, for three minutes at most: expect(received).toEqual(expected)"
+  },
+  {
+   "file": "src/heavy-use.ts",
+   "line": 227,
+   "operator": "logical-flip",
+   "id": "src/heavy-use.ts#logical-flip#1#if (first ? !mayJoin(running, now, policy) : !policy.admitMeasured && running.some((run) => isYoung(run) && isGrowing(run, now, policy))) return { why: \"first_run\" };",
+   "before": "if (first ? !mayJoin(running, now, policy) : !policy.admitMeasured && running.some((run) => isYoung(run) && isGrowing(run, now, policy))) return { why: \"first_run\" };",
+   "after": "if (first ? !mayJoin(running, now, policy) : !policy.admitMeasured && running.some((run) => isYoung(run) || isGrowing(run, now, policy))) return { why: \"first_run\" };",
+   "killedBy": "969: only the second first run starts early; for one more the running ones must be 3, 6 and 9 minutes old, as if each had waited 3 minutes: expect(received).toEqual(expected)"
+  },
+  {
+   "file": "src/heavy-use.ts",
+   "line": 227,
+   "operator": "negation-removal",
+   "id": "src/heavy-use.ts#negation-removal#0#if (first ? !mayJoin(running, now, policy) : !policy.admitMeasured && running.some((run) => isYoung(run) && isGrowing(run, now, policy))) return { why: \"first_run\" };",
+   "before": "if (first ? !mayJoin(running, now, policy) : !policy.admitMeasured && running.some((run) => isYoung(run) && isGrowing(run, now, policy))) return { why: \"first_run\" };",
+   "after": "if (first ? mayJoin(running, now, policy) : !policy.admitMeasured && running.some((run) => isYoung(run) && isGrowing(run, now, policy))) return { why: \"first_run\" };",
+   "killedBy": "910: the room of one machine counts once, growth since the earliest claim only once, and own peaks stay: expect(received).toEqual(expected)"
+  },
+  {
+   "file": "src/heavy-use.ts",
+   "line": 227,
+   "operator": "negation-removal",
+   "id": "src/heavy-use.ts#negation-removal#1#if (first ? !mayJoin(running, now, policy) : !policy.admitMeasured && running.some((run) => isYoung(run) && isGrowing(run, now, policy))) return { why: \"first_run\" };",
+   "before": "if (first ? !mayJoin(running, now, policy) : !policy.admitMeasured && running.some((run) => isYoung(run) && isGrowing(run, now, policy))) return { why: \"first_run\" };",
+   "after": "if (first ? !mayJoin(running, now, policy) : policy.admitMeasured && running.some((run) => isYoung(run) && isGrowing(run, now, policy))) return { why: \"first_run\" };",
+   "killedBy": "969: a first run whose memory has stood still for a minute lets the next first run in, growth keeps it back again, for three minutes at most: expect(received).toEqual(expected)"
+  },
+  {
+   "file": "src/heavy-use.ts",
+   "line": 227,
+   "operator": "statement-deletion",
+   "id": "src/heavy-use.ts#statement-deletion#0#if (first ? !mayJoin(running, now, policy) : !policy.admitMeasured && running.some((run) => isYoung(run) && isGrowing(run, now, policy))) return { why: \"first_run\" };",
+   "before": "if (first ? !mayJoin(running, now, policy) : !policy.admitMeasured && running.some((run) => isYoung(run) && isGrowing(run, now, policy))) return { why: \"first_run\" };",
+   "after": "",
+   "killedBy": "969: a first run whose memory has stood still for a minute lets the next first run in, growth keeps it back again, for three minutes at most: expect(received).toEqual(expected)"
+  },
+  {
+   "file": "src/heavy-slot.ts",
+   "line": 564,
+   "operator": "statement-deletion",
+   "id": "src/heavy-slot.ts#statement-deletion#0#return { most, at: statSync(path).mtimeMs };",
+   "before": "return { most, at: statSync(path).mtimeMs };",
+   "after": "",
+   "killedBy": "969: a first run lets the next one in once its memory stands still for a minute; waves count for nothing, growth starts the minute again, and after three minutes it no longer matters: still"
+  },
+  {
+   "file": "src/heavy-slot.ts",
+   "line": 569,
+   "operator": "return-change",
+   "id": "src/heavy-slot.ts#return-change#0#return null;",
+   "before": "return null;",
+   "after": "return \"context_changed\";",
+   "killedBy": "969: a first run needs what the commands of its kind needed: it starts beside a running command where 4 GiB would not fit, and its wait line says how much: Expected values to be strictly equal:"
+  },
+  {
+   "file": "src/heavy-slot.ts",
+   "line": 569,
+   "operator": "statement-deletion",
+   "id": "src/heavy-slot.ts#statement-deletion#0#return null;",
+   "before": "return null;",
+   "after": "",
+   "killedBy": "911: seeded claims ahead of a recorded owner keep one memory share, preserve its folder and obey zero capacity: undefined is not an object (evaluating 'reached.most')"
+  },
+  {
+   "file": "src/heavy-slot.ts",
+   "line": 582,
+   "operator": "equality-flip",
+   "id": "src/heavy-slot.ts#equality-flip#0#first: mem === null, need: mem ?? null, bytes, peak: reached === null ? bytes : Math.max(bytes, reached.most),",
+   "before": "first: mem === null, need: mem ?? null, bytes, peak: reached === null ? bytes : Math.max(bytes, reached.most),",
+   "after": "first: mem !== null, need: mem ?? null, bytes, peak: reached === null ? bytes : Math.max(bytes, reached.most),",
+   "killedBy": "969: a first run lets the next one in once its memory stands still for a minute; waves count for nothing, growth starts the minute again, and after three minutes it no longer matters: still"
+  },
+  {
+   "file": "src/heavy-slot.ts",
+   "line": 582,
+   "operator": "equality-flip",
+   "id": "src/heavy-slot.ts#equality-flip#1#first: mem === null, need: mem ?? null, bytes, peak: reached === null ? bytes : Math.max(bytes, reached.most),",
+   "before": "first: mem === null, need: mem ?? null, bytes, peak: reached === null ? bytes : Math.max(bytes, reached.most),",
+   "after": "first: mem === null, need: mem ?? null, bytes, peak: reached !== null ? bytes : Math.max(bytes, reached.most),",
+   "killedBy": "911: seeded claims ahead of a recorded owner keep one memory share, preserve its folder and obey zero capacity: null is not an object (evaluating 'reached.most')"
+  },
+  {
+   "file": "src/heavy-slot.ts",
+   "line": 584,
+   "operator": "equality-flip",
+   "id": "src/heavy-slot.ts#equality-flip#0#grownAt: reached === null || bytes > reached.most * USE_STEP ? null : reached.at,",
+   "before": "grownAt: reached === null || bytes > reached.most * USE_STEP ? null : reached.at,",
+   "after": "grownAt: reached !== null || bytes > reached.most * USE_STEP ? null : reached.at,",
+   "killedBy": "911: seeded claims ahead of a recorded owner keep one memory share, preserve its folder and obey zero capacity: null is not an object (evaluating 'reached.most')"
+  },
+  {
+   "file": "src/heavy-slot.ts",
+   "line": 584,
+   "operator": "logical-flip",
+   "id": "src/heavy-slot.ts#logical-flip#0#grownAt: reached === null || bytes > reached.most * USE_STEP ? null : reached.at,",
+   "before": "grownAt: reached === null || bytes > reached.most * USE_STEP ? null : reached.at,",
+   "after": "grownAt: reached === null && bytes > reached.most * USE_STEP ? null : reached.at,",
+   "killedBy": "911: seeded claims ahead of a recorded owner keep one memory share, preserve its folder and obey zero capacity: null is not an object (evaluating 'reached.most')"
+  },
+  {
+   "file": "src/heavy-slot.ts",
+   "line": 584,
+   "operator": "relational-flip",
+   "id": "src/heavy-slot.ts#relational-flip#0#grownAt: reached === null || bytes > reached.most * USE_STEP ? null : reached.at,",
+   "before": "grownAt: reached === null || bytes > reached.most * USE_STEP ? null : reached.at,",
+   "after": "grownAt: reached === null || bytes >= reached.most * USE_STEP ? null : reached.at,",
+   "killedBy": "969: that a run stands still is read from its slot, also of an older copy; its 4 GiB stay counted, and a run above what its file says is growing: Expected values to be strictly deep-equal:"
+  }
+ ]
+}

@@ -11,10 +11,11 @@ import { readEngineLink, setEngineLink } from "../runtime/engine-link.ts";
 
 /**
  * `zigmini _update-helper` (plan Todo 23), the one-shot launchd job the gateway starts. It runs outside the gateway
- * and the bridge, so it survives their restart. Order: check the global install list and repair a tangled one
- * (install-list.ts) → keep the running package as prev-<from>.tgz (`bun pm pack`, no npm) and the engine link →
+ * and the bridge, so it survives their restart. Order: load the files of every later step (bug 970) → check the global install list and
+ * repair a tangled one (install-list.ts) → keep the running package as prev-<from>.tgz (`bun pm pack`, no npm) and the engine link →
  * `bun add -g` the target → promote the pending consent (before the engine installer, which checks consent) →
- * `setup --engine-only` when the engine pin changed → strategy restart → wait for omo ready on the new version.
+ * `setup --engine-only` when the engine pin changed → strategy restart → wait for omo ready on the new version → on Windows, the new
+ * version's supervisor. The update has worked by then, so a supervisor that stays the old one is told in its result and fails nothing.
  * A failure before anything running was restarted (install, consent, engine, or an untouched strategy failure) only
  * reinstalls the previous package and restores the engine link and the consent. A later failure also stops, restores
  * the DB backup (not an old one, bug 706), starts and waits for the old version's web. Once the new gateway served conversations
@@ -46,6 +47,7 @@ const LIST_TANGLED: Text = {
 };
 const STEP_FAILED: Text = { en: "{what} failed: {detail}", ko: "{what} 실패: {detail}" };
 const SAVE_FAILED: Text = { en: "Saving the current version failed: {detail}", ko: "지금 버전 저장 실패: {detail}" };
+const LOAD_FAILED: Text = { en: "Could not read the files this update needs: {detail}", ko: "업데이트에 필요한 파일을 읽지 못했습니다: {detail}" };
 const NOT_STARTED: Text = { en: "Could not start the update (nothing changed): {error}", ko: "업데이트를 시작하지 못했습니다(바뀐 것 없음): {error}" };
 const WRONG_VERSION: Text = { en: "The installed version is {installed} (expected {expected})", ko: "설치된 버전이 {installed}입니다(기대 {expected})" };
 const UNKNOWN: Text = { en: "unknown", ko: "알 수 없음" };
@@ -54,6 +56,10 @@ const NOT_READY: Text = { en: "The new version was not ready within {seconds} se
 const NO_ANSWER: Text = { en: "no response", ko: "응답 없음" };
 const HEALTH_DETAIL: Text = { en: "omo={omo}, version {version}", ko: "omo={omo}, 버전 {version}" };
 const UPDATED: Text = { en: "Updated to {to}", ko: "{to} 버전으로 업데이트했습니다" };
+const SUPERVISOR_OLD: Text = {
+	en: "The program that keeps zigmini running could not be changed to the new version. Run `zigmini doctor` to see what to do. Reason: {detail}",
+	ko: "zigmini를 켜 두는 프로그램은 새 버전으로 바꾸지 못했습니다. `zigmini doctor`를 실행하면 할 일을 알려 줍니다. 까닭: {detail}",
+};
 const UPDATE_FAILED: Text = { en: "Update failed: {failure}.", ko: "업데이트에 실패했습니다: {failure}." };
 const BRIDGE_STOPPED: Text = {
 	en: "The running gateway was not restarted. The bridge was stopped to put the engine's store back, and the installation was rolled back to {from}.",
@@ -91,10 +97,14 @@ export interface HelperDeps {
 	readonly registry: string | null;
 	readonly dataDir: string;
 	readonly omoCurrent: string;
+	/** Loads every file the steps below load late: after the install, the files on disk are another version's than the code in memory. */
+	readonly prepare: () => Promise<void>;
 	readonly run: (args: readonly string[], cwd: string, env: Readonly<Record<string, string>>) => Promise<CommandOutput>;
 	readonly restart: (target: RestartTarget) => Promise<string | null>;
 	readonly stop: (target: RestartTarget) => Promise<void>;
 	readonly start: (target: RestartTarget) => Promise<string | null>;
+	/** Puts the new version's supervisor in place; an error text, or null when it is there or the system has none. */
+	readonly renewSupervisor: () => Promise<string | null>;
 	readonly probe: () => Promise<Probe | null>;
 	readonly strategy: UpdateStrategy;
 	readonly sleep: (ms: number) => Promise<void>;
@@ -190,6 +200,8 @@ export async function runHelper(request: UpdateRequest, deps: HelperDeps): Promi
 	let fromRegistry = false;
 	try {
 		phase("pack");
+		// Before the install list too, whose repair installs a package.
+		await deps.prepare().catch((error: unknown) => { throw new StepError(say(LOAD_FAILED, { detail: error instanceof Error ? error.message : String(error) })); });
 		const before = await checkInstallList("업데이트 전");
 		fromRegistry = before !== null && registrySpec(before.spec);
 		rmSync(prevTgz, { force: true });
@@ -264,9 +276,14 @@ export async function runHelper(request: UpdateRequest, deps: HelperDeps): Promi
 				detail: probe === null ? say(NO_ANSWER) : say(HEALTH_DETAIL, { omo: String(probe.omo), version: String(probe.version) }) }));
 		}
 		rmSync(join(deps.home, PREV_FILE), { force: true });
-		const done = finish({ ok: true, rolledBack: false, omo: probe.omo, message: say(UPDATED, { to: request.to }) });
+		const updated = { ok: true, rolledBack: false, omo: probe.omo, message: say(UPDATED, { to: request.to }) };
+		const done = finish(updated);
 		await deps.strategy.settle?.().catch((error: unknown) => log(`업데이트 뒤 정리 실패: ${error instanceof Error ? error.message : String(error)}`));
-		return done;
+		// Last, because on Windows this job runs under the supervisor that is replaced; the new one takes the job over with the services.
+		const supervisorError = await deps.renewSupervisor().catch((error: unknown) => error instanceof Error ? error.message : String(error));
+		if (supervisorError === null) return done;
+		notes.push(say(SUPERVISOR_OLD, { detail: supervisorError }));
+		return finish({ ...updated, supervisorError });
 	} catch (error) {
 		failure = error instanceof Error ? error.message : String(error);
 		log(`실패: ${failure}`);

@@ -1,5 +1,5 @@
 import { deepStrictEqual, ok, strictEqual } from "node:assert/strict";
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, statSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { heavyQueue } from "../../src/heavy-queue.ts";
@@ -21,9 +21,9 @@ const iso = (ms: number) => new Date(ms).toISOString();
 const info = (pid: number, at: number): SlotInfo => ({ v: 1, kind: "test", command: `job ${pid}`, startedAt: iso(at), session: null });
 const flush = () => new Promise<void>((resolve) => setImmediate(resolve));
 /** The decided policy, and the two the operator can still choose by changing its values. */
-const DECIDED: FirstRunPolicy = { aloneMs: 3 * MIN, besideBytes: 4 * GIB, admitMeasured: true };
+const DECIDED: FirstRunPolicy = { aloneMs: 3 * MIN, settledMs: MIN, besideBytes: 4 * GIB, kindCommands: 20, admitMeasured: true };
 const NOTHING_ENTERS: FirstRunPolicy = { ...DECIDED, admitMeasured: false };
-const ALONE_TO_THE_END: FirstRunPolicy = { aloneMs: Infinity, besideBytes: Infinity, admitMeasured: false };
+const ALONE_TO_THE_END: FirstRunPolicy = { ...DECIDED, aloneMs: Infinity, settledMs: Infinity, besideBytes: Infinity, kindCommands: Infinity, admitMeasured: false };
 
 function withDir(body: (dir: string) => void | Promise<void>): Promise<void> {
 	const dir = realpathSync(mkdtempSync(join(tmpdir(), "zgw-heavy-memory-")));
@@ -45,6 +45,8 @@ interface Job {
 /** Commands on a pretended Mac with `free` GiB for them and eight slots; time moves in ticks, and each job ends by itself. */
 class Mac {
 	total = 8;
+	/** Improvement 969: each run writes its use file as the real runner does; without it nobody knows when its memory last grew. */
+	runners = false;
 	machines: (elapsed: number) => readonly Machine[] = () => [];
 	t = NOW;
 	/** Every slot of the pool that was taken when a command asked for the free memory, also between two polls. */
@@ -57,7 +59,8 @@ class Mac {
 	readonly errors: unknown[] = [];
 	private readonly jobs = new Map<number, Job>();
 	private readonly live = new Set<number>();
-	private readonly slots = new Map<number, { release(): void }>();
+	private readonly slots = new Map<number, { readonly names: readonly string[]; release(): void }>();
+	private readonly writers = new Map<number, () => void>();
 	private readonly stops = new Map<number, (signal: "SIGTERM") => void>();
 	private sleepers = new Map<number, () => void>();
 
@@ -90,10 +93,11 @@ class Mac {
 		this.jobs.set(pid, job);
 		this.live.add(pid);
 		const { policy } = this;
+		const kind = job.kind ?? "test";
 		const stop = Promise.withResolvers<"SIGTERM">();
 		this.stops.set(pid, stop.resolve);
 		const memory = policy === null ? {} : { memory: {
-			expected: () => job.history ? commandUse(job.history, "c", this.t, policy) : job.first ? { first: true, need: policy.besideBytes } : { first: false, need: job.need! * GIB },
+			expected: () => job.history ? commandUse(job.history, "c", this.t, policy, kind) : job.first ? { first: true, need: policy.besideBytes } : { first: false, need: job.need! * GIB },
 			machines: () => this.machines(this.t - NOW),
 			available: () => {
 				for (const name of readdirSync(this.dir)) if (name.startsWith("total-")) this.slotsSeen.add(name);
@@ -101,15 +105,29 @@ class Mac {
 			},
 			bytesOf: (other: number) => this.useOf(other) * GIB, policy,
 		} };
-		const kind = job.kind ?? "test";
 		void this.hs.acquire(this.dir, kind, {
 			pid, alive: this.alive, now: () => this.t, random: () => 0.5, key: job.key ?? null, lang: "en", stop: stop.promise,
 			sleep: () => new Promise<void>((resolve) => this.sleepers.set(pid, resolve)), notice: (text) => { this.notices.push([pid, text]); }, ...memory,
 		}, { ...info(pid, this.t), kind }, 150 * MIN).then((slot) => {
 			this.starts.set(pid, this.t);
 			this.slots.set(pid, slot);
+			if (this.runners) this.writers.set(pid, this.writer(pid, join(this.dir, slot.names.find((name) => name.startsWith(`${kind}-`))!)));
 			this.peak = Math.max(this.peak, this.used());
 		}, (error: unknown) => { this.errors.push(error); });
+	}
+
+	/** The real writer of the use file; the file gets the time of this Mac when it changed. */
+	private writer(pid: number, slot: string): () => void {
+		const file = join(slot, "use.txt"), write = this.hs.useWriter(slot, (error) => { this.errors.push(error); });
+		let size = 0;
+		const record = () => {
+			write(Math.round(this.useOf(pid) * GIB));
+			const now = statSync(file).size;
+			if (now !== size) utimesSync(file, new Date(this.t), new Date(this.t));
+			size = now;
+		};
+		record();
+		return record;
 	}
 
 	async stop(pid: number): Promise<void> {
@@ -124,9 +142,11 @@ class Mac {
 			for (const [pid, slot] of this.slots) {
 				if (this.ends.has(pid) || this.t - this.starts.get(pid)! < this.jobs.get(pid)!.ms) continue;
 				this.ends.set(pid, this.t);
+				this.writers.delete(pid);
 				slot.release();
 				this.live.delete(pid);
 			}
+			for (const record of this.writers.values()) record();
 			this.publish();
 			const sleepers = this.sleepers;
 			this.sleepers = new Map();
@@ -161,10 +181,10 @@ const steady = (gib: number, minutes: number, change: Partial<Job> = {}): Job =>
 /** The type checks of 2026-12-23: 5.8 GiB each within seconds. */
 const typeCheck = (): Job => ({ ms: MIN, use: (ms) => ms < TICK ? 1 : 5.8, first: true });
 
-/** Whether a measured command that needs `need` GiB may claim beside the claims in `dir`, each using `used` GiB, with 10 GiB available. */
-function beside(hs: Hs, dir: string, need: number, used: number): string {
+/** Whether a command that needs `need` GiB may claim beside the claims in `dir`, each using `used` GiB, with 10 GiB available. */
+function beside(hs: Hs, dir: string, need: number, used: number, first = false): string {
 	const outcome = hs.attempt(dir, { kind: "test", pid: 7, alive: () => true, total: 4, info: info(7, NOW),
-		memory: { use: { first: false, need: need * GIB }, now: NOW, gate: { expected: () => ({ first: false, need }), available: () => 10 * GIB, bytesOf: () => used * GIB, policy: DECIDED } } });
+		memory: { use: { first, need: need * GIB }, now: NOW, gate: { expected: () => ({ first, need }), available: () => 10 * GIB, bytesOf: () => used * GIB, policy: DECIDED } } });
 	for (;;) {
 		const next = outcome.next();
 		if (!next.done) continue;
@@ -181,7 +201,109 @@ const vm = (size: number, by = "backend", limit = 4): Machine => ({ by, bytes: M
 const android = (seconds: number, history = [line({ out: true, by: "backend", mem: 16 * 1024 ** 2 })]): Job =>
 	steady(1 / 64, seconds / 60, { kind: "android", history });
 
+/** Twenty commands of the kind, each measured at `gib`: a first run then needs a quarter more than that. */
+const kindOf = (gib: number, change: Partial<DurationLine> = {}) => Array.from({ length: 20 }, (_, i) => line({ cmd: `other${i}`, mem: Math.round(gib * GIB), ...change }));
+
 const RULE: readonly Guard<Modules>[] = [
+	{ name: "969: a first run lets the next one in once its memory stands still for a minute; waves count for nothing, growth starts the minute again, and after three minutes it no longer matters", run: async ({ hs }) => {
+		const half = (ms: number) => Math.floor(ms / (MIN / 2));
+		const courses: readonly (readonly [string, (ms: number) => number, number])[] = [
+			["still", () => 1, 60], ["up and down", (ms) => 1 + (half(ms) % 2) * 0.04, 60], ["down and up again", (ms) => half(ms) === 0 ? 1 : 0.5 + (half(ms) % 2) * 0.5, 60],
+			["one step at 50 s", (ms) => ms < 50_000 ? 1 : 2, 110], ["a twentieth more every half minute", (ms) => 1.06 ** half(ms), 180],
+		];
+		for (const [name, use, expected] of courses) {
+			await withMac(hs, 30, async (mac) => {
+				mac.runners = true;
+				mac.ask(1, { ms: 20 * MIN, use, first: true });
+				await flush();
+				mac.ask(2, steady(1, 1, { first: true }));
+				await mac.until(() => mac.starts.has(2));
+				strictEqual((mac.starts.get(2)! - NOW) / 1_000, expected, name);
+				deepStrictEqual(mac.errors, []);
+			});
+		}
+	} },
+	{ name: "969: of long first runs only the second starts early, the others when they would have started before, and a measured command enters beside them", run: ({ hs }) => withMac(hs, 30, async (mac) => {
+		mac.runners = true;
+		for (const pid of [1, 2, 3, 4]) mac.ask(pid, steady(0.5, 20, { first: true }));
+		await mac.to(1.5);
+		mac.ask(5, steady(0.5, 1));
+		await mac.until(() => mac.starts.size === 5);
+		deepStrictEqual([1, 2, 3, 4].map((pid) => (mac.starts.get(pid)! - NOW) / MIN), [0, 1, 6, 9]);
+		strictEqual(mac.minutes(5), 1, "after the seconds of its rank");
+	}) },
+	{ name: "969: of six commands like those of 2026-12-23 that grow to 5.9 GiB only after minutes, never more than two meet, whenever they grow", run: async ({ hs }) => {
+		for (const [minutes, seconds] of [[4, 120], [10, 170], [10, 250], [10, 330]] as const) {
+			await withMac(hs, 12.4, async (mac) => {
+				mac.runners = true;
+				for (let pid = 1; pid <= 6; pid++) mac.ask(pid, { ms: minutes * MIN, use: (ms) => ms < seconds * 1_000 ? 1.18 : 5.9, history: kindOf(1.88) });
+				await mac.until(() => mac.ends.size === 6);
+				ok(mac.peak <= 12.4, `${mac.peak} GiB with growth after ${seconds} s of ${minutes} min`);
+				deepStrictEqual(mac.errors, []);
+			});
+		}
+	} },
+	{ name: "969: a first run that stands still for almost two minutes and then takes 5.2 GiB, as a mutation run did on 2026-12-31, still finds its 4 GiB free beside measured commands", run: ({ hs }) => withMac(hs, 12.4, async (mac) => {
+		mac.runners = true;
+		mac.ask(1, { ms: 4 * MIN, use: (ms) => ms < 115_000 ? 0.12 : 5.2, first: true });
+		await mac.to(0.5);
+		// Without the 4 GiB six of them would fit beside the 0.12 GiB, and 13.3 GiB would be in use after 115 s.
+		for (const pid of [2, 3, 4, 5, 6, 7]) mac.ask(pid, steady(1.35, 10, { need: 1.6875 }));
+		await mac.until(() => mac.ends.size === 7);
+		ok(mac.peak <= 12.4, `${mac.peak} GiB`);
+	}) },
+	{ name: "969: a first run needs what the commands of its kind needed: it starts beside a running command where 4 GiB would not fit, and its wait line says how much", run: async ({ hs }) => {
+		for (const [history, free, expected, size] of [[kindOf(2), 6.5, 0, ""], [kindOf(2), 6.4, 20, "2.5"], [kindOf(2).slice(1), 6.5, 20, "4.0"], [kindOf(2, { kind: "build" }), 6.5, 20, "4.0"]] as const) {
+			await withMac(hs, free, async (mac) => {
+				mac.ask(1, steady(2, 20));
+				await flush();
+				mac.ask(2, steady(1, 1, { history }));
+				await mac.until(() => mac.starts.has(2));
+				strictEqual(mac.minutes(2), expected);
+				if (size !== "") ok(mac.notices.some(([pid, text]) => pid === 2 && text.includes(`needs ${size} GiB of free memory, no estimate`)), JSON.stringify(mac.notices.at(-1)));
+			});
+		}
+	} },
+	{ name: "969: on a small computer first runs start one after another, also one that needs more than there is and beside a stream of small commands", run: async ({ hs }) => {
+		await withMac(hs, 3, async (mac) => {
+			mac.runners = true;
+			for (const pid of [1, 2, 3]) mac.ask(pid, steady(1.5, 5, { history: kindOf(1.88) }));
+			await mac.until(() => mac.ends.size === 3);
+			deepStrictEqual([1, 2, 3].map((pid) => mac.minutes(pid)), [0, 5, 10]);
+		});
+		await withMac(hs, 6, async (mac) => {
+			mac.runners = true;
+			let next = 10;
+			mac.ask(next, steady(0.2, 4));
+			await mac.tick();
+			mac.ask(1, steady(2, 1, { history: kindOf(9) }));
+			while (!mac.starts.has(1) && mac.t < NOW + 60 * MIN) {
+				mac.ask(++next, steady(0.2, 4));
+				await mac.tick(1, MIN);
+			}
+			// It keeps later commands back from its tenth minute on, and the last ones before that have ended four minutes later.
+			ok(mac.minutes(1)! >= 10 && mac.minutes(1)! <= 15, `started in minute ${mac.minutes(1)}`);
+		});
+	} },
+	{ name: "969: that a run stands still is read from its slot, also of an older copy; its 4 GiB stay counted, and a run above what its file says is growing", run: ({ hs }) => withDir((dir) => {
+		const slot = join(dir, "test-1"), order = { v: 1, key: null, files: null, passedBy: 0, mem: null } as const;
+		ok(hs.tryAcquire(dir, "test", process.pid, () => true, info(process.pid, NOW), slotRun(MIN, new Date(NOW - 2 * MIN))));
+		const claimer = (need: number, first: boolean, used: number) => beside(hs, dir, need, used, first);
+		const file = (gib: number, seconds: number) => {
+			writeFileSync(join(slot, "use.txt"), `${gib * GIB / 2}\n${gib * GIB}\n`);
+			utimesSync(join(slot, "use.txt"), new Date(NOW - seconds * 1_000), new Date(NOW - seconds * 1_000));
+		};
+		// 10 GiB are available: 8 without the 2 that stay free, less what the run of 1 GiB may still take.
+		for (const name of ["test-1", "total-1"]) writeRunOrder(join(dir, name, "order.json"), order);
+		for (const seconds of [59, 60]) {
+			file(1, seconds);
+			deepStrictEqual([claimer(5, false, 1), claimer(5.01, false, 1)], ["kept", "collided"], `${seconds} s`);
+			strictEqual(claimer(1, true, 1), seconds === 60 ? "kept" : "collided", `a first run after ${seconds} s`);
+		}
+		deepStrictEqual([claimer(1, true, 1.05), claimer(1, true, 1.06)], ["kept", "collided"]);
+		rmSync(join(slot, "use.txt"));
+		strictEqual(claimer(1, true, 0), "collided", "a run that has written nothing yet");
+	}) },
 	{ name: "911: a full android kind lets a 1 GiB test start at 65 and the waiting android at 110", run: ({ hs }) => withMac(hs, 12, async (mac) => {
 		mac.total = 4;
 		mac.ask(9, steady(4, 60));
@@ -394,7 +516,7 @@ const RULE: readonly Guard<Modules>[] = [
 				mac.ask(3, steady(0.5, 1));
 				await mac.until(() => mac.starts.size === 3);
 				deepStrictEqual([mac.minutes(3), mac.minutes(2)], [0, expected], `a first run of ${minutes} minutes`);
-				ok(mac.notices.some(([pid, text]) => pid === 2 && text.includes("a command without a record is measured alone")), JSON.stringify(mac.notices));
+				ok(mac.notices.some(([pid, text]) => pid === 2 && text.includes("a command without a record is being measured")), JSON.stringify(mac.notices));
 			});
 		}
 	} },
@@ -588,13 +710,13 @@ const RULE: readonly Guard<Modules>[] = [
 		const view = { kind: "test", position: 1, used: 1, total: 4, reason: "normal", expectedStart: null, prioritized: false } as const;
 		const holds = [{ why: "first_run" }, { why: "alone" }, { why: "memory", bytes: 3.25 * GIB }, { why: "memory", bytes: 300.2 * 1024 ** 2 }, { why: "memory", bytes: GIB }] as const;
 		deepStrictEqual(holds.map((hold) => hs.waitLine({ ...view, hold }, "ko")), [
-			"헤비슬롯 대기: test 1번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)",
+			"헤비슬롯 대기: test 1번째 (사용 중 1/4, 정상, 기록 없는 명령을 재는 중, 예상 없음)",
 			"헤비슬롯 대기: test 1번째 (사용 중 1/4, 정상, 혼자 돌 차례를 기다림, 예상 없음)",
 			"헤비슬롯 대기: test 1번째 (사용 중 1/4, 정상, 빈 메모리 3.3 GiB 필요, 예상 없음)",
 			"헤비슬롯 대기: test 1번째 (사용 중 1/4, 정상, 빈 메모리 301 MiB 필요, 예상 없음)",
 			"헤비슬롯 대기: test 1번째 (사용 중 1/4, 정상, 빈 메모리 1.0 GiB 필요, 예상 없음)",
 		]);
-		strictEqual(hs.waitLine({ ...view, hold: holds[0] }, "en"), "Heavy slot wait: test, position 1 (in use 1/4, normal, a command without a record is measured alone, no estimate)");
+		strictEqual(hs.waitLine({ ...view, hold: holds[0] }, "en"), "Heavy slot wait: test, position 1 (in use 1/4, normal, a command without a record is being measured, no estimate)");
 		strictEqual(hs.waitLine({ ...view, hold: null }, "en"), "Heavy slot wait: test, position 1 (in use 1/4, normal, no estimate)");
 	} },
 	{ name: "741: check takes a command after any of its forms and refuses an empty one", run: ({ hs }) => {
@@ -634,9 +756,24 @@ const MEASURED: readonly Guard<Modules>[] = [
 			notice: (text) => notices.push(text), gate: async () => { mkdirSync(join(slots, "test-1", "use.txt")); } });
 		deepStrictEqual([status, notices.map((text) => text.split(":")[0])], [4, ["HEAVY_USE_FAILED"]]);
 	}) },
+	{ name: "969: a real first run asks the records of its own kind in its slot folder", run: ({ hs }) => withDir(async (dir) => {
+		const slots = join(dir, "slots");
+		ok(hs.tryAcquire(slots, "test", process.ppid, () => true, info(process.ppid, NOW)));
+		for (const entry of kindOf(0.1)) appendDuration(slots, { ...entry, at: iso(Date.now()) });
+		const real = processReader()!;
+		// Room for the 128 MiB that the kind needs, not for 4 GiB; the holder beside it uses nothing.
+		const reader: ProcessReader = { ...real, children: (pid) => pid === process.ppid ? [] : real.children(pid), availableBytes: () => 2.2 * GIB };
+		const run = (kind: "test" | "build", notice: (text: string) => void, stop?: Promise<void>) => hs.runHeavy(kind, ["sh", "-c", `: ${kind}`], { env: { PATH: process.env.PATH }, dir: slots, cwd: dir, reader, lang: "en", notice,
+			...(stop ? { signals: (signal: (name: "SIGTERM") => void) => { void stop.then(() => signal("SIGTERM")); return () => {}; } } : {}) });
+		strictEqual(await run("test", (text) => { throw new Error(text); }), 0);
+		const held = Promise.withResolvers<void>();
+		const notices: string[] = [];
+		strictEqual(await run("build", (text) => { notices.push(text); held.resolve(); }, held.promise), 143);
+		ok(notices[0]!.includes("needs 4.0 GiB of free memory"), notices.join("\n"));
+	}) },
 	{ name: "741: a second run of a command knows the first one, and a first run after it is held back beside a live holder", run: ({ hs }) => withDir(async (dir) => {
 		const slots = join(dir, "slots");
-		const base = { env: { PATH: process.env.PATH }, dir: slots, cwd: dir, firstRun: { aloneMs: 0, besideBytes: Infinity, admitMeasured: false } };
+		const base = { env: { PATH: process.env.PATH }, dir: slots, cwd: dir, firstRun: { ...DECIDED, aloneMs: 0, besideBytes: Infinity, kindCommands: Infinity, admitMeasured: false } };
 		const reader: ProcessReader = { ...processReader()!, availableBytes: () => 100 * GIB };
 		strictEqual(await hs.runHeavy("test", ["sh", "-c", "exit 0"], { ...base, reader, notice: () => {} }), 0);
 		ok(hs.tryAcquire(slots, "test", process.ppid, () => true, info(process.ppid, NOW)));

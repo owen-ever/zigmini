@@ -235,9 +235,13 @@ internal fun MemoPanel(state: UiState, actions: AppActions, modifier: Modifier) 
                 )
             }
         }
+        var field by remember { mutableStateOf(TextFieldValue(text)) }
         BasicTextField(
-            value = text,
-            onValueChange = actions.editMemo,
+            value = if (field.text == text) field else field.withText(text),
+            onValueChange = {
+                field = it
+                actions.editMemo(it.text)
+            },
             textStyle = plainFieldStyle(),
             cursorBrush = SolidColor(Zig.text),
             modifier = Modifier.fillMaxWidth().weight(1f).testTag("memo"),
@@ -250,6 +254,15 @@ internal fun MemoPanel(state: UiState, actions: AppActions, modifier: Modifier) 
             },
         )
     }
+}
+
+/**
+ * This field with [text] from elsewhere. Another device's words can go in above the ones being written here (core `MemoState.prepared`),
+ * so the cursor stays before the words that follow it, not at its number.
+ */
+internal fun TextFieldValue.withText(text: String): TextFieldValue {
+    val moved = if (this.text.isNotEmpty() && text.endsWith(this.text.substring(selection.max))) text.length - this.text.length else 0
+    return TextFieldValue(text, TextRange((selection.start + moved).coerceAtLeast(0), (selection.end + moved).coerceAtLeast(0)))
 }
 
 /** One memo photo from the gateway's media folder (`/api/media/<name>`), with its remove button. A press on it saves it once it is loaded. */

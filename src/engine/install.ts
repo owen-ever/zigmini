@@ -1,14 +1,16 @@
-import { cpSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, statSync, symlinkSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import type { Socket } from "node:net";
 import { fileURLToPath } from "node:url";
+import { message } from "../cli/messages.ts";
 import { connectEngineSocket } from "./rpc-socket.ts";
 import type { ServerWebSocket } from "bun";
 import { OmoClient } from "../omo/client.ts";
 import { applyPatch, patchPath } from "./apply-patch.ts";
 import type { EngineInfo } from "./artifact.ts";
-import { type ArtifactRequest, type ArtifactSource, artifactSource, installArtifact } from "./artifact-install.ts";
+import { type ArtifactRequest, type ArtifactSource, artifactSource, type ArtifactTools, installArtifact } from "./artifact-install.ts";
 import { type EngineBuild, engineBuild, engineBuildId } from "./build-id.ts";
+import { hasLicenseReceipt, LICENSE_RECEIPT } from "./license-receipt.ts";
 import { readStoreSchema, storeIncompatibility, unreadableReason } from "./schema-guard.ts";
 import { supportedSchema } from "./thread-schema.ts";
 import { engineExecutable } from "./omo-ai.ts";
@@ -21,7 +23,13 @@ import { findPrivate, type PrivateSet, tildeHome } from "../security/terms.ts";
 // A URL's pathname is no file path on Windows ("/C:/...", %20 for a space).
 const PATCHES = fileURLToPath(new URL("../../host/omo-check/patches/", import.meta.url));
 const LICENSE = "Sustainable Use License 1.0";
-// https://raw.githubusercontent.com/code-yeongyu/oh-my-openagent/dev/LICENSE.md
+/**
+ * https://raw.githubusercontent.com/code-yeongyu/oh-my-openagent/dev/LICENSE.md
+ *
+ * Before a release changes this text: an update asks for the consent to it before anything is installed (src/update/request.ts), but the
+ * version you update from does the asking, and 4.0.1-beta and older do not ask. An update from one of those to a version with another
+ * text goes back to the old version (bug 983), so its release notes have to name a version with this text to update to first.
+ */
 export const OMO_LICENSE_SHA256 = "b61ac928f152d13517328263e6bee9175b928f9ab696a2d2ca2b6cfd961ddc32";
 const sha = (data: string | Uint8Array) => new Bun.CryptoHasher("sha256").update(data).digest("hex");
 
@@ -197,9 +205,9 @@ async function command(args: string[], cwd: string, abort?: AbortSignal): Promis
 
 const npmRegistry = () => process.env.ZIGMINI_REGISTRY_URL ?? "https://registry.npmjs.org";
 
-/** The engine zigmini builds itself; npm gives only its outside dependencies. */
-export async function installBuilt(request: ArtifactRequest): Promise<EngineInfo> {
-	return await installArtifact({ ...request, registry: request.registry ?? npmRegistry() }, { run: command, relocate: relocateSymlinks, executable: candidateExecutable });
+/** The engine zigmini builds itself; npm gives only its outside dependencies. `inUse` allows the repair of a damaged folder. */
+export async function installBuilt(request: ArtifactRequest, inUse?: ArtifactTools["inUse"]): Promise<EngineInfo> {
+	return await installArtifact({ ...request, registry: request.registry ?? npmRegistry() }, { run: command, relocate: relocateSymlinks, executable: candidateExecutable, inUse });
 }
 
 /** Bun does not need npm or lifecycle scripts. The launcher prepares its own engine at runtime. */
@@ -228,27 +236,64 @@ export async function installStock(version: string, omoDir: string, registry = n
 
 export const ENGINE_LICENSE_PATH = fileURLToPath(new URL("./omo-ai-LICENSE.md", import.meta.url));
 
-/** Web onboarding todo 6: whether <home>/omo/LICENSE-ACCEPTED.json accepts the shipped license text, so setup can skip its license step. */
-export function engineLicenseAccepted(home: string): boolean {
-	const receipt = join(home, "omo/LICENSE-ACCEPTED.json");
-	if (!existsSync(receipt)) return false;
-	const accepted = JSON.parse(readFileSync(receipt, "utf8"));
-	return accepted.license === LICENSE && accepted.sha256 === sha(readEngineLicense());
+/** The consent to the license of a version that an update is about to install; it says no more than which text was accepted. */
+const NEXT_LICENSE_RECEIPT = "omo/LICENSE-ACCEPTED.next.json";
+
+/** The text a receipt accepts; null without a receipt that can be read. */
+function acceptedText(home: string, receipt: string): string | null {
+	try {
+		const { license, sha256 } = JSON.parse(readFileSync(join(home, receipt), "utf8")) as { readonly license?: unknown; readonly sha256?: unknown };
+		return typeof sha256 === "string" && (receipt === NEXT_LICENSE_RECEIPT || license === LICENSE) ? sha256 : null;
+	} catch (error) {
+		if (error instanceof SyntaxError || (error as NodeJS.ErrnoException).code === "ENOENT") return null;
+		throw error;
+	}
 }
 
-export async function acceptEngineLicense(home: string, _candidate: string, options: {
+/** The SHA-256 of every engine license text the user has accepted. */
+export function acceptedLicenses(home: string): string[] {
+	return [LICENSE_RECEIPT, NEXT_LICENSE_RECEIPT].map((receipt) => acceptedText(home, receipt)).filter((text) => text !== null);
+}
+
+/** Whether the user has accepted the shipped license text, so setup can skip its license step. */
+export function engineLicenseAccepted(home: string): boolean {
+	return acceptedLicenses(home).includes(OMO_LICENSE_SHA256);
+}
+
+function writeLicenseReceipt(home: string, receipt: string, value: Readonly<Record<string, string>>): void {
+	mkdirSync(join(home, "omo"), { recursive: true });
+	writeFileSync(join(home, receipt), `${JSON.stringify({ ...value, acceptedAt: new Date().toISOString() }, null, 2)}\n`, { mode: 0o600 });
+}
+
+/** The consent before an update to a version with another license. The one to the running version stays, so an update that goes back asks nothing. */
+export function acceptNextEngineLicense(home: string, sha256: string): void {
+	if (acceptedText(home, LICENSE_RECEIPT) !== OMO_LICENSE_SHA256 && acceptedText(home, NEXT_LICENSE_RECEIPT) === OMO_LICENSE_SHA256) {
+		writeLicenseReceipt(home, LICENSE_RECEIPT, { license: LICENSE, sha256: OMO_LICENSE_SHA256 });
+	}
+	writeLicenseReceipt(home, NEXT_LICENSE_RECEIPT, { sha256 });
+}
+
+/**
+ * Asks for the consent to the shipped license and throws without it. Bug 983: `setup --engine-only` in a terminal asks like every other
+ * setup. Only where nobody can answer, in the update helper, it stops, and says whether there was no consent or one to another text.
+ */
+export async function confirmEngineLicense(home: string, options: {
 	readonly acceptLicense?: boolean;
 	readonly engineOnly?: boolean;
 	readonly confirmLicense?: (summary: string, path: string) => Promise<boolean>;
 }): Promise<void> {
-	const licensePath = ENGINE_LICENSE_PATH;
-	const hash = sha(readEngineLicense());
-	const receipt = join(home, "omo/LICENSE-ACCEPTED.json");
+	// Throws when the text that is shown is not the one that is recorded.
+	readEngineLicense();
 	if (engineLicenseAccepted(home)) return;
-	if (options.engineOnly) throw new Error("엔진 라이선스가 바뀌었습니다. `zigmini setup`으로 다시 동의하세요");
-	const summary = `${LICENSE}: 개인·비상업 또는 내부 업무용 사용, 무료 비상업 배포. zigmini 수정본입니다. 전문: ${licensePath}`;
-	if (!options.acceptLicense && !await options.confirmLicense?.(summary, licensePath)) throw new Error("engine_license_declined");
-	writeFileSync(receipt, `${JSON.stringify({ license: LICENSE, sha256: hash, acceptedAt: new Date().toISOString() }, null, 2)}\n`, { mode: 0o600 });
+	if (options.engineOnly && !options.acceptLicense && options.confirmLicense === undefined) {
+		throw new Error(message("ko", hasLicenseReceipt(home) ? "engineLicenseChanged" : "engineLicenseMissing"));
+	}
+	if (!options.acceptLicense && !await options.confirmLicense?.(message("ko", "engineSummary", { path: ENGINE_LICENSE_PATH }), ENGINE_LICENSE_PATH)) throw new Error("engine_license_declined");
+}
+
+/** Records the consent that confirmEngineLicense has got. */
+export function recordEngineLicense(home: string): void {
+	if (!engineLicenseAccepted(home)) writeLicenseReceipt(home, LICENSE_RECEIPT, { license: LICENSE, sha256: OMO_LICENSE_SHA256 });
 }
 
 /** The promise, its deadline, or the abort of `signal` (a stopped setup), whichever settles first. */
@@ -352,6 +397,9 @@ export function smokeEnv(scratch: string, base: Readonly<Record<string, string |
  */
 const WINDOWS_SMOKE_MS = 180_000;
 
+/** The check's engine ended before it listened; its exit code follows. */
+const ENGINE_ENDED = "engine_smoke_exit:";
+
 /** A private socket host, relayed to OmoClient, exercises the real protocol without any model calls. */
 export async function smokeEngine(home: string, candidate: string, options: { readonly port?: number; readonly timeoutMs?: number; readonly capabilities?: readonly string[]; readonly signal?: AbortSignal } = {}): Promise<void> {
 	options.signal?.throwIfAborted();
@@ -377,7 +425,7 @@ export async function smokeEngine(home: string, candidate: string, options: { re
 		}
 	};
 	const drained = Promise.all([drain(proc.stdout), drain(proc.stderr)]);
-	void proc.exited.then((code) => ready.reject(new Error(`engine_smoke_exit:${code}`)));
+	void proc.exited.then((code) => ready.reject(new Error(`${ENGINE_ENDED}${code}`)));
 	// A stopped setup (todo 6, SIGINT) ends the smoke engine at once; the finally below removes the scratch folder.
 	const end = () => {
 		// On Windows the launcher starts the engine as a second process, which a signal to the launcher does not reach.
@@ -498,6 +546,8 @@ export async function installEngine(options: {
 	readonly engineOnly?: boolean;
 	readonly confirmLicense?: (summary: string, path: string) => Promise<boolean>;
 	readonly smoke?: { readonly port?: number; readonly timeoutMs?: number; readonly capabilities?: readonly string[] };
+	/** Whether an engine runs from the folder omo/<id>; with it a damaged folder is replaced (bug 971), without it refused. */
+	readonly inUse?: (id: string) => Promise<boolean>;
 	/** Called as each step of ENGINE_PHASES starts (the setup page's progress). */
 	readonly onPhase?: (phase: EnginePhase) => void;
 	/** Stops the install (setup interrupted); `current` never moves after an abort. */
@@ -514,11 +564,18 @@ export async function installEngine(options: {
 	}
 	const omoDir = join(resolve(options.home), "omo");
 	signal?.throwIfAborted();
+	// Asked before the download, which is for nothing without the consent, and recorded once this engine can be used.
+	await confirmEngineLicense(options.home, options);
+	signal?.throwIfAborted();
 	options.onPhase?.("download");
 	const manifest = manifestOf(version, options.patchDir);
+	const artifact = manifest?.artifact && { version, build: manifest, source: manifest.artifact, omoDir, registry: options.registry, signal };
+	/** Tells an engine folder that was there before from the one that took its place. */
+	const folderOf = (id: string) => statSync(join(omoDir, id), { throwIfNoEntry: false })?.ino;
+	const before = folderOf(engineBuildId(version, manifest));
 	let target: string;
-	if (manifest?.artifact) {
-		target = (await installBuilt({ version, build: manifest, source: manifest.artifact, omoDir, registry: options.registry, signal })).id;
+	if (artifact) {
+		target = (await installBuilt(artifact, options.inUse)).id;
 	} else {
 		await installStock(version, omoDir, options.registry, signal);
 		signal?.throwIfAborted();
@@ -527,10 +584,21 @@ export async function installEngine(options: {
 	const candidate = join(omoDir, target);
 	assertStoreCompatible(options.agentDir, candidate);
 	options.onPhase?.("license");
-	await acceptEngineLicense(options.home, candidate, options);
-	signal?.throwIfAborted();
+	recordEngineLicense(options.home);
 	options.onPhase?.("check");
-	await smokeEngine(options.home, candidate, { ...options.smoke, capabilities, signal });
+	const check = () => smokeEngine(options.home, candidate, { ...options.smoke, capabilities, signal });
+	try {
+		await check();
+	} catch (error) {
+		signal?.throwIfAborted();
+		// The content of the packages from npm is not compared (artifact-install.ts), so damage in it shows here: the engine ends at its start.
+		const damaged = error instanceof Error && error.message.startsWith(ENGINE_ENDED) && before !== undefined && folderOf(target) === before;
+		if (!artifact || !damaged || options.inUse === undefined || await options.inUse(target)) throw error;
+		options.onPhase?.("download");
+		await installBuilt({ ...artifact, broken: true }, options.inUse);
+		options.onPhase?.("check");
+		await check();
+	}
 	signal?.throwIfAborted();
 	candidateExecutable(candidate);
 	const current = join(omoDir, "current");

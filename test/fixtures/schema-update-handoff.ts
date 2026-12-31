@@ -151,7 +151,7 @@ export async function runSchemaUpdate(options: SchemaUpdateOptions, afterUpdate?
 		const cli = join(installed, "src/cli/main.ts");
 		const consent: typeof import("../../src/consent/consent.ts") = await import(join(installed, "src/consent/consent.ts"));
 		consent.writeConsent(home, consent.newRecord(before.notice, before.version, new Date()));
-		await install.acceptEngineLicense(home, join(home, "omo", candidateId), { acceptLicense: true });
+		install.recordEngineLicense(home);
 		const modelPort = freePort();
 		await spawn([process.execPath, join(ROOT, "test/fixtures/fake-model.ts")], { ...env, FAKE_MODEL_PORT: String(modelPort), FAKE_MODEL_LOG: join(root, "provider.jsonl") }, /fake model listening/, "fake provider");
 		for (const [file, text] of Object.entries(fakeAgentFiles(modelPort))) writeFileSync(join(agent, file), text);

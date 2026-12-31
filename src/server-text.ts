@@ -76,6 +76,41 @@ export const SCHEDULED_RUN_NOTICE: Readonly<Record<"missed" | "failed" | "interr
 };
 export const SCHEDULED_RUN_SECRETS: Text = { en: " Secret-looking text: {summary}.", ko: " 비밀 값으로 보이는 글: {summary}." };
 
+/** Bug 975: the words of the phone alerts of inbox cards (src/card-notices.ts). A lock screen may show them. */
+export const CARD_NOTICE = {
+	title: { en: "An answer is needed", ko: "답변이 필요합니다" },
+	answer: { en: "Answer it in the inbox.", ko: "확인함에서 답해 주세요." },
+	permission: { en: "The agent waits until you allow or deny it.", ko: "허용하거나 거절할 때까지 에이전트가 기다립니다." },
+	repository: { en: "Repository: {repository}", ko: "저장소: {repository}" },
+	found: { en: "Found: {summary}", ko: "찾은 것: {summary}" },
+	unchecked: { en: "The security check couldn't finish.", ko: "보안검사를 끝내지 못했습니다." },
+	not_sent: { en: "It wasn't sent. Choose whether to send it.", ko: "아직 보내지 않았습니다. 보낼지 골라 주세요." },
+	agent: { en: "Agent: {agent}", ko: "에이전트: {agent}" },
+	agent_tool: { en: "Agent: {agent}\nTool: {tool}", ko: "에이전트: {agent}\n도구: {tool}" },
+} as const satisfies Readonly<Record<string, Text>>;
+/** The titles of the cards that store none; the web page and the app make theirs from the kind of the card. */
+export const CARD_NOTICE_TITLE = {
+	tool: { en: "Tool access request", ko: "도구 사용 허가" },
+	wider_tool: { en: "Wider tool access request", ko: "도구 권한 범위 넓히기" },
+	known_tools: { en: "Confirm existing permissions", ko: "기존 도구 권한 확인" },
+	file_transfer: { en: "Share a file with another agent?", ko: "다른 에이전트에게 파일을 넘길까요?" },
+	file_review: { en: "File read review", ko: "파일 읽기 검토" },
+	held_message: { en: "Security check of the message", ko: "메시지 보안 확인" },
+	held_answer: { en: "Security check of the answer", ko: "답변 보안 확인" },
+} as const satisfies Readonly<Record<string, Text>>;
+/** The tools an agent can ask for, named as on the web card (web/i18n/decisions.js). */
+export const TOOL_NAMES: Readonly<Record<string, Text>> = {
+	zgw_aside: { en: "Aside browser control", ko: "Aside 브라우저 제어" },
+	web_search: { en: "Web search", ko: "웹 검색" },
+	webfetch: { en: "Web page fetch", ko: "웹 페이지 가져오기" },
+	read: { en: "Read the knowledge folder", ko: "지식 폴더 읽기" },
+	write: { en: "Write files in the knowledge folder", ko: "지식 폴더에 파일 쓰기" },
+	edit: { en: "Edit files in the knowledge folder", ko: "지식 폴더 파일 고치기" },
+	zgw_agent_history_search: { en: "Conversation history search", ko: "대화 기록 검색" },
+	thread_close: { en: "Close session", ko: "세션 닫기" },
+	thread_archive: { en: "Archive session", ko: "세션 보관" },
+};
+
 /** Improvement 477 todo 8: the confirm card main's schedule proposal opens (src/schedule/proposals.ts). */
 export const SCHEDULE_PROPOSAL_TITLE: Readonly<Record<"create" | "update" | "delete" | "enable" | "disable", Text>> = {
 	create: { en: "Make this a scheduled run?", ko: "예약 작업으로 만들까요?" },

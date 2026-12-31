@@ -1,0 +1,56 @@
+격리: HOME <qa-home>, 포트 18640, launchd 접두사 com.zigmini.qa-32.20261231070714, BUN_INSTALL <qa-home>/.bun. 서비스는 켜지 않음
+
+### 설치
+$ bun add -g <qa>/work/branch.tgz 2>&1 | tail -1
+1 package installed [105.00ms]
+종료 코드 0
+
+### 동의 기록 없음, 사용자가 동의하지 않음
+$ zigmini setup --lang ko --engine-only
+"Trademark" means trademarks, service marks, and similar rights.
+
+Sustainable Use License 1.0: 개인·비상업 또는 내부 업무용 사용, 무료 비상업 배포. zigmini 수정본입니다. 전문: <qa-home>/.bun/install/global/node_modules/zigmini/src/engine/omo-ai-LICENSE.md
+엔진 라이선스에 동의하면 y를 입력하세요: 엔진 라이선스에 동의하지 않아 설치를 멈췄습니다. 비대화 설치는 --accept-license 가 필요합니다.
+종료 코드 1
+통과: 전문을 보여 주고, 바뀌었다고 하지 않고, 내려받지 않음
+
+### 동의 기록 없음, 물을 수 없음
+$ zigmini setup --lang ko --engine-only --non-interactive
+권한 동의: 확인됨(안내문 버전 1, 2026-12-31T07:31:58.021Z)
+엔진 설치 실패: 엔진 라이선스에 동의한 기록이 없습니다. `zigmini setup`을 실행해 라이선스를 읽고 동의하세요
+종료 코드 1
+통과: 동의한 기록이 없다고 함
+
+### 동의 기록 없음, 사용자가 동의함
+$ zigmini setup --lang ko --engine-only
+"Trademark" means trademarks, service marks, and similar rights.
+
+Sustainable Use License 1.0: 개인·비상업 또는 내부 업무용 사용, 무료 비상업 배포. zigmini 수정본입니다. 전문: <qa-home>/.bun/install/global/node_modules/zigmini/src/engine/omo-ai-LICENSE.md
+엔진 라이선스에 동의하면 y를 입력하세요: 엔진: 0.0.5-beta 설치와 기본 동작 확인을 마쳤습니다.
+종료 코드 0
+통과: 동의를 기록하고 설치함
+
+### 같은 라이선스에 이미 동의함
+$ zigmini setup --lang ko --engine-only --non-interactive
+권한 동의: 확인됨(안내문 버전 1, 2026-12-31T07:31:58.021Z)
+엔진: 0.0.5-beta 설치와 기본 동작 확인을 마쳤습니다.
+종료 코드 0
+통과: 다시 보여 주지 않고 끝남
+
+### 다른 내용에 동의한 기록, 물을 수 없음
+$ zigmini setup --lang ko --engine-only --non-interactive
+권한 동의: 확인됨(안내문 버전 1, 2026-12-31T07:31:58.021Z)
+엔진 설치 실패: 엔진 라이선스의 내용이 바뀌었는데 여기서는 동의를 물을 수 없습니다. 업데이트하다가 이 말이 나왔으면 먼저 설치할 버전을 배포 노트에서 확인하세요: https://github.com/owen-ever/zigmini/releases. 업데이트가 아니면 `zigmini setup --engine-only`를 실행해 새 내용을 읽고 동의하세요
+종료 코드 1
+통과: 내용이 바뀌었다고 하고 배포 노트를 안내함
+
+### 다른 내용에 동의한 기록, --accept-license
+$ zigmini setup --lang ko --engine-only --accept-license
+Sustainable Use License 1.0: 개인·비상업 또는 내부 업무용 사용, 무료 비상업 배포. zigmini 수정본입니다. 전문: <qa-home>/.bun/install/global/node_modules/zigmini/src/engine/omo-ai-LICENSE.md
+동의하신 뒤에 엔진 라이선스의 내용이 바뀌었습니다.
+--accept-license를 붙여 실행했으므로 이 라이선스에 동의한 것으로 기록합니다.
+엔진: 0.0.5-beta 설치와 기본 동작 확인을 마쳤습니다.
+종료 코드 0
+통과: 전문과 함께 바뀌었다고 알리고 새로 기록함
+
+결과: 통과 6/6

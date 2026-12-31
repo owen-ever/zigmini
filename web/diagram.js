@@ -1,5 +1,6 @@
 import dict from "./i18n/diagram.js";
 import { registerStrings, t } from "./i18n.js";
+import { pairedMarks } from "./marks.js";
 
 registerStrings(dict);
 
@@ -310,12 +311,7 @@ export function diagramAnnouncement(diagram, selection) {
 }
 
 export function diagramParts(text, markdown) {
-	const renderer = new markdown.Marked({
-		gfm: true,
-		breaks: true,
-		// Let Marked handle double delimiters; leave single tildes to inline text.
-		tokenizer: { del: (src) => src.startsWith("~~") ? false : undefined },
-	});
+	const renderer = new markdown.Marked({ gfm: true, breaks: true, tokenizer: pairedMarks() });
 	const tokens = renderer.lexer(text);
 	const parts = [];
 	let ordinary = [];

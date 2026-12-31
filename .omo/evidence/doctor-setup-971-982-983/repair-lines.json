@@ -1,0 +1,80 @@
+{
+  "target": "the lines of installEngine that decide on the second install (bug 971)",
+  "sampled": false,
+  "killed": 12,
+  "total": 12,
+  "results": [
+    {
+      "id": "src/engine/install.ts#equality-flip#0#const damaged = error instanceof Error && error.message.startsWith(ENGINE_ENDED) && before !== undefined && folderOf(target) === before;",
+      "line": 595,
+      "after": "const damaged = error instanceof Error && error.message.startsWith(ENGINE_ENDED) && before === undefined && folderOf(target) === before;",
+      "killedBy": "bug-971-an-engine-that-ends-at-its-start-is-installed-again-although-its-files-look-right: The input did not match the regular expression /^engine_download_failed: 127\\.0\\.0\\.1:1: /. Input:"
+    },
+    {
+      "id": "src/engine/install.ts#equality-flip#1#const damaged = error instanceof Error && error.message.startsWith(ENGINE_ENDED) && before !== undefined && folderOf(target) === before;",
+      "line": 595,
+      "after": "const damaged = error instanceof Error && error.message.startsWith(ENGINE_ENDED) && before !== undefined && folderOf(target) !== before;",
+      "killedBy": "bug-971-an-engine-that-ends-at-its-start-is-installed-again-although-its-files-look-right: The input did not match the regular expression /^engine_download_failed: 127\\.0\\.0\\.1:1: /. Input:"
+    },
+    {
+      "id": "src/engine/install.ts#logical-flip#0#const damaged = error instanceof Error && error.message.startsWith(ENGINE_ENDED) && before !== undefined && folderOf(target) === before;",
+      "line": 595,
+      "after": "const damaged = error instanceof Error || error.message.startsWith(ENGINE_ENDED) && before !== undefined && folderOf(target) === before;",
+      "killedBy": "bug-971-an-engine-that-ends-at-its-start-is-installed-again-although-its-files-look-right: Expected values to be strictly equal:"
+    },
+    {
+      "id": "src/engine/install.ts#logical-flip#1#const damaged = error instanceof Error && error.message.startsWith(ENGINE_ENDED) && before !== undefined && folderOf(target) === before;",
+      "line": 595,
+      "after": "const damaged = error instanceof Error && error.message.startsWith(ENGINE_ENDED) || before !== undefined && folderOf(target) === before;",
+      "killedBy": "bug-971-an-engine-that-ends-at-its-start-is-installed-again-although-its-files-look-right: Expected values to be strictly equal:"
+    },
+    {
+      "id": "src/engine/install.ts#logical-flip#2#const damaged = error instanceof Error && error.message.startsWith(ENGINE_ENDED) && before !== undefined && folderOf(target) === before;",
+      "line": 595,
+      "after": "const damaged = error instanceof Error && error.message.startsWith(ENGINE_ENDED) && before !== undefined || folderOf(target) === before;",
+      "killedBy": "bug-971-an-engine-that-ends-at-its-start-is-installed-again-although-its-files-look-right: Expected values to be strictly equal:"
+    },
+    {
+      "id": "src/engine/install.ts#equality-flip#0#if (!artifact || !damaged || options.inUse === undefined || await options.inUse(target)) throw error;",
+      "line": 596,
+      "after": "if (!artifact || !damaged || options.inUse !== undefined || await options.inUse(target)) throw error;",
+      "killedBy": "bug-971-an-engine-that-ends-at-its-start-is-installed-again-although-its-files-look-right: Expected values to be strictly equal:"
+    },
+    {
+      "id": "src/engine/install.ts#logical-flip#0#if (!artifact || !damaged || options.inUse === undefined || await options.inUse(target)) throw error;",
+      "line": 596,
+      "after": "if (!artifact && !damaged || options.inUse === undefined || await options.inUse(target)) throw error;",
+      "killedBy": "bug-971-an-engine-that-ends-at-its-start-is-installed-again-although-its-files-look-right: Expected values to be strictly equal:"
+    },
+    {
+      "id": "src/engine/install.ts#logical-flip#1#if (!artifact || !damaged || options.inUse === undefined || await options.inUse(target)) throw error;",
+      "line": 596,
+      "after": "if (!artifact || !damaged && options.inUse === undefined || await options.inUse(target)) throw error;",
+      "killedBy": "bug-971-an-engine-that-ends-at-its-start-is-installed-again-although-its-files-look-right: Expected values to be strictly equal:"
+    },
+    {
+      "id": "src/engine/install.ts#logical-flip#2#if (!artifact || !damaged || options.inUse === undefined || await options.inUse(target)) throw error;",
+      "line": 596,
+      "after": "if (!artifact || !damaged || options.inUse === undefined && await options.inUse(target)) throw error;",
+      "killedBy": "bug-971-an-engine-that-ends-at-its-start-is-installed-again-although-its-files-look-right: Expected values to be strictly equal:"
+    },
+    {
+      "id": "src/engine/install.ts#negation-removal#0#if (!artifact || !damaged || options.inUse === undefined || await options.inUse(target)) throw error;",
+      "line": 596,
+      "after": "if (artifact || !damaged || options.inUse === undefined || await options.inUse(target)) throw error;",
+      "killedBy": "bug-971-an-engine-that-ends-at-its-start-is-installed-again-although-its-files-look-right: The input did not match the regular expression /^engine_download_failed: 127\\.0\\.0\\.1:1: /. Input:"
+    },
+    {
+      "id": "src/engine/install.ts#negation-removal#1#if (!artifact || !damaged || options.inUse === undefined || await options.inUse(target)) throw error;",
+      "line": 596,
+      "after": "if (!artifact || damaged || options.inUse === undefined || await options.inUse(target)) throw error;",
+      "killedBy": "bug-971-an-engine-that-ends-at-its-start-is-installed-again-although-its-files-look-right: Expected values to be strictly equal:"
+    },
+    {
+      "id": "src/engine/install.ts#statement-deletion#0#if (!artifact || !damaged || options.inUse === undefined || await options.inUse(target)) throw error;",
+      "line": 596,
+      "after": "",
+      "killedBy": "an-engine-without-its-authentication-module-is-refused-by-name-and-never-reached-without-it: The input did not match the regular expression /engine_rpc_auth_module_missing/. Input:"
+    }
+  ]
+}

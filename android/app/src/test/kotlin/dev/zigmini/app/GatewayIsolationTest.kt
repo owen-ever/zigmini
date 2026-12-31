@@ -5,6 +5,8 @@ import android.content.Context
 import android.os.Looper
 import androidx.lifecycle.ViewModelStore
 import dev.zigmini.core.ChatItem
+import dev.zigmini.core.ResourceRead
+import dev.zigmini.core.Resources
 import dev.zigmini.core.TurnStats
 import dev.zigmini.core.parseEnvelope
 import dev.zigmini.core.provisionalGatewayId
@@ -146,6 +148,26 @@ class GatewayIsolationTest {
         drainMain()
         assertEquals(a.id, model.ui.value.activeGateway)
         assertEquals(AppPage.Chat, model.ui.value.page)
+    }
+
+    // Improvement 953: the work page asks every enrolled gateway, each with its own credential.
+    @Test
+    fun everyGatewayIsAskedForItsResourcesWithItsOwnCredential() {
+        val model = model()
+        for (gateway in listOf(a, b)) {
+            model.enrollScanned(payload(gateway))
+            drainMain()
+        }
+        repeat(2) {
+            model.readResources()
+            drainMain()
+        }
+        for (gateway in listOf(a, b)) {
+            assertEquals(gateway.host, 2, gateway.seen.count { it.path == "/api/resources" })
+            assertOnlyOwnCredential(gateway)
+        }
+        val nothingRead = ResourceRead.Known(Resources(null, null, null, null))
+        assertEquals(mapOf(a.id to nothingRead, b.id to nothingRead), model.ui.value.resources)
     }
 
     private fun historyPage(vararg events: String) = parseEnvelope(

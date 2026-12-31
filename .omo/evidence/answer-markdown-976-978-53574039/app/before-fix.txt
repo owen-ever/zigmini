@@ -1,0 +1,29 @@
+# dev 2b5351dad with the new tests AnswerPictureScreenTest and LinkGuardTest: 17 tests, 5 failed
+ok   AnswerPictureScreenTest.picturesStandBetweenTheirTextsAtTheirSize
+FAIL AnswerPictureScreenTest.aPictureMarkInCodeStaysThereAndItsAddressIsNotAskedFor
+     java.lang.AssertionError: expected:<[http://127.0.0.1:8701/api/media/real.png]> but was:<[https://example.com/a.png, https://example.com/b.png, http://127.0.0.1:8701/api/media/real.png]>
+ok   AnswerPictureScreenTest.aQuestionCardAndTheWordsOfAWorkOnTheirWayShowNoPicture
+FAIL AnswerPictureScreenTest.anExampleIsNotAskedForWhileTheAnswerIsWritten
+     java.lang.AssertionError: expected:<[http://127.0.0.1:8701/api/media/real.png]> but was:<[https://example.com/a.png, https://example.com/b.png, http://127.0.0.1:8701/api/media/real.png]>
+ok   AnswerPictureScreenTest.aPictureInATableOrAQuoteShowsWhileTheAnswerIsWritten
+FAIL LinkGuardTest.theMutantLoadersReproduceTheShippedLinks
+     org.junit.ComparisonFailure: expected:<글 코드 굵게 [안쪽 https://agent-flywheel.com/ 이름] 글> but was:<글 코드 굵게 [`안쪽` https://agent-flywheel.com/ `이름`] 글>
+ok   LinkGuardTest.anAddressEndsWhereItsSentenceGoesOn
+ok   LinkGuardTest.anAddressOpensWithALowerCaseWebScheme
+ok   LinkGuardTest.aSectionLinkShowsItsWordsInEveryKindOfLineButStaysInACodeBlock
+ok   LinkGuardTest.otherAddressesAndFilePathsAreNoLinks
+FAIL LinkGuardTest.anAnswerShowsLinksNextToItsBoldAndCodeInTheColoursOfItsPalette
+     org.junit.ComparisonFailure: expected:<글 코드 굵게 [안쪽 https://agent-flywheel.com/ 이름] 글> but was:<글 코드 굵게 [`안쪽` https://agent-flywheel.com/ `이름`] 글>
+ok   LinkGuardTest.aLineTheUserTypedLosesOnlyItsRealMarks
+ok   LinkGuardTest.aSectionLinkShowsOnlyItsWords
+ok   LinkGuardTest.anAnswerLinksItsHeadingsListsAndQuotesButNotItsCodeBlocks
+ok   LinkGuardTest.aTextShownAsWrittenKeepsItsMarksAndItsAddressesAreLinks
+ok   LinkGuardTest.aLinkOnAFilledButtonKeepsTheColorOfItsText
+FAIL LinkGuardTest.codeInsideBoldLosesItsBackticksInEveryKindOfLine
+     org.junit.ComparisonFailure: expected:<제목 [a
+     • 항목 b
+     인용 c
+     굵게 d]는> but was:<제목 [`a`
+     • 항목 `b`
+     인용 `c`
+     굵게 `d`]는>

@@ -33,7 +33,7 @@ test("revision two builds beside revision one and verifies its own cached hashes
  * (src/engine/build-id.ts EngineBuild), so a new engine takes the next free number here before it reaches dev. 0.0.1-beta and 0.0.2-beta
  * were never published, but installations of trial packages have them.
  */
-const REVISIONS: Readonly<Record<string, Readonly<Record<number, string>>>> = { "5.1.188": { 1: "5.1.188-zgw", 2: "0.0.1-beta", 3: "0.0.2-beta", 4: "0.0.3-beta", 5: "0.0.4-beta", 6: "0.0.5-beta" } };
+const REVISIONS: Readonly<Record<string, Readonly<Record<number, string>>>> = { "5.1.188": { 1: "5.1.188-zgw", 2: "0.0.1-beta", 3: "0.0.2-beta", 4: "0.0.3-beta", 5: "0.0.4-beta", 6: "0.0.5-beta", 7: "0.0.6-beta" } };
 
 /** Why gateways up to 3.2.0-beta would leave out the engine of a manifest that names a version, or null. */
 function revisionProblem({ upstream, version, revision }: { upstream: { omo: string }; version?: string; revision?: number }): string | null {
@@ -59,9 +59,9 @@ test("bug 839: no engine of this tree has the number of an engine in dev with ot
 	expect(numbers.reusedNumbers(numbers.devManifests(ROOT), numbers.treeManifests(ROOT))).toEqual([]);
 });
 
-test("the published gateways and the trial installations see the pinned 0.0.5-beta as another engine", () => {
-	const pinned = { version: "0.0.5-beta", revision: 6 };
-	const versioned = { "3.3.0-beta": { engineOmo: "5.1.188", engineVersion: "0.0.3-beta", engineRevision: 4 }, "3.3.2-beta": { engineOmo: "5.1.188", engineVersion: "0.0.4-beta", engineRevision: 5 }, "trial 0.0.1-beta": { engineOmo: "5.1.188", engineVersion: "0.0.1-beta", engineRevision: 2 }, "trial 0.0.2-beta": { engineOmo: "5.1.188", engineVersion: "0.0.2-beta", engineRevision: 3 } };
+test("the published gateways and the trial installations see the pinned 0.0.6-beta as another engine", () => {
+	const pinned = { version: "0.0.6-beta", revision: 7 };
+	const versioned = { "3.3.0-beta": { engineOmo: "5.1.188", engineVersion: "0.0.3-beta", engineRevision: 4 }, "3.3.2-beta": { engineOmo: "5.1.188", engineVersion: "0.0.4-beta", engineRevision: 5 }, "4.0.0-beta": { engineOmo: "5.1.188", engineVersion: "0.0.5-beta", engineRevision: 6 }, "trial 0.0.1-beta": { engineOmo: "5.1.188", engineVersion: "0.0.1-beta", engineRevision: 2 }, "trial 0.0.2-beta": { engineOmo: "5.1.188", engineVersion: "0.0.2-beta", engineRevision: 3 } };
 	expect(numbers.treeManifests(ROOT)["omo-5.1.188-gateway-port.manifest.json"]).toMatchObject(pinned);
 	const release = releaseOf(pinned);
 	const target = parseTarget(release.pkg, release.compat, "fixture", release.manifest);
@@ -69,7 +69,7 @@ test("the published gateways and the trial installations see the pinned 0.0.5-be
 	for (const [version, engine] of Object.entries(PUBLISHED_ENGINES)) expect(publishedEngineChanged(release.compat, release.manifest, engine), version).toBe(true);
 	for (const [version, engine] of Object.entries({ ...PUBLISHED_ENGINES, ...versioned })) {
 		expect(request.precheck({ kind: "npm", origin: "cli", current: { version, ...engine }, target,
-			consent: { noticeVersion: 1, noticeSha256: "", acceptedAt: "", zigminiVersion: version }, pending: null, busy: false, force: false, confirmSchema: true,
+			consent: { noticeVersion: 1, noticeSha256: "", acceptedAt: "", zigminiVersion: version }, pending: null, licenses: [], busy: false, force: false, confirmSchema: true,
 			running: false, store: { state: "missing" }, globalEngine: null }), version).toEqual({ ok: true, noticeChanged: false, engineChanged: true });
 	}
 	// What the revision beside the version is for: without a new one 3.2.0-beta keeps its engine, and anything but a number stops the update.
@@ -90,6 +90,7 @@ test("target reads revision from its own packaged manifest, including old packag
 				if (path === "package/package.json") return pkg;
 				if (path === "package/src/engine/compat.json") return compat;
 				if (path === "package/host/omo-check/patches/omo-5.1.30-gateway-port.manifest.json") return manifest;
+				if (path === "package/src/engine/omo-ai-LICENSE.md") return null;
 				throw new Error(`unexpected_tar_entry:${path}`);
 			},
 		});

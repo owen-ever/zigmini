@@ -1,11 +1,13 @@
 import { deepStrictEqual, match, strictEqual, throws } from "node:assert/strict";
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, readlinkSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, readlinkSync, renameSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { pathToFileURL } from "node:url";
+import { message } from "../../src/cli/messages.ts";
 import type * as ArtifactInstall from "../../src/engine/artifact-install.ts";
 import { tarGz } from "../../src/engine/artifact.ts";
 import type * as Installer from "../../src/engine/install.ts";
+import { tildeHome } from "../../src/security/terms.ts";
 import { type EngineArtifact, engineArtifact, fakeRun, started, versionLine } from "../fixtures/engine-artifact-install.ts";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
 
@@ -325,6 +327,88 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			strictEqual(await w.refusal(["/ok"]), "engine_candidate_executable_escape");
 		});
 	} },
+	{ name: "bug-971-a-folder-with-any-damage-is-replaced-by-a-finished-one-when-no-engine-runs-from-it", run: async (m) => {
+		const artifact = engineArtifact();
+		const outside = "node_modules/from-npm/index.js";
+		const run: Tools["run"] = async (args, folder) => {
+			const out = await fakeRun(args, folder);
+			if (args[1] === "install") {
+				mkdirSync(dirname(join(folder, outside)), { recursive: true });
+				writeFileSync(join(folder, outside), "whole\n");
+			}
+			return out;
+		};
+		await world(m, artifact, answers(artifact), async (w) => {
+			const asked: string[] = [];
+			const inUse = async (id: string) => { asked.push(id); return false; };
+			await w.install(["/ok"], {}, { run });
+			for (const [path, text] of [
+				["node_modules/omo-ai/index.js", "changed\n"], [ENTRY, null], [outside, null], [outside, "cut\n"], [artifact.info.packs[0]!.file, null], ["engine.json", null], [m.ARTIFACT_RECEIPT, null], [m.ARTIFACT_RECEIPT, "{"],
+				[m.FILE_LIST, "{"], ["node_modules", null],
+			] as const) {
+				rmSync(join(w.target, path), { recursive: true });
+				if (text !== null) writeFileSync(join(w.target, path), text);
+				asked.length = 0;
+				deepStrictEqual(await w.install(["/ok"], {}, { run, inUse }), artifact.info, path);
+				deepStrictEqual(asked, ["1.0.0-zgw", "1.0.0-zgw"], path);
+				strictEqual(readFileSync(join(w.target, outside), "utf8"), "whole\n", path);
+				deepStrictEqual(readdirSync(w.omo), ["1.0.0-zgw"], path);
+				// Whole again: the next install finds nothing to do.
+				deepStrictEqual(await w.install(["/never"], {}, { run: async () => { throw new Error("a command was started"); }, inUse: async () => { throw new Error("asked"); } }), artifact.info, path);
+			}
+			// The caller saw that the engine of a folder without visible damage does not start.
+			const downloads = w.hits.length;
+			await w.install(["/ok"], { broken: true }, { run, inUse });
+			strictEqual(w.hits.length, downloads + 1);
+		});
+	} },
+	{ name: "bug-971-a-damaged-folder-stays-as-it-is-while-its-engine-runs-and-when-the-repair-fails", run: async (m) => {
+		const artifact = engineArtifact();
+		await world(m, artifact, answers(artifact), async (w) => {
+			await w.install(["/ok"]);
+			const file = join(w.target, "node_modules/omo-ai/index.js");
+			writeFileSync(file, "changed\n");
+			const unchanged = (note: string) => deepStrictEqual([readdirSync(w.omo), readFileSync(file, "utf8")], [["1.0.0-zgw"], "changed\n"], note);
+			const free = async () => false;
+			const downloads = w.hits.length;
+			strictEqual(await w.refusal(["/ok"], {}, { inUse: async () => true }), message("ko", "engineInUse"));
+			strictEqual(w.hits.length, downloads);
+			unchanged("in use before the download");
+			let looks = 0;
+			strictEqual(await w.refusal(["/ok"], {}, { inUse: async () => ++looks === 2 }), message("ko", "engineInUse"));
+			unchanged("in use when the new one is ready");
+			strictEqual(await w.refusal(["/gone"], {}, { inUse: free }), `engine_download_failed: ${w.host}: http_404`);
+			unchanged("a failed download");
+			const stop = new AbortController();
+			strictEqual(await w.refusal(["/ok"], { signal: stop.signal }, { inUse: free, run: async () => { stop.abort(new Error("stopped")); return ""; } }), "stopped");
+			unchanged("a stopped setup");
+			// Another build of the same version is not ours to replace.
+			strictEqual(await w.refusal([], { source: engineArtifact({ note: "other" }).source(`http://${w.host}/ok`) }, { inUse: free }), message("ko", "engineForeign", { path: tildeHome(w.target) }));
+			unchanged("another build");
+			const failing = (at: number, code: string) => {
+				let moves = 0;
+				return (from: string, to: string) => {
+					if (++moves === at) throw Object.assign(new Error(code), { code });
+					renameSync(from, to);
+				};
+			};
+			strictEqual(await w.refusal(["/ok"], {}, { inUse: free, move: failing(1, "EBUSY"), platform: "win32" }), message("ko", "engineInUse"));
+			unchanged("Windows refuses to move an open folder");
+			strictEqual(await w.refusal(["/ok"], {}, { inUse: free, move: failing(1, "EACCES"), platform: "darwin" }), "EACCES");
+			unchanged("missing rights on a Mac are no engine in use");
+			strictEqual(await w.refusal(["/ok"], {}, { inUse: free, move: failing(2, "EPERM"), platform: "win32" }), "EPERM");
+			unchanged("the old folder comes back");
+			// Not even then: the old engine is never thrown away before the new one is in its place.
+			let moves = 0;
+			const stuck = (from: string, to: string) => {
+				if (++moves > 1) throw Object.assign(new Error("EPERM"), { code: "EPERM" });
+				renameSync(from, to);
+			};
+			strictEqual(await w.refusal(["/ok"], {}, { inUse: free, move: stuck, platform: "win32" }), "EPERM");
+			const [left, ...others] = readdirSync(w.omo);
+			deepStrictEqual([others, readFileSync(join(w.omo, left!, "node_modules/omo-ai/index.js"), "utf8")], [[], "changed\n"]);
+		});
+	} },
 	{ name: "the-override-is-tried-first-as-path-file-url-or-address-and-keeps-size-and-hash", run: async (m) => {
 		const artifact = engineArtifact();
 		await world(m, artifact, answers(artifact), async (w) => {
@@ -367,9 +451,9 @@ export const GUARDS: readonly Guard<Modules>[] = [
 	} },
 ];
 
-export const MUTATION_REGIONS: readonly MutationRegion[] = [{ file: "src/engine/artifact-install.ts", anchor: "const startedEntry =", lines: 1 }, ...[
+export const MUTATION_REGIONS: readonly MutationRegion[] = [{ file: "src/engine/artifact-install.ts", anchor: "const startedEntry =", lines: 1 }, { file: "src/runtime/move-folder.ts", anchor: "export function isBusy(" }, ...[
 	"export function artifactSource(", "async function fetchTo(", "function packageUrl(", "function check(", "async function takeOut(", "async function download(", "async function assertInstalled(",
-	"function receiptText(", "async function reuse(", "async function installNew(", "export async function installArtifact(",
+	"function receiptText(", "async function reuse(", "async function installNew(", "function installedFiles(", "function assertFiles(", "function receiptArtifact(", "async function replaceEngine(", "export async function installArtifact(",
 ].map((anchor) => ({ file: "src/engine/artifact-install.ts", anchor }))];
 
 /** Imports the modules the guards test from a mutant tree's src/ (runMutant runs it in the child process). */

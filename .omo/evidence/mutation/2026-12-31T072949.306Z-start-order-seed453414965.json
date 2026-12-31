@@ -1,0 +1,97 @@
+{
+  "target": "the order in which the gateway starts (src/main.ts)",
+  "seed": 453414965,
+  "candidates": 14,
+  "excluded": {},
+  "results": [
+    {
+      "id": "src/main.ts#engine-never#0#omo.start();",
+      "file": "src/main.ts",
+      "line": 1778,
+      "operator": "engine-never",
+      "before": "\tomo.start();",
+      "after": "\t",
+      "killedBy": "the engine is ready only after the app port has opened, or stays closed for the firewall: the engine did not complete within 10000ms",
+      "verdict": "killed",
+      "ms": 12930
+    },
+    {
+      "id": "src/main.ts#after-the-firewall#0#publish = (e) => {",
+      "file": "src/main.ts",
+      "line": 1667,
+      "operator": "after-the-firewall",
+      "before": "publish = (e) => {",
+      "after": "await openAllowedPorts(); publish = (e) => {",
+      "killedBy": "the work status shows a running heavy command while the firewall is being read: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 709
+    },
+    {
+      "id": "src/main.ts#before-the-app-ports#0#const phonePortProblem = await openAllowedPorts();",
+      "file": "src/main.ts",
+      "line": 1775,
+      "operator": "before-the-app-ports",
+      "before": "const phonePortProblem = await openAllowedPorts();",
+      "after": "const phonePortProblem = openAllowedPorts();",
+      "killedBy": "a gateway that was asked to end opens no app port when the firewall has been read after that: Missing expected rejection.",
+      "verdict": "killed",
+      "ms": 1918
+    },
+    {
+      "id": "src/main.ts#equality-flip#0#if (allowed === undefined) phones.sync();",
+      "file": "src/main.ts",
+      "line": 1075,
+      "operator": "equality-flip",
+      "before": "\tif (allowed === undefined) phones.sync();",
+      "after": "\tif (allowed !== undefined) phones.sync();",
+      "killedBy": "the work status shows a running heavy command while the firewall is being read: gateway exited before ready: update cleanup: work-watch new_install",
+      "verdict": "killed",
+      "ms": 400
+    },
+    {
+      "id": "src/main.ts#statement-deletion#0#if (leaving) return null;",
+      "file": "src/main.ts",
+      "line": 1074,
+      "operator": "statement-deletion",
+      "before": "\tif (leaving) return null;",
+      "after": "",
+      "killedBy": "a gateway that was asked to end opens no app port when the firewall has been read after that: update cleanup: work-watch new_install",
+      "verdict": "killed",
+      "ms": 2083
+    },
+    {
+      "id": "src/main.ts#boolean-flip#0#let shuttingDown = false;",
+      "file": "src/main.ts",
+      "line": 1738,
+      "operator": "boolean-flip",
+      "before": "let shuttingDown = false;",
+      "after": "let shuttingDown = true;",
+      "killedBy": "a gateway that is asked to end while it reads the firewall ends normally: the end of the gateway did not complete within 20000ms",
+      "verdict": "killed",
+      "ms": 21275
+    },
+    {
+      "id": "src/main.ts#after-the-firewall#0#let shuttingDown = false;",
+      "file": "src/main.ts",
+      "line": 1738,
+      "operator": "after-the-firewall",
+      "before": "let shuttingDown = false;",
+      "after": "await openAllowedPorts(); let shuttingDown = false;",
+      "killedBy": "a gateway that is asked to end while it reads the firewall ends normally: update cleanup: work-watch new_install",
+      "verdict": "killed",
+      "ms": 21206
+    },
+    {
+      "id": "src/main.ts#after-the-firewall#0#heavySlots.start();",
+      "file": "src/main.ts",
+      "line": 1707,
+      "operator": "after-the-firewall",
+      "before": "heavySlots.start();",
+      "after": "await openAllowedPorts(); heavySlots.start();",
+      "killedBy": "the work status shows a running heavy command while the firewall is being read: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 940
+    }
+  ],
+  "survivors": []
+}

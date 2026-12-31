@@ -5194,6 +5194,16 @@ export class Store {
 			.all(scope ?? null).map(toDecision);
 	}
 
+	/**
+	 * Bug 975: the cards that wait for the user's answer, whatever their kind, oldest first: not answered, nothing to look into first,
+	 * and their asker still waits (an expired one went on without the answer).
+	 */
+	awaitingDecisions(): Decision[] {
+		// Without the hint SQLite takes the index of submission_id and reads every card that never got an answer.
+		return this.db.query<DecisionRow, []>(`SELECT ${decisionColumns} FROM decisions INDEXED BY decisions_inbox WHERE ${unresolvedDecisions}
+			AND status = 'pending' AND submission_id IS NULL AND binding_state <> 'expired' ORDER BY created_at, id`).all().map(toDecision);
+	}
+
 	/** The open decisions and the ones changed at `at` or later, oldest first. */
 	openAndChangedDecisions(at: string): Decision[] {
 		return this.db.query<DecisionRow, [string]>(`SELECT ${decisionColumns} FROM decisions WHERE ${unresolvedDecisions}

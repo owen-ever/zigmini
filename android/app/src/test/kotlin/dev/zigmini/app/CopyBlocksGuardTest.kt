@@ -73,7 +73,7 @@ internal object CopyBlocksMutator : CodeMutator(COPY_TARGET, ::isBlockRule, COPY
 
 internal fun copyBlocksOf(bytes: ByteArray): CopyBlocks {
     val methods = CopyBlocksMutator.load(bytes).declaredMethods
-    val split = methods.single { it.name == "markdownBlocks" && it.parameterCount == 3 }
+    val split = methods.single { it.name == "markdownBlocks" }
     val rules = methods.filter { it.name == "codeAt" || it.name == "quoteAt" }.onEach { it.isAccessible = true }
     assertEquals(2, rules.size)
     return { text ->
@@ -84,7 +84,7 @@ internal fun copyBlocksOf(bytes: ByteArray): CopyBlocks {
             assertTrue("${rule.name} goes on after line $at", (found.second as Int) > at)
         }
         @Suppress("UNCHECKED_CAST")
-        invoke(split, text, true, false) as List<MarkdownBlock>
+        invoke(split, text, true, false, false, false) as List<MarkdownBlock>
     }
 }
 

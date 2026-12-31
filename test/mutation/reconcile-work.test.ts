@@ -11,10 +11,16 @@ const SPEC: GuardSpec = { module: join(import.meta.dir, "../unit/reconcile-work.
 const OPERATORS: readonly MutationOperator[] = [RELATIONAL_FLIP, NUMBER_SHIFT,
 	{ name: "schedule-removal", pattern: /this\.schedule\((?:work\.id|workId)\);/g, replace: () => "" },
 	{ name: "summary-untranslated", pattern: /say\(RECONCILE_CONFIRM_SUMMARIES\[verdict\.reason\]!\)/g, replace: () => "verdict.reason" },
+	{ name: "turn-uncounted", pattern: /binding\.turns\+\+;/g, replace: () => ";" },
 ];
 
 /** Mutants that cannot change behavior, with the reason. A surviving mutant not listed here fails the run. */
-const EQUIVALENT: Record<string, string> = {};
+const EQUIVALENT: Record<string, string> = {
+	"src/work.ts#number-shift#0#return Math.max(this.bindings.get(workId)?.turnAt ?? 0,":
+		"its only reader (pick in src/housekeeping/reconcile/work.ts) takes the later of this and the time of the latest command, which is always set and never as early as 1 ms after 1970.",
+	"src/housekeeping/reconcile/work.ts#number-shift#0#const idle = state !== null && !state.isStreaming && at(state.stateReadAt) > Math.max(at(latest.acceptedAt ?? latest.createdAt), e.activeSince ?? 0);":
+		"the reader itself: the later of the two is the time of the latest command, also when this is 1 ms after 1970.",
+};
 
 test("bug 282 reconcile guard tests kill a seeded sample of classifier and router trigger mutants", async () => {
 	const seed = process.env.ZGW_MUTATION_SEED ? Number(process.env.ZGW_MUTATION_SEED) : Math.floor(Math.random() * 2 ** 31);

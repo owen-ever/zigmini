@@ -1,0 +1,49 @@
+{
+  "target": "plan Todo 23 update pre-check, helper, rollback, state events and target (src/update/*.ts)",
+  "seed": 1291641641,
+  "count": 20,
+  "candidates": 408,
+  "excluded": {
+    "src/update/helper.ts#boolean-flip#0#return await untouchedRollback(request, deps, { failure: { untouched: true, message }, ...steps });": "Bugs 299, 513: untouchedRollback reads only failure.message; untouched is the type tag of UntouchedFailure (src/update/strategy.ts:31) and no code on this path reads its value, so true and false give the same rollback and result",
+    "src/update/target.ts#statement-deletion#0#if (text === null) return null;": "without the line JSON.parse(null) parses the string \"null\" to null, reading .omo of null throws inside the try, and the catch returns null: the same result",
+    "src/update/install-list.ts#statement-deletion#0#return null;": "the catch of the global package.json read: without the line spec stays undefined (the read threw before assigning it), and the next line returns null for a spec that is no string: the same result",
+    "src/update/helper.ts#boolean-flip#0#let fromRegistry = false;": "fromRegistry is read only in reinstall, which runs only after the pack step passed, and that step assigns it first; a pack step that throws returns before reinstall: the initial value is never read"
+  },
+  "ms": 1745,
+  "results": [
+    {
+      "id": "src/update/helper.ts#statement-deletion#0#return finish({ ...updated, supervisorError });",
+      "file": "src/update/helper.ts",
+      "line": 286,
+      "operator": "statement-deletion",
+      "before": "\t\treturn finish({ ...updated, supervisorError });",
+      "after": "",
+      "killedBy": "bug-970-a-supervisor-that-was-not-replaced-is-in-the-result-of-an-update-that-worked: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 362
+    },
+    {
+      "id": "src/update/helper.ts#statement-deletion#0#if (supervisorError === null) return done;",
+      "file": "src/update/helper.ts",
+      "line": 284,
+      "operator": "statement-deletion",
+      "before": "\t\tif (supervisorError === null) return done;",
+      "after": "",
+      "killedBy": "bug-970-a-supervisor-that-was-not-replaced-is-in-the-result-of-an-update-that-worked: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 336
+    },
+    {
+      "id": "src/update/helper.ts#equality-flip#0#if (supervisorError === null) return done;",
+      "file": "src/update/helper.ts",
+      "line": 284,
+      "operator": "equality-flip",
+      "before": "\t\tif (supervisorError === null) return done;",
+      "after": "\t\tif (supervisorError !== null) return done;",
+      "killedBy": "bug-970-a-supervisor-that-was-not-replaced-is-in-the-result-of-an-update-that-worked: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 342
+    }
+  ],
+  "survivors": []
+}

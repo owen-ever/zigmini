@@ -1,0 +1,189 @@
+{
+  "target": "plan Todo 22 web/update.js",
+  "seed": 2002687942,
+  "count": 16,
+  "candidates": 131,
+  "excluded": {
+    "web/update.js#number-shift#0#let newest = 0;": "newest is only counted up and compared for equality with a value that was read from it, so no caller can see where it started"
+  },
+  "ms": 915,
+  "results": [
+    {
+      "id": "web/update.js#statement-deletion#0#return resultLine(data.result);",
+      "file": "web/update.js",
+      "line": 134,
+      "operator": "statement-deletion",
+      "before": "\t\treturn resultLine(data.result);",
+      "after": "",
+      "killedBy": "a-stored-ok-result-still-shows-on-a-page-loaded-on-another-version-or-without-a-known-version: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 39
+    },
+    {
+      "id": "web/update.js#statement-deletion#0#if (result.ok) return t(\"update.completed\", { from: result.from, to: result.to });",
+      "file": "web/update.js",
+      "line": 121,
+      "operator": "statement-deletion",
+      "before": "\tif (result.ok) return t(\"update.completed\", { from: result.from, to: result.to });",
+      "after": "",
+      "killedBy": "a-stored-ok-result-still-shows-on-a-page-loaded-on-another-version-or-without-a-known-version: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 40
+    },
+    {
+      "id": "web/update.js#equality-flip#1#const failure = typeof status.error === \"string\" && status.error !== \"\" ? status.error : null;",
+      "file": "web/update.js",
+      "line": 46,
+      "operator": "equality-flip",
+      "before": "\tconst failure = typeof status.error === \"string\" && status.error !== \"\" ? status.error : null;",
+      "after": "\tconst failure = typeof status.error === \"string\" && status.error === \"\" ? status.error : null;",
+      "killedBy": "a-failed-lookup-is-shown-with-a-retry-hint-in-place-of-the-version-line-or-under-the-last-known-one: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 41
+    },
+    {
+      "id": "web/update.js#statement-deletion#0#if (data === null || typeof data !== \"object\") return null;#copy2",
+      "file": "web/update.js",
+      "line": 26,
+      "operator": "statement-deletion",
+      "before": "\tif (data === null || typeof data !== \"object\") return null;",
+      "after": "",
+      "killedBy": "parseNotice-is-null-for-no-newer-version-and-for-every-malformed-shape: Cannot destructure property 'current' from null or undefined value",
+      "verdict": "killed",
+      "ms": 40
+    },
+    {
+      "id": "web/update.js#equality-flip#0#if (status === 202 && typeof b.id === \"string\") return { kind: \"started\", id: b.id, line: t(\"update.started\", { from: b.from, to: b.to }) };",
+      "file": "web/update.js",
+      "line": 82,
+      "operator": "equality-flip",
+      "before": "\tif (status === 202 && typeof b.id === \"string\") return { kind: \"started\", id: b.id, line: t(\"update.started\", { from: b.from, to: b.to }) };",
+      "after": "\tif (status !== 202 && typeof b.id === \"string\") return { kind: \"started\", id: b.id, line: t(\"update.started\", { from: b.from, to: b.to }) };",
+      "killedBy": "updateStep-maps-a-start-each-question-refusal-and-anything-else: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 45
+    },
+    {
+      "id": "web/update.js#logical-flip#0#if (b.code === \"license_required\" && license !== null && typeof license === \"object\" && typeof license.sha256 === \"string\" && typeof license.text === \"string\") {",
+      "file": "web/update.js",
+      "line": 88,
+      "operator": "logical-flip",
+      "before": "\tif (b.code === \"license_required\" && license !== null && typeof license === \"object\" && typeof license.sha256 === \"string\" && typeof license.text === \"string\") {",
+      "after": "\tif (b.code === \"license_required\" || license !== null && typeof license === \"object\" && typeof license.sha256 === \"string\" && typeof license.text === \"string\") {",
+      "killedBy": "updateStep-maps-a-start-each-question-refusal-and-anything-else: undefined is not an object (evaluating 'license.text')",
+      "verdict": "killed",
+      "ms": 41
+    },
+    {
+      "id": "web/update.js#boolean-flip#0#return { current, latest, updatable: updatable === true, changelogUrl: typeof changelogUrl === \"string\" ? changelogUrl : null };",
+      "file": "web/update.js",
+      "line": 30,
+      "operator": "boolean-flip",
+      "before": "\treturn { current, latest, updatable: updatable === true, changelogUrl: typeof changelogUrl === \"string\" ? changelogUrl : null };",
+      "after": "\treturn { current, latest, updatable: updatable === false, changelogUrl: typeof changelogUrl === \"string\" ? changelogUrl : null };",
+      "killedBy": "parseNotice-reads-a-version-available-payload-and-a-status-body-with-a-newer-version: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 39
+    },
+    {
+      "id": "web/update.js#equality-flip#0#if (available === false) return null;",
+      "file": "web/update.js",
+      "line": 28,
+      "operator": "equality-flip",
+      "before": "\tif (available === false) return null;",
+      "after": "\tif (available !== false) return null;",
+      "killedBy": "parseNotice-reads-a-version-available-payload-and-a-status-body-with-a-newer-version: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 43
+    },
+    {
+      "id": "web/update.js#logical-flip#0#if (status === null || typeof status !== \"object\" || typeof status.current !== \"string\") {",
+      "file": "web/update.js",
+      "line": 40,
+      "operator": "logical-flip",
+      "before": "\tif (status === null || typeof status !== \"object\" || typeof status.current !== \"string\") {",
+      "after": "\tif (status === null && typeof status !== \"object\" || typeof status.current !== \"string\") {",
+      "killedBy": "the-settings-area-without-a-gateway-answer-shows-unknown: null is not an object (evaluating 'status.current')",
+      "verdict": "killed",
+      "ms": 42
+    },
+    {
+      "id": "web/update.js#statement-deletion#0#return { kind: \"consent\", message, text: license.text, accept: { licenseSha256: license.sha256 } };",
+      "file": "web/update.js",
+      "line": 89,
+      "operator": "statement-deletion",
+      "before": "\t\treturn { kind: \"consent\", message, text: license.text, accept: { licenseSha256: license.sha256 } };",
+      "after": "",
+      "killedBy": "updateStep-maps-a-start-each-question-refusal-and-anything-else: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 43
+    },
+    {
+      "id": "web/update.js#logical-flip#1#if (data.result.ok === true && loadedVersion !== null && data.result.to === loadedVersion) return null;",
+      "file": "web/update.js",
+      "line": 133,
+      "operator": "logical-flip",
+      "before": "\t\tif (data.result.ok === true && loadedVersion !== null && data.result.to === loadedVersion) return null;",
+      "after": "\t\tif (data.result.ok === true && loadedVersion !== null || data.result.to === loadedVersion) return null;",
+      "killedBy": "a-stored-ok-result-still-shows-on-a-page-loaded-on-another-version-or-without-a-known-version: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 39
+    },
+    {
+      "id": "web/update.js#equality-flip#3#if (typeof current !== \"string\" || typeof latest !== \"string\" || current === \"\" || latest === \"\") return null;",
+      "file": "web/update.js",
+      "line": 29,
+      "operator": "equality-flip",
+      "before": "\tif (typeof current !== \"string\" || typeof latest !== \"string\" || current === \"\" || latest === \"\") return null;",
+      "after": "\tif (typeof current !== \"string\" || typeof latest !== \"string\" || current === \"\" || latest !== \"\") return null;",
+      "killedBy": "parseNotice-reads-a-version-available-payload-and-a-status-body-with-a-newer-version: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 41
+    },
+    {
+      "id": "web/update.js#equality-flip#1#const b = body !== null && typeof body === \"object\" ? body : {};",
+      "file": "web/update.js",
+      "line": 80,
+      "operator": "equality-flip",
+      "before": "\tconst b = body !== null && typeof body === \"object\" ? body : {};",
+      "after": "\tconst b = body !== null && typeof body !== \"object\" ? body : {};",
+      "killedBy": "a-pending-questions-refusal-becomes-the-questions-step-with-the-server-words: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 43
+    },
+    {
+      "id": "web/update.js#logical-flip#1#if (result === null || typeof result !== \"object\" || typeof result.ok !== \"boolean\") return null;",
+      "file": "web/update.js",
+      "line": 120,
+      "operator": "logical-flip",
+      "before": "\tif (result === null || typeof result !== \"object\" || typeof result.ok !== \"boolean\") return null;",
+      "after": "\tif (result === null || typeof result !== \"object\" && typeof result.ok !== \"boolean\") return null;",
+      "killedBy": "a-stored-ok-result-still-shows-on-a-page-loaded-on-another-version-or-without-a-known-version: undefined is not an object (evaluating 'result.ok')",
+      "verdict": "killed",
+      "ms": 40
+    },
+    {
+      "id": "web/update.js#statement-deletion#0#if (typeof current !== \"string\" || typeof latest !== \"string\" || current === \"\" || latest === \"\") return null;",
+      "file": "web/update.js",
+      "line": 29,
+      "operator": "statement-deletion",
+      "before": "\tif (typeof current !== \"string\" || typeof latest !== \"string\" || current === \"\" || latest === \"\") return null;",
+      "after": "",
+      "killedBy": "parseNotice-is-null-for-no-newer-version-and-for-every-malformed-shape: {}",
+      "verdict": "killed",
+      "ms": 41
+    },
+    {
+      "id": "web/update.js#return-change#0#if (data === null || typeof data !== \"object\") return null;#copy2",
+      "file": "web/update.js",
+      "line": 26,
+      "operator": "return-change",
+      "before": "\tif (data === null || typeof data !== \"object\") return null;",
+      "after": "\tif (data === null || typeof data !== \"object\") return \"context_changed\";",
+      "killedBy": "parseNotice-is-null-for-no-newer-version-and-for-every-malformed-shape: null",
+      "verdict": "killed",
+      "ms": 41
+    }
+  ],
+  "survivors": []
+}

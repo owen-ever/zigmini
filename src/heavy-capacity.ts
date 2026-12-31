@@ -117,7 +117,7 @@ export interface CapacityStep {
 	readonly busy: number | null;
 }
 
-/** One sample every SAMPLE_MS. `demand`: a live waiter could start if the total were one higher. */
+/** One sample every SAMPLE_MS. `demand`: a live waiter cannot start at this total but could at the ceiling. */
 export function step(state: CapacityState, sample: CapacitySample, demand: boolean): CapacityStep {
 	const busy = busyShare(state.cpu, sample.cpu);
 	const { level, reason } = classify(sample, state.swap[0] ?? sample.swapUsedBytes, busy);

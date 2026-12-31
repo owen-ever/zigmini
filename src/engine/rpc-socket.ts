@@ -10,6 +10,12 @@ export interface EngineSocketOptions {
 	readonly agentDir: string;
 }
 
+export interface EngineConnection {
+	readonly socket: Socket;
+	/** The launch of the engine that answered, proven with its key. Null from the native transport fixture, which proves nothing. */
+	readonly launchId: string | null;
+}
+
 /** The node_modules folder of the engine that `binary` starts. */
 function engineModules(binary: string): string {
 	return dirname(dirname(dirname(realpathSync(binary))));
@@ -47,7 +53,7 @@ export function engineAuthModule(binary: string, modules: string, legacy: string
  * Use the selected engine's key-record validation and challenge-response implementation. On Windows (improvement 700) it also turns
  * the socket path into the host's named pipe, with the secret the host left in `<socket>.secret`.
  */
-export async function connectEngineSocket(options: EngineSocketOptions): Promise<Socket> {
+export async function connectEngine(options: EngineSocketOptions): Promise<EngineConnection> {
 	const modules = engineModules(options.binary);
 	const authPath = join(modules, "@code-yeongyu/senpi/dist/modes/rpc/rpc-auth-client.js");
 	const selected = engineAuthModule(options.binary, modules, authPath);
@@ -60,10 +66,12 @@ export async function connectEngineSocket(options: EngineSocketOptions): Promise
 		if (typeof result !== "object" || result === null || !("socket" in result) || !(result.socket instanceof Socket)) {
 			throw new Error("engine_rpc_auth_socket_invalid");
 		}
-		return result.socket;
+		const { protocol } = result as { readonly protocol?: { readonly data?: { readonly auth?: { readonly launch_id?: unknown } } } };
+		const launchId = protocol?.data?.auth?.launch_id;
+		return { socket: result.socket, launchId: typeof launchId === "string" ? launchId : null };
 	}
 	// The native transport fixture is no engine package and speaks plain RPC.
-	return await new Promise<Socket>((resolve, reject) => {
+	const socket = await new Promise<Socket>((resolve, reject) => {
 		const socket = createConnection(options.socketPath);
 		socket.once("error", reject);
 		socket.once("connect", () => {
@@ -71,4 +79,9 @@ export async function connectEngineSocket(options: EngineSocketOptions): Promise
 			resolve(socket);
 		});
 	});
+	return { socket, launchId: null };
+}
+
+export async function connectEngineSocket(options: EngineSocketOptions): Promise<Socket> {
+	return (await connectEngine(options)).socket;
 }

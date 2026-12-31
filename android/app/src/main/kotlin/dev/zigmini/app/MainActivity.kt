@@ -157,6 +157,8 @@ class MainActivity : ComponentActivity() {
             loadOlder = model::loadOlder,
             dismissWorkSlot = model::dismissWorkSlot,
             readUsage = model::readUsage,
+            readResources = model::readResources,
+            forgetResources = model::forgetResources,
             setUsageSide = model::setUsageSide,
             setSideFolded = model::setSideFolded,
             openWorkDetail = model::openWorkDetail,

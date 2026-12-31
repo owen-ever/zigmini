@@ -108,7 +108,7 @@ internal object TypedBlocksMutator : CodeMutator(TYPED_TARGET, ::isTypedRule, TY
 
 internal fun typedBlocksOf(bytes: ByteArray): TypedBlocks {
     val methods = TypedBlocksMutator.load(bytes).declaredMethods
-    val split = methods.single { it.name == "markdownBlocks" && it.parameterCount == 3 }
+    val split = methods.single { it.name == "markdownBlocks" }
     val rule = methods.single { it.name == "typedBlockAt" }.apply { isAccessible = true }
     return { text ->
         val lines = text.lines()
@@ -118,7 +118,7 @@ internal fun typedBlocksOf(bytes: ByteArray): TypedBlocks {
             assertTrue("a block goes on after line $at", (found.second as Int) > at)
         }
         @Suppress("UNCHECKED_CAST")
-        invoke(split, text, true, true) as List<MarkdownBlock>
+        invoke(split, text, true, true, false, false) as List<MarkdownBlock>
     }
 }
 
@@ -157,11 +157,11 @@ class TypedMessageGuardTest {
 
     @Test fun wavesAroundWordsStay() = assertEquals("네~~그래요~~", shownOf(shippedTypedBlocks("네~~그래요~~")))
 
-    /** The rules of a typed text are not those of an answer: the same marks in an answer give what they gave before. */
+    /** The rules of a typed text are not those of an answer: the same marks in an answer give something else. Code inside bold is code in both (bug 976). */
     @Test
     fun anAnswerKeepsItsOwnRules() {
         val shown = markdownLite("# 제목\n* 표\n+ 더\n- 하나\n>_< 인용\n[글](#절) **굵게 `코드`** ``x``\n```npm test\n# a\n```", ZigColors.Dark)
-        assertEquals("제목\n• 표\n• 더\n• 하나\n_< 인용\n글 굵게 `코드` `x`\n# a", shown.text)
+        assertEquals("제목\n• 표\n• 더\n• 하나\n_< 인용\n글 굵게 코드 `x`\n# a", shown.text)
         val table = MarkdownBlock.Table(listOf("a", "b"), listOf(TableAlign.Start, TableAlign.Start), listOf(listOf("1", "2")))
         assertEquals(
             listOf(MarkdownBlock.Text("앞"), MarkdownBlock.Quote("_<"), table, MarkdownBlock.Text("뒤"), MarkdownBlock.Code("foo")),

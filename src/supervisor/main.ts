@@ -6,6 +6,7 @@ import { isWindows } from "../runtime/platform.ts";
 import { replaceFile } from "../runtime/replace-file.ts";
 import { requestShutdown, shutdownUrl } from "../runtime/shutdown-request.ts";
 import { endTree } from "../runtime/windows-process.ts";
+import { installedVersion } from "../update/helper.ts";
 import { applyRequest, type ControlRecord, type ControlRequest, readControl, serveControl, SUPERVISOR_PROTOCOL, supervisorRequest } from "./control.ts";
 import { acquireLock, createSupervisor, type LockFiles, parseSpec, processStartCommand, releaseLock, type ServiceRecord,
 	type ServiceSpec, type ServiceStore, type SupervisorDeps } from "./core.ts";
@@ -170,6 +171,8 @@ export async function endLeftServices(ctx: LaunchdContext, platform: string = pr
 }
 
 export async function main(args: readonly string[], platform: string = process.platform, ctx: LaunchdContext = systemContext()): Promise<number> {
+	// Read first: an update may replace the package folder while this supervisor waits for a takeover.
+	const version = installedVersion(ctx.packageRoot);
 	let config: Record<string, string>;
 	try {
 		config = configOf(ctx);
@@ -216,7 +219,7 @@ export async function main(args: readonly string[], platform: string = process.p
 	};
 	const token = randomBytes(32).toString("hex");
 	const server = serveControl(token, home, handle);
-	const record: ControlRecord = { pid: process.pid, port: server.port!, token, protocol: SUPERVISOR_PROTOCOL };
+	const record: ControlRecord = { pid: process.pid, port: server.port!, token, protocol: SUPERVISOR_PROTOCOL, ...version === null ? {} : { version } };
 	const recordText = `${JSON.stringify(record)}\n`;
 	// The token is a secret: owner-only where the file system has modes.
 	writeWhole(controlFile, recordText);

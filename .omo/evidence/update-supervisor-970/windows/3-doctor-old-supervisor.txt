@@ -1,0 +1,39 @@
+# doctor
+GUARD home=<다른 설치의 사용자 폴더>\zgw970\home port=28700 prefix=com.zigmini-test-970 bun=<다른 설치의 사용자 폴더>\zgw970\bun
+zigmini 상태
+  [정상] zigmini를 켜 두는 프로그램  pid 16032
+  [경고] zigmini를 켜 두는 프로그램의 버전  이전 버전으로 실행 중인데, 설치된 버전은 9.70.1-beta입니다. 게이트웨이는 계속 동작합니다. 이 프로그램에는 설치된 버전에서 고친 내용이 빠져 있을 수 있습니다. 실행 중인 작업이 없을 때 `zigmini stop`을 실행한 다음 `zigmini start`를 실행해 주세요. `zigmini stop`은 실행 중인 작업을 끊습니다.
+  [정상] gateway  pid 12168
+  [정상] bridge  pid 16840
+  [정상] 브리지 포트  127.0.0.1:28990
+  [정상] 게이트웨이  HTTP 200
+  [정상] 엔진 연결
+  [정상] 새 버전 확인  최신 버전 사용 중 (9.70.1-beta)
+  [정보] 게이트웨이 통계  승인된 기기 0, 대화 턴 0, 제공자 1
+  [정보] 엔진 버전  고정 0.0.5-beta (OMO 5.1.188), 전역 ?, npm 최신 5.1.164
+  [경고] 엔진 RPC 호스트 데몬  윈도우가 목록을 주지 않았습니다. SSH 세션에서는 목록을 주지 않습니다
+  [정상] thread gateway 스키마  저장소 22, 엔진 지원 22
+  [정상] 디스크 여유  366.6GB
+  [정보] 정리 후보 (회수)  0개
+  [정보] 정리 후보 (상태 정리)  0개
+  [꺼짐(설정)] 외부 접속  고르지 않음(앱 포트 꺼짐)
+  [정보] 설치 목록  파일에서 설치한 판 9.70.1-beta. 레지스트리에서 다시 설치할 대상이 없어 확인만 합니다
+  [정상] 실행 세대 슬롯  남은 슬롯 없음
+  [경고] zigmini 명령  없습니다. `zigmini doctor --fix`로 만듭니다
+  [경고] zigmini 명령의 PATH 항목  없습니다. `zigmini doctor --fix`로 더합니다
+  [경고] 로그인할 때 자동 시작  꺼져 있습니다. `zigmini doctor --fix`로 켭니다
+  [정상] Git Bash  C:\Program Files\Git\bin\bash.exe
+  [정상] 권한 동의  안내문 버전 1
+
+모두 정상입니다.
+EXIT 0
+STEP_EXIT 0
+
+# state
+GUARD home=<다른 설치의 사용자 폴더>\zgw970\home port=28700 prefix=com.zigmini-test-970 bun=<다른 설치의 사용자 폴더>\zgw970\bun
+installed 9.70.1-beta | health HTTP 200 omo=ready version=9.70.1-beta
+supervisor pid=16032 started=13:08:37 version=(none written)
+service bridge pid=16840 started=13:08:37 stopped=false
+service gateway pid=12168 started=13:08:41 stopped=false
+update null
+STEP_EXIT 0

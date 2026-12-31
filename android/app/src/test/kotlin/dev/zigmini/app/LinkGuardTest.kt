@@ -89,12 +89,13 @@ internal fun guardAnswerLinks(inline: (String) -> AnnotatedString, colors: ZigCo
         assertEquals(text, shown, result.text)
         assertEquals(text, links, linksOf(result))
     }
-    val styled = inline("[**글** `코드`]($GITHUB) **굵게 `그대로` $FLYWHEEL**")
-    assertEquals("글 코드 굵게 `그대로` $FLYWHEEL", styled.text)
-    assertEquals(listOf("글 코드" to GITHUB, FLYWHEEL to FLYWHEEL), linksOf(styled))
+    // Code inside bold is code as well: until bug 976 was fixed, an answer kept its backticks there.
+    val styled = inline("[**글** `코드`]($GITHUB) **굵게 `안쪽` $FLYWHEEL [`이름` 글]($GITHUB)**")
+    assertEquals("글 코드 굵게 안쪽 $FLYWHEEL 이름 글", styled.text)
+    assertEquals(listOf("글 코드" to GITHUB, FLYWHEEL to FLYWHEEL, "이름 글" to GITHUB), linksOf(styled))
     fun shownWith(style: (SpanStyle) -> Boolean) = styled.spanStyles.filter { style(it.item) }.map { styled.text.substring(it.start, it.end) }
-    assertEquals(listOf("글", "굵게 `그대로` $FLYWHEEL"), shownWith { it.fontWeight == FontWeight.Bold && it.color == Color.Unspecified })
-    assertEquals(listOf("코드"), shownWith { it.fontFamily == FontFamily.Monospace && it.color == colors.warnInk && it.background == colors.deep })
+    assertEquals(listOf("글", "굵게 안쪽 $FLYWHEEL 이름 글"), shownWith { it.fontWeight == FontWeight.Bold && it.color == Color.Unspecified })
+    assertEquals(listOf("코드", "안쪽", "이름"), shownWith { it.fontFamily == FontFamily.Monospace && it.color == colors.warnInk && it.background == colors.deep })
     for (link in styled.getLinkAnnotations(0, styled.length)) {
         val style = (link.item as LinkAnnotation.Url).styles!!.style!!
         assertEquals(colors.accentInk to TextDecoration.Underline, style.color to style.textDecoration)
@@ -170,8 +171,8 @@ internal object LinkTextMutator : CodeMutator(
         Regex("typedLite@ICONST_0#[56]:0to-?1|typedLite@BIPUSH#0:6to[57]") to "ignoreCase and limit of `split`: $DEFAULTED",
         Regex("typedLite@ICONST_0#8:0to-?1|typedLite@ICONST_2#0:2to[13]") to "ignoreCase of `startsWith`: $DEFAULTED",
         Regex("typedLite@ICONST_1#2:1to2") to "the line number is only tested against zero",
-        Regex("typedLite@ICONST_1#[34]:1to2|inline-[^@$]*@ICONST_1#[35]:1to2") to STAYS_TRUE,
-        Regex("inline-[^@]*[$]default@(ICONST_4#0:4to[35]|IFEQ#0:negate)") to "keepMarks: $DEFAULTED",
+        Regex("typedLite@ICONST_1#[34]:1to2|inline-[^@$]*@ICONST_1#3:1to2") to STAYS_TRUE,
+        Regex("inline-[^@$]*@(ICONST_0#5:0to-?1|ICONST_4#1:4to[35])|inline-[^@]*[$]default@(ICONST_4#0:4to[35]|IFEQ#0:negate)") to "keepMarks: $DEFAULTED",
         Regex("webLink-[^@]*@ICONST_4#0:4to5") to NO_DEFAULT_BIT,
     ),
 )
@@ -266,6 +267,13 @@ class LinkGuardTest {
         val shown = markdownLite("# 제목 $GITHUB\n- 항목 $FLYWHEEL.\n> 인용 [글]($GITHUB)\n```\n$FLYWHEEL\n```", dark)
         assertEquals("제목 $GITHUB\n• 항목 $FLYWHEEL.\n인용 글\n$FLYWHEEL", shown.text)
         assertEquals(listOf(GITHUB to GITHUB, FLYWHEEL to FLYWHEEL, "글" to GITHUB), linksOf(shown))
+    }
+
+    @Test
+    fun codeInsideBoldLosesItsBackticksInEveryKindOfLine() {
+        val shown = markdownLite("# **제목 `a`**\n- **항목 `b`**\n> **인용 `c`**\n**굵게 `d`**는", dark)
+        assertEquals("제목 a\n• 항목 b\n인용 c\n굵게 d는", shown.text)
+        assertEquals(listOf("a", "b", "c", "d"), shown.spanStyles.filter { it.item.fontFamily == FontFamily.Monospace }.map { shown.text.substring(it.start, it.end) })
     }
 
     @Test
