@@ -391,7 +391,7 @@ export const GUARDS: readonly Guard<ReleasePack>[] = [
 		name: "an engine pin without a download address stops before the APK build; one with an address or with patches does not",
 		run: (mod) => {
 			const engine = (manifest: object) => ({ files: { "src/engine/compat.json": JSON.stringify({ omo: "9.9.9" }), "host/omo-check/patches/omo-9.9.9-gateway-port.manifest.json": JSON.stringify(manifest) } });
-			const built = (urls: readonly string[]) => engine({ revision: 1, artifact: { sha256: "a".repeat(64), size: 1, urls } });
+			const built = (urls: readonly string[]) => engine({ revision: 1, artifact: { sha256: "a".repeat(64), size: 1, urls, packages: {} } });
 			const patched = engine({ revision: 1, patchRoot: "node_modules", patches: ["one.patch"], files: [{ path: "node_modules/a.js", originalSha256: "a".repeat(64), patchedSha256: "b".repeat(64) }] });
 			withRepo(built([]), (root) => stoppedBeforeBuild(runFlow(mod, root, { engine: true }), root, "engine_address_missing"));
 			for (const repo of [built(["https://engine.example/engine.tar.gz"]), patched]) withRepo(repo, (root) => deepStrictEqual(mod.engineAddressProblems(root), []));

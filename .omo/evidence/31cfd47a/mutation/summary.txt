@@ -1,0 +1,189 @@
+# bun run test:mutation, new random seeds (first run, on the final gateway code)
+MUTATION_SELECT base=47a8a2aa680fe13b6041f90a3d31348c5ea9572a changed=61 files=579 selected=16 outside=8 unwatched=555 unknown=0 pathOnly=10
+MUTATION_SELECTED access-restart.test.ts <- lines src/cli/access.ts:164-196; lines src/phone-ports.ts:98-112
+MUTATION_SELECTED app-download.test.ts <- lines src/app-download.ts:169-185; lines src/phone-ports.ts:98-112; test code test/unit/app-download.guards.ts
+MUTATION_SELECTED bridge-plist-sync.test.ts <- lines src/cli/access.ts:164-196; lines src/phone-ports.ts:98-112
+MUTATION_SELECTED cli-access.test.ts <- lines src/cli/access.ts:164-196; lines src/phone-ports.ts:98-112; test code test/unit/cli-access.guards.ts
+MUTATION_SELECTED cli-pair.test.ts <- lines src/phone-ports.ts:98-112
+MUTATION_SELECTED cli-setup.test.ts <- lines src/phone-ports.ts:98-112
+MUTATION_SELECTED consent.test.ts <- lines src/phone-ports.ts:98-112
+MUTATION_SELECTED default-font-web.test.ts <- lines src/phone-ports.ts:98-112
+MUTATION_SELECTED enroll-web.test.ts <- lines web/enroll.js:137-151
+MUTATION_SELECTED gateway-hosts.test.ts <- lines src/phone-ports.ts:98-112
+MUTATION_SELECTED onboarding-server.test.ts <- lines src/phone-ports.ts:98-112
+MUTATION_SELECTED phone-ports.test.ts <- lines src/phone-ports.ts:33-38,76-81,98-112; test code test/unit/phone-ports.guards.ts
+MUTATION_SELECTED setup-wizard.test.ts <- lines src/phone-ports.ts:98-112
+MUTATION_SELECTED windows-phone.test.ts <- lines src/phone-ports.ts:98-112; test code test/unit/windows-phone.guards.ts
+MUTATION_SELECTED windows-setup.test.ts <- lines src/phone-ports.ts:98-112
+MUTATION_SELECTED work-chat-phones.test.ts <- test code test/unit/work-chat-phones.guards.ts
+MUTATION_NOT_SELECTED accounts-web.test.ts <- no change in src/main.ts:1040,1232-1236,820-827
+MUTATION_NOT_SELECTED agent-tool-copy.test.ts <- no change in android/core/src/main/kotlin/dev/zigmini/core/strings/ScreensStrings.kt:240-246,266-311
+MUTATION_NOT_SELECTED decision-turn-end.test.ts <- no change in src/main.ts:662-664
+MUTATION_NOT_SELECTED device-list-refresh.test.ts <- no change in src/devices.ts:20-23,36-39,51-58,60-63
+MUTATION_NOT_SELECTED enroll.test.ts <- no change in src/devices.ts:20-23,36-39,51-58,60-63
+MUTATION_NOT_SELECTED page-origin.test.ts <- no change in src/main.ts:1639-1642,1643,1646,1040,1232-1236,820-827
+MUTATION_NOT_SELECTED start-order.test.ts <- no change in src/main.ts:1074-1079,1396,1672,1712,1743,1780-1783
+MUTATION_NOT_SELECTED state-names-web.test.ts <- no change in android/core/src/main/kotlin/dev/zigmini/core/strings/ScreensStrings.kt:154-161
+MUTATION_NOT_SELECTED_OTHER count=555 <- no file they watch changed
+MUTATION_SEED seed=30012204 slice=none sample=20 candidates=73 excluded=0
+MUTATION_RESULT seed=30012204 killed=20/20 ms=4245
+(pass) web onboarding todo 12 guards kill a seeded sample of code mutants of turning the app port on from the web
+MUTATION_SEED seed=1844075357 sample=16 candidates=162 excluded=1
+MUTATION_RESULT seed=1844075357 killed=16/16 ms=2249
+(pass) Todo 20 guard tests kill a seeded sample of code mutants of src/app-download.ts and the APK parts of src/cli/pair.ts
+MUTATION_SEED seed=882075428 slice=none sample=20 candidates=26 excluded=0
+MUTATION_RESULT seed=882075428 killed=20/20 ms=4112
+(pass) web onboarding todo 17 guards kill a seeded sample of code mutants of keeping the bridge after the web access change
+MUTATION_SEED seed=1696120955 slice=none sample=20 candidates=148 excluded=0
+MUTATION_RESULT seed=1696120955 killed=20/20 ms=4602
+(pass) plan todo 27 guard tests kill a seeded sample of code mutants of the setup external access choice
+MUTATION_SEED seed=1491617822 sample=16 candidates=118 excluded=1
+MUTATION_RESULT seed=1491617822 killed=16/16 ms=13036
+(pass) Todo 15 guard tests kill a seeded sample of code mutants of src/cli/pair.ts
+MUTATION_SEED seed=958476266 slice=none sample=20 candidates=191 excluded=1
+MUTATION_RESULT seed=958476266 killed=20/20 ms=34593
+(pass) plan todo 10 guard tests kill a seeded sample of code mutants of zigmini setup
+MUTATION_SEED seed=271499943 sample=16 candidates=99
+MUTATION_RESULT seed=271499943 killed=16/16
+(pass) consent guards kill a fresh seeded sample of code mutants
+MUTATION_SEED seed=399924799 sample=20 candidates=29 excluded=0
+MUTATION_RESULT seed=399924799 killed=20/20 ms=3827
+(pass) default font guards kill a seeded sample of mutants of the font style sheets, pages and setup server
+MUTATION_SEED seed=1197961862 sample=16 candidates=131 excluded=0
+MUTATION_RESULT seed=1197961862 killed=16/16 ms=1895
+(pass) Todo 15 guard tests kill a seeded sample of code mutants of web/enroll.js
+MUTATION_SEED seed=1061036382 sample=20 candidates=94 excluded=2
+MUTATION_RESULT seed=1061036382 killed=20/20 ms=12327
+(pass) gateway host guard tests kill a seeded sample of code mutants of the shared Host check (agent isolation todo 20, V20-1)
+MUTATION_SEED bundle=onboarding-server seed=1563537917 sample=24 candidates=188 excluded=1
+MUTATION_RESULT bundle=onboarding-server seed=1563537917 killed=24/24 ms=7317
+(pass) onboarding page guards kill a fresh seeded sample of page server, browser setup and install progress mutants
+MUTATION_SEED seed=175414094 sample=16 candidates=67 excluded=5
+MUTATION_RESULT seed=175414094 killed=16/16 ms=13104
+(pass) the guards kill a seeded sample of code mutants of the phone ports and the identity of the computer
+MUTATION_SEED seed=477163486 sample=24 candidates=26
+MUTATION_RESULT seed=477163486 killed=24/24
+(pass) setup wizard watches kill fresh seeded language, login, QR and readiness mutants
+MUTATION_SEED seed=327248236 sample=16 candidates=217
+MUTATION_RESULT seed=327248236 killed=16/16
+(pass) windows phone guards kill a fresh seeded sample
+MUTATION_SEED seed=1349435988 sample=16 candidates=39
+MUTATION_RESULT seed=1349435988 killed=16/16
+(pass) windows setup guards kill a fresh seeded sample
+MUTATION_SEED seed=991313724 sample=6 candidates=11 excluded=0
+(pass) work chat phone guards kill a seeded sample of code mutants of the app port
+test:mutation exit 0
+
+# Every mutant of the changed functions, first run: one survived, because a failed comparison inside the question was swallowed
+SURVIVED src/cli/access.ts:176 statement-deletion: 
+ALL_CHANGED_MUTANTS run=67 survivors=1
+
+# The same after the guard compares the result too, with a new seed for cli-access
+(pass) zigmini setup with an http domain exits 2 through the real CLI entry and names https [121.30ms]
+cli-access exit 0
+MUTATION_SEED seed=583225595 slice=none sample=20 candidates=148 excluded=0
+MUTATION_RESULT seed=583225595 killed=20/20 ms=4306
+cli-access mutation exit 0
+killed src/phone-ports.ts:20 equality-flip: return access === null && access !== "invalid" && access.choice === "lan"; | every access method opens the phone ports the contract names: Expected values to be strictly equal:
+killed src/phone-ports.ts:20 equality-flip: return access !== null && access === "invalid" && access.choice === "lan"; | every access method opens the phone ports the contract names: Expected values to be strictly equal:
+killed src/phone-ports.ts:20 equality-flip: return access !== null && access !== "invalid" && access.choice !== "lan"; | every access method opens the phone ports the contract names: [{"choice":"domain","url":"https://gw.example.com"},"darwin"]
+killed src/phone-ports.ts:20 logical-flip: return access !== null || access !== "invalid" && access.choice === "lan"; | every access method opens the phone ports the contract names: [{"choice":"domain","url":"https://gw.example.com"},"darwin"]
+killed src/phone-ports.ts:20 logical-flip: return access !== null && access !== "invalid" || access.choice === "lan"; | every access method opens the phone ports the contract names: [{"choice":"domain","url":"https://gw.example.com"},"darwin"]
+killed src/phone-ports.ts:20 statement-deletion:  | every access method opens the phone ports the contract names: Expected values to be strictly equal:
+killed src/phone-ports.ts:34 negation-removal: if ((state.appPort > 0)) return { plain: false, encrypted: false }; | every access method opens the phone ports the contract names: [{"choice":"domain","url":"https://gw.example.com"},"darwin"]
+killed src/phone-ports.ts:34 boolean-flip: if (!(state.appPort > 0)) return { plain: true, encrypted: false }; | no phone port is open while the app port is off: Expected values to be strictly deep-equal:
+killed src/phone-ports.ts:34 boolean-flip: if (!(state.appPort > 0)) return { plain: false, encrypted: true }; | no phone port is open while the app port is off: Expected values to be strictly deep-equal:
+killed src/phone-ports.ts:34 relational-flip: if (!(state.appPort >= 0)) return { plain: false, encrypted: false }; | no phone port is open while the app port is off: Expected values to be strictly deep-equal:
+killed src/phone-ports.ts:34 number-shift: if (!(state.appPort > 1)) return { plain: false, encrypted: false }; | no phone port is open while the app port is off: Expected values to be strictly deep-equal:
+killed src/phone-ports.ts:34 statement-deletion:  | no phone port is open while the app port is off: Expected values to be strictly deep-equal:
+killed src/phone-ports.ts:36 equality-flip: const plainClosed = state.platform !== "win32" ? encrypted : choseHomeWifi(state.access); | every access method opens the phone ports the contract names: Expected values to be strictly equal:
+killed src/phone-ports.ts:37 logical-flip: return { plain: !plainClosed, encrypted: encrypted && state.encryptedPhone }; | every access method opens the phone ports the contract names: [{"choice":"domain","url":"https://gw.example.com"},"darwin"]
+killed src/phone-ports.ts:37 negation-removal: return { plain: plainClosed, encrypted: encrypted || state.encryptedPhone }; | every access method opens the phone ports the contract names: [{"choice":"domain","url":"https://gw.example.com"},"darwin"]
+killed src/phone-ports.ts:37 statement-deletion:  | every access method opens the phone ports the contract names: Cannot destructure property 'plain' from null or undefined value
+killed src/phone-ports.ts:77 equality-flip: if (listener !== null) return null; | a wanted port that may not open is held closed, an open one stays open, and a look decides for that moment only: a port nobody wants is not held
+killed src/phone-ports.ts:77 return-change: if (listener === null) return "context_changed"; | the listeners follow the wanted set while the gateway runs and keep one that stays wanted: listener.stop is not a function. (In 'listener.stop()', 'listener.stop' is
+killed src/phone-ports.ts:77 statement-deletion:  | a wanted port that may not open is held closed, an open one stays open, and a look decides for that moment only: null is not an object (evaluating 'listener.stop')
+killed src/phone-ports.ts:79 boolean-flip: void answersLeft(() => listener.pendingRequests).then(() => listener.stop(false)); | timeout: no verdict in 10000 ms (SIGKILL)
+killed src/phone-ports.ts:80 return-change: return "context_changed"; | a wanted port that may not open is held closed, an open one stays open, and a look decides for that moment only: listener.stop is not a function. (In 'listener.stop()', 'listener.stop' is 
+killed src/phone-ports.ts:80 statement-deletion:  | a wanted port that may not open is held closed, an open one stays open, and a look decides for that moment only: undefined is not an object (evaluating 'listener.stop')
+killed src/phone-ports.ts:100 equality-flip: const held = (port: PhonePort) => wanted[port] && this[port] !== null && mayOpen?.(port) === false; | a wanted port that may not open is held closed, an open one stays open, and a look decides for that moment only: 
+killed src/phone-ports.ts:100 equality-flip: const held = (port: PhonePort) => wanted[port] && this[port] === null && mayOpen?.(port) !== false; | a wanted port that may not open is held closed, an open one stays open, and a look decides for that moment only: 
+killed src/phone-ports.ts:100 logical-flip: const held = (port: PhonePort) => wanted[port] || this[port] === null && mayOpen?.(port) === false; | a wanted port that may not open is held closed, an open one stays open, and a look decides for that moment only: E
+killed src/phone-ports.ts:100 logical-flip: const held = (port: PhonePort) => wanted[port] && this[port] === null || mayOpen?.(port) === false; | a wanted port that may not open is held closed, an open one stays open, and a look decides for that moment only: E
+killed src/phone-ports.ts:100 boolean-flip: const held = (port: PhonePort) => wanted[port] && this[port] === null && mayOpen?.(port) === true; | a wanted port that may not open is held closed, an open one stays open, and a look decides for that moment only: Ex
+killed src/phone-ports.ts:102 negation-removal: if (wanted.plain) this.plain = close(this.plain); | a wanted port that may not open is held closed, an open one stays open, and a look decides for that moment only: Expected values to be strictly deep-equal:
+killed src/phone-ports.ts:103 negation-removal: else if (this.held.includes("plain")) this.plain ??= this.deps.openPlain(); | a wanted port that may not open is held closed, an open one stays open, and a look decides for that moment only: Expected values to be
+killed src/phone-ports.ts:105 negation-removal: if (wanted.encrypted) this.encrypted = close(this.encrypted); | a wanted port that may not open is held closed, an open one stays open, and a look decides for that moment only: without a look nothing more opens, 
+killed src/phone-ports.ts:106 logical-flip: if (!wanted.encrypted && this.held.includes("encrypted")) return; | a wanted port that may not open is held closed, an open one stays open, and a look decides for that moment only: Expected values to be strictly deep
+killed src/phone-ports.ts:106 negation-removal: if (wanted.encrypted || this.held.includes("encrypted")) return; | a wanted port that may not open is held closed, an open one stays open, and a look decides for that moment only: Expected values to be strictly d
+killed src/cli/access.ts:170 number-shift: const word = randomBytes(33).toString("base64url"); | a domain is checked on the closed app port by a listener of its own, which answers the one question of this check and is cut off however the check ends: The input 
+killed src/cli/access.ts:173 equality-flip: if (req.method !== "GET" && pathname === ENROLL_PING_PATH && searchParams.get("check") === word) return Response.json({ ok: true }); | a domain is checked on the closed app port by a listener of its own, which answer
+killed src/cli/access.ts:173 equality-flip: if (req.method === "GET" && pathname !== ENROLL_PING_PATH && searchParams.get("check") === word) return Response.json({ ok: true }); | a domain is checked on the closed app port by a listener of its own, which answer
+killed src/cli/access.ts:173 equality-flip: if (req.method === "GET" && pathname === ENROLL_PING_PATH && searchParams.get("check") !== word) return Response.json({ ok: true }); | a domain is checked on the closed app port by a listener of its own, which answer
+killed src/cli/access.ts:173 logical-flip: if (req.method === "GET" || pathname === ENROLL_PING_PATH && searchParams.get("check") === word) return Response.json({ ok: true }); | a domain is checked on the closed app port by a listener of its own, which answers
+killed src/cli/access.ts:173 logical-flip: if (req.method === "GET" && pathname === ENROLL_PING_PATH || searchParams.get("check") === word) return Response.json({ ok: true }); | a domain is checked on the closed app port by a listener of its own, which answers
+killed src/cli/access.ts:173 boolean-flip: if (req.method === "GET" && pathname === ENROLL_PING_PATH && searchParams.get("check") === word) return Response.json({ ok: false }); | a domain is checked on the closed app port by a listener of its own, which answer
+killed src/cli/access.ts:173 statement-deletion:  | a domain is checked on the closed app port by a listener of its own, which answers the one question of this check and is cut off however the check ends: Expected values to be strictly deep-equal:
+killed src/cli/access.ts:174 number-shift: return new Response(null, { status: 504, headers: { connection: "close" } }); | a domain is checked on the closed app port by a listener of its own, which answers the one question of this check and is cut off however 
+killed src/cli/access.ts:174 statement-deletion:  | a domain is checked on the closed app port by a listener of its own, which answers the one question of this check and is cut off however the check ends: Expected values to be strictly deep-equal:
+killed src/cli/access.ts:176 statement-deletion:  | a domain is checked on the closed app port by a listener of its own, which answers the one question of this check and is cut off however the check ends: the next check does not know the word of this one
+killed src/cli/access.ts:181 boolean-flip: return { ok: true, detail: error instanceof Error ? error.message : String(error) }; | a domain is checked on the closed app port by a listener of its own, which answers the one question of this check and is cut off h
+killed src/cli/access.ts:181 statement-deletion:  | a domain is checked on the closed app port by a listener of its own, which answers the one question of this check and is cut off however the check ends: Expected values to be strictly deep-equal:
+killed src/cli/access.ts:185 statement-deletion:  | a domain is checked on the closed app port by a listener of its own, which answers the one question of this check and is cut off however the check ends: Expected values to be strictly deep-equal:
+killed src/cli/access.ts:187 equality-flip: if (this.listener !== mine) this.end(); | a domain is checked on the closed app port by a listener of its own, which answers the one question of this check and is cut off however the check ends: Expected values to be
+killed src/cli/access.ts:193 boolean-flip: this.listener?.stop(false); | a domain is checked on the closed app port by a listener of its own, which answers the one question of this check and is cut off however the check ends: Expected values to be strictly dee
+killed src/cli/access.ts:193 statement-deletion:  | a domain is checked on the closed app port by a listener of its own, which answers the one question of this check and is cut off however the check ends: Expected values to be strictly deep-equal:
+killed src/app-download.ts:170 equality-flip: if (req.method === "POST") return Response.json({ error: "method_not_allowed" }, { status: 405 }); | a download link needs POST and a served APK; the web port needs the address, the app port gets the path alone: un
+killed src/app-download.ts:170 number-shift: if (req.method !== "POST") return Response.json({ error: "method_not_allowed" }, { status: 406 }); | a download link needs POST and a served APK; the web port needs the address, the app port gets the path alone: Exp
+killed src/app-download.ts:170 statement-deletion:  | a download link needs POST and a served APK; the web port needs the address, the app port gets the path alone: Expected values to be strictly deep-equal:
+killed src/app-download.ts:172 number-shift: if ("off" in info) return Response.json({ error: "apk_unavailable", reason: info.off }, { status: 405 }); | a download link needs POST and a served APK; the web port needs the address, the app port gets the path alo
+killed src/app-download.ts:172 statement-deletion:  | a download link needs POST and a served APK; the web port needs the address, the app port gets the path alone: Expected values to be strictly deep-equal:
+killed src/app-download.ts:173 equality-flip: const found = deps.release !== null ? null : await deps.release.find(info); | a download link needs POST and a served APK; the web port needs the address, the app port gets the path alone: null is not an object (ev
+killed src/app-download.ts:174 equality-flip: if (found === null && "error" in found) { | a download link needs POST and a served APK; the web port needs the address, the app port gets the path alone: found is not an Object. (evaluating '"error" in found')
+killed src/app-download.ts:174 logical-flip: if (found !== null || "error" in found) { | a download link needs POST and a served APK; the web port needs the address, the app port gets the path alone: found is not an Object. (evaluating '"error" in found')
+killed src/app-download.ts:175 number-shift: return Response.json({ error: found.error, message: message(serverLanguage(), RELEASE_PROBLEMS[found.error]) }, { status: 504 }); | with the encrypted connection the link is the GitHub address alone, never an http o
+killed src/app-download.ts:175 statement-deletion:  | with the encrypted connection the link is the GitHub address alone, never an http one and no path on this gateway: Expected values to be strictly deep-equal:
+killed src/app-download.ts:178 equality-flip: if (found !== null && base === null && deps.requireUrl) return Response.json({ error: "access_url_unknown" }, { status: 503 }); | a download link needs POST and a served APK; the web port needs the address, the app
+killed src/app-download.ts:178 equality-flip: if (found === null && base !== null && deps.requireUrl) return Response.json({ error: "access_url_unknown" }, { status: 503 }); | a download link needs POST and a served APK; the web port needs the address, the app
+killed src/app-download.ts:178 logical-flip: if (found === null || base === null && deps.requireUrl) return Response.json({ error: "access_url_unknown" }, { status: 503 }); | a download link needs POST and a served APK; the web port needs the address, the app 
+killed src/app-download.ts:178 logical-flip: if (found === null && base === null || deps.requireUrl) return Response.json({ error: "access_url_unknown" }, { status: 503 }); | a download link needs POST and a served APK; the web port needs the address, the app 
+killed src/app-download.ts:178 number-shift: if (found === null && base === null && deps.requireUrl) return Response.json({ error: "access_url_unknown" }, { status: 504 }); | a download link needs POST and a served APK; the web port needs the address, the app 
+killed src/app-download.ts:178 statement-deletion:  | a download link needs POST and a served APK; the web port needs the address, the app port gets the path alone: Expected values to be strictly deep-equal:
+killed src/app-download.ts:182 equality-flip: ...(found !== null ? { path, url: base === null ? null : `${base}${path}` } : { url: found.url }), expiresAt: new Date(expiresAt).toISOString(), | a download link needs POST and a served APK; the web port needs the
+killed src/app-download.ts:182 equality-flip: ...(found === null ? { path, url: base !== null ? null : `${base}${path}` } : { url: found.url }), expiresAt: new Date(expiresAt).toISOString(), | a download link needs POST and a served APK; the web port needs the
+ALL_CHANGED_MUTANTS run=67 survivors=0
+all changed mutants exit 0
+typecheck exit 0
+
+# Three more guards: a port that opens again, the end of the gateway, and the question of zigmini setup. New seeds
+ 68 pass
+ 0 fail
+unit exit 0
+MUTATION_SEED seed=407682890 sample=16 candidates=67 excluded=5
+MUTATION_RESULT seed=407682890 killed=16/16 ms=5457
+MUTATION_SEED seed=1936701913 slice=none sample=20 candidates=193 excluded=1
+MUTATION_RESULT seed=1936701913 killed=20/20 ms=3836
+ 2 pass
+ 0 fail
+mutation exit 0
+all changed mutants exit 0
+typecheck exit 0
+killed src/cli/setup.ts:602 negation-removal: if (isWindows()) await fetch(`http://127.0.0.1:${ctx.paths.ports.web}${ACCESS_PATH}`, { signal: AbortSignal.timeout(PING_TIMEOUT_MS) }).catch(() => null); | a Mac asks the running gateway for the access choice befo
+killed src/cli/setup.ts:603 statement-deletion:  | a Mac asks the running gateway for the access choice before it checks a domain, so the app port is open by then; without a gateway the check alone decides: Expected values to be strictly deep-equal:
+
+# The same for the ports with one more kind of mutant, a port that is forgotten without being closed, then every mutant of the changed functions
+ 19 pass
+ 0 fail
+unit exit 0
+MUTATION_SEED seed=1864450804 sample=16 candidates=71 excluded=5
+MUTATION_RESULT seed=1864450804 killed=16/16 ms=15250
+ 1 pass
+ 0 fail
+mutation exit 0
+ALL_CHANGED_MUTANTS run=73 survivors=0
+all changed mutants exit 0
+typecheck exit 0
+killed src/phone-ports.ts:102 port-not-closed: if (!wanted.plain) this.plain = null; | a wanted port that may not open is held closed, an open one stays open, and a look decides for that moment only: a port nobody wants is not held
+killed src/phone-ports.ts:105 port-not-closed: if (!wanted.encrypted) this.encrypted = null; | a wanted port that may not open is held closed, an open one stays open, and a look decides for that moment only: a port nobody wants is not held
+killed src/phone-ports.ts:133 port-not-closed: this.plain = null; | the listeners follow the wanted set while the gateway runs and keep one that stays wanted: Expected values to be strictly deep-equal:
+killed src/phone-ports.ts:134 port-not-closed: this.encrypted = null; | when the gateway ends, both ports take no new connection at once, each ends its chats after its own answers, and a second end does nothing more: Expected values to be strictly deep-equal:

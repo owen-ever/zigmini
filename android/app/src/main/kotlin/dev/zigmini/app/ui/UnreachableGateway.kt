@@ -27,8 +27,10 @@ import dev.zigmini.core.strings.ScreensStrings
 
 /**
  * The whole screen while the gateway in use cannot be reached: what happened as its title, why, the row that names this
- * gateway and opens the list of the others, and the ways on, which stay on the screen however many gateways there are. It is
- * the flat page of the other screens, with the title of a page.
+ * gateway and opens the list of the others, and the two ways on, which stay on the screen whatever failed and however many
+ * gateways there are: to try again, and to enroll this device again, because nothing else leads to the enrollment from here.
+ * A quiet line under them says when to enroll again, and that the enrollment of now stays until then.
+ * It is the flat page of the other screens, with the title of a page.
  */
 @Composable
 internal fun UnreachableGateway(state: UiState, actions: AppActions, failure: GatewayFailure) {
@@ -54,10 +56,12 @@ internal fun UnreachableGateway(state: UiState, actions: AppActions, failure: Ga
             I18n.t(ScreensStrings, "screens.retry", language), ButtonKind.Main,
             modifier = Modifier.testTag("gateway-unreachable-retry"), onClick = actions.refresh,
         )
-        if (failure == GatewayFailure.Reason.Rejected || failure == GatewayFailure.Reason.OtherComputer) {
-            PillButton(I18n.t(GatewayFailureStrings, "gateway.failure.enrollAgain", language), ButtonKind.Plain, modifier = Modifier.testTag("gateway-unreachable-enroll")) {
-                actions.openMore(MorePage.Gateway)
-            }
+        PillButton(I18n.t(GatewayFailureStrings, "gateway.failure.enrollAgain", language), ButtonKind.Plain, modifier = Modifier.testTag("gateway-unreachable-enroll")) {
+            actions.openMore(MorePage.Gateway)
         }
+        Text(
+            I18n.t(GatewayFailureStrings, "gateway.failure.enrollHint", language), color = Zig.muted, fontSize = 12.sp, lineHeight = 18.sp,
+            textAlign = TextAlign.Center, modifier = Modifier.testTag("gateway-unreachable-hint"),
+        )
     }
 }

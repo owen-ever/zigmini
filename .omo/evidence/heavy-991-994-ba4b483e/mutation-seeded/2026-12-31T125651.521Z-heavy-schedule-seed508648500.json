@@ -1,0 +1,363 @@
+{
+  "seed": 508648500,
+  "candidates": 231,
+  "excluded": {
+    "src/heavy-schedule.ts#number-shift#0#if ((statSync(file, { throwIfNoEntry: false })?.size ?? 0) <= HISTORY_MAX_BYTES) return;": "`?? 0` to `?? 1` applies only when the history file is missing; 0 and 1 are both <= HISTORY_MAX_BYTES (256 KiB), so both return before any read."
+  },
+  "ms": 23888,
+  "results": [
+    {
+      "id": "src/heavy-schedule.ts#relational-flip#0#if (line.cmd !== undefined && (typeof line.cmd !== \"string\" || !isCount(line.mem) || typeof line.cpu !== \"number\" || line.cpu < 0)) return null;",
+      "file": "src/heavy-schedule.ts",
+      "line": 315,
+      "operator": "relational-flip",
+      "before": "\tif (line.cmd !== undefined && (typeof line.cmd !== \"string\" || !isCount(line.mem) || typeof line.cpu !== \"number\" || line.cpu < 0)) return null;",
+      "after": "\tif (line.cmd !== undefined && (typeof line.cmd !== \"string\" || !isCount(line.mem) || typeof line.cpu !== \"number\" || line.cpu <= 0)) return null;",
+      "killedBy": "improvement 741: measured lines and lines from before them read back, and a line with a broken measurement is skipped: expect(received).toEqual(expected)",
+      "verdict": "killed",
+      "ms": 70
+    },
+    {
+      "id": "src/heavy-schedule.ts#number-shift#0#return runs.length < MIN_HISTORY_RUNS ? null : { ms: runs[Math.ceil(runs.length * 0.9) - 1]!, maxMs: runs.at(-1)!, basis: { recent: runs.length } };",
+      "file": "src/heavy-schedule.ts",
+      "line": 160,
+      "operator": "number-shift",
+      "before": "\treturn runs.length < MIN_HISTORY_RUNS ? null : { ms: runs[Math.ceil(runs.length * 0.9) - 1]!, maxMs: runs.at(-1)!, basis: { recent: runs.length } };",
+      "after": "\treturn runs.length < MIN_HISTORY_RUNS ? null : { ms: runs[Math.ceil(runs.length * 1.9) - 1]!, maxMs: runs.at(-1)!, basis: { recent: runs.length } };",
+      "killedBy": "bug 908: a 68 s mutation run of 768 changed files goes ahead of a 60 minute test that asked first: expect(received).toEqual(expected)",
+      "verdict": "killed",
+      "ms": 61
+    },
+    {
+      "id": "src/heavy-schedule.ts#negation-removal#0#if (!alone.has(waiter.pid) && remaining.some((other) => alone.has(other.pid) && !starts.has(other.pid))) continue;",
+      "file": "src/heavy-schedule.ts",
+      "line": 257,
+      "operator": "negation-removal",
+      "before": "\t\t\tif (!alone.has(waiter.pid) && remaining.some((other) => alone.has(other.pid) && !starts.has(other.pid))) continue;",
+      "after": "\t\t\tif (alone.has(waiter.pid) && remaining.some((other) => alone.has(other.pid) && !starts.has(other.pid))) continue;",
+      "killedBy": "an older copy's exclusive run starts only on an empty pool, runs alone, and holds back the commands behind it: expect(received).toEqual(expected)",
+      "verdict": "killed",
+      "ms": 77
+    },
+    {
+      "id": "src/heavy-schedule.ts#number-shift#1#return text.replace(ALARM_WRAPPER, \"\").replace(TEMP_PATH, (path) => `<tmp>${/[\\\\/][^\\\\/]+\\.[a-z]{1,4}$/.exec(path)?.[0].replace(\"\\\\\", \"/\") ?? \"\"}`);",
+      "file": "src/heavy-schedule.ts",
+      "line": 126,
+      "operator": "number-shift",
+      "before": "\treturn text.replace(ALARM_WRAPPER, \"\").replace(TEMP_PATH, (path) => `<tmp>${/[\\\\/][^\\\\/]+\\.[a-z]{1,4}$/.exec(path)?.[0].replace(\"\\\\\", \"/\") ?? \"\"}`);",
+      "after": "\treturn text.replace(ALARM_WRAPPER, \"\").replace(TEMP_PATH, (path) => `<tmp>${/[\\\\/][^\\\\/]+\\.[a-z]{1,5}$/.exec(path)?.[0].replace(\"\\\\\", \"/\") ?? \"\"}`);",
+      "killedBy": "guards B: a script name in a temp folder tells commands apart, the random part of a mktemp name does not: expect(received).toEqual(expected)",
+      "verdict": "killed",
+      "ms": 64
+    },
+    {
+      "id": "src/heavy-schedule.ts#number-shift#1#export const HISTORY_MAX_BYTES = 256 * 1024;",
+      "file": "src/heavy-schedule.ts",
+      "line": 34,
+      "operator": "number-shift",
+      "before": "export const HISTORY_MAX_BYTES = 256 * 1024;",
+      "after": "export const HISTORY_MAX_BYTES = 256 * 1025;",
+      "killedBy": "the order constants keep their decided values: expect(received).toEqual(expected)",
+      "verdict": "killed",
+      "ms": 63
+    },
+    {
+      "id": "src/heavy-schedule.ts#equality-flip#0#if (running.filter((run) => run.kind === waiter.kind).length >= cap(waiter.kind, slots)) continue;",
+      "file": "src/heavy-schedule.ts",
+      "line": 258,
+      "operator": "equality-flip",
+      "before": "\t\t\tif (running.filter((run) => run.kind === waiter.kind).length >= cap(waiter.kind, slots)) continue;",
+      "after": "\t\t\tif (running.filter((run) => run.kind !== waiter.kind).length >= cap(waiter.kind, slots)) continue;",
+      "killedBy": "992: slots that come back one a minute start the waiters before the running commands end, under the caps of the grown total: expect(received).toEqual(expected)",
+      "verdict": "killed",
+      "ms": 64
+    },
+    {
+      "id": "src/heavy-schedule.ts#number-shift#0#return sorted.length % 2 === 1 ? sorted[middle]! : (sorted[middle - 1]! + sorted[middle]!) / 2;",
+      "file": "src/heavy-schedule.ts",
+      "line": 140,
+      "operator": "number-shift",
+      "before": "\treturn sorted.length % 2 === 1 ? sorted[middle]! : (sorted[middle - 1]! + sorted[middle]!) / 2;",
+      "after": "\treturn sorted.length % 3 === 1 ? sorted[middle]! : (sorted[middle - 1]! + sorted[middle]!) / 2;",
+      "killedBy": "an estimate is the median of the last five successful runs of the same command: expect(received).toEqual(expected)",
+      "verdict": "killed",
+      "ms": 67
+    },
+    {
+      "id": "src/heavy-schedule.ts#equality-flip#0#const next = running.filter((run) => run.end !== null).sort((a, b) => a.end! - b.end!)[0];",
+      "file": "src/heavy-schedule.ts",
+      "line": 264,
+      "operator": "equality-flip",
+      "before": "\t\tconst next = running.filter((run) => run.end !== null).sort((a, b) => a.end! - b.end!)[0];",
+      "after": "\t\tconst next = running.filter((run) => run.end === null).sort((a, b) => a.end! - b.end!)[0];",
+      "killedBy": "waiters start as slots free, each with the run it waits for as its basis: expect(received).toEqual(expected)",
+      "verdict": "killed",
+      "ms": 69
+    },
+    {
+      "id": "src/heavy-schedule.ts#negation-removal#0#if (!line || line.v !== 1 || typeof line.kind !== \"string\" || typeof line.key !== \"string\" || typeof line.at !== \"string\") return null;",
+      "file": "src/heavy-schedule.ts",
+      "line": 313,
+      "operator": "negation-removal",
+      "before": "\tif (!line || line.v !== 1 || typeof line.kind !== \"string\" || typeof line.key !== \"string\" || typeof line.at !== \"string\") return null;",
+      "after": "\tif (line || line.v !== 1 || typeof line.kind !== \"string\" || typeof line.key !== \"string\" || typeof line.at !== \"string\") return null;",
+      "killedBy": "910: a line keeps the owner of its machine, and a record with a malformed share counts its memory in full: expect(received).toEqual(expected)",
+      "verdict": "killed",
+      "ms": 60
+    },
+    {
+      "id": "src/heavy-schedule.ts#negation-removal#0#remaining = remaining.filter((waiter) => !starts.has(waiter.pid));",
+      "file": "src/heavy-schedule.ts",
+      "line": 263,
+      "operator": "negation-removal",
+      "before": "\t\tremaining = remaining.filter((waiter) => !starts.has(waiter.pid));",
+      "after": "\t\tremaining = remaining.filter((waiter) => starts.has(waiter.pid));",
+      "killedBy": "timeout: no verdict in 10000 ms (SIGKILL)",
+      "verdict": "timeout",
+      "ms": 10039
+    },
+    {
+      "id": "src/heavy-schedule.ts#equality-flip#1#if (remaining.length === 0 || (!next && grows === Infinity)) break;",
+      "file": "src/heavy-schedule.ts",
+      "line": 266,
+      "operator": "equality-flip",
+      "before": "\t\tif (remaining.length === 0 || (!next && grows === Infinity)) break;",
+      "after": "\t\tif (remaining.length === 0 || (!next && grows !== Infinity)) break;",
+      "killedBy": "992: slots that come back one a minute start the waiters before the running commands end, under the caps of the grown total: expect(received).toEqual(expected)",
+      "verdict": "killed",
+      "ms": 68
+    },
+    {
+      "id": "src/heavy-schedule.ts#number-shift#0#for (let long = rest[at - 1]; long && mayPass(waiter, long, moves.get(long.pid) ?? 0, now); long = rest[at - 1]) {",
+      "file": "src/heavy-schedule.ts",
+      "line": 205,
+      "operator": "number-shift",
+      "before": "\t\tfor (let long = rest[at - 1]; long && mayPass(waiter, long, moves.get(long.pid) ?? 0, now); long = rest[at - 1]) {",
+      "after": "\t\tfor (let long = rest[at - 2]; long && mayPass(waiter, long, moves.get(long.pid) ?? 0, now); long = rest[at - 1]) {",
+      "killedBy": "bug 908: a 68 s mutation run of 768 changed files goes ahead of a 60 minute test that asked first: expect(received).toEqual(expected)",
+      "verdict": "killed",
+      "ms": 64
+    },
+    {
+      "id": "src/heavy-schedule.ts#negation-removal#0#if (!next || grows < next.end!) {",
+      "file": "src/heavy-schedule.ts",
+      "line": 267,
+      "operator": "negation-removal",
+      "before": "\t\tif (!next || grows < next.end!) {",
+      "after": "\t\tif (next || grows < next.end!) {",
+      "killedBy": "timeout: no verdict in 10000 ms (SIGKILL)",
+      "verdict": "timeout",
+      "ms": 10036
+    },
+    {
+      "id": "src/heavy-schedule.ts#logical-flip#2#return typeof by === \"string\" && isCount(bytes) && isCount(from) && isCount(mem) && bytes <= mem ? { ...order, vm: { by, bytes, from } } : order;",
+      "file": "src/heavy-schedule.ts",
+      "line": 368,
+      "operator": "logical-flip",
+      "before": "\treturn typeof by === \"string\" && isCount(bytes) && isCount(from) && isCount(mem) && bytes <= mem ? { ...order, vm: { by, bytes, from } } : order;",
+      "after": "\treturn typeof by === \"string\" && isCount(bytes) && isCount(from) || isCount(mem) && bytes <= mem ? { ...order, vm: { by, bytes, from } } : order;",
+      "killedBy": "910: a line keeps the owner of its machine, and a record with a malformed share counts its memory in full: expect(received).toEqual(expected)",
+      "verdict": "killed",
+      "ms": 66
+    },
+    {
+      "id": "src/heavy-schedule.ts#equality-flip#0#const order = { v: 1, key, files: null, passedBy, ...(mem === undefined ? {} : { mem }), ...(held === true ? { held } : {}),",
+      "file": "src/heavy-schedule.ts",
+      "line": 365,
+      "operator": "equality-flip",
+      "before": "\tconst order = { v: 1, key, files: null, passedBy, ...(mem === undefined ? {} : { mem }), ...(held === true ? { held } : {}),",
+      "after": "\tconst order = { v: 1, key, files: null, passedBy, ...(mem !== undefined ? {} : { mem }), ...(held === true ? { held } : {}),",
+      "killedBy": "910: a line keeps the owner of its machine, and a record with a malformed share counts its memory in full: expect(received).toEqual(expected)",
+      "verdict": "killed",
+      "ms": 59
+    },
+    {
+      "id": "src/heavy-schedule.ts#equality-flip#1#if ((key !== null && typeof key !== \"string\") || (mem !== undefined && mem !== null && !isCount(mem))) return null;",
+      "file": "src/heavy-schedule.ts",
+      "line": 364,
+      "operator": "equality-flip",
+      "before": "\tif ((key !== null && typeof key !== \"string\") || (mem !== undefined && mem !== null && !isCount(mem))) return null;",
+      "after": "\tif ((key !== null && typeof key === \"string\") || (mem !== undefined && mem !== null && !isCount(mem))) return null;",
+      "killedBy": "bug 908: a 68 s mutation run of 768 changed files backfills beside a test with 80 minutes left: expect(received).toBe(expected)",
+      "verdict": "killed",
+      "ms": 62
+    },
+    {
+      "id": "src/heavy-schedule.ts#return-change#0#if ((key !== null && typeof key !== \"string\") || (mem !== undefined && mem !== null && !isCount(mem))) return null;",
+      "file": "src/heavy-schedule.ts",
+      "line": 364,
+      "operator": "return-change",
+      "before": "\tif ((key !== null && typeof key !== \"string\") || (mem !== undefined && mem !== null && !isCount(mem))) return null;",
+      "after": "\tif ((key !== null && typeof key !== \"string\") || (mem !== undefined && mem !== null && !isCount(mem))) return \"context_changed\";",
+      "killedBy": "improvement 741: a record keeps the memory of its run and whether the waiter is held back: expect(received).toBeNull()",
+      "verdict": "killed",
+      "ms": 73
+    },
+    {
+      "id": "src/heavy-schedule.ts#equality-flip#0#if (line.cmd !== undefined && (typeof line.cmd !== \"string\" || !isCount(line.mem) || typeof line.cpu !== \"number\" || line.cpu < 0)) return null;",
+      "file": "src/heavy-schedule.ts",
+      "line": 315,
+      "operator": "equality-flip",
+      "before": "\tif (line.cmd !== undefined && (typeof line.cmd !== \"string\" || !isCount(line.mem) || typeof line.cpu !== \"number\" || line.cpu < 0)) return null;",
+      "after": "\tif (line.cmd === undefined && (typeof line.cmd !== \"string\" || !isCount(line.mem) || typeof line.cpu !== \"number\" || line.cpu < 0)) return null;",
+      "killedBy": "history lines read back in order and broken lines are skipped: expect(received).toEqual(expected)",
+      "verdict": "killed",
+      "ms": 70
+    },
+    {
+      "id": "src/heavy-schedule.ts#equality-flip#0#if ((key !== null && typeof key !== \"string\") || (mem !== undefined && mem !== null && !isCount(mem))) return null;",
+      "file": "src/heavy-schedule.ts",
+      "line": 364,
+      "operator": "equality-flip",
+      "before": "\tif ((key !== null && typeof key !== \"string\") || (mem !== undefined && mem !== null && !isCount(mem))) return null;",
+      "after": "\tif ((key === null && typeof key !== \"string\") || (mem !== undefined && mem !== null && !isCount(mem))) return null;",
+      "killedBy": "910: a line keeps the owner of its machine, and a record with a malformed share counts its memory in full: expect(received).toEqual(expected)",
+      "verdict": "killed",
+      "ms": 61
+    },
+    {
+      "id": "src/heavy-schedule.ts#equality-flip#1#const runs = history.filter((line) => line.key === key && line.kind === kind && line.exit === 0).slice(-HISTORY_RUNS).map((line) => line.ms).sort((a, b) => a - b);",
+      "file": "src/heavy-schedule.ts",
+      "line": 148,
+      "operator": "equality-flip",
+      "before": "\tconst runs = history.filter((line) => line.key === key && line.kind === kind && line.exit === 0).slice(-HISTORY_RUNS).map((line) => line.ms).sort((a, b) => a - b);",
+      "after": "\tconst runs = history.filter((line) => line.key === key && line.kind !== kind && line.exit === 0).slice(-HISTORY_RUNS).map((line) => line.ms).sort((a, b) => a - b);",
+      "killedBy": "bug 908: a 68 s mutation run of 768 changed files goes ahead of a 60 minute test that asked first: expect(received).toEqual(expected)",
+      "verdict": "killed",
+      "ms": 61
+    },
+    {
+      "id": "src/heavy-schedule.ts#statement-deletion#0#return sorted.length % 2 === 1 ? sorted[middle]! : (sorted[middle - 1]! + sorted[middle]!) / 2;",
+      "file": "src/heavy-schedule.ts",
+      "line": 140,
+      "operator": "statement-deletion",
+      "before": "\treturn sorted.length % 2 === 1 ? sorted[middle]! : (sorted[middle - 1]! + sorted[middle]!) / 2;",
+      "after": "",
+      "killedBy": "bug 908: a 68 s mutation run of 768 changed files goes ahead of a 60 minute test that asked first: expect(received).toEqual(expected)",
+      "verdict": "killed",
+      "ms": 62
+    },
+    {
+      "id": "src/heavy-schedule.ts#number-shift#0#if (line?.cmd === undefined || line.exit !== 0 || now - Date.parse(line.at) > USE_TRUST_MS) continue;",
+      "file": "src/heavy-schedule.ts",
+      "line": 331,
+      "operator": "number-shift",
+      "before": "\t\tif (line?.cmd === undefined || line.exit !== 0 || now - Date.parse(line.at) > USE_TRUST_MS) continue;",
+      "after": "\t\tif (line?.cmd === undefined || line.exit !== 1 || now - Date.parse(line.at) > USE_TRUST_MS) continue;",
+      "killedBy": "improvement 741: a shortened history keeps the heaviest trusted run of each command from before its last lines: expect(received).toEqual(expected)",
+      "verdict": "killed",
+      "ms": 71
+    },
+    {
+      "id": "src/heavy-schedule.ts#number-shift#1#return createHash(\"sha256\").update(text).digest(\"hex\").slice(0, 16);",
+      "file": "src/heavy-schedule.ts",
+      "line": 130,
+      "operator": "number-shift",
+      "before": "\treturn createHash(\"sha256\").update(text).digest(\"hex\").slice(0, 16);",
+      "after": "\treturn createHash(\"sha256\").update(text).digest(\"hex\").slice(0, 17);",
+      "killedBy": "a command key ignores an alarm wrapper and temp folders, and keeps script names: expect(received).toMatch(expected)",
+      "verdict": "killed",
+      "ms": 68
+    },
+    {
+      "id": "src/heavy-schedule.ts#negation-removal#1#if (!alone.has(waiter.pid) && remaining.some((other) => alone.has(other.pid) && !starts.has(other.pid))) continue;",
+      "file": "src/heavy-schedule.ts",
+      "line": 257,
+      "operator": "negation-removal",
+      "before": "\t\t\tif (!alone.has(waiter.pid) && remaining.some((other) => alone.has(other.pid) && !starts.has(other.pid))) continue;",
+      "after": "\t\t\tif (!alone.has(waiter.pid) && remaining.some((other) => alone.has(other.pid) && starts.has(other.pid))) continue;",
+      "killedBy": "an older copy's waiting exclusive run holds back new starts even when it is ranked behind them: expect(received).toEqual(expected)",
+      "verdict": "killed",
+      "ms": 66
+    },
+    {
+      "id": "src/heavy-schedule.ts#logical-flip#0#if (line.by !== undefined && typeof line.by !== \"string\") return null;",
+      "file": "src/heavy-schedule.ts",
+      "line": 317,
+      "operator": "logical-flip",
+      "before": "\tif (line.by !== undefined && typeof line.by !== \"string\") return null;",
+      "after": "\tif (line.by !== undefined || typeof line.by !== \"string\") return null;",
+      "killedBy": "910: a line keeps the owner of its machine, and a record with a malformed share counts its memory in full: expect(received).toEqual(expected)",
+      "verdict": "killed",
+      "ms": 59
+    },
+    {
+      "id": "src/heavy-schedule.ts#relational-flip#0#if ((alone.has(waiter.pid) || draining.has(waiter.pid)) && running.length > 0) break;",
+      "file": "src/heavy-schedule.ts",
+      "line": 259,
+      "operator": "relational-flip",
+      "before": "\t\t\tif ((alone.has(waiter.pid) || draining.has(waiter.pid)) && running.length > 0) break;",
+      "after": "\t\t\tif ((alone.has(waiter.pid) || draining.has(waiter.pid)) && running.length >= 0) break;",
+      "killedBy": "an older copy's exclusive run starts only on an empty pool, runs alone, and holds back the commands behind it: expect(received).toEqual(expected)",
+      "verdict": "killed",
+      "ms": 65
+    },
+    {
+      "id": "src/heavy-schedule.ts#statement-deletion#0#return typeof by === \"string\" && isCount(bytes) && isCount(from) && isCount(mem) && bytes <= mem ? { ...order, vm: { by, bytes, from } } : order;",
+      "file": "src/heavy-schedule.ts",
+      "line": 368,
+      "operator": "statement-deletion",
+      "before": "\treturn typeof by === \"string\" && isCount(bytes) && isCount(from) && isCount(mem) && bytes <= mem ? { ...order, vm: { by, bytes, from } } : order;",
+      "after": "",
+      "killedBy": "910: a line keeps the owner of its machine, and a record with a malformed share counts its memory in full: expect(received).toEqual(expected)",
+      "verdict": "killed",
+      "ms": 65
+    },
+    {
+      "id": "src/heavy-schedule.ts#statement-deletion#0#if (line.by !== undefined && typeof line.by !== \"string\") return null;",
+      "file": "src/heavy-schedule.ts",
+      "line": 317,
+      "operator": "statement-deletion",
+      "before": "\tif (line.by !== undefined && typeof line.by !== \"string\") return null;",
+      "after": "",
+      "killedBy": "910: a line keeps the owner of its machine, and a record with a malformed share counts its memory in full: expect(received).toEqual(expected)",
+      "verdict": "killed",
+      "ms": 61
+    },
+    {
+      "id": "src/heavy-schedule.ts#statement-deletion#0#return runs.length < (kind === \"mutation\" ? 1 : MIN_HISTORY_RUNS) ? null : { ms: median(runs), maxMs: runs.at(-1)!, basis: { runs: runs.length } };",
+      "file": "src/heavy-schedule.ts",
+      "line": 149,
+      "operator": "statement-deletion",
+      "before": "\treturn runs.length < (kind === \"mutation\" ? 1 : MIN_HISTORY_RUNS) ? null : { ms: median(runs), maxMs: runs.at(-1)!, basis: { runs: runs.length } };",
+      "after": "",
+      "killedBy": "bug 908: a 68 s mutation run of 768 changed files goes ahead of a 60 minute test that asked first: expect(received).toEqual(expected)",
+      "verdict": "killed",
+      "ms": 62
+    },
+    {
+      "id": "src/heavy-schedule.ts#number-shift#0#export const HISTORY_RUNS = 5;",
+      "file": "src/heavy-schedule.ts",
+      "line": 32,
+      "operator": "number-shift",
+      "before": "export const HISTORY_RUNS = 5;",
+      "after": "export const HISTORY_RUNS = 6;",
+      "killedBy": "the order constants keep their decided values: expect(received).toEqual(expected)",
+      "verdict": "killed",
+      "ms": 65
+    },
+    {
+      "id": "src/heavy-schedule.ts#equality-flip#0#const known = entry?.startedAt === waiter.startedAt ? entry : undefined;",
+      "file": "src/heavy-schedule.ts",
+      "line": 194,
+      "operator": "equality-flip",
+      "before": "\t\tconst known = entry?.startedAt === waiter.startedAt ? entry : undefined;",
+      "after": "\t\tconst known = entry?.startedAt !== waiter.startedAt ? entry : undefined;",
+      "killedBy": "requests of one second go by the age of their work, then by time and pid: expect(received).toEqual(expected)",
+      "verdict": "killed",
+      "ms": 65
+    },
+    {
+      "id": "src/heavy-schedule.ts#number-shift#0#if ((kept.get(line.cmd)?.load ?? 0) > load) continue;",
+      "file": "src/heavy-schedule.ts",
+      "line": 333,
+      "operator": "number-shift",
+      "before": "\t\tif ((kept.get(line.cmd)?.load ?? 0) > load) continue;",
+      "after": "\t\tif ((kept.get(line.cmd)?.load ?? 1) > load) continue;",
+      "killedBy": "improvement 741: a shortened history keeps the heaviest trusted run of each command from before its last lines: expect(received).toEqual(expected)",
+      "verdict": "killed",
+      "ms": 76
+    }
+  ],
+  "survivors": []
+}

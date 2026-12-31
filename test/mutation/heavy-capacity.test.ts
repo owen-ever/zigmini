@@ -8,7 +8,10 @@ import { MUTATION_REGIONS } from "../unit/heavy-capacity.guards.ts";
 
 const SPEC: GuardSpec = { module: join(import.meta.dir, "../unit/heavy-capacity.guards.ts") };
 
-const EQUIVALENT: Readonly<Record<string, string>> = {};
+const EQUIVALENT: Readonly<Record<string, string>> = {
+	"src/heavy-capacity.ts#relational-flip#0#const known = typeof most === \"number\" && Number.isInteger(most) && most >= total && most <= MAX_TOTAL;":
+		"`>=` and `>` differ only at most === total, where the ceiling is `known ? most : total`, the same number either way. known is used for nothing else.",
+};
 /** Shifts decimals and numbers with separators too, which the shared NUMBER_SHIFT skips. */
 const THRESHOLD_SHIFT: MutationOperator = {
 	name: "number-shift", pattern: /(?<![\w.])\d+(?:_\d+)*(?:\.\d+)?(?![\w.])/g, replace: (value) => String(Number(value.replaceAll("_", "")) + 1),

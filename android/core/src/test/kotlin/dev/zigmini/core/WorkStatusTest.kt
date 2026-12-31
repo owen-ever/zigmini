@@ -95,6 +95,14 @@ class WorkStatusTest {
     }
 
     @Test
+    fun theMostSlotsAndWhatIsLackingAreReadAndWrongTypesAreIgnored() {
+        fun capacity(more: String) = heavyStatus("""{"holding":[],"waiting":[]}""", ""","heavyCapacity":{"total":1,"used":2,"reason":"normal"$more}""").heavyCapacity
+        assertEquals(HeavyCapacity(1, 2, "normal", ceiling = 4, lacks = "cpu"), capacity(""","ceiling":4,"lacks":"cpu""""))
+        assertEquals(HeavyCapacity(1, 2, "normal"), capacity(""))
+        assertEquals(HeavyCapacity(1, 2, "normal"), capacity(""","ceiling":"4","lacks":7"""))
+    }
+
+    @Test
     fun anOlderGatewayWithoutTheNewFieldsReadsAsBefore() {
         val at = "2026-12-22T01:00:00Z"
         val status = heavyStatus("""{"holding":[{"kind":"test","command":"bun test","startedAt":"$at"}],"waiting":[{"kind":"android","command":null,"startedAt":"$at"}]}""")

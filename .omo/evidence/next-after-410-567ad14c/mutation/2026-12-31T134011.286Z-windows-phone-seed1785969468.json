@@ -1,0 +1,185 @@
+{
+  "target": "windows-phone",
+  "seed": 1785969468,
+  "count": 16,
+  "results": [
+    {
+      "id": "src/cli/access.ts#equality-flip#0#if (view === null) return refuse(\"firewall_unread\", \"publicUnread\");",
+      "file": "src/cli/access.ts",
+      "line": 344,
+      "operator": "equality-flip",
+      "before": "\tif (view === null) return refuse(\"firewall_unread\", \"publicUnread\");",
+      "after": "\tif (view !== null) return refuse(\"firewall_unread\", \"publicUnread\");",
+      "killedBy": "improvement 820: the switch for public networks shows the rule that Windows has: it moves only after a yes, in both directions, and opens the encrypted port alone: home_wifi_only",
+      "verdict": "killed",
+      "ms": 170
+    },
+    {
+      "id": "src/cli/windows-firewall.ts#statement-deletion#0#if (!isWindows(deps.platform)) return [];",
+      "file": "src/cli/windows-firewall.ts",
+      "line": 125,
+      "operator": "statement-deletion",
+      "before": "\tif (!isWindows(deps.platform)) return [];",
+      "after": "",
+      "killedBy": "the firewall is read in numbers, without administrator rights, and a Mac is asked nothing: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 134
+    },
+    {
+      "id": "src/cli/windows-firewall.ts#equality-flip#0#if (gate === \"needed\" || gate === \"asking\") {",
+      "file": "src/cli/windows-firewall.ts",
+      "line": 322,
+      "operator": "equality-flip",
+      "before": "\tif (gate === \"needed\" || gate === \"asking\") {",
+      "after": "\tif (gate !== \"needed\" || gate === \"asking\") {",
+      "killedBy": "timeout: no verdict in 20000 ms (SIGKILL)",
+      "verdict": "timeout",
+      "ms": 20043
+    },
+    {
+      "id": "src/cli/windows-firewall.ts#boolean-flip#0#if (ask === \"starting\") return true;",
+      "file": "src/cli/windows-firewall.ts",
+      "line": 209,
+      "operator": "boolean-flip",
+      "before": "\tif (ask === \"starting\") return true;",
+      "after": "\tif (ask === \"starting\") return false;",
+      "killedBy": "one approval window at a time, and the note of one that is gone holds nobody back: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 188
+    },
+    {
+      "id": "src/cli/access.ts#equality-flip#1#const needed = access === null ? \"firewallAsk\" : held || access.choice === \"lan\" ? \"firewallNeeded\" : \"firewallNextStart\";",
+      "file": "src/cli/access.ts",
+      "line": 322,
+      "operator": "equality-flip",
+      "before": "\tconst needed = access === null ? \"firewallAsk\" : held || access.choice === \"lan\" ? \"firewallNeeded\" : \"firewallNextStart\";",
+      "after": "\tconst needed = access === null ? \"firewallAsk\" : held || access.choice !== \"lan\" ? \"firewallNeeded\" : \"firewallNextStart\";",
+      "killedBy": "while the firewall is off the web asks nobody, and a choice turns the app port on as on a Mac: the firewall was turned on later",
+      "verdict": "killed",
+      "ms": 179
+    },
+    {
+      "id": "web/app.js#equality-flip#0#const choice = body.access && ACCESS_CHOICES.includes(body.access.choice) ? t(body.access.choice === \"lan\" ? \"settings.access.homeWifi\" : `settings.access.${body.access.choice}`) : body.access?.choice;",
+      "file": "web/app.js",
+      "line": 6176,
+      "operator": "equality-flip",
+      "before": "\tconst choice = body.access && ACCESS_CHOICES.includes(body.access.choice) ? t(body.access.choice === \"lan\" ? \"settings.access.homeWifi\" : `settings.access.${body.access.choice}`) : body.access?.choice;",
+      "after": "\tconst choice = body.access && ACCESS_CHOICES.includes(body.access.choice) ? t(body.access.choice !== \"lan\" ? \"settings.access.homeWifi\" : `settings.access.${body.access.choice}`) : body.access?.choice;",
+      "killedBy": "the page says that Windows asks until the answer comes, names what it led to, and offers to ask again after a no: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 177
+    },
+    {
+      "id": "src/cli/windows-firewall.ts#negation-removal#0#if (choice !== \"lan\" || !inTheWay || view.rule === null) return { gate: null, allowed };",
+      "file": "src/cli/windows-firewall.ts",
+      "line": 275,
+      "operator": "negation-removal",
+      "before": "\tif (choice !== \"lan\" || !inTheWay || view.rule === null) return { gate: null, allowed };",
+      "after": "\tif (choice !== \"lan\" || inTheWay || view.rule === null) return { gate: null, allowed };",
+      "killedBy": "the firewall is read in numbers, without administrator rights, and a Mac is asked nothing: null is not an object (evaluating 'view.rule')",
+      "verdict": "killed",
+      "ms": 136
+    },
+    {
+      "id": "web/app.js#boolean-flip#0#if (!firewallView(accessEls.body)) showAccessMessage(done, false);",
+      "file": "web/app.js",
+      "line": 6275,
+      "operator": "boolean-flip",
+      "before": "\t\t\tif (!firewallView(accessEls.body)) showAccessMessage(done, false);",
+      "after": "\t\t\tif (!firewallView(accessEls.body)) showAccessMessage(done, true);",
+      "killedBy": "the page says that Windows asks until the answer comes, names what it led to, and offers to ask again after a no: nothing to ask for",
+      "verdict": "killed",
+      "ms": 184
+    },
+    {
+      "id": "src/cli/access.ts#statement-deletion#0#if (saved !== null && saved !== \"invalid\") return await applyAccess(saved, lang, deps, platform);",
+      "file": "src/cli/access.ts",
+      "line": 376,
+      "operator": "statement-deletion",
+      "before": "\tif (saved !== null && saved !== \"invalid\") return await applyAccess(saved, lang, deps, platform);",
+      "after": "",
+      "killedBy": "the web answers while the approval window is open, says what the answer led to, and asks again only on request: Windows showed no window",
+      "verdict": "killed",
+      "ms": 161
+    },
+    {
+      "id": "src/cli/windows-firewall.ts#statement-deletion#0#if (choice !== \"lan\" || !inTheWay || view.rule === null) return { gate: null, allowed };",
+      "file": "src/cli/windows-firewall.ts",
+      "line": 275,
+      "operator": "statement-deletion",
+      "before": "\tif (choice !== \"lan\" || !inTheWay || view.rule === null) return { gate: null, allowed };",
+      "after": "",
+      "killedBy": "the firewall is read in numbers, without administrator rights, and a Mac is asked nothing: null is not an object (evaluating 'view.rule')",
+      "verdict": "killed",
+      "ms": 147
+    },
+    {
+      "id": "src/cli/windows-firewall.ts#equality-flip#0#io.err(`${message(lang, gate === \"public\" ? \"firewallPublic\" : \"firewallSkipped\", { where: message(lang, \"publicSwitchInSettings\") })}\\n`);",
+      "file": "src/cli/windows-firewall.ts",
+      "line": 331,
+      "operator": "equality-flip",
+      "before": "\tio.err(`${message(lang, gate === \"public\" ? \"firewallPublic\" : \"firewallSkipped\", { where: message(lang, \"publicSwitchInSettings\") })}\\n`);",
+      "after": "\tio.err(`${message(lang, gate !== \"public\" ? \"firewallPublic\" : \"firewallSkipped\", { where: message(lang, \"publicSwitchInSettings\") })}\\n`);",
+      "killedBy": "pair asks before it makes the QR code, waits for the answer and the app port, and makes none after a no: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 208
+    },
+    {
+      "id": "src/cli/windows-firewall.ts#return-change#0#return null;",
+      "file": "src/cli/windows-firewall.ts",
+      "line": 170,
+      "operator": "return-change",
+      "before": "\t\treturn null;",
+      "after": "\t\treturn \"context_changed\";",
+      "killedBy": "the firewall is read in numbers, without administrator rights, and a Mac is asked nothing: nobody is asked for something Windows did not say",
+      "verdict": "killed",
+      "ms": 137
+    },
+    {
+      "id": "src/enroll.ts#public-address-accepted#0#const name = adapters.find(([, list]) => list?.some((i) => i.address === address && isPrivateIPv4(i.address)))?.[0];",
+      "file": "src/enroll.ts",
+      "line": 81,
+      "operator": "public-address-accepted",
+      "before": "\t\tconst name = adapters.find(([, list]) => list?.some((i) => i.address === address && isPrivateIPv4(i.address)))?.[0];",
+      "after": "\t\tconst name = adapters.find(([, list]) => list?.some((i) => i.address === address))?.[0];",
+      "killedBy": "a VPN or virtual adapter does not win over the real default route: a phone at home cannot use a tailnet address",
+      "verdict": "killed",
+      "ms": 139
+    },
+    {
+      "id": "src/cli/windows-firewall.ts#equality-flip#0#if (started === \"\") return rmSync(deps.askFile);",
+      "file": "src/cli/windows-firewall.ts",
+      "line": 239,
+      "operator": "equality-flip",
+      "before": "\tif (started === \"\") return rmSync(deps.askFile);",
+      "after": "\tif (started !== \"\") return rmSync(deps.askFile);",
+      "killedBy": "one approval window at a time, and the note of one that is gone holds nobody back: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 145
+    },
+    {
+      "id": "src/cli/access.ts#statement-deletion#0#return view.on === 0 ? { on, canChange: on, note: message(lang, \"publicFirewallOff\") } : { on, canChange: true, note: null };",
+      "file": "src/cli/access.ts",
+      "line": 301,
+      "operator": "statement-deletion",
+      "before": "\treturn view.on === 0 ? { on, canChange: on, note: message(lang, \"publicFirewallOff\") } : { on, canChange: true, note: null };",
+      "after": "",
+      "killedBy": "bug 844: a public network is named only when Windows shows it, so the hidden one of Docker or WSL is no news, and only that answer changes: the page",
+      "verdict": "killed",
+      "ms": 145
+    },
+    {
+      "id": "src/cli/access.ts#boolean-flip#0#if (view === null) return { on, canChange: false, note: message(lang, \"publicUnread\") };",
+      "file": "src/cli/access.ts",
+      "line": 300,
+      "operator": "boolean-flip",
+      "before": "\tif (view === null) return { on, canChange: false, note: message(lang, \"publicUnread\") };",
+      "after": "\tif (view === null) return { on, canChange: true, note: message(lang, \"publicUnread\") };",
+      "killedBy": "improvement 820: the switch for public networks shows the rule that Windows has: it moves only after a yes, in both directions, and opens the encrypted port alone: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 178
+    }
+  ],
+  "survivors": [],
+  "excluded": {}
+}

@@ -37,3 +37,29 @@ internal fun referenceSwipeOffset(dx: Float, cancelled: Boolean, density: Float)
  */
 internal fun referenceSwipeActions(seq: Long, enabled: Boolean, add: (Long) -> Unit, lang: UiLanguage = UiLanguage.EN): List<CustomAccessibilityAction> =
     if (!enabled) emptyList() else listOf(CustomAccessibilityAction(I18n.t(ReferenceSwipeStrings, "swipe.reference", lang)) { add(seq); true })
+
+/** What a released swipe does with its message. */
+internal enum class SwipeEnd { None, Reference, Bookmark }
+
+/**
+ * The two swipes of a message are one gesture: to the right it is the mirror of the one to the left, with the same distance. [left]: a
+ * reference can be added now. [right]: a bookmark is offered. Each side works without the other.
+ */
+internal fun messageSwipeEnd(dx: Float, density: Float, left: Boolean, right: Boolean): SwipeEnd = when {
+    left && referenceSwipeAdds(dx, density) -> SwipeEnd.Reference
+    right && referenceSwipeAdds(-dx, density) -> SwipeEnd.Bookmark
+    else -> SwipeEnd.None
+}
+
+/** Row offset in px of that gesture. [referenceSwipeOffset] rests for a drag the other way, so one of the two parts is always 0. */
+internal fun messageSwipeOffset(dx: Float, cancelled: Boolean, density: Float, left: Boolean, right: Boolean): Float {
+    val toLeft = if (left) referenceSwipeOffset(dx, cancelled, density) else 0f
+    val toRight = if (right) referenceSwipeOffset(-dx, cancelled, density) else 0f
+    return toLeft - toRight
+}
+
+/** The right swipe for TalkBack: it marks message [seq], and on the [marked] one it removes the mark. [marked] is null where no bookmark is offered. */
+internal fun messageSwipeMarks(seq: Long, marked: Boolean?, mark: (Long?) -> Unit, lang: UiLanguage): List<CustomAccessibilityAction> =
+    if (marked == null) emptyList()
+    else if (marked) listOf(CustomAccessibilityAction(I18n.t(ReferenceSwipeStrings, "swipe.bookmark.remove", lang)) { mark(null); true })
+    else listOf(CustomAccessibilityAction(I18n.t(ReferenceSwipeStrings, "swipe.bookmark", lang)) { mark(seq); true })

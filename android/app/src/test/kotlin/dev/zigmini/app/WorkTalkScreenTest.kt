@@ -31,6 +31,7 @@ import dev.zigmini.app.ui.WorkDetailView
 import dev.zigmini.app.ui.ZigApp
 import dev.zigmini.app.ui.ZigTheme
 import dev.zigmini.app.ui.clock
+import dev.zigmini.core.Bookmark
 import dev.zigmini.core.ChatState
 import dev.zigmini.core.DecisionInfo
 import dev.zigmini.core.GatewaySocket
@@ -109,6 +110,14 @@ class WorkTalkScreenTest {
     }
 
     private fun back() = rule.runOnUiThread { rule.activity.onBackPressedDispatcher.onBackPressed() }
+
+    /** The bookmark belongs to the main chat: a row here with the same seq has no mark, no swipe and no button. */
+    @Test
+    fun theBookmarkOfTheMainChatShowsNowhereHere() {
+        show(longPage()) { it.copy(bookmark = Bookmark(39)) }
+        assertLastWordsShown(true)
+        for (tag in listOf("bookmark-39", "nav-bookmark", "reference-action-39")) rule.onNodeWithTag(tag).assertDoesNotExist()
+    }
 
     @Test
     fun aPressOnAFinishedCardOpensItsConversationAndEmptiesNothing() {

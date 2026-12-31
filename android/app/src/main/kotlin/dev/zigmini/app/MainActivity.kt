@@ -108,6 +108,8 @@ class MainActivity : ComponentActivity() {
             discardText = model::discardText,
             addReference = model::addReference,
             removeReference = model::removeReference,
+            setBookmark = model::setBookmark,
+            openBookmark = model::openBookmark,
             pickImages = { pickImages.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
             openHostFiles = model::openHostFiles,
             closeHostFiles = model::closeHostFiles,

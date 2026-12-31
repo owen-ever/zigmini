@@ -1,0 +1,37 @@
+TREE 9a4c042b501fb6ad091c5af1a58e397f185533dd
+> Task :core:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :app:checkKotlinGradlePluginConfigurationErrors SKIPPED
+BUILD SUCCESSFUL in 4m 9s
+> Task :core:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :core:test
+WorkStatusTest > watcherStatesAndNotesReachItemsAndSlotsInSnapshotsAndUpdates() PASSED
+WorkStatusTest > anOlderGatewayWithoutTheNewFieldsReadsAsBefore() PASSED
+WorkStatusTest > wrongTypesAreIgnoredAsIfAbsent() PASSED
+WorkStatusTest > malformedHeavyFieldsDoNotDropValidUsesOrCards() PASSED
+WorkStatusTest > missingSlotsUseFirstSixWorksInLegacyItemOrder() PASSED
+WorkStatusTest > aNewGatewayCarriesPositionsExpectedTimesBasisAndCapacity() PASSED
+WorkStatusTest > anOlderGatewayOrMalformedListIsRejectedAndBadEntriesAreDropped() PASSED
+WorkStatusTest > notesAcceptOnlyStringsOnWorksAndUnknownStateHandlingIsUnchanged() PASSED
+WorkStatusTest > publishedReportSequenceIsOptionalAndNeverDropsAnItem() PASSED
+WorkStatusTest > stoppedIsKeptOnlyAsTrueOnAnUnresponsiveWork() PASSED
+WorkStatusTest > aRecordedModelIsReadOnWorkItemsAndSlotsButNeverOnSessions() PASSED
+WorkStatusTest > heavyUsesAreReadOnMainAndExplicitWorkSlots() PASSED
+WorkStatusTest > noHeavyDataLeavesCardsUnmarked() PASSED
+WorkStatusTest > aKnownWaitingReasonIsKeptOnlyForAWaitingWork() PASSED
+WorkStatusTest > snapshotAndFrameCarryTheOrderedList() PASSED
+WorkStatusTest > explicitNullTimesAreUnknownAndCarryNoBasis() PASSED
+WorkStatusTest > slotsKeepPositionsPadTrimAndRejectNonWorks() PASSED
+WorkStatusTest > theMostSlotsAndWhatIsLackingAreReadAndWrongTypesAreIgnored() PASSED
+WorkStatusTest > aMissingOrMalformedModelNeverDropsTheWork() PASSED
+WorkStatusTest > timesReadAsRelativeKorean() PASSED
+> Task :app:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :app:testDebugUnitTest
+BUILD SUCCESSFUL in 57s
+> Task :core:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :app:checkKotlinGradlePluginConfigurationErrors SKIPPED
+BUILD SUCCESSFUL in 15s
+> Task :core:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :app:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :app:testDebugUnitTest
+BUILD SUCCESSFUL in 20s
+ANDROID_EXIT 0

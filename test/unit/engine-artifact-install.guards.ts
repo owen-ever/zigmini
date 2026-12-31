@@ -1,14 +1,14 @@
 import { deepStrictEqual, match, strictEqual, throws } from "node:assert/strict";
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, readlinkSync, renameSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, readlinkSync, renameSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
+import { basename, dirname, join } from "node:path";
 import { pathToFileURL } from "node:url";
-import { message } from "../../src/cli/messages.ts";
+import { localize, message } from "../../src/cli/messages.ts";
 import type * as ArtifactInstall from "../../src/engine/artifact-install.ts";
 import { tarGz } from "../../src/engine/artifact.ts";
 import type * as Installer from "../../src/engine/install.ts";
 import { tildeHome } from "../../src/security/terms.ts";
-import { type EngineArtifact, engineArtifact, fakeRun, started, versionLine } from "../fixtures/engine-artifact-install.ts";
+import { type EngineArtifact, engineArtifact, fakeRun, linkingBun, started, versionLine } from "../fixtures/engine-artifact-install.ts";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
 
 // Mutation guard tests for the installer of the engine zigmini builds itself (src/engine/artifact-install.ts). A tiny artifact
@@ -65,6 +65,17 @@ const answers = (artifact: EngineArtifact) => (path: string): Response => {
 };
 
 const ENTRY = "node_modules/omo-ai/bin/omo.js";
+const FROM_NPM = { "from-npm": { id: "from-npm@1.0.0", files: { "index.js": "whole\n", "package.json": "{}\n" } } };
+const OUTSIDE = "node_modules/from-npm/index.js";
+
+/** Notes the cache that each `bun install` was given, null for the shared one. */
+function watched(bun: Tools["run"]): { readonly run: Tools["run"]; readonly caches: (string | null)[] } {
+	const caches: (string | null)[] = [];
+	return { caches, run: async (args, folder, signal, env) => {
+		if (args[1] === "install") caches.push(env?.BUN_INSTALL_CACHE_DIR ?? null);
+		return await bun(args, folder, signal, env);
+	} };
+}
 
 export const GUARDS: readonly Guard<Modules>[] = [
 	{ name: "the-artifact-becomes-one-finished-folder-with-a-receipt-and-relative-links", run: async (m) => {
@@ -328,38 +339,121 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		});
 	} },
 	{ name: "bug-971-a-folder-with-any-damage-is-replaced-by-a-finished-one-when-no-engine-runs-from-it", run: async (m) => {
-		const artifact = engineArtifact();
-		const outside = "node_modules/from-npm/index.js";
-		const run: Tools["run"] = async (args, folder) => {
-			const out = await fakeRun(args, folder);
-			if (args[1] === "install") {
-				mkdirSync(dirname(join(folder, outside)), { recursive: true });
-				writeFileSync(join(folder, outside), "whole\n");
-			}
-			return out;
-		};
+		const artifact = engineArtifact({ npm: FROM_NPM });
 		await world(m, artifact, answers(artifact), async (w) => {
 			const asked: string[] = [];
 			const inUse = async (id: string) => { asked.push(id); return false; };
-			await w.install(["/ok"], {}, { run });
+			const run = linkingBun(artifact, join(w.home, "cache"));
+			// setup always passes inUse; a first install has no engine to ask about and none to move away.
+			deepStrictEqual(await w.install(["/ok"], {}, { run, inUse }), artifact.info);
+			deepStrictEqual([asked, readdirSync(w.omo)], [[], ["1.0.0-zgw"]]);
 			for (const [path, text] of [
-				["node_modules/omo-ai/index.js", "changed\n"], [ENTRY, null], [outside, null], [outside, "cut\n"], [artifact.info.packs[0]!.file, null], ["engine.json", null], [m.ARTIFACT_RECEIPT, null], [m.ARTIFACT_RECEIPT, "{"],
-				[m.FILE_LIST, "{"], ["node_modules", null],
+				["node_modules/omo-ai/index.js", "changed\n"], [ENTRY, null], [OUTSIDE, null], [OUTSIDE, "cut\n"], [OUTSIDE, "whale\n"], ["node_modules/from-npm", null], ["node_modules/from-npm/more.js", ""],
+				[artifact.info.packs[0]!.file, null], ["engine.json", null], ["bun.lock", null], ["bun.lock", "{}"], [m.ARTIFACT_RECEIPT, null], [m.ARTIFACT_RECEIPT, "{"], ["node_modules", null],
 			] as const) {
-				rmSync(join(w.target, path), { recursive: true });
+				rmSync(join(w.target, path), { recursive: true, force: true });
 				if (text !== null) writeFileSync(join(w.target, path), text);
 				asked.length = 0;
 				deepStrictEqual(await w.install(["/ok"], {}, { run, inUse }), artifact.info, path);
 				deepStrictEqual(asked, ["1.0.0-zgw", "1.0.0-zgw"], path);
-				strictEqual(readFileSync(join(w.target, outside), "utf8"), "whole\n", path);
+				deepStrictEqual([readFileSync(join(w.target, OUTSIDE), "utf8"), readdirSync(join(w.target, dirname(OUTSIDE))).sort()], ["whole\n", ["index.js", "package.json"]], path);
 				deepStrictEqual(readdirSync(w.omo), ["1.0.0-zgw"], path);
 				// Whole again: the next install finds nothing to do.
 				deepStrictEqual(await w.install(["/never"], {}, { run: async () => { throw new Error("a command was started"); }, inUse: async () => { throw new Error("asked"); } }), artifact.info, path);
 			}
-			// The caller saw that the engine of a folder without visible damage does not start.
-			const downloads = w.hits.length;
-			await w.install(["/ok"], { broken: true }, { run, inUse });
-			strictEqual(w.hits.length, downloads + 1);
+		});
+	} },
+	{ name: "bug-998-a-file-changed-in-place-is-damaged-in-the-cache-too-and-the-repair-takes-it-from-an-empty-one", run: async (m) => {
+		const artifact = engineArtifact({ npm: FROM_NPM });
+		await world(m, artifact, answers(artifact), async (w) => {
+			const shared = join(w.home, "cache"), { run, caches } = watched(linkingBun(artifact, shared));
+			await w.install(["/ok"], {}, { run });
+			deepStrictEqual([...caches], [null]);
+			for (const [path, entry] of [[OUTSIDE, "from-npm@1.0.0/index.js"], ["node_modules/omo-ai/index.js", `${artifact.info.packs.find(({ name }) => name === "omo-ai")!.file.replaceAll("/", "+")}/index.js`]] as const) {
+				// The engine that a repair installed has no link to the shared cache any more.
+				rmSync(w.target, { recursive: true });
+				rmSync(shared, { recursive: true });
+				await w.install(["/ok"], {}, { run });
+				const file = join(w.target, path), whole = readFileSync(file, "utf8"), damaged = whole.replace(/\w/, "_");
+				writeFileSync(file, damaged);
+				strictEqual(readFileSync(join(shared, entry), "utf8"), damaged, "the cache holds the same file");
+				strictEqual(await w.refusal(["/ok"], {}, { run }), `engine_hash_mismatch:${path === OUTSIDE ? dirname(OUTSIDE) : path}`);
+				caches.length = 0;
+				deepStrictEqual(await w.install(["/ok"], {}, { run, inUse: async () => false }), artifact.info);
+				strictEqual(readFileSync(file, "utf8"), whole, path);
+				strictEqual(caches.length, 1);
+				const partial = dirname(caches[0]!);
+				deepStrictEqual([dirname(partial), basename(caches[0]!), existsSync(partial)], [w.omo, "cache", false]);
+				deepStrictEqual(readdirSync(w.omo), ["1.0.0-zgw"]);
+				strictEqual(readFileSync(join(shared, entry), "utf8"), damaged, "the cache of other programs is left alone");
+			}
+		});
+	} },
+	{ name: "bug-998-the-next-engine-takes-the-shared-cache-and-nothing-damaged-from-it", run: async (m) => {
+		const old = engineArtifact({ version: "0.0.1-beta", npm: FROM_NPM }), next = engineArtifact({ version: "0.0.2-beta", npm: FROM_NPM });
+		const build = { version: "0.0.2-beta", revision: 2 };
+		for (const damage of [null, (file: string) => writeFileSync(file, "whale\n"), (file: string) => rmSync(file)]) {
+			await world(m, next, (path) => new Response(path === "/old" ? old.bytes : next.bytes), async (w) => {
+				const shared = join(w.home, "cache"), { run, caches } = watched(linkingBun(next, shared));
+				await w.install([], { build: { version: "0.0.1-beta" }, source: old.source(`http://${w.host}/old`) }, { run: linkingBun(old, shared) });
+				damage?.(join(shared, "from-npm@1.0.0/index.js"));
+				await w.install(["/next"], { build }, { run });
+				strictEqual(readFileSync(join(w.omo, "0.0.2-beta", OUTSIDE), "utf8"), "whole\n");
+				deepStrictEqual(caches.map((cache) => cache === null ? "shared" : existsSync(cache) ? "left behind" : "its own"), damage === null ? ["shared"] : ["shared", "its own"]);
+				deepStrictEqual(readdirSync(w.omo).sort(), ["0.0.1-beta", "0.0.2-beta"]);
+			});
+		}
+	} },
+	{ name: "bug-998-without-the-internet-the-engine-stays-and-the-error-says-what-to-do", run: async (m) => {
+		const artifact = engineArtifact({ npm: FROM_NPM });
+		const offline = "engine_command_failed:1: error: ConnectionRefused downloading tarball from-npm@1.0.0";
+		const said = message("ko", "engineNotRenewed", { error: offline });
+		strictEqual(localize(said, "en"), message("en", "engineNotRenewed", { error: offline }));
+		await world(m, artifact, answers(artifact), async (w) => {
+			const shared = join(w.home, "cache"), bun = linkingBun(artifact, shared);
+			const cut: Tools["run"] = async (args, folder, signal, env) => {
+				if (args[1] === "install" && env !== undefined) {
+					mkdirSync(env.BUN_INSTALL_CACHE_DIR!);
+					throw new Error(offline);
+				}
+				return await bun(args, folder, signal, env);
+			};
+			// Nothing here is damaged yet, so the error of a first install does not say so.
+			strictEqual(await w.refusal(["/ok"], {}, { run: async () => { throw new Error(offline); } }), offline);
+			await w.install(["/ok"], {}, { run: cut });
+			writeFileSync(join(w.target, OUTSIDE), "whale\n");
+			const inUse = async () => false;
+			strictEqual(await w.refusal(["/ok"], {}, { run: cut, inUse }), said);
+			strictEqual(await w.refusal(["/gone"], {}, { run: cut, inUse }), message("ko", "engineNotRenewed", { error: `engine_download_failed: ${w.host}: http_404` }));
+			const stop = new AbortController();
+			strictEqual(await w.refusal(["/ok"], { signal: stop.signal }, { inUse, run: async (_args, _folder, _signal, env) => {
+				mkdirSync(env!.BUN_INSTALL_CACHE_DIR!);
+				stop.abort(new Error("stopped"));
+				throw new Error("engine_command_failed:130");
+			} }), "stopped");
+			deepStrictEqual([readdirSync(w.omo), readFileSync(join(w.target, OUTSIDE), "utf8")], [["1.0.0-zgw"], "whale\n"]);
+			// The same for a new engine: what the cache gives is damaged and nothing can be downloaded.
+			renameSync(w.target, join(w.omo, "older"));
+			strictEqual(await w.refusal(["/ok"], {}, { run: cut }), said);
+			deepStrictEqual(readdirSync(w.omo), ["older"]);
+		});
+	} },
+	{ name: "bug-998-an-install-removes-what-ended-installs-left-and-an-old-engine-that-a-program-still-runs-from-stays-whole", run: async (m) => {
+		const artifact = engineArtifact({ npm: { "from-npm": { id: "from-npm@1.0.0", files: { "index.js": "whole\n", "helper.node": "a library\n" } } } });
+		await world(m, artifact, answers(artifact), async (w) => {
+			const run = linkingBun(artifact, join(w.home, "cache")), running = `.1.0.0-zgw-install-${process.pid}-aB12cD`;
+			for (const name of [".0.9.0-install-aB12cD", ".0.9.0-install-aB12cD-replaced", running]) mkdirSync(join(w.omo, name, "engine"), { recursive: true });
+			await w.install(["/ok"], {}, { run });
+			deepStrictEqual(readdirSync(w.omo).sort(), [running, "1.0.0-zgw"]);
+			rmSync(join(w.omo, running), { recursive: true });
+			// Windows refuses to write to a library that a program has loaded, as to a file without the right to write.
+			writeFileSync(join(w.target, OUTSIDE), "whale\n");
+			chmodSync(join(w.target, "node_modules/from-npm/helper.node"), 0o444);
+			const before = readdirSync(w.target, { recursive: true }).length;
+			await w.install(["/ok"], {}, { run, inUse: async () => false, platform: "win32" });
+			const [aside, ...others] = readdirSync(w.omo).sort();
+			match(aside!, new RegExp(`^\\.1\\.0\\.0-zgw-install-${process.pid}-\\w+-replaced$`));
+			deepStrictEqual([others, readdirSync(join(w.omo, aside!), { recursive: true }).length], [["1.0.0-zgw"], before]);
 		});
 	} },
 	{ name: "bug-971-a-damaged-folder-stays-as-it-is-while-its-engine-runs-and-when-the-repair-fails", run: async (m) => {
@@ -377,7 +471,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			let looks = 0;
 			strictEqual(await w.refusal(["/ok"], {}, { inUse: async () => ++looks === 2 }), message("ko", "engineInUse"));
 			unchanged("in use when the new one is ready");
-			strictEqual(await w.refusal(["/gone"], {}, { inUse: free }), `engine_download_failed: ${w.host}: http_404`);
+			strictEqual(await w.refusal(["/gone"], {}, { inUse: free }), message("ko", "engineNotRenewed", { error: `engine_download_failed: ${w.host}: http_404` }));
 			unchanged("a failed download");
 			const stop = new AbortController();
 			strictEqual(await w.refusal(["/ok"], { signal: stop.signal }, { inUse: free, run: async () => { stop.abort(new Error("stopped")); return ""; } }), "stopped");
@@ -440,20 +534,20 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		});
 	} },
 	{ name: "the-artifact-field-of-a-manifest-needs-a-sha256-a-size-and-web-addresses", run: (m) => {
-		const good = { sha256: "a".repeat(64), size: 1, urls: ["npm:zigmini-engine@5.1.188-zgw.1", "npm:@a/b.c@1.0.0", "https://example.com/a.tar.gz", "http://127.0.0.1:1/a"] };
+		const good = { sha256: "a".repeat(64), size: 1, urls: ["npm:zigmini-engine@5.1.188-zgw.1", "npm:@a/b.c@1.0.0", "https://example.com/a.tar.gz", "http://127.0.0.1:1/a"], packages: { "@a/b@1.0.0": "b".repeat(64) } };
 		deepStrictEqual(m.artifactSource(good), good);
 		deepStrictEqual(m.artifactSource({ ...good, urls: [] }).urls, []);
 		for (const [field, values] of Object.entries({
-			sha256: [undefined, 5, "a".repeat(63), "A".repeat(64)], size: [undefined, "5", 0, 1.5], urls: [undefined, "https://example.com", [5], ["ftp://example.com/a"], ["https://["],
+			sha256: [undefined, 5, "a".repeat(63), "A".repeat(64)], size: [undefined, "5", 0, 1.5], packages: [undefined, null, "a", { "a@1.0.0": 5 }, { "a@1.0.0": "b" }], urls: [undefined, "https://example.com", [5], ["ftp://example.com/a"], ["https://["],
 				["npm:e"], ["npm:e@latest"], ["npm:e@^1.0.0"], ["npm:../e@1.0.0"], ["npm:a/b/c@1.0.0"], ["npm:e@1.0.0/x"], ["xnpm:e@1.0.0"]],
 		})) for (const value of values) throws(() => m.artifactSource({ ...good, [field]: value }), new RegExp(`^Error: engine_manifest_invalid:artifact\\.${field}$`));
 		throws(() => m.artifactSource(null), /engine_manifest_invalid:artifact\.sha256/);
 	} },
 ];
 
-export const MUTATION_REGIONS: readonly MutationRegion[] = [{ file: "src/engine/artifact-install.ts", anchor: "const startedEntry =", lines: 1 }, { file: "src/runtime/move-folder.ts", anchor: "export function isBusy(" }, ...[
+export const MUTATION_REGIONS: readonly MutationRegion[] = [{ file: "src/engine/artifact-install.ts", anchor: "const startedEntry =", lines: 1 }, { file: "src/runtime/file-busy.ts", anchor: "export function isBusy(" }, ...[
 	"export function artifactSource(", "async function fetchTo(", "function packageUrl(", "function check(", "async function takeOut(", "async function download(", "async function assertInstalled(",
-	"function receiptText(", "async function reuse(", "async function installNew(", "function installedFiles(", "function assertFiles(", "function receiptArtifact(", "async function replaceEngine(", "export async function installArtifact(",
+	"function receiptText(", "async function reuse(", "async function installNew(", "async function assertWhole(", "async function anew<T>(", "function receiptArtifact(", "async function replaceEngine(", "export async function installArtifact(",
 ].map((anchor) => ({ file: "src/engine/artifact-install.ts", anchor }))];
 
 /** Imports the modules the guards test from a mutant tree's src/ (runMutant runs it in the child process). */

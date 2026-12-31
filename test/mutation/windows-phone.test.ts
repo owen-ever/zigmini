@@ -22,6 +22,9 @@ test("windows phone guards kill a fresh seeded sample", async () => {
 		{ name: "public-address-accepted", pattern: / && isPrivateIPv4\(i\.address\)/g, replace: () => "" },
 		{ name: "hidden-networks-count", pattern: /view\.shown & /g, replace: () => "view.on & " },
 		{ name: "shown-with-its-firewall-off", pattern: /on & Number\(match\[2\]\)/g, replace: () => "Number(match[2])" },
+		{ name: "public-rule-for-every-address", pattern: / remoteip=localsubnet/g, replace: () => "" },
+		{ name: "public-rule-on-every-network", pattern: /profile=public /g, replace: () => "profile=any " },
+		{ name: "public-port-kept-with-any-method", pattern: /staysHomeWifi && /g, replace: () => "" },
 	]).filter((mutant) => !(mutant.id in EQUIVALENT));
 	const sample = sampleMutants(candidates, seed, count);
 	const first = sample[0];

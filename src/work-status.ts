@@ -85,6 +85,9 @@ export interface HeavyCapacityView {
 	/** Commands that hold a slot. */
 	readonly used: number;
 	readonly reason: string;
+	/** Improvement 993: the most slots this computer allows, and what it lacks for one more (Capacity). An older page or app skips both. */
+	readonly ceiling: number;
+	readonly lacks?: string;
 }
 
 /** One model of a work session as clients read it. */
@@ -369,8 +372,8 @@ export class WorkStatusFeed {
 			return undefined;
 		}
 		this.queue = heavyQueue(dir, snapshot, now(), this.queue);
-		const { total, reason } = this.queue.capacity;
-		return enabled ? { total, used: slotsInUse(snapshot, total), reason: reason ?? "default" } : undefined;
+		const { total, ceiling, reason, lacks } = this.queue.capacity;
+		return enabled ? { total, used: slotsInUse(snapshot, total), reason: reason ?? "default", ceiling, ...(lacks === undefined ? {} : { lacks }) } : undefined;
 	}
 
 	private sessionId(path: string): string | null {

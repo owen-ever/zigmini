@@ -1,0 +1,145 @@
+{
+  "target": "work 0d5f1d7d bridge session reads awaited for engine 5.1.188 (host/omo-bridge)",
+  "seed": 1707191151,
+  "count": 12,
+  "candidates": 263,
+  "excluded": {
+    "host/omo-bridge/agent-collaboration.ts#logical-flip#1#if (saved.state !== \"reserved\" || this.bound !== saved.bound || this.retiredClientInputs.has(identity.inputId)) return fail(\"reservation_conflict\");": "Arm: while a reservation is reserved, its binding is replaced only through revoke(), which retires its client input in the same step. Only the release of that same reservation takes the input back, and it leaves the reserved state; no second reservation can take the input before. So `another binding` and `retired input` are true together, and || and && of the two give the same answer."
+  },
+  "ms": 13774,
+  "results": [
+    {
+      "id": "host/omo-bridge/provider-retry.ts#negation-removal#1#if (!requested || Date.now() < requested.retryAtMs || !idle(ctx)) return { kind: \"not_eligible\" };",
+      "file": "host/omo-bridge/provider-retry.ts",
+      "line": 50,
+      "operator": "negation-removal",
+      "before": "\t\tif (!requested || Date.now() < requested.retryAtMs || !idle(ctx)) return { kind: \"not_eligible\" };",
+      "after": "\t\tif (!requested || Date.now() < requested.retryAtMs || idle(ctx)) return { kind: \"not_eligible\" };",
+      "killedBy": "provider retry admits the due failed run it reads from the session lifecycle, once (sync reads): Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 156
+    },
+    {
+      "id": "host/omo-bridge/provider-retry.ts#equality-flip#0#if (entry?.type !== \"custom\" || entry.customType !== LIFECYCLE_ENTRY) continue;",
+      "file": "host/omo-bridge/provider-retry.ts",
+      "line": 57,
+      "operator": "equality-flip",
+      "before": "\t\t\tif (entry?.type !== \"custom\" || entry.customType !== LIFECYCLE_ENTRY) continue;",
+      "after": "\t\t\tif (entry?.type === \"custom\" || entry.customType !== LIFECYCLE_ENTRY) continue;",
+      "killedBy": "provider retry admits the due failed run it reads from the session lifecycle, once (sync reads): Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 155
+    },
+    {
+      "id": "host/omo-bridge/provider-retry.ts#negation-removal#0#if (!requested || Date.now() < requested.retryAtMs || !idle(ctx)) return { kind: \"not_eligible\" };",
+      "file": "host/omo-bridge/provider-retry.ts",
+      "line": 50,
+      "operator": "negation-removal",
+      "before": "\t\tif (!requested || Date.now() < requested.retryAtMs || !idle(ctx)) return { kind: \"not_eligible\" };",
+      "after": "\t\tif (requested || Date.now() < requested.retryAtMs || !idle(ctx)) return { kind: \"not_eligible\" };",
+      "killedBy": "provider retry admits the due failed run it reads from the session lifecycle, once (sync reads): Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 154
+    },
+    {
+      "id": "host/omo-bridge/git-guard.ts#negation-removal#0#if (!entry) return;",
+      "file": "host/omo-bridge/git-guard.ts",
+      "line": 83,
+      "operator": "negation-removal",
+      "before": "\t\tif (!entry) return;",
+      "after": "\t\tif (entry) return;",
+      "killedBy": "a work's failed git check reports to main with the latest command and the report entry it read back (sync reads): no_work_post",
+      "verdict": "killed",
+      "ms": 5168
+    },
+    {
+      "id": "host/omo-bridge/agent-collaboration.ts#statement-deletion#0#if (!(\"getLeafId\" in manager) || typeof manager.getLeafId !== \"function\") return fail(\"native_context_mismatch\");",
+      "file": "host/omo-bridge/agent-collaboration.ts",
+      "line": 270,
+      "operator": "statement-deletion",
+      "before": "\t\tif (!(\"getLeafId\" in manager) || typeof manager.getLeafId !== \"function\") return fail(\"native_context_mismatch\");",
+      "after": "",
+      "killedBy": "observing a client input takes the nearest user message of the branch, and only when it is the bound input (sync reads): The input did not match the regular expression /native_context_mismatch/. Input:",
+      "verdict": "killed",
+      "ms": 161
+    },
+    {
+      "id": "host/omo-bridge/git-guard.ts#negation-removal#0#if (!sourceSessionPath || command === null) return;",
+      "file": "host/omo-bridge/git-guard.ts",
+      "line": 77,
+      "operator": "negation-removal",
+      "before": "\t\tif (!sourceSessionPath || command === null) return;",
+      "after": "\t\tif (sourceSessionPath || command === null) return;",
+      "killedBy": "a work's failed git check reports to main with the latest command and the report entry it read back (sync reads): no_work_post",
+      "verdict": "killed",
+      "ms": 5211
+    },
+    {
+      "id": "host/omo-bridge/agent-collaboration.ts#equality-flip#0#if (!logical || message.clientInputId !== bound.identity.inputId) return fail(\"native_input_mismatch\");",
+      "file": "host/omo-bridge/agent-collaboration.ts",
+      "line": 341,
+      "operator": "equality-flip",
+      "before": "\t\t\t\t\tif (!logical || message.clientInputId !== bound.identity.inputId) return fail(\"native_input_mismatch\");",
+      "after": "\t\t\t\t\tif (!logical || message.clientInputId === bound.identity.inputId) return fail(\"native_input_mismatch\");",
+      "killedBy": "a tool call with client evidence signs its own part of the assistant message above the bound input (sync reads): native_input_mismatch",
+      "verdict": "killed",
+      "ms": 151
+    },
+    {
+      "id": "host/omo-bridge/provider-retry.ts#statement-deletion#0#if (!current || !sameProviderRetry(current, requested) || !providerFailure(lifecycle, current.retryAtMs)) return { kind: \"stale_failure\" };",
+      "file": "host/omo-bridge/provider-retry.ts",
+      "line": 62,
+      "operator": "statement-deletion",
+      "before": "\t\tif (!current || !sameProviderRetry(current, requested) || !providerFailure(lifecycle, current.retryAtMs)) return { kind: \"stale_failure\" };",
+      "after": "",
+      "killedBy": "provider retry needs the same provider failure in the last lifecycle entry and a free admission gate (sync reads): null is not an object (evaluating 'current.runId')",
+      "verdict": "killed",
+      "ms": 146
+    },
+    {
+      "id": "host/omo-bridge/provider-retry.ts#logical-flip#3#const idle = (ctx: Context | undefined): ctx is Context => ctx !== undefined && ctx === context && ctx.isIdle() && !ctx.hasPendingMessages() &&",
+      "file": "host/omo-bridge/provider-retry.ts",
+      "line": 45,
+      "operator": "logical-flip",
+      "before": "\tconst idle = (ctx: Context | undefined): ctx is Context => ctx !== undefined && ctx === context && ctx.isIdle() && !ctx.hasPendingMessages() &&",
+      "after": "\tconst idle = (ctx: Context | undefined): ctx is Context => ctx !== undefined && ctx === context && ctx.isIdle() && !ctx.hasPendingMessages() ||",
+      "killedBy": "provider retry admits nothing when a turn starts or the session stops being idle while the lifecycle is read (sync reads): Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 147
+    },
+    {
+      "id": "host/omo-bridge/agent-collaboration.ts#drop-await#0#const entries = new Map((await read).filter(record).map(entry => [entry.id, entry]));",
+      "file": "host/omo-bridge/agent-collaboration.ts",
+      "line": 274,
+      "operator": "drop-await",
+      "before": "\t\tconst entries = new Map((await read).filter(record).map(entry => [entry.id, entry]));",
+      "after": "\t\tconst entries = new Map((read).filter(record).map(entry => [entry.id, entry]));",
+      "killedBy": "observing a client input takes the nearest user message of the branch, and only when it is the bound input (async reads): The input did not match the regular expression /native_input_mismatch/. Input:",
+      "verdict": "killed",
+      "ms": 150
+    },
+    {
+      "id": "host/omo-bridge/agent-collaboration.ts#negation-removal#0#if (!entry) break;",
+      "file": "host/omo-bridge/agent-collaboration.ts",
+      "line": 280,
+      "operator": "negation-removal",
+      "before": "\t\t\tif (!entry) break;",
+      "after": "\t\t\tif (entry) break;",
+      "killedBy": "observing a client input takes the nearest user message of the branch, and only when it is the bound input (sync reads): native_input_mismatch",
+      "verdict": "killed",
+      "ms": 150
+    },
+    {
+      "id": "host/omo-bridge/continuity-control.ts#negation-removal#0#if (!record(task) || typeof task.content !== \"string\") return { unknown: \"unfinished_todo\" };",
+      "file": "host/omo-bridge/continuity-control.ts",
+      "line": 153,
+      "operator": "negation-removal",
+      "before": "\t\t\tif (!record(task) || typeof task.content !== \"string\") return { unknown: \"unfinished_todo\" };",
+      "after": "\t\t\tif (record(task) || typeof task.content !== \"string\") return { unknown: \"unfinished_todo\" };",
+      "killedBy": "main readiness reads the last todo state from the todo tools too, and from no other entry (sync reads): todo abandoned",
+      "verdict": "killed",
+      "ms": 148
+    }
+  ],
+  "survivors": []
+}

@@ -15,6 +15,7 @@ class List {
 	private top = 600;
 	scrollHeight = 1000;
 	clientHeight = 400;
+	clientWidth = 300;
 	readonly asked: unknown[] = [];
 	readonly hands = new Map<string, unknown>();
 	private readonly listeners = new Map<string, ((event: { timeStamp: number }) => void)[]>();
@@ -79,6 +80,11 @@ return { nav, piece: () => scrollToBottom(), own: () => scrollToBottom(true) };`
 		piece() { list.scrollHeight += 100; page.piece(); },
 		/** The user's own text is drawn. */
 		own() { list.scrollHeight += 100; page.own(); },
+		/** The room under the last row gets higher, as for the button to the bookmark: the page hears of it, and the list itself is as high as before. */
+		room(more: number) {
+			list.scrollHeight += more;
+			resized();
+		},
 		/** The list gets another height: it stops at its new end, the page hears of the height, and then of the step. */
 		resize(height: number) {
 			const at = list.scrollTop;
@@ -456,6 +462,45 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		keep({ 1: 0, 2: 80, 3: 980 });
 		strictEqual(list.scrollTop, 200);
 	} },
+	{ name: "F32 improvement 996: the page takes the user to a place and what comes leaves the list there, even where that place is its end", run(m) {
+		for (const [top, at] of [[300, 300], [600, 600], [900, 600]] as const) {
+			const { list, follow } = start(m);
+			follow.jumpTo(top);
+			deepStrictEqual([list.scrollTop, follow.pinned, list.asked], [at, false, []]);
+			// The browser tells of the page's own step, and of the row that came.
+			list.step(at);
+			list.grow(100, follow.pinned);
+			list.step(at);
+			deepStrictEqual([list.scrollTop, follow.pinned], [at, false]);
+		}
+	} },
+	{ name: "F33 improvement 996: from there the user's hand decides again, and older rows above take the place along", run(m) {
+		const { list, follow } = start(m);
+		follow.jumpTo(600);
+		list.scrollHeight += 100;
+		follow.place(700);
+		follow.shift(100);
+		list.step(700);
+		strictEqual(follow.pinned, false);
+		list.fire("wheel");
+		list.step(650);
+		strictEqual(follow.pinned, false);
+		list.step(700);
+		strictEqual(follow.pinned, true);
+	} },
+	{ name: "F34 improvement 996: more room under the last row moves nothing that is read, and the chat goes on following", run(m) {
+		const { list, nav, piece, resize, room } = buttons(m);
+		room(40);
+		deepStrictEqual([list.scrollTop, nav.next.disabled], [600, false]);
+		piece();
+		deepStrictEqual([list.scrollTop, nav.next.disabled], [740, true]);
+		resize(300);
+		room(40);
+		deepStrictEqual([list.scrollTop, nav.next.disabled], [840, false]);
+		list.clientWidth = 200;
+		room(0);
+		strictEqual(list.scrollTop, 880);
+	} },
 	{ name: "F22 bug 895: a window or a field that changes its height is not the user's hand, and the chat goes on following", run(m) {
 		const { list, piece, resize } = buttons(m);
 		for (const height of [500, 300, 400]) {
@@ -473,6 +518,7 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "web/app.js", anchor: "function updateScrollNav() {" },
 	{ file: "web/app.js", anchor: "function scrollToBottom(" },
 	{ file: "web/app.js", anchor: 'els.messages.addEventListener("scroll", () => {', lines: 8 },
+	{ file: "web/app.js", anchor: "const listView = ", lines: 8 },
 	{ file: "web/app.js", anchor: "function rowTop(row) {", lines: 16 },
 ];
 

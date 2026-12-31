@@ -1,4 +1,4 @@
-import { cpSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, statSync, symlinkSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import type { Socket } from "node:net";
 import { fileURLToPath } from "node:url";
@@ -10,6 +10,7 @@ import { applyPatch, patchPath } from "./apply-patch.ts";
 import type { EngineInfo } from "./artifact.ts";
 import { type ArtifactRequest, type ArtifactSource, artifactSource, type ArtifactTools, installArtifact } from "./artifact-install.ts";
 import { type EngineBuild, engineBuild, engineBuildId } from "./build-id.ts";
+import { installFolder } from "./install-folder.ts";
 import { hasLicenseReceipt, LICENSE_RECEIPT } from "./license-receipt.ts";
 import { readStoreSchema, storeIncompatibility, unreadableReason } from "./schema-guard.ts";
 import { supportedSchema } from "./thread-schema.ts";
@@ -189,10 +190,10 @@ function commandOutput(text: string): string {
 	return tail === "" ? "" : `: ${tail.slice(-OUTPUT_CHARS)}`;
 }
 
-async function command(args: string[], cwd: string, abort?: AbortSignal): Promise<string> {
+async function command(args: string[], cwd: string, abort?: AbortSignal, env: Readonly<Record<string, string>> = {}): Promise<string> {
 	const timeout = AbortSignal.timeout(120_000);
 	const signal = abort === undefined ? timeout : AbortSignal.any([abort, timeout]);
-	const proc = Bun.spawn(args, { cwd, env: process.env, stdin: "ignore", stdout: "pipe", stderr: "pipe", signal, windowsHide: true });
+	const proc = Bun.spawn(args, { cwd, env: childEnv(process.env, env), stdin: "ignore", stdout: "pipe", stderr: "pipe", signal, windowsHide: true });
 	const [out, err, code] = await Promise.all([new Response(proc.stdout).text(), new Response(proc.stderr).text(), proc.exited]);
 	if (code !== 0) {
 		const failed = `engine_command_failed:${code}`;
@@ -217,7 +218,7 @@ export async function installStock(version: string, omoDir: string, registry = n
 	const stock = join(omoDir, version);
 	const entry = "node_modules/omo-ai/bin/omo.js";
 	if (!existsSync(join(stock, entry))) {
-		const partial = mkdtempSync(join(omoDir, `.${version}-install-`));
+		const partial = installFolder(omoDir, version);
 		try {
 			writeFileSync(join(partial, "package.json"), '{"private":true}\n');
 			await command([process.execPath, "add", "--cwd", partial, "--exact", "--ignore-scripts", "--registry", registry, `omo-ai@${version}`], partial, signal);
@@ -397,9 +398,6 @@ export function smokeEnv(scratch: string, base: Readonly<Record<string, string |
  */
 const WINDOWS_SMOKE_MS = 180_000;
 
-/** The check's engine ended before it listened; its exit code follows. */
-const ENGINE_ENDED = "engine_smoke_exit:";
-
 /** A private socket host, relayed to OmoClient, exercises the real protocol without any model calls. */
 export async function smokeEngine(home: string, candidate: string, options: { readonly port?: number; readonly timeoutMs?: number; readonly capabilities?: readonly string[]; readonly signal?: AbortSignal } = {}): Promise<void> {
 	options.signal?.throwIfAborted();
@@ -425,7 +423,7 @@ export async function smokeEngine(home: string, candidate: string, options: { re
 		}
 	};
 	const drained = Promise.all([drain(proc.stdout), drain(proc.stderr)]);
-	void proc.exited.then((code) => ready.reject(new Error(`${ENGINE_ENDED}${code}`)));
+	void proc.exited.then((code) => ready.reject(new Error(`engine_smoke_exit:${code}`)));
 	// A stopped setup (todo 6, SIGINT) ends the smoke engine at once; the finally below removes the scratch folder.
 	const end = () => {
 		// On Windows the launcher starts the engine as a second process, which a signal to the launcher does not reach.
@@ -570,9 +568,6 @@ export async function installEngine(options: {
 	options.onPhase?.("download");
 	const manifest = manifestOf(version, options.patchDir);
 	const artifact = manifest?.artifact && { version, build: manifest, source: manifest.artifact, omoDir, registry: options.registry, signal };
-	/** Tells an engine folder that was there before from the one that took its place. */
-	const folderOf = (id: string) => statSync(join(omoDir, id), { throwIfNoEntry: false })?.ino;
-	const before = folderOf(engineBuildId(version, manifest));
 	let target: string;
 	if (artifact) {
 		target = (await installBuilt(artifact, options.inUse)).id;
@@ -586,19 +581,7 @@ export async function installEngine(options: {
 	options.onPhase?.("license");
 	recordEngineLicense(options.home);
 	options.onPhase?.("check");
-	const check = () => smokeEngine(options.home, candidate, { ...options.smoke, capabilities, signal });
-	try {
-		await check();
-	} catch (error) {
-		signal?.throwIfAborted();
-		// The content of the packages from npm is not compared (artifact-install.ts), so damage in it shows here: the engine ends at its start.
-		const damaged = error instanceof Error && error.message.startsWith(ENGINE_ENDED) && before !== undefined && folderOf(target) === before;
-		if (!artifact || !damaged || options.inUse === undefined || await options.inUse(target)) throw error;
-		options.onPhase?.("download");
-		await installBuilt({ ...artifact, broken: true }, options.inUse);
-		options.onPhase?.("check");
-		await check();
-	}
+	await smokeEngine(options.home, candidate, { ...options.smoke, capabilities, signal });
 	signal?.throwIfAborted();
 	candidateExecutable(candidate);
 	const current = join(omoDir, "current");

@@ -4,6 +4,7 @@ import { join } from "node:path";
 import * as i18n from "../../web/i18n.js";
 import accountStrings from "../../web/i18n/accounts.js";
 import agentStrings from "../../web/i18n/agents.js";
+import bookmarkStrings from "../../web/i18n/bookmark.js";
 // @ts-expect-error plain browser module without type declarations
 import fontStrings from "../../web/i18n/fonts.js";
 import workTodoStrings from "../../web/i18n/worktodo.js";
@@ -172,8 +173,8 @@ test("index.html and app.js carry no hard-coded Korean outside comments, every k
 	// since the scheduled runs section (improvement 477) schedules.js, whose title index.html names, and since the side column
 	// (work 52664c6d) insight.js, whose usage title index.html names, and update.js for the short notice of a phone, and since the
 	// font item (work 2818469f) fonts.js, whose labels index.html names, and since the detail of a work has the work's to-do list as a
-	// tab (work 5417268e) worktodo.js, whose tab app.js names.
-	const keys = new Set([...Object.keys(mainStrings.en), ...Object.keys(manualStrings.en), ...Object.keys(agentStrings.en), ...Object.keys(accountStrings.en), ...Object.keys(scheduleStrings.en), ...Object.keys(insightStrings.en), ...Object.keys(updateStrings.en), ...Object.keys(fontStrings.en), ...Object.keys(workTodoStrings.en)]);
+	// tab (work 5417268e) worktodo.js, whose tab app.js names, and since the bookmark (improvement 996) bookmark.js, whose button index.html names.
+	const keys = new Set([...Object.keys(mainStrings.en), ...Object.keys(manualStrings.en), ...Object.keys(agentStrings.en), ...Object.keys(accountStrings.en), ...Object.keys(scheduleStrings.en), ...Object.keys(insightStrings.en), ...Object.keys(updateStrings.en), ...Object.keys(fontStrings.en), ...Object.keys(workTodoStrings.en), ...Object.keys(bookmarkStrings.en)]);
 	const named = new Set<string>();
 	for (const match of html.matchAll(/data-i18n(?:-tip)?="([^"]+)"/g)) named.add(match[1]!);
 	for (const match of html.matchAll(/data-i18n-attr="([^"]+)"/g)) for (const pair of match[1]!.split(";")) named.add(pair.split(":")[1]!.trim());
@@ -184,7 +185,7 @@ test("index.html and app.js carry no hard-coded Korean outside comments, every k
 	for (const prefix of [...app.matchAll(/\bt\(`([a-z.]+)\$\{/g)].map((match) => match[1]!)) {
 		expect([...keys].some((key) => key.startsWith(prefix)), prefix).toBe(true);
 	}
-	for (const lang of ["en", "ko"] as const) for (const key of named) expect(mainStrings[lang][key] ?? manualStrings[lang][key] ?? agentStrings[lang][key] ?? accountStrings[lang][key] ?? scheduleStrings[lang][key] ?? insightStrings[lang][key] ?? updateStrings[lang][key] ?? fontStrings[lang][key] ?? workTodoStrings[lang][key], `${lang}:${key}`).toBeTruthy();
+	for (const lang of ["en", "ko"] as const) for (const key of named) expect(mainStrings[lang][key] ?? manualStrings[lang][key] ?? agentStrings[lang][key] ?? accountStrings[lang][key] ?? scheduleStrings[lang][key] ?? insightStrings[lang][key] ?? updateStrings[lang][key] ?? fontStrings[lang][key] ?? workTodoStrings[lang][key] ?? bookmarkStrings[lang][key], `${lang}:${key}`).toBeTruthy();
 	expect(app.match(/"ko-KR"/g)).toHaveLength(1);
 	expect(app.match(/toLocale(?:Time|Date)?String\(/g)?.length).toBe(app.match(/toLocale(?:Time|Date)?String\((?:uiLocale\(\)|"en-GB")/g)?.length);
 });

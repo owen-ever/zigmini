@@ -1,0 +1,187 @@
+{
+  "target": "plan Todo 15 web/enroll.js",
+  "seed": 1197961862,
+  "count": 16,
+  "candidates": 131,
+  "excluded": {},
+  "ms": 1895,
+  "results": [
+    {
+      "id": "web/enroll.js#statement-deletion#0#if (!Number.isFinite(at)) return null;",
+      "file": "web/enroll.js",
+      "line": 50,
+      "operator": "statement-deletion",
+      "before": "\tif (!Number.isFinite(at)) return null;",
+      "after": "",
+      "killedBy": "a token response is accepted only as { payload: zigmini://enroll?…, expiresAt: <ISO time> }: {\"payload\":\"zigmini://enroll?v=1&u=http%3A%2F%2F192.0.2.10%3A18301&t=Zig1Zig1Zig1Zig1Zig1Zig1Zig1Zig1Zig1Zig1Zig&g=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa&n=%EC%A7%80%EA%B7%B8\"}",
+      "verdict": "killed",
+      "ms": 53
+    },
+    {
+      "id": "web/enroll.js#return-change#0#if (body === null || typeof body !== \"object\") return null;",
+      "file": "web/enroll.js",
+      "line": 46,
+      "operator": "return-change",
+      "before": "\tif (body === null || typeof body !== \"object\") return null;",
+      "after": "\tif (body === null || typeof body !== \"object\") return \"context_changed\";",
+      "killedBy": "a token response is accepted only as { payload: zigmini://enroll?…, expiresAt: <ISO time> }: null",
+      "verdict": "killed",
+      "ms": 46
+    },
+    {
+      "id": "web/enroll.js#negation-removal#0#if (!Number.isFinite(at)) return null;",
+      "file": "web/enroll.js",
+      "line": 50,
+      "operator": "negation-removal",
+      "before": "\tif (!Number.isFinite(at)) return null;",
+      "after": "\tif (Number.isFinite(at)) return null;",
+      "killedBy": "a token response is accepted only as { payload: zigmini://enroll?…, expiresAt: <ISO time> }: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 45
+    },
+    {
+      "id": "web/enroll.js#equality-flip#0#if (gone.length > 0) settle(enrolled ? \"used\" : gone.some((id) => s.sent.get(id) === \"deny\") ? \"denied\" : \"ended\");",
+      "file": "web/enroll.js",
+      "line": 216,
+      "operator": "equality-flip",
+      "before": "\t\tif (gone.length > 0) settle(enrolled ? \"used\" : gone.some((id) => s.sent.get(id) === \"deny\") ? \"denied\" : \"ended\");",
+      "after": "\t\tif (gone.length > 0) settle(enrolled ? \"used\" : gone.some((id) => s.sent.get(id) !== \"deny\") ? \"denied\" : \"ended\");",
+      "killedBy": "the request of the shown QR code takes that QR code away at once; the request of another QR code only covers it: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 90
+    },
+    {
+      "id": "web/enroll.js#logical-flip#0#allowed, busy, line: allowed ? t(\"enroll.request.allowed\") : refusal ?? t(\"enroll.request.question\"), error: !allowed && refusal !== null,",
+      "file": "web/enroll.js",
+      "line": 109,
+      "operator": "logical-flip",
+      "before": "\t\tallowed, busy, line: allowed ? t(\"enroll.request.allowed\") : refusal ?? t(\"enroll.request.question\"), error: !allowed && refusal !== null,",
+      "after": "\t\tallowed, busy, line: allowed ? t(\"enroll.request.allowed\") : refusal ?? t(\"enroll.request.question\"), error: !allowed || refusal !== null,",
+      "killedBy": "an open request shows the phone, its number and the time it has left; the line under them is the question, the wait after Allow, or why the last answer did not work: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 91
+    },
+    {
+      "id": "web/enroll.js#equality-flip#0#s.devices = s.devices.filter((device) => device.id !== id);",
+      "file": "web/enroll.js",
+      "line": 250,
+      "operator": "equality-flip",
+      "before": "\t\t\ts.devices = s.devices.filter((device) => device.id !== id);",
+      "after": "\t\t\ts.devices = s.devices.filter((device) => device.id === id);",
+      "killedBy": "an answer the gateway does not take: a request that is over goes with its own line, and an answer from another computer or a failed one stays on the request with the buttons on again: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 101
+    },
+    {
+      "id": "web/enroll.js#statement-deletion#0#return null;#copy2",
+      "file": "web/enroll.js",
+      "line": 259,
+      "operator": "statement-deletion",
+      "before": "\t\treturn null;",
+      "after": "",
+      "killedBy": "an answer the gateway does not take: a request that is over goes with its own line, and an answer from another computer or a failed one stays on the request with the buttons on again: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 95
+    },
+    {
+      "id": "web/enroll.js#equality-flip#0#const at = typeof iso === \"string\" ? Date.parse(iso) : NaN;",
+      "file": "web/enroll.js",
+      "line": 119,
+      "operator": "equality-flip",
+      "before": "\tconst at = typeof iso === \"string\" ? Date.parse(iso) : NaN;",
+      "after": "\tconst at = typeof iso !== \"string\" ? Date.parse(iso) : NaN;",
+      "killedBy": "the last contact reads 방금, minutes, hours or days, and 접속 기록 없음 without a time: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 51
+    },
+    {
+      "id": "web/enroll.js#statement-deletion#0#return device.status === \"pending\" || device.status === \"accepted\";",
+      "file": "web/enroll.js",
+      "line": 96,
+      "operator": "statement-deletion",
+      "before": "\treturn device.status === \"pending\" || device.status === \"accepted\";",
+      "after": "",
+      "killedBy": "device rows list approved devices first and newest first, label missing models and statuses, and skip pending requests: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 48
+    },
+    {
+      "id": "web/enroll.js#number-shift#1#if (seconds < 86400) return t(\"enroll.contact.hours\", { count: Math.floor(seconds / 3600) });",
+      "file": "web/enroll.js",
+      "line": 124,
+      "operator": "number-shift",
+      "before": "\tif (seconds < 86400) return t(\"enroll.contact.hours\", { count: Math.floor(seconds / 3600) });",
+      "after": "\tif (seconds < 86400) return t(\"enroll.contact.hours\", { count: Math.floor(seconds / 3601) });",
+      "killedBy": "the last contact reads 방금, minutes, hours or days, and 접속 기록 없음 without a time: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 48
+    },
+    {
+      "id": "web/enroll.js#relational-flip#0#if (seconds < 3600) return t(\"enroll.contact.minutes\", { count: Math.floor(seconds / 60) });",
+      "file": "web/enroll.js",
+      "line": 123,
+      "operator": "relational-flip",
+      "before": "\tif (seconds < 3600) return t(\"enroll.contact.minutes\", { count: Math.floor(seconds / 60) });",
+      "after": "\tif (seconds <= 3600) return t(\"enroll.contact.minutes\", { count: Math.floor(seconds / 60) });",
+      "killedBy": "the last contact reads 방금, minutes, hours or days, and 접속 기록 없음 without a time: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 61
+    },
+    {
+      "id": "web/enroll.js#relational-flip#0#if (s.armed !== null && now - s.armed.at > REVOKE_ARM_MS) s.armed = null;",
+      "file": "web/enroll.js",
+      "line": 171,
+      "operator": "relational-flip",
+      "before": "\t\tif (s.armed !== null && now - s.armed.at > REVOKE_ARM_MS) s.armed = null;",
+      "after": "\t\tif (s.armed !== null && now - s.armed.at >= REVOKE_ARM_MS) s.armed = null;",
+      "killedBy": "등록 취소 arms a device for 5 seconds first, then a second press sends DELETE /api/devices/<id> and drops the row: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 79
+    },
+    {
+      "id": "web/enroll.js#equality-flip#0#const body = res === null ? null : await res.json().catch(() => null);",
+      "file": "web/enroll.js",
+      "line": 242,
+      "operator": "equality-flip",
+      "before": "\t\tconst body = res === null ? null : await res.json().catch(() => null);",
+      "after": "\t\tconst body = res !== null ? null : await res.json().catch(() => null);",
+      "killedBy": "an answer the gateway does not take: a request that is over goes with its own line, and an answer from another computer or a failed one stays on the request with the buttons on again: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 98
+    },
+    {
+      "id": "web/enroll.js#statement-deletion#0#return t(ERROR_LINES[error] ?? \"enroll.error.generic\", { error });",
+      "file": "web/enroll.js",
+      "line": 55,
+      "operator": "statement-deletion",
+      "before": "\treturn t(ERROR_LINES[error] ?? \"enroll.error.generic\", { error });",
+      "after": "",
+      "killedBy": "the view shows the QR with the remaining time and no 생성 button; without a QR the button is there unless one is on its way or the phone cannot connect yet: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 45
+    },
+    {
+      "id": "web/enroll.js#equality-flip#1#return device.status === \"pending\" || device.status === \"accepted\";",
+      "file": "web/enroll.js",
+      "line": 96,
+      "operator": "equality-flip",
+      "before": "\treturn device.status === \"pending\" || device.status === \"accepted\";",
+      "after": "\treturn device.status === \"pending\" || device.status !== \"accepted\";",
+      "killedBy": "device rows list approved devices first and newest first, label missing models and statuses, and skip pending requests: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 47
+    },
+    {
+      "id": "web/enroll.js#equality-flip#0#if (armedId(now) !== id) {",
+      "file": "web/enroll.js",
+      "line": 276,
+      "operator": "equality-flip",
+      "before": "\t\tif (armedId(now) !== id) {",
+      "after": "\t\tif (armedId(now) === id) {",
+      "killedBy": "등록 취소 arms a device for 5 seconds first, then a second press sends DELETE /api/devices/<id> and drops the row: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 82
+    }
+  ],
+  "survivors": []
+}

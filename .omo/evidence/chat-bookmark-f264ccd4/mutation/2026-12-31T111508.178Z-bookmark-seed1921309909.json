@@ -1,0 +1,143 @@
+{
+  "target": "src/bookmark.ts, web/bookmark.js, web/app.js",
+  "seed": 1921309909,
+  "count": 12,
+  "candidates": 50,
+  "excluded": {},
+  "ms": 3699,
+  "results": [
+    {
+      "id": "web/app.js#boolean-flip#0#systemLine(t(target.missing), true);",
+      "file": "web/app.js",
+      "line": 5837,
+      "operator": "boolean-flip",
+      "before": "\tsystemLine(t(target.missing), true);",
+      "after": "\tsystemLine(t(target.missing), false);",
+      "killedBy": "W08 a history that ends without the message says so once; a lost connection waits for the next page: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 174
+    },
+    {
+      "id": "web/bookmark.js#logical-flip#0#jump.hidden = marked === null || !open();",
+      "file": "web/bookmark.js",
+      "line": 29,
+      "operator": "logical-flip",
+      "before": "\t\tjump.hidden = marked === null || !open();",
+      "after": "\t\tjump.hidden = marked === null && !open();",
+      "killedBy": "W04 the button to the bookmark shows over main's chat while there is one, and goes to it: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 171
+    },
+    {
+      "id": "src/bookmark.ts#negation-removal#0#if (typeof seq !== \"number\" || !Number.isSafeInteger(seq)) return { error: \"invalid_bookmark\", status: 400 };",
+      "file": "src/bookmark.ts",
+      "line": 31,
+      "operator": "negation-removal",
+      "before": "\tif (typeof seq !== \"number\" || !Number.isSafeInteger(seq)) return { error: \"invalid_bookmark\", status: 400 };",
+      "after": "\tif (typeof seq !== \"number\" || Number.isSafeInteger(seq)) return { error: \"invalid_bookmark\", status: 400 };",
+      "killedBy": "G01 the gateway keeps one bookmark, the last one, over a restart, and null takes it away: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 152
+    },
+    {
+      "id": "web/bookmark.js#negation-removal#0#if (!open() || row.querySelector(\".msg-mark-btn\")) return;",
+      "file": "web/bookmark.js",
+      "line": 43,
+      "operator": "negation-removal",
+      "before": "\t\t\tif (!open() || row.querySelector(\".msg-mark-btn\")) return;",
+      "after": "\t\t\tif (open() || row.querySelector(\".msg-mark-btn\")) return;",
+      "killedBy": "W01 a message of main's chat gets one button behind the reference one, not pressed; another conversation has none: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 169
+    },
+    {
+      "id": "web/app.js#equality-flip#0#if (!target || state.current !== target.conv || hist.conv !== target.conv) return;",
+      "file": "web/app.js",
+      "line": 5821,
+      "operator": "equality-flip",
+      "before": "\tif (!target || state.current !== target.conv || hist.conv !== target.conv) return;",
+      "after": "\tif (!target || state.current === target.conv || hist.conv !== target.conv) return;",
+      "killedBy": "W06 a bookmark on the page comes to the top at once, takes the focus without a scroll, and nothing is asked for: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 171
+    },
+    {
+      "id": "src/bookmark.ts#logical-flip#0#const seq = typeof body === \"object\" && body !== null && \"seq\" in body ? body.seq : undefined;",
+      "file": "src/bookmark.ts",
+      "line": 26,
+      "operator": "logical-flip",
+      "before": "\tconst seq = typeof body === \"object\" && body !== null && \"seq\" in body ? body.seq : undefined;",
+      "after": "\tconst seq = typeof body === \"object\" || body !== null && \"seq\" in body ? body.seq : undefined;",
+      "killedBy": "G02 what is no message of main's chat is refused, and the bookmark stays: null is not an object (evaluating 'body.seq')",
+      "verdict": "killed",
+      "ms": 167
+    },
+    {
+      "id": "web/app.js#equality-flip#0#if (hist.hasMore && hist.oldest !== null) {",
+      "file": "web/app.js",
+      "line": 5832,
+      "operator": "equality-flip",
+      "before": "\tif (hist.hasMore && hist.oldest !== null) {",
+      "after": "\tif (hist.hasMore && hist.oldest === null) {",
+      "killedBy": "W07 an older bookmark is fetched in the largest pages, one at a time, until it is there: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 173
+    },
+    {
+      "id": "src/bookmark.ts#equality-flip#0#return saved === null ? null : Number(saved);",
+      "file": "src/bookmark.ts",
+      "line": 21,
+      "operator": "equality-flip",
+      "before": "\treturn saved === null ? null : Number(saved);",
+      "after": "\treturn saved !== null ? null : Number(saved);",
+      "killedBy": "G01 the gateway keeps one bookmark, the last one, over a restart, and null takes it away: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 150
+    },
+    {
+      "id": "web/bookmark.js#negation-removal#0#if (!button) return;#copy2",
+      "file": "web/bookmark.js",
+      "line": 34,
+      "operator": "negation-removal",
+      "before": "\t\tif (!button) return;",
+      "after": "\t\tif (button) return;",
+      "killedBy": "W02 a press asks the gateway, and only its word marks the message; a press on the marked one takes the bookmark away: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 168
+    },
+    {
+      "id": "web/bookmark.js#negation-removal#0#jump.hidden = marked === null || !open();",
+      "file": "web/bookmark.js",
+      "line": 29,
+      "operator": "negation-removal",
+      "before": "\t\tjump.hidden = marked === null || !open();",
+      "after": "\t\tjump.hidden = marked === null || open();",
+      "killedBy": "W04 the button to the bookmark shows over main's chat while there is one, and goes to it: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 169
+    },
+    {
+      "id": "src/bookmark.ts#equality-flip#2#if (event?.conv !== \"main\" || (event.type !== \"message.user\" && event.type !== \"message.final\")) return { error: \"unknown_message\", status: 404 };",
+      "file": "src/bookmark.ts",
+      "line": 34,
+      "operator": "equality-flip",
+      "before": "\tif (event?.conv !== \"main\" || (event.type !== \"message.user\" && event.type !== \"message.final\")) return { error: \"unknown_message\", status: 404 };",
+      "after": "\tif (event?.conv !== \"main\" || (event.type !== \"message.user\" && event.type === \"message.final\")) return { error: \"unknown_message\", status: 404 };",
+      "killedBy": "G01 the gateway keeps one bookmark, the last one, over a restart, and null takes it away: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 153
+    },
+    {
+      "id": "web/app.js#negation-removal#0#if (!hist.hasMore || hist.loading || hist.oldest === null) return;",
+      "file": "web/app.js",
+      "line": 1976,
+      "operator": "negation-removal",
+      "before": "\tif (!hist.hasMore || hist.loading || hist.oldest === null) return;",
+      "after": "\tif (hist.hasMore || hist.loading || hist.oldest === null) return;",
+      "killedBy": "W07 an older bookmark is fetched in the largest pages, one at a time, until it is there: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 171
+    }
+  ],
+  "survivors": []
+}

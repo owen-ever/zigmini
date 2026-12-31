@@ -1,0 +1,21 @@
+# With everything but the setup fix and the end of open chats: only the tests of those two fail
+(pass) own domain: a proxy that connects over this machine's network address with http enrolls a phone as before, and only the plain port is open
+(pass) home Wi-Fi: the QR code carries the fingerprint the connection shows, also after a restart, and the phone enrolls encrypted
+(pass) while both ports are open each takes only the tokens and credentials of its own kind, and an earlier registration goes when the new one is first used
+(pass) cancel on the phone takes the request back while it waits, after it was allowed and after the credential was collected; the old registration stays
+(pass) a cancel after the phone connected closes its chat socket
+(pass) home Wi-Fi: the chat socket and an image work through the encrypted port
+(pass) another program on the encrypted port, or a damaged identity file, is a problem with a text; the gateway runs and gives no QR code
+(pass) an encrypted port that was taken at the start opens by itself once it is free, so enrolled phones get back in
+(pass) changing the method opens and closes both ports while the gateway runs, and an encrypted phone stays connected
+(fail) home Wi-Fi to own domain and back while the gateway runs: a proxy on another device gets in only with the domain, and a chat that was open through it ends, while an encrypted phone goes on
+(pass) while a domain is checked the closed app port answers that one question alone, and it closes after a failure, a time-out, a check nobody waits for and a pass
+(fail) `zigmini setup` checks a new domain on a gateway that runs with home Wi-Fi: the app port is open for it by then
+(pass) while nothing is chosen both ports are open, so a proxy set up by hand on another device still leads a phone enrolled before to the gateway
+(pass) no phone port listens while the app port is off, whatever the access choice and the encrypted port say
+(pass) two phones at once: each waits with its own number and gets its own answer, only from the computer itself
+(pass) a gateway restart ends an open request and leaves no registration
+(pass) the page hears of a request, of the answer and of the new device
+ 15 pass
+ 2 fail
+Ran 17 tests across 1 file. [16.10s]

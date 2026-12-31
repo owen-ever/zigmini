@@ -88,6 +88,25 @@ internal fun guardCapacityLine(rule: HeavyCapacityText) {
     assertEquals("헤비슬롯 0/4", rule(HeavyCapacity(total = 4, used = 0, reason = "thermal"), UiLanguage.KO))
 }
 
+/** Improvement 993: below the most slots the line says that they can come back or what is lacking, and that running commands go on. */
+internal fun guardGrowthLine(rule: HeavyCapacityText) {
+    assertEquals(
+        "헤비슬롯 2/1 · 최대 4개까지 다시 늘릴 수 있음 · 먼저 시작한 명령은 끝까지 돕니다",
+        rule(HeavyCapacity(total = 1, used = 2, reason = "normal", ceiling = 4), UiLanguage.KO),
+    )
+    assertEquals("Heavy slots 1/1 · can grow back to 2", rule(HeavyCapacity(total = 1, used = 1, reason = "normal", ceiling = 2), UiLanguage.EN))
+    assertEquals(
+        "Heavy slots 3/3 · CPU too busy to grow back to 4 yet",
+        rule(HeavyCapacity(total = 3, used = 3, reason = "normal", ceiling = 4, lacks = "cpu"), UiLanguage.EN),
+    )
+    assertEquals("헤비슬롯 1/4 · 정상", rule(HeavyCapacity(total = 4, used = 1, reason = "normal", ceiling = 4, lacks = "memory"), UiLanguage.KO))
+    assertEquals("a newer word", "헤비슬롯 1/2 · 정상", rule(HeavyCapacity(total = 2, used = 1, reason = "normal", ceiling = 4, lacks = "slots"), UiLanguage.KO))
+    assertEquals(
+        "Heavy slots 3/2 · low memory · commands that already run go on to their end",
+        rule(HeavyCapacity(total = 2, used = 3, reason = "memory_low", ceiling = 4), UiLanguage.EN),
+    )
+}
+
 class HeavySlotGuardTest {
     @Test fun holdingSuppliesTheKindAndBothGroupsCount() = guardHoldingWins(::heavySlotMark)
     @Test fun singleHoldingUseHasNoAdditionalUse() = guardHoldingAloneCountsOnlyHeldUses(::heavySlotMark)
@@ -95,4 +114,5 @@ class HeavySlotGuardTest {
     @Test fun fullHoldingAndWaitingLinesKeepEveryPartInOrder() = guardFullHoldingAndWaitingLines(::heavyUseLines)
     @Test fun unknownBareAndOlderGatewayLinesShowNothingExtra() = guardUnknownBareAndOldLines(::heavyUseLines)
     @Test fun capacityLineShowsCountsAndOnlyKnownReasons() = guardCapacityLine(::heavyCapacityLine)
+    @Test fun capacityLineSaysThatSlotsCanComeBackOrWhatIsLacking() = guardGrowthLine(::heavyCapacityLine)
 }

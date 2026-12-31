@@ -1,0 +1,242 @@
+{
+  "target": "bug 342 (src/hub.ts admitWorkRecovery, recover, rotateSession, endContinuation)",
+  "seed": 1674810347,
+  "count": 20,
+  "candidates": 43,
+  "excluded": {},
+  "ms": 25344,
+  "results": [
+    {
+      "id": "src/hub.ts#equality-flip#1#if (this.omoStatus !== \"ready\" || generation !== this.generation) return;",
+      "file": "src/hub.ts",
+      "line": 2139,
+      "operator": "equality-flip",
+      "before": "\t\t\tif (this.omoStatus !== \"ready\" || generation !== this.generation) return;",
+      "after": "\t\t\tif (this.omoStatus !== \"ready\" || generation === this.generation) return;",
+      "killedBy": "a new session asked for while main's session is being opened waits for that open: no open_session number 2",
+      "verdict": "killed",
+      "ms": 2289
+    },
+    {
+      "id": "src/hub.ts#equality-flip#0#finally { if (rt.continuing === mark) rt.continuing = null; }",
+      "file": "src/hub.ts",
+      "line": 5620,
+      "operator": "equality-flip",
+      "before": "\t\tfinally { if (rt.continuing === mark) rt.continuing = null; }",
+      "after": "\t\tfinally { if (rt.continuing !== mark) rt.continuing = null; }",
+      "killedBy": "timeout: no verdict in 10000 ms (SIGKILL)",
+      "verdict": "timeout",
+      "ms": 10035
+    },
+    {
+      "id": "src/hub.ts#equality-flip#0#if (this.omoStatus !== \"ready\" || generation !== this.generation) return;",
+      "file": "src/hub.ts",
+      "line": 2139,
+      "operator": "equality-flip",
+      "before": "\t\t\tif (this.omoStatus !== \"ready\" || generation !== this.generation) return;",
+      "after": "\t\t\tif (this.omoStatus === \"ready\" || generation !== this.generation) return;",
+      "killedBy": "a new session asked for while main's session is being opened waits for that open: no open_session number 2",
+      "verdict": "killed",
+      "ms": 2286
+    },
+    {
+      "id": "src/hub.ts#logical-flip#0#if (starting || rt.running) await this.within(ended, performance.now() + CONTINUATION_STOP_MS).catch(() => undefined);",
+      "file": "src/hub.ts",
+      "line": 5640,
+      "operator": "logical-flip",
+      "before": "\t\tif (starting || rt.running) await this.within(ended, performance.now() + CONTINUATION_STOP_MS).catch(() => undefined);",
+      "after": "\t\tif (starting && rt.running) await this.within(ended, performance.now() + CONTINUATION_STOP_MS).catch(() => undefined);",
+      "killedBy": "the new session waits for the end of a run that the engine stops later, even if the gateway has not seen it start: session_ownership_unknown:native_run",
+      "verdict": "killed",
+      "ms": 491
+    },
+    {
+      "id": "src/hub.ts#negation-removal#0#if (!rt.running && rt.continuing === null) return false;",
+      "file": "src/hub.ts",
+      "line": 5626,
+      "operator": "negation-removal",
+      "before": "\t\tif (!rt.running && rt.continuing === null) return false;",
+      "after": "\t\tif (rt.running && rt.continuing === null) return false;",
+      "killedBy": "a new session that waited for the end of an answer does not pass maintenance: The input did not match the regular expression /maintenance_held/. Input:",
+      "verdict": "killed",
+      "ms": 374
+    },
+    {
+      "id": "src/hub.ts#logical-flip#0#if (this.admissions > 0 || this.recoveries > 0) return \"maintenance_admission_pending\";",
+      "file": "src/hub.ts",
+      "line": 1644,
+      "operator": "logical-flip",
+      "before": "\t\tif (this.admissions > 0 || this.recoveries > 0) return \"maintenance_admission_pending\";",
+      "after": "\t\tif (this.admissions > 0 && this.recoveries > 0) return \"maintenance_admission_pending\";",
+      "killedBy": "maintenance waits for the recovery of the works, and a recovery waits for maintenance: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 228
+    },
+    {
+      "id": "src/hub.ts#equality-flip#0#if (rt.sessionId === null || rt.rotating) return;",
+      "file": "src/hub.ts",
+      "line": 5637,
+      "operator": "equality-flip",
+      "before": "\t\tif (rt.sessionId === null || rt.rotating) return;",
+      "after": "\t\tif (rt.sessionId !== null || rt.rotating) return;",
+      "killedBy": "a new session that waited for the end of an answer does not pass maintenance: The input did not match the regular expression /maintenance_held/. Input:",
+      "verdict": "killed",
+      "ms": 358
+    },
+    {
+      "id": "src/hub.ts#equality-flip#2#(hold.state === \"unfinished_turn\" || hold.state === \"opening\" || (hold.state === \"waking\" && rt.waking === null)));",
+      "file": "src/hub.ts",
+      "line": 3179,
+      "operator": "equality-flip",
+      "before": "\t\t\t(hold.state === \"unfinished_turn\" || hold.state === \"opening\" || (hold.state === \"waking\" && rt.waking === null)));",
+      "after": "\t\t\t(hold.state === \"unfinished_turn\" || hold.state === \"opening\" || (hold.state !== \"waking\" && rt.waking === null)));",
+      "killedBy": "a report whose notice the engine kept back holds no new session, which gets it: turn_running",
+      "verdict": "killed",
+      "ms": 418
+    },
+    {
+      "id": "src/hub.ts#statement-deletion#0#if (this.maintenanceId) return Response.json({ error: \"maintenance_held\" }, { status: 503 });",
+      "file": "src/hub.ts",
+      "line": 2412,
+      "operator": "statement-deletion",
+      "before": "\t\tif (this.maintenanceId) return Response.json({ error: \"maintenance_held\" }, { status: 503 });",
+      "after": "",
+      "killedBy": "maintenance waits for the recovery of the works, and a recovery waits for maintenance: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 232
+    },
+    {
+      "id": "src/hub.ts#logical-flip#0#const own = this.autoContinuing(convId) || this.residualTurn(convId, \"manual\") !== null;",
+      "file": "src/hub.ts",
+      "line": 3657,
+      "operator": "logical-flip",
+      "before": "\t\tconst own = this.autoContinuing(convId) || this.residualTurn(convId, \"manual\") !== null;",
+      "after": "\t\tconst own = this.autoContinuing(convId) && this.residualTurn(convId, \"manual\") !== null;",
+      "killedBy": "a continuation that started no run holds no new session, and nothing is stopped for it: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 375
+    },
+    {
+      "id": "src/hub.ts#statement-deletion#0#if (this.admissions > 0 || this.recoveries > 0) return \"maintenance_admission_pending\";",
+      "file": "src/hub.ts",
+      "line": 1644,
+      "operator": "statement-deletion",
+      "before": "\t\tif (this.admissions > 0 || this.recoveries > 0) return \"maintenance_admission_pending\";",
+      "after": "",
+      "killedBy": "maintenance waits for the recovery of the works, and a recovery waits for maintenance: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 240
+    },
+    {
+      "id": "src/hub.ts#logical-flip#0#const blockers = reason === null ? await this.plainRotationBlockers(convId, holds.filter((hold) => !own || hold.kind !== \"main_turn\"), carry) : [];",
+      "file": "src/hub.ts",
+      "line": 3668,
+      "operator": "logical-flip",
+      "before": "\t\tconst blockers = reason === null ? await this.plainRotationBlockers(convId, holds.filter((hold) => !own || hold.kind !== \"main_turn\"), carry) : [];",
+      "after": "\t\tconst blockers = reason === null ? await this.plainRotationBlockers(convId, holds.filter((hold) => !own && hold.kind !== \"main_turn\"), carry) : [];",
+      "killedBy": "an answer the gateway sees holds a new session back although the engine says it is ready: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 498
+    },
+    {
+      "id": "src/hub.ts#number-shift#0#if (this.maintenanceId) return Response.json({ error: \"maintenance_held\" }, { status: 503 });",
+      "file": "src/hub.ts",
+      "line": 2412,
+      "operator": "number-shift",
+      "before": "\t\tif (this.maintenanceId) return Response.json({ error: \"maintenance_held\" }, { status: 503 });",
+      "after": "\t\tif (this.maintenanceId) return Response.json({ error: \"maintenance_held\" }, { status: 504 });",
+      "killedBy": "maintenance waits for the recovery of the works, and a recovery waits for maintenance: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 221
+    },
+    {
+      "id": "src/hub.ts#equality-flip#1#(hold.state === \"unfinished_turn\" || hold.state === \"opening\" || (hold.state === \"waking\" && rt.waking === null)));",
+      "file": "src/hub.ts",
+      "line": 3179,
+      "operator": "equality-flip",
+      "before": "\t\t\t(hold.state === \"unfinished_turn\" || hold.state === \"opening\" || (hold.state === \"waking\" && rt.waking === null)));",
+      "after": "\t\t\t(hold.state === \"unfinished_turn\" || hold.state !== \"opening\" || (hold.state === \"waking\" && rt.waking === null)));",
+      "killedBy": "a new session asked for while main's session is being opened waits for that open: turn_running",
+      "verdict": "killed",
+      "ms": 277
+    },
+    {
+      "id": "src/hub.ts#number-shift#0#if (this.admissions > 0 || this.recoveries > 0) return \"maintenance_admission_pending\";",
+      "file": "src/hub.ts",
+      "line": 1644,
+      "operator": "number-shift",
+      "before": "\t\tif (this.admissions > 0 || this.recoveries > 0) return \"maintenance_admission_pending\";",
+      "after": "\t\tif (this.admissions > 1 || this.recoveries > 0) return \"maintenance_admission_pending\";",
+      "killedBy": "maintenance waits for a report whose conversation is not known yet: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 253
+    },
+    {
+      "id": "src/hub.ts#equality-flip#0#const starting = rt.continuing !== null;",
+      "file": "src/hub.ts",
+      "line": 5634,
+      "operator": "equality-flip",
+      "before": "\t\tconst starting = rt.continuing !== null;",
+      "after": "\t\tconst starting = rt.continuing === null;",
+      "killedBy": "the new session waits for the end of a run that the engine stops later, even if the gateway has not seen it start: session_ownership_unknown:native_run",
+      "verdict": "killed",
+      "ms": 467
+    },
+    {
+      "id": "src/hub.ts#logical-flip#0#if (!rt.running && rt.continuing === null) return false;",
+      "file": "src/hub.ts",
+      "line": 5626,
+      "operator": "logical-flip",
+      "before": "\t\tif (!rt.running && rt.continuing === null) return false;",
+      "after": "\t\tif (!rt.running || rt.continuing === null) return false;",
+      "killedBy": "a new session that waited for the end of an answer does not pass maintenance: The input did not match the regular expression /maintenance_held/. Input:",
+      "verdict": "killed",
+      "ms": 372
+    },
+    {
+      "id": "src/hub.ts#negation-removal#0#const blockers = reason === null ? await this.plainRotationBlockers(convId, holds.filter((hold) => !own || hold.kind !== \"main_turn\"), carry) : [];",
+      "file": "src/hub.ts",
+      "line": 3668,
+      "operator": "negation-removal",
+      "before": "\t\tconst blockers = reason === null ? await this.plainRotationBlockers(convId, holds.filter((hold) => !own || hold.kind !== \"main_turn\"), carry) : [];",
+      "after": "\t\tconst blockers = reason === null ? await this.plainRotationBlockers(convId, holds.filter((hold) => own || hold.kind !== \"main_turn\"), carry) : [];",
+      "killedBy": "a continuation that started no run holds no new session, and nothing is stopped for it: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 431
+    },
+    {
+      "id": "src/hub.ts#equality-flip#3#(hold.state === \"unfinished_turn\" || hold.state === \"opening\" || (hold.state === \"waking\" && rt.waking === null)));",
+      "file": "src/hub.ts",
+      "line": 3179,
+      "operator": "equality-flip",
+      "before": "\t\t\t(hold.state === \"unfinished_turn\" || hold.state === \"opening\" || (hold.state === \"waking\" && rt.waking === null)));",
+      "after": "\t\t\t(hold.state === \"unfinished_turn\" || hold.state === \"opening\" || (hold.state === \"waking\" && rt.waking !== null)));",
+      "killedBy": "a report whose notice the engine kept back holds no new session, which gets it: turn_running",
+      "verdict": "killed",
+      "ms": 420
+    },
+    {
+      "id": "src/hub.ts#statement-deletion#0#this.recoveries++;",
+      "file": "src/hub.ts",
+      "line": 2413,
+      "operator": "statement-deletion",
+      "before": "\t\tthis.recoveries++;",
+      "after": "",
+      "killedBy": "maintenance waits for the recovery of the works, and a recovery waits for maintenance: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 734
+    },
+    {
+      "id": "src/hub.ts#boolean-flip#0#for (const conv of conversations) for (let again = true; again;) {",
+      "file": "src/hub.ts",
+      "line": 2135,
+      "operator": "boolean-flip",
+      "before": "\t\tfor (const conv of conversations) for (let again = true; again;) {",
+      "after": "\t\tfor (const conv of conversations) for (let again = false; again;) {",
+      "killedBy": "a new session asked for while main's session is being opened waits for that open: no open_session number 2",
+      "verdict": "killed",
+      "ms": 2408
+    }
+  ],
+  "survivors": []
+}

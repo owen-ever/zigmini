@@ -1,0 +1,40 @@
+{
+  "target": "every mutant of cli-doctor on a changed line",
+  "base": "005ce40436cca553479e18fd3eedf05f80e06e84",
+  "results": [
+    {
+      "id": "src/cli/doctor.ts#equality-flip#0#return { id: \"heavy-slots\", label: \"헤비슬롯\", status: \"ok\", detail: `${used}/${capacity.total}${words.length === 0 ? \"\" : ` (${words.join(\", \")})`}` };",
+      "file": "src/cli/doctor.ts",
+      "line": 180,
+      "operator": "equality-flip",
+      "before": "\treturn { id: \"heavy-slots\", label: \"헤비슬롯\", status: \"ok\", detail: `${used}/${capacity.total}${words.length === 0 ? \"\" : ` (${words.join(\", \")})`}` };",
+      "after": "\treturn { id: \"heavy-slots\", label: \"헤비슬롯\", status: \"ok\", detail: `${used}/${capacity.total}${words.length !== 0 ? \"\" : ` (${words.join(\", \")})`}` };",
+      "killedBy": "heavy-slots-item-with-a-fresh-capacity-file-is-ok-with-used-total-and-the-reason-word: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 120
+    },
+    {
+      "id": "src/cli/doctor.ts#number-shift#0#return { id: \"heavy-slots\", label: \"헤비슬롯\", status: \"ok\", detail: `${used}/${capacity.total}${words.length === 0 ? \"\" : ` (${words.join(\", \")})`}` };",
+      "file": "src/cli/doctor.ts",
+      "line": 180,
+      "operator": "number-shift",
+      "before": "\treturn { id: \"heavy-slots\", label: \"헤비슬롯\", status: \"ok\", detail: `${used}/${capacity.total}${words.length === 0 ? \"\" : ` (${words.join(\", \")})`}` };",
+      "after": "\treturn { id: \"heavy-slots\", label: \"헤비슬롯\", status: \"ok\", detail: `${used}/${capacity.total}${words.length === 1 ? \"\" : ` (${words.join(\", \")})`}` };",
+      "killedBy": "heavy-slots-item-with-a-fresh-capacity-file-is-ok-with-used-total-and-the-reason-word: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 136
+    },
+    {
+      "id": "src/cli/doctor.ts#statement-deletion#0#return { id: \"heavy-slots\", label: \"헤비슬롯\", status: \"ok\", detail: `${used}/${capacity.total}${words.length === 0 ? \"\" : ` (${words.join(\", \")})`}` };",
+      "file": "src/cli/doctor.ts",
+      "line": 180,
+      "operator": "statement-deletion",
+      "before": "\treturn { id: \"heavy-slots\", label: \"헤비슬롯\", status: \"ok\", detail: `${used}/${capacity.total}${words.length === 0 ? \"\" : ` (${words.join(\", \")})`}` };",
+      "after": "",
+      "killedBy": "heavy-slots-item-with-a-fresh-capacity-file-is-ok-with-used-total-and-the-reason-word: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 699
+    }
+  ],
+  "survivors": []
+}

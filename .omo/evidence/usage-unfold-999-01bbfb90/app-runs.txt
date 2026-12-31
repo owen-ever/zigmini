@@ -1,0 +1,36 @@
+2026-12-31 KST, two Android slots
+
+## The code before the change (origin/dev 005ce4043), 20:4x: 12 tests, 8 failed
+The test of the failed read was still called theValuesTakeThePlaceOfAFailedReadUnderAHeadThatStays and had neither a refusal nor a new try.
+UsageUnfoldCaptureTest: 2 tests, 0 failed
+UsageUnfoldScreenTest: 10 tests, 8 failed
+  FAILED theUsageOfOneGatewayFoldsAwayAndThatOfTheNextUnfoldsWithItsRows: java.lang.AssertionError: the one that leaves: no leap: [392.0, 61.0, 61.0, 61.0, 61.0, 61.0, 61.0, 61.0, 61.0, 61.0, 61.0, 61.0, 61.0, 61.0, 61.0, 61.0, 61.0, 61.0, 61.0, 61.0, 61.0, 61.0, 61.0, 61.0, 61.0, 61.0, 61.0, 61.0, 61.0, 61.0, 61.0]
+  FAILED theValuesTakeThePlaceOfAFailedReadUnderAHeadThatStays: java.lang.AssertionError: the failed read: it moves: [141.0, 167.0, 167.0, 167.0, 167.0, 167.0, 167.0, 167.0, 167.0, 167.0, 167.0, 167.0, 167.0, 167.0, 167.0, 167.0, 167.0, 167.0, 167.0, 167.0, 167.0, 167.0, 167.0, 167.0, 167.0, 167.0, 167.0, 167.0, 167.0, 167
+  FAILED inTheSideColumnItUnfoldsBehindTheButtonThatStaysAndInTheStripItsNumberDoes: java.lang.AssertionError: the column: no leap: [97.0, 306.0, 306.0, 306.0, 306.0, 306.0, 306.0, 306.0, 306.0, 306.0, 306.0, 306.0, 306.0, 306.0, 306.0, 306.0, 306.0, 306.0, 306.0, 306.0, 306.0, 306.0, 306.0, 306.0, 306.0, 306.0, 306.0, 306.0, 306.0, 306.0, 306
+  FAILED whoReadsFurtherDownTheSideColumnKeepsHisPlace: java.lang.AssertionError: in the page: 37.0 and then [246.0, 246.0, 246.0, 246.0, 246.0, 246.0, 246.0, 246.0, 246.0, 246.0, 246.0, 246.0, 246.0, 246.0, 246.0, 246.0, 246.0, 246.0, 246.0, 246.0, 246.0, 246.0, 246.0, 246.0, 246.0, 246.0, 246.0, 246.0, 246.0, 246
+  FAILED aGatewayWithoutTheUsageMovesNothing: java.lang.AssertionError: expected:<[141.0]> but was:<[141.0, 61.0]>
+  FAILED aPressWhileItUnfoldsReachesOnlyWhatIsSeenThere: java.lang.AssertionError: some buttons lay under the edge on the way
+  FAILED whoReadsFurtherDownThePageKeepsHisPlace: java.lang.AssertionError: in the page: 188.0 and then [404.0, 404.0, 404.0, 404.0, 404.0, 404.0, 404.0, 404.0, 404.0, 404.0, 404.0, 404.0, 404.0, 404.0, 404.0, 404.0, 404.0, 404.0, 404.0, 404.0, 404.0, 404.0, 404.0, 404.0, 404.0, 404.0, 404.0, 404.0, 404.0, 40
+  FAILED theUsageUnfoldsOnceHoweverSoonTheAnswerComes: java.lang.AssertionError: 100 ms: nothing moves before the answer expected:<[61.0]> but was:<[141.0]>
+
+## The code after it, 21:2x: 201 tests, 0 failed
+AccountsScreenTest: 17 tests, 0 failed
+ChatDiagramTest: 21 tests, 0 failed
+EveryScreenCopyTest: 9 tests, 0 failed
+FrameScreenTest: 11 tests, 0 failed
+HostRevokeScreenTest: 4 tests, 0 failed
+InboxLookScreenTest: 8 tests, 0 failed
+MotionGuardTest: 19 tests, 0 failed
+MotionScreenTest: 4 tests, 0 failed
+PagesGuardTest: 9 tests, 0 failed
+ResourceMetersScreenTest: 9 tests, 0 failed
+SideMotionScreenTest: 5 tests, 0 failed
+StatusGatewaysScreenTest: 17 tests, 0 failed
+UsageGuardTest: 12 tests, 0 failed
+UsagePaceScreenTest: 5 tests, 0 failed
+UsageScreenTest: 6 tests, 0 failed
+UsageUnfoldCaptureTest: 2 tests, 0 failed
+UsageUnfoldScreenTest: 10 tests, 0 failed
+UsageWorkModelTest: 15 tests, 0 failed
+WorkDetailScreenTest: 6 tests, 0 failed
+WorkTalkScreenTest: 12 tests, 0 failed

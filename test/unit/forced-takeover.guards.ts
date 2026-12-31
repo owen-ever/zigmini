@@ -714,6 +714,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(refusal(new Error("session_native_busy")).code, "rotation_held");
 		strictEqual(refusal(new Error("session_thinking_level_unknown")).code, undefined, "other failures are not held");
 		strictEqual(refusal(new Error("session_thinking_level_unknown")).message, "Error: session_thinking_level_unknown");
+		deepStrictEqual(refusal(new Error("agents_locked")), { message: "agents_locked" });
 	} },
 
 	{ name: "five-update-compactions-force-a-rotation-by-default", run: (m) => withRig(m, async (t) => {

@@ -32,7 +32,7 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "web/workstatus.js", anchor: "function clockTime(iso) {" },
 	{ file: "web/workstatus.js", anchor: "function estimateText(key, at, basis) {" },
 	{ file: "web/workstatus.js", anchor: "export function heavyLines(heavy, now) {" },
-	{ file: "web/workstatus.js", anchor: "function capacityLine(capacity) {" },
+	{ file: "web/workstatus.js", anchor: "function capacityLine({ used," },
 	{ file: "web/workstatus.js", anchor: "const capacity = heavyCapacity ?", lines: 1 },
 	{ file: "web/workstatus.js", anchor: "heavyLines: [...heavyLines(item.heavy, now),", lines: 1 },
 	{ file: "web/workstatus.js", anchor: "export const HEAVY_MARK = ", lines: 1 },
@@ -611,8 +611,8 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			});
 		};
 		for (const [lang, counts, over, none, normal] of [
-			["ko", "헤비슬롯 2/4", "헤비슬롯 3/1 · 디스크 여유 적음", "헤비슬롯 0/0 · 디스크 부족, 새 명령 멈춤", "헤비슬롯 2/4 · 정상"],
-			["en", "Heavy slots 2/4", "Heavy slots 3/1 · low disk space", "Heavy slots 0/0 · disk nearly full, new commands held", "Heavy slots 2/4 · normal"],
+			["ko", "헤비슬롯 2/4", "헤비슬롯 3/1 · 디스크 여유 적음 · 먼저 시작한 명령은 끝까지 돕니다", "헤비슬롯 0/0 · 디스크 부족, 새 명령 멈춤", "헤비슬롯 2/4 · 정상"],
+			["en", "Heavy slots 2/4", "Heavy slots 3/1 · low disk space · commands that already run go on to their end", "Heavy slots 0/0 · disk nearly full, new commands held", "Heavy slots 2/4 · normal"],
 		] as const) inLanguage(m, lang, () => {
 			for (const [word, ko, en] of REASONS) {
 				const line = `${counts} · ${lang === "ko" ? ko : en}`;
@@ -626,6 +626,19 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			deepStrictEqual(after({ total: 1, used: 3, reason: "disk_low" })[1], [over]);
 			deepStrictEqual(after({ total: 0, used: 0, reason: "disk_blocked" })[0], [none]);
 			deepStrictEqual(after({ total: 4, used: 2, reason: "normal" }, { heavy: held })[0], [normal], "after the main session's own use");
+			deepStrictEqual(after({ total: 4, used: 2, reason: "normal", ceiling: 4, lacks: "cpu" })[0], [normal], "at the most slots there is nothing to come back");
+		});
+		// Improvement 993: below the most slots "normal" gives way to what the reader wants to know. Anything else reads as from an older gateway.
+		for (const [lang, back, memory, cpu, normal, low, goOn] of [
+			["ko", "최대 4개까지 다시 늘릴 수 있음", "빈 메모리가 적어 최대 4개까지 아직 늘리지 못함", "CPU 사용이 많아 최대 4개까지 아직 늘리지 못함", "정상", "메모리 부족", "먼저 시작한 명령은 끝까지 돕니다"],
+			["en", "can grow back to 4", "too little free memory to grow back to 4 yet", "CPU too busy to grow back to 4 yet", "normal", "low memory", "commands that already run go on to their end"],
+		] as const) inLanguage(m, lang, () => {
+			const line = (capacity: Fields) => after({ total: 1, used: 1, reason: "normal", ...capacity })[0]?.[0]?.split(" · ").slice(1);
+			deepStrictEqual([line({ ceiling: 4 }), line({ ceiling: 4, lacks: "memory" }), line({ ceiling: 4, lacks: "cpu" })], [[back], [memory], [cpu]]);
+			deepStrictEqual([line({ ceiling: 4, used: 2 }), line({ used: 2 })], [[back, goOn], [normal, goOn]]);
+			deepStrictEqual(line({ ceiling: 4, reason: "memory_low", lacks: "cpu" }), [low]);
+			for (const older of [{ ceiling: "4" }, { ceiling: 1.5 }, { ceiling: -1 }, { ceiling: 0 }, { ceiling: 4, lacks: "slots" }, { ceiling: 4, lacks: "toString" }]) deepStrictEqual(line(older), [normal], JSON.stringify(older));
+			deepStrictEqual(line({ ceiling: 4, lacks: 7 }), [back]);
 		});
 		// The gateway sends the capacity only while it sizes the slots itself, and a malformed one is as if it had not been sent.
 		for (const none of [undefined, null, "2/4", 7, [], {}, { total: "4", used: 2, reason: "normal" }, { total: 4, used: "2", reason: "normal" }, { total: 4, used: 2, reason: 7 },
@@ -638,6 +651,8 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		}
 		deepStrictEqual(m.ws.parseWorkStatus({ rev: 1, items: [], slots: [], queued: 0, heavyCapacity: { total: 4, used: 2, reason: "cpu_busy", sample: { load1: 9 } } })?.heavyCapacity,
 			{ total: 4, used: 2, reason: "cpu_busy" }, "the three fields and nothing else");
+		deepStrictEqual(m.ws.parseWorkStatus({ rev: 1, items: [], slots: [], queued: 0, heavyCapacity: { total: 1, used: 2, reason: "normal", ceiling: 4, lacks: "cpu", pid: 3 } })?.heavyCapacity,
+			{ total: 1, used: 2, reason: "normal", ceiling: 4, lacks: "cpu" });
 		// The line comes and goes with the gateway's frames, as the switch is turned on and off.
 		inLanguage(m, "en", () => {
 			const status = m.ws.createWorkStatus();

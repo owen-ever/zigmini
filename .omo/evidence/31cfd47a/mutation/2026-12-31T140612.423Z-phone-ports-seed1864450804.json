@@ -1,0 +1,193 @@
+{
+  "target": "encrypted home Wi-Fi connection (src/phone-ports.ts, src/app-tls.ts)",
+  "seed": 1864450804,
+  "count": 16,
+  "candidates": 71,
+  "excluded": {
+    "src/app-tls.ts#relational-flip#0#if (n < 128) return Buffer.from([n]);": "no field of the certificate is 128 bytes long: every length is fixed except the signature's (70 to 72 bytes) and the sums above it",
+    "src/app-tls.ts#number-shift#0#if (n < 128) return Buffer.from([n]);": "no field of the certificate is 128 bytes long: every length is fixed except the signature's (70 to 72 bytes) and the sums above it",
+    "src/app-tls.ts#relational-flip#0#return n < 256 ? Buffer.from([0x81, n]) : Buffer.from([0x82, n >> 8, n & 0xff]);": "no field of the certificate is 256 bytes long: the signed part is 203 bytes and the whole one always more than 280",
+    "src/app-tls.ts#number-shift#0#return n < 256 ? Buffer.from([0x81, n]) : Buffer.from([0x82, n >> 8, n & 0xff]);": "no field of the certificate is 256 bytes long: the signed part is 203 bytes and the whole one always more than 280",
+    "src/app-tls.ts#number-shift#1#serial[0] = (serial[0]! & 0x7f) | 0x40;": "the first byte is made from another random byte of the same array: as random as before, and of the same form"
+  },
+  "ms": 15250,
+  "results": [
+    {
+      "id": "src/app-tls.ts#statement-deletion#0#if (saved !== null) return saved;",
+      "file": "src/app-tls.ts",
+      "line": 77,
+      "operator": "statement-deletion",
+      "before": "\tif (saved !== null) return saved;",
+      "after": "",
+      "killedBy": "the identity is made once and every later start reads the same one: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 566
+    },
+    {
+      "id": "src/app-tls.ts#number-shift#0#return new X509Certificate(der(0x30, tbs, ECDSA_WITH_SHA256, der(0x03, hex(\"00\"), sign(\"sha256\", tbs, privateKey))));",
+      "file": "src/app-tls.ts",
+      "line": 52,
+      "operator": "number-shift",
+      "before": "\treturn new X509Certificate(der(0x30, tbs, ECDSA_WITH_SHA256, der(0x03, hex(\"00\"), sign(\"sha256\", tbs, privateKey))));",
+      "after": "\treturn new X509Certificate(der(0x30, tbs, ECDSA_WITH_SHA256, der(0x03, hex(\"1\"), sign(\"sha256\", tbs, privateKey))));",
+      "killedBy": "the identity is made once and every later start reads the same one: error:0900006e:PEM routines:OPENSSL_internal:NO_START_LINE",
+      "verdict": "killed",
+      "ms": 566
+    },
+    {
+      "id": "src/phone-ports.ts#relational-flip#0#if (!(state.appPort > 0)) return { plain: false, encrypted: false };",
+      "file": "src/phone-ports.ts",
+      "line": 34,
+      "operator": "relational-flip",
+      "before": "\tif (!(state.appPort > 0)) return { plain: false, encrypted: false };",
+      "after": "\tif (!(state.appPort >= 0)) return { plain: false, encrypted: false };",
+      "killedBy": "no phone port is open while the app port is off: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 56
+    },
+    {
+      "id": "src/phone-ports.ts#logical-flip#0#return access !== null && access !== \"invalid\" && access.choice === \"lan\";",
+      "file": "src/phone-ports.ts",
+      "line": 20,
+      "operator": "logical-flip",
+      "before": "\treturn access !== null && access !== \"invalid\" && access.choice === \"lan\";",
+      "after": "\treturn access !== null || access !== \"invalid\" && access.choice === \"lan\";",
+      "killedBy": "every access method opens the phone ports the contract names: [{\"choice\":\"domain\",\"url\":\"https://gw.example.com\"},\"darwin\"]",
+      "verdict": "killed",
+      "ms": 54
+    },
+    {
+      "id": "src/phone-ports.ts#equality-flip#0#return access === null || choseHomeWifi(access);",
+      "file": "src/phone-ports.ts",
+      "line": 25,
+      "operator": "equality-flip",
+      "before": "\treturn access === null || choseHomeWifi(access);",
+      "after": "\treturn access !== null || choseHomeWifi(access);",
+      "killedBy": "every access method opens the phone ports the contract names: [{\"choice\":\"domain\",\"url\":\"https://gw.example.com\"},\"darwin\"]",
+      "verdict": "killed",
+      "ms": 52
+    },
+    {
+      "id": "src/app-tls.ts#statement-deletion#0#return { key, cert, pin: pinOf(cert) };#copy2",
+      "file": "src/app-tls.ts",
+      "line": 86,
+      "operator": "statement-deletion",
+      "before": "\treturn { key, cert, pin: pinOf(cert) };",
+      "after": "",
+      "killedBy": "the identity is made once and every later start reads the same one: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 567
+    },
+    {
+      "id": "src/phone-ports.ts#return-change#0#return null;",
+      "file": "src/phone-ports.ts",
+      "line": 80,
+      "operator": "return-change",
+      "before": "\treturn null;",
+      "after": "\treturn \"context_changed\";",
+      "killedBy": "a wanted port that may not open is held closed, an open one stays open, and a look decides for that moment only: listener.stop is not a function. (In 'listener.stop()', 'listener.stop' is undefined)",
+      "verdict": "killed",
+      "ms": 59
+    },
+    {
+      "id": "src/phone-ports.ts#port-not-closed#0#this.encrypted = close(this.encrypted);",
+      "file": "src/phone-ports.ts",
+      "line": 134,
+      "operator": "port-not-closed",
+      "before": "\t\tthis.encrypted = close(this.encrypted);",
+      "after": "\t\tthis.encrypted = null;",
+      "killedBy": "when the gateway ends, both ports take no new connection at once, each ends its chats after its own answers, and a second end does nothing more: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 360
+    },
+    {
+      "id": "src/phone-ports.ts#boolean-flip#0#void answersLeft(() => listener.pendingRequests).then(() => listener.stop(true));",
+      "file": "src/phone-ports.ts",
+      "line": 79,
+      "operator": "boolean-flip",
+      "before": "\tvoid answersLeft(() => listener.pendingRequests).then(() => listener.stop(true));",
+      "after": "\tvoid answersLeft(() => listener.pendingRequests).then(() => listener.stop(false));",
+      "killedBy": "timeout: no verdict in 10000 ms (SIGKILL)",
+      "verdict": "timeout",
+      "ms": 10039
+    },
+    {
+      "id": "src/phone-ports.ts#logical-flip#1#return access !== null && access !== \"invalid\" && access.choice === \"lan\";",
+      "file": "src/phone-ports.ts",
+      "line": 20,
+      "operator": "logical-flip",
+      "before": "\treturn access !== null && access !== \"invalid\" && access.choice === \"lan\";",
+      "after": "\treturn access !== null && access !== \"invalid\" || access.choice === \"lan\";",
+      "killedBy": "every access method opens the phone ports the contract names: [{\"choice\":\"domain\",\"url\":\"https://gw.example.com\"},\"darwin\"]",
+      "verdict": "killed",
+      "ms": 57
+    },
+    {
+      "id": "src/app-tls.ts#negation-removal#0#if (!existsSync(file)) return null;",
+      "file": "src/app-tls.ts",
+      "line": 63,
+      "operator": "negation-removal",
+      "before": "\tif (!existsSync(file)) return null;",
+      "after": "\tif (existsSync(file)) return null;",
+      "killedBy": "the identity is made once and every later start reads the same one: /var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-mutant-tmp-L2y6fa/zgw-app-tls-xp7p7S/secrets/app-tls.json: ENOENT: no such file or directory, open '/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-mutant-tmp-L2y6fa/zgw-app-tls-xp7p7S/secrets/app-tls.json'",
+      "verdict": "killed",
+      "ms": 566
+    },
+    {
+      "id": "src/app-tls.ts#statement-deletion#0#return n < 256 ? Buffer.from([0x81, n]) : Buffer.from([0x82, n >> 8, n & 0xff]);",
+      "file": "src/app-tls.ts",
+      "line": 30,
+      "operator": "statement-deletion",
+      "before": "\treturn n < 256 ? Buffer.from([0x81, n]) : Buffer.from([0x82, n >> 8, n & 0xff]);",
+      "after": "",
+      "killedBy": "the identity is made once and every later start reads the same one: The \"list[1]\" argument must be an instance of Buffer or Uint8Array. Received undefined",
+      "verdict": "killed",
+      "ms": 566
+    },
+    {
+      "id": "src/phone-ports.ts#logical-flip#0#const held = (port: PhonePort) => wanted[port] && this[port] === null && mayOpen?.(port) === false;",
+      "file": "src/phone-ports.ts",
+      "line": 100,
+      "operator": "logical-flip",
+      "before": "\t\tconst held = (port: PhonePort) => wanted[port] && this[port] === null && mayOpen?.(port) === false;",
+      "after": "\t\tconst held = (port: PhonePort) => wanted[port] || this[port] === null && mayOpen?.(port) === false;",
+      "killedBy": "a wanted port that may not open is held closed, an open one stays open, and a look decides for that moment only: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 54
+    },
+    {
+      "id": "src/phone-ports.ts#logical-flip#0#if (!wanted.encrypted || this.held.includes(\"encrypted\")) return;",
+      "file": "src/phone-ports.ts",
+      "line": 106,
+      "operator": "logical-flip",
+      "before": "\t\tif (!wanted.encrypted || this.held.includes(\"encrypted\")) return;",
+      "after": "\t\tif (!wanted.encrypted && this.held.includes(\"encrypted\")) return;",
+      "killedBy": "a wanted port that may not open is held closed, an open one stays open, and a look decides for that moment only: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 57
+    },
+    {
+      "id": "src/phone-ports.ts#statement-deletion#0#return access === null || choseHomeWifi(access);",
+      "file": "src/phone-ports.ts",
+      "line": 25,
+      "operator": "statement-deletion",
+      "before": "\treturn access === null || choseHomeWifi(access);",
+      "after": "",
+      "killedBy": "every access method opens the phone ports the contract names: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 53
+    },
+    {
+      "id": "src/phone-ports.ts#statement-deletion#0#if (listener === null) return null;",
+      "file": "src/phone-ports.ts",
+      "line": 77,
+      "operator": "statement-deletion",
+      "before": "\tif (listener === null) return null;",
+      "after": "",
+      "killedBy": "a wanted port that may not open is held closed, an open one stays open, and a look decides for that moment only: null is not an object (evaluating 'listener.stop')",
+      "verdict": "killed",
+      "ms": 52
+    }
+  ],
+  "survivors": []
+}

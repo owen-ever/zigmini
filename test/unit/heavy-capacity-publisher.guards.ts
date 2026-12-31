@@ -48,7 +48,7 @@ export function hostSample(over: Partial<CapacitySample> = {}): CapacitySample {
 
 /** A published file with `total`, built only through the policy's own state functions. */
 function publishedFile(total: number, at: number) {
-	const state = resumeState({ total, reason: "normal", source: "published", rules: 1 })!;
+	const state = resumeState({ total, ceiling: total, reason: "normal", source: "published", rules: 1 })!;
 	const next = step(state, hostSample(), false);
 	return capacityFile(next, hostSample(), at, 1);
 }
@@ -121,7 +121,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		r.publisher.start();
 		r.publisher.start();
 		await r.publisher.tick();
-		expect([r.calls, readCapacity(r.dir, NOW), r.intervals]).toEqual([1, { total: 2, reason: "normal", source: "published", rules: 1 }, [SAMPLE_MS]]);
+		expect([r.calls, readCapacity(r.dir, NOW), r.intervals]).toEqual([1, { total: 2, ceiling: 4, reason: "normal", source: "published", rules: 1 }, [SAMPLE_MS]]);
 		r.clock += SAMPLE_MS;
 		r.timer?.();
 		await r.publisher.tick();

@@ -1,0 +1,31 @@
+# zigmini heavy test --clean-env, 2026-12-31 KST. before = 112165eb1 (improvement 819) with the new test files, after = this work
+
+before-domain-check: 0 pass, 5 fail
+  (fail) from Tailscale to a new domain: the gateway answers its own question through the proxy and saves the domain, and an open chat goes on [185.98ms]
+  (fail) from no chosen method to a new domain: the gateway answers its own question through the proxy and saves the domain, and an open chat goes on [175.80ms]
+  (fail) from another own domain to a new domain: the gateway answers its own question through the proxy and saves the domain, and an open chat goes on [181.98ms]
+  (fail) a domain that doesn't lead here is refused with the reason but without the word of the check, and the method and its open chat stay [178.92ms]
+  (fail) two checks at the same time don't disturb each other [167.12ms]
+before-cli-access: 29 pass, 1 fail
+  (fail) guard (unmutated): bug 1000: while the app port is open it learns from the check which question is the gateway's own: once, only until the check ends, and no error shows the word [2.52ms]
+before-gateway-hosts: 16 pass, 1 fail
+  (fail) gateway hosts guard: bug 1000: the gateway's own question passes under a Host this Mac doesn't know, nothing else does, and a page of another site stays refused [3.50ms]
+before-page-origin: 13 pass, 1 fail
+  (fail) page origin on a real gateway: bug 1000: while a new domain is checked, the app port answers the question of this check under the new name, once; it refuses everything else there, and the web port refuses that question too [84.65ms]
+
+after-domain-check-1: 5 pass, 0 fail
+after-domain-check-2: 5 pass, 0 fail
+after-domain-check-3: 5 pass, 0 fail
+after-cli-access: 30 pass, 0 fail
+after-gateway-hosts: 17 pass, 0 fail
+after-page-origin: 14 pass, 0 fail
+after-lan-encrypted: 17 pass, 0 fail
+after-phone-ports: 17 pass, 0 fail
+after-access-restart: 19 pass, 0 fail
+after-windows-phone: 25 pass, 0 fail
+after-setup-page-route: 6 pass, 0 fail
+after-contract: 5 pass, 0 fail
+after-typecheck (tsc --noEmit): exit 0
+
+after-contract is test/contract/gateway-host.contract.test.ts. The first run of after-domain-check had 1 failure of 5: the test expected another error text of Bun for a
+server that isn't a web server. The test was corrected (a longer answer, which makes Bun quote the address), and the three runs above are of the corrected test.

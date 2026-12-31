@@ -83,6 +83,8 @@ Notice lines can also show up under the header.
 
 The ▲ button beside the message list jumps to your previous message. The ▼ button jumps to your next one. Double-click ▼ to jump to the bottom. An answer that is still coming doesn't move the list away from where you jumped or scrolled to. At the bottom, the list follows new text again.
 
+You can bookmark the place where you were reading. In the chat with your default agent, point at a message and a bookmark button shows beside **Reference**. Press it, and that message keeps a filled bookmark. A bookmark button also appears above ▲. It takes you back to the start of the marked message. If that message is older than what the list has loaded, the list loads back to it. After that, new messages don't move the list away from there. There's only one bookmark. Bookmark another message and it moves there; press the button of the marked message again to remove it. The gateway keeps the bookmark, so the web and the app show the same one.
+
 A thin line with the date in the middle stands above the first message of each day: "Today · December 30", "Yesterday · December 29", then "Monday, December 28", with the year when it isn't this year. The day is the one of your device's time zone. When you load older messages of the same day, the line moves up to the first of them. ▲ and ▼ stop at that line, and it isn't copied with a selection. A work's conversation has the same line.
 
 ### 2.2 Chat
@@ -105,6 +107,20 @@ A message you send shows **Sending** until the gateway has stored it, which usua
 Your newest message that the gateway has stored shows **Read**. It doesn't mean the agent has started to answer.
 
 Messages you send one after another reach the agent in that order. A message you send while the conversation is being summarized goes to the agent when the summary ends.
+
+#### When an answer is cut off
+
+If the agent's engine stops in the middle of an answer, the chat says so and the agent goes on by itself. What it had written stays in its place.
+
+| What the chat says | What it means | What to do |
+| --- | --- | --- |
+| Continuing the work a restart interrupted (1/2). | The answer was cut off and goes on. Your message isn't sent again. | Wait. |
+| The work was interrupted. It was continued automatically 2 times but did not finish. Check it, then give the instruction again. | It went on twice, was cut off again and stopped. | See how far it got, then send a message. |
+| The answer was cut off and could not be continued. Check what is already done, then give the instruction again. | The engine didn't take the request to go on. | See how far it got, then send a message. |
+
+An answer you stopped doesn't go on. If you send a new message in the meantime, the agent answers that one. When it goes on, the agent is told to check first what is already done. Still, if it was cut off while doing something you can't undo, such as sending a mail, check that it didn't happen twice.
+
+If you click **New session** while the agent goes on by itself, that answer stops and the new session starts. It doesn't go on with the answer.
 
 #### Markdown in your messages
 
@@ -719,7 +735,15 @@ With **Home Wi-Fi only**, you set nothing extra. Keep these points in mind.
 
 - If the app says "This is not a Zigmini device enrollment QR code.", it is an older version. Update the app first, then scan the QR again.
 - If the computer cannot open the encrypted connection, no QR is made. This section shows why.
-- A phone that you registered before the connection was encrypted must be registered once more. The steps are in [4.2 Device registration](#42-device-registration).
+- A phone that you registered with Tailscale or your own domain, or before the connection was encrypted, can't connect with this method. Register it again. The steps are in [4.2 Device registration](#42-device-registration).
+
+**On the Wi-Fi of a café or a hotel (Windows).** Windows treats such a network as public, so your phone can't connect there. On a Windows PC with **Home Wi-Fi only**, this section has the switch **Allow phones on public networks**. It's off at first. A Mac doesn't have it, and the phone app can't turn it on.
+
+- Windows asks for an administrator's approval each time you turn it on or off. Nothing changes until you choose Yes. The switch shows the rule that Windows has right now.
+- When it's on, devices on the same Wi-Fi can reach the port your phone uses, and that includes other people's devices. A new phone still connects only after you allow it on this computer, and the connection is encrypted. Turn it off when you're done there.
+- Some of these networks keep devices from reaching each other. Your phone can't connect there, even with the switch on.
+- If you change to another method and Windows allows the change, the switch is turned off.
+- You can't turn it on while the Windows firewall is off, because it would change nothing.
 
 #### Download the app
 
@@ -813,13 +837,17 @@ The **Voice** group of the settings has a switch for each item below. A Windows 
 
 Heavy slots keep full tests, builds and mutation runs from loading the computer all at once. They work the same on a Mac and on a Windows PC. An agent starts such a command with `zigmini heavy <kind> -- <command>`. The kinds are `test`, `build`, `mutation`, `android` and `omo-check`. The command takes a free slot or waits for one. A command in a heavy slot is stopped when it passes its time limit: 150 minutes for tests, 60 for builds, 90 for mutation runs and 30 for Android and OMO checks. Set another limit with `--limit <minutes>`.
 
+When one command uses more than 75% of the computer's memory and the computer is short of memory at that moment, the heavy slot stops that command. One of the two alone stops nothing, and the commands beside it go on. The stopped command prints how much it used and why it was stopped, and ends with exit code 122. If a command needs more, add `--memory-limit <GiB>`. With `--memory-limit off`, memory never stops it.
+
 Turn on Heavy slot auto-sizing in the settings to let the gateway decide how many slots there are. It's off on a new install, and on where heavy slots are already in use. With it off, `zigmini heavy` runs the command at once, without a slot.
 
 With it on, the gateway checks the computer every 15 seconds and keeps the total between 1 and 8. The most it allows can be lower, depending on the cores and the memory. Builds, Android and OMO checks each run one at a time. The gateway adds a slot slowly: only while the CPU is under 60 % busy, memory and swap look fine and a command is waiting. It removes one at once when the CPU is over 90 % busy, memory runs low or swap grows. Low disk space drops the total to 1, and under 15 GiB free no new command starts. A lower total never stops a running command. Cards show `Heavy slots <used>/<total> · <reason>`, for example `CPU busy` or `low disk space`.
 
-Waiting commands go in request order. A much shorter command (a quarter of the time or less) may go first. A long command is passed at most 4 times, though, and not at all once it has waited 60 minutes. A waiting card shows its position and `expected start HH:MM` with the basis, for example `(median of the last 5 runs)` or `(from the last 20 mutation runs)`. A running command shows `expected end HH:MM`. Without an estimate the card says `no estimate`.
+Once the computer has room again after a cut, the card says `can grow back to 4`. If there isn't enough room yet, it says why, for example `too little free memory to grow back to 4 yet`. When more commands run than the total allows, it adds `commands that already run go on to their end`. Nothing is broken then.
 
-The gateway measures and remembers how much memory and CPU each command uses. A command starts beside others only when it fits into the free memory. Nobody knows yet how much a new command will use, so new commands start 3 minutes apart. When only one of them runs and its memory hasn't grown for 60 seconds, the next one starts sooner. A command that has waited long for memory keeps back the commands behind it for a while, so a large one doesn't wait for ever. Agents look a command up with `zigmini heavy check -- <command>`: it's `light`, `heavy` or has `no record`. Only light commands run outside a heavy slot, and sub-tasks get the same instruction. With Heavy slot auto-sizing off, commands are still measured, but none of them waits.
+Waiting commands go in request order. A much shorter command (a quarter of the time or less) may go first. A long command is passed at most 4 times, though, and not at all once it has waited 60 minutes. A waiting card shows its position and `expected start HH:MM` with the basis, for example `(median of the last 5 runs)` or `(from the last 20 mutation runs)`. A running command shows `expected end HH:MM`. Without an estimate the card says `no estimate`. When the number of slots has been cut, the expected start counts on one slot coming back each minute. If that doesn't happen, the expected start moves back. While there's no room for more, it counts on the slots there are.
+
+The gateway measures and remembers how much memory and CPU each command uses. It knows a script in a temp folder by its content, not by its name. A command starts beside others only when it fits into the free memory. Nobody knows yet how much a new command will use, so new commands start 3 minutes apart. When only one of them runs and its memory hasn't grown for 60 seconds, the next one starts sooner. A command that has waited long for memory keeps back the commands behind it for a while, so a large one doesn't wait for ever. Agents look a command up with `zigmini heavy check -- <command>`: it's `light`, `heavy` or has `no record`. Only light commands run outside a heavy slot, and sub-tasks get the same instruction. With Heavy slot auto-sizing off, commands are still measured, but none of them waits.
 
 Want a work's heavy commands to go first? Tell main in the chat. There's no button or command for it. Main changes the order only when you ask, and the card then shows `operator priority`.
 
@@ -1031,13 +1059,22 @@ Like the QR, the text works once, for 10 minutes. In an older app, the field is 
 
 **Waiting for the computer (Home Wi-Fi only).** After the scan or the text, the app shows a number and the time left. Look at the computer. If it shows the same number, click **Allow** there. The chat then opens. **Cancel** or the Back button ends the waiting. A phone that is connected to a gateway stays connected to it. If the request is denied or ends, the app says so.
 
-**Register again after the update.** With **Home Wi-Fi only**, a phone registered before the connection was encrypted shows a notice with an **Enroll again** button. The web list marks it **Enroll again**.
+**Register again for Home Wi-Fi only.** With **Home Wi-Fi only**, the computer takes encrypted connections only. Two kinds of phones can't connect until you register them again:
 
-1. Update the app on the phone first.
-2. Click **Create** under **Device enrollment** in web settings.
-3. Scan the new QR with the app.
+- Phones that you registered with **Home Wi-Fi only** before version 3.3.0-beta.
+- Phones that you registered with Tailscale or your own domain, if you change to **Home Wi-Fi only** later.
 
-The new registration replaces the old one. The old one is removed when the phone first uses the new one. The old connection keeps working for one more version only. With Tailscale or your own domain, you do nothing.
+The web list marks such a phone **Enroll again**. The app on the phone says "Cannot connect to this gateway".
+
+1. Update the app. Click **Create** under **Download the app** in web settings and scan the QR with the phone camera.
+2. Open the app and tap **Enroll this device again**.
+3. Click **Create** under **Device enrollment** in web settings. In the app, tap **Enroll with a QR code** and scan that QR.
+
+The old registration stays until the new one is complete. It is removed when the phone first uses the new one. The app's settings and its other gateways stay.
+
+The app shows this button whenever it can't reach the gateway, also when the computer is only switched off. In that case go back and tap **Try again** later. Nothing is deleted.
+
+As long as you use Tailscale or your own domain, you do nothing.
 
 ### 4.3 Inbox
 
@@ -1123,6 +1160,7 @@ Slot states include **In progress**, **Waiting for input**, **Waiting**, **Waiti
 - The names of buttons, API key and sign-in code fields, and text you select with **Select all** aren't auto copied.
 - Code blocks and quotes in an answer have a **Copy** button under them. It copies only that block.
 - Swipe a message left to attach it as a reference. Up to 4 references.
+- Swipe a message right to bookmark it. There's one bookmark, the same as on the web. Swipe another message and it moves there. To remove it, swipe the marked message right again or tap its bookmark icon.
 - The memo's **Copy** button copies the memo text.
 
 ### 4.8 Voice
@@ -1191,12 +1229,13 @@ A gateway that's older than the app has no accounts screen; the app then hides i
 
 - Tap the model name at the top left to change the model. **New session** next to it starts a new session.
 - **Memo** opens and closes the memo.
-- The clip button opens a menu: photos from the phone, files on the Mac, a reference to a message, and skills and commands. You can also type `@` or `/`.
+- The clip button opens a menu: photos from the phone, files on the Mac, a reference to a message, and skills and commands. You can also type `@` or `/`. The menu also says how to bookmark a message with a swipe.
 - Press the arrow button, and it turns into **Plain**, with **Swarm** and **Ultra** around it. These are the radial skill buttons. Press one of the three to send. Two quick presses on the arrow button are a plain send.
 - Press anywhere else, or go back, and the buttons close without sending. Your text and the keyboard stay.
 - **Stop** shows only while the agent works, and stops the running work. It works while the radial skill buttons are open, too.
 - **Ultra** is Ultra send and **Swarm** is Swarm send. Long press one to see what it does. When neither can be used, the arrow button sends at once. See 2.2 for details.
 - ▲ goes to your previous message and ▼ to the next one. Tap ▼ twice to go to the bottom.
+- While there's a bookmark, a bookmark button shows above ▲. It takes you back to the marked message, and new messages leave you there.
 - Tap a web address in the chat to open it in the phone's browser.
 - A thin line with the date in the middle stands above the first message of each day, as on the web.
 
@@ -1242,7 +1281,7 @@ A new version can replace something that main's memories or your rule files stil
 | The connection dropped. | On the Mac, check with `zigmini status`. Run `zigmini doctor`, and `zigmini doctor --fix` to restart only what's broken. |
 | The update button is disabled. | Inbox questions are waiting. Click **Open the inbox** and answer them first. |
 | The gateway won't start and says consent is missing. | Run `zigmini consent` in the Mac terminal. |
-| The app can't connect. | Check **External access** in web settings. Without a choice, the phone can't connect. If the app shows "authentication refused, enroll again", register the phone again. |
+| The app can't connect. | Check **External access** in web settings. Without a choice, the phone can't connect. If the app shows "authentication refused, enroll again", or the web list marks the phone **Enroll again**, register the phone again (4.2). |
 | The app says the computer is not the one the phone was enrolled with. | If you installed zigmini anew on that computer, register the phone again. |
 | The app says "This is not a Zigmini device enrollment QR code." | Update the app, then scan the QR again. |
 | The app says the enrollment request was denied or has ended. | Make a new QR code on the computer, scan it and click **Allow** on the computer. |

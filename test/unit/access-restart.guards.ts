@@ -246,7 +246,8 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		"while the firewall is off the web asks nobody, and a choice turns the app port on as on a Mac",
 		"the web answers while the approval window is open, says what the answer led to, and asks again only on request",
 		"a change of the method opens the port of the new one only after the firewall lets it through",
-		"a network that Windows treats as public is named, and the app port still opens"),
+		"a network that Windows treats as public is named, and the app port still opens",
+		"improvement 820: the switch for public networks shows the rule that Windows has: it moves only after a yes, in both directions, and opens the encrypted port alone"),
 ];
 
 export const MUTATION_REGIONS: readonly MutationRegion[] = [

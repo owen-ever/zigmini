@@ -88,6 +88,15 @@ export function createFollow(list, slack) {
 		moveTo,
 		/** The page puts the list there. Whether it follows stays as it is. */
 		place,
+		/**
+		 * The page takes the user there at once, as if a button's move had just ended: the list doesn't follow from there, even where that
+		 * is its end, until the user goes on by hand.
+		 */
+		jumpTo(top) {
+			place(top);
+			pinned = false;
+			move = { goal: seen.top, there: true };
+		},
 		toEnd() { place(list.scrollHeight); },
 		/**
 		 * The page hides rows of the list, or shows them again. A list that follows stays at its end. In any other the text that is read stays

@@ -1829,7 +1829,7 @@ test("app.js draws the screens from web/agents.js: sidebar group, header status 
 	expect(app).toContain("else if (result.restoredConv) selectConversation(result.restoredConv);");
 	// agent-ux todo 14: uploads go through XMLHttpRequest (progress), one file at a time, through the same source/ path.
 	expect(app).toContain("uploadWithProgress(sourceUploadPath(id), row.file,");
-	expect(app).toContain("void loadAgents();\n\t\t\tselectConversation(");
+	expect(app).toContain("void loadAgents();\n\t\t\tbookmark.receive(e.data.bookmark ?? null);\n\t\t\tselectConversation(");
 	expect(app).toContain('editorState({ registry: defaults.registry, source: draft?.source, draftId: draft?.id ?? newDraftId(), defaultsFields: defaults.fields }, "new")');
 	expect(app).toContain("const result = widgetValue(row, raw);");
 	const css = read("web/style.css");

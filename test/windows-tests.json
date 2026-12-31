@@ -55,6 +55,8 @@
 		"test/unit/engine-compaction-model.test.ts",
 		"test/unit/engine-compaction-refusal.test.ts",
 		"test/unit/engine-memory.test.ts",
+		"test/unit/engine-npm-packages.test.ts",
+		"test/unit/engine-repair-real-bun.test.ts",
 		"test/unit/engine-request-rules.test.ts",
 		"test/unit/engine-store.test.ts",
 		"test/unit/engine-turn-stats.test.ts",

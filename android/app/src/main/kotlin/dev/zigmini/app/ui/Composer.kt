@@ -636,10 +636,14 @@ private fun ClipMenu(open: Boolean, state: UiState, actions: AppActions, draft: 
                 close()
                 actions.openHostFiles("")
             }
-            // A phone has no pointer to pick a message with: the row says how a message is referred to, and a press only closes the menu.
+            // A phone has no pointer to pick a message with: this row and the next say how to swipe it, and a press only closes the menu.
             ClipRow(
                 ZigIcons.Reply, tr(ChatPageStrings, "chatPage.clip.reference"), tr(ChatPageStrings, "chatPage.clip.reference.limit", "max" to MAX_REFERENCES.toString()),
                 "attach-ref", how = tr(ChatPageStrings, "chatPage.clip.reference.how"), onClick = close,
+            )
+            if (state.chatBookmark != null) ClipRow(
+                ZigIcons.BookmarkFilled, tr(ChatPageStrings, "chatPage.clip.bookmark"), tr(ChatPageStrings, "chatPage.clip.bookmark.limit"),
+                "attach-bookmark", how = tr(ChatPageStrings, "chatPage.clip.bookmark.how"), onClick = close,
             )
             ClipRow(ZigIcons.Terminal, tr(ChatPageStrings, "chatPage.clip.command"), "/", "attach-command", enabled = draft.text.isBlank() && state.references.isEmpty()) {
                 close()

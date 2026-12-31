@@ -8,6 +8,7 @@ import type * as InstallModule from "../../src/engine/install.ts";
 import type * as MessagesModule from "../../src/cli/messages.ts";
 import type * as DoctorModule from "../../src/cli/doctor.ts";
 import type * as LaunchdModule from "../../src/cli/launchd.ts";
+import { pidAlive } from "../../src/runtime/pid-alive.ts";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
 import { installFixture } from "../fixtures/engine-install.ts";
 import { engineHostSource } from "../fixtures/engine-install-host.ts";
@@ -465,10 +466,9 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		if (!("release" in ending)) throw new Error("lock_of_an_ending_setup_not_taken");
 		strictEqual(readFileSync(file, "utf8"), "444\n");
 		ending.release();
-		strictEqual(m.server.pidAlive(process.pid), true);
-		const { page } = bare(m, box, { lock: { dir: box.root, pid: process.pid, alive: m.server.pidAlive } });
+		const { page } = bare(m, box, { lock: { dir: box.root, pid: process.pid, alive: pidAlive } });
 		await closing(page, async () => {
-			const second = m.server.startOnboarding({ ...specOf(m, box), lock: { dir: box.root, pid: 999_999, alive: m.server.pidAlive } });
+			const second = m.server.startOnboarding({ ...specOf(m, box), lock: { dir: box.root, pid: 999_999, alive: pidAlive } });
 			deepStrictEqual(second, { busy: process.pid });
 		});
 		strictEqual(existsSync(file), false);
@@ -686,7 +686,7 @@ function specOf(m: Modules, box: Sandbox): ServerModule.OnboardingSpec {
 	return {
 		home: box.home, lang: "ko", consent: null, licenseNeeded: false, webUrl: "http://127.0.0.1:18200/setup",
 		licenseSummary: () => "", licenseText: () => "", install: async () => "", finish: async () => 0,
-		randomToken: () => "r".repeat(64), lock: { dir: box.root, pid: process.pid, alive: m.server.pidAlive },
+		randomToken: () => "r".repeat(64), lock: { dir: box.root, pid: process.pid, alive: pidAlive },
 	};
 }
 
@@ -694,7 +694,7 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/cli/onboarding-server.ts", anchor: "export function setupLockFile(" },
 	{ file: "src/cli/onboarding-server.ts", anchor: "function lockHolder(" },
 	{ file: "src/cli/onboarding-server.ts", anchor: "export function acquireSetupLock(" },
-	{ file: "src/cli/onboarding-server.ts", anchor: "export function removeInstallLeftovers(" },
+	{ file: "src/cli/onboarding-server.ts", anchor: "export async function removeInstallLeftovers(" },
 	{ file: "src/cli/onboarding-server.ts", anchor: "function cookieValue(" },
 	{ file: "src/cli/onboarding-server.ts", anchor: "export function startOnboarding(" },
 	{ file: "src/cli/setup.ts", anchor: "export function setupPageUrl(" },

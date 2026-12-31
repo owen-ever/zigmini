@@ -9,7 +9,7 @@ import type * as Patch from "../../src/engine/apply-patch.ts";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
 import { fixtureLicense, fixturePatch, hash, installFixture } from "../fixtures/engine-install.ts";
 import { authModuleSource, engineHostSource } from "../fixtures/engine-install-host.ts";
-import { engineArtifact, fakeRun, prebuilt } from "../fixtures/engine-artifact-install.ts";
+import { engineArtifact, linkingBun, prebuilt } from "../fixtures/engine-artifact-install.ts";
 import { makeStore, workerText } from "./thread-gateway-schema.guards.ts";
 
 const WORKER = "node_modules/omo-ai/plugin/extensions/gateway-store-worker.mjs";
@@ -471,7 +471,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 				writeFileSync(f.manifestPath, JSON.stringify(value));
 				return m.manifestOf("1.0.0", f.patches);
 			};
-			const artifact = { sha256: "a".repeat(64), size: 5, urls: ["https://example.com/engine.tar.gz"] };
+			const artifact = { sha256: "a".repeat(64), size: 5, urls: ["https://example.com/engine.tar.gz"], packages: { "a@1.0.0": "b".repeat(64) } };
 			const { files, patches } = f.manifest;
 			deepStrictEqual(read(f.manifest), f.manifest);
 			const built = read({ revision: 4, artifact })!;
@@ -517,33 +517,28 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			f.clean();
 		}
 	} },
-	{ name: "bug-971-an-engine-that-ends-at-its-start-is-installed-again-although-its-files-look-right", async run(m) {
+	{ name: "bug-998-damage-that-would-end-the-engine-at-its-start-is-found-before-it-starts", async run(m) {
 		const f = installFixture();
 		try {
-			const artifact = engineArtifact({ needs: "../../from-npm/index.js" });
+			const damaged = "process.exit(3);\n", whole = "//".padEnd(damaged.length);
+			const artifact = engineArtifact({ needs: "../../from-npm/index.js", npm: { "from-npm": { id: "from-npm@1.0.0", files: { "index.js": whole } } } });
 			writeFileSync(f.manifestPath, JSON.stringify({ artifact: artifact.source("http://127.0.0.1:1/engine") }));
 			rmSync(f.stock, { recursive: true });
-			const damaged = "process.exit(3);\n";
-			await prebuilt(f.omo, artifact, async (args, folder) => {
-				const out = await fakeRun(args, folder);
-				if (args[1] === "install") {
-					mkdirSync(join(folder, "node_modules/from-npm"));
-					writeFileSync(join(folder, "node_modules/from-npm/index.js"), "//".padEnd(damaged.length));
-				}
-				return out;
-			});
-			const file = join(f.omo, "1.0.0-zgw/node_modules/from-npm/index.js");
-			const install = (inUse?: boolean, capabilities: readonly string[] = []) => m.installEngine({ home: f.home, version: "1.0.0", patchDir: f.patches, acceptLicense: true, smoke: { timeoutMs: 5000, capabilities },
-				...(inUse === undefined ? {} : { inUse: async () => inUse }) }).catch((error: Error) => error.message);
+			await prebuilt(f.omo, artifact, linkingBun(artifact, join(f.home, "cache")));
+			const file = join(f.omo, "1.0.0-zgw/node_modules/from-npm/index.js"), phases: string[] = [];
+			const install = (inUse?: boolean, capabilities: readonly string[] = []) => {
+				phases.length = 0;
+				return m.installEngine({ home: f.home, version: "1.0.0", patchDir: f.patches, acceptLicense: true, smoke: { timeoutMs: 5000, capabilities }, onPhase: (phase) => { phases.push(phase); },
+					...(inUse === undefined ? {} : { inUse: async () => inUse }) }).catch((error: Error) => error.message);
+			};
 			strictEqual(await install(false), "1.0.0-zgw");
-			// An engine that starts and fails the check for another reason is not damaged, so a new copy would not help.
 			strictEqual(await install(false, ["no_such_capability"]), "engine_capability_unknown:no_such_capability");
 			writeFileSync(file, damaged);
-			strictEqual(await install(), "engine_smoke_exit:3");
-			strictEqual(await install(true), "engine_smoke_exit:3");
+			strictEqual(await install(), "engine_hash_mismatch:node_modules/from-npm");
+			strictEqual(await install(true), message("ko", "engineInUse"));
 			// It goes for a new copy, which this fixture's address does not have; the folder stays.
-			match(await install(false), /^engine_download_failed: 127\.0\.0\.1:1: /);
-			strictEqual(readFileSync(file, "utf8"), damaged);
+			match(await install(false), /^깨진 엔진 파일이 있어 .* 까닭: engine_download_failed: 127\.0\.0\.1:1: /);
+			deepStrictEqual([readFileSync(file, "utf8"), phases], [damaged, ["download"]]);
 		} finally { f.clean(); }
 	} },
 	{ name: "a-candidate-that-supports-the-store-schema-is-selected", async run(m) {
@@ -598,7 +593,6 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/engine/install.ts", anchor: "if (inside(source, target))", lines: 1 },
 	{ file: "src/engine/install.ts", anchor: "export function readEngineLicense" },
 	{ file: "src/engine/install.ts", anchor: "candidateExecutable(candidate);", lines: 1 },
-	{ file: "src/engine/install.ts", anchor: "const damaged = error instanceof Error", lines: 2 },
 ];
 
 /** Imports the modules the guards test from a mutant tree's src/ (runMutant runs it in the child process). */

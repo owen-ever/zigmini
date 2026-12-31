@@ -1,0 +1,147 @@
+MUTATION_SELECTED agent-collaboration-f3.test.ts <- target src/hub.ts
+MUTATION_SELECTED agent-collaboration-f4.test.ts <- target src/hub.ts
+MUTATION_SELECTED agent-collaboration-gaps-counterexample.test.ts <- target src/hub.ts
+MUTATION_SELECTED agent-collaboration-gaps-http.test.ts <- target src/hub.ts
+MUTATION_SELECTED agent-collaboration-gaps-restart.test.ts <- target src/hub.ts
+MUTATION_SELECTED agent-collaboration-notice.test.ts <- target src/hub.ts
+MUTATION_SELECTED agent-collaboration-read.test.ts <- target src/hub.ts
+MUTATION_SELECTED agent-collaboration-stop.test.ts <- target src/hub.ts
+MUTATION_SELECTED agent-collaboration-tool-permission.test.ts <- target src/hub.ts
+MUTATION_SELECTED agent-isolation-t23.test.ts <- target src/hub.ts
+MUTATION_SELECTED attachment-api-b.test.ts <- target src/hub.ts
+MUTATION_SELECTED attachment-api.test.ts <- target src/hub.ts
+MUTATION_SELECTED attachment-lifecycle.test.ts <- target src/hub.ts
+MUTATION_SELECTED attachment-read-ocr.test.ts <- target src/hub.ts
+MUTATION_SELECTED bridge-async-session-reads.test.ts <- lines host/omo-bridge/continuity-control.ts:185-193,272-277
+MUTATION_SELECTED compaction-deadlock.test.ts <- lines src/hub.ts:3172-3181
+MUTATION_SELECTED compaction-failure-log.test.ts <- lines src/hub.ts:3172-3181
+MUTATION_SELECTED cut-answer.test.ts <- lines src/hub.ts:5556-5602,5649-5656,2147,5659-5672,5675-5685,5688-5691,6502-6505,4471,5422,5482,5497-5503,5605-5607,5610-5618,2150,2097,6496-6499,5002; test code test/mutation/cut-answer.test.ts; test code test/unit/cut-answer.guards.ts
+MUTATION_SELECTED forced-takeover.test.ts <- lines host/omo-bridge/continuity-control.ts:303-358; lines src/hub.ts:3649-3680,3687-3711
+MUTATION_SELECTED hub-collaboration-closed.test.ts <- target src/hub.ts
+MUTATION_SELECTED new-session-recovery.test.ts <- lines src/hub.ts:2404-2414,1642,2133-2138,2177-2178,3043,3033,3178,3656,3667,3708,5561,5621-5625,5628-5633,5636-5646,4961-4962; test code test/mutation/new-session-recovery.test.ts; test code test/unit/new-session-recovery.guards.ts
+MUTATION_SELECTED report-retry.test.ts <- lines src/hub.ts:2466-2469,2472-2485,2493-2509,2511-2514,2072,868-871; test code test/mutation/report-retry.test.ts; test code test/unit/report-retry.guards.ts
+MUTATION_SELECTED rotation-ownership.test.ts <- lines host/omo-bridge/continuity-control.ts:164-179,272-277,221-229; test code test/unit/rotation-ownership.guards.ts
+MUTATION_SELECTED rotation-recovery.test.ts <- lines host/omo-bridge/continuity-control.ts:164-179,272-277,221-229
+MUTATION_SELECTED send-mode-message.test.ts <- lines src/hub.ts:5544
+MUTATION_NOT_SELECTED accounts-attention.test.ts <- no change in src/hub.ts:1081-1084,1106-1113,1115-1121,4402-4408,4363-4365,2115,4726,4924
+MUTATION_NOT_SELECTED agent-compaction.test.ts <- no change in src/hub.ts:6184-6186,6116-6187,4361,3012-3016
+MUTATION_NOT_SELECTED agent-isolation-t02.test.ts <- no change in src/hub.ts:5952-5959,6342,6348,6356,6588-6592,6594,6596
+MUTATION_NOT_SELECTED agent-isolation-t03.test.ts <- no change in src/hub.ts:6707-6713
+MUTATION_NOT_SELECTED agent-isolation-t05.test.ts <- no change in src/hub.ts:4662-4665,625-627,4668-4682,635-640,4757-4759
+MUTATION_NOT_SELECTED agent-isolation-t09.test.ts <- no change in src/hub.ts:1979-1983,1985-1988,957-961,963-967,1990-1995,2001-2009,5940,6035,1843,1849,1818,6116-6187,4361,3012-3016
+MUTATION_NOT_SELECTED agent-isolation-t10.test.ts <- no change in src/hub.ts:5952-5959,6342,6348,6356,6588-6592,6594,6596
+MUTATION_NOT_SELECTED agent-isolation-t11.test.ts <- no change in src/hub.ts:5923,5985
+MUTATION_NOT_SELECTED agent-isolation-t16.test.ts <- no change in src/hub.ts:6554-6560,6568-6572,5962,6053-6054,3223-3227,3050,6055,3056-3058,5952-5959,6342,6348,6356,6588-6592,6594,6596
+MUTATION_NOT_SELECTED agent-isolation-t18.test.ts <- no change in src/hub.ts:4470,4527-4534,4537-4540,4546-4551,4513-4524,4578
+MUTATION_NOT_SELECTED agent-isolation-t26.test.ts <- no change in src/hub.ts:625-627
+MUTATION_NOT_SELECTED agent-lock.test.ts <- no change in src/hub.ts:5704-5706,3026,5712-5715
+MUTATION_NOT_SELECTED agent-maintenance.test.ts <- no change in host/omo-bridge/continuity-control.ts:206-209
+MUTATION_NOT_SELECTED agent-session.test.ts <- no change in src/hub.ts:5945,1575-1577,1848,929,1809,1954,1786-1787,1917,6190-6194,6180,6177-6179,6182-6183,1780-1781,1851-1855,1776-1777,1941,1889-1906,1913-1917,2056-2057,1954-1957,5917,931,6116-6187,4361,3012-3016
+MUTATION_NOT_SELECTED agent-skill-sdk-readiness.test.ts <- no change in src/hub.ts:635-640,4757-4759
+MUTATION_NOT_SELECTED agent-store-columns.test.ts <- no change in src/hub.ts:1710-1715
+MUTATION_NOT_SELECTED agent-tool-continuation-action.test.ts <- no change in src/hub.ts:6523-6525,5978
+MUTATION_NOT_SELECTED agent-web.test.ts <- no change in src/hub.ts:643-645
+MUTATION_NOT_SELECTED cache-warm.test.ts <- no change in src/hub.ts:1591,2665-2684,2686-2690,2693-2700,2703-2727,2729-2739,2741-2744,2746-2751,4744-4748,4873-4874,4883-4884,4779-4781,4794-4798,4851,4972
+MUTATION_NOT_SELECTED compaction-notices.test.ts <- no change in src/hub.ts:4901,4910
+MUTATION_NOT_SELECTED compaction-original-input.test.ts <- no change in src/hub.ts:6102,4194-4199,4206,3277-3283,4039,1503,3266-3275,4936
+MUTATION_NOT_SELECTED decision-turn-end.test.ts <- no change in src/hub.ts:4944,4975
+MUTATION_NOT_SELECTED dialog-deadline.test.ts <- no change in src/hub.ts:5120-5124,5140-5141,5151
+MUTATION_NOT_SELECTED dialog-reopen.test.ts <- no change in src/hub.ts:5321-5329,5332-5335
+MUTATION_NOT_SELECTED empty-main-model.test.ts <- no change in src/hub.ts:6066-6067,6069,6079,6072,5965,6084,6086,6087-6088
+MUTATION_NOT_SELECTED engine-5148-compaction.test.ts <- no change in src/hub.ts:4901,4910
+MUTATION_NOT_SELECTED engine-compaction-preservation.test.ts <- no change in src/hub.ts:4901,4910
+MUTATION_NOT_SELECTED forced-rotation.test.ts <- no change in src/hub.ts:2943-2949,3031-3032,3103-3104,3532-3546,3563-3565,3578-3585,3612-3622,396-403
+MUTATION_NOT_SELECTED generation-recovery.test.ts <- no change in src/hub.ts:2181-2184,2189
+MUTATION_NOT_SELECTED git-guard-allow.test.ts <- no change in src/hub.ts:5100,5140,5167-5169,4390-4396
+MUTATION_NOT_SELECTED git-guard-held.test.ts <- no change in src/hub.ts:830-840,1705-1708,4264,4378-4387,4504,5109-5116
+MUTATION_NOT_SELECTED git-guard-turn-end.test.ts <- no change in src/hub.ts:5038-5040,5184
+MUTATION_NOT_SELECTED hub-text.test.ts <- no change in src/hub.ts:3927-3934,4639-4642,6513-6516,4901,4910
+MUTATION_NOT_SELECTED main-waits.test.ts <- no change in src/hub.ts:2089,2517-2527,2530-2536,2539-2566,2572-2579,6206,4760
+MUTATION_NOT_SELECTED manual-compact.test.ts <- no change in src/hub.ts:2229,2252,2243,4639-4642,4589-4636,3298,4653,4903,4915
+MUTATION_NOT_SELECTED message-line.test.ts <- no change in src/hub.ts:3983-3989,3996-4028,4048-4073,4076-4086,4089-4099,4105-4111,4114-4127,4129-4136,4306-4312,2913-2925,4299,4317-4325,4170,4900,4282-4283,4208,6104,2927-2929,2887,2919-2920,4290,2946-2947,2971-2976,2979-2984,2987-2992,4030-4032,2461,2639,2660,4786,4466
+MUTATION_NOT_SELECTED notification-server.test.ts <- no change in src/hub.ts:2168
+MUTATION_NOT_SELECTED provider-retry.test.ts <- no change in src/hub.ts:4480,5025,5027,4775
+MUTATION_NOT_SELECTED report-refused-once.test.ts <- no change in src/hub.ts:1531-1539
+MUTATION_NOT_SELECTED rotation-hold.test.ts <- no change in src/hub.ts:3464-3467,3482-3484,3491-3494,3497-3507,3510-3523
+MUTATION_NOT_SELECTED rotation-retry.test.ts <- no change in src/hub.ts:3550-3561
+MUTATION_NOT_SELECTED settings-refusal.test.ts <- no change in src/hub.ts:4414-4427,4430-4432,4895
+MUTATION_NOT_SELECTED skill-context.test.ts <- no change in src/hub.ts:4184,4187-4188,4199,4252,4298,4328-4329
+MUTATION_NOT_SELECTED text-receipts.test.ts <- no change in src/hub.ts:2206-2207,2210,2219-2220,2224-2225,2237,2249-2250,2272-2273
+MUTATION_NOT_SELECTED thinking-scope.test.ts <- no change in src/hub.ts:3110,3108-3111,5946-5947,5976,3356-3362
+MUTATION_NOT_SELECTED update-cleanup.test.ts <- no change in src/hub.ts:3872-3879,3882-3891,3894-3910,2465,4947
+MUTATION_NOT_SELECTED work-instruction-done.test.ts <- no change in src/hub.ts:2619,2606-2613,2609-2612,2632,2628,2630
+MUTATION_NOT_SELECTED work-user.test.ts <- no change in src/hub.ts:2427-2432
+MUTATION_NOT_SELECTED_OTHER count=509 <- no file they watch changed
+MUTATION_RUN contract engine <tmpdir>
+MUTATION_SEED {"seed":2780026796,"candidates":15,"sampled":["hook-not-registered","owner-origin-as-peer","wake-does-not-publish","status-not-queued","recipient-always-other","requester-reply-not-queued","inbox-header-raw-conv","outbox-taken-twice","admission-does-not-publish","target-status-stored","close-keeps-outbox","flush-never-scheduled","target-status-not-sent","recipient-not-listed","target
+(pass) F3 guards kill fresh-seed regressions of the live collaboration frames, the sent card's recipient, the owner-origin tool card and the inbox header [7436.07ms]
+MUTATION_SEED {"seed":3171775218,"candidates":9,"sampled":["final-reply-taken-twice","final-reply-reason-unchecked","final-reply-not-recorded","final-reply-unmapped","half-bound-peer-allowed","wake-skips-final-replies","owner-turn-checked-as-peer","root-reply-refused","root-reply-ignores-request"],"excluded":[]}
+(pass) F4 guards kill fresh-seed regressions of the root reply owner card and the final reply notice [3202.43ms]
+MUTATION_SEED seed=2744827285
+(fail) T12-QF early B result, unrelated A owner turn, gateway crash, result retry, A rotation and stale ACK give one result and one reply, never a false completion [6621.30ms]
+(fail) source mutation guards reject regressions the T12-QF counterexample watches [7037.46ms]
+MUTATION_FILE_FAILED file=agent-collaboration-gaps-counterexample.test.ts seed=2744827285
+MUTATION_SEED seed=3903678681
+(pass) Q-12/Q-20 HTTP source mutations are killed by the gap assertions [6887.44ms]
+MUTATION_SEED seed=3909229702
+(pass) source mutation watchers kill restart regressions at every Q-10 boundary [79880.74ms]
+MUTATION_SEED seed=1371522070
+(pass) C-4 fallback notice mutations in the collaborationNotice mapping in src/hub.ts are killed by the notice guards [1801.48ms]
+MUTATION_SEED seed=3186987237
+(pass) C-4 fallback notice mutations in the queued-request notice loop and its conversation in src/hub.ts are killed by the notice guards [821.10ms]
+MUTATION_SEED seed=1685167883
+(pass) C-4 fallback notice mutations in the finalizeCollaboration reply-notice loop in src/hub.ts are killed by the notice guards [1858.79ms]
+MUTATION_SEED seed=4135191628
+(pass) C-4 fallback notice mutations in the web isCollaborationFallback check in web/collaboration.js are killed by the notice guards [499.68ms]
+MUTATION_SEED seed=402304647
+(pass) C-4 fallback notice mutations in the web fallback-notice skip in web/app.js are killed by the notice guards [269.84ms]
+MUTATION_SEED seed=4081025526
+(pass) files.read security and reader mutations are killed by the read guards [5837.22ms]
+MUTATION_SEED seed=153596515
+(pass) source mutation guards reject dropped dispatch failures and stop-without-cancel regressions [33132.62ms]
+MUTATION_SEED {"seed":4038396073,"candidates":15,"sampled":["check-accepts-native-permission","hub-dispatches-before-settle","check-ignores-purpose","route-accepts-half-named-call","store-skips-link","store-trusts-named-request"],"excluded":[]}
+(pass) Q-07 guards kill fresh-seed regressions of the collaboration 294 permission path [2846.43ms]
+MUTATION_SEED seed=1322939069 sample=16 candidates=239 excluded=0
+MUTATION_RESULT seed=1322939069 killed=16/16 ms=16904
+(pass) agent isolation todo 23 guards kill a seeded sample of code mutants of the dispatcher binding [16905.20ms]
+(pass) fresh seeded authorization mutants are detected by the named guards (odd rules) [10869.41ms]
+(pass) fresh seeded authorization mutants are detected by the named guards (even rules) [10049.10ms]
+(pass) fresh seeded lifecycle mutants are detected by the named guards [4808.58ms]
+(pass) fresh seed selects real source mutants of read OCR limits and grant state [42426.98ms]
+MUTATION_SEED seed=129314719 sample=12 candidates=263 excluded=1
+MUTATION_RESULT seed=129314719 killed=12/12 ms=3314
+(pass) work 0d5f1d7d guards kill a seeded sample of code mutants of the bridge's awaited session reads [3382.69ms]
+MUTATION_SEED seed=878366168 sample=16 candidates=72 excluded=0
+MUTATION_RESULT seed=878366168 killed=16/16 ms=5420
+(pass) bug 224 guards kill a fresh seeded sample of compaction deadlock mutants [5669.13ms]
+MUTATION_SEED seed=497208653 sample=16 candidates=37 excluded=0
+MUTATION_RESULT seed=497208653 killed=16/16 ms=4356
+(pass) bug 223 guards kill a fresh seeded sample of compaction failure log mutants [4466.90ms]
+MUTATION_SEED seed=1710101987 sample=20 candidates=124 excluded=0
+MUTATION_RESULT seed=1710101987 killed=17/20 ms=12185
+(fail) bug 988 guard tests kill a seeded sample of code mutants of the answer that goes on after a cut [12626.96ms]
+MUTATION_FILE_FAILED file=cut-answer.test.ts seed=1710101987
+MUTATION_SEED seed=1680504786 sample=16 candidates=216 excluded=1
+MUTATION_RESULT seed=1680504786 killed=15/16 ms=5987
+(fail) work 6f7ef2d9 guard tests kill a seeded sample of code mutants of the forced takeover rotation and the new rotation limits [6440.98ms]
+MUTATION_FILE_FAILED file=forced-takeover.test.ts seed=1680504786
+MUTATION_SEED {"seed":3456823743,"candidates":5,"sampled":["dispatch-reads-before-liveness","dispatch-liveness-negation","wake-guard-inverted","wake-guard-removed"],"excluded":[]}
+(pass) closed-Store guards kill fresh-seed regressions of the Hub's collaboration liveness checks [1357.64ms]
+MUTATION_SEED seed=1353678897 sample=20 candidates=43 excluded=0
+MUTATION_RESULT seed=1353678897 killed=16/20 ms=22629
+(fail) bug 342 guard tests kill a seeded sample of code mutants of a new session beside the works' recovery [22787.39ms]
+MUTATION_FILE_FAILED file=new-session-recovery.test.ts seed=1353678897
+MUTATION_SEED seed=128019807 sample=20 candidates=37 excluded=0
+MUTATION_RESULT seed=128019807 killed=15/20 ms=16667
+(fail) bug 997 guard tests kill a seeded sample of code mutants of the wait before a report is tried again [16802.13ms]
+MUTATION_FILE_FAILED file=report-retry.test.ts seed=128019807
+MUTATION_SEED seed=118354452 sample=16 candidates=52 excluded=1
+MUTATION_RESULT seed=118354452 killed=16/16 ms=4953
+(pass) bugs 86/72 guard tests kill a seeded sample of code mutants of the main session readiness and rotation holds [5068.25ms]
+MUTATION_SEED seed=1330662279 sample=16 candidates=30 excluded=0
+MUTATION_RESULT seed=1330662279 killed=16/16
+(pass) bugs 152/153 mutation watches kill seeded recovery and monitor ownership mutants [5590.35ms]
+MUTATION_SEED seed=654372805 sample=24 candidates=32 excluded=0
+MUTATION_RESULT seed=654372805 killed=24/24 ms=8140
+(pass) work 013ff0d3 guards kill a fresh seeded sample of send mode message mutants [8190.79ms]
+MUTATION_RUN files=25 passed=20 failed=5 timedOut=0 notRun=0 seconds=333

@@ -1,0 +1,188 @@
+{
+  "target": "engine installer",
+  "seed": 659185520,
+  "count": 16,
+  "candidates": 110,
+  "excluded": {},
+  "results": [
+    {
+      "id": "src/engine/apply-patch.ts#equality-flip#1#if (removed !== oldCount || added !== newCount) throw new Error(`patch_hunk_count:${path}`);",
+      "file": "src/engine/apply-patch.ts",
+      "line": 77,
+      "operator": "equality-flip",
+      "before": "\t\t\tif (removed !== oldCount || added !== newCount) throw new Error(`patch_hunk_count:${path}`);",
+      "after": "\t\t\tif (removed !== oldCount || added === newCount) throw new Error(`patch_hunk_count:${path}`);",
+      "killedBy": "exact-patch-and-idempotent-candidate-preserve-stock: patch_hunk_count:pkg/a.js",
+      "verdict": "killed",
+      "ms": 116
+    },
+    {
+      "id": "src/engine/install.ts#equality-flip#1#if (options.agentDir !== undefined && version === pin.omo) {",
+      "file": "src/engine/install.ts",
+      "line": 559,
+      "operator": "equality-flip",
+      "before": "\tif (options.agentDir !== undefined && version === pin.omo) {",
+      "after": "\tif (options.agentDir !== undefined && version !== pin.omo) {",
+      "killedBy": "known-incompatible-shipping-pin-refuses-before-installation-or-link-change: The input did not match the regular expression /engine_schema_incompatible:store=23,supported=22$/. Input:",
+      "verdict": "killed",
+      "ms": 119
+    },
+    {
+      "id": "src/engine/install.ts#license-record-deletion#0#if (!engineLicenseAccepted(home)) writeLicenseReceipt(home, LICENSE_RECEIPT, { license: LICENSE, sha256: OMO_LICENSE_SHA256 });",
+      "file": "src/engine/install.ts",
+      "line": 297,
+      "operator": "license-record-deletion",
+      "before": "\tif (!engineLicenseAccepted(home)) writeLicenseReceipt(home, LICENSE_RECEIPT, { license: LICENSE, sha256: OMO_LICENSE_SHA256 });",
+      "after": "\tif (!engineLicenseAccepted(home)) void 0;",
+      "killedBy": "a-declined-license-and-an-engine-only-run-nobody-can-answer-record-no-consent: ENOENT: no such file or directory, open '/tmp/zgw-mutant-run-O0IL0R/zgw-engine-install-N9jSn4/omo/LICENSE-ACCEPTED.json'",
+      "verdict": "killed",
+      "ms": 150
+    },
+    {
+      "id": "src/engine/install.ts#license-record-deletion#0#writeLicenseReceipt(home, NEXT_LICENSE_RECEIPT, { sha256 });",
+      "file": "src/engine/install.ts",
+      "line": 274,
+      "operator": "license-record-deletion",
+      "before": "\twriteLicenseReceipt(home, NEXT_LICENSE_RECEIPT, { sha256 });",
+      "after": "\tvoid 0;",
+      "killedBy": "bug-983-the-consent-for-an-update-keeps-the-one-to-the-running-version-and-a-broken-receipt-is-none: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 150
+    },
+    {
+      "id": "src/engine/install.ts#equality-flip#0#if (value.artifact !== undefined) {",
+      "file": "src/engine/install.ts",
+      "line": 97,
+      "operator": "equality-flip",
+      "before": "\tif (value.artifact !== undefined) {",
+      "after": "\tif (value.artifact === undefined) {",
+      "killedBy": "exact-patch-and-idempotent-candidate-preserve-stock: engine_manifest_two_kinds",
+      "verdict": "killed",
+      "ms": 105
+    },
+    {
+      "id": "src/engine/install.ts#boolean-flip#0#const proc = Bun.spawn(args, { cwd, env: childEnv(process.env, env), stdin: \"ignore\", stdout: \"pipe\", stderr: \"pipe\", signal, windowsHide: true });",
+      "file": "src/engine/install.ts",
+      "line": 196,
+      "operator": "boolean-flip",
+      "before": "\tconst proc = Bun.spawn(args, { cwd, env: childEnv(process.env, env), stdin: \"ignore\", stdout: \"pipe\", stderr: \"pipe\", signal, windowsHide: true });",
+      "after": "\tconst proc = Bun.spawn(args, { cwd, env: childEnv(process.env, env), stdin: \"ignore\", stdout: \"pipe\", stderr: \"pipe\", signal, windowsHide: false });",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 970
+    },
+    {
+      "id": "src/engine/install.ts#statement-deletion#0#if (sha(text) !== OMO_LICENSE_SHA256) throw new Error(\"engine_license_integrity_mismatch:omo-ai-LICENSE.md\");",
+      "file": "src/engine/install.ts",
+      "line": 39,
+      "operator": "statement-deletion",
+      "before": "\tif (sha(text) !== OMO_LICENSE_SHA256) throw new Error(\"engine_license_integrity_mismatch:omo-ai-LICENSE.md\");",
+      "after": "",
+      "killedBy": "vendored-sul-is-pinned-and-never-replaced-by-the-bundled-mit-license: Missing expected exception.",
+      "verdict": "killed",
+      "ms": 174
+    },
+    {
+      "id": "src/engine/apply-patch.ts#equality-flip#0#if (value.includes(\"\\\\\") || value.split(\"/\").some((part) => !part || part === \".\" || part === \"..\")) {",
+      "file": "src/engine/apply-patch.ts",
+      "line": 3,
+      "operator": "equality-flip",
+      "before": "\tif (value.includes(\"\\\\\") || value.split(\"/\").some((part) => !part || part === \".\" || part === \"..\")) {",
+      "after": "\tif (value.includes(\"\\\\\") || value.split(\"/\").some((part) => !part || part !== \".\" || part === \"..\")) {",
+      "killedBy": "exact-patch-and-idempotent-candidate-preserve-stock: patch_path_invalid:node_modules",
+      "verdict": "killed",
+      "ms": 174
+    },
+    {
+      "id": "src/engine/apply-patch.ts#equality-flip#0#if (output.length !== newAt) throw new Error(`patch_hunk_offset:${path}`);",
+      "file": "src/engine/apply-patch.ts",
+      "line": 56,
+      "operator": "equality-flip",
+      "before": "\t\t\tif (output.length !== newAt) throw new Error(`patch_hunk_offset:${path}`);",
+      "after": "\t\t\tif (output.length === newAt) throw new Error(`patch_hunk_offset:${path}`);",
+      "killedBy": "exact-patch-and-idempotent-candidate-preserve-stock: patch_hunk_offset:pkg/a.js",
+      "verdict": "killed",
+      "ms": 117
+    },
+    {
+      "id": "src/engine/apply-patch.ts#equality-flip#0#if (removed !== oldCount || added !== newCount) throw new Error(`patch_hunk_count:${path}`);",
+      "file": "src/engine/apply-patch.ts",
+      "line": 77,
+      "operator": "equality-flip",
+      "before": "\t\t\tif (removed !== oldCount || added !== newCount) throw new Error(`patch_hunk_count:${path}`);",
+      "after": "\t\t\tif (removed === oldCount || added !== newCount) throw new Error(`patch_hunk_count:${path}`);",
+      "killedBy": "exact-patch-and-idempotent-candidate-preserve-stock: patch_hunk_count:pkg/a.js",
+      "verdict": "killed",
+      "ms": 109
+    },
+    {
+      "id": "src/engine/install.ts#equality-flip#0#if (error instanceof SyntaxError || (error as NodeJS.ErrnoException).code === \"ENOENT\") return null;",
+      "file": "src/engine/install.ts",
+      "line": 249,
+      "operator": "equality-flip",
+      "before": "\t\tif (error instanceof SyntaxError || (error as NodeJS.ErrnoException).code === \"ENOENT\") return null;",
+      "after": "\t\tif (error instanceof SyntaxError || (error as NodeJS.ErrnoException).code !== \"ENOENT\") return null;",
+      "killedBy": "a-declined-license-and-an-engine-only-run-nobody-can-answer-record-no-consent: The input did not match the regular expression /engine_license_declined/. Input:",
+      "verdict": "killed",
+      "ms": 170
+    },
+    {
+      "id": "src/engine/install.ts#equality-flip#1#if (acceptedText(home, LICENSE_RECEIPT) !== OMO_LICENSE_SHA256 && acceptedText(home, NEXT_LICENSE_RECEIPT) === OMO_LICENSE_SHA256) {",
+      "file": "src/engine/install.ts",
+      "line": 271,
+      "operator": "equality-flip",
+      "before": "\tif (acceptedText(home, LICENSE_RECEIPT) !== OMO_LICENSE_SHA256 && acceptedText(home, NEXT_LICENSE_RECEIPT) === OMO_LICENSE_SHA256) {",
+      "after": "\tif (acceptedText(home, LICENSE_RECEIPT) !== OMO_LICENSE_SHA256 && acceptedText(home, NEXT_LICENSE_RECEIPT) !== OMO_LICENSE_SHA256) {",
+      "killedBy": "bug-983-the-consent-for-an-update-keeps-the-one-to-the-running-version-and-a-broken-receipt-is-none: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 167
+    },
+    {
+      "id": "src/engine/apply-patch.ts#logical-flip#0#if (removed !== oldCount || added !== newCount) throw new Error(`patch_hunk_count:${path}`);",
+      "file": "src/engine/apply-patch.ts",
+      "line": 77,
+      "operator": "logical-flip",
+      "before": "\t\t\tif (removed !== oldCount || added !== newCount) throw new Error(`patch_hunk_count:${path}`);",
+      "after": "\t\t\tif (removed !== oldCount && added !== newCount) throw new Error(`patch_hunk_count:${path}`);",
+      "killedBy": "hunks-check-position-offset-context-and-count: Missing expected exception.",
+      "verdict": "killed",
+      "ms": 218
+    },
+    {
+      "id": "src/engine/install.ts#statement-deletion#0#return typeof sha256 === \"string\" && (receipt === NEXT_LICENSE_RECEIPT || license === LICENSE) ? sha256 : null;",
+      "file": "src/engine/install.ts",
+      "line": 247,
+      "operator": "statement-deletion",
+      "before": "\t\treturn typeof sha256 === \"string\" && (receipt === NEXT_LICENSE_RECEIPT || license === LICENSE) ? sha256 : null;",
+      "after": "",
+      "killedBy": "a-declined-license-and-an-engine-only-run-nobody-can-answer-record-no-consent: 엔진 라이선스의 내용이 바뀌었는데 여기서는 동의를 물을 수 없습니다. 업데이트하다가 이 말이 나왔으면 먼저 설치할 버전을 배포 노트에서 확인하세요: https://github.com/owen-ever/zigmini/releases. 업데이트가 아니면 `zigmini setup --engine-only`를 실행해 새 내용을 읽고 동의하세요",
+      "verdict": "killed",
+      "ms": 139
+    },
+    {
+      "id": "src/engine/apply-patch.ts#logical-flip#2#if (value.includes(\"\\\\\") || value.split(\"/\").some((part) => !part || part === \".\" || part === \"..\")) {",
+      "file": "src/engine/apply-patch.ts",
+      "line": 3,
+      "operator": "logical-flip",
+      "before": "\tif (value.includes(\"\\\\\") || value.split(\"/\").some((part) => !part || part === \".\" || part === \"..\")) {",
+      "after": "\tif (value.includes(\"\\\\\") || value.split(\"/\").some((part) => !part || part === \".\" && part === \"..\")) {",
+      "killedBy": "paths-reject-traversal-and-symlink-escape: Missing expected exception.",
+      "verdict": "killed",
+      "ms": 129
+    },
+    {
+      "id": "src/engine/install.ts#equality-flip#0#let tail = tildeHome(Bun.stripANSI(text)).split(/[\\r\\n]+/).map((line) => line.trim()).filter((line) => line !== \"\").slice(-OUTPUT_LINES).join(\" | \")",
+      "file": "src/engine/install.ts",
+      "line": 186,
+      "operator": "equality-flip",
+      "before": "\tlet tail = tildeHome(Bun.stripANSI(text)).split(/[\\r\\n]+/).map((line) => line.trim()).filter((line) => line !== \"\").slice(-OUTPUT_LINES).join(\" | \")",
+      "after": "\tlet tail = tildeHome(Bun.stripANSI(text)).split(/[\\r\\n]+/).map((line) => line.trim()).filter((line) => line === \"\").slice(-OUTPUT_LINES).join(\" | \")",
+      "killedBy": "bug-723-a-command-error-ends-with-the-last-lines-the-command-wrote: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 451
+    }
+  ],
+  "survivors": [
+    "src/engine/install.ts#boolean-flip#0#const proc = Bun.spawn(args, { cwd, env: childEnv(process.env, env), stdin: \"ignore\", stdout: \"pipe\", stderr: \"pipe\", signal, windowsHide: true });"
+  ]
+}

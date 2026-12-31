@@ -1,0 +1,13 @@
+TREE 005ce40436cca553479e18fd3eedf05f80e06e84 fd3d5942a46f88a23410206cb1e5e879fe010baf
+TYPECHECK_EXIT 0
+(pass) a switched-off folder that cannot take its place is an error and leaves nothing behind [0.87ms]
+(pass) heavy slot: stopping-a-group-that-already-ended-is-quick-and-not-an-error [28.95ms]
+(pass) heavy slot: 514: an unexpected error while waiting fails the run instead of returning no status [18.79ms]
+(pass) heavy slot: 514 A: a signal this user may not send is an error, not a stopped group [0.11ms]
+(pass) heavy slot: 514 A: a cancel file that its runner takes away while the canceller looks is no error [0.82ms]
+(pass) guard (unmutated): an-error-status-an-unreadable-answer-and-no-connection-each-give-their-own-reason [5.34ms]
+ 788 pass
+ 7 skip
+ 0 fail
+Ran 795 tests across 25 files. [53.86s]
+TESTS_EXIT 0

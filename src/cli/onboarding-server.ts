@@ -3,6 +3,7 @@ import { existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from "no
 import { join, resolve } from "node:path";
 import { acceptConsent, CONSENT_WORD, type ConsentContext } from "../consent/consent.ts";
 import type { EnginePhase } from "../engine/install.ts";
+import { removeLeftovers } from "../engine/install-folder.ts";
 import { macOnly } from "../owner-guard.ts";
 import { fromOtherSite, ownFramesOnly } from "../page-origin.ts";
 import { isLanguage, type Language, localize } from "./messages.ts";
@@ -107,15 +108,6 @@ function lockHolder(file: string): number | null {
 	return Number.isSafeInteger(pid) && pid > 0 ? pid : null;
 }
 
-export function pidAlive(pid: number): boolean {
-	try {
-		process.kill(pid, 0);
-		return true;
-	} catch (error) {
-		return (error as NodeJS.ErrnoException).code === "EPERM";
-	}
-}
-
 /**
  * One setup page per install home: the lock file holds this pid. A lock whose process is gone (or that cannot be read) is
  * removed and taken again; another setup that takes it in between is then the live holder on the next pass.
@@ -135,10 +127,11 @@ export function acquireSetupLock(dir: string, home: string, pid: number, alive: 
 	}
 }
 
-export function removeInstallLeftovers(home: string): void {
+export async function removeInstallLeftovers(home: string): Promise<void> {
 	const dir = join(home, "omo");
 	if (!existsSync(dir)) return;
-	for (const name of readdirSync(dir)) if (name.startsWith(".smoke-") || name.includes("-install-")) rmSync(join(dir, name), { recursive: true });
+	for (const name of readdirSync(dir)) if (name.startsWith(".smoke-")) rmSync(join(dir, name), { recursive: true });
+	await removeLeftovers(dir);
 }
 
 function refuse(code: string, status = 403): Response {
@@ -317,7 +310,7 @@ export function startOnboarding(spec: OnboardingSpec): Onboarding | { readonly b
 			ended = true;
 			controller.abort(new Error("setup_stopped"));
 			await installing;
-			removeInstallLeftovers(spec.home);
+			await removeInstallLeftovers(spec.home);
 			result.resolve({ kind: "stopped", done: [...done], lang });
 		},
 		async close() {

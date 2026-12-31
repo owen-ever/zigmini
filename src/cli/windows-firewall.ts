@@ -13,8 +13,18 @@ import { type Language, message } from "./messages.ts";
  * port otherwise. While the firewall is off, nothing is asked. The user may take any time to answer the prompt: nothing here gives up
  * on it, and nobody waits for it except `zigmini pair`. The open prompt is noted in a file, so a gateway that restarted meanwhile, or
  * another command, finds it and does not open a second one. A Mac has no part in this.
+ *
+ * Improvement 820: that rule is for private and domain networks. A second one is there only while the user has turned on the switch for
+ * public networks. It opens the encrypted port alone, because there the credential of a phone must not travel in the clear, and only to
+ * devices on the same subnet. It is a rule of its own so that this limit leaves the private networks as they were, and it has a name of its
+ * own because Windows does not document which of two rules of one name it hands out (INetFwRules.Item).
+ *
+ * Up to 4.1.0-beta this file was firewall.ts. The update helper of 4.0.1-beta or older loads src/supervisor/commands.ts only after it has
+ * replaced the package, and the firewall.ts in its memory is without the names that are new here (bug 970).
  */
-export const FIREWALL_RULE = "zigmini-phone";
+const FIREWALL_RULE = "zigmini-phone";
+const PUBLIC_RULE = "zigmini-phone-public";
+const RULES = [FIREWALL_RULE, PUBLIC_RULE] as const;
 
 const CHECK_MS = 10_000;
 /** A note without a process is one that is just being written; older, its writer died. */
@@ -77,42 +87,57 @@ export function systemFirewallDeps(runDir: string, platform: string = process.pl
 }
 
 const netsh = (systemRoot: string) => win32.join(systemRoot, "System32", "netsh.exe");
-const DELETE_RULE = `advfirewall firewall delete rule name=${FIREWALL_RULE}`;
+/** What netsh needs to delete a rule, also for the user who does it by hand after an uninstall. */
+export const deleteRule = (name: string) => `advfirewall firewall delete rule name=${name}`;
 
 /** Full paths only: the administrator's process must not find another netsh through the user's PATH. */
-function elevated(systemRoot: string, inner: string): string[] {
+function elevated(systemRoot: string, steps: readonly string[]): string[] {
+	const inner = steps.map((step) => `${netsh(systemRoot)} ${step}`).join(" & ");
 	return powershellCommand(`Start-Process -FilePath '${win32.join(systemRoot, "System32", "cmd.exe")}' -ArgumentList '/d /c ${inner}' -Verb RunAs -WindowStyle Hidden -Wait`, systemRoot);
 }
 
-/** Deletes an older rule of the name first: netsh would add a second one next to it. */
-export function addRuleCommand(ports: readonly number[], systemRoot: string): string[] {
-	return elevated(systemRoot, `${netsh(systemRoot)} ${DELETE_RULE} & ${netsh(systemRoot)} advfirewall firewall add rule name=${FIREWALL_RULE} dir=in action=allow protocol=TCP localport=${ports} profile=private,domain`);
+/**
+ * Makes the rules anew: `ports` on private and domain networks and, unless it is null, `publicPort` on public ones. The older rules go
+ * first, because netsh would add a second one next to them.
+ */
+export function addRuleCommand(ports: readonly number[], publicPort: number | null, systemRoot: string): string[] {
+	const add = (name: string, open: readonly number[], where: string) => `advfirewall firewall add rule name=${name} dir=in action=allow protocol=TCP localport=${open} ${where}`;
+	return elevated(systemRoot, [
+		...RULES.map(deleteRule), add(FIREWALL_RULE, ports, "profile=private,domain"),
+		...(publicPort === null ? [] : [add(PUBLIC_RULE, [publicPort], "profile=public remoteip=localsubnet")]),
+	]);
 }
 
 /**
- * This file as a program: it shows the prompt for the rule and ends with the answer. PowerShell itself cannot be the program that
+ * This file as a program: it shows the prompt for the rules and ends with the answer. PowerShell itself cannot be the program that
  * outlives the gateway: such a program gets no console, and without one PowerShell ends at once.
  */
-export function askCommand(ports: readonly number[]): string[] {
-	return [process.execPath, fileURLToPath(import.meta.url), String(ports)];
+export function askCommand(ports: readonly number[], publicPort: number | null): string[] {
+	return [process.execPath, fileURLToPath(import.meta.url), String(ports), ...(publicPort === null ? [] : [String(publicPort)])];
 }
 
 export function removeRuleCommand(systemRoot: string): string[] {
-	return elevated(systemRoot, `${netsh(systemRoot)} ${DELETE_RULE}`);
+	return elevated(systemRoot, RULES.map(deleteRule));
 }
 
-/** Whether the rule is there, for uninstall. Needs no administrator. netsh's words follow the display language, so only the exit code counts. */
-export async function firewallRuleExists(deps: FirewallDeps): Promise<boolean> {
-	if (!isWindows(deps.platform)) return false;
-	return (await deps.run([netsh(deps.systemRoot), "advfirewall", "firewall", "show", "rule", `name=${FIREWALL_RULE}`], CHECK_MS)).code === 0;
+/** The names of the rules that are there, for uninstall. Needs no administrator. netsh's words follow the display language, so only the exit code counts. */
+export async function firewallRules(deps: FirewallDeps): Promise<string[]> {
+	if (!isWindows(deps.platform)) return [];
+	const there: string[] = [];
+	for (const name of RULES) {
+		if ((await deps.run([netsh(deps.systemRoot), "advfirewall", "firewall", "show", "rule", `name=${name}`], CHECK_MS)).code === 0) there.push(name);
+	}
+	return there;
 }
 
-/** For uninstall. Opens the administrator prompt only when the rule is there; true when no rule is left. */
-export async function removeFirewallRule(deps: FirewallDeps): Promise<boolean> {
-	if (!(await firewallRuleExists(deps))) return true;
+/** For uninstall. Opens the administrator prompt only when there is a rule; the names of those that are left. */
+export async function removeFirewallRules(deps: FirewallDeps): Promise<string[]> {
+	if ((await firewallRules(deps)).length === 0) return [];
 	await deps.run(removeRuleCommand(deps.systemRoot));
-	return !(await firewallRuleExists(deps));
+	return await firewallRules(deps);
 }
+
+const PUBLIC = 4;
 
 /** Network types are bits: 1 domain, 2 private, 4 public. */
 export interface FirewallView {
@@ -123,27 +148,39 @@ export interface FirewallView {
 	 * nobody can make them private (bug 844). The same as `on` when Windows does not say.
 	 */
 	readonly shown: number;
-	/** The types and the ports of the enabled rule; null without one. */
+	/** The types and the ports of the enabled rule for the ports of the method; null without one. */
 	readonly rule: { readonly networks: number; readonly ports: readonly string[] } | null;
+	/** The ports that zigmini's rules open on public networks: that of the second rule, and those of the first when somebody widened it by hand. */
+	readonly publicPorts: readonly string[];
 }
 
 /**
  * Numbers only, so the display language does not matter. INetFwPolicy2 needs no administrator and, unlike the NetSecurity cmdlets, no WMI.
  * The networks that Windows shows come from its Network List Manager (the CLSID); its categories are 0 public, 1 private, 2 domain.
  */
-const READ_FIREWALL = `$p=New-Object -ComObject HNetCfg.FwPolicy2;$on=0;foreach($t in 1,2,4){if(($p.CurrentProfileTypes -band $t) -and $p.FirewallEnabled($t)){$on=$on -bor $t}};$s='';try{$v=0;foreach($n in [Activator]::CreateInstance([Type]::GetTypeFromCLSID('DCB00C01-570F-4A9B-8D69-199FDBA5723B')).GetNetworks(1)){$v=$v -bor (4,2,1)[$n.GetCategory()]};$s='/'+$v}catch{};$r=$null;try{$r=$p.Rules.Item('${FIREWALL_RULE}')}catch{};if($r -and $r.Enabled){'{0}{1} {2} {3}' -f $on,$s,$r.Profiles,$r.LocalPorts}else{'{0}{1}' -f $on,$s}`;
+const READ_FIREWALL = `$p=New-Object -ComObject HNetCfg.FwPolicy2;$on=0;foreach($t in 1,2,4){if(($p.CurrentProfileTypes -band $t) -and $p.FirewallEnabled($t)){$on=$on -bor $t}};$s='';try{$v=0;foreach($n in [Activator]::CreateInstance([Type]::GetTypeFromCLSID('DCB00C01-570F-4A9B-8D69-199FDBA5723B')).GetNetworks(1)){$v=$v -bor (4,2,1)[$n.GetCategory()]};$s='/'+$v}catch{};$o='{0}{1}' -f $on,$s;$r=$null;try{$r=$p.Rules.Item('${FIREWALL_RULE}')}catch{};if($r -and $r.Enabled){$o+=' {0} {1}' -f $r.Profiles,$r.LocalPorts};$r=$null;try{$r=$p.Rules.Item('${PUBLIC_RULE}')}catch{};if($r -and $r.Enabled -and ($r.Profiles -band 4)){$o+=' public '+$r.LocalPorts};$o`;
 
 /** Null on a Mac, and when Windows did not say. */
 export async function readFirewall(deps: FirewallDeps): Promise<FirewallView | null> {
 	if (!isWindows(deps.platform)) return null;
 	const { stdout } = await deps.run(powershellCommand(READ_FIREWALL, deps.systemRoot), CHECK_MS);
-	const match = /^(\d+)(?:\/(\d+))?(?: (\d+) (\S+))?\s*$/.exec(stdout);
+	const match = /^(\d+)(?:\/(\d+))?(?: (\d+) (\S+))?(?: public (\S+))?\s*$/.exec(stdout);
 	if (match === null) {
 		console.error("firewall: Windows did not say whether its firewall is on");
 		return null;
 	}
 	const on = Number(match[1]);
-	return { on, shown: match[2] === undefined ? on : on & Number(match[2]), rule: match[3] === undefined ? null : { networks: Number(match[3]), ports: match[4]!.split(",") } };
+	const rule = match[3] === undefined ? null : { networks: Number(match[3]), ports: match[4]!.split(",") };
+	const publicPorts = [...(rule !== null && (rule.networks & PUBLIC) !== 0 ? rule.ports : []), ...(match[5]?.split(",") ?? [])];
+	return { on, shown: match[2] === undefined ? on : on & Number(match[2]), rule, publicPorts };
+}
+
+/**
+ * The port that another approval leaves open on public networks: the user turned that on, so no other button turns it off without a word.
+ * It goes with the method, because only home Wi-Fi is encrypted by the gateway itself; there a PC has the encrypted port alone (phonePorts).
+ */
+export function keptPublicPort(ports: readonly number[], view: FirewallView | null, staysHomeWifi: boolean): number | null {
+	return staysHomeWifi && view !== null && view.publicPorts.length > 0 ? ports[0]! : null;
 }
 
 const startOf = async (pid: number, deps: FirewallDeps) => {
@@ -181,8 +218,13 @@ export async function askOpen(deps: FirewallDeps): Promise<boolean> {
 	return false;
 }
 
-/** Opens the administrator prompt unless one is open, and does not wait for the answer. */
-export async function askApproval(ports: readonly number[], deps: FirewallDeps): Promise<void> {
+/** Waits until the open prompt was answered, however long that takes. */
+export async function askAnswered(deps: FirewallDeps): Promise<void> {
+	while (await askOpen(deps)) await deps.sleep(POLL_MS);
+}
+
+/** Opens the administrator prompt for exactly these ports (addRuleCommand) unless one is open, and does not wait for the answer. */
+export async function askApproval(ports: readonly number[], publicPort: number | null, deps: FirewallDeps): Promise<void> {
 	if (await askOpen(deps)) return;
 	try {
 		writeFileSync(deps.askFile, "", { flag: "wx", mode: 0o600 });
@@ -191,7 +233,7 @@ export async function askApproval(ports: readonly number[], deps: FirewallDeps):
 		if ((error as NodeJS.ErrnoException).code === "EEXIST") return;
 		throw error;
 	}
-	const pid = deps.open(askCommand(ports));
+	const pid = deps.open(askCommand(ports, publicPort));
 	const started = pid === null ? "" : await startOf(pid, deps);
 	// Without a start time it has ended already: Windows refused to show the prompt, as in an SSH session.
 	if (started === "") return rmSync(deps.askFile);
@@ -201,7 +243,7 @@ export async function askApproval(ports: readonly number[], deps: FirewallDeps):
 
 /**
  * What keeps a phone from its ports: "needed" while an administrator has to allow one of them, "asking" while the prompt for that is
- * open, "public" while the rule leaves out a network that Windows shows, also next to a private one, because a phone may come over either.
+ * open, "public" while the rules leave out a network that Windows shows, also next to a private one, because a phone may come over either.
  * Null when nothing does, on a Mac, and when Windows did not say.
  * Only a phone on the home Wi-Fi (`choice` "lan") comes over that network. Tailscale makes its own network private, and whether a
  * proxy gets through is checked with a request, so for those two a public network is no news.
@@ -214,14 +256,29 @@ export interface FirewallLook {
 	readonly allowed: readonly number[];
 }
 
-export async function lookAtFirewall(ports: readonly number[], deps: FirewallDeps, choice: AccessChoice | null = null): Promise<FirewallLook> {
+/** What Windows says now: whether a prompt is open, and the rules; `view` is null as in readFirewall. */
+export interface FirewallState {
+	readonly asking: boolean;
+	readonly view: FirewallView | null;
+}
+
+export async function firewallState(deps: FirewallDeps): Promise<FirewallState> {
 	const asking = await askOpen(deps);
-	const view = await readFirewall(deps);
+	return { asking, view: await readFirewall(deps) };
+}
+
+export function judgeFirewall(ports: readonly number[], { asking, view }: FirewallState, choice: AccessChoice | null = null): FirewallLook {
 	const inTheWay = view !== null && view.on !== 0;
 	const allowed = inTheWay ? ports.filter((port) => view.rule?.ports.includes(String(port))) : ports;
 	if (asking) return { gate: "asking", allowed };
 	if (allowed.length < ports.length) return { gate: "needed", allowed };
-	return { gate: choice === "lan" && inTheWay && view.rule !== null && (view.shown & ~view.rule.networks) !== 0 ? "public" : null, allowed };
+	if (choice !== "lan" || !inTheWay || view.rule === null) return { gate: null, allowed };
+	const open = view.rule.networks | (ports.every((port) => view.publicPorts.includes(String(port))) ? PUBLIC : 0);
+	return { gate: (view.shown & ~open) !== 0 ? "public" : null, allowed };
+}
+
+export async function lookAtFirewall(ports: readonly number[], deps: FirewallDeps, choice: AccessChoice | null = null): Promise<FirewallLook> {
+	return judgeFirewall(ports, await firewallState(deps), choice);
 }
 
 /**
@@ -246,30 +303,37 @@ export async function watchPhonePorts(held: () => boolean, open: () => Promise<u
 
 interface Terminal { readonly out: (text: string) => void; readonly err: (text: string) => void }
 
+const askText = (ports: readonly number[], publicPort: number | null, lang: Language) =>
+	message(lang, "firewallAsk", { port: ports.join(", "), networks: message(lang, publicPort === null ? "firewallNetworks" : "firewallNetworksPublic") });
+
 /** Setup's step: explains and opens the prompt. The running gateway opens the port after the answer. */
-export async function firewallAskStep(ports: readonly number[], deps: FirewallDeps, lang: Language, io: Terminal): Promise<void> {
-	if ((await lookAtFirewall(ports, deps)).gate !== "needed") return;
-	io.out(`${message(lang, "firewallAsk", { port: ports.join(", ") })}\n`);
-	await askApproval(ports, deps);
+export async function firewallAskStep(ports: readonly number[], staysHomeWifi: boolean, deps: FirewallDeps, lang: Language, io: Terminal): Promise<void> {
+	const state = await firewallState(deps);
+	if (judgeFirewall(ports, state).gate !== "needed") return;
+	const publicPort = keptPublicPort(ports, state.view, staysHomeWifi);
+	io.out(`${askText(ports, publicPort, lang)}\n`);
+	await askApproval(ports, publicPort, deps);
 }
 
 /** The step of `zigmini pair`: also waits for the answer. False when a phone still cannot connect; the reason was printed. */
 export async function firewallStep(ports: readonly number[], choice: AccessChoice, deps: FirewallDeps, lang: Language, io: Terminal): Promise<boolean> {
-	let { gate } = await lookAtFirewall(ports, deps, choice);
+	const state = await firewallState(deps);
+	let { gate } = judgeFirewall(ports, state, choice);
 	if (gate === "needed" || gate === "asking") {
-		const port = ports.join(", ");
-		io.out(`${message(lang, "firewallAsk", { port })}\n${message(lang, "firewallWaiting")}\n`);
-		await askApproval(ports, deps);
-		while (await askOpen(deps)) await deps.sleep(POLL_MS);
+		const publicPort = keptPublicPort(ports, state.view, choice === "lan");
+		io.out(`${askText(ports, publicPort, lang)}\n${message(lang, "firewallWaiting")}\n`);
+		await askApproval(ports, publicPort, deps);
+		await askAnswered(deps);
 		({ gate } = await lookAtFirewall(ports, deps, choice));
-		if (gate === null) io.out(`${message(lang, "firewallAdded", { port })}\n`);
+		if (gate === null) io.out(`${message(lang, "firewallAdded", { port: ports.join(", ") })}\n`);
 	}
 	if (gate === null) return true;
-	io.err(`${message(lang, gate === "public" ? "firewallPublic" : "firewallSkipped")}\n`);
+	io.err(`${message(lang, gate === "public" ? "firewallPublic" : "firewallSkipped", { where: message(lang, "publicSwitchInSettings") })}\n`);
 	return gate === "public";
 }
 
 if (import.meta.main) {
 	const deps = systemFirewallDeps("");
-	void deps.run(addRuleCommand(process.argv[2]!.split(",").map(Number), deps.systemRoot));
+	const [ports, publicPort] = process.argv.slice(2);
+	void deps.run(addRuleCommand(ports!.split(",").map(Number), publicPort === undefined ? null : Number(publicPort), deps.systemRoot));
 }

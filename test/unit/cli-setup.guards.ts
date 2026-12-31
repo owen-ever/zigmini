@@ -419,6 +419,23 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			strictEqual(existsSync(join(box.home, LANGUAGE_FILE)), false);
 		});
 	} },
+	{ name: "bug-998: a Ctrl+C during --engine-only ends the install, which cleans up, and says that the engine stayed", run: async ({ setup }) => {
+		await withSandbox({}, async (box) => {
+			const steps: string[] = [];
+			strictEqual(await setup.runSetup({ ...BASE, engineOnly: true }, { ...box.deps, installEngine: async (request) => {
+				// At the question about the license there is nothing to clean up yet.
+				strictEqual(box.calls.interrupts.length, 0);
+				request.onPhase!("download");
+				request.onPhase!("check");
+				strictEqual(box.calls.interrupts.length, 1);
+				request.signal!.addEventListener("abort", () => steps.push("cleaned up"));
+				box.calls.interrupts[0]!();
+				request.signal!.throwIfAborted();
+				return "9.9.9-zgw";
+			} }), 130);
+			deepStrictEqual([steps, box.calls.interrupts, box.err], [["cleaned up"], [], [message("ko", "engineStopped")]]);
+		});
+	} },
 	{ name: "interactive --engine-only asks for the engine license in the terminal; y accepts, anything else declines", run: async ({ setup }) => {
 		await withSandbox({ answers: ["Y"] }, async (box) => {
 			strictEqual(await setup.runSetup({ ...BASE, nonInteractive: false, acceptLicense: false, engineOnly: true }, box.deps), 0);
@@ -650,10 +667,38 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		"service PATH on Windows splits on ';' and compares folders without case; the Mac keeps ':' and exact names",
 		"a Windows terminal says what the engine install is doing; a Mac's output stays as it was"),
 	...borrowed(windowsPhone, ({ setup }: Modules) => ({ setup }),
-		"setup asks for a new --access choice once the services run, does not wait for the answer, and asks nothing while the firewall is off"),
+		"setup asks for a new --access choice once the services run, does not wait for the answer, and asks nothing while the firewall is off",
+		"improvement 820: setup and pair say which networks the approval is for, and keep the switch while the method stays home Wi-Fi"),
+	{ name: "a Mac asks the running gateway for the access choice before it checks a domain, so the app port is open by then; without a gateway the check alone decides", run: async ({ setup }) => {
+		const home = mkdtempSync(join(tmpdir(), "zgw-cli-setup-ping-"));
+		const asked: string[] = [];
+		const gateway = Bun.serve({ hostname: "127.0.0.1", port: 0, fetch: (req) => {
+			asked.push(`${req.method} ${new URL(req.url).pathname}`);
+			return Response.json({ access: null });
+		} });
+		const domain = Bun.serve({ hostname: "127.0.0.1", port: 0, fetch: (req) => {
+			asked.push(`domain ${new URL(req.url).pathname}`);
+			return Response.json({ ok: true });
+		} });
+		try {
+			const { ping } = setup.systemSetupDeps("0.0.0-test", { HOME: home, ZIGMINI_HOME: home, ZGW_HOME: home, ZGW_PORT: String(gateway.port) });
+			const url = `http://127.0.0.1:${domain.port}`;
+			const first = process.platform === "win32" ? [] : ["GET /api/access"];
+			deepStrictEqual([await ping(url), asked.splice(0)], [{ ok: true }, [...first, "domain /api/enroll/ping"]]);
+			await gateway.stop(true);
+			deepStrictEqual([await ping(url), asked.splice(0)], [{ ok: true }, ["domain /api/enroll/ping"]]);
+			await domain.stop(true);
+			strictEqual((await ping(url)).ok, false);
+		} finally {
+			await gateway.stop(true);
+			await domain.stop(true);
+			rmSync(home, { recursive: true, force: true });
+		}
+	} },
 ];
 
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
+	{ file: "src/cli/setup.ts", anchor: "ping: async (url) => {" },
 	{ file: "src/cli/setup.ts", anchor: "export const MIN_BUN", lines: 4 },
 	{ file: "src/cli/setup.ts", anchor: "export function parseSetupArgs(" },
 	{ file: "src/cli/setup.ts", anchor: "export function bunAtLeast(" },
