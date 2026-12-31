@@ -705,6 +705,8 @@ interface ConvRuntime {
 	running: boolean;
 	run: number;
 	rotating: boolean;
+	/** How many replacements of its session began. */
+	rotations: number;
 	admitting: number;
 	promptAdmissions: Set<() => void>;
 	/** Agent isolation todo 18 (verifier F2): prompt admissions an owner Stop arrived during; each is stopped once its prompt was accepted. */
@@ -738,6 +740,10 @@ interface ConvRuntime {
 	handedOver: boolean;
 	/** Bug 988: a run without a turn here went on when the engine was lost. */
 	cutRun: "own" | "hidden" | null;
+	/** Bug 988: the engine was asked to go on with a cut answer and has not answered yet. */
+	continuing: Promise<void> | null;
+	/** Called when the run ends; for the new session that stopped it. */
+	runEnded: (() => void) | null;
 	itemId: string | null;
 	itemText: string;
 	/** Set only by the engine's structured start event; never inferred from arrival timing. */
@@ -847,6 +853,8 @@ const AUTO_CONTINUE_LIMIT = 2;
 const TURN_STOP = "main.turn.stop";
 /** The hold senpi puts on a session whose run ended with the engine's process (INTERRUPTED_RUN_HOLD_KEY). */
 const INTERRUPTED_RUN = "interrupted-run";
+/** How long a new session waits for the end of the run it stopped. */
+const CONTINUATION_STOP_MS = 10_000;
 const CONTINUE_PROMPT =
 	"[게이트웨이 알림] 게이트웨이나 엔진이 재시작되면서 이전 작업이 중간에 끊겼습니다. 세션 기록에서 마지막으로 한 일을 확인하고, 이미 끝난 단계는 반복하지 말고 끊긴 지점부터 이어서 마무리해 주세요.";
 
@@ -1003,6 +1011,8 @@ export class Hub {
 	private readonly ledgerNextReads = new Map<string, Promise<void>>();
 	private ledgerRebuilds: Promise<void> = Promise.resolve();
 	private admissions = 0;
+	/** Bug 342: recoveries of the works that run now. They hold maintenance and no conversation. */
+	private recoveries = 0;
 	private decisions: DecisionService | null = null;
 	private maintenanceId: string | null = null;
 	private activityRevision = 0;
@@ -1608,7 +1618,7 @@ export class Hub {
 
 	private maintenanceBlocker(): string | null {
 		if (this.omoStatus !== "ready") return "maintenance_omo_not_ready";
-		if (this.admissions > 0) return "maintenance_admission_pending";
+		if (this.admissions > 0 || this.recoveries > 0) return "maintenance_admission_pending";
 		// Inbox decisions persist in SQLite across a native restart; live native UI requests do not.
 		if (this.dialogs.list().length || this.questions.size || this.askWatches.size) return "maintenance_decisions_pending";
 		for (const conv of this.store.listConversations()) {
@@ -2098,8 +2108,12 @@ export class Hub {
 		const generation = this.generation;
 		const activityRecovery = this.activityRecoveryGeneration;
 		const conversations = this.store.listConversations().sort((a, b) => Number(b.id === "main") - Number(a.id === "main"));
-		for (const conv of conversations) {
+		for (const conv of conversations) for (let again = true; again;) {
+			again = false;
+			const rt = this.rt(conv.id);
+			if (rt.rotationDone) await rt.rotationDone;
 			if (this.omoStatus !== "ready" || generation !== this.generation) return;
+			const rotations = rt.rotations;
 			try {
 				if (this.closeUncertain(conv.id)) {
 					await this.reconcileClose(conv.id);
@@ -2137,6 +2151,9 @@ export class Hub {
 				void this.notifyWorkUpdates(conv.id);
 				void this.dispatchCollaboration(conv.id);
 			} catch (error) {
+				// Bug 342: a new session the owner asked for came in between, which is no failure. Whether it stands or was refused, look again.
+				again = rt.rotations !== rotations;
+				if (again) continue;
 				// Bug 345: a draining generation that is not connected still owns this session. The router reports it released
 				// (or back) and recover() runs again then (src/main.ts releaseRecovery), so this is not a recovery failure.
 				if (error instanceof GenerationUnavailableError) {
@@ -2359,13 +2376,19 @@ export class Hub {
 	/**
 	 * Bug 666: the recovery of the works after a reconnect. While a session is being replaced admitWorkRequest refuses it, and nothing would
 	 * run it again before the next reconnect, so every work would stay unwatched. It waits for the end of the replacement instead.
+	 * Bug 342: once it runs, it holds no new session back. A work belongs to a conversation and not to that conversation's session, its
+	 * reports wait for the next one, and recover() looks at a conversation again after its session was replaced.
 	 */
 	async admitWorkRecovery(operation: () => Promise<Response>): Promise<Response> {
 		for (;;) {
 			const replacing = [...this.runtime.values()].flatMap((rt) => rt.rotating && rt.rotationDone ? [rt.rotationDone] : []);
-			if (replacing.length === 0) return this.admitWorkRequest(operation);
+			if (replacing.length === 0) break;
 			await Promise.all(replacing);
 		}
+		if (this.maintenanceId) return Response.json({ error: "maintenance_held" }, { status: 503 });
+		this.recoveries++;
+		try { return await operation(); }
+		finally { this.recoveries--; }
 	}
 
 	private reserveAdmission(): (() => void) | null {
@@ -2954,6 +2977,7 @@ export class Hub {
 		const rt = this.rt(convId);
 		const forced = reason === "size" || reason === "compactions";
 		const takeover = reason === "manual_force";
+		if (reason === "manual") await this.endContinuation(convId);
 		const residue = this.residualTurn(convId, reason);
 		if (rt.rotating || (this.rotationHeldFor(convId, forced) && residue === null)) throw new Error("turn_running");
 		if (this.omoStatus !== "ready" || this.closeUncertain(convId)) throw new Error("session_ownership_unknown");
@@ -2963,6 +2987,7 @@ export class Hub {
 		const handoffThrough = this.store.recentEvents(convId, 1).at(-1)?.seq ?? 0;
 		const latch = Promise.withResolvers<void>();
 		rt.rotating = true;
+		rt.rotations++;
 		rt.rotationDone = latch.promise;
 		rt.finishRotation = latch.resolve;
 		this.emit(convId, "session.transition", { active: true, label: say(HUB_TEXT.sessionTransition) }, false);
@@ -3087,7 +3112,8 @@ export class Hub {
 
 	/**
 	 * Bug 224: a manual rotation may retire a session whose main turn left only residue: inputs nothing runs any more and
-	 * a work wake whose send already ended. Returns that residue's identity, or null when anything else holds. rotateSession
+	 * a work wake whose send already ended. A session that is only being opened holds nothing either (bug 342): the rotation waits for
+	 * that open. Returns that residue's identity, or null when anything else holds. rotateSession
 	 * still proves the engine idle (no streaming, compaction, retry, queue or question) before it closes the session.
 	 */
 	private residualTurn(conv: string, reason: RotationReason): string | null {
@@ -3096,7 +3122,7 @@ export class Hub {
 		const holds = this.rotationHoldsFor(conv, false);
 		if (holds.length === 0 || this.store.pendingMainUsers(conv).length > 0) return null;
 		const residual = holds.every((hold) => hold.kind === "main_turn" &&
-			(hold.state === "unfinished_turn" || (hold.state === "waking" && rt.waking === null)));
+			(hold.state === "unfinished_turn" || hold.state === "opening" || (hold.state === "waking" && rt.waking === null)));
 		if (!residual) return null;
 		const turn = this.store.mainTurn(conv);
 		return JSON.stringify({ turn: turn?.seq ?? null, inputs: turn?.inputs.map((input) => input.seq) ?? [], wake: rt.wake?.input.seq ?? null });
@@ -3572,6 +3598,8 @@ export class Hub {
 		const entry = this.takeovers.get(convId);
 		const reason = conv.agentId ? "agent" : this.maintenanceId ? "maintenance" : this.omoStatus !== "ready" ? "engine_not_ready" : null;
 		const holds = reason === null ? this.rotationHoldsFor(convId, false) : [];
+		// What a plain New session ends or waits for by itself is no reason to refuse it.
+		const own = this.autoContinuing(convId) || this.residualTurn(convId, "manual") !== null;
 		let carry = EMPTY_CARRY;
 		const unknown: string[] = [];
 		if (reason === null) {
@@ -3582,7 +3610,7 @@ export class Hub {
 				unknown.push("readiness");
 			}
 		}
-		const blockers = reason === null ? await this.plainRotationBlockers(convId, holds, carry) : [];
+		const blockers = reason === null ? await this.plainRotationBlockers(convId, holds.filter((hold) => !own || hold.kind !== "main_turn"), carry) : [];
 		const status = entry ? this.takeoverStatus(entry) : null;
 		return {
 			available: reason === null, reason, blockers,
@@ -3623,6 +3651,7 @@ export class Hub {
 			const named = NATIVE_BUSY.has(reason) ? "main_turn" : PLAIN_REASON_KIND[reason];
 			if (named) kinds.add(named);
 			else if (reason !== "native_wake_ownership" || !listed.some(([present]) => present)) kinds.add("other");
+			if (this.autoContinuing(convId)) for (const kind of ["main_turn", "tool_calls"] as const) kinds.delete(kind);
 		}
 		return FORCE_BLOCKER_KINDS.filter((kind) => kinds.has(kind));
 	}
@@ -4875,6 +4904,8 @@ export class Hub {
 				this.collaboration?.retire(conv, consumedInputs());
 				const hidden = rt.hidden;
 				rt.running = false;
+				rt.runEnded?.();
+				rt.runEnded = null;
 				rt.hidden = false;
 				this.storeHidden(conv, false);
 				rt.statsTurnId = null;
@@ -5473,7 +5504,8 @@ export class Hub {
 		const rt = this.rt(convId);
 		const state = await this.requireOmo().command<{ isStreaming?: boolean; holds?: { key?: string }[]; pause?: { pauseSeq?: number };
 			pendingQuestions?: { waitForAnswer?: boolean }[] }>("get_state", { sessionId });
-		if (generation !== this.generation || this.omoStatus !== "ready" || rt.sessionId !== sessionId || rt.rotating || rt.running ||
+		if (rt.rotating) throw new Error("session_rotating"); // recover() comes back after the new session.
+		if (generation !== this.generation || this.omoStatus !== "ready" || rt.sessionId !== sessionId || rt.running ||
 			state.isStreaming === true || this.store.pendingMainUsers(convId).length > 0) return "left";
 		// The engine asks a required question again by itself, and its answer lets this turn go on (bug 32).
 		if (state.pendingQuestions?.some((question) => question.waitForAnswer === true)) return "left";
@@ -5501,11 +5533,11 @@ export class Hub {
 			return "closed";
 		}
 		if (!marked) {
-			await this.prompt(convId, CONTINUE_PROMPT, { messageSeq: this.store.lastSeq(convId, "message.user") });
+			await this.asContinuation(rt, this.prompt(convId, CONTINUE_PROMPT, { messageSeq: this.store.lastSeq(convId, "message.user") }));
 			return "goes_on";
 		}
-		const answer = await this.requireOmo().command<{ resumed?: boolean; reason?: string }>("resume_session", {
-			sessionId, mode: "interrupted", unlessStopped: true, expectedSeq: state.pause?.pauseSeq });
+		const answer = await this.asContinuation(rt, this.requireOmo().command<{ resumed?: boolean; reason?: string }>("resume_session", {
+			sessionId, mode: "interrupted", unlessStopped: true, expectedSeq: state.pause?.pauseSeq }));
 		// `not_paused` and `stale`: a newer input has already let the session go on, and its run ends this turn.
 		if (answer.resumed === true || answer.reason === "not_paused" || answer.reason === "stale" ||
 			generation !== this.generation || rt.sessionId !== sessionId) return "goes_on";
@@ -5529,6 +5561,34 @@ export class Hub {
 		if (streaming || run === null) return;
 		if (run === "hidden") await this.liftCutMark(sessionId);
 		else await this.continueCutTurn(conv.id, sessionId, generation, [], 0);
+	}
+
+	/** Marks the time in which the engine is asked to go on and its run is not seen yet. */
+	private async asContinuation<T>(rt: ConvRuntime, asked: Promise<T>): Promise<T> {
+		const mark = rt.continuing = asked.then(() => undefined, () => undefined);
+		try { return await asked; }
+		finally { if (rt.continuing === mark) rt.continuing = null; }
+	}
+
+	/** Main answers because the gateway itself went on with a cut answer; the owner wrote nothing since. */
+	private autoContinuing(convId: string): boolean {
+		const rt = this.rt(convId);
+		if (!rt.running && rt.continuing === null) return false;
+		const since = Math.max(this.store.lastSeq(convId, "message.user"), this.store.lastSeq(convId, "turn.completed"));
+		return this.store.eventsOf(convId, ["notice"], since).some((event) => (event.data as { kind?: string }).kind === "auto-continue");
+	}
+
+	/** The new session the owner asks for wins over an answer only the gateway went on with: that run ends first, as by Stop. */
+	private async endContinuation(convId: string): Promise<void> {
+		const rt = this.rt(convId);
+		if (!this.autoContinuing(convId)) return;
+		const starting = rt.continuing !== null;
+		const ended = new Promise<void>((resolve) => { rt.runEnded = resolve; });
+		await rt.continuing;
+		if (rt.sessionId === null || rt.rotating) return;
+		await this.stopSession(convId, rt.sessionId, "run");
+		// The engine answers the stop before the run is over, and even before the gateway saw it start. Without an end it is refused as any run.
+		if (starting || rt.running) await this.within(ended, performance.now() + CONTINUATION_STOP_MS).catch(() => undefined);
 	}
 
 	/** What the model had written when it was cut stays in its place. Only a whole message is stored otherwise, so a reload lost it. */
@@ -6108,11 +6168,11 @@ export class Hub {
 		let rt = this.runtime.get(conv);
 		if (!rt) {
 			rt = {
-				sessionId: null, summary: null, summaryEndedAt: 0, wakeStarting: null, unanswered: new Set(), resumeHeld: false, lineWait: null, stopMessages: new Set(), opening: null, running: false, run: 0, rotating: false, admitting: 0, clientInputIdentity: false, originalInputProtection: false, atomicQueuedResume: false, responseInterrupt: false, durableId: null,
+				sessionId: null, summary: null, summaryEndedAt: 0, wakeStarting: null, unanswered: new Set(), resumeHeld: false, lineWait: null, stopMessages: new Set(), opening: null, running: false, run: 0, rotating: false, rotations: 0, admitting: 0, clientInputIdentity: false, originalInputProtection: false, atomicQueuedResume: false, responseInterrupt: false, durableId: null,
 				modelOrigin: { source: "unknown", dedicated: null },
 				waking: null, wake: null, warming: false, hidden: this.store.getPromptCache(conv)?.hidden ?? false, warmHold: false, notified: new Set(), promptAdmissions: new Set(), stopAdmissions: new Set(),
 				itemId: null, itemText: "", statsTurnId: null, statsMessageIndex: 0,
-				rotationDone: null, finishRotation: null, handedOver: false, cutRun: null,
+				rotationDone: null, finishRotation: null, handedOver: false, cutRun: null, continuing: null, runEnded: null,
 			};
 			this.runtime.set(conv, rt);
 		}

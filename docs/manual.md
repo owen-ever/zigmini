@@ -118,6 +118,8 @@ If the agent's engine stops in the middle of an answer, the chat says so and the
 
 An answer you stopped doesn't go on. If you send a new message in the meantime, the agent answers that one. When it goes on, the agent is told to check first what is already done. Still, if it was cut off while doing something you can't undo, such as sending a mail, check that it didn't happen twice.
 
+If you click **New session** while the agent goes on by itself, that answer stops and the new session starts. It doesn't go on with the answer.
+
 #### Markdown in your messages
 
 Your own messages are drawn as Markdown, like the agent's answers. This is the same on the web, in the Android app and in the conversation with a work. A message that is being sent or didn't arrive looks the same, and so does an old one when you open it again.

@@ -159,10 +159,12 @@ export function todoState(todo: unknown): TodoState {
 	return { todos: open };
 }
 
+const ASK_TOOL = /(^|__)ask_user_question$/;
+
 // Bug 86: only a tool call without its result can still be running. Work that outlives its tool call (task children,
 // detached eval cells, background terminals, open questions) is owned through wake_source_state, which
-// readiness checks before this; a settled call of any tool name leaves nothing behind.
-function unresolvedToolCalls(entries: readonly Entry[]): { id: string; name: string; args: string }[] {
+// readiness checks before this; a settled call of any tool name leaves nothing behind. `lost`: calls an earlier engine left without one.
+function unresolvedToolCalls(entries: readonly Entry[], lost: ReadonlySet<string> = new Set()): { id: string; name: string; args: string }[] {
 	const results = new Set(
 		entries.flatMap((entry) =>
 			entry.message?.role === "toolResult" && entry.message.toolCallId ? [entry.message.toolCallId] : [],
@@ -173,21 +175,21 @@ function unresolvedToolCalls(entries: readonly Entry[]): { id: string; name: str
 		if (entry.message?.role !== "assistant" || !Array.isArray(entry.message.content)) continue;
 		for (const part of entry.message.content) {
 			if (!record(part) || part.type !== "toolCall") continue;
-			if (typeof part.id === "string" && results.has(part.id)) continue;
+			if (typeof part.id === "string" && (results.has(part.id) || lost.has(part.id))) continue;
 			open.push({ id: typeof part.id === "string" ? part.id : "", name: typeof part.name === "string" ? part.name : "", args: clip(JSON.stringify(part.arguments ?? null), ARGS_MAX) });
 		}
 	}
 	return open;
 }
 
-async function durableReadiness(ctx: ContinuityContext): Promise<string | null> {
+async function durableReadiness(ctx: ContinuityContext, lost: ReadonlySet<string>): Promise<string | null> {
 	const goal = readGoal(ctx);
 	if ("unknown" in goal) return goal.unknown;
 	if (goal.goal !== null) return "unfinished_goal";
 	const todos = await readTodos(ctx);
 	if ("unknown" in todos) return todos.unknown;
 	if (todos.todos.length > 0) return "unfinished_todo";
-	return unresolvedToolCalls(await ctx.sessionManager.getEntries()).length > 0 ? "tool_result_unresolved" : null;
+	return unresolvedToolCalls(await ctx.sessionManager.getEntries(), lost).length > 0 ? "tool_result_unresolved" : null;
 }
 
 function resultText(result: unknown): string {
@@ -213,8 +215,18 @@ export default function continuityControl<Context extends ContinuityContext>(
 	/** A child's execution mode never changes, and a launched child stays launched, so a settled kind is asked once. */
 	const childKinds = new Map<string, "process" | "in-process">();
 
-	pi.on("session_start", (_event, ctx) => {
+	/** Bug 342: calls without a result when this engine took the session. They ended with the engine that ran them. */
+	let lost: Promise<ReadonlySet<string>> = Promise.resolve(new Set());
+
+	pi.on("session_start", (event, ctx) => {
 		runtime = ctx;
+		// A reload keeps the engine, so a call can still run.
+		if (record(event) && event.reason === "reload") return;
+		// A question that waits is asked again by this engine (bugs 32 and 511), so its call goes on. Entries that cannot be read now cannot be
+		// read by the readiness either, which then says so.
+		const left = (entries: readonly Entry[]) => new Set(unresolvedToolCalls(entries).filter(({ name }) => !ASK_TOOL.test(name)).map(({ id }) => id));
+		const entries = ctx.sessionManager.getEntries(); // Read now: a call that starts after this one is not lost.
+		lost = entries instanceof Promise ? entries.then(left, () => new Set<string>()) : Promise.resolve(left(entries));
 	});
 	pi.events.on("wake_source_state", (data) => {
 		if (
@@ -260,7 +272,7 @@ export default function continuityControl<Context extends ContinuityContext>(
 	const readiness = async () => {
 		const ctx = runtime, live = liveReadiness(ctx);
 		if (live !== null || !ctx) return result(live);
-		const durable = await durableReadiness(ctx);
+		const durable = await durableReadiness(ctx, await lost);
 		return result(runtime !== ctx ? "gateway_main_unavailable" : liveReadiness(ctx) ?? durable);
 	};
 	/**
@@ -327,7 +339,7 @@ export default function continuityControl<Context extends ContinuityContext>(
 			const items = wakeLists.get(source) ?? [];
 			other.push(...(items.length > 0 ? items.map((item) => ({ ...item, label: item.label ? `${source}: ${item.label}` : source })) : [{ id: source, label: source }]));
 		}
-		const tools = unresolvedToolCalls(await ctx.sessionManager.getEntries()).slice(0, LIST_MAX);
+		const tools = unresolvedToolCalls(await ctx.sessionManager.getEntries(), await lost).slice(0, LIST_MAX);
 		if (tools.length > 0) waiting.push("tool_calls");
 		const goal = readGoal(ctx);
 		if ("unknown" in goal && goal.unknown !== "goal_store_unavailable") unknown.push("goal");

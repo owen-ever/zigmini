@@ -4,6 +4,13 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- Fixed (bug 342, work 098db397): **New session** works right after the gateway has connected to the engine. Why: while the gateway brought the open works back, it refused a new session of every conversation and showed the "New session is held" card, although nothing of the conversation was running. That took about 4 to 7 seconds after every connection on the computer it was seen on, and it also refused to delete a registered agent.
+  - The gateway counted this recovery like a report whose owner it doesn't know yet, and such a report holds every conversation for a moment. The recovery now holds only maintenance. Its works belong to a conversation, not to a session, so a new session loses none of them, and it gets the reports that arrive in the meantime.
+  - If main's own session is still being opened, the new session waits for that and then starts. Before, it was refused.
+  - A tool that was cut with its engine no longer counts as running. Before, one such call held back every later new session of that conversation, until you forced it.
+  - A new session also wins over an answer the gateway goes on with by itself (bug 988): that answer stops, and the new session doesn't go on with it. An answer to your own message still shows the card.
+  - There's nothing to set or to migrate, and you don't need a new app.
+  - Tests: the contract test of the agent list failed in 45 of 58 runs on its own and now passes 58 of 58, without a retry or a longer limit.
 - Fixed (bug 988, work 098db397): when the engine ends in the middle of main's answer, the chat now says so and main goes on by itself, twice at most. Why: until now nothing told you. The page kept showing that Zig was answering, main didn't read the reports of its works, and only your next message freed it. The user chose on 2026-12-31 to be told and to have it go on, so that nothing waits while nobody is there. The manual had promised this since 0.7.0-beta.
   - The chat says `Continuing the work a restart interrupted (1/2).` After two tries without a finished answer it stops, closes the turn and asks you to check and give the instruction again. It can't go on forever.
   - What main had written stays in its place, also after a reload. Before, a reload lost it, and it moved below the next answer.
