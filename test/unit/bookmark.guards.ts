@@ -5,6 +5,7 @@ import { join } from "node:path";
 import type * as Gateway from "../../src/bookmark.ts";
 import type * as StoreModule from "../../src/store.ts";
 import type * as Web from "../../web/bookmark.js";
+import type * as I18n from "../../web/i18n.js";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
 import { FakeDocument, type FakeEl, FakeEvent } from "../fixtures/tour-dom.ts";
 import { appFunctions } from "./settings-i18n-web.guards.ts";
@@ -16,6 +17,7 @@ export interface Modules {
 	readonly gateway: typeof Gateway;
 	readonly store: typeof StoreModule;
 	readonly web: typeof Web;
+	readonly i18n: typeof I18n;
 	/** The text of web/app.js. */
 	readonly app: string;
 }
@@ -24,6 +26,7 @@ export const load = async (_src: string, root: string): Promise<Modules> => ({
 	gateway: await import(join(root, "src/bookmark.ts")),
 	store: await import(join(root, "src/store.ts")),
 	web: await import(join(root, "web/bookmark.js")),
+	i18n: await import(join(root, "web/i18n.js")),
 	app: readFileSync(join(root, "web/app.js"), "utf8"),
 });
 
@@ -44,6 +47,8 @@ function withStore(m: Modules, run: (store: StoreModule.Store, reopen: () => Sto
 
 /** The messages of a chat with the buttons that web/reference.js and web/app.js give them. */
 function chat(m: Modules) {
+	// Another test file of the same run may have left the page in Korean.
+	m.i18n.setLanguage("en", null);
 	const doc = new FakeDocument(), list = doc.createElement("section"), jump = doc.createElement("button");
 	doc.body.append(list, jump);
 	const page = { conv: "main", saved: [] as (number | null)[], sought: [] as number[] };

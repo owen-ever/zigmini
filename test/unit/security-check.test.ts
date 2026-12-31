@@ -23,7 +23,10 @@ test("every omo prompt and decision answer entry goes through the message guard"
 	const hub = src("hub.ts");
 	const prompts = [...hub.matchAll(/this\.prompt\(([^,]+),\s*([^,]+),/g)].map((match) => match[2]!.trim());
 	// message.text is the conversation's line (bug 718): the owner's messages reach omo only through it, and these are its entries.
-	expect(prompts.sort()).toEqual(["body", "body", "body", "message", "message.text"]);
+	expect(prompts.sort()).toEqual(["CONTINUE_PROMPT", "body", "body", "body", "message", "message.text"]);
+	// Bug 988: the gateway's own words to go on after a cut answer. One fixed text, into which nobody's words can get.
+	expect(hub.match(/\bCONTINUE_PROMPT\s*=/g)).toHaveLength(1);
+	expect(hub).toMatch(/^const CONTINUE_PROMPT =\n\t"[^"\\\n]*";$/m);
 	const line = [...hub.matchAll(/this\.enterLine\(([^,]+),\s*\{ text: ([^,]+),/g)].map((match) => match[2]!.trim());
 	expect(line.sort()).toEqual(["data.text", "input.text", "prompt.text", "prompt.text"]);
 	expect(hub.match(/this\.enterLine\(/g)).toHaveLength(line.length);
