@@ -14,3 +14,5 @@ No heavy command ran or waited.
 
 Checked after it: ports 8700 and 8701 open, the app port refuses a request without a phone (401) and had 4 connections, the web page serves the bookmark
 button and the new heavy slot texts of this release, byte for byte. Nobody looked at the page in a browser.
+The way in through the operator's own domain works: at 01:22 main got 200 from the address that checks the enrollment, and 401 (device_not_approved) for a
+request of a device that isn't enrolled.
