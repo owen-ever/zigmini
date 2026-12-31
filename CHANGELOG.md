@@ -4,6 +4,16 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+## 4.2.0-beta - 2027-01-01
+
+Regular release, Android versionCode 70, engine `0.0.6-beta` as before. The middle number goes up, because there are two new features: one bookmark in the chat on the web and in the app (improvement 996), and a switch for phones on public networks on Windows (improvement 820). Improvement 819 closes the old, unencrypted port of **Home Wi-Fi only** on a Mac. Fixed: 342 (**New session** right after the gateway connects to the engine), 988 (an answer that was cut off goes on by itself and the chat says so), 992 and 994 (the expected start and the records of heavy slots), 997 (the wait before a report is tried again), 998 (repairing a damaged engine on Windows) and 1000 (choosing a new domain of your own on the web). Improved: 991 and 993 (heavy slots stop a command that takes almost all of the memory, and say why there are fewer of them) and 999 (the subscription usage in the app unfolds).
+
+**Operator changes:** a phone that was enrolled with **Home Wi-Fi only** on a Mac before 3.3.0-beta can't connect any more. Enroll it again before the update, or install the new app after it and press **Enroll this device again**. Phones on your own domain or Tailscale stay connected. Nothing else to do, and the engine isn't downloaded again when you come from 4.1.0-beta. Install the new app to get the app's part of improvements 819, 993 and 996, and improvement 999. Update while main is idle (bug 1001).
+
+**Known issues:** an update while main uses a tool closes main's turn before the answer, which still arrives (bug 1001). On Windows, the firewall rule can keep an old port after the access method has changed (bug 825). The next version fixes both. After two tries bug 988's continuation stops, and the reports of works wait with it until your next message; when the bridge restarts while main works on a goal, main goes on without a notice. A Windows PC that updates directly from 3.3.0-beta can keep its old supervisor (bug 970). A work can show as **In progress** if the engine's connection ends while you stop its answer (bug 995).
+
+**Not in this release:** the fixes of bugs 825, 990 and 1001.
+
 - **With Home Wi-Fi only, a phone that you haven't enrolled again can't connect any more** (improvement 819, work 31cfd47a). This is about phones that you enrolled with **Home Wi-Fi only** before 3.3.0-beta. With Tailscale, your own domain or no chosen method there's nothing to do.
   - **Do this before you update the gateway:** look at **Registered devices** in the web settings. For each phone marked **Enroll again**, update the app on the phone, press **Create** under **Device enrollment** and scan the new QR code with the app. Until the update, the app on such a phone also shows a notice with an **Enroll again** button.
   - **If the gateway is updated already:** the app says "Cannot connect to this gateway". Install the new app: press **Create** under **Download the app** in the web settings and scan the QR code with the phone camera. The new app shows the button **Enroll this device again** there. Tap it, press **Create** under **Device enrollment** and scan that code with the app. The app's settings and its other gateways stay.
