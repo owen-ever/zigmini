@@ -27,7 +27,7 @@ import {
 	ACCESS_CHOICES, ACCESS_PATH, type AccessChoice, type AccessRecord, appPortEnv, parseDomain, PING_TIMEOUT_MS, pingAccess, type PingResult, proxyGuide, readAccess,
 	resolveAccess, systemTailscale, type TailscaleRun, writeAccess,
 } from "./access.ts";
-import { firewallAskStep, type FirewallDeps, systemFirewallDeps } from "./firewall.ts";
+import { firewallAskStep, type FirewallDeps, systemFirewallDeps } from "./windows-firewall.ts";
 
 export { ACCESS_CHOICES, type AccessChoice };
 

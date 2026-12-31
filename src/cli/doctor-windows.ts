@@ -4,7 +4,7 @@ import { activeRecord, readRegistry } from "../runtime/slots.ts";
 import { commandFolder } from "../supervisor/account.ts";
 import { accountState, commandStep, inspectServices, loginStep, reviveServices, type ServicesView } from "../supervisor/commands.ts";
 import type { DoctorDeps, DoctorItem, DoctorReport, Service, WindowsChecks } from "./doctor.ts";
-import { firewallState, judgeFirewall } from "./firewall.ts";
+import { firewallState, judgeFirewall } from "./windows-firewall.ts";
 import { type LaunchdContext, waitReady } from "./launchd.ts";
 import { type MessageKey, message, resolveLanguage } from "./messages.ts";
 

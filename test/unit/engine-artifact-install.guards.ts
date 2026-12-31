@@ -543,7 +543,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 	} },
 ];
 
-export const MUTATION_REGIONS: readonly MutationRegion[] = [{ file: "src/engine/artifact-install.ts", anchor: "const startedEntry =", lines: 1 }, { file: "src/runtime/move-folder.ts", anchor: "export function isBusy(" }, ...[
+export const MUTATION_REGIONS: readonly MutationRegion[] = [{ file: "src/engine/artifact-install.ts", anchor: "const startedEntry =", lines: 1 }, { file: "src/runtime/file-busy.ts", anchor: "export function isBusy(" }, ...[
 	"export function artifactSource(", "async function fetchTo(", "function packageUrl(", "function check(", "async function takeOut(", "async function download(", "async function assertInstalled(",
 	"function receiptText(", "async function reuse(", "async function installNew(", "async function assertWhole(", "async function anew<T>(", "function receiptArtifact(", "async function replaceEngine(", "export async function installArtifact(",
 ].map((anchor) => ({ file: "src/engine/artifact-install.ts", anchor }))];

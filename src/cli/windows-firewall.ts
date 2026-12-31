@@ -18,6 +18,9 @@ import { type Language, message } from "./messages.ts";
  * public networks. It opens the encrypted port alone, because there the credential of a phone must not travel in the clear, and only to
  * devices on the same subnet. It is a rule of its own so that this limit leaves the private networks as they were, and it has a name of its
  * own because Windows does not document which of two rules of one name it hands out (INetFwRules.Item).
+ *
+ * Up to 4.1.0-beta this file was firewall.ts. The update helper of 4.0.1-beta or older loads src/supervisor/commands.ts only after it has
+ * replaced the package, and the firewall.ts in its memory is without the names that are new here (bug 970).
  */
 const FIREWALL_RULE = "zigmini-phone";
 const PUBLIC_RULE = "zigmini-phone-public";

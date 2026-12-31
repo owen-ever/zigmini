@@ -8,7 +8,7 @@ import { choseHomeWifi, encryptedUrl, enrollsEncrypted, phoneUrl, type SavedAcce
 import { DEFAULT_PORTS, type RuntimePorts } from "../runtime/paths.ts";
 import { insideFolder, isWindows } from "../runtime/platform.ts";
 import { endTree, envValue } from "../runtime/windows-process.ts";
-import { askApproval, type FirewallDeps, type FirewallGate, firewallState, type FirewallView, judgeFirewall, keptPublicPort } from "./firewall.ts";
+import { askApproval, type FirewallDeps, type FirewallGate, firewallState, type FirewallView, judgeFirewall, keptPublicPort } from "./windows-firewall.ts";
 import { ConfigEnvError, parseConfigEnv } from "./launchd.ts";
 import { type Language, message, type MessageKey, resolveLanguage } from "./messages.ts";
 
@@ -360,7 +360,7 @@ async function switchPublicNetwork(wanted: boolean, lang: Language, deps: Access
  * saved without a ping, because the proxy cannot reach the app port before the restart (setup also checks it only after start).
  * Improvement 700: while the Windows firewall keeps a phone out, GET and POST say so in `firewall`. POST opens the administrator
  * prompt once the choice is saved and answers 202 without waiting for the user; the port opens after the answer, at the next GET or
- * by watchPhonePorts (src/cli/firewall.ts). POST {ask:true} asks again for the saved choice. There the app port is closed with home Wi-Fi
+ * by watchPhonePorts (src/cli/windows-firewall.ts). POST {ask:true} asks again for the saved choice. There the app port is closed with home Wi-Fi
  * and while the firewall holds it, and it opens only for a saved domain; so a domain is saved without a ping then, too.
  * The answers carry the address the phone uses, which for home Wi-Fi is the encrypted one and not the one in access.json.
  * Improvement 820: `publicNetwork` is the switch for public networks on Windows, and POST {publicNetwork:true|false} turns it.

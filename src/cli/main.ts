@@ -7,7 +7,7 @@ import { type InstallKind, installKind } from "../runtime/install-kind.ts";
 import { rulesCommand } from "./rules.ts";
 import { doctorCommand, systemDoctorDeps } from "./doctor.ts";
 import { setupCommand, stdinPrompt, systemSetupDeps } from "./setup.ts";
-import { systemFirewallDeps } from "./firewall.ts";
+import { systemFirewallDeps } from "./windows-firewall.ts";
 import { pairCommand } from "./pair.ts";
 import { message, resolveLanguage } from "./messages.ts";
 import { setupHint } from "./setup-hint.ts";

@@ -4,7 +4,7 @@ import type { NetworkInterfaceInfo } from "node:os";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type * as AccessModule from "../../src/cli/access.ts";
-import type * as FirewallModule from "../../src/cli/firewall.ts";
+import type * as FirewallModule from "../../src/cli/windows-firewall.ts";
 import type * as MessagesModule from "../../src/cli/messages.ts";
 import type * as PairModule from "../../src/cli/pair.ts";
 import type * as SetupModule from "../../src/cli/setup.ts";
@@ -314,7 +314,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			await firewall.askApproval([PORT, TLS], null, state.deps);
 			deepStrictEqual(state.prompts, [firewall.askCommand([PORT, TLS], null)]);
 			deepStrictEqual([state.prompts[0]![0], state.prompts[0]!.at(-1)], [process.execPath, `${PORT},${TLS}`]);
-			ok(/[\\/]cli[\\/]firewall\.ts$/.test(state.prompts[0]![1]!), "this file is the program that waits for the answer");
+			ok(/[\\/]cli[\\/]windows-firewall\.ts$/.test(state.prompts[0]![1]!), "this file is the program that waits for the answer");
 			deepStrictEqual(await firewall.lookAtFirewall([TLS], state.deps), { gate: "asking", allowed: [] });
 			state.rule = rule(PORT);
 			deepStrictEqual(await firewall.lookAtFirewall([PORT, TLS], state.deps), { gate: "asking", allowed: [PORT] }, "what the old rule allows needs no answer");
@@ -1103,20 +1103,20 @@ export const GUARDS: readonly Guard<Modules>[] = [
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/enroll.ts", anchor: "export function defaultRouteInterface(" },
 	{ file: "src/enroll.ts", anchor: "export function routeCommand(" },
-	{ file: "src/cli/firewall.ts", anchor: "export function addRuleCommand(" },
-	{ file: "src/cli/firewall.ts", anchor: "export async function firewallRules(" },
-	{ file: "src/cli/firewall.ts", anchor: "export async function removeFirewallRules(" },
-	{ file: "src/cli/firewall.ts", anchor: "export function askCommand(" },
-	{ file: "src/cli/firewall.ts", anchor: "export async function readFirewall(" },
-	{ file: "src/cli/firewall.ts", anchor: "const startOf = async" },
-	{ file: "src/cli/firewall.ts", anchor: "function readAsk(" },
-	{ file: "src/cli/firewall.ts", anchor: "export async function askOpen(" },
-	{ file: "src/cli/firewall.ts", anchor: "export async function askApproval(" },
-	{ file: "src/cli/firewall.ts", anchor: "export function keptPublicPort(" },
-	{ file: "src/cli/firewall.ts", anchor: "export function judgeFirewall(" },
-	{ file: "src/cli/firewall.ts", anchor: "export async function watchPhonePorts(" },
-	{ file: "src/cli/firewall.ts", anchor: "export async function firewallAskStep(" },
-	{ file: "src/cli/firewall.ts", anchor: "export async function firewallStep(" },
+	{ file: "src/cli/windows-firewall.ts", anchor: "export function addRuleCommand(" },
+	{ file: "src/cli/windows-firewall.ts", anchor: "export async function firewallRules(" },
+	{ file: "src/cli/windows-firewall.ts", anchor: "export async function removeFirewallRules(" },
+	{ file: "src/cli/windows-firewall.ts", anchor: "export function askCommand(" },
+	{ file: "src/cli/windows-firewall.ts", anchor: "export async function readFirewall(" },
+	{ file: "src/cli/windows-firewall.ts", anchor: "const startOf = async" },
+	{ file: "src/cli/windows-firewall.ts", anchor: "function readAsk(" },
+	{ file: "src/cli/windows-firewall.ts", anchor: "export async function askOpen(" },
+	{ file: "src/cli/windows-firewall.ts", anchor: "export async function askApproval(" },
+	{ file: "src/cli/windows-firewall.ts", anchor: "export function keptPublicPort(" },
+	{ file: "src/cli/windows-firewall.ts", anchor: "export function judgeFirewall(" },
+	{ file: "src/cli/windows-firewall.ts", anchor: "export async function watchPhonePorts(" },
+	{ file: "src/cli/windows-firewall.ts", anchor: "export async function firewallAskStep(" },
+	{ file: "src/cli/windows-firewall.ts", anchor: "export async function firewallStep(" },
 	{ file: "src/cli/access.ts", anchor: "function windowsTailscale(" },
 	// The Windows lines only: access-restart.guards.ts and cli-access.guards.ts watch the whole functions.
 	{ file: "src/cli/access.ts", anchor: "async function openPorts(" },
@@ -1150,7 +1150,7 @@ export const load = async (src: string): Promise<Modules> => ({
 	accessWeb: await import(join(src, "../web/access-firewall.js")),
 	app: readFileSync(join(src, "../web/app.js"), "utf8"),
 	enroll: await import(join(src, "enroll.ts")),
-	firewall: await import(join(src, "cli/firewall.ts")),
+	firewall: await import(join(src, "cli/windows-firewall.ts")),
 	messages: await import(join(src, "cli/messages.ts")),
 	pair: await import(join(src, "cli/pair.ts")),
 	ports: await import(join(src, "phone-ports.ts")),

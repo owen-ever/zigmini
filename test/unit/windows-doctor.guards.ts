@@ -25,7 +25,7 @@ export const load = async (src: string): Promise<Modules> => ({
 });
 
 const GOOD_ACCOUNT = "PATH ok\r\nRUN ok\r\n";
-/** Windows on a private network with its firewall on and the rule for the app port, as src/cli/firewall.ts reads it. */
+/** Windows on a private network with its firewall on and the rule for the app port, as src/cli/windows-firewall.ts reads it. */
 const FIREWALL = "2 3 8702\r\n";
 const LAN = { choice: "lan", url: "http://192.0.2.5:8701" } as const;
 const TAILSCALE = { choice: "tailscale", url: "http://pc.example.com:8701" } as const;

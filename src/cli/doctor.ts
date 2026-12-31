@@ -29,7 +29,7 @@ import { readEngineLink } from "../runtime/engine-link.ts";
 import { unknownRuleIds } from "./rules.ts";
 import type { SavedAccess } from "../phone-ports.ts";
 import { phoneAccessItem, readAccess } from "./access.ts";
-import { type FirewallDeps, systemFirewallDeps } from "./firewall.ts";
+import { type FirewallDeps, systemFirewallDeps } from "./windows-firewall.ts";
 import { message } from "./messages.ts";
 import { loginHint, setupPageUrl } from "./setup.ts";
 import { agentState, bootstrap, bridgeAgents, bunInstallRoot, healthUrl, type LaunchdContext, type LaunchdDeps, ownership, plistPath, serviceLabels, updaterJob, waitReady } from "./launchd.ts";

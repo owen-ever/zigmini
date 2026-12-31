@@ -114,7 +114,7 @@ import { agentDir, healthProviders, providerCount } from "./model-accounts.ts";
 import { INSTALL_RULES_FILE } from "./agent-rules.ts";
 import { installKind } from "./runtime/install-kind.ts";
 import { type RuntimeSlot, runtimeHome, runtimePaths, runtimeSlot, slotSuffix } from "./runtime/paths.ts";
-import { lookAtFirewall, systemFirewallDeps, watchPhonePorts } from "./cli/firewall.ts";
+import { lookAtFirewall, systemFirewallDeps, watchPhonePorts } from "./cli/windows-firewall.ts";
 import { insideFolder, isWindows, unsupportedFeature } from "./runtime/platform.ts";
 import { answersLeft, shutdownAnswer } from "./runtime/shutdown-request.ts";
 import { accountsBusy, AccountsService } from "./accounts/service.ts";

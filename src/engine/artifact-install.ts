@@ -7,7 +7,8 @@ import { appendFileSync, copyFileSync, existsSync, mkdirSync, readFileSync, rmSy
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { message } from "../cli/messages.ts";
-import { isBusy, moveFolder } from "../runtime/move-folder.ts";
+import { isBusy } from "../runtime/file-busy.ts";
+import { moveFolder } from "../runtime/move-folder.ts";
 import { tildeHome } from "../security/terms.ts";
 import { checkArtifact, type EngineInfo, installedProblems, readPack, sha256, unpackArtifact } from "./artifact.ts";
 import { type EngineBuild, engineBuildId } from "./build-id.ts";

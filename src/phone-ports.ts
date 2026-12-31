@@ -63,7 +63,7 @@ export type PhonePort = keyof PhonePorts;
 
 export interface PhoneListenersDeps {
 	readonly wanted: () => PhonePorts;
-	/** Whether a closed port may open now; without it every one may. On Windows only a look at the firewall allows one (src/cli/firewall.ts). */
+	/** Whether a closed port may open now; without it every one may. On Windows only a look at the firewall allows one (src/cli/windows-firewall.ts). */
 	readonly mayOpen?: (port: PhonePort) => boolean;
 	readonly openPlain: () => PhoneListener;
 	readonly openEncrypted: () => PhoneListener;

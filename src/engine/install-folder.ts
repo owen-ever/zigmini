@@ -6,7 +6,8 @@
 import { closeSync, existsSync, mkdtempSync, openSync, readdirSync, rmSync } from "node:fs";
 import { rm } from "node:fs/promises";
 import { join } from "node:path";
-import { FOLDER_IO, isBusy, MOVE_RETRY_MS, whileBusy } from "../runtime/move-folder.ts";
+import { isBusy } from "../runtime/file-busy.ts";
+import { FOLDER_IO, MOVE_RETRY_MS, whileBusy } from "../runtime/move-folder.ts";
 import { isWindows } from "../runtime/platform.ts";
 import { pidAlive } from "../runtime/pid-alive.ts";
 

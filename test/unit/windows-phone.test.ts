@@ -5,7 +5,7 @@ import { join } from "node:path";
 import * as access from "../../src/cli/access.ts";
 import * as accessWeb from "../../web/access-firewall.js";
 import * as enroll from "../../src/enroll.ts";
-import * as firewall from "../../src/cli/firewall.ts";
+import * as firewall from "../../src/cli/windows-firewall.ts";
 import * as messages from "../../src/cli/messages.ts";
 import * as pair from "../../src/cli/pair.ts";
 import * as ports from "../../src/phone-ports.ts";

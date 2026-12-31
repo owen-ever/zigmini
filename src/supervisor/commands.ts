@@ -1,5 +1,5 @@
 import { join, win32 } from "node:path";
-import { askAnswered, askOpen, deleteRule, type FirewallDeps, firewallRules, removeFirewallRules, systemFirewallDeps } from "../cli/firewall.ts";
+import { askAnswered, askOpen, deleteRule, type FirewallDeps, firewallRules, removeFirewallRules, systemFirewallDeps } from "../cli/windows-firewall.ts";
 import { type AgentSpec, bridgePlan, followBridgePort, type LaunchdContext, type LaunchdDeps, readConfigEnv, RUN_SERVICES, serviceEnvironment, slotBridgeSpec } from "../cli/launchd.ts";
 import { type MessageKey, message, resolveLanguage } from "../cli/messages.ts";
 import { engineExecutable } from "../engine/index.ts";
