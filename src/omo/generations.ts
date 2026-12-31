@@ -450,7 +450,11 @@ export class GenerationRouter implements OmoRpc {
 	private async listAll(params: Record<string, unknown>): Promise<{ sessions: Listed[] }> {
 		const ready = [...this.generations.values()].filter((gen) => gen.status === "ready");
 		const lists = await Promise.all(ready.map(async (gen) => {
-			const listed = await gen.client.command<{ sessions?: Listed[] }>("list_sessions", params);
+			const listed = await gen.client.command<{ sessions?: Listed[] }>("list_sessions", params).catch((error: unknown) => {
+				// Bug 1001: an old generation that ends while it is asked is left out, like one that ended before. It failed the message sent just then.
+				if (gen.endpoint.slot !== this.active && lostLink(error)) return null;
+				throw error;
+			});
 			return (Array.isArray(listed?.sessions) ? listed.sessions : []).map((session) => {
 				if (typeof session.sessionId !== "string") return session;
 				const sessionId = this.known(gen, session.sessionId);

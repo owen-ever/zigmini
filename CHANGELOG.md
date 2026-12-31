@@ -4,6 +4,17 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- Fixed (bug 1001, work 2d65aa05): when you update while main uses a tool, main now shows as answering until the answer is there, and the answer belongs to that turn. Why: an update moves main to the new engine between two steps of its work. The old engine then reports the end of its run, and the gateway took that for the end of the answer. The stop button went away while the tool still ran, and the answer came later on its own. It had been like this since 3.1.0-beta.
+  - Stop works the whole time. It ends the tool, and main doesn't go on with that work on the new engine. Before, a Stop at this moment did nothing.
+  - A message you send on the way is read after the work main was doing, so the answers keep their order. For that it waits until the tool has ended, about two minutes at most. It stays in the chat, a gray line says why it waits, and a restart of the gateway doesn't lose it. Before, the old engine answered it at once, ahead of the older instruction. A work report waits in the same way.
+  - If you press Stop while a message waits, only the older work ends. Main then answers the message, as it does with one that was queued behind a normal answer.
+  - A message sent at the very moment the old engine ended could show the error `omo_disconnected` and stay unsent until your next message. That could happen before, too, and it's fixed: an old engine that ends while the gateway asks every engine for its sessions is left out.
+  - An engine that is lost while it opens the moved conversation no longer shows "Could not recover the previous work". The next connection goes on with it.
+  - If the new engine doesn't go on within 10 seconds, the gateway continues the answer once, as it does after a cut (bug 988). If the session can't be opened three times, it tells you and closes the turn.
+  - **Read answers aloud** now reads that late answer. Before, it read the answer before it once more.
+  - An update while main writes an answer or does nothing, **New session** and the automatic change of the session work as before.
+  - There's nothing to set or to migrate, and you don't need a new app. The gateway of the new version moves main, so this already helps with the update to it.
+
 ## 4.2.0-beta - 2027-01-01
 
 Regular release, Android versionCode 70, engine `0.0.6-beta` as before. The middle number goes up, because there are two new features: one bookmark in the chat on the web and in the app (improvement 996), and a switch for phones on public networks on Windows (improvement 820). Improvement 819 closes the old, unencrypted port of **Home Wi-Fi only** on a Mac. Fixed: 342 (**New session** right after the gateway connects to the engine), 988 (an answer that was cut off goes on by itself and the chat says so), 992 and 994 (the expected start and the records of heavy slots), 997 (the wait before a report is tried again), 998 (repairing a damaged engine on Windows) and 1000 (choosing a new domain of your own on the web). Improved: 991 and 993 (heavy slots stop a command that takes almost all of the memory, and say why there are fewer of them) and 999 (the subscription usage in the app unfolds).

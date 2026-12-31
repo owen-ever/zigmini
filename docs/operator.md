@@ -95,6 +95,11 @@ The gateway opens engine sessions with `retain_on_disconnect`, so the engine con
   - A message the engine has taken is not sent again, and the gateway runs no tool again. If the engine left a mark on the session (`interrupted-run`), it goes on with `resume_session`; without a mark (a bridge restart) it gets the instruction to continue. Both tell the model to check first what is already done. The model can still call the same tool again.
   - The same holds when main is cut while it answers a work report or works on its goal (auto-continue). For a report without a mark, the gateway gives main that report again.
   - It does not go on in these cases. An answer you stopped, also while the connection was down, is closed as stopped. A new message written in the meantime takes the place of the continuation. A session that an update moved goes on by itself on the new engine. An answer that ended with a model error is closed with that error.
+- An update moves main while it uses a tool (bug 1001): the old engine puts the running eval cell in the background and ends its run. The gateway keeps the turn open, and main shows as answering. The turn ends once the new engine has finished the work and main has read how that cell ended.
+  - Stop ends the cell on the old engine, and the run on the new engine as soon as it starts. Commands that run in the background stay, as with any Stop.
+  - A new message or a work report waits until main reads how the cell ended, or until main uses another tool on the new engine. The new engine tells main these ends one after the other, and a message in between would make it keep the rest back. The old engine waits at most 2 minutes for the cell. The message is stored, so it also outlives a restart of the gateway, and a notice says once why it waits.
+  - A message that waits when you press Stop is kept. It goes to a turn of its own after the stopped one, like a message that was queued behind a normal answer.
+  - If the new engine doesn't go on within 10 seconds, the gateway continues the answer as after a cut, with the notice above. If the session can't be opened three times, it tells you and closes the turn.
 
 It finds the missed answers from the session entry id cursor (`conversations.omo_cursor`). The chat screen shows what it did in a gray notice line.
 
