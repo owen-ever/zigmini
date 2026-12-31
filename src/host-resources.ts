@@ -108,7 +108,10 @@ export class HostResources {
 		return this.reading ??= this.read().finally(() => { this.reading = null; });
 	}
 
-	/** Right after a start this waits for the first read. A computer that slept has old values until the next one, and they are not given. */
+	/**
+	 * Right after a start this waits for the first read. That one ends also when the computer or the engine does not answer: its commands and
+	 * the question to the bridge have limits of their own. A computer that slept has old values until the next read, and they are not given.
+	 */
 	async view(): Promise<ResourceUse> {
 		if (this.usedAt === -Infinity) await this.reading;
 		return this.deps.now() - this.usedAt > STALE_MS ? NOTHING : this.use;

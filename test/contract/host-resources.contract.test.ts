@@ -1,9 +1,10 @@
 import { expect, test } from "bun:test";
-import { existsSync, mkdtempSync, readFileSync, realpathSync, rmSync, statfsSync, watch } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, statfsSync, watch, writeFileSync } from "node:fs";
 import { availableParallelism, tmpdir, totalmem } from "node:os";
 import { join } from "node:path";
 import { CAPACITY_FILE, type CapacityFile } from "../../src/heavy-capacity.ts";
 import type { Amount, ResourceUse } from "../../src/host-resources.ts";
+import { powershellCommand } from "../../src/runtime/windows-process.ts";
 import { enrollDevice } from "../fixtures/enroll-device.ts";
 import { within } from "./harness.ts";
 import { freePort, type GatewayProcess, startQuestionGateway, startQuestionRpc, stopQuestionGateway } from "./question-notifications.harness.ts";
@@ -73,3 +74,38 @@ test("an enrolled app reads what the computer uses, with the heavy slots off and
 		rmSync(root, { recursive: true, force: true });
 	}
 }, 120_000);
+
+// The web port of a Windows gateway answers while the firewall is still being read. This gateway takes the Windows branches, and its
+// PowerShell answers only when the test says so. There is no Windows kernel here, so the time of the read is the one value it can have.
+test("the web port's first answer comes from a read of the computer, also while the Windows firewall is being read", async () => {
+	const root = realpathSync(mkdtempSync(join(tmpdir(), "zgw-contract-resources-")));
+	const port = freePort();
+	const rpc = startQuestionRpc();
+	const asked = Promise.withResolvers<void>();
+	const told = Promise.withResolvers<void>();
+	const firewall = Bun.serve({ hostname: "127.0.0.1", port: 0, fetch: async () => {
+		asked.resolve();
+		await told.promise;
+		return new Response("0");
+	} });
+	const programs = join(root, "programs");
+	mkdirSync(programs);
+	writeFileSync(join(programs, powershellCommand("")[0]!), `#!/bin/sh\ncase "$*" in *HNetCfg.FwPolicy2*) exec curl -s ${firewall.url} ;; esac\nexit 1\n`, { mode: 0o755 });
+	const starting = startQuestionGateway(root, port, freePort(), rpc.url, {
+		preload: join(import.meta.dir, "../fixtures/win-platform-preload.ts"), path: `${programs}:${process.env.PATH}`,
+	});
+	try {
+		await within(Promise.race([asked.promise, starting]), "a look at the firewall", 20_000);
+		const response = await fetch(`http://127.0.0.1:${port}/api/resources`, { signal: AbortSignal.timeout(20_000) });
+		const first = await response.json() as ResourceUse;
+		console.log(`HOST_RESOURCES_FIRST ${JSON.stringify(first)}`);
+		expect(response.status).toBe(200);
+		expect(first.at).not.toBeNull();
+	} finally {
+		told.resolve();
+		await starting.then(stopQuestionGateway, () => {});
+		firewall.stop(true);
+		rpc.stop();
+		rmSync(root, { recursive: true, force: true });
+	}
+}, 60_000);

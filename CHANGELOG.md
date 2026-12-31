@@ -10,6 +10,7 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
   - The app asks only while the **Work** screen shows, every 15 seconds.
   - `GET /api/resources` gives the CPU, the memory, the disk with zigmini's home, what all drives write per second, and the memory of the gateway's engines. A value that can't be read is empty, never 0 and never an old one. Only an enrolled device or the gateway's own web page can read it.
   - The gateway measures every 15 seconds, also with the heavy slots off. With them on it doesn't measure twice: the slots use the same samples.
+  - The first measurement begins before a port opens, and an answer right after a start waits for it (work 9e50a26d). Why: on a Windows PC the gateway used to read the firewall first, and for about a third of a second `GET /api/resources` on the web port gave only empty values. The app never showed that.
   - Every five minutes it also writes down how much the computer wrote to its drives, in `~/.zigmini/logs/disk-writes.jsonl`, so you can find out later when something wrote a lot. The file has times and sizes only, takes about 16 KB a day and stays under 512 KB.
   - Update the gateway and install the new app to get it. The web has no such list and doesn't change. There's nothing to set and nothing to move.
   - Tests: the guards of the code that measures the computer now catch every one of its 57 code mutants. The first runs let seven live. In the app they catch all 134 mutants of the rules for the values and all 38 of the gateway list.
