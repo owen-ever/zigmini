@@ -454,7 +454,7 @@ private fun coveringWork(state: UiState): String? = state.talk.workId ?: state.w
 
 /**
  * The work page itself: its name with the counts of the works that have a problem, and under a line, in one scroll, the
- * usage, the gateways to switch to, the work status drawing and its legend.
+ * usage, the gateway in use with the list to switch it, the work status drawing and its legend.
  */
 @Composable
 private fun WorkBoard(state: UiState, actions: AppActions) {
@@ -463,7 +463,7 @@ private fun WorkBoard(state: UiState, actions: AppActions) {
         Box(Modifier.fillMaxWidth().height(1.dp).background(Zig.line))
         Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())) {
             UsagePanel(state.usage, state.usageSide, state.connection == GatewaySocket.State.OPEN, actions)
-            StatusGatewayList(state, actions.selectGateway)
+            StatusGatewayPicker(state, actions.selectGateway, Modifier.padding(horizontal = 18.dp, vertical = 4.dp))
             GatewayWorkStatus(state, actions)
             WorkStatusLegend(Modifier.padding(start = 18.dp, top = 2.dp, end = 18.dp, bottom = 14.dp))
         }
