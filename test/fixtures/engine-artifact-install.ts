@@ -18,8 +18,8 @@ export const started = (entry: string) => entry.replace("#!/usr/bin/env node\n",
 
 export const versionLine = (info: EngineInfo) => `omo ${info.packages.omo} (engine: senpi ${info.packages.senpi})`;
 
-/** A tiny artifact that meets every rule of checkArtifact, with its own version or a revision; its launcher is the RPC peer of the installer tests. */
-export function engineArtifact(options: { readonly omo?: string; readonly senpi?: string; readonly version?: string; readonly revision?: number; readonly note?: string; readonly threadSchema?: number } = {}) {
+/** A tiny artifact that meets every rule of checkArtifact, with its own version or a revision; its launcher is the RPC peer of the installer tests and loads the module `needs` first. */
+export function engineArtifact(options: { readonly omo?: string; readonly senpi?: string; readonly version?: string; readonly revision?: number; readonly note?: string; readonly threadSchema?: number; readonly needs?: string } = {}) {
 	const upstream = { omo: options.omo ?? "1.0.0", senpi: options.senpi ?? "2026.1.1-1" };
 	const build = options.version === undefined ? { revision: options.revision ?? 1 } : { version: options.version };
 	const packages = engineVersions(upstream, build);
@@ -42,7 +42,7 @@ export function engineArtifact(options: { readonly omo?: string; readonly senpi?
 		add(omo ? "LICENSE.md" : "LICENSE", omo ? "Sustainable Use License\n" : "MIT License\n");
 		add("index.js", `// ${name} ${options.note ?? ""}\n`);
 		if (omo) {
-			add("bin/omo.js", LAUNCHER + engineHostSource(undefined, true).replace("omo 1.0.0 (engine: senpi 1.0.0)", `omo ${packages.omo} (engine: senpi ${packages.senpi})`));
+			add("bin/omo.js", LAUNCHER + (options.needs === undefined ? "" : `import ${JSON.stringify(options.needs)};\n`) + engineHostSource(undefined, true).replace("omo 1.0.0 (engine: senpi 1.0.0)", `omo ${packages.omo} (engine: senpi ${packages.senpi})`));
 			add(STORE_WORKER, WORKER);
 		}
 		const bytes = tarGz(content);
@@ -88,12 +88,12 @@ export async function fakeRun(args: string[], folder: string): Promise<string> {
 }
 
 /** The finished engine in `omoDir`, as an earlier install left it. */
-export async function prebuilt(omoDir: string, artifact: EngineArtifact): Promise<void> {
+export async function prebuilt(omoDir: string, artifact: EngineArtifact, run = fakeRun): Promise<void> {
 	mkdirSync(omoDir, { recursive: true });
 	const file = `${omoDir}-artifact.tar.gz`;
 	writeFileSync(file, artifact.bytes);
 	try {
 		await installArtifact({ version: artifact.info.upstream.omo, build: artifact.info, source: artifact.source(), omoDir, override: file },
-			{ run: fakeRun, relocate: relocateSymlinks, executable: candidateExecutable });
+			{ run, relocate: relocateSymlinks, executable: candidateExecutable });
 	} finally { rmSync(file); }
 }

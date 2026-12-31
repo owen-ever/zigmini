@@ -421,11 +421,24 @@ async function buildSenpi({ folder, steps }: Work, series: Series, checkout: str
 	return { packs: manifest.packages.map((pack) => join(packed, pack.tarball)), bundled, changed };
 }
 
+const NAME_READER = "packages/senpi-task/src/runners/engine-spawned-by.ts";
+
+/**
+ * Bug 965: the engine's task tool decides by the engine's version name what a child session may be given, and takes a name it cannot
+ * read for an engine that can do nothing. A new release may bring another reader and a change of ours another name, so every build asks
+ * the reader about the name it gives.
+ */
+export async function assertNameRead(tree: string, name: string): Promise<void> {
+	const reader = await import(join(tree, NAME_READER)) as Record<"engineAcceptsSpawnedBy" | "engineRefusesProviderRequestsAt", (version: string) => boolean>;
+	if (!reader.engineAcceptsSpawnedBy(name) || !reader.engineRefusesProviderRequestsAt(name)) throw new Error(`engine_build_name_unread:${name}`);
+}
+
 /** omo-ai as upstream's publish.yml packs it, checked by upstream's own payload check before anything is left out. */
-async function buildOmo({ folder, steps }: Work, series: Series, checkout: string | undefined): Promise<Built & { readonly schema: number }> {
+async function buildOmo({ folder, steps }: Work, series: Series, name: string, checkout: string | undefined): Promise<Built & { readonly schema: number }> {
 	const tree = join(folder, "omo");
 	await fetchSource(steps, "omo", series.sources.omo, tree, checkout);
 	const changed = applySeries("omo", tree, series.patches);
+	await assertNameRead(tree, name);
 	const schema = sourceSchema(readFileSync(join(tree, SCHEMA_SOURCE), "utf8"));
 	await steps.run("omo-install", ["bun", "install", "--frozen-lockfile", "--ignore-scripts"], tree, 15 * MINUTE);
 	if (changed.length > 0) for (const script of GENERATED) await steps.run(`omo-${script.replace(".ts", "")}`, ["bun", `script/${script}`], tree, 10 * MINUTE);
@@ -510,9 +523,9 @@ async function buildIn(work: Work, options: BuildOptions, series: Series, inputs
 	const tools = await toolVersions(steps, folder, inputs);
 	for (const [name, download] of Object.entries(inputs.downloads)) await getDownload(download, join(folder, `download-${name}`), signal, options.downloads);
 
-	const senpi = await buildSenpi(work, series, options.senpi);
-	const omo = await buildOmo(work, series, options.omo);
 	const versions = engineVersions(series, options);
+	const senpi = await buildSenpi(work, series, options.senpi);
+	const omo = await buildOmo(work, series, versions.senpi, options.omo);
 	const notice = modifiedNotice(series, versions, { senpi: senpi.changed, omo: omo.changed });
 	const source = (repo: Repo, path: string) => readFileSync(join(folder, repo, path), "utf8");
 	const texts = { senpi: source("senpi", "LICENSE"), senpiNotice: source("senpi", "NOTICE.md"), omo: source("omo", "LICENSE.md"), omoNotices: source("omo", "THIRD-PARTY-NOTICES.md") };

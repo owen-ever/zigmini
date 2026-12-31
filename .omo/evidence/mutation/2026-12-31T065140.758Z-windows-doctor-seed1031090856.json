@@ -1,0 +1,185 @@
+{
+  "target": "windows-doctor",
+  "seed": 1031090856,
+  "count": 16,
+  "results": [
+    {
+      "id": "src/cli/doctor-windows.ts#equality-flip#1#const wrong = (id: string) => report.items.some((item) => item.id === id && item.status !== \"ok\");",
+      "file": "src/cli/doctor-windows.ts",
+      "line": 141,
+      "operator": "equality-flip",
+      "before": "\tconst wrong = (id: string) => report.items.some((item) => item.id === id && item.status !== \"ok\");",
+      "after": "\tconst wrong = (id: string) => report.items.some((item) => item.id === id && item.status === \"ok\");",
+      "killedBy": "fix-restarts-the-broken-service-alone-and-a-healthy-pc-not-at-all: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 184
+    },
+    {
+      "id": "src/cli/doctor-windows.ts#equality-flip#0#item(\"account.login\", \"doctorLoginLabel\", login === null ? \"doctorAccountUnknown\" : ({ ok: null, missing: \"doctorLoginMissing\", old: \"doctorLoginOld\" } as const)[login]),",
+      "file": "src/cli/doctor-windows.ts",
+      "line": 81,
+      "operator": "equality-flip",
+      "before": "\t\t\titem(\"account.login\", \"doctorLoginLabel\", login === null ? \"doctorAccountUnknown\" : ({ ok: null, missing: \"doctorLoginMissing\", old: \"doctorLoginOld\" } as const)[login]),",
+      "after": "\t\t\titem(\"account.login\", \"doctorLoginLabel\", login !== null ? \"doctorAccountUnknown\" : ({ ok: null, missing: \"doctorLoginMissing\", old: \"doctorLoginOld\" } as const)[login]),",
+      "killedBy": "a-healthy-pc-shows-the-mac-items-that-apply-and-its-own-and-nothing-of-launchd-or-voice: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 173
+    },
+    {
+      "id": "src/cli/doctor-windows.ts#logical-flip#1#const gateway = has(\"service.gateway\", \"bad\") || has(\"gateway.health\", \"bad\") || has(\"bridge.engine\", \"ok\");",
+      "file": "src/cli/doctor-windows.ts",
+      "line": 132,
+      "operator": "logical-flip",
+      "before": "\tconst gateway = has(\"service.gateway\", \"bad\") || has(\"gateway.health\", \"bad\") || has(\"bridge.engine\", \"ok\");",
+      "after": "\tconst gateway = has(\"service.gateway\", \"bad\") || has(\"gateway.health\", \"bad\") && has(\"bridge.engine\", \"ok\");",
+      "killedBy": "a-gateway-without-its-engine-restarts-the-bridge-only-when-the-bridges-engine-is-gone: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 181
+    },
+    {
+      "id": "src/supervisor/account.ts#equality-flip#0#const starts = io.exists(starter) && settings?.version === LOGIN_VERSION && JSON.stringify(settings.args) === JSON.stringify(loginArgs);",
+      "file": "src/supervisor/account.ts",
+      "line": 175,
+      "operator": "equality-flip",
+      "before": "\tconst starts = io.exists(starter) && settings?.version === LOGIN_VERSION && JSON.stringify(settings.args) === JSON.stringify(loginArgs);",
+      "after": "\tconst starts = io.exists(starter) && settings?.version !== LOGIN_VERSION && JSON.stringify(settings.args) === JSON.stringify(loginArgs);",
+      "killedBy": "a-healthy-pc-shows-the-mac-items-that-apply-and-its-own-and-nothing-of-launchd-or-voice: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 183
+    },
+    {
+      "id": "src/cli/doctor-windows.ts#statement-deletion#0#if (gate === \"public\") return item(\"warn\", say(\"firewallPublic\"));",
+      "file": "src/cli/doctor-windows.ts",
+      "line": 96,
+      "operator": "statement-deletion",
+      "before": "\tif (gate === \"public\") return item(\"warn\", say(\"firewallPublic\"));",
+      "after": "",
+      "killedBy": "git-bash-is-needed-and-the-firewall-counts-only-while-the-phone-connection-is-on: missing for TCP port 8702, so your phone may not be able to connect. In the web settings, choose Ask again under External access and allow the change",
+      "verdict": "killed",
+      "ms": 203
+    },
+    {
+      "id": "src/supervisor/commands.ts#statement-deletion#0#return true;",
+      "file": "src/supervisor/commands.ts",
+      "line": 374,
+      "operator": "statement-deletion",
+      "before": "\t\t\treturn true;",
+      "after": "",
+      "killedBy": "an-engine-is-left-while-its-pipe-answers-or-hangs-and-gone-when-it-refuses: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 209
+    },
+    {
+      "id": "src/supervisor/account.ts#logical-flip#1#const starts = io.exists(starter) && settings?.version === LOGIN_VERSION && JSON.stringify(settings.args) === JSON.stringify(loginArgs);",
+      "file": "src/supervisor/account.ts",
+      "line": 175,
+      "operator": "logical-flip",
+      "before": "\tconst starts = io.exists(starter) && settings?.version === LOGIN_VERSION && JSON.stringify(settings.args) === JSON.stringify(loginArgs);",
+      "after": "\tconst starts = io.exists(starter) && settings?.version === LOGIN_VERSION || JSON.stringify(settings.args) === JSON.stringify(loginArgs);",
+      "killedBy": "every-windows-item-speaks-both-languages-without-a-word-about-a-mac: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 223
+    },
+    {
+      "id": "src/cli/doctor-windows.ts#negation-removal#0#if (report.ok && !acted) return null;",
+      "file": "src/cli/doctor-windows.ts",
+      "line": 151,
+      "operator": "negation-removal",
+      "before": "\tif (report.ok && !acted) return null;",
+      "after": "\tif (report.ok && acted) return null;",
+      "killedBy": "970-a-supervisor-of-another-version-or-of-none-warns-and-changes-nothing-else: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 198
+    },
+    {
+      "id": "src/cli/doctor-windows.ts#statement-deletion#0#if (view === null) return item(\"warn\", say(\"doctorFirewallUnread\"));",
+      "file": "src/cli/doctor-windows.ts",
+      "line": 99,
+      "operator": "statement-deletion",
+      "before": "\tif (view === null) return item(\"warn\", say(\"doctorFirewallUnread\"));",
+      "after": "",
+      "killedBy": "every-windows-item-speaks-both-languages-without-a-word-about-a-mac: null is not an object (evaluating 'view.on')",
+      "verdict": "killed",
+      "ms": 197
+    },
+    {
+      "id": "src/supervisor/commands.ts#equality-flip#0#return { target, label, service: connection?.services.find((entry) => entry.name === label) };",
+      "file": "src/supervisor/commands.ts",
+      "line": 313,
+      "operator": "equality-flip",
+      "before": "\t\t\treturn { target, label, service: connection?.services.find((entry) => entry.name === label) };",
+      "after": "\t\t\treturn { target, label, service: connection?.services.find((entry) => entry.name !== label) };",
+      "killedBy": "a-healthy-pc-shows-the-mac-items-that-apply-and-its-own-and-nothing-of-launchd-or-voice: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 190
+    },
+    {
+      "id": "src/supervisor/commands.ts#equality-flip#0#if (connection === null) {",
+      "file": "src/supervisor/commands.ts",
+      "line": 330,
+      "operator": "equality-flip",
+      "before": "\t\tif (connection === null) {",
+      "after": "\t\tif (connection !== null) {",
+      "killedBy": "fix-restarts-the-broken-service-alone-and-a-healthy-pc-not-at-all: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 201
+    },
+    {
+      "id": "src/supervisor/account.ts#logical-flip#0#login: run === \"ok\" && !starts ? \"old\" : run,",
+      "file": "src/supervisor/account.ts",
+      "line": 179,
+      "operator": "logical-flip",
+      "before": "\t\tlogin: run === \"ok\" && !starts ? \"old\" : run,",
+      "after": "\t\tlogin: run === \"ok\" || !starts ? \"old\" : run,",
+      "killedBy": "a-healthy-pc-shows-the-mac-items-that-apply-and-its-own-and-nothing-of-launchd-or-voice: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 181
+    },
+    {
+      "id": "src/cli/rotate-main.ts#statement-deletion#0#return await run();",
+      "file": "src/cli/rotate-main.ts",
+      "line": 460,
+      "operator": "statement-deletion",
+      "before": "\t\t\treturn await run();",
+      "after": "",
+      "killedBy": "a-stop-that-throws-is-a-failed-stop-so-the-runner-turns-the-gateway-on-again: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 209
+    },
+    {
+      "id": "src/cli/doctor-windows.ts#statement-deletion#0#return [{ id: \"account.command\", label: say(\"doctorCommandLabel\"), status: \"warn\", detail: detailOf(error) }];",
+      "file": "src/cli/doctor-windows.ts",
+      "line": 84,
+      "operator": "statement-deletion",
+      "before": "\t\treturn [{ id: \"account.command\", label: say(\"doctorCommandLabel\"), status: \"warn\", detail: detailOf(error) }];",
+      "after": "",
+      "killedBy": "the-account-is-read-in-one-call-that-changes-nothing-and-each-difference-has-its-own-word: Spread syntax requires ...iterable not be null or undefined",
+      "verdict": "killed",
+      "ms": 181
+    },
+    {
+      "id": "src/cli/doctor-windows.ts#logical-flip#1#if (omo === \"ready\" || omo === SCHEMA_TOO_NEW || !bridgeOpen) return [];",
+      "file": "src/cli/doctor-windows.ts",
+      "line": 67,
+      "operator": "logical-flip",
+      "before": "\tif (omo === \"ready\" || omo === SCHEMA_TOO_NEW || !bridgeOpen) return [];",
+      "after": "\tif (omo === \"ready\" || omo === SCHEMA_TOO_NEW && !bridgeOpen) return [];",
+      "killedBy": "a-gateway-without-its-engine-restarts-the-bridge-only-when-the-bridges-engine-is-gone: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 173
+    },
+    {
+      "id": "src/supervisor/commands.ts#logical-flip#0#started = connection.services.filter((service) => service.pid !== null && !records.some((record) => record.process?.pid === service.pid)).map((service) => service.name);",
+      "file": "src/supervisor/commands.ts",
+      "line": 338,
+      "operator": "logical-flip",
+      "before": "\t\t\tstarted = connection.services.filter((service) => service.pid !== null && !records.some((record) => record.process?.pid === service.pid)).map((service) => service.name);",
+      "after": "\t\t\tstarted = connection.services.filter((service) => service.pid !== null || !records.some((record) => record.process?.pid === service.pid)).map((service) => service.name);",
+      "killedBy": "fix-brings-a-dead-supervisor-back-and-leaves-the-services-it-took-over-running: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 199
+    }
+  ],
+  "survivors": [],
+  "excluded": {}
+}

@@ -1,0 +1,186 @@
+{
+  "target": "294 item 13 engine capability proof and package files",
+  "seed": 927079424,
+  "count": 16,
+  "candidates": 63,
+  "excluded": {},
+  "results": [
+    {
+      "id": "scripts/package-shape.ts#statement-deletion#0#return required.filter((file) => !info.files.includes(file)).map((file) => `missing: ${file}`);",
+      "file": "scripts/package-shape.ts",
+      "line": 137,
+      "operator": "statement-deletion",
+      "before": "\treturn required.filter((file) => !info.files.includes(file)).map((file) => `missing: ${file}`);",
+      "after": "",
+      "killedBy": "engine-pack-violations-report-each-missing-file-by-name: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 786
+    },
+    {
+      "id": "src/engine/install.ts#logical-flip#0#if (installed?.phase !== \"installed\" || typeof installed.digest !== \"string\") return false;",
+      "file": "src/engine/install.ts",
+      "line": 349,
+      "operator": "logical-flip",
+      "before": "\t\t\tif (installed?.phase !== \"installed\" || typeof installed.digest !== \"string\") return false;",
+      "after": "\t\t\tif (installed?.phase !== \"installed\" && typeof installed.digest !== \"string\") return false;",
+      "killedBy": "an-unmanaged-creation-a-wrong-install-or-a-wrong-activate-is-a-missing-binding-and-the-probe-session-is-closed: Missing expected rejection: {\"install\":{\"phase\":\"active\",\"digest\":\"d1\"}}",
+      "verdict": "killed",
+      "ms": 303
+    },
+    {
+      "id": "src/engine/install.ts#statement-deletion#0#if (!Array.isArray(listed?.providers)) return false;",
+      "file": "src/engine/install.ts",
+      "line": 361,
+      "operator": "statement-deletion",
+      "before": "\t\tif (!Array.isArray(listed?.providers)) return false;",
+      "after": "",
+      "killedBy": "auth-rpc-a-missing-provider-array-or-a-failed-command-is-a-missing-capability: Missing expected rejection.",
+      "verdict": "killed",
+      "ms": 203
+    },
+    {
+      "id": "scripts/package-shape.ts#statement-deletion#0#if (!Array.isArray(manifest.patches)) throw new Error(\"engine_manifest_invalid\");",
+      "file": "scripts/package-shape.ts",
+      "line": 131,
+      "operator": "statement-deletion",
+      "before": "\tif (!Array.isArray(manifest.patches)) throw new Error(\"engine_manifest_invalid\");",
+      "after": "",
+      "killedBy": "a-malformed-pin-or-manifest-is-refused-by-name: The input did not match the regular expression /^Error: engine_manifest_invalid$/. Input:",
+      "verdict": "killed",
+      "ms": 456
+    },
+    {
+      "id": "src/engine/install.ts#logical-flip#0#return active?.phase === \"active\" && active.digest === installed.digest;",
+      "file": "src/engine/install.ts",
+      "line": 352,
+      "operator": "logical-flip",
+      "before": "\t\t\treturn active?.phase === \"active\" && active.digest === installed.digest;",
+      "after": "\t\t\treturn active?.phase === \"active\" || active.digest === installed.digest;",
+      "killedBy": "an-unmanaged-creation-a-wrong-install-or-a-wrong-activate-is-a-missing-binding-and-the-probe-session-is-closed: Missing expected rejection: {\"activate\":{\"phase\":\"installed\",\"digest\":\"d1\"}}",
+      "verdict": "killed",
+      "ms": 196
+    },
+    {
+      "id": "src/engine/install.ts#equality-flip#0#if (installed?.phase !== \"installed\" || typeof installed.digest !== \"string\") return false;",
+      "file": "src/engine/install.ts",
+      "line": 349,
+      "operator": "equality-flip",
+      "before": "\t\t\tif (installed?.phase !== \"installed\" || typeof installed.digest !== \"string\") return false;",
+      "after": "\t\t\tif (installed?.phase === \"installed\" || typeof installed.digest !== \"string\") return false;",
+      "killedBy": "a-managed-session-that-refuses-an-unbound-policy-and-activates-its-exact-install-proves-the-binding: engine_capability_missing:agent_tool_authority_binding",
+      "verdict": "killed",
+      "ms": 208
+    },
+    {
+      "id": "src/engine/install.ts#statement-deletion#0#return true;",
+      "file": "src/engine/install.ts",
+      "line": 363,
+      "operator": "statement-deletion",
+      "before": "\t\treturn true;",
+      "after": "",
+      "killedBy": "auth-rpc-a-provider-array-and-a-cancelled-login-prove-the-capability-without-starting-a-login: engine_capability_missing:auth_rpc",
+      "verdict": "killed",
+      "ms": 111
+    },
+    {
+      "id": "src/engine/install.ts#statement-deletion#0#return active?.phase === \"active\" && active.digest === installed.digest;",
+      "file": "src/engine/install.ts",
+      "line": 352,
+      "operator": "statement-deletion",
+      "before": "\t\t\treturn active?.phase === \"active\" && active.digest === installed.digest;",
+      "after": "",
+      "killedBy": "a-managed-session-that-refuses-an-unbound-policy-and-activates-its-exact-install-proves-the-binding: engine_capability_missing:agent_tool_authority_binding",
+      "verdict": "killed",
+      "ms": 202
+    },
+    {
+      "id": "src/engine/install.ts#equality-flip#1#return active?.phase === \"active\" && active.digest === installed.digest;",
+      "file": "src/engine/install.ts",
+      "line": 352,
+      "operator": "equality-flip",
+      "before": "\t\t\treturn active?.phase === \"active\" && active.digest === installed.digest;",
+      "after": "\t\t\treturn active?.phase === \"active\" && active.digest !== installed.digest;",
+      "killedBy": "a-managed-session-that-refuses-an-unbound-policy-and-activates-its-exact-install-proves-the-binding: engine_capability_missing:agent_tool_authority_binding",
+      "verdict": "killed",
+      "ms": 239
+    },
+    {
+      "id": "src/engine/install.ts#statement-deletion#0#if (pin.capabilities === undefined) return [];",
+      "file": "src/engine/install.ts",
+      "line": 384,
+      "operator": "statement-deletion",
+      "before": "\tif (pin.capabilities === undefined) return [];",
+      "after": "",
+      "killedBy": "pin-capabilities-accept-only-a-list-of-names: engine_pin_invalid:capabilities",
+      "verdict": "killed",
+      "ms": 99
+    },
+    {
+      "id": "src/engine/install.ts#equality-flip#0#if (probe === undefined) throw new Error(`engine_capability_unknown:${capability}`);",
+      "file": "src/engine/install.ts",
+      "line": 371,
+      "operator": "equality-flip",
+      "before": "\t\tif (probe === undefined) throw new Error(`engine_capability_unknown:${capability}`);",
+      "after": "\t\tif (probe !== undefined) throw new Error(`engine_capability_unknown:${capability}`);",
+      "killedBy": "exact-policy-acknowledgement-with-quickjs-proves-the-capability: engine_capability_unknown:agent_tool_authority",
+      "verdict": "killed",
+      "ms": 122
+    },
+    {
+      "id": "src/engine/install.ts#boolean-flip#0#if (await command(\"zgw.agent_tool_policy\", { sessionId, policy }).then(() => true, () => false)) return false;",
+      "file": "src/engine/install.ts",
+      "line": 346,
+      "operator": "boolean-flip",
+      "before": "\t\t\tif (await command(\"zgw.agent_tool_policy\", { sessionId, policy }).then(() => true, () => false)) return false;",
+      "after": "\t\t\tif (await command(\"zgw.agent_tool_policy\", { sessionId, policy }).then(() => false, () => false)) return false;",
+      "killedBy": "an-unmanaged-creation-a-wrong-install-or-a-wrong-activate-is-a-missing-binding-and-the-probe-session-is-closed: Missing expected rejection: {\"unbound\":{\"revision\":1,\"grants\":0,\"missing\":\"deny\"}}",
+      "verdict": "killed",
+      "ms": 202
+    },
+    {
+      "id": "src/engine/install.ts#equality-flip#2#return ack?.revision === 1 && ack.grants === 0 && ack.missing === \"deny\";",
+      "file": "src/engine/install.ts",
+      "line": 332,
+      "operator": "equality-flip",
+      "before": "\t\treturn ack?.revision === 1 && ack.grants === 0 && ack.missing === \"deny\";",
+      "after": "\t\treturn ack?.revision === 1 && ack.grants === 0 && ack.missing !== \"deny\";",
+      "killedBy": "exact-policy-acknowledgement-with-quickjs-proves-the-capability: engine_capability_missing:agent_tool_authority",
+      "verdict": "killed",
+      "ms": 89
+    },
+    {
+      "id": "src/engine/install.ts#boolean-flip#0#if (typeof state?.sessionId !== \"string\") return false;",
+      "file": "src/engine/install.ts",
+      "line": 344,
+      "operator": "boolean-flip",
+      "before": "\t\t\tif (typeof state?.sessionId !== \"string\") return false;",
+      "after": "\t\t\tif (typeof state?.sessionId !== \"string\") return true;",
+      "killedBy": "an-unmanaged-creation-a-wrong-install-or-a-wrong-activate-is-a-missing-binding-and-the-probe-session-is-closed: Missing expected rejection: {\"get_state\":{\"sessionId\":1}}",
+      "verdict": "killed",
+      "ms": 224
+    },
+    {
+      "id": "src/engine/install.ts#statement-deletion#0#if (!Array.isArray(pin.capabilities) || !pin.capabilities.every((name) => typeof name === \"string\")) throw new Error(\"engine_pin_invalid:capabilities\");",
+      "file": "src/engine/install.ts",
+      "line": 385,
+      "operator": "statement-deletion",
+      "before": "\tif (!Array.isArray(pin.capabilities) || !pin.capabilities.every((name) => typeof name === \"string\")) throw new Error(\"engine_pin_invalid:capabilities\");",
+      "after": "",
+      "killedBy": "pin-capabilities-accept-only-a-list-of-names: Missing expected exception.",
+      "verdict": "killed",
+      "ms": 102
+    },
+    {
+      "id": "src/engine/install.ts#boolean-flip#0#if (typeof opened?.sessionId !== \"string\") return false;",
+      "file": "src/engine/install.ts",
+      "line": 340,
+      "operator": "boolean-flip",
+      "before": "\t\tif (typeof opened?.sessionId !== \"string\") return false;",
+      "after": "\t\tif (typeof opened?.sessionId !== \"string\") return true;",
+      "killedBy": "an-unmanaged-creation-a-wrong-install-or-a-wrong-activate-is-a-missing-binding-and-the-probe-session-is-closed: Missing expected rejection.",
+      "verdict": "killed",
+      "ms": 211
+    }
+  ],
+  "survivors": []
+}

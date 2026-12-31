@@ -122,6 +122,14 @@ class GatewayApi(
         usageOf(json) ?: throw GatewayException(res.code, "malformed_usage")
     }
 
+    /** `GET /api/resources`: what the gateway's computer uses, or null from a gateway older than it (404). */
+    fun resources(): Resources? = call(request("api/resources").get()).use { res ->
+        if (res.code == 404) return null
+        val json = body(res)
+        if (!res.isSuccessful) throw GatewayException(res.code, (json as? JsonObject)?.str("error") ?: "http_${res.code}")
+        resourcesOf(json) ?: throw GatewayException(res.code, "malformed_resources")
+    }
+
     /**
      * `POST /api/app/download-link`: the APK link for the system browser. It is a 10-minute link on this gateway's own address,
      * but the browser does not know a pinned gateway's certificate, so there it is the release file on GitHub.

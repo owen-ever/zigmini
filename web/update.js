@@ -60,7 +60,7 @@ export function checkFailedLine(status) {
 	return t("update.checkFailed", { error: status === 0 ? t("update.gatewayNoResponse") : `HTTP ${status}` });
 }
 
-// Plan Todo 23: the update button, its questions (new permission notice, shared schema, running turn) and its progress.
+// Plan Todo 23: the update button, its questions (new permission notice, new engine license, shared schema, running turn) and its progress.
 
 /**
  * 2026-10-18 user decision: the update waits while inbox questions wait for the user. `counters` are the inbox's server
@@ -82,7 +82,11 @@ export function updateStep(status, body) {
 	if (status === 202 && typeof b.id === "string") return { kind: "started", id: b.id, line: t("update.started", { from: b.from, to: b.to }) };
 	const notice = b.notice;
 	if (b.code === "consent_required" && notice !== null && typeof notice === "object" && Number.isInteger(notice.version) && typeof notice.text === "string") {
-		return { kind: "consent", message, notice: { version: notice.version, text: notice.text } };
+		return { kind: "consent", message, text: notice.text, accept: { noticeVersion: notice.version } };
+	}
+	const license = b.license;
+	if (b.code === "license_required" && license !== null && typeof license === "object" && typeof license.sha256 === "string" && typeof license.text === "string") {
+		return { kind: "consent", message, text: license.text, accept: { licenseSha256: license.sha256 } };
 	}
 	if (b.code === "schema_confirm" && Array.isArray(b.lines)) return { kind: "schema", message, lines: b.lines.filter((line) => typeof line === "string") };
 	if (b.code === "busy") return { kind: "busy", message };

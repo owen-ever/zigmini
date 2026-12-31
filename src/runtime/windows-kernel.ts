@@ -51,6 +51,8 @@ export interface WindowsKernel {
 	process(pid: number): WindowsProcess | null;
 	memory(): WindowsMemory;
 	pageFileBytes(): number;
+	/** What all drives have written since Windows began to count; null when no drive tells. Only the difference of two answers says something. */
+	diskWrittenBytes(): number | null;
 	/** The commands this process starts and everything they start: a job that this process joins, so no child is ever outside. */
 	job(): WindowsJob;
 	/** An empty job. */
@@ -92,6 +94,13 @@ const JOB_LIMITS_BYTES = 144;
 const KILL_ON_JOB_CLOSE = 0x2000;
 const MAX_MEMBERS = 4_096;
 const PAGE_BYTES = 4_096;
+const SHARE_READ_WRITE = 3;
+const OPEN_EXISTING = 3;
+/** IOCTL_DISK_PERFORMANCE needs no access to the drive, so no administrator. Its first two words are the bytes read and written. */
+const DISK_PERFORMANCE = 0x70020;
+const DISK_PERFORMANCE_BYTES = 88;
+/** Drive numbers may have gaps, so all that a PC may have are tried. */
+const MAX_DRIVES = 32;
 
 function openKernel(): WindowsKernel {
 	const { symbols: k } = dlopen("kernel32.dll", {
@@ -104,6 +113,8 @@ function openKernel(): WindowsKernel {
 		GetProcessTimes: { args: [FFIType.i64, FFIType.ptr, FFIType.ptr, FFIType.ptr, FFIType.ptr], returns: FFIType.i32 },
 		K32GetProcessMemoryInfo: { args: [FFIType.i64, FFIType.ptr, FFIType.u32], returns: FFIType.i32 },
 		GlobalMemoryStatusEx: { args: [FFIType.ptr], returns: FFIType.i32 },
+		CreateFileW: { args: [FFIType.ptr, FFIType.u32, FFIType.u32, FFIType.ptr, FFIType.u32, FFIType.u32, FFIType.i64], returns: FFIType.i64 },
+		DeviceIoControl: { args: [FFIType.i64, FFIType.u32, FFIType.ptr, FFIType.u32, FFIType.ptr, FFIType.u32, FFIType.ptr, FFIType.ptr], returns: FFIType.i32 },
 		CreateJobObjectW: { args: [FFIType.ptr, FFIType.ptr], returns: FFIType.i64 },
 		SetInformationJobObject: { args: [FFIType.i64, FFIType.i32, FFIType.ptr, FFIType.u32], returns: FFIType.i32 },
 		QueryInformationJobObject: { args: [FFIType.i64, FFIType.i32, FFIType.ptr, FFIType.u32, FFIType.ptr], returns: FFIType.i32 },
@@ -133,6 +144,8 @@ function openKernel(): WindowsKernel {
 	const counters = new BigUint64Array(COUNTERS_BYTES / 8);
 	const status = new BigUint64Array(8);
 	const pageFiles = new Uint32Array(1_024);
+	const drive = new BigInt64Array(DISK_PERFORMANCE_BYTES / 8);
+	const answered = new Uint32Array(1);
 	let job: WindowsJob | null = null;
 
 	function newJob(): OpenJob {
@@ -211,6 +224,19 @@ function openKernel(): WindowsKernel {
 				pages += pageFiles[at + 2]!;
 				if (pageFiles[at] === 0) return pages * PAGE_BYTES;
 			}
+		},
+		diskWrittenBytes() {
+			let written: number | null = null;
+			for (let number = 0; number < MAX_DRIVES; number += 1) {
+				const handle = k.CreateFileW(Buffer.from(`\\\\.\\PhysicalDrive${number}\0`, "utf16le"), 0, SHARE_READ_WRITE, null, OPEN_EXISTING, 0, 0n);
+				if (handle === -1n) continue;
+				try {
+					if (k.DeviceIoControl(handle, DISK_PERFORMANCE, null, 0, drive, drive.byteLength, answered, null)) written = (written ?? 0) + Number(drive[1]);
+				} finally {
+					k.CloseHandle(handle);
+				}
+			}
+			return written;
 		},
 		job: () => job ??= join(),
 		newJob,

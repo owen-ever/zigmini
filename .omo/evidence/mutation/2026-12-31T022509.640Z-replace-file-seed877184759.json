@@ -1,0 +1,141 @@
+{
+  "target": "replace-file",
+  "seed": 877184759,
+  "count": 12,
+  "results": [
+    {
+      "id": "src/runtime/move-folder.ts#negation-removal#0#if (!BUSY.has((error as NodeJS.ErrnoException).code ?? \"\") || io.now() + wait > deadline) throw error;",
+      "file": "src/runtime/move-folder.ts",
+      "line": 17,
+      "operator": "negation-removal",
+      "before": "\t\t\tif (!BUSY.has((error as NodeJS.ErrnoException).code ?? \"\") || io.now() + wait > deadline) throw error;",
+      "after": "\t\t\tif (BUSY.has((error as NodeJS.ErrnoException).code ?? \"\") || io.now() + wait > deadline) throw error;",
+      "killedBy": "windows-tries-a-held-file-again-after-short-waits: EPERM",
+      "verdict": "killed",
+      "ms": 67
+    },
+    {
+      "id": "src/runtime/move-folder.ts#number-shift#0#for (let wait = 50; ; wait = Math.min(wait * 2, 1000)) {",
+      "file": "src/runtime/move-folder.ts",
+      "line": 13,
+      "operator": "number-shift",
+      "before": "\tfor (let wait = 50; ; wait = Math.min(wait * 2, 1000)) {",
+      "after": "\tfor (let wait = 51; ; wait = Math.min(wait * 2, 1000)) {",
+      "killedBy": "windows-tries-a-held-file-again-after-short-waits: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 71
+    },
+    {
+      "id": "src/runtime/move-folder.ts#relational-flip#0#if (!BUSY.has((error as NodeJS.ErrnoException).code ?? \"\") || io.now() + wait > deadline) throw error;",
+      "file": "src/runtime/move-folder.ts",
+      "line": 17,
+      "operator": "relational-flip",
+      "before": "\t\t\tif (!BUSY.has((error as NodeJS.ErrnoException).code ?? \"\") || io.now() + wait > deadline) throw error;",
+      "after": "\t\t\tif (!BUSY.has((error as NodeJS.ErrnoException).code ?? \"\") || io.now() + wait >= deadline) throw error;",
+      "killedBy": "windows-counts-the-time-of-the-rename-itself-up-to-the-limit: EBUSY",
+      "verdict": "killed",
+      "ms": 69
+    },
+    {
+      "id": "src/runtime/move-folder.ts#statement-deletion#0#return step();",
+      "file": "src/runtime/move-folder.ts",
+      "line": 15,
+      "operator": "statement-deletion",
+      "before": "\t\t\treturn step();",
+      "after": "",
+      "killedBy": "timeout: no verdict in 30000 ms (SIGKILL)",
+      "verdict": "timeout",
+      "ms": 30043
+    },
+    {
+      "id": "src/runtime/move-folder.ts#number-shift#1#for (let wait = 50; ; wait = Math.min(wait * 2, 1000)) {",
+      "file": "src/runtime/move-folder.ts",
+      "line": 13,
+      "operator": "number-shift",
+      "before": "\tfor (let wait = 50; ; wait = Math.min(wait * 2, 1000)) {",
+      "after": "\tfor (let wait = 50; ; wait = Math.min(wait * 3, 1000)) {",
+      "killedBy": "windows-tries-a-held-file-again-after-short-waits: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 62
+    },
+    {
+      "id": "src/runtime/move-folder.ts#number-shift#2#for (let wait = 50; ; wait = Math.min(wait * 2, 1000)) {",
+      "file": "src/runtime/move-folder.ts",
+      "line": 13,
+      "operator": "number-shift",
+      "before": "\tfor (let wait = 50; ; wait = Math.min(wait * 2, 1000)) {",
+      "after": "\tfor (let wait = 50; ; wait = Math.min(wait * 2, 1001)) {",
+      "killedBy": "windows-never-waits-longer-than-a-second-at-once: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 64
+    },
+    {
+      "id": "src/runtime/replace-file.ts#number-shift#0#export const REPLACE_RETRY_MS = 2000;",
+      "file": "src/runtime/replace-file.ts",
+      "line": 5,
+      "operator": "number-shift",
+      "before": "export const REPLACE_RETRY_MS = 2000;",
+      "after": "export const REPLACE_RETRY_MS = 2001;",
+      "killedBy": "windows-counts-the-time-of-the-rename-itself-up-to-the-limit: Missing expected exception.",
+      "verdict": "killed",
+      "ms": 59
+    },
+    {
+      "id": "src/runtime/move-folder.ts#logical-flip#0#if (!BUSY.has((error as NodeJS.ErrnoException).code ?? \"\") || io.now() + wait > deadline) throw error;",
+      "file": "src/runtime/move-folder.ts",
+      "line": 17,
+      "operator": "logical-flip",
+      "before": "\t\t\tif (!BUSY.has((error as NodeJS.ErrnoException).code ?? \"\") || io.now() + wait > deadline) throw error;",
+      "after": "\t\t\tif (!BUSY.has((error as NodeJS.ErrnoException).code ?? \"\") && io.now() + wait > deadline) throw error;",
+      "killedBy": "windows-gives-up-within-two-seconds-with-the-last-error-unchanged: Missing expected exception.",
+      "verdict": "killed",
+      "ms": 65
+    },
+    {
+      "id": "src/runtime/move-folder.ts#statement-deletion#0#if (!BUSY.has((error as NodeJS.ErrnoException).code ?? \"\") || io.now() + wait > deadline) throw error;",
+      "file": "src/runtime/move-folder.ts",
+      "line": 17,
+      "operator": "statement-deletion",
+      "before": "\t\t\tif (!BUSY.has((error as NodeJS.ErrnoException).code ?? \"\") || io.now() + wait > deadline) throw error;",
+      "after": "",
+      "killedBy": "windows-gives-up-within-two-seconds-with-the-last-error-unchanged: Missing expected exception.",
+      "verdict": "killed",
+      "ms": 57
+    },
+    {
+      "id": "src/runtime/replace-file.ts#boolean-flip#0#if ((statSync(file, { throwIfNoEntry: false })?.size ?? 0) <= maxBytes) return;",
+      "file": "src/runtime/replace-file.ts",
+      "line": 17,
+      "operator": "boolean-flip",
+      "before": "\tif ((statSync(file, { throwIfNoEntry: false })?.size ?? 0) <= maxBytes) return;",
+      "after": "\tif ((statSync(file, { throwIfNoEntry: true })?.size ?? 0) <= maxBytes) return;",
+      "killedBy": "bug 949: a file of lines is shortened only above its limit: ENOENT: no such file or directory, stat '/tmp/zgw-mutant-run-Z2fn5E/zgw-cap-vQBar4/lines'",
+      "verdict": "killed",
+      "ms": 66
+    },
+    {
+      "id": "src/runtime/move-folder.ts#statement-deletion#0#if (!isWindows(platform)) return step();",
+      "file": "src/runtime/move-folder.ts",
+      "line": 11,
+      "operator": "statement-deletion",
+      "before": "\tif (!isWindows(platform)) return step();",
+      "after": "",
+      "killedBy": "a-mac-renames-once-and-neither-waits-nor-reads-the-clock: clock",
+      "verdict": "killed",
+      "ms": 88
+    },
+    {
+      "id": "src/runtime/replace-file.ts#relational-flip#0#if ((statSync(file, { throwIfNoEntry: false })?.size ?? 0) <= maxBytes) return;",
+      "file": "src/runtime/replace-file.ts",
+      "line": 17,
+      "operator": "relational-flip",
+      "before": "\tif ((statSync(file, { throwIfNoEntry: false })?.size ?? 0) <= maxBytes) return;",
+      "after": "\tif ((statSync(file, { throwIfNoEntry: false })?.size ?? 0) < maxBytes) return;",
+      "killedBy": "bug 949: a file of lines is shortened only above its limit: ENOENT: no such file or directory, open '/tmp/zgw-mutant-run-Z2fn5E/zgw-cap-b1pciB/lines'",
+      "verdict": "killed",
+      "ms": 95
+    }
+  ],
+  "survivors": [],
+  "excluded": {}
+}

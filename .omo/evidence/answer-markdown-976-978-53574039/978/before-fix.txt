@@ -1,0 +1,26 @@
+# test/unit/marks-web.test.ts on the web files of dev 2b5351dad
+AssertionError: 85216 runs became 330416
+(fail) open marks guard: twice-as-many-open-marks-take-twice-the-work: arguments [47.90ms]
+AssertionError: 128215 runs became 496415
+(fail) open marks guard: twice-as-many-open-marks-take-twice-the-work: globs [70.20ms]
+AssertionError: 42616 runs became 165216
+(fail) open marks guard: twice-as-many-open-marks-take-twice-the-work: single stars [19.14ms]
+AssertionError: 42816 runs became 165616
+(fail) open marks guard: twice-as-many-open-marks-take-twice-the-work: underscores [22.49ms]
+AssertionError: 22916 runs became 85816
+(fail) open marks guard: twice-as-many-open-marks-take-twice-the-work: tildes [13.73ms]
+AssertionError: 86439 runs became 332839
+(fail) open marks guard: twice-as-many-open-marks-take-twice-the-work: a pair at the end [44.30ms]
+AssertionError: 89816 runs became 339616
+(fail) open marks guard: twice-as-many-open-marks-take-twice-the-work: a pair behind each [49.68ms]
+AssertionError: 313716 runs became 1227416
+(fail) open marks guard: twice-as-many-open-marks-take-twice-the-work: every mark [226.85ms]
+AssertionError: 336016 runs became 1312016
+(fail) open marks guard: twice-as-many-open-marks-take-twice-the-work: stars inside words behind them [231.68ms]
+AssertionError: 336316 runs became 1312616
+(fail) open marks guard: twice-as-many-open-marks-take-twice-the-work: stars between points behind them [227.56ms]
+(pass) open marks guard: an-answer-looks-as-marked-alone-draws-it [9.42ms]
+(pass) open marks guard: any-mix-of-marks-looks-as-marked-alone-draws-it [221.99ms]
+ 2 pass
+ 10 fail
+Ran 12 tests across 1 file. [1224.00ms]

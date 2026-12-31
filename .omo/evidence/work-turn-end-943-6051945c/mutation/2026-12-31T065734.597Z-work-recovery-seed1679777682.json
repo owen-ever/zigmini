@@ -1,0 +1,189 @@
+{
+  "target": "bugs 655 and 674 work recovery after a reconnect (src/work.ts, src/work-recovery.ts)",
+  "seed": 1679777682,
+  "candidates": 67,
+  "excluded": {
+    "src/work.ts#relational-flip#0#if (attempt < (this.appliedAttempts.get(workId) ?? 0)) return false;": "every attempt has its own number and asks once, so the two sides are never equal",
+    "src/work.ts#statement-deletion#0#this.rechecks.delete(workId);": "the map then keeps the handle of a timer that already ran; its only readers pass it to clearTimeout, which ignores it"
+  },
+  "ms": 21971,
+  "results": [
+    {
+      "id": "src/work.ts#equality-flip#1#if (newest !== opening && newest?.promise === opening.promise) return;",
+      "file": "src/work.ts",
+      "line": 1509,
+      "operator": "equality-flip",
+      "before": "\t\t\tif (newest !== opening && newest?.promise === opening.promise) return;",
+      "after": "\t\t\tif (newest !== opening && newest?.promise !== opening.promise) return;",
+      "killedBy": "a command that waits for the unanswered open goes out with the open sent again, whatever the first one says: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 2388
+    },
+    {
+      "id": "src/work.ts#equality-flip#0#if (!this.ready || generation !== this.generation) return;#copy4",
+      "file": "src/work.ts",
+      "line": 1709,
+      "operator": "equality-flip",
+      "before": "\t\tif (!this.ready || generation !== this.generation) return;",
+      "after": "\t\tif (!this.ready || generation === this.generation) return;",
+      "killedBy": "a healthy engine: each stopped work gets its stall alert at 10 minutes: stall alerts at minute 11.0 (after the stall time), work 1 read first, errors: none",
+      "verdict": "killed",
+      "ms": 198
+    },
+    {
+      "id": "src/work.ts#boolean-flip#0#if (opening) opening.missed = true;",
+      "file": "src/work.ts",
+      "line": 1720,
+      "operator": "boolean-flip",
+      "before": "\t\t\t\t\tif (opening) opening.missed = true;",
+      "after": "\t\t\t\t\tif (opening) opening.missed = false;",
+      "killedBy": "open_session of work 2 never answers until minute 20, then only a later attempt is answered: work 2 is judged too: stall alerts at minute 80.0 (an hour after the engine recovered), work 1 read first, errors: Error: omo_unanswered: work 90a84f2d-b303-4606-8cad-6689793d23a5; Error: omo_unanswered: work 90a84f2d-b303-4606-8cad-6689793d23a5; Error: omo_unanswered: work 90a84f2d-b303-4606-8cad-6689793d23a5; Error: omo_unanswered: work 90a84f2d-b303-4606-8cad-6689793d23a5; Error: omo_unanswered: work 90a84f2d-b303-4606-8cad-6689793d23a5; Error: omo_unanswered: work 90a84f2d-b303-4606-8cad-6689793d23a5; Error: omo_unanswered: work 90a84f2d-b303-4606-8cad-6689793d23a5; Error: omo_unanswered: work 90a84f2d-b303-4606-8cad-6689793d23a5; Error: omo_unanswered: work 90a84f2d-b303-4606-8cad-6689793d23a5; Error: omo_unanswered: work 90a84f2d-b303-4606-8cad-6689793d23a5; Error: omo_unanswered: work 90a84f2d-b303-4606-8cad-6689793d23a5",
+      "verdict": "killed",
+      "ms": 1667
+    },
+    {
+      "id": "src/work.ts#equality-flip#0#const run = this.readEvidence(workId).finally(() => { if (this.reconciliations.get(workId) === run) this.reconciliations.delete(workId); });",
+      "file": "src/work.ts",
+      "line": 1693,
+      "operator": "equality-flip",
+      "before": "\t\tconst run = this.readEvidence(workId).finally(() => { if (this.reconciliations.get(workId) === run) this.reconciliations.delete(workId); });",
+      "after": "\t\tconst run = this.readEvidence(workId).finally(() => { if (this.reconciliations.get(workId) !== run) this.reconciliations.delete(workId); });",
+      "killedBy": "get_state of work 2 is refused for now: it is sent again after a delay that doubles from 30 seconds to 10 minutes: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 1886
+    },
+    {
+      "id": "src/work.ts#statement-deletion#0#return run;#copy2",
+      "file": "src/work.ts",
+      "line": 1576,
+      "operator": "statement-deletion",
+      "before": "\t\treturn run;",
+      "after": "",
+      "killedBy": "a healthy engine: each stopped work gets its stall alert at 10 minutes: stall alerts at minute 11.0 (after the stall time), work 1 read first, errors: none",
+      "verdict": "killed",
+      "ms": 189
+    },
+    {
+      "id": "src/work.ts#boolean-flip#0#const opening: Opening = { ...(prior ?? Promise.withResolvers<Binding>()), missed: false };",
+      "file": "src/work.ts",
+      "line": 1462,
+      "operator": "boolean-flip",
+      "before": "\t\tconst opening: Opening = { ...(prior ?? Promise.withResolvers<Binding>()), missed: false };",
+      "after": "\t\tconst opening: Opening = { ...(prior ?? Promise.withResolvers<Binding>()), missed: true };",
+      "killedBy": "a command that waits for the unanswered open goes out with the open sent again, whatever the first one says: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 2381
+    },
+    {
+      "id": "src/work.ts#statement-deletion#0#this.rechecks.set(workId, timer);",
+      "file": "src/work.ts",
+      "line": 1758,
+      "operator": "statement-deletion",
+      "before": "\t\tthis.rechecks.set(workId, timer);",
+      "after": "",
+      "killedBy": "the rechecks stop when a late answer or another read of the work arrives: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 1978
+    },
+    {
+      "id": "src/work.ts#equality-flip#1#if (status === \"ready\" && this.omo.currentStatus !== \"ready\") return;",
+      "file": "src/work.ts",
+      "line": 2060,
+      "operator": "equality-flip",
+      "before": "\t\tif (status === \"ready\" && this.omo.currentStatus !== \"ready\") return;",
+      "after": "\t\tif (status === \"ready\" && this.omo.currentStatus === \"ready\") return;",
+      "killedBy": "a healthy engine: each stopped work gets its stall alert at 10 minutes: stall alerts at minute 11.0 (after the stall time), work 1 read first, errors: none",
+      "verdict": "killed",
+      "ms": 177
+    },
+    {
+      "id": "src/work.ts#statement-deletion#0#this.generation++;",
+      "file": "src/work.ts",
+      "line": 2064,
+      "operator": "statement-deletion",
+      "before": "\t\t\tthis.generation++;",
+      "after": "",
+      "killedBy": "one work at a time: a recheck waits for the read before it, and a queued one ends with its connection: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 1897
+    },
+    {
+      "id": "src/work.ts#equality-flip#0#if (status !== \"ready\") {",
+      "file": "src/work.ts",
+      "line": 2062,
+      "operator": "equality-flip",
+      "before": "\t\tif (status !== \"ready\") {",
+      "after": "\t\tif (status === \"ready\") {",
+      "killedBy": "a healthy engine: each stopped work gets its stall alert at 10 minutes: stall alerts at minute 11.0 (after the stall time), work 1 read first, errors: none",
+      "verdict": "killed",
+      "ms": 171
+    },
+    {
+      "id": "src/work.ts#negation-removal#0#if (!this.ready || generation !== this.generation) return;#copy4",
+      "file": "src/work.ts",
+      "line": 1709,
+      "operator": "negation-removal",
+      "before": "\t\tif (!this.ready || generation !== this.generation) return;",
+      "after": "\t\tif (this.ready || generation !== this.generation) return;",
+      "killedBy": "a healthy engine: each stopped work gets its stall alert at 10 minutes: stall alerts at minute 11.0 (after the stall time), work 1 read first, errors: none",
+      "verdict": "killed",
+      "ms": 188
+    },
+    {
+      "id": "src/work.ts#statement-deletion#0#if (attempt < (this.appliedAttempts.get(workId) ?? 0)) return false;",
+      "file": "src/work.ts",
+      "line": 1518,
+      "operator": "statement-deletion",
+      "before": "\t\tif (attempt < (this.appliedAttempts.get(workId) ?? 0)) return false;",
+      "after": "",
+      "killedBy": "a state read answered after a newer one was applied changes nothing; in order both are applied: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 2066
+    },
+    {
+      "id": "src/work.ts#logical-flip#0#if (prior && !prior.missed) return prior.promise;",
+      "file": "src/work.ts",
+      "line": 1453,
+      "operator": "logical-flip",
+      "before": "\t\tif (prior && !prior.missed) return prior.promise;",
+      "after": "\t\tif (prior || !prior.missed) return prior.promise;",
+      "killedBy": "a healthy engine: each stopped work gets its stall alert at 10 minutes: stall alerts at minute 11.0 (after the stall time), work 1 read first, errors: TypeError: undefined is not an object (evaluating 'prior.missed'); TypeError: undefined is not an object (evaluating 'prior.missed')",
+      "verdict": "killed",
+      "ms": 172
+    },
+    {
+      "id": "src/work.ts#statement-deletion#0#this.refusedRead(workId, generation, recheckMs, late);",
+      "file": "src/work.ts",
+      "line": 1727,
+      "operator": "statement-deletion",
+      "before": "\t\t\t\t\t\tthis.refusedRead(workId, generation, recheckMs, late);",
+      "after": "",
+      "killedBy": "a hard refusal of the read 40 seconds after it was sent is reconcile evidence, and the read is not sent again: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 2304
+    },
+    {
+      "id": "src/work.ts#negation-removal#0#if (!this.ready || generation !== this.generation) return;",
+      "file": "src/work.ts",
+      "line": 2097,
+      "operator": "negation-removal",
+      "before": "\t\tif (!this.ready || generation !== this.generation) return;",
+      "after": "\t\tif (this.ready || generation !== this.generation) return;",
+      "killedBy": "a healthy engine: each stopped work gets its stall alert at 10 minutes: stall alerts at minute 11.0 (after the stall time), work 1 read first, errors: none",
+      "verdict": "killed",
+      "ms": 173
+    },
+    {
+      "id": "src/work.ts#equality-flip#0#if (!this.ready || generation !== this.generation) return;#copy2",
+      "file": "src/work.ts",
+      "line": 2106,
+      "operator": "equality-flip",
+      "before": "\t\t\tif (!this.ready || generation !== this.generation) return;",
+      "after": "\t\t\tif (!this.ready || generation === this.generation) return;",
+      "killedBy": "a healthy engine: each stopped work gets its stall alert at 10 minutes: stall alerts at minute 11.0 (after the stall time), work 1 read first, errors: none",
+      "verdict": "killed",
+      "ms": 172
+    }
+  ],
+  "survivors": []
+}

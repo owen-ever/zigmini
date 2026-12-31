@@ -1,5 +1,5 @@
 import { deepStrictEqual, ok, rejects, strictEqual, throws } from "node:assert/strict";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, watch, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type * as Launchd from "../../src/cli/launchd.ts";
@@ -8,6 +8,7 @@ import type * as Shutdown from "../../src/runtime/shutdown-request.ts";
 import type * as WindowsProcess from "../../src/runtime/windows-process.ts";
 import type * as Control from "../../src/supervisor/control.ts";
 import type * as Core from "../../src/supervisor/core.ts";
+import type * as Main from "../../src/supervisor/main.ts";
 import type * as Services from "../../src/supervisor/services.ts";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
 
@@ -24,6 +25,7 @@ export interface Modules {
 	readonly paths: typeof Paths;
 	readonly shutdown: typeof Shutdown;
 	readonly windowsProcess: typeof WindowsProcess;
+	readonly main: typeof Main;
 }
 
 export const load = async (src: string): Promise<Modules> => ({
@@ -34,6 +36,7 @@ export const load = async (src: string): Promise<Modules> => ({
 	paths: await import(join(src, "runtime/paths.ts")),
 	shutdown: await import(join(src, "runtime/shutdown-request.ts")),
 	windowsProcess: await import(join(src, "runtime/windows-process.ts")),
+	main: await import(join(src, "supervisor/main.ts")),
 });
 
 /** Lets the handlers that a resolved promise queued run before the next check. */
@@ -637,6 +640,68 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			} finally { server.stop(true); }
 		},
 	},
+	{
+		name: "970-a-control-record-keeps-its-version-is-valid-without-one-and-drops-one-that-is-not-text",
+		run: (m) => {
+			const root = mkdtempSync(join(tmpdir(), "zgw-control-"));
+			try {
+				const file = join(root, "supervisor.json");
+				const read = (value: object) => {
+					writeFileSync(file, JSON.stringify(value));
+					return m.control.readControl(file);
+				};
+				strictEqual(m.control.readControl(file), null);
+				const old = { pid: 7, port: 8, token: "t", protocol: 1 };
+				deepStrictEqual(read(old), old);
+				deepStrictEqual(read({ ...old, version: "4.1.0-beta" }), { ...old, version: "4.1.0-beta" });
+				deepStrictEqual(read({ ...old, version: 5 }), old);
+				for (const key of Object.keys(old)) strictEqual(read({ ...old, [key]: undefined }), null, key);
+			} finally { rmSync(root, { recursive: true, force: true }); }
+		},
+	},
+	{
+		name: "970-the-supervisor-writes-the-version-of-its-package-and-none-when-that-cannot-be-read",
+		run: async (m) => {
+			const signals = ["SIGINT", "SIGTERM", "SIGHUP"] as const;
+			for (const [text, want] of [['{"version":"9.9.9"}', { version: "9.9.9" }], ["not json", {}]] as const) {
+				const root = mkdtempSync(join(tmpdir(), "zgw-version-"));
+				const before = signals.map((name) => process.listeners(name));
+				try {
+					const [pkg, home] = [join(root, "package"), join(root, "home")];
+					const run = join(home, "run");
+					mkdirSync(pkg);
+					mkdirSync(run, { recursive: true });
+					writeFileSync(join(pkg, "package.json"), text);
+					const ctx = { ...m.launchd.systemContext({ ZIGMINI_HOME: home }), packageRoot: pkg };
+					// A slot record and only a stopped service: the supervisor starts no program.
+					writeFileSync(ctx.paths.slotsFile, JSON.stringify({ schema: 1, slots: [{ slot: "a", state: "active", port: 4100, version: "1", snapshot: join(home, "generations/1"), engine: null, since: "" }] }));
+					const gateway = spec("gateway", { workingDirectory: home, log: join(home, "logs/gateway.log") });
+					writeFileSync(join(run, "supervisor-services.json"), JSON.stringify({ version: 1, services: [{ spec: gateway, process: null, stopped: true, lastExit: null }] }));
+					const file = join(run, "supervisor.json");
+					const written = new Promise<void>((resolve, reject) => {
+						const watcher = watch(run);
+						const timer = setTimeout(() => { watcher.close(); reject(new Error("control_record_missing")); }, 5_000);
+						watcher.on("change", () => {
+							if (!existsSync(file)) return;
+							clearTimeout(timer);
+							watcher.close();
+							resolve();
+						});
+					});
+					const ended = m.main.main([], process.platform, ctx);
+					await Promise.race([written, ended.then((code) => { throw new Error(`supervisor_ended:${code}`); })]);
+					const record = JSON.parse(readFileSync(file, "utf8")) as Control.ControlRecord;
+					await m.control.supervisorRequest(m.control.readControl(file)!, { action: "stopAll" });
+					strictEqual(await ended, 0);
+					deepStrictEqual("version" in record ? { version: record.version } : {}, want);
+				} finally {
+					// main() listens for the signals of its own process, which here is the test's.
+					signals.forEach((name, i) => { for (const listener of process.listeners(name)) if (!before[i]!.includes(listener)) process.removeListener(name, listener); });
+					rmSync(root, { recursive: true, force: true });
+				}
+			}
+		},
+	},
 ];
 
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
@@ -647,6 +712,9 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/supervisor/core.ts", anchor: "export function processStartCommand(" },
 	{ file: "src/supervisor/core.ts", anchor: "export function createSupervisor(" },
 	{ file: "src/supervisor/control.ts", anchor: "export function serveControl(" },
+	{ file: "src/supervisor/control.ts", anchor: "export function readControl(" },
+	{ file: "src/supervisor/main.ts", anchor: "const version = installedVersion(ctx.packageRoot);", lines: 1 },
+	{ file: "src/supervisor/main.ts", anchor: "const record: ControlRecord = {", lines: 1 },
 	{ file: "src/runtime/shutdown-request.ts", anchor: "export function shutdownAnswer(" },
 	{ file: "src/runtime/shutdown-request.ts", anchor: "export async function answersLeft(" },
 	{ file: "src/runtime/shutdown-request.ts", anchor: "export function shutdownUrl(" },

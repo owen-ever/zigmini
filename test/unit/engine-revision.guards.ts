@@ -120,7 +120,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			kind: "npm", origin: "cli", current: { version: "1.0.0", engineOmo: "5.1.30" },
 			target: { version: "1.0.1", source: "fixture", notice: { version: 1, text: "fixture" }, engine: { omo: "5.1.30", threadSchema: 7 } },
 			consent: { noticeVersion: 1, noticeSha256: "", acceptedAt: "", zigminiVersion: "1.0.0" },
-			pending: null, busy: false, force: false, confirmSchema: true, running: false, store: { state: "missing" }, globalEngine: null,
+			pending: null, licenses: [], busy: false, force: false, confirmSchema: true, running: false, store: { state: "missing" }, globalEngine: null,
 		};
 		for (const [currentOmo, currentRevision, targetOmo, targetRevision, changed] of [
 			["5.1.30", undefined, "5.1.30", undefined, false],

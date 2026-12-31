@@ -1,0 +1,51 @@
+package dev.zigmini.app
+
+import dev.zigmini.app.ui.MarkdownBlock
+import dev.zigmini.app.ui.markdownBlocks
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.io.File
+import kotlin.random.Random
+
+/** Scratch, not committed: the blocks of the old splitter (origin/dev 2b5351dad, core/Images.kt) and of the new code are the same for pictures outside code. */
+class ScratchOldPictureSplitTest {
+    private val image = Regex("""!\[([^\]\n]*)]\(\s*<?([^)\s>]+)>?(?:\s+"[^"]*")?\s*\)""")
+
+    private fun old(text: String): List<MarkdownBlock> {
+        val parts = mutableListOf<MarkdownBlock>()
+        var at = 0
+        for (m in image.findAll(text)) {
+            val before = text.substring(at, m.range.first).trim('\n')
+            if (before.isNotBlank()) parts += MarkdownBlock.Text(before)
+            parts += MarkdownBlock.Picture(m.groupValues[1], m.groupValues[2])
+            at = m.range.last + 1
+        }
+        val rest = text.substring(at).trim('\n')
+        if (rest.isNotBlank() || parts.isEmpty()) parts += MarkdownBlock.Text(rest)
+        if (parts.size == 1 && parts[0] is MarkdownBlock.Text) return markdownBlocks(text, copyable = true)
+        return parts.flatMap { if (it is MarkdownBlock.Text) markdownBlocks(it.text, copyable = true) else listOf(it) }
+    }
+
+    private val lines = listOf(
+        "", "", "글 한 줄", "# 제목", "- 항목", "  - 안쪽", "1. 하나", "> 인용", "> > 안쪽 인용", "| a | b |", "| - | - |", "| 1 | 2 |", "`코드`와 글", "``두 겹`` 글", "**굵게 `안`** 글", "[글](https://example.com)",
+        "![하나](/api/media/1.png)", "![](/api/media/2.png)", "앞 ![셋](https://example.com/3.png) 뒤", "> ![넷](/api/media/4.png) 인용", "| ![표](/api/media/5.png) | `코드` |", "- ![항목](/6.png)",
+        "`코드` ![일곱](/7.png) `또`", "![제목](/8.png \"제목\")![붙음](</9.png>)", "[![배지](/10.png)](https://example.com)", "![여러 줄](\n/11.png)", "![주소 아님]", "![메모](메모)",
+        "```sh\nbun test\n```", "   ```\n   안쪽\n   ```", "````\n```\n````", "> ```\n> 코드\n> ```", "---", "\t탭", "끝  ",
+    )
+
+    @Test
+    fun theOldAndTheNewCodeGiveTheSameBlocksForPicturesOutsideCode() {
+        val seed = testSeed("oldPictureSplit")
+        val random = Random(seed)
+        var pictures = 0
+        repeat(40_000) {
+            val text = List(random.nextInt(1, 14)) { lines.random(random) }.joinToString(if (random.nextInt(5) == 0) "\r\n" else "\n")
+            val expected = old(text)
+            pictures += expected.count { it is MarkdownBlock.Picture }
+            assertEquals("seed=$seed text=<$text>", expected, markdownBlocks(text, copyable = true, pictures = true))
+        }
+        assertTrue(pictures > 10_000)
+        File("build/mutation").apply { mkdirs() }.resolve("scratch-old-split.log").writeText("seed=$seed texts=40000 pictures=$pictures equal\n")
+    }
+}

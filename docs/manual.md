@@ -346,7 +346,7 @@ Right-click a message to attach it as a reference tag above the input box. The m
 
 The **Memo** button opens and closes the memo. Keep frequent prompts or notes there. It saves on its own. **Keep an image** keeps up to 2 images in it. **Copy** copies the words of the memo, not its images. You can't press it while the memo has no words. A click outside the memo closes it too.
 
-In the phone app the open memo takes the whole chat area and hides the chat input and the **New app version** row. Close it with its **Close** button or Back. Press an image in the memo to save it to the phone's photos (`Pictures/zigmini`). Only the ✕ on the image removes it from the memo.
+In the phone app the open memo takes the whole chat area and hides the chat input and the **New app version** row. Close it with its **Close** button or Back. Press an image in the memo to save it to the phone's photos (`Pictures/zigmini`). Only the ✕ on the image removes it from the memo. What you write without a connection stays on the phone, and the app saves it once it's connected again. If another device changed the memo meanwhile, both texts stay and yours goes below.
 
 #### Auto copy
 
@@ -819,7 +819,7 @@ With it on, the gateway checks the computer every 15 seconds and keeps the total
 
 Waiting commands go in request order. A much shorter command (a quarter of the time or less) may go first. A long command is passed at most 4 times, though, and not at all once it has waited 60 minutes. A waiting card shows its position and `expected start HH:MM` with the basis, for example `(median of the last 5 runs)` or `(from the last 20 mutation runs)`. A running command shows `expected end HH:MM`. Without an estimate the card says `no estimate`.
 
-The gateway measures and remembers how much memory and CPU each command uses. A command starts beside others only when it fits into the free memory. Nobody knows yet how much a new command will use, so two new commands never start within 3 minutes of each other while the first one still runs. A command that has waited long for memory keeps back the commands behind it for a while, so a large one doesn't wait for ever. Agents look a command up with `zigmini heavy check -- <command>`: it's `light`, `heavy` or has `no record`. Only light commands run outside a heavy slot, and sub-tasks get the same instruction. With Heavy slot auto-sizing off, commands are still measured, but none of them waits.
+The gateway measures and remembers how much memory and CPU each command uses. A command starts beside others only when it fits into the free memory. Nobody knows yet how much a new command will use, so new commands start 3 minutes apart. When only one of them runs and its memory hasn't grown for 60 seconds, the next one starts sooner. A command that has waited long for memory keeps back the commands behind it for a while, so a large one doesn't wait for ever. Agents look a command up with `zigmini heavy check -- <command>`: it's `light`, `heavy` or has `no record`. Only light commands run outside a heavy slot, and sub-tasks get the same instruction. With Heavy slot auto-sizing off, commands are still measured, but none of them waits.
 
 Want a work's heavy commands to go first? Tell main in the chat. There's no button or command for it. Main changes the order only when you ask, and the card then shows `operator priority`.
 
@@ -1059,7 +1059,16 @@ Open it from **Work** in the bottom menu. The AI subscription usage is at the to
 
 The usage shows a percentage, a bar and the time until the limit resets for each signed-in account. **Used** and **Left** switch what the numbers mean. The mark on a bar shows where it would stand now if you used the limit evenly. **Details** shows every limit of each account. The accounts have the same numbers as on the **Model accounts** screen. You change their order in the web settings on the computer, and the app follows at once. An older gateway doesn't send this, and then the usage isn't there.
 
-With two or more registered gateways, a one-line picker shows right below the usage. It names the gateway you're using and its connection: "Connected", "Connecting…" or "Disconnected". Tap it to open the list of your gateways, then tap another one to switch to it. A long list scrolls on its own. To keep the gateway you have, tap outside the list or go back. The screen that says a gateway can't be reached has the same picker.
+A one-line picker shows right below the usage. It names the gateway you're using and its connection: "Connected", "Connecting…" or "Disconnected". Tap it to open the list of your gateways, then tap another one to switch to it. A long list scrolls on its own. To keep the gateway you have, tap outside the list or go back. With two or more gateways, the screen that says a gateway can't be reached has the same picker.
+
+Below the picker you see what the computer of that gateway uses. Open the list to see the same for every gateway, so you can tell which computer is busy. A bar shows how much of the whole is in use.
+
+- **CPU:** the use of all cores together.
+- **RAM:** what is in use and what there is, for example 15.6/24GB.
+- **Disk:** what is in use and what there is on the disk that holds zigmini.
+- **Engine:** how much of the computer's RAM the agent engine of that gateway uses. The RAM value already includes it.
+
+The app reads the values every 15 seconds, and only while you look at Work status. A value it couldn't read shows as "-". For example, the CPU shows "-" for the first 15 seconds after a gateway starts. If you see "Update it to see these" instead, update that gateway. If you see "Can't connect", check that the computer is on. The numbers can differ a little from Activity Monitor, Finder and Task Manager, because those count in another way.
 
 Slot states include **In progress**, **Waiting for input**, **Waiting**, **Waiting for child tasks**, **Waiting on work**, **Stopped**, **Not responding**, **Broken**, **Done**, **Failed** and **Cancelled**. Section 2.7 says what **Waiting**, **Waiting on work**, **Stopped** and **Not responding** mean. Long press a slot to see why.
 
@@ -1095,7 +1104,9 @@ Slot states include **In progress**, **Waiting for input**, **Waiting**, **Waiti
 
 - Each registered gateway has its own notification connection.
 - Open web settings to choose the app notification level. In the app, choose it in **More > Language and notifications**.
-- **Inbox notifications only** is the default. It keeps the existing confirmation notifications.
+- **Inbox notifications only** is the default. Your phone tells you about every inbox card that waits for your answer: questions, security checks, permission to run a command or use a tool, new scheduled runs and broken works.
+- An inbox notification shows only the card's title and a short description. For a security check that's the repository and how many values of each kind were found. You see the values and the command only in the inbox.
+- Tap an inbox notification to open that card in the inbox.
 - **All reply notifications** includes confirmation notifications and each completed main/work agent reply. User messages and streaming fragments do not alert.
 - Both screens edit the same saved gateway value. The app edits only its active gateway. Changing the value does not replay old replies.
 - If saving fails, the last confirmed choice stays selected. Retry reloads the saved value. Select the desired choice after reloading.

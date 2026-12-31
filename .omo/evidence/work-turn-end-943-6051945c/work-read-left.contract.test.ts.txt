@@ -1,0 +1,39 @@
+import { afterAll, beforeAll, expect, test } from "bun:test";
+import { rmSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { bootWorkChat, until, type WorkChatRig } from "../fixtures/work-chat-rig.ts";
+let rig: WorkChatRig;
+beforeAll(async () => { rig = await bootWorkChat({ modelInput: ["text", "image"] }); }, 120_000);
+afterAll(async () => { rmSync(HOLD, { force: true }); await rig?.close(); }, 60_000);
+const HOLD = "/tmp/zgw-6051945c/hold-read", SILENT = "ZGW_WORK_SILENT", FRESH = false;
+const asMain = async (operation: string, payload: Record<string, unknown>) => { const main = join(rig.h.sessionDir, "zgw-main.jsonl");
+	const r = await fetch(`${rig.base}/internal/work`, { method: "POST", headers: { authorization: `Bearer ${rig.h.token}`, "content-type": "application/json" }, body: JSON.stringify({ operation, sourceSessionPath: main, requestKey: JSON.stringify([main, crypto.randomUUID()]), payload }) });
+	return { status: r.status, body: await r.json() as any }; };
+const stored = async (id: string) => { const { body } = await asMain("list", { filter: "all" }); const row = body.works?.find((w: any) => w.id === id || w.work_id === id); return `${row?.status}/${row?.statusReason ?? row?.status_reason ?? row?.reason ?? "-"}`; };
+const watch = async (id: string, ms: number) => { const t0 = Date.now(), seen: string[] = []; while (Date.now() - t0 < ms) { const now = `card=${await rig.state(id)} stored=${await stored(id)}`; if (now !== seen.at(-1)?.split("@")[0]) seen.push(`${now}@${Date.now() - t0}`); await Bun.sleep(ms > 9000 ? 200 : 25); } return seen; };
+async function waiting(): Promise<string> {
+	const id = await rig.start("fixture:silent");
+	await until("the first turn", () => rig.answers(id, SILENT) === 1);
+	await rig.raw(id, `ZGW_TEST_TOOL ${JSON.stringify({ name: "zgw_work_report", id: `r${crypto.randomUUID().slice(0, 8)}`, args: { details: {}, kind: "completed", scope: "instruction", command_seq: 1, summary: "step done" } })}`);
+	await until("it waits", async () => await rig.state(id) === "waiting"); await Bun.sleep(400);
+	return id;
+}
+
+const late: string[] = [];
+const stale = async (name: string, id: string, send: (id: string) => Promise<unknown>) => {
+	const had = rig.answers(id, SILENT); writeFileSync(HOLD, ""); await send(id);
+	await until("the answer", () => rig.answers(id, SILENT) > had); await Bun.sleep(250); const before = await rig.state(id); rmSync(HOLD, { force: true });
+	await Bun.sleep(1700); late.push(await rig.state(id)); console.log(`LEFT ${process.env.LEFT_LABEL} | ${name} | right after the turn: ${before} | after the late answer: ${await rig.state(id)} stored=${await stored(id)}`); };
+const send = (extra: Record<string, unknown> = {}) => (id: string) => asMain("send", { work_id: id, instructions: "fixture:silent", ...extra });
+test("left", async () => {
+	const a = await waiting(), b = await waiting(), c = await waiting();
+	await stale("A instruction", a, send()); await stale("B instruction", b, send()); await stale("C no report asked", c, send({ no_report: true }));
+	const d = await waiting(); await stale("D the user's message", d, (id) => rig.write(id, "fixture:silent"));
+	const s = rig.steps("left-stop", 2), e = await rig.start(s.instructions); await until("step 2", () => s.count() === 2); await rig.stop(e, "answer"); await until("waits", async () => await rig.state(e) === "waiting"); await Bun.sleep(400);
+	await stale("E answer stopped, then the user's message", e, (id) => rig.write(id, "fixture:silent")); s.release();
+	console.log("LEFT " + process.env.LEFT_LABEL + " | D and E after " + 12000 + " ms: " + (await Promise.all([watch(d, 12000), watch(e, 12000)])).map((x) => x.join("  ")).join("  ||  "));
+	await rig.write(e, "fixture:silent"); await Bun.sleep(1200); console.log("LEFT " + process.env.LEFT_LABEL + " | E after the user's next message: " + await rig.state(e));
+	await asMain("get", { work_id: d }); await Bun.sleep(300); console.log("LEFT " + process.env.LEFT_LABEL + " | D after main looked it up: " + await rig.state(d));
+	// Before the fix every scene ends as "running"; after it none does.
+	expect(late.map((state) => state === "running")).toEqual(late.map(() => process.env.LEFT_LABEL === "before"));
+}, 150_000);

@@ -1,0 +1,171 @@
+# The tests on the code before the fix (5a7083206), 2026-12-31 16:52 KST
+
+bun test v1.4.2 (744846f84)
+
+test/unit/heavy-capacity-publisher.test.ts:
+(pass) improvement 514 publisher: switch off: no sample, no folder and no file [0.56ms]
+(pass) improvement 514 publisher: switch on: the first sample runs at once and every SAMPLE_MS after [1.31ms]
+(pass) improvement 514 publisher: four good samples with a blocked waiter raise the total by one [1.50ms]
+153 | 			// As the tool does: the first waiter starts once the total has room for it.
+154 | 			const { holders, waiting: [next, ...rest] } = r.snapshot;
+155 | 			if (next && holders.length < total) r.snapshot = snap([...holders, holder(next.pid)], rest);
+156 | 			running.push(r.snapshot.holders.length);
+157 | 		}
+158 | 		expect(totals).toEqual([3, 2, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3, 4, 4]);
+                       ^
+error: expect(received).toEqual(expected)
+
+  [
+    3,
+    2,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+-   2,
+-   2,
+-   2,
+-   2,
+-   3,
+-   3,
+-   3,
+-   3,
+-   4,
+-   4,
++   1,
++   1,
++   1,
++   1,
++   1,
++   1,
++   1,
++   1,
++   1,
++   1,
+  ]
+
+- Expected  - 10
++ Received  + 10
+
+      at <anonymous> (BEFORE/test/unit/heavy-capacity-publisher.guards.ts:158:18)
+      at async inHome (BEFORE/test/unit/heavy-capacity-publisher.guards.ts:95:9)
+(fail) improvement 514 publisher: after a cut from 4 to 1 the total grows back one at a time while two commands still run [4.44ms]
+(pass) improvement 514 publisher: idle: the file stays fresh past STALE_MS and the total never grows [2.59ms]
+(pass) improvement 514 publisher: after a quiet minute low disk blocks or limits at the next sample [1.70ms]
+182 | 		r.snapshot = snap([holder(1), holder(2, "android", ["android-1", "total-2"])], [wait(3, "android")]);
+183 | 		const totals = [];
+184 | 		for (let i = 0; i < 9; i++) totals.push((await tickAfter(r)).total);
+185 | 		r.snapshot = snap(r.snapshot.holders, [wait(3, "android"), wait(4)]);
+186 | 		for (let i = 0; i < 5; i++) totals.push((await tickAfter(r)).total);
+187 | 		expect(totals).toEqual([1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 3]);
+                       ^
+error: expect(received).toEqual(expected)
+
+  [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+-   2,
+-   2,
+-   2,
+-   2,
+-   3,
++   1,
++   1,
++   1,
++   1,
++   1,
+  ]
+
+- Expected  - 5
++ Received  + 5
+
+      at <anonymous> (BEFORE/test/unit/heavy-capacity-publisher.guards.ts:187:18)
+      at async inHome (BEFORE/test/unit/heavy-capacity-publisher.guards.ts:95:9)
+(fail) improvement 514 publisher: after a cut only a waiter that the ceiling could start brings the total back [3.17ms]
+194 | 		const at = (holders: readonly HeavyHolder[], waiting: readonly HeavyWait[], total: number, exclusive: number | null = null, most = 4) =>
+195 | 			m.demand(snap(holders, waiting), total, most, exclusive);
+196 | 		expect({
+197 | 			full: at(two, [wait(3)], 2), room: at([holder(1)], [wait(3)], 2), none: at(two, [], 2), blockedDisk: at([], [wait(3)], 0),
+198 | 			atCeiling: at(two, [wait(3)], 2, null, 2),
+199 | 		}).toEqual({ full: true, room: false, none: false, blockedDisk: true, atCeiling: false });
+           ^
+error: expect(received).toEqual(expected)
+
+  {
+-   "atCeiling": false,
++   "atCeiling": true,
+    "blockedDisk": true,
+    "full": true,
+    "none": false,
+    "room": false,
+  }
+
+- Expected  - 1
++ Received  + 1
+
+      at run (BEFORE/test/unit/heavy-capacity-publisher.guards.ts:199:6)
+(fail) improvement 514 publisher: demand: a waiter that cannot start at the total but could at the ceiling, by holders and kind caps [0.16ms]
+(pass) improvement 514 publisher: slots in use count each holder once, and an older copy's two total slots as at most the total [0.02ms]
+(pass) improvement 514 publisher: a fresh file resumes its total after a restart, a stale one does not [1.66ms]
+(pass) improvement 514 publisher: a failed sample writes nothing and logs once until a sample works again [1.05ms]
+(pass) improvement 514 publisher: a slow sample is never overlapped by the next tick [0.90ms]
+(pass) improvement 514 publisher: a sample that has not answered for STALE_MS is reported once; the file goes stale and switch-off still works [1.09ms]
+(pass) improvement 514 publisher: a sample given up after STALE_MS is replaced at once and its late answer changes nothing [1.20ms]
+(pass) improvement 514 publisher: a sample that ends after the switch went off writes nothing [0.58ms]
+(pass) improvement 514 publisher: each failing step logs once and again only after it worked [5.33ms]
+(pass) improvement 514 publisher: open works come from every conversation and leave finished works out [29.26ms]
+(pass) improvement 514 publisher: not on macOS the publisher never starts and says so once [0.44ms]
+(pass) improvement 514 publisher: a line is logged only when the total or the reason changes [1.78ms]
+(pass) improvement 514 publisher: turning the switch off removes both files at once; on again starts fresh [2.07ms]
+(pass) improvement 514 publisher: the work order maps live waiters to their work, a sub-task to its root work [0.12ms]
+(pass) improvement 514 publisher: the cards are told after every sample, failed or not, after a new order and once when the switch goes off [1.65ms]
+(pass) improvement 514 publisher: with the switch off the cards are still told on every tick while a command holds or waits, so a passed end goes away [0.57ms]
+(pass) improvement 514 publisher: the cards are told that the file went stale while a sample hangs [0.78ms]
+(pass) improvement 514 publisher: the work order file is written on a change of waiters or priorities, only while on [1.99ms]
+(pass) a capacity file that cannot be written is logged once and the gateway keeps running [0.75ms]
+(pass) each tick compacts a long duration history [3.06ms]
+(pass) before start a switch change does nothing [0.47ms]
+
+test/unit/heavy-capacity.test.ts:
+(pass) improvement 514 capacity: the policy constants keep their values [0.03ms]
+(pass) improvement 514 capacity: the ceiling follows cores and memory between 1 and 8 [0.04ms]
+(pass) improvement 514 capacity: low disk blocks or limits before anything else is judged [0.03ms]
+(pass) improvement 514 capacity: critical pressure or under 1 GiB available leaves one slot [0.02ms]
+(pass) improvement 514 capacity: warning pressure, under 2 GiB, a busy CPU and swap growth are bad [0.03ms]
+(pass) improvement 514 capacity: a sample is good only with room in memory and a known, low CPU use [0.03ms]
+(pass) improvement 514 capacity: the CPU use is the busy share of the time since the last sample [0.02ms]
+(pass) improvement 514 capacity: the first sample after a start only holds, because its CPU use is not known [0.04ms]
+(pass) improvement 514 capacity: the total grows by one after exactly four good samples with a waiter, up to the ceiling [0.07ms]
+(pass) improvement 514 capacity: without a waiter good samples never grow the total [0.03ms]
+(pass) improvement 514 capacity: one bad sample shrinks at once and restarts the count [0.02ms]
+(pass) improvement 514 capacity: a middling sample keeps the total and restarts the count [0.02ms]
+(pass) improvement 514 capacity: critical memory drops to one and low disk to one or none; both recover to at least one [0.02ms]
+(pass) improvement 514 capacity: the total never passes the ceiling of the sample [0.01ms]
+(pass) improvement 514 capacity: swap growth is measured against four samples ago [0.03ms]
+(pass) improvement 514 capacity: each step says why [0.03ms]
+(pass) improvement 514 capacity: a fresh start uses two slots or the lower ceiling
+(pass) improvement 514 capacity: mutation runs take at most half of the total, and one when the total is one [0.03ms]
+(pass) improvement 514 capacity: tests may fill the total; builds, Android and OMO checks run one at a time [0.03ms]
+(pass) improvement 514 capacity: a written file reads back as published, with rounded figures and no temp file [0.70ms]
+(pass) improvement 514 capacity: a missing, stale, future, unknown or malformed file falls back to two slots [1.86ms]
+(pass) improvement 514 capacity: a blocked total and newer rules are read as published [0.75ms]
+(pass) improvement 514 capacity: a day of changing samples replays to the expected totals [0.05ms]
+
+3 tests failed:
+(fail) improvement 514 publisher: after a cut from 4 to 1 the total grows back one at a time while two commands still run [4.44ms]
+(fail) improvement 514 publisher: after a cut only a waiter that the ceiling could start brings the total back [3.17ms]
+(fail) improvement 514 publisher: demand: a waiter that cannot start at the total but could at the ceiling, by holders and kind caps [0.16ms]
+
+ 48 pass
+ 3 fail
+ 113 expect() calls
+Ran 51 tests across 2 files. [118.00ms]

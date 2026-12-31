@@ -1,0 +1,40 @@
+import { config } from "./config.ts";
+import { test } from "bun:test";
+import { appendFileSync, existsSync, mkdirSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { startHarness } from "~/Developer/zigmini-gateway-wt/engine-monitor-980-574f71e5/test/contract/harness.ts";
+import { type Entry, readEntries, until } from "./harness.ts";
+const MODEL = new URL("./model.ts", import.meta.url).pathname;
+const watches = (entries: readonly Entry[]) => entries.filter((e) => e.customType === "work-custody" && e.data?.source === "terminal-monitors").length;
+const brief = (e: any) => { const at = Date.parse(e.timestamp); const d = e.data ?? {}; const s = JSON.stringify(e);
+	return at + " " + e.type + ":" + (e.customType ?? e.message?.role ?? "") + " " + [d.state, d.source, d.op, d.kind, d.key?.slice?.(0, 40), e.message?.stopReason].filter(Boolean).join(",") + (s.includes("REPRO_FIRED") && !s.includes("tool.monitor") ? " +FIRED" : ""); };
+test("a session closed while its turn ends", async () => {
+	const h = await startHarness({ modelFixture: MODEL, inheritedEnv: { ...process.env, SENPI_CODEMODE_FOREGROUND_SECONDS: "1" } });
+	try {
+		await Promise.all(["cmd", "file"].map(async (kind) => {
+			const how = "close_session", name = "ending-" + kind, dir = join(h.workDir, name), path = join(h.sessionDir, "zgw-" + name + ".jsonl"), fire = join(dir, "REPRO_FIRED.txt");
+			mkdirSync(dir, { recursive: true });
+			writeFileSync(join(dir, "cell.js"), "print(JSON.stringify(await tool.monitor(" + JSON.stringify(kind === "file" ? { description: "repro file", path: fire, persistent: true }
+				: { description: "repro command", filter: "^REPRO_FIRED", persistent: true, command: "until [ -e " + fire + " ]; do sleep 0.05; done; echo REPRO_FIRED" }) + ")));");
+			const open = () => h.omo.command<{ sessionId: string }>("open_session", { sessionPath: path, cwd: dir, permissionPreset: "full-access", retain_on_disconnect: true, kind: "interactive", context: { zgw_conv: name } });
+			const { sessionId } = await open();
+			await h.omo.command("prompt", { sessionId, message: "ZGW_WORK_COMMAND " + JSON.stringify({ command_id: crypto.randomUUID(), command_seq: 1, kind: "start", payload: { instructions: "fixture:repro:" + dir } }) });
+			const entries = () => existsSync(path) ? readEntries(path) : [];
+			await until(name + " answered", [h.sessionDir], () => entries().some((e) => e.message?.role === "assistant" && JSON.stringify(e.message.content).includes("ZGW_BG_WAITING")) || undefined, 60_000);
+			const seen = watches(entries()), fired = Date.now();
+			writeFileSync(fire, "x");
+			await until(name + " watch ended", [h.sessionDir], () => watches(entries()) > seen || undefined, 10_000).catch((e) => console.log(name, String(e).slice(0, 200)));
+			const asked = Date.now();
+			const answer = await h.omo.command(how, { sessionId }).then((a) => JSON.stringify(a), (error: Error) => "ERROR " + error.message);
+			const closed = Date.now(), before = entries().length;
+			await open();
+			await Bun.sleep(8_000);
+			const all = entries();
+			const record = { engine: process.env.ZGW_OMO_BIN ?? "contract engine", case: name, askedAfterMs: asked - fired, closeTookMs: closed - asked, answer: answer.slice(0, 200),
+				notices: all.filter((e) => e.type === "custom_message" && e.customType === "senpi-monitor:notification" && JSON.stringify(e).includes("REPRO_FIRED")).length,
+				fired, asked, closed, tail: all.slice(Math.max(0, before - 22)).map(brief) };
+			appendFileSync(config.out, JSON.stringify(record) + "\n");
+			console.log("ENDING " + JSON.stringify(record));
+		}));
+	} finally { await h.stop(); }
+}, 240_000);

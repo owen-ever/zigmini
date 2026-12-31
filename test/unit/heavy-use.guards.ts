@@ -17,9 +17,9 @@ export interface Modules {
 
 const USE = "src/heavy-use.ts", COMMAND = "src/heavy-command.ts", TREE = "src/runtime/tree-use.ts";
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
-	...([["export const LIGHT_BYTES", 2], ["export const USE_TRUST_MS", 3], ["export const FIRST_RUN:", 1], ["export const OUTSIDE_BYTES", 1],
+	...([["export const LIGHT_BYTES", 2], ["export const USE_TRUST_MS", 3], ["export const FIRST_RUN:", 1], ["const KIND_PART", 1], ["export const OUTSIDE_BYTES", 1],
 		["export const FIRST_RUN_GROWTH", 1], ["export const HOLD_MS", 2], ["export const HOLD_LIMIT_MS", 1]] as const).map(([anchor, lines]) => ({ file: USE, anchor, lines })),
-	...["export function useLoad(", "export function commandUse(", "function expectedPeak(", "export function machineOf(", "function takingOf(", "function stillTaken(",
+	...["export function useLoad(", "function telling(", "function firstNeed(", "function mayJoin(", "function isGrowing(", "export function commandUse(", "function expectedPeak(", "export function machineOf(", "function takingOf(", "function stillTaken(",
 		"export function holdOf(", "export function drains("].map((anchor) => ({ file: USE, anchor })),
 	{ file: COMMAND, anchor: "const LIMIT_WRAPPER", lines: 2 },
 	...["function escaped(", "export async function useKey("].map((anchor) => ({ file: COMMAND, anchor })),
@@ -34,7 +34,9 @@ const GIB = 1024 ** 3, MIB = 1024 ** 2, MIN = 60_000, DAY = 86_400_000;
 const NOW = Date.parse("2026-12-24T00:00:00.000Z");
 const line = (change: Partial<DurationLine> = {}): DurationLine =>
 	({ v: 1, kind: "test", key: "k", ms: MIN, waitMs: 0, exit: 0, at: new Date(NOW - MIN).toISOString(), cmd: "c", mem: 400 * MIB, cpu: 1.2, ...change });
-const running = (change: Partial<Running> = {}): Running => ({ first: false, need: GIB, bytes: GIB, peak: 0, claimedAt: NOW - 60 * MIN, ...change });
+const running = (change: Partial<Running> = {}): Running => ({ first: false, need: GIB, bytes: GIB, peak: 0, grownAt: null, claimedAt: NOW - 60 * MIN, ...change });
+/** One measured run of each of `count` commands of a kind: 100 MiB, 200 MiB and so on. */
+const commands = (count: number, change: Partial<DurationLine> = {}) => Array.from({ length: count }, (_, i) => line({ cmd: `${change.kind ?? "test"}${i}`, mem: (i + 1) * 100 * MIB, ...change }));
 
 /** The answer for a command with a measured run that needs `need` bytes. */
 const held = (u: Modules["use"], need: number, beside: readonly Running[], available: number, policy?: FirstRunPolicy): Hold | null =>
@@ -153,7 +155,9 @@ export const GUARDS: readonly Guard<Modules>[] = [
 	{ name: "the limits keep their decided values", run: ({ use: u, tree: t }) => {
 		expect([u.LIGHT_BYTES, u.LIGHT_CORES, u.USE_TRUST_MS, u.USE_RUNS, u.USE_MARGIN, u.OUTSIDE_BYTES, u.FIRST_RUN_GROWTH, u.HOLD_MS, u.DRAIN_MS, u.HOLD_LIMIT_MS])
 			.toEqual([GIB, 2, 7 * DAY, 5, 1.25, 4 * GIB, 1.5, 10 * MIN, 15 * MIN, 60 * MIN]);
-		expect(u.FIRST_RUN).toEqual({ aloneMs: 3 * MIN, besideBytes: 4 * GIB, admitMeasured: true });
+		expect(u.FIRST_RUN).toEqual({ aloneMs: 3 * MIN, settledMs: MIN, besideBytes: 4 * GIB, kindCommands: 20, admitMeasured: true });
+		// The time standing still is read from the slot of the run, so it must be many readings long.
+		expect(u.FIRST_RUN.settledMs / t.USE_SAMPLE_MS).toBeGreaterThanOrEqual(100);
 		expect([t.USE_SAMPLE_MS, t.CPU_WINDOW_MS]).toEqual([200, 1_000]);
 	} },
 	{ name: "a run is light up to both limits, and never when its work ran in a virtual machine", run: ({ use: u }) => {
@@ -165,7 +169,74 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		const unmeasured = line();
 		const { cmd: _cmd, mem: _mem, cpu: _cpu, ...old } = unmeasured;
 		expect([u.commandUse([], "c", NOW), u.commandUse([line()], "other", NOW), u.commandUse([old], null, NOW)]).toEqual([none, none, none]);
-		expect(u.commandUse([], "c", NOW, { aloneMs: 0, besideBytes: 7, admitMeasured: false }).need).toBe(7);
+		expect(u.commandUse([], "c", NOW, { ...u.FIRST_RUN, besideBytes: 7 }).need).toBe(7);
+	} },
+	{ name: "969: once twenty commands of its kind are measured here, a first run needs what nine of ten of them needed", run: ({ use: u }) => {
+		const need = (history: readonly DurationLine[], kind = "test", policy = u.FIRST_RUN) => u.commandUse(history, "new", NOW, policy, kind).need;
+		const ninth = 1_800 * MIB * 1.25;
+		expect([need(commands(20)), need(commands(19)), need(commands(20), "build"), need(commands(20), "test", { ...u.FIRST_RUN, kindCommands: 21 })]).toEqual([ninth, 4 * GIB, 4 * GIB, 4 * GIB]);
+		// A command counts once, with its largest run, however often it runs.
+		expect(need([...commands(20), ...Array.from({ length: 50 }, () => line({ cmd: "test0", mem: 9 * GIB })), line({ cmd: "test0", mem: 1 })])).toBe(1_900 * MIB * 1.25);
+		expect(need([...commands(19), ...commands(19)])).toBe(4 * GIB);
+		// Commands too short for a reading have used nothing that anyone could measure.
+		expect(need(commands(20, { mem: 0 }))).toBe(0);
+		// What says nothing about the kind: old runs, runs that ended before their peak, runs nobody measured.
+		const { cmd: _cmd, mem: _mem, cpu: _cpu, ...unmeasured } = line();
+		for (const change of [{ at: new Date(NOW - 7 * DAY - 1).toISOString() }, { exit: 1, mem: MIB }]) expect(need([...commands(19), line({ cmd: "last", ...change })])).toBe(4 * GIB);
+		expect(need([...commands(19), unmeasured])).toBe(4 * GIB);
+		// What does: a run at the edge of the trusted days, and a failed one that was heavy already.
+		for (const change of [{ at: new Date(NOW - 7 * DAY).toISOString() }, { exit: 1 }]) expect(need([...commands(19), line({ cmd: "last", mem: 2_000 * MIB, ...change })])).toBe(ninth);
+	} },
+	{ name: "969: commands of the kind that work in a virtual machine count as a slot's share, and app commands keep theirs whatever the records say", run: ({ use: u }) => {
+		const need = (history: readonly DurationLine[], kind: string) => u.commandUse(history, "new", NOW, u.FIRST_RUN, kind).need;
+		// A Mac writes whose machine it was, Windows does not.
+		for (const by of [{ by: "a" }, {}]) {
+			const machine = (count: number) => commands(count, { out: true, mem: MIB, ...by }).map((entry, i) => ({ ...entry, cmd: `out${i}` }));
+			expect([need([...commands(18), ...machine(2)], "test"), need([...commands(17), ...machine(3)], "test")]).toEqual([1_800 * MIB * 1.25, 4 * GIB]);
+		}
+		expect(need([...commands(18), line({ cmd: "a", out: true, mem: 6 * GIB }), line({ cmd: "b", mem: 7 * GIB }), line({ cmd: "c", mem: 8 * GIB })], "test")).toBe(7.5 * GIB);
+		expect(["android", "test"].map((kind) => need(commands(40, { kind }), kind))).toEqual([4 * GIB, 3_600 * MIB * 1.25]);
+	} },
+	{ name: "969: a command that only failed needs the larger of its own record and its kind's, and one that worked in a virtual machine keeps the whole share", run: ({ use: u }) => {
+		const use = (change: Partial<DurationLine>) => u.commandUse([...commands(20), line({ exit: 1, ...change })], "c", NOW, u.FIRST_RUN, "test");
+		expect(use({ mem: 2 * GIB })).toMatchObject({ first: true, need: 2.5 * GIB, machine: null });
+		expect(use({ mem: MIB, cpu: 5 })).toMatchObject({ first: true, need: 1_800 * MIB * 1.25, machine: null });
+		expect(use({ mem: MIB, out: true, by: "a" })).toMatchObject({ first: true, need: 4 * GIB, machine: null });
+		// A command with a success of its own is not a first run: its kind says nothing about it.
+		expect(use({ exit: 0, mem: MIB })).toMatchObject({ first: false, need: 1.25 * MIB });
+	} },
+	{ name: "969: a first run whose memory has stood still for a minute lets the next first run in, growth keeps it back again, for three minutes at most", run: ({ use: u }) => {
+		const beside = (grownAt: number | null, claimedAt: number | null = NOW - 2 * MIN, policy = u.FIRST_RUN) =>
+			u.holdOf({ first: true, need: 1 }, [running({ first: true, need: null, bytes: MIB, claimedAt, grownAt })], 100 * GIB, NOW, policy)?.why ?? null;
+		expect([beside(NOW - MIN), beside(NOW - MIN + 1), beside(null), beside(NOW), beside(NOW - MIN, null)]).toEqual([null, "first_run", "first_run", "first_run", null]);
+		expect([beside(NOW, NOW - 3 * MIN + 1), beside(NOW, NOW - 3 * MIN), beside(null, NOW - 3 * MIN)]).toEqual(["first_run", null, null]);
+		expect(beside(NOW - 2 * MIN, NOW - 2 * MIN, { ...u.FIRST_RUN, settledMs: Infinity })).toBe("first_run");
+		// A measured command waits for no first run.
+		const two = [NOW - MIN, NOW - 1].map((grownAt) => running({ first: true, need: null, bytes: MIB, claimedAt: NOW - 2 * MIN, grownAt }));
+		expect([u.holdOf({ first: true, need: 1 }, two, 100 * GIB, NOW), held(u, 1, two, 100 * GIB)]).toEqual([{ why: "first_run" }, null]);
+	} },
+	{ name: "969: only the second first run starts early; for one more the running ones must be 3, 6 and 9 minutes old, as if each had waited 3 minutes", run: ({ use: u }) => {
+		const still = (minutes: number, change: Partial<Running> = {}) => running({ first: true, need: null, bytes: MIB, claimedAt: NOW - minutes * MIN, grownAt: NOW - minutes * MIN, ...change });
+		const next = (...beside: Running[]) => u.holdOf({ first: true, need: 1 }, beside, 100 * GIB, NOW)?.why ?? null;
+		expect([next(still(1)), next(still(0.9)), next(still(2), still(1)), next(still(5), still(4)), next(still(6), still(3)), next(still(3), still(6)), next(still(6), still(2.9)), next(still(5.9), still(3))])
+			.toEqual([null, "first_run", "first_run", "first_run", null, null, "first_run", "first_run"]);
+		expect([next(still(9), still(6), still(3)), next(still(8.9), still(6), still(3)), next(still(9), still(9), still(3)), next(still(60), still(5), still(5))]).toEqual([null, "first_run", null, "first_run"]);
+		// Measured commands beside them count for nothing here, and one that is still claiming has just started.
+		expect([next(still(1), running(), running()), next(still(9), still(1, { claimedAt: null }))]).toEqual([null, "first_run"]);
+		expect([held(u, 1, [still(2), still(1)], 100 * GIB), held(u, 1, [still(2), still(1)], 100 * GIB, { ...u.FIRST_RUN, admitMeasured: false })]).toEqual([null, null]);
+	} },
+	{ name: "969: a running first run counts as a slot's share for all of its three minutes, also when its memory stands still", run: ({ use: u }) => {
+		// The least available memory beside it for a command of 1 GiB, without the 2 GiB that stay free.
+		const least = (change: Partial<Running>) => {
+			const run = running({ first: true, need: null, bytes: 100 * MIB, peak: 200 * MIB, claimedAt: NOW - 2 * MIN, grownAt: NOW - MIN, ...change });
+			const starts = (free: number) => held(u, GIB, [run], free) === null;
+			let [low, high] = [0, 32 * GIB];
+			while (high - low > 1) { const middle = Math.floor((low + high) / 2); if (starts(middle)) high = middle; else low = middle; }
+			return (high - 3 * GIB) / MIB;
+		};
+		expect([least({}), least({ grownAt: null }), least({ claimedAt: null }), least({ claimedAt: NOW - 3 * MIN + 1 }), least({ claimedAt: NOW - 3 * MIN })]).toEqual([3_996, 3_996, 3_996, 3_996, 200]);
+		// Half as much again as it has reached counts from the start when that is more.
+		expect(least({ peak: 3_000 * MIB })).toBe(4_400);
 	} },
 	{ name: "one measured success makes a small command light, with its values and a margin on its memory", run: ({ use: u }) => {
 		expect(u.commandUse([line({ mem: 1_001 })], "c", NOW)).toEqual({
@@ -226,7 +297,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		expect([beside({ first: true, need: null, bytes: 4 * GIB + 1 }), beside({ first: true, need: null, bytes: 4 * GIB }), beside({ need: null, bytes: 4 * GIB + 1 })]).toEqual([over, null, over]);
 	} },
 	{ name: "the switch for the first minutes lets measured commands in beside the share of the first run, and never another first run", run: ({ use: u }) => {
-		const open: FirstRunPolicy = { aloneMs: 5 * MIN, besideBytes: 4 * GIB, admitMeasured: true };
+		const open: FirstRunPolicy = { ...u.FIRST_RUN, aloneMs: 5 * MIN };
 		const young = (change: Partial<Running> = {}) => [running({ first: true, need: null, claimedAt: NOW - MIN, ...change })];
 		expect([held(u, 2 * GIB, young(), 7 * GIB, open), held(u, 2 * GIB, young(), 7 * GIB - 1, open), held(u, 2 * GIB, young({ claimedAt: null }), 7 * GIB - 1, open)])
 			.toEqual([null, { why: "memory", bytes: 2 * GIB }, { why: "memory", bytes: 2 * GIB }]);
@@ -239,8 +310,8 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		expect([beside(2 * GIB, 2 * GIB), beside(2 * GIB + 2, 0), beside(GIB, GIB + 4 * MIB), beside(GIB, 2 * GIB)])
 			.toEqual([null, { why: "memory", bytes: 4 * GIB }, null, { why: "memory", bytes: 4 * GIB }]);
 	} },
-	{ name: "the other policy, alone to the end, needs its two values only", run: ({ use: u }) => {
-		const alone = { aloneMs: Infinity, besideBytes: Infinity, admitMeasured: false };
+	{ name: "the other policy, alone to the end, needs its values only", run: ({ use: u }) => {
+		const alone = { aloneMs: Infinity, settledMs: Infinity, besideBytes: Infinity, kindCommands: Infinity, admitMeasured: false };
 		expect(held(u, 1, [running({ first: true, need: null, claimedAt: NOW - DAY })], 100 * GIB, alone)).toEqual({ why: "first_run" });
 		expect(u.holdOf(u.commandUse([], "c", NOW, alone), [running()], 100 * GIB, NOW, alone)).toEqual({ why: "alone" });
 		expect(u.holdOf(u.commandUse([], "c", NOW, alone), [], 0, NOW, alone)).toBeNull();

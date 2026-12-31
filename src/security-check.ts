@@ -162,6 +162,11 @@ export class SecurityChecker {
 export function countFindings(occurrences: readonly SecurityOccurrence[]): SecurityFinding[] {
 	const counts = new Map<string, number>();
 	for (const occurrence of occurrences) counts.set(occurrence.kind, (counts.get(occurrence.kind) ?? 0) + 1);
+	return labelledFindings(counts);
+}
+
+/** Counts per kind with their user-facing names, in KIND_LABELS order. */
+export function labelledFindings(counts: ReadonlyMap<string, number>): SecurityFinding[] {
 	return Object.keys(KIND_LABELS).filter((kind) => counts.has(kind))
 		.map((kind) => ({ kind, label: say(KIND_LABELS[kind]!), count: counts.get(kind)! }));
 }

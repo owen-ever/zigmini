@@ -1,0 +1,33 @@
+{
+	"code": "이 폴더와 함께 커밋한 코드",
+	"runs": [
+		{
+			"what": "쪽지 시험과 앱 모델 시험 (제품 코드를 마지막으로 바꾼 뒤)",
+			"command": "./android/build.sh app-test \"dev.zigmini.app.Memo*\" 과 dev.zigmini.app.AppModelTest",
+			"results": {
+				"MemoModelTest": "tests=\"16\" skipped=\"0\" failures=\"0\" errors=\"0\"",
+				"MemoGuardTest": "tests=\"17\" skipped=\"0\" failures=\"0\" errors=\"0\"",
+				"MemoLayoutGuardTest": "tests=\"3\" skipped=\"0\" failures=\"0\" errors=\"0\"",
+				"MemoPhotoScreenTest": "tests=\"9\" skipped=\"0\" failures=\"0\" errors=\"0\"",
+				"AppModelTest": "tests=\"41\" skipped=\"0\" failures=\"0\" errors=\"0\""
+			}
+		},
+		{
+			"what": "감시 하나를 더한 뒤의 MemoGuardTest",
+			"command": "./android/build.sh app-test dev.zigmini.app.MemoGuardTest",
+			"results": "종료 코드 0"
+		},
+		{
+			"what": "다른 화면과 저장소 시험 (MemoSync.kt의 입력 중 기다림을 넣기 전)",
+			"command": "./android/build.sh app-test dev.zigmini.app.<이름>",
+			"results": {
+				"GatewayStoreTest": "BUILD SUCCESSFUL",
+				"GatewayIsolationTest": "BUILD SUCCESSFUL",
+				"OutboxModelTest": "BUILD SUCCESSFUL",
+				"ScreensTest": "BUILD SUCCESSFUL",
+				"EveryScreenCopyTest": "BUILD SUCCESSFUL",
+				"ChangedControlsScreenTest": "BUILD SUCCESSFUL"
+			}
+		}
+	]
+}

@@ -1,0 +1,68 @@
+bun run heavy test --clean-env --limit 15 -- sh race.sh, on f2722700a, Bun 1.4.2
+"old" is the test of 631a0d688, "fixed" the test of 522414284. For RED and GREEN a copy of the test connects its web page only after the
+gateway has opened main's session by itself. The two runs of ten use the tests as they are.
+
+start 2026-12-31 15:40:10
+=== RED old test, session opened before the web connects
+error: session thread did not complete within 10000ms
+(fail) bug 975: every inbox card that waits for an answer reaches the phone once, without the found values or the command [10745.75ms]
+ 0 pass
+ 1 fail
+old_exit=1
+=== GREEN fixed test, same order
+(pass) bug 975: every inbox card that waits for an answer reaches the phone once, without the found values or the command [729.51ms]
+ 1 pass
+ 0 fail
+new_exit=0
+=== fixed test as shipped, 10 times
+(pass) bug 975: every inbox card that waits for an answer reaches the phone once, without the found values or the command [683.33ms]
+(pass) bug 975: a newer security card takes the place of the older alert, and a settled or expired card reaches no phone [601.24ms]
+(pass) bug 975: every inbox card that waits for an answer reaches the phone once, without the found values or the command [688.39ms]
+(pass) bug 975: a newer security card takes the place of the older alert, and a settled or expired card reaches no phone [589.43ms]
+(pass) bug 975: every inbox card that waits for an answer reaches the phone once, without the found values or the command [720.04ms]
+(pass) bug 975: a newer security card takes the place of the older alert, and a settled or expired card reaches no phone [617.51ms]
+(pass) bug 975: every inbox card that waits for an answer reaches the phone once, without the found values or the command [698.22ms]
+(pass) bug 975: a newer security card takes the place of the older alert, and a settled or expired card reaches no phone [613.46ms]
+(pass) bug 975: every inbox card that waits for an answer reaches the phone once, without the found values or the command [707.33ms]
+(pass) bug 975: a newer security card takes the place of the older alert, and a settled or expired card reaches no phone [663.08ms]
+(pass) bug 975: every inbox card that waits for an answer reaches the phone once, without the found values or the command [708.86ms]
+(pass) bug 975: a newer security card takes the place of the older alert, and a settled or expired card reaches no phone [612.21ms]
+(pass) bug 975: every inbox card that waits for an answer reaches the phone once, without the found values or the command [684.50ms]
+(pass) bug 975: a newer security card takes the place of the older alert, and a settled or expired card reaches no phone [602.51ms]
+(pass) bug 975: every inbox card that waits for an answer reaches the phone once, without the found values or the command [697.70ms]
+(pass) bug 975: a newer security card takes the place of the older alert, and a settled or expired card reaches no phone [606.92ms]
+(pass) bug 975: every inbox card that waits for an answer reaches the phone once, without the found values or the command [705.20ms]
+(pass) bug 975: a newer security card takes the place of the older alert, and a settled or expired card reaches no phone [610.07ms]
+(pass) bug 975: every inbox card that waits for an answer reaches the phone once, without the found values or the command [701.73ms]
+(pass) bug 975: a newer security card takes the place of the older alert, and a settled or expired card reaches no phone [651.10ms]
+ 20 pass
+ 0 fail
+fixed_exit=0
+=== old test as shipped, 10 times
+(pass) bug 975: every inbox card that waits for an answer reaches the phone once, without the found values or the command [766.30ms]
+(pass) bug 975: a newer security card takes the place of the older alert, and a settled or expired card reaches no phone [663.61ms]
+(pass) bug 975: every inbox card that waits for an answer reaches the phone once, without the found values or the command [710.69ms]
+(pass) bug 975: a newer security card takes the place of the older alert, and a settled or expired card reaches no phone [607.55ms]
+(pass) bug 975: every inbox card that waits for an answer reaches the phone once, without the found values or the command [807.20ms]
+(pass) bug 975: a newer security card takes the place of the older alert, and a settled or expired card reaches no phone [655.20ms]
+(pass) bug 975: every inbox card that waits for an answer reaches the phone once, without the found values or the command [720.57ms]
+(pass) bug 975: a newer security card takes the place of the older alert, and a settled or expired card reaches no phone [561.50ms]
+error: session thread did not complete within 10000ms
+(fail) bug 975: every inbox card that waits for an answer reaches the phone once, without the found values or the command [10445.75ms]
+(pass) bug 975: a newer security card takes the place of the older alert, and a settled or expired card reaches no phone [584.01ms]
+error: session thread did not complete within 10000ms
+(fail) bug 975: every inbox card that waits for an answer reaches the phone once, without the found values or the command [10422.50ms]
+(pass) bug 975: a newer security card takes the place of the older alert, and a settled or expired card reaches no phone [605.99ms]
+(pass) bug 975: every inbox card that waits for an answer reaches the phone once, without the found values or the command [678.50ms]
+(pass) bug 975: a newer security card takes the place of the older alert, and a settled or expired card reaches no phone [594.06ms]
+(pass) bug 975: every inbox card that waits for an answer reaches the phone once, without the found values or the command [667.46ms]
+(pass) bug 975: a newer security card takes the place of the older alert, and a settled or expired card reaches no phone [598.68ms]
+error: session thread did not complete within 10000ms
+(fail) bug 975: every inbox card that waits for an answer reaches the phone once, without the found values or the command [10439.32ms]
+(pass) bug 975: a newer security card takes the place of the older alert, and a settled or expired card reaches no phone [585.53ms]
+(pass) bug 975: every inbox card that waits for an answer reaches the phone once, without the found values or the command [654.58ms]
+(pass) bug 975: a newer security card takes the place of the older alert, and a settled or expired card reaches no phone [607.49ms]
+ 17 pass
+ 3 fail
+old10_exit=1
+end 2026-12-31 15:56:32

@@ -1,0 +1,187 @@
+{
+  "target": "engine-rpc-socket",
+  "seed": 1885268595,
+  "count": 16,
+  "results": [
+    {
+      "id": "src/engine/rpc-socket.ts#logical-flip#0#if (typeof result !== \"object\" || result === null || !(\"socket\" in result) || !(result.socket instanceof Socket)) {",
+      "file": "src/engine/rpc-socket.ts",
+      "line": 66,
+      "operator": "logical-flip",
+      "before": "\t\tif (typeof result !== \"object\" || result === null || !(\"socket\" in result) || !(result.socket instanceof Socket)) {",
+      "after": "\t\tif (typeof result !== \"object\" && result === null || !(\"socket\" in result) || !(result.socket instanceof Socket)) {",
+      "killedBy": "invalid-auth-result-is-not-forwarded-as-a-socket: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 78
+    },
+    {
+      "id": "src/engine/rpc-socket.ts#equality-flip#0#if (typeof auth.connectAuthenticatedRpcSocket !== \"function\") {",
+      "file": "src/engine/rpc-socket.ts",
+      "line": 62,
+      "operator": "equality-flip",
+      "before": "\t\tif (typeof auth.connectAuthenticatedRpcSocket !== \"function\") {",
+      "after": "\t\tif (typeof auth.connectAuthenticatedRpcSocket === \"function\") {",
+      "killedBy": "engine-5188-bundle-dials-through-the-public-rpc-protocol-export: engine_rpc_auth_module_invalid",
+      "verdict": "killed",
+      "ms": 63
+    },
+    {
+      "id": "src/engine/rpc-socket.ts#statement-deletion#0#return (await connectEngine(options)).socket;",
+      "file": "src/engine/rpc-socket.ts",
+      "line": 86,
+      "operator": "statement-deletion",
+      "before": "\treturn (await connectEngine(options)).socket;",
+      "after": "",
+      "killedBy": "native-transport-fixture-outside-an-engine-package-keeps-its-real-socket: undefined is not an object (evaluating 'socket.destroy')",
+      "verdict": "killed",
+      "ms": 58
+    },
+    {
+      "id": "src/engine/rpc-socket.ts#equality-flip#0#if (manifest(join(dirname(dirname(realpathSync(binary))), \"package.json\"))?.name !== ENGINE_PACKAGE) return null;",
+      "file": "src/engine/rpc-socket.ts",
+      "line": 43,
+      "operator": "equality-flip",
+      "before": "\tif (manifest(join(dirname(dirname(realpathSync(binary))), \"package.json\"))?.name !== ENGINE_PACKAGE) return null;",
+      "after": "\tif (manifest(join(dirname(dirname(realpathSync(binary))), \"package.json\"))?.name === ENGINE_PACKAGE) return null;",
+      "killedBy": "native-transport-fixture-outside-an-engine-package-keeps-its-real-socket: engine_rpc_auth_module_missing",
+      "verdict": "killed",
+      "ms": 59
+    },
+    {
+      "id": "src/engine/rpc-socket.ts#equality-flip#1#if (typeof result !== \"object\" || result === null || !(\"socket\" in result) || !(result.socket instanceof Socket)) {",
+      "file": "src/engine/rpc-socket.ts",
+      "line": 66,
+      "operator": "equality-flip",
+      "before": "\t\tif (typeof result !== \"object\" || result === null || !(\"socket\" in result) || !(result.socket instanceof Socket)) {",
+      "after": "\t\tif (typeof result !== \"object\" || result !== null || !(\"socket\" in result) || !(result.socket instanceof Socket)) {",
+      "killedBy": "engine-5188-bundle-dials-through-the-public-rpc-protocol-export: engine_rpc_auth_socket_invalid",
+      "verdict": "killed",
+      "ms": 73
+    },
+    {
+      "id": "src/engine/rpc-socket.ts#statement-deletion#0#if (!existsSync(path)) throw new Error(\"engine_rpc_auth_module_missing\");",
+      "file": "src/engine/rpc-socket.ts",
+      "line": 48,
+      "operator": "statement-deletion",
+      "before": "\tif (!existsSync(path)) throw new Error(\"engine_rpc_auth_module_missing\");",
+      "after": "",
+      "killedBy": "engine-5188-an-engine-with-neither-auth-module-is-refused-without-a-connection: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 64
+    },
+    {
+      "id": "src/engine/rpc-socket.ts#logical-flip#0#const stated = typeof entry === \"object\" && entry !== null ? (entry as { readonly import?: unknown }).import : entry;",
+      "file": "src/engine/rpc-socket.ts",
+      "line": 46,
+      "operator": "logical-flip",
+      "before": "\tconst stated = typeof entry === \"object\" && entry !== null ? (entry as { readonly import?: unknown }).import : entry;",
+      "after": "\tconst stated = typeof entry === \"object\" || entry !== null ? (entry as { readonly import?: unknown }).import : entry;",
+      "killedBy": "engine-5188-an-engine-with-neither-auth-module-is-refused-without-a-connection: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 64
+    },
+    {
+      "id": "src/engine/rpc-socket.ts#return-change#0#if (manifest(join(dirname(dirname(realpathSync(binary))), \"package.json\"))?.name !== ENGINE_PACKAGE) return null;",
+      "file": "src/engine/rpc-socket.ts",
+      "line": 43,
+      "operator": "return-change",
+      "before": "\tif (manifest(join(dirname(dirname(realpathSync(binary))), \"package.json\"))?.name !== ENGINE_PACKAGE) return null;",
+      "after": "\tif (manifest(join(dirname(dirname(realpathSync(binary))), \"package.json\"))?.name !== ENGINE_PACKAGE) return \"context_changed\";",
+      "killedBy": "native-transport-fixture-outside-an-engine-package-keeps-its-real-socket: Cannot find module '~/Developer/zigmini-gateway-wt/windows-engine-memory-4f2a71d0/context_changed' imported from /private/tmp/zgw-mutant-run-DPbfpX/zgw-mutant-LreYOX/src/engine/rpc-socket.ts",
+      "verdict": "killed",
+      "ms": 58
+    },
+    {
+      "id": "src/engine/rpc-socket.ts#equality-flip#0#if ((error as NodeJS.ErrnoException).code === \"ENOENT\") return null;",
+      "file": "src/engine/rpc-socket.ts",
+      "line": 29,
+      "operator": "equality-flip",
+      "before": "\t\tif ((error as NodeJS.ErrnoException).code === \"ENOENT\") return null;",
+      "after": "\t\tif ((error as NodeJS.ErrnoException).code !== \"ENOENT\") return null;",
+      "killedBy": "native-transport-fixture-outside-an-engine-package-keeps-its-real-socket: ENOENT: no such file or directory, open '/private/tmp/zgw-mutant-run-DPbfpX/zgw-auth-XbJkXc/node_modules/package.json'",
+      "verdict": "killed",
+      "ms": 85
+    },
+    {
+      "id": "src/engine/rpc-socket.ts#logical-flip#2#if (typeof result !== \"object\" || result === null || !(\"socket\" in result) || !(result.socket instanceof Socket)) {",
+      "file": "src/engine/rpc-socket.ts",
+      "line": 66,
+      "operator": "logical-flip",
+      "before": "\t\tif (typeof result !== \"object\" || result === null || !(\"socket\" in result) || !(result.socket instanceof Socket)) {",
+      "after": "\t\tif (typeof result !== \"object\" || result === null || !(\"socket\" in result) && !(result.socket instanceof Socket)) {",
+      "killedBy": "invalid-auth-result-is-not-forwarded-as-a-socket: Missing expected rejection.",
+      "verdict": "killed",
+      "ms": 79
+    },
+    {
+      "id": "src/engine/rpc-socket.ts#statement-deletion#0#return path;",
+      "file": "src/engine/rpc-socket.ts",
+      "line": 49,
+      "operator": "statement-deletion",
+      "before": "\treturn path;",
+      "after": "",
+      "killedBy": "engine-5188-bundle-dials-through-the-public-rpc-protocol-export: The \"path\" argument must be of type string. Received undefined",
+      "verdict": "killed",
+      "ms": 62
+    },
+    {
+      "id": "src/engine/rpc-socket.ts#equality-flip#0#const path = typeof stated === \"string\" ? join(senpi, stated) : legacy;",
+      "file": "src/engine/rpc-socket.ts",
+      "line": 47,
+      "operator": "equality-flip",
+      "before": "\tconst path = typeof stated === \"string\" ? join(senpi, stated) : legacy;",
+      "after": "\tconst path = typeof stated !== \"string\" ? join(senpi, stated) : legacy;",
+      "killedBy": "engine-5188-bundle-dials-through-the-public-rpc-protocol-export: engine_rpc_auth_module_missing",
+      "verdict": "killed",
+      "ms": 66
+    },
+    {
+      "id": "src/engine/rpc-socket.ts#statement-deletion#0#if ((error as NodeJS.ErrnoException).code === \"ENOENT\") return null;",
+      "file": "src/engine/rpc-socket.ts",
+      "line": 29,
+      "operator": "statement-deletion",
+      "before": "\t\tif ((error as NodeJS.ErrnoException).code === \"ENOENT\") return null;",
+      "after": "",
+      "killedBy": "native-transport-fixture-outside-an-engine-package-keeps-its-real-socket: ENOENT: no such file or directory, open '/private/tmp/zgw-mutant-run-DPbfpX/zgw-auth-9rSIT8/node_modules/package.json'",
+      "verdict": "killed",
+      "ms": 61
+    },
+    {
+      "id": "src/engine/rpc-socket.ts#statement-deletion#0#return JSON.parse(readFileSync(path, \"utf8\"));",
+      "file": "src/engine/rpc-socket.ts",
+      "line": 27,
+      "operator": "statement-deletion",
+      "before": "\t\treturn JSON.parse(readFileSync(path, \"utf8\"));",
+      "after": "",
+      "killedBy": "engine-5188-bundle-dials-through-the-public-rpc-protocol-export: The operation was aborted",
+      "verdict": "killed",
+      "ms": 2068
+    },
+    {
+      "id": "src/engine/rpc-socket.ts#equality-flip#1#const stated = typeof entry === \"object\" && entry !== null ? (entry as { readonly import?: unknown }).import : entry;",
+      "file": "src/engine/rpc-socket.ts",
+      "line": 46,
+      "operator": "equality-flip",
+      "before": "\tconst stated = typeof entry === \"object\" && entry !== null ? (entry as { readonly import?: unknown }).import : entry;",
+      "after": "\tconst stated = typeof entry === \"object\" && entry === null ? (entry as { readonly import?: unknown }).import : entry;",
+      "killedBy": "engine-5188-bundle-dials-through-the-public-rpc-protocol-export: engine_rpc_auth_module_missing",
+      "verdict": "killed",
+      "ms": 66
+    },
+    {
+      "id": "src/engine/rpc-socket.ts#equality-flip#0#const stated = typeof entry === \"object\" && entry !== null ? (entry as { readonly import?: unknown }).import : entry;",
+      "file": "src/engine/rpc-socket.ts",
+      "line": 46,
+      "operator": "equality-flip",
+      "before": "\tconst stated = typeof entry === \"object\" && entry !== null ? (entry as { readonly import?: unknown }).import : entry;",
+      "after": "\tconst stated = typeof entry !== \"object\" && entry !== null ? (entry as { readonly import?: unknown }).import : entry;",
+      "killedBy": "engine-5188-bundle-dials-through-the-public-rpc-protocol-export: engine_rpc_auth_module_missing",
+      "verdict": "killed",
+      "ms": 64
+    }
+  ],
+  "survivors": [],
+  "excluded": {
+    "src/engine/rpc-socket.ts#return-change#0#if ((error as NodeJS.ErrnoException).code === \"ENOENT\") return null;": "Both callers read the result only through ?.name and ?.exports: null and a string give undefined for both, so no input can tell them apart."
+  }
+}

@@ -295,6 +295,10 @@ export async function restartServices(deps: Deps, ctx: LaunchdContext, targets: 
 export interface ServicesView {
 	/** The supervisor's process, or null when none answers; the services may run on without it. */
 	readonly supervisor: number | null;
+	/** The version that supervisor runs; null when none answers or it wrote none. */
+	readonly supervisorVersion: string | null;
+	/** An update runs; its helper replaces the supervisor at its end. */
+	readonly updating: boolean;
 	readonly services: readonly { readonly target: RestartTarget; readonly label: string; readonly service: ServiceStatus | undefined }[];
 }
 
@@ -302,6 +306,8 @@ export async function inspectServices(deps: Deps, ctx: LaunchdContext): Promise<
 	const connection = await connect(await windowsDeps(deps, ctx));
 	return {
 		supervisor: connection?.record.pid ?? null,
+		supervisorVersion: connection?.record.version ?? null,
+		updating: runs(connection?.services.find((service) => service.name === "updater")),
 		services: (["gateway", "bridge"] as const).map((target) => {
 			const label = serviceName(ctx, target);
 			return { target, label, service: connection?.services.find((entry) => entry.name === label) };

@@ -33,7 +33,7 @@ test("the misc text guard tests kill a seeded sample of code mutants of the smal
 	const dir = process.env.ZGW_MUTATION_EVIDENCE_DIR ?? join(import.meta.dir, "../../.omo/evidence/mutation");
 	mkdirSync(dir, { recursive: true });
 	const file = join(dir, `${new Date().toISOString().replaceAll(":", "")}-misc-text-seed${seed}.json`);
-	writeFileSync(file, `${JSON.stringify({ target: "small server texts (manual, question title, schema guard, security check, store, persona files)", seed, count,
+	writeFileSync(file, `${JSON.stringify({ target: "small server texts (manual, schema guard, security check, store, persona files)", seed, count,
 		candidates: candidates.length, excluded: EQUIVALENT, ms, results, survivors: survivors.map((survivor) => survivor.id) }, null, 2)}\n`);
 	console.log(`MUTATION_EVIDENCE ${file}`);
 	expect(survivors.map((survivor) => survivor.id)).toEqual([]);

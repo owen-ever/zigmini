@@ -1,0 +1,30 @@
+# Real gateway and engine, fake model. The answer "it runs" of a read sent at the start of a turn is held for 1.5 s.
+# Test: work-read-left.contract.test.ts.txt. It passes when no card ends as "running".
+
+## Before the fix (origin/dev de797b82e)
+A instruction | right after the turn: unknown | after the late answer: running stored=running/agent_start
+B instruction | right after the turn: unknown | after the late answer: running stored=running/agent_start
+C no report asked | right after the turn: waiting | after the late answer: running stored=running/agent_start
+D the user's message | right after the turn: waiting | after the late answer: running stored=running/agent_start
+E answer stopped, then the user's message | right after the turn: waiting | after the late answer: running stored=running/agent_start
+D and E after 12000 ms: card=running stored=running/agent_start@5  ||  card=running stored=running/agent_start@4
+E after the user's next message: waiting
+D after main looked it up: waiting
+(fail) left [29333.08ms]
+ 0 pass
+ 1 fail
+Ran 1 test across 1 file. [36.18s]
+
+## After the fix
+A instruction | right after the turn: unknown | after the late answer: unknown stored=unknown/runtime_not_running
+B instruction | right after the turn: unknown | after the late answer: unknown stored=unknown/runtime_not_running
+C no report asked | right after the turn: waiting | after the late answer: waiting stored=waiting/step done
+D the user's message | right after the turn: waiting | after the late answer: waiting stored=waiting/step done
+E answer stopped, then the user's message | right after the turn: waiting | after the late answer: waiting stored=waiting/answer_stopped
+D and E after 12000 ms: card=waiting stored=waiting/step done@5  ||  card=waiting stored=waiting/answer_stopped@6
+E after the user's next message: waiting
+D after main looked it up: waiting
+(pass) left [29187.33ms]
+ 1 pass
+ 0 fail
+Ran 1 test across 1 file. [35.83s]

@@ -1,0 +1,16 @@
+# test/unit/marks-web.test.ts on the fixed web files, and the sum of the related tests
+(pass) open marks guard: twice-as-many-open-marks-take-twice-the-work: arguments [15.31ms]
+(pass) open marks guard: twice-as-many-open-marks-take-twice-the-work: globs [21.06ms]
+(pass) open marks guard: twice-as-many-open-marks-take-twice-the-work: single stars [5.91ms]
+(pass) open marks guard: twice-as-many-open-marks-take-twice-the-work: underscores [6.99ms]
+(pass) open marks guard: twice-as-many-open-marks-take-twice-the-work: tildes [4.99ms]
+(pass) open marks guard: twice-as-many-open-marks-take-twice-the-work: a pair at the end [12.31ms]
+(pass) open marks guard: twice-as-many-open-marks-take-twice-the-work: a pair behind each [18.26ms]
+(pass) open marks guard: twice-as-many-open-marks-take-twice-the-work: every mark [42.53ms]
+(pass) open marks guard: twice-as-many-open-marks-take-twice-the-work: stars inside words behind them [44.32ms]
+(pass) open marks guard: twice-as-many-open-marks-take-twice-the-work: stars between points behind them [43.56ms]
+(pass) open marks guard: an-answer-looks-as-marked-alone-draws-it [5.77ms]
+(pass) open marks guard: any-mix-of-marks-looks-as-marked-alone-draws-it [183.28ms]
+ 1720 pass
+ 0 fail
+Ran 1720 tests across 91 files. [21.89s]

@@ -15,6 +15,12 @@ test("engine installer guards kill a fresh seeded sample of code mutants", async
 	const candidates = enumerateMutants(MUTATION_REGIONS, [
 		RELATIONAL_FLIP,
 		{ name: "final-executable-check-deletion", pattern: /candidateExecutable\(candidate\);/g, replace: () => "void 0;" },
+		// Bug 983: which consent counts, and that it is recorded once.
+		{ name: "license-comparison-flip", pattern: / (?:===|!==) (?=OMO_LICENSE_SHA256|NEXT_LICENSE_RECEIPT|LICENSE\)|before;)/g, replace: (m) => m === " === " ? " !== " : " === " },
+		{ name: "license-and-or", pattern: / && (?=!engineLicenseAccepted|!options\.acceptLicense|options\.confirmLicense === undefined|acceptedText\()/g, replace: () => " || " },
+		{ name: "first-consent-called-a-change", pattern: /return existsSync\(join\(home, LICENSE_RECEIPT\)\);/g, replace: () => "return true;" },
+		{ name: "license-record-deletion", pattern: /writeLicenseReceipt\(home, [A-Z_]+, \{[^}]*\}\);/g, replace: () => "void 0;" },
+		{ name: "engine-in-use-not-asked", pattern: / \|\| await options\.inUse\(target\)/g, replace: () => "" },
 		{ name: "schema-support-check-deletion", pattern: /assertStoreCompatible\(options\.agentDir, candidate\);/g, replace: () => "void 0;" },
 	]).filter((mutant) => !(mutant.id in EQUIVALENT));
 	const sample = sampleMutants(candidates, seed, count);

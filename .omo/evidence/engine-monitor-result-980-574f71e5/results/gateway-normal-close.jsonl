@@ -1,0 +1,4 @@
+{"engine":"0.0.6-beta","case":"unload_session-file","closedAfterMs":30,"answer":"{\"outcome\":\"unloaded\",\"sessionPath\":\"<tmp>/zgw-contract-1WF3vC/gateway/omo-agent/sessions/zgw-unload_session-file.jsonl\"}","notices":1,"restoreDigest":0}
+{"engine":"0.0.6-beta","case":"close_session-file","closedAfterMs":37,"answer":"{}","notices":1,"restoreDigest":0}
+{"engine":"0.0.6-beta","case":"close_session-cmd","closedAfterMs":37,"answer":"{}","notices":1,"restoreDigest":0}
+{"engine":"0.0.6-beta","case":"unload_session-cmd","closedAfterMs":57,"answer":"{\"outcome\":\"unloaded\",\"sessionPath\":\"<tmp>/zgw-contract-1WF3vC/gateway/omo-agent/sessions/zgw-unload_session-cmd.jsonl\"}","notices":1,"restoreDigest":0}

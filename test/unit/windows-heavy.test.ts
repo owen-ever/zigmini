@@ -66,7 +66,7 @@ onWindows("the kernel answers for a real child, for a pid that is gone and for t
 		const { user, system } = process.cpuUsage();
 		expect(Math.abs(reader.use(process.pid)!.cpuMs - (user + system) / 1_000)).toBeLessThan(200);
 		const host = await sample.sampleHost(tmpdir());
-		expect([reader.availableBytes() > 0, host.memBytes, host.availableBytes < host.memBytes, host.swapUsedBytes >= 0, host.diskFreeBytes > 0]).toEqual([true, totalmem(), true, true, true]);
+		expect([reader.availableBytes() > 0, host.memBytes, host.availableBytes < host.memBytes, host.swapUsedBytes >= 0, host.diskFreeBytes > 0, host.diskTotalBytes > host.diskFreeBytes, host.diskWrittenBytes! > 0]).toEqual([true, totalmem(), true, true, true, true, true]);
 	} finally {
 		child.kill();
 		await child.exited;

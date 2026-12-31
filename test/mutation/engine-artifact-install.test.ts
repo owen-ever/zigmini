@@ -19,6 +19,11 @@ test("engine artifact installer guards kill a fresh seeded sample of code mutant
 		RELATIONAL_FLIP,
 		{ name: "content-check-deletion", pattern: /await assertInstalled\(folder, info, signal(?:, true)?\);/g, replace: () => "void 0;" },
 		{ name: "launcher-check-deletion", pattern: /tools\.executable\(folder\);/g, replace: () => "void 0;" },
+		{ name: "npm-file-check-deletion", pattern: /assertFiles\(folder\);/g, replace: () => "void 0;" },
+		{ name: "engine-in-use-ignored", pattern: /throw inUse\(\);/g, replace: () => "void 0;" },
+		{ name: "foreign-folder-replaced", pattern: /\[null, request\.source\.sha256\]\.includes\(receiptArtifact\(target\)\)/g, replace: () => "true" },
+		{ name: "missing-rights-on-a-mac-read-as-busy", pattern: /isWindows\(platform\) && BUSY/g, replace: () => "BUSY" },
+		{ name: "old-folder-not-put-back", pattern: /move\(aside, target\);/g, replace: () => "void 0;" },
 		{ name: "another-first-line-accepted", pattern: /"#!\/bin\/sh\\n"/g, replace: () => '"#!/bin/bash\\n"' },
 		{ name: "absolute-links-kept", pattern: /tools\.relocate\(folder, folder\);/g, replace: () => "void 0;" },
 	]).filter((mutant) => !(mutant.id in EQUIVALENT));

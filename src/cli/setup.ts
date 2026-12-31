@@ -7,6 +7,7 @@ import { engine, engineExecutable } from "../engine/index.ts";
 import { engineBuildId } from "../engine/build-id.ts";
 import { findGitBash } from "../engine/git-bash.ts";
 import { ENGINE_LICENSE_PATH, engineLicenseAccepted, type EnginePhase, installEngine, manifestOf, readEngineLicense } from "../engine/install.ts";
+import { hasLicenseReceipt } from "../engine/license-receipt.ts";
 import { ensureInstallRules, INSTALL_RULES_FILE } from "../agent-rules.ts";
 import { ensureConsent, EXIT_DECLINED, loadNotice, type PermissionNotice, startRefusal } from "../consent/consent.ts";
 import { type DoneStep, type Onboarding, type OnboardingSpec, pidAlive, startOnboarding } from "./onboarding-server.ts";
@@ -18,6 +19,7 @@ import type { Env, RuntimePaths } from "../runtime/paths.ts";
 import { writeVoiceSetting } from "../voice-setting.ts";
 import { badPort, parseConfigEnv, startCommand, systemContext, systemDeps } from "./launchd.ts";
 import { isLanguage, LANGUAGE_QUESTION, type Language, localize, message, resolveLanguage, saveLanguage } from "./messages.ts";
+import { engineInUse } from "./engine-in-use.ts";
 import { SYSTEM_NETWORK, type Network } from "../enroll.ts";
 import { phonePorts, phoneUrl, portNumbers } from "../phone-ports.ts";
 import {
@@ -236,8 +238,17 @@ function engineAgentDir(options: SetupOptions, deps: SetupDeps): string {
 
 async function engineStep(options: SetupOptions, deps: SetupDeps): Promise<number> {
 	const lang = deps.lang ?? "en";
+	// Only for a text that is not accepted yet. The summary comes last, right above the question or the note, because the whole text fills more than one screen.
+	const showLicense = (summary: string) => {
+		deps.out(`\n${readEngineLicense()}\n${localize(summary, lang)}\n`);
+		if (hasLicenseReceipt(deps.paths.home)) deps.out(message(lang, "engineLicenseRenewed"));
+	};
+	if (options.acceptLicense && !engineLicenseAccepted(deps.paths.home)) {
+		showLicense(message(lang, "engineSummary", { path: ENGINE_LICENSE_PATH }));
+		deps.out(message(lang, "engineLicenseByFlag"));
+	}
 	const confirmLicense = options.nonInteractive ? undefined : async (summary: string) => {
-		deps.out(`${localize(summary, lang)}\n`);
+		showLicense(summary);
 		const answer = await deps.prompt(message(lang, "engineLicense"));
 		return answer?.trim().toLowerCase() === "y";
 	};
@@ -554,7 +565,7 @@ export function systemSetupDeps(zigminiVersion: string, env: Env = process.env):
 		env: ctx.env,
 		paths: ctx.paths,
 		bunPath: ctx.bunPath,
-		installEngine: (options) => installEngine(options),
+		installEngine: (options) => installEngine({ ...options, inUse: (id) => engineInUse(ctx, options.agentDir, id) }),
 		engineReady: (home) => pinnedEngineReady(home),
 		onboarding: startOnboarding,
 		openUrl: async (url) => {

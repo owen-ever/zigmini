@@ -423,7 +423,7 @@ internal fun rememberInline(text: String, typed: Boolean = false): AnnotatedStri
 
 /**
  * One line with its **bold**, `code` and links, as [rules] finds them: [INLINE], or [TYPED_INLINE] for what the user typed.
- * [keepMarks] keeps the marks of bold and code as written: an answer has none inside its bold words. [link] is the color of a
+ * [keepMarks] keeps the marks of bold and code as written, for a text that is shown as typed. [link] is the color of a
  * link, or null inside the text of one, which cannot hold another. [rules] and [colors] come last, after the one parameter with a
  * default: LinkMutationTest names the default's place in the compiled function.
  */
@@ -440,7 +440,7 @@ private fun AnnotatedString.Builder.inline(s: String, link: Color?, keepMarks: B
                 inline(bold, link, keepMarks = true, rules = rules, colors = colors)
                 append("**")
             }
-            bold.isNotEmpty() -> withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { inline(bold, link, keepMarks = rules === INLINE, rules = rules, colors = colors) }
+            bold.isNotEmpty() -> withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { inline(bold, link, rules = rules, colors = colors) }
             code.isNotEmpty() && keepMarks -> append(m.value)
             code.isNotEmpty() -> withStyle(codeSpan(colors)) { append(code) }
             // A link to a section of the same text: the app has no jump to a section, so only the words show.

@@ -82,6 +82,7 @@ import { ScheduleProposals } from "./schedule/proposals.ts";
 import { ScheduledRunLoop, type ScheduledRunEvent } from "./schedule/runs.ts";
 import { runScheduleContent, stopAllScheduleScripts } from "./schedule/script-runner.ts";
 import { ACCOUNTS_UPDATED, type ClientMessage, type Envelope, FORCE_AGENT_REFUSED, FORCE_AGENT_UNSUPPORTED, PROTOCOL_VERSION, type Source, type TextReceipt } from "./protocol.ts";
+import { waitingCards } from "./card-notices.ts";
 import { QuestionNotifications } from "./question-notifications.ts";
 import { NotificationSettingsApi, ReplyNotifications } from "./reply-notifications.ts";
 import { DecisionStoreError, Store } from "./store.ts";
@@ -96,7 +97,8 @@ import { HeavyCapacityPublisher, openWorks } from "./heavy-capacity-publisher.ts
 import { HeavyOrder } from "./heavy-order.ts";
 import { SessionActivityReader } from "./engine/session-activity.ts";
 import { WorkChecks } from "./work-check.ts";
-import { ENGINE_MEMORY_FILE, recordEngineMemory, SAMPLE_MS } from "./engine-memory.ts";
+import { ENGINE_MEMORY_FILE, engineBytes, type EngineReads, recordEngineMemory, SAMPLE_MS } from "./engine-memory.ts";
+import { DISK_WRITES_FILE, DiskWriteRecord, HostResources, RESOURCES_PATH } from "./host-resources.ts";
 import { sampleHost } from "./runtime/resource-sample.ts";
 import { processReader } from "./runtime/tree-use.ts";
 import { watchConfigFromEnv, WorkWatcher } from "./work-watch.ts";
@@ -119,7 +121,7 @@ import { AccountsApi } from "./accounts/api.ts";
 import { bunInstallDir, globalEngineVersion, healthOmo, pendingNotice, readGuardState, readStoreSchema, SCHEMA_TOO_NEW } from "./engine/schema-guard.ts";
 import { loadNotice, readConsent, readPending, startRefusal } from "./consent/consent.ts";
 import { engine } from "./engine/index.ts";
-import { manifestOf } from "./engine/install.ts";
+import { acceptedLicenses, manifestOf } from "./engine/install.ts";
 import { message } from "./cli/messages.ts";
 import { ensureWatchAgent, launchGatewayRestart, launchUpdater, systemContext, systemDeps, updaterJob } from "./cli/launchd.ts";
 import { takeWatchNotice } from "./cli/service-watch.ts";
@@ -264,6 +266,7 @@ const updateApi: UpdateApiDeps = {
 	helper: updateHelper,
 	consent: () => readConsent(runtime.home),
 	pending: () => readPending(runtime.home),
+	licenses: () => acceptedLicenses(runtime.home),
 	store: () => readStoreSchema(agentDir()),
 	globalEngine: () => globalEngineVersion(bunInstallDir(process.env)),
 	snapshot: (path) => store.snapshotTo(path),
@@ -420,9 +423,16 @@ const heavySlots = new HeavySlotWatch(heavySlotsDir(process.env), () => {
 	capacityPublisher.publishOrder();
 	work.notifyHeavyInputs(heavySlots.snapshot().holders);
 });
+// Improvement 953: the one clock that measures this computer, for the app and for the heavy slots.
+const resources = new HostResources({
+	host: () => sampleHost(runtime.home), engineBytes: () => engineBytes(engineReads), now: Date.now, log: (line) => console.error(line), platform: process.platform,
+});
+const diskWrites = new DiskWriteRecord({
+	file: join(runtime.logs, DISK_WRITES_FILE), writtenBytes: () => resources.writtenBytes(), now: Date.now, log: (line) => console.error(line),
+});
 // Improvement 514: this gateway publishes the shared heavy-slot total and the work order of waiting commands.
 const capacityPublisher = new HeavyCapacityPublisher({
-	dir: heavySlotsDir(process.env), sample: () => sampleHost(runtime.home), snapshot: () => heavySlots.snapshot(),
+	dir: heavySlotsDir(process.env), sample: () => resources.sample(), every: (tick) => resources.onSample(tick), snapshot: () => heavySlots.snapshot(),
 	works: () => openWorks(store), priorities: () => heavyOrder.priorities(), now: Date.now, log: (line) => console.error(line),
 	published: () => workStatus.schedule(),
 	platform: process.platform, pid: process.pid,
@@ -526,8 +536,9 @@ const omo = new GenerationRouter(startup.endpoints, startup.active, {
 	},
 });
 // Bug 949: what the engine processes use, written down when an engine is ready and every SAMPLE_MS after that.
+const engineReads: EngineReads = { engines: () => omo.engines(), bridge: (url) => bridgeStatus(url, omoToken), reader: processReader };
 const noteEngineMemory = () => void recordEngineMemory({
-	engines: () => omo.engines(), bridge: (url) => bridgeStatus(url, omoToken), reader: processReader,
+	...engineReads,
 	file: join(runtime.logs, ENGINE_MEMORY_FILE), works: () => openWorks(store).filter((item) => workRuns(watcher.verdict(item))).length,
 	now: Date.now, log: (line) => console.error(line),
 });
@@ -790,11 +801,20 @@ function envelope(type: string, data: unknown, conv = "*"): string {
 type Conn = { trusted: boolean; deviceId: string | null; notifyOnly: boolean; webClient: boolean; attachmentPrincipal: string | null };
 const TRUSTED_TOPIC = "trusted";
 const deviceSockets = new Map<string, Set<ServerWebSocket<Conn>>>();
+const omoCheckNotifications = new OmoCheckNotifications(store, (event) => publish(event));
+/** After a start the stored cards ring no phone before the engine was ready once: some of them may have ended meanwhile. */
+let cardsCurrent = false;
 const questionNotifications = new QuestionNotifications<ServerWebSocket<Conn>>((ws, notification) => {
 	ws.send(envelope("question.notification", notification, notification.conv));
+}, {
+	waiting: () => {
+		cardsCurrent ||= omo.currentStatus === "ready";
+		return cardsCurrent ? waitingCards({ store, night: omoCheckNotifications,
+			held: (id) => messageGuard.list().find((message) => message.id === id)?.findings ?? [] }) : [];
+	},
+	open: (id) => ["pending", "submitted", "needs_review"].includes(store.getDecision(id)?.status ?? ""),
 });
-const omoCheckNotifications = new OmoCheckNotifications(store, (event) => publish(event));
-syncQuestionNotifications = () => questionNotifications.sync(omoCheckNotifications.filterApprovals(hub.snapshot().approvals));
+syncQuestionNotifications = () => questionNotifications.refresh();
 
 /** Phone notices go only to paired app devices; one the phone misses is re-sent on its next hello. */
 const reminders = new PhoneReminders(
@@ -873,9 +893,6 @@ async function handleClient(ws: ServerWebSocket<Conn>, raw: string): Promise<voi
 			if (!showsThinking(msg.data?.client)) ws.unsubscribe(THINKING_TOPIC);
 			const state = hub.snapshot();
 			const snapshot = { ...state, approvals: omoCheckNotifications.filterApprovals(state.approvals) };
-			// While omo is reconnecting, Hub intentionally clears its in-memory question cards until
-			// open_session replays the authoritative pending list. Keep our last-known notices until then.
-			if (state.omo === "ready") questionNotifications.sync(snapshot.approvals);
 			if (ws.data.notifyOnly) {
 				if (ws.data.deviceId) questionNotifications.connectDevice(ws, ws.data.deviceId);
 				if (ws.data.deviceId) replyNotifications.connectDevice(ws, ws.data.deviceId);
@@ -1047,11 +1064,15 @@ const tlsPort = (appPort: number) => config.lanPort > 0 ? config.lanTlsPort : ru
 /** The numbers of the ports phones use with a method, for the rule of the Windows firewall. */
 const phoneNumbers = (access: SavedAccess, appPort: number) => portNumbers(portsWanted(access, appPort), appPort, tlsPort(appPort));
 
+/** Bug 986: this gateway was asked to end (Windows). A look at the firewall that is still running then opens no port and connects no engine. */
+let leaving = false;
+
 /**
  * Opens and closes the phone ports as wanted; the text of why the encrypted one is closed although it is wanted, or null. On Windows
  * `allowed`, from a look at the firewall just now, names the ports that may open; without a look none does.
  */
 function openPhonePorts(allowed?: readonly number[]): string | null {
+	if (leaving) return null;
 	if (allowed === undefined) phones.sync();
 	else phones.sync((port) => allowed.includes(phonePortNumber(port)));
 	return phones.problem === null ? null : encryptedPortProblem(phones.problem, config.lanTlsPort, serverLanguage());
@@ -1371,7 +1392,10 @@ async function runtimeApi(req: Request, trusted: boolean): Promise<Response> {
 	if (req.method !== "POST") return Response.json({ error: "method_not_allowed" }, { status: 405 });
 	const body = await req.json().catch(() => null) as { action?: unknown } | null;
 	const ending = shutdownAnswer(body, () => void answersLeft(() => trustedServer.pendingRequests + phones.pendingRequests).then(() => shutdown(0)));
-	if (ending !== null) return ending;
+	if (ending !== null) {
+		if (ending.ok) leaving = true;
+		return ending;
+	}
 	if (body?.action === "reload") {
 		let registry;
 		try {
@@ -1436,6 +1460,7 @@ async function routeApi(req: Request, url: URL): Promise<Response> {
 		return Response.json({ devices: { approved }, conversations: { turns }, providers: providerCount(agentDir()) });
 	}
 	if (url.pathname === USAGE_PATH) return handleUsage(req, usageReader);
+	if (url.pathname === RESOURCES_PATH && req.method === "GET") return Response.json(await resources.view());
 	const workDetail = handleWorkDetail(req, url, { store, lastActivityAt: (path) => workActivity.lastActivityAt(path) });
 	if (workDetail !== null) return workDetail;
 	if (url.pathname === "/api/work-status" && req.method === "GET") return Response.json(workStatus.refresh());
@@ -1598,6 +1623,10 @@ const websocket: WebSocketHandler<Conn> = {
 	},
 };
 
+// Improvement 953: the first read begins before a port opens, because an answer can only wait for a read that has begun. After the web port
+// opens, the look at the Windows firewall can hold up the rest of this file for seconds.
+void resources.start().then(() => diskWrites.note());
+
 // Agent isolation todo 20 (V20-1): both listeners and their web sockets answer only under a name this Mac already answers to
 // (src/gateway-hosts.ts); a name that merely resolves here (DNS rebinding, a loopback alias) gets forbidden_host. A request that a page of
 // another site sent gets forbidden_origin, on every path and on the web sockets. Narrower rules of single paths come on top of this.
@@ -1635,13 +1664,12 @@ async function openAllowedPorts(): Promise<string | null> {
 	if (phones.held.length === 0) return problem;
 	return openPhonePorts((await lookAtFirewall(phoneNumbers(readAccess(runtime.home), config.lanPort), firewall)).allowed);
 }
-const phonePortProblem = await openAllowedPorts();
-if (phonePortProblem !== null) console.error(`phone ports: ${phonePortProblem}`);
 
 publish = (e) => {
 	const sensitiveHeld = e.type === "security-check.held";
 	if (!sensitiveHeld && !omoCheckNotifications.allow(e)) return;
-	if (!sensitiveHeld) questionNotifications.onEnvelope(e);
+	// Every change of an inbox card is a decision.updated. A card held for the morning comes out as its action.request.
+	if (e.type === "decision.updated" || e.type === "action.request") questionNotifications.refresh();
 	const text = JSON.stringify(e);
 	const topic = topicOf(e.type);
 	trustedServer.publish(topic, text);
@@ -1654,7 +1682,6 @@ publish = (e) => {
 	}
 };
 
-omo.start();
 voiceSetting.start((enabled) => {
 	publish(voiceUpdated(enabled));
 	void syncVoiceAgents(enabled);
@@ -1673,7 +1700,11 @@ const updateWatcher = new UpdateWatcher({ read: () => clientState(runtime.home, 
 const updateTick = setInterval(() => updateWatcher.tick(), 1000);
 const sessionSweep = setInterval(() => void hub.sweepSessions(), config.sessionSweepMs);
 const daemonLook = setInterval(() => housekeepingScan("daemon_look"), config.daemonLookMs);
-const engineMemory = setInterval(noteEngineMemory, SAMPLE_MS);
+// The two records in the logs folder: the engine's memory (bug 949) and what was written to the drives (bug 962).
+const records = setInterval(() => {
+	noteEngineMemory();
+	diskWrites.note();
+}, SAMPLE_MS);
 heavySlots.start();
 capacityPublisher.start();
 // Bug 73: one web/app notice per bridge refusal the schema guard recorded.
@@ -1704,14 +1735,6 @@ function tickMinute(): void {
 	void autoClean.tick().catch((error) => console.error("auto-clean:", error));
 }
 const minuteTick = setInterval(tickMinute, config.reminderTickMs);
-tickMinute();
-void ensureWatchAgent(systemDeps(), systemContext()).then((error) => { if (error !== null) console.error(`service watch: ${error}`); });
-console.log(
-	`zigmini-gateway listening on http://${config.host}:${config.port}${config.lanPort > 0 ? ` and phones on ${config.lanHost} (${phones.open().join(", ")})` : ""} (omo ${config.omoUrl})`,
-);
-if (phones.held.length > 0) console.log(`phone ports: ${phones.held.map(phonePortNumber).join(", ")} stays closed until an administrator allows it in the Windows firewall`);
-if (isWindows()) void watchPhonePorts(() => phones.held.length > 0, openAllowedPorts, firewall);
-housekeepingScan("start");
 
 let shuttingDown = false;
 function shutdown(code: number): void {
@@ -1719,7 +1742,7 @@ function shutdown(code: number): void {
 	shuttingDown = true;
 	clearInterval(sessionSweep);
 	clearInterval(daemonLook);
-	clearInterval(engineMemory);
+	clearInterval(records);
 	clearInterval(minuteTick);
 	// Improvement 477: scheduled script groups end and their temp folders go before the exit (bounded, never rejects).
 	void stopAllScheduleScripts().finally(() => finishShutdown(code));
@@ -1732,6 +1755,7 @@ function finishShutdown(code: number): void {
 	messageGuard.stop();
 	heavySlots.stop();
 	capacityPublisher.stop();
+	resources.stop();
 	watcher.stop();
 	workChecks.stop();
 	hub.stopProviderRetries();
@@ -1746,3 +1770,19 @@ function finishShutdown(code: number): void {
 // killed. `zigmini stop` and the updater take the launchd registration away first, so what they stop stays stopped.
 process.on("SIGINT", () => shutdown(130));
 process.on("SIGTERM", () => shutdown(143));
+
+// Bug 986: the look at the Windows firewall comes last, because it can take seconds and the web port already answers. The engine is connected
+// after it: an update and `zigmini start` take `omo: "ready"` in /api/health for the end of the start, so the app ports open before that.
+const phonePortProblem = await openAllowedPorts();
+if (!leaving) {
+	if (phonePortProblem !== null) console.error(`phone ports: ${phonePortProblem}`);
+	omo.start();
+	tickMinute();
+	void ensureWatchAgent(systemDeps(), systemContext()).then((error) => { if (error !== null) console.error(`service watch: ${error}`); });
+	console.log(
+		`zigmini-gateway listening on http://${config.host}:${config.port}${config.lanPort > 0 ? ` and phones on ${config.lanHost} (${phones.open().join(", ")})` : ""} (omo ${config.omoUrl})`,
+	);
+	if (phones.held.length > 0) console.log(`phone ports: ${phones.held.map(phonePortNumber).join(", ")} stays closed until an administrator allows it in the Windows firewall`);
+	if (isWindows()) void watchPhonePorts(() => phones.held.length > 0, openAllowedPorts, firewall);
+	housekeepingScan("start");
+}

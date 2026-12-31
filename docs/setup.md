@@ -166,10 +166,10 @@ zigmini setup --non-interactive --accept-license --access lan
 |---|---|
 | `--lang <en\|ko>` | The language of the wizard and the CLI messages |
 | `--non-interactive` | Runs in the terminal without the setup page and asks only for the permission consent |
-| `--accept-license` | Agrees to the engine license |
+| `--accept-license` | Agrees to the engine license. setup shows the whole text first |
 | `--agent-dir <path>` | A dedicated agent folder to use instead of the shared `~/.omo/agent` |
 | `--access <tailscale\|lan\|domain>`, `--domain <https://address>` | The external access method |
-| `--engine-only` | Runs only the engine installation step (asks in the terminal) |
+| `--engine-only` | Runs only the engine installation step, and replaces the engine if its files are damaged. It asks in the terminal for the language, and shows the engine license if you haven't accepted it yet |
 | `--no-open` | Prints the setup page address without opening the browser |
 
 ## External access
@@ -250,7 +250,7 @@ zigmini update            # update to latest
 zigmini update <version>  # update to the given version
 ```
 
-The update backs up the DB, installs the new version, restarts and then checks the state. If the check fails, it goes back to the previous version automatically. If the update changes the permission notice, agree to the new notice on the Mac first. An update from the app cannot accept a new notice.
+The update backs up the DB, installs the new version, restarts and then checks the state. If the check fails, it goes back to the previous version automatically. If the update changes the permission notice or the engine license, the web settings and `zigmini update` show the new text and ask you to agree before anything is installed. If you don't agree, the version you have now keeps running. The app can't take this consent, so do such an update on the Mac.
 
 The update does not start while a question waits for your answer in the inbox (main and works). Answer or delete the questions in the inbox first. `--force` does not override this.
 
@@ -321,7 +321,7 @@ The bridge also tells every session your profile nickname at each turn, so you d
    ```sh
    zigmini status
    ```
-2. Check everything. The output shows the problems and what to do.
+2. Check everything. The output shows the problems and what to do. The last line names every item with a warning, also when nothing is broken.
    ```sh
    zigmini doctor
    ```
@@ -337,7 +337,16 @@ The bridge also tells every session your profile nickname at each turn, so you d
 
 Use these workarounds.
 
-- **The wizard shows only "no health response" in "Waiting for the gateway".** The gateway does not answer on the web port. The cause is not found yet. The wizard now shows the launchd state and the last log lines while it waits, and stops after 600 seconds. Run `zigmini status` and `zigmini doctor`, and read `~/.zigmini/logs/gateway.log` and `~/.zigmini/logs/bridge.log`. If the engine is missing or broken, install only the engine again with `zigmini setup --engine-only --accept-license`, then run `zigmini doctor --fix`.
+- **The wizard shows only "no health response" in "Waiting for the gateway".** The gateway does not answer on the web port. The cause is not found yet. The wizard now shows the launchd state and the last log lines while it waits, and stops after 600 seconds. Run `zigmini status` and `zigmini doctor`, and read `~/.zigmini/logs/gateway.log` and `~/.zigmini/logs/bridge.log`. If the engine is missing or damaged, install it again as the next entry says.
+- **The terminal says "OMO remains disconnected", or files of the engine are missing or damaged.** This installs the engine again. Your conversations, settings and sign-ins stay.
+  1. Run this command. If it asks for the language, type 1 or 2. It shows the engine license if you haven't accepted it yet, and downloads the engine if its files are damaged. This can take a few minutes.
+     ```sh
+     zigmini setup --engine-only --accept-license
+     ```
+  2. Wait a minute, then run `zigmini doctor`. The gateway starts the new engine by itself.
+  3. If the command says that the engine is running, it changed nothing. Wait until no work is running, because the next step cuts off running work. Then run `zigmini stop`, the command from step 1, and `zigmini start`.
+
+  If the download fails, nothing changes either: check the internet connection and run the command again. Up to 4.0.1-beta the command could not repair a damaged engine. With such a version, install the latest update first. Or run `zigmini stop`, delete the folder `~/.zigmini/omo` and run `zigmini setup`.
 - **The same update fails again with "The installed version is X (expected Y)".** A failed update of 2.1.0-beta or older put the previous version back in a way that left two lines for `zigmini` in Bun's global install list, so installing the same version again keeps the old one. Run `bun add -g zigmini@<current version>` (the version the web settings show), then update again. From 2.2.0-beta on, the update and `zigmini doctor --fix` repair the list themselves.
 - **The phone cannot connect, or the QR codes are not available.** You did not pick an external access method, so the app port is off. Pick a method in "External access" in the web settings on the Mac (the gateway turns the app port on and restarts itself), or in the terminal. Then press **Create** under "Download the app" or "Device enrollment" in the web screen settings and scan the QR code:
   ```sh

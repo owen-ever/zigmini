@@ -170,14 +170,32 @@ const HOST_OS = {
 	loadavg: () => { throw new Error("os_loadavg_used"); },
 	freemem: () => { throw new Error("os_freemem_used"); },
 };
-const HOST_STATFS = (_path: string) => ({ bavail: 19653696, bsize: 4096 });
+const HOST_STATFS = (_path: string) => ({ bavail: 19653696, blocks: 120699413, bsize: 4096 });
+
+const DRIVES = "/usr/sbin/ioreg -r -c IOBlockStorageDevice -d 2 -l -w 0";
+/** An empty card reader, the drive of the Mac and a disk image, as ioreg lists them (other properties left out). */
+const DRIVES_OUTPUT = `+-o AppleSDXCBlockStorageDevice  <class AppleSDXCBlockStorageDevice, id 0x100000bd6, registered, matched, active, busy 0 (0 ms), retain 10>
+  |   "Protocol Characteristics" = {"Physical Interconnect"="Secure Digital","Physical Interconnect Location"="Internal"}
+  +-o IOBlockStorageDriver  <class IOBlockStorageDriver, id 0x100000bd8, registered, matched, active, busy 0 (0 ms), retain 6>
+        "Statistics" = {"Operations (Write)"=0,"Bytes (Read)"=0,"Bytes (Write)"=512,"Operations (Read)"=0}
+
++-o NS_01@1  <class IOEmbeddedNVMeBlockDevice, id 0x1000009e4, registered, matched, active, busy 0 (909 ms), retain 8>
+  |   "Protocol Characteristics" = {"Physical Interconnect"="Apple Fabric","Physical Interconnect Location"="Internal"}
+  +-o IOBlockStorageDriver  <class IOBlockStorageDriver, id 0x1000009e6, registered, matched, active, busy 0 (909 ms), retain 8>
+        "Statistics" = {"Operations (Write)"=3808517467,"Bytes (Read)"=36295577513984,"Bytes (Write)"=41400614612992,"Operations (Read)"=2307038443}
+
++-o IODiskImageBlockStorageDeviceOutKernel  <class IODiskImageBlockStorageDeviceOutKernel, id 0x10062e34f, registered, matched, active, busy 0 (14 ms), retain 6>
+  |   "Protocol Characteristics" = {"Physical Interconnect"="Virtual Interface","Physical Interconnect Location"="File"}
+  +-o IOBlockStorageDriver  <class IOBlockStorageDriver, id 0x10062e350, registered, matched, active, busy 0 (13 ms), retain 8>
+        "Statistics" = {"Operations (Write)"=12,"Bytes (Read)"=4096,"Bytes (Write)"=8192,"Operations (Read)"=1}
+`;
 
 /** Injected runner: replies per command, or fails when a reply is null. */
 function hostRun(calls: string[], overrides: Readonly<Record<string, string | null>> = {}) {
 	const replies: Record<string, string | null> = {
 		"/usr/sbin/sysctl -n hw.memsize": "25769803776\n",
 		"/usr/sbin/sysctl -n kern.memorystatus_vm_pressure_level": "1\n", "/usr/bin/vm_stat": VM_OUTPUT,
-		"/usr/sbin/sysctl vm.swapusage": SWAP_OUTPUT.replace("4533.44M", "4201.69M"), ...overrides,
+		"/usr/sbin/sysctl vm.swapusage": SWAP_OUTPUT.replace("4533.44M", "4201.69M"), [DRIVES]: DRIVES_OUTPUT, ...overrides,
 	};
 	return async (args: readonly string[]) => {
 		const command = args.join(" ");
@@ -260,11 +278,21 @@ export const RESOURCE_GUARDS: readonly Guard<Modules>[] = [
 		const calls: string[] = [];
 		const result = await r.sampleHost("/runtime-home", hostRun(calls), HOST_OS, HOST_STATFS);
 		expect(result).toEqual({ logicalCores: 14, cpu: { idleMs: 1_000, totalMs: 1_503 }, memBytes: 24 * G,
-			pressureLevel: 1, availableBytes: 438189 * 16384, swapUsedBytes: 4201.69 * 1024 ** 2, diskFreeBytes: 19653696 * 4096 });
+			pressureLevel: 1, availableBytes: 438189 * 16384, swapUsedBytes: 4201.69 * 1024 ** 2, diskFreeBytes: 19653696 * 4096, diskTotalBytes: 120699413 * 4096, diskWrittenBytes: 41400614613504 });
 		expect([...calls].sort()).toEqual([
-			"/usr/bin/vm_stat", "/usr/sbin/sysctl -n hw.memsize",
+			"/usr/bin/vm_stat", DRIVES, "/usr/sbin/sysctl -n hw.memsize",
 			"/usr/sbin/sysctl -n kern.memorystatus_vm_pressure_level", "/usr/sbin/sysctl vm.swapusage",
 		]);
+	} },
+	{ name: "written bytes are those of the drives, and a disk image is no drive", run: ({ resource: r }) => {
+		expect(r.parseWrittenBytes(DRIVES_OUTPUT)).toBe(41400614612992 + 512);
+		for (const text of ["", DRIVES_OUTPUT.slice(DRIVES_OUTPUT.indexOf("+-o IODiskImage"))]) expect(() => r.parseWrittenBytes(text)).toThrow(r.ResourceParseError);
+	} },
+	{ name: "without the written bytes the host sampler still answers", run: async ({ resource: r }) => {
+		for (const reply of [null, "no drives"]) {
+			const sample = await r.sampleHost("/runtime-home", hostRun([], { [DRIVES]: reply }), HOST_OS, HOST_STATFS);
+			expect([sample.diskWrittenBytes, sample.memBytes]).toEqual([null, 24 * G]);
+		}
 	} },
 	{ name: "host sampler rejects vm_stat without a purgeable field", run: async ({ resource: r }) => {
 		const run = hostRun([], { "/usr/bin/vm_stat": VM_OUTPUT.replace("Pages purgeable:", "Missing purgeable:") });

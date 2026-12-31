@@ -1,0 +1,234 @@
+{
+  "target": "plan todo 10 zigmini setup (src/cli/setup.ts, src/model-accounts.ts)",
+  "seed": 1658781932,
+  "slice": null,
+  "count": 20,
+  "candidates": 191,
+  "excluded": {
+    "src/model-accounts.ts#statement-deletion#0#return 0;": "providerCount's catch branch: without it auth stays undefined, and the next line returns the same 0 for a non-object"
+  },
+  "ms": 14258,
+  "results": [
+    {
+      "id": "src/cli/setup.ts#statement-deletion#0#return folders.join(path.delimiter);",
+      "file": "src/cli/setup.ts",
+      "line": 163,
+      "operator": "statement-deletion",
+      "before": "\treturn folders.join(path.delimiter);",
+      "after": "",
+      "killedBy": "the launchd PATH puts Bun first and drops empty, package, personal OMO, missing and repeated folders: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 120
+    },
+    {
+      "id": "src/cli/setup.ts#logical-flip#2#if (dir === \"\" || key(dir).includes(`${path.sep}node_modules${path.sep}`) || key(dir) === omo || key(dir).startsWith(`${omo}${path.sep}`)) continue;",
+      "file": "src/cli/setup.ts",
+      "line": 159,
+      "operator": "logical-flip",
+      "before": "\t\tif (dir === \"\" || key(dir).includes(`${path.sep}node_modules${path.sep}`) || key(dir) === omo || key(dir).startsWith(`${omo}${path.sep}`)) continue;",
+      "after": "\t\tif (dir === \"\" || key(dir).includes(`${path.sep}node_modules${path.sep}`) || key(dir) === omo && key(dir).startsWith(`${omo}${path.sep}`)) continue;",
+      "killedBy": "the launchd PATH puts Bun first and drops empty, package, personal OMO, missing and repeated folders: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 121
+    },
+    {
+      "id": "src/cli/setup.ts#statement-deletion#0#return await finishSetup(options, deps);",
+      "file": "src/cli/setup.ts",
+      "line": 349,
+      "operator": "statement-deletion",
+      "before": "\treturn await finishSetup(options, deps);",
+      "after": "",
+      "killedBy": "a first setup builds the home, a 0600 token, config.env, voice off, then starts the services: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 138
+    },
+    {
+      "id": "src/cli/setup.ts#number-shift#0#export const EXIT_FAILED = 1;",
+      "file": "src/cli/setup.ts",
+      "line": 43,
+      "operator": "number-shift",
+      "before": "export const EXIT_FAILED = 1;",
+      "after": "export const EXIT_FAILED = 2;",
+      "killedBy": "838 setup keeps the ports of config.env, names them, and stops before the engine at one that is no port: ZGW_LAN_PORT",
+      "verdict": "killed",
+      "ms": 124
+    },
+    {
+      "id": "src/cli/setup.ts#statement-deletion#0#if (options.access === \"domain\" && options.domain === undefined) return message(lang, \"domainRequired\");",
+      "file": "src/cli/setup.ts",
+      "line": 126,
+      "operator": "statement-deletion",
+      "before": "\tif (options.access === \"domain\" && options.domain === undefined) return message(lang, \"domainRequired\");",
+      "after": "",
+      "killedBy": "setup arguments parse the documented options and reject the rest with a reason: --access domain",
+      "verdict": "killed",
+      "ms": 108
+    },
+    {
+      "id": "src/cli/setup.ts#boolean-flip#0#let started = false;",
+      "file": "src/cli/setup.ts",
+      "line": 508,
+      "operator": "boolean-flip",
+      "before": "\tlet started = false;",
+      "after": "\tlet started = true;",
+      "killedBy": "timeout: no verdict in 10000 ms (SIGKILL)",
+      "verdict": "timeout",
+      "ms": 10039
+    },
+    {
+      "id": "src/cli/setup.ts#equality-flip#1#if (options.domain !== undefined && options.access !== \"domain\") return message(lang, \"domainTogether\");",
+      "file": "src/cli/setup.ts",
+      "line": 125,
+      "operator": "equality-flip",
+      "before": "\tif (options.domain !== undefined && options.access !== \"domain\") return message(lang, \"domainTogether\");",
+      "after": "\tif (options.domain !== undefined && options.access === \"domain\") return message(lang, \"domainTogether\");",
+      "killedBy": "setup arguments parse the documented options and reject the rest with a reason: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 113
+    },
+    {
+      "id": "src/cli/setup.ts#statement-deletion#0#if (options.domain !== undefined && options.access !== \"domain\") return message(lang, \"domainTogether\");",
+      "file": "src/cli/setup.ts",
+      "line": 125,
+      "operator": "statement-deletion",
+      "before": "\tif (options.domain !== undefined && options.access !== \"domain\") return message(lang, \"domainTogether\");",
+      "after": "",
+      "killedBy": "setup arguments parse the documented options and reject the rest with a reason: --domain https://x.example",
+      "verdict": "killed",
+      "ms": 133
+    },
+    {
+      "id": "src/cli/setup.ts#statement-deletion#0#return EXIT_DECLINED;",
+      "file": "src/cli/setup.ts",
+      "line": 336,
+      "operator": "statement-deletion",
+      "before": "\t\treturn EXIT_DECLINED;",
+      "after": "",
+      "killedBy": "an npm install that declines the full-access consent exits 3, creates no home and starts no service: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 219
+    },
+    {
+      "id": "src/cli/setup.ts#boolean-flip#1#const options: Record<string, string | boolean> = { nonInteractive: false, acceptLicense: false, engineOnly: false };",
+      "file": "src/cli/setup.ts",
+      "line": 107,
+      "operator": "boolean-flip",
+      "before": "\tconst options: Record<string, string | boolean> = { nonInteractive: false, acceptLicense: false, engineOnly: false };",
+      "after": "\tconst options: Record<string, string | boolean> = { nonInteractive: false, acceptLicense: true, engineOnly: false };",
+      "killedBy": "setup arguments parse the documented options and reject the rest with a reason: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 114
+    },
+    {
+      "id": "src/cli/setup.ts#equality-flip#0#if (!options.nonInteractive && options.engineOnly && options.lang === undefined) {",
+      "file": "src/cli/setup.ts",
+      "line": 310,
+      "operator": "equality-flip",
+      "before": "\tif (!options.nonInteractive && options.engineOnly && options.lang === undefined) {",
+      "after": "\tif (!options.nonInteractive && options.engineOnly && options.lang !== undefined) {",
+      "killedBy": "the interactive --engine-only language question: an empty or missing answer keeps the saved language, a wrong answer asks again, 1/2/en/ko choose: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 122
+    },
+    {
+      "id": "src/cli/setup.ts#equality-flip#0#if (problem !== null) {",
+      "file": "src/cli/setup.ts",
+      "line": 321,
+      "operator": "equality-flip",
+      "before": "\tif (problem !== null) {",
+      "after": "\tif (problem === null) {",
+      "killedBy": "Intel and Linux stop with exit code 2 before anything is written: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 119
+    },
+    {
+      "id": "src/cli/setup.ts#equality-flip#0#if (folders.some((folder) => key(folder) === key(dir)) || !isDir(dir)) continue;",
+      "file": "src/cli/setup.ts",
+      "line": 160,
+      "operator": "equality-flip",
+      "before": "\t\tif (folders.some((folder) => key(folder) === key(dir)) || !isDir(dir)) continue;",
+      "after": "\t\tif (folders.some((folder) => key(folder) !== key(dir)) || !isDir(dir)) continue;",
+      "killedBy": "the launchd PATH puts Bun first and drops empty, package, personal OMO, missing and repeated folders: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 132
+    },
+    {
+      "id": "src/cli/setup.ts#equality-flip#0#if (mode !== undefined) chmodSync(path, mode);",
+      "file": "src/cli/setup.ts",
+      "line": 224,
+      "operator": "equality-flip",
+      "before": "\tif (mode !== undefined) chmodSync(path, mode);",
+      "after": "\tif (mode === undefined) chmodSync(path, mode);",
+      "killedBy": "the interactive --engine-only language question: an empty or missing answer keeps the saved language, a wrong answer asks again, 1/2/en/ko choose: The \"mode\" property must be of type number, got undefined",
+      "verdict": "killed",
+      "ms": 134
+    },
+    {
+      "id": "src/cli/setup.ts#equality-flip#1#if (options.access === \"domain\" && options.domain === undefined) return message(lang, \"domainRequired\");",
+      "file": "src/cli/setup.ts",
+      "line": 126,
+      "operator": "equality-flip",
+      "before": "\tif (options.access === \"domain\" && options.domain === undefined) return message(lang, \"domainRequired\");",
+      "after": "\tif (options.access === \"domain\" && options.domain !== undefined) return message(lang, \"domainRequired\");",
+      "killedBy": "setup arguments parse the documented options and reject the rest with a reason: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 120
+    },
+    {
+      "id": "src/cli/setup.ts#number-shift#0#partial = partial.slice(newline + 1);",
+      "file": "src/cli/setup.ts",
+      "line": 522,
+      "operator": "number-shift",
+      "before": "\t\t\t\tpartial = partial.slice(newline + 1);",
+      "after": "\t\t\t\tpartial = partial.slice(newline + 2);",
+      "killedBy": "bug 441: piped input keeps every line in order, a last line without a newline, and answers null after the end: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 251
+    },
+    {
+      "id": "src/cli/setup.ts#equality-flip#0#deps.err(detail === \"engine_license_declined\"",
+      "file": "src/cli/setup.ts",
+      "line": 268,
+      "operator": "equality-flip",
+      "before": "\t\tdeps.err(detail === \"engine_license_declined\"",
+      "after": "\t\tdeps.err(detail !== \"engine_license_declined\"",
+      "killedBy": "a declined or failed engine install, a bad config.env and a failed start all stop with a non-zero code: false == true",
+      "verdict": "killed",
+      "ms": 180
+    },
+    {
+      "id": "src/cli/setup.ts#logical-flip#0#if (answer === null || answer.trim() === \"\") break;",
+      "file": "src/cli/setup.ts",
+      "line": 313,
+      "operator": "logical-flip",
+      "before": "\t\t\tif (answer === null || answer.trim() === \"\") break;",
+      "after": "\t\t\tif (answer === null && answer.trim() === \"\") break;",
+      "killedBy": "the interactive --engine-only language question: an empty or missing answer keeps the saved language, a wrong answer asks again, 1/2/en/ko choose: null is not an object (evaluating 'answer.trim')",
+      "verdict": "killed",
+      "ms": 113
+    },
+    {
+      "id": "src/cli/setup.ts#statement-deletion#0#return `env ${settings.map(([key, value]) => `${key}=${quote(value)}`).join(\" \")} ${quote(bunPath)} ${quote(bin)}`;",
+      "file": "src/cli/setup.ts",
+      "line": 201,
+      "operator": "statement-deletion",
+      "before": "\treturn `env ${settings.map(([key, value]) => `${key}=${quote(value)}`).join(\" \")} ${quote(bunPath)} ${quote(bin)}`;",
+      "after": "",
+      "killedBy": "the login hint never throws and uses the pinned launcher path or the ZGW_OMO_BIN of the given environment: false == true",
+      "verdict": "killed",
+      "ms": 205
+    },
+    {
+      "id": "src/cli/setup.ts#equality-flip#0#if (answer === null || answer.trim() === \"\") break;",
+      "file": "src/cli/setup.ts",
+      "line": 313,
+      "operator": "equality-flip",
+      "before": "\t\t\tif (answer === null || answer.trim() === \"\") break;",
+      "after": "\t\t\tif (answer !== null || answer.trim() === \"\") break;",
+      "killedBy": "the interactive --engine-only language question: an empty or missing answer keeps the saved language, a wrong answer asks again, 1/2/en/ko choose: null is not an object (evaluating 'answer.trim')",
+      "verdict": "killed",
+      "ms": 110
+    }
+  ],
+  "survivors": []
+}
