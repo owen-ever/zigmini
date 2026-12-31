@@ -1,0 +1,61 @@
+{
+ "times": "KST, 2026-12-31",
+ "sources": [
+  "work session files (entries session-hold, work-custody, custom_message; times only)",
+  "engine session.log (claude_sdk_oauth_session_close)"
+ ],
+ "sessions": [
+  {
+   "work": "2aa35073",
+   "asked_to_drain": "13:51:57.029",
+   "last_watch_ended": "13:51:57.371",
+   "old_session_closed": "13:51:58.037",
+   "ms_from_end_to_close": 666,
+   "watch_open_on_new_engine": null,
+   "restore_digest_in_session": null,
+   "restored_line": false,
+   "first_monitor_notice_after": null,
+   "persistent": true,
+   "first_user_turn_after": "13:52:59"
+  },
+  {
+   "work": "536eb311",
+   "asked_to_drain": "13:51:57.000",
+   "last_watch_ended": "13:52:28.692",
+   "old_session_closed": "13:52:28.718",
+   "ms_from_end_to_close": 26,
+   "watch_open_on_new_engine": "13:52:29.629",
+   "restore_digest_in_session": "2026-12-31T05:33:27.718Z",
+   "restored_line": true,
+   "first_monitor_notice_after": "13:52:44.457",
+   "persistent": true,
+   "first_user_turn_after": "14:07:11"
+  },
+  {
+   "work": "9440780f",
+   "asked_to_drain": "13:51:57.023",
+   "last_watch_ended": "13:52:01.387",
+   "old_session_closed": "13:52:01.392",
+   "ms_from_end_to_close": 5,
+   "watch_open_on_new_engine": "13:52:03.944",
+   "restore_digest_in_session": "13:52:07.410",
+   "restored_line": false,
+   "first_monitor_notice_after": "13:54:58.100",
+   "persistent": true,
+   "first_user_turn_after": "13:52:07"
+  },
+  {
+   "work": "0b839d35",
+   "asked_to_drain": "13:51:57.013",
+   "last_watch_ended": "13:51:58.744",
+   "old_session_closed": null,
+   "ms_from_end_to_close": null,
+   "watch_open_on_new_engine": "13:52:00.809",
+   "restore_digest_in_session": null,
+   "restored_line": true,
+   "first_monitor_notice_after": "13:52:06.296",
+   "persistent": true,
+   "first_user_turn_after": null
+  }
+ ]
+}

@@ -1,0 +1,182 @@
+--- a/packages/coding-agent/src/core/extensions/builtin/terminal/extension.ts
++++ b/packages/coding-agent/src/core/extensions/builtin/terminal/extension.ts
+@@ -274,6 +274,7 @@
+ 		state.bundle ??= createBundle(state);
+ 		state.bundle.monitors.setRunawayGuard(state.settings.monitorRunaway);
+ 		state.bundle.bind(bundleSinks(pi, state));
++		for (const event of state.bundle.carried.splice(0)) state.monitorNotifier?.notifyEvent(event);
+ 		ownedStop?.();
+ 		ownedStop = ownedExecution.register(ctx.sessionManager.getSessionId(), "terminal", () => stopOwnedTerminals(state));
+ 		stopReplay?.();
+@@ -364,6 +365,8 @@
+ 		ownedStop = undefined;
+ 		stopReplay?.();
+ 		stopReplay = undefined;
++		const undelivered = event.closed === true ? [] : (state.monitorNotifier?.takePending() ?? []);
++		if (event.reason === "reload") state.bundle?.carried.push(...undelivered);
+ 		state.monitorNotifier?.dispose();
+ 		state.monitorNotifier = null;
+ 		state.notifier = null;
+@@ -381,7 +384,7 @@
+ 			return;
+ 		}
+ 		const inheritedLease = state.lease === null;
+-		if (sessionKey !== undefined) await stopPersistence(state, sessionKey, event.closed === true);
++		if (sessionKey !== undefined) await stopPersistence(state, sessionKey, event.closed === true, undelivered);
+ 		if (inheritedLease && sessionKey !== undefined) {
+ 			const dir = terminalStateDir(ctx) ?? terminalStateDir(state.ctx);
+ 			// A reload generation inherits the pre-reload lease without re-acquiring it;
+--- a/packages/coding-agent/src/core/extensions/builtin/terminal/monitor-notify.ts
++++ b/packages/coding-agent/src/core/extensions/builtin/terminal/monitor-notify.ts
+@@ -129,6 +129,13 @@
+ 		this.resume([id]);
+ 	}
+ 
++	/** The results that still wait for their batch, for the notifier that goes on with this session. */
++	takePending(): MonitorEvent[] {
++		const events = this.#events;
++		this.dispose();
++		return events;
++	}
++
+ 	dispose(): void {
+ 		if (this.#timer !== undefined) this.#scheduler.clearTimeout(this.#timer);
+ 		this.#timer = undefined;
+--- a/packages/coding-agent/src/core/extensions/builtin/terminal/restore-session.ts
++++ b/packages/coding-agent/src/core/extensions/builtin/terminal/restore-session.ts
+@@ -25,6 +25,7 @@
+ import { removeMonitorStateDir, terminalStateDir } from "./monitor-state-dir.ts";
+ import { ownProcessStartedAtMs, processBootAtMs } from "./process-identity.ts";
+ import { type RestoreDigest, restoreTerminalState } from "./restore.ts";
++import type { MonitorEvent } from "./monitor-types.ts";
+ import { buildRestoreDigest, createDigestSlot, type DigestSlot, deliverRestoreDigest } from "./restore-digest.ts";
+ import { restoreHandlers } from "./restore-handlers.ts";
+ import type { TerminalSessionBundle } from "./session-bundle.ts";
+@@ -52,6 +53,7 @@
+ export interface PersistenceState {
+ 	ctx: ExtensionContext | undefined;
+ 	readonly settings: { readonly notify: string };
++	readonly monitorNotifier: { notifyEvent(event: MonitorEvent): void } | null;
+ 	bundle: TerminalSessionBundle | null;
+ 	lease: { path: string; pid: number; token: string } | null;
+ 	manifestWriter: TerminalManifestWriter | null;
+@@ -192,6 +194,7 @@
+ 		let restoredFromReadableManifest = false;
+ 		if (bundle !== null && existsSync(writer.store.filePath)) {
+ 			let digest: RestoreDigest;
++			const saved = await writer.store.read().catch(() => null);
+ 			const commands: (() => void)[] = [];
+ 			try {
+ 				digest = await restoreTerminalState({
+@@ -236,6 +239,8 @@
+ 					.map((result) => removeMonitorStateDir(dir, result.monitorId)),
+ 			);
+ 			if (generation !== state.generation) return decided();
++			// The runtime ids start again in this engine, so an old one may not meet a new watch's.
++			for (const event of saved?.undelivered ?? []) state.monitorNotifier?.notifyEvent({ ...event, id: `before:${event.id}` });
+ 			restoredFromReadableManifest = !digest.storeError;
+ 			if (digest.storeError || digest.results.length > 0 || digest.backgroundSessions.length > 0) {
+ 				state.digestSlot.set(buildRestoreDigest(digest, { generation, outcome: "decided" }));
+@@ -328,7 +333,7 @@
+  * session_shutdown (not reload): stop waiting, finish any restore, suspend and flush, release. A graceful close
+  * (`closed`, oh-my-openagent#14313) records nothing to restore instead of suspending.
+  */
+-export async function stopPersistence(state: PersistenceState, sessionKey: string, closed = false): Promise<void> {
++export async function stopPersistence(state: PersistenceState, sessionKey: string, closed = false, undelivered: readonly MonitorEvent[] = []): Promise<void> {
+ 	state.restoreAbort?.abort();
+ 	state.restoreAbort = undefined;
+ 	state.finishDecision?.();
+@@ -344,7 +349,7 @@
+ 	const writer = state.manifestWriter;
+ 	if (writer && state.bundle) await writer.observeMonitorState(state.bundle.monitors.snapshot());
+ 	detachPersistence(state, sessionKey);
+-	if (writer) await (closed ? writer.recordClosed() : writer.recordShutdown());
++	if (writer) await (closed ? writer.recordClosed() : writer.recordShutdown(undelivered));
+ 	if (lease !== null) await releaseTerminalLease(lease);
+ }
+ 
+--- a/packages/coding-agent/src/core/extensions/builtin/terminal/session-bundle.ts
++++ b/packages/coding-agent/src/core/extensions/builtin/terminal/session-bundle.ts
+@@ -65,6 +65,9 @@
+ 		});
+ 	}
+ 
++	/** Results of ended watches that a reload hands to the next notifier. */
++	readonly carried: MonitorEvent[] = [];
++
+ 	/** Install live sinks, re-publish channel state, and flush everything buffered while parked. */
+ 	bind(sinks: TerminalEventSinks): void {
+ 		if (this.#torndown) return;
+--- a/packages/coding-agent/src/core/extensions/builtin/terminal/terminal-manifest-model.ts
++++ b/packages/coding-agent/src/core/extensions/builtin/terminal/terminal-manifest-model.ts
+@@ -5,6 +5,7 @@
+  */
+ 
+ import type { SessionManager } from "../../../session-manager.ts";
++import type { MonitorEvent } from "./monitor-types.ts";
+ import type { ChildProcessIdentity } from "./process-identity.ts";
+ 
+ export const TERMINAL_MANIFEST_VERSION = 1;
+@@ -89,6 +90,8 @@
+ 	readonly sessionId: string;
+ 	readonly monitors: readonly ManifestMonitor[];
+ 	readonly backgroundSessions: readonly ManifestBackgroundSession[];
++	/** Results of ended watches that no engine has told the session yet. */
++	readonly undelivered?: readonly MonitorEvent[];
+ 	readonly updatedAt: number;
+ }
+ 
+--- a/packages/coding-agent/src/core/extensions/builtin/terminal/terminal-manifest-parse.ts
++++ b/packages/coding-agent/src/core/extensions/builtin/terminal/terminal-manifest-parse.ts
+@@ -213,6 +213,7 @@
+ 		sessionId: ref.sessionId,
+ 		monitors: raw.monitors.map(parseMonitor),
+ 		backgroundSessions: raw.backgroundSessions.map(parseBackgroundSession),
++		...(Array.isArray(raw.undelivered) ? { undelivered: raw.undelivered as TerminalManifest["undelivered"] } : {}),
+ 		updatedAt: num(raw, "updatedAt"),
+ 	};
+ }
+--- a/packages/coding-agent/src/core/extensions/builtin/terminal/terminal-manifest.ts
++++ b/packages/coding-agent/src/core/extensions/builtin/terminal/terminal-manifest.ts
+@@ -4,6 +4,7 @@
+  * `terminal-manifest-model.ts` — never per-line output and never a runtime handle.
+  */
+ 
++import type { MonitorEvent } from "./monitor-types.ts";
+ import { unlink } from "node:fs/promises";
+ import { join } from "node:path";
+ import { createSidecarStore, type SidecarStore } from "../../../session-sidecar-store.ts";
+@@ -62,6 +63,7 @@
+ 	#tail: Promise<void> = Promise.resolve();
+ 	/** Last persist failure: transitions never reject, so a durability write can never fail a live tool call. */
+ 	persistFailure: unknown;
++	#undelivered: readonly MonitorEvent[] = [];
+ 	readonly #onPersistFailure: (() => void) | undefined;
+ 
+ 	constructor(options: {
+@@ -211,7 +213,8 @@
+ 		}
+ 	}
+ 	/** Shutdown transition: flush checkpoints and mark every live monitor suspended in one write. */
+-	async recordShutdown(): Promise<void> {
++	async recordShutdown(undelivered: readonly MonitorEvent[] = []): Promise<void> {
++		this.#undelivered = undelivered;
+ 		if (this.#timer !== undefined) {
+ 			clearTimeout(this.#timer);
+ 			this.#timer = undefined;
+@@ -326,13 +329,14 @@
+ 
+ 	#persist(): Promise<void> {
+ 		const run = this.#tail.then(() =>
+-			this.#entries.size === 0 && this.#backgrounds.size === 0
++			this.#entries.size === 0 && this.#backgrounds.size === 0 && this.#undelivered.length === 0
+ 				? this.#removeFile()
+ 				: this.store.write({
+ 						version: TERMINAL_MANIFEST_VERSION,
+ 						sessionId: this.#sessionId,
+ 						monitors: [...this.#entries.values()],
+ 						backgroundSessions: [...this.#backgrounds.values()],
++						...(this.#undelivered.length === 0 ? {} : { undelivered: [...this.#undelivered] }),
+ 						updatedAt: this.#now(),
+ 					}),
+ 		);
