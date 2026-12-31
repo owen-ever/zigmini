@@ -421,7 +421,7 @@ A work does what Zig gave it in a conversation of its own. You can read that con
 The work's details have two tabs:
 
 - **Info**: **Stop the whole work** or **Empty the slot**, the owner, the model, when it started, the work ID with **Copy**, and the recent activity.
-- **List**: the to-do list the work keeps for itself. Each task reads "Done", "In progress", "To do" or "Dropped". When the work changes its list, the screen changes too. Some works have no list.
+- **Todo**: the to-do list the work keeps for itself. Each task reads "Done", "In progress", "To do" or "Dropped". When the work changes its list, the screen changes too. Some works have no list.
 
 At phone width, the button at the top right of the conversation opens the details.
 
@@ -1057,7 +1057,7 @@ With two or more registered gateways, a list shows at the top; tap one to switch
 - On a phone, the button at the top right of the conversation opens the work details. **Stop the whole work** is there, and it asks once before it stops the work.
 - **Stop this answer**, **Reopen** and the questions of the work do the same as on the web. See [Talk to a work directly](#talk-to-a-work-directly).
 - Back or the arrow at the top left leads to the work status screen. Another menu closes the conversation too. A message you haven't sent stays there until you close the app.
-- The to-do list of a work (**List**) is on the web only.
+- The to-do list of a work (**Todo**) is on the web only.
 
 ### 4.5 Update and download
 

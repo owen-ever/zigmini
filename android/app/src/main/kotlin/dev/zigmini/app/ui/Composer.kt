@@ -14,13 +14,17 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -45,17 +49,19 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.input.key.onPreviewKeyEvent
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.Placeable
 import androidx.compose.ui.layout.layoutId
@@ -212,9 +218,12 @@ internal fun MemoPanel(state: UiState, actions: AppActions, modifier: Modifier) 
         Box(Modifier.fillMaxWidth().height(1.dp).background(Zig.line))
         if (photos > 0) {
             Row(Modifier.padding(start = 14.dp, end = 14.dp, top = 10.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                // Half of the row for each, whatever its shape and before it is known: a photo that loads or a second one moves nothing.
+                val half = Modifier.weight(1f, fill = false).widthIn(max = PHOTO_MAX_WIDTH + CROSS_ROOM).fillMaxWidth()
                 // Each photo keeps its own picture: the one that moves up after a removal must not save under the picture of the removed one.
-                for (name in state.memoImages) key(name) { MemoPhoto(name, state.serverUrl, enabled = !state.memoImagesBusy) { actions.removeMemoImage(name) } }
-                for (upload in state.memoUploads) PhotoTile(upload.thumb, sx("screens.memo.uploadingPhoto"), pending = true, modifier = Modifier.testTag("memo-upload"))
+                for (name in state.memoImages) key(name) { MemoPhoto(name, state.serverUrl, enabled = !state.memoImagesBusy, half) { actions.removeMemoImage(name) } }
+                for (upload in state.memoUploads) PhotoTile(upload.thumb, sx("screens.memo.uploadingPhoto"), pending = true, modifier = half.testTag("memo-upload"))
+                if (photos == 1) Spacer(Modifier.weight(1f))
             }
             if (full) {
                 Text(
@@ -244,26 +253,57 @@ internal fun MemoPanel(state: UiState, actions: AppActions, modifier: Modifier) 
 
 /** One memo photo from the gateway's media folder (`/api/media/<name>`), with its remove button. A press on it saves it once it is loaded. */
 @Composable
-private fun MemoPhoto(name: String, serverUrl: String, enabled: Boolean, remove: () -> Unit) {
+private fun MemoPhoto(name: String, serverUrl: String, enabled: Boolean, modifier: Modifier, remove: () -> Unit) {
     val loader = LocalImageLoader.current
     val url = resolveImageUrl("/api/media/$name", serverUrl)
     val image by produceState<ImageBitmap?>(null, url, loader) { value = url?.let { loader.load(it) } }
     PhotoTile(
-        image, sx("screens.memo.photo"), pending = false, removeEnabled = enabled, onRemove = remove, modifier = Modifier.testTag("memo-image"), removeTag = "memo-image-remove",
+        image, sx("screens.memo.photo"), pending = false, removeEnabled = enabled, onRemove = remove, modifier = modifier.testTag("memo-image"), removeTag = "memo-image-remove",
         save = if (url != null && image != null) imageSave(url) else null,
     )
 }
 
-/**
- * A photo is wide enough that the press of its ✕ ends 8dp beside its middle: only the ✕ removes it. It is no more than 64dp high,
- * because an unfolded phone with its keyboard open leaves the text of the memo two lines.
- */
-private val PHOTO_WIDTH = 104.dp
+/** A tile is no higher, because an unfolded phone with its keyboard open leaves the text of the memo two lines. */
+private val TILE_HEIGHT = 64.dp
+
+/** The largest photo. Four that a phone took (4:3) and their ✕ stand side by side on an unfolded phone. */
+private val PHOTO_MAX_WIDTH = 200.dp
+private val PHOTO_MAX_HEIGHT = 60.dp
 
 /**
- * A thumbnail 64dp high: a photo waiting in the composer or kept on the memo. A null [image] (still loading) is a deep
- * placeholder; while [pending] (being uploaded) it shows 올리는 중 instead of its ✕ button. With a [save] the whole photo is
- * its press, under the one of the ✕.
+ * What a photo leaves for its ✕, and the least room it has itself. The press of the ✕ is 44dp, so it reaches 20dp into the room of the
+ * photo and ends 10dp or more beside its middle: only the ✕ removes a photo.
+ */
+private val CROSS_ROOM = 24.dp
+private val PHOTO_MIN_ROOM = 60.dp
+private val PHOTO_SHAPE = RoundedCornerShape(8.dp)
+
+/**
+ * All of a photo in its own shape, a small one drawn larger (bug 957): the part cut out of the middle of a small screenshot was
+ * often blank. Its edge shows on either page, and behind see-through parts lie the two greys of the web's `--see-through`, on
+ * which dark and light lines both read.
+ */
+@Composable
+internal fun WholePhoto(image: ImageBitmap, description: String) {
+    Image(
+        image, contentDescription = description,
+        modifier = Modifier.sizeIn(maxWidth = PHOTO_MAX_WIDTH, maxHeight = PHOTO_MAX_HEIGHT).aspectRatio(image.width.toFloat() / image.height.coerceAtLeast(1))
+            .clip(PHOTO_SHAPE).drawBehind { seeThrough() }.border(1.dp, Zig.icon, PHOTO_SHAPE),
+    )
+}
+
+private fun DrawScope.seeThrough() {
+    drawRect(Color(0xFF7D8290))
+    val square = 6.dp.toPx()
+    for (row in 0..(size.height / square).toInt()) for (column in 0..(size.width / square).toInt()) {
+        if ((row + column) % 2 == 0) drawRect(Color(0xFF8A8F9D), Offset(column * square, row * square), Size(square, square))
+    }
+}
+
+/**
+ * A photo waiting in the composer or kept on the memo, with its ✕ beside it: over it, the ✕ hid what a small photo shows, and a
+ * press on a photo must not remove it. A null [image] (still loading) is a deep placeholder; while [pending] (being uploaded) it
+ * shows 올리는 중 instead of its ✕ button. With a [save] the whole tile is its press, under the one of the ✕.
  */
 @Composable
 private fun PhotoTile(
@@ -276,20 +316,21 @@ private fun PhotoTile(
     removeTag: String = "attachment-remove",
     save: ImageSave? = null,
 ) {
-    val shape = RoundedCornerShape(8.dp)
     val removeLabel = sx("screens.photo.remove")
-    Box(modifier.size(PHOTO_WIDTH, 64.dp)) {
-        if (image != null) Image(image, contentDescription = description, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize().clip(shape))
-        else Box(Modifier.fillMaxSize().clip(shape).background(Zig.deep).semantics { contentDescription = description })
+    Box(modifier.height(TILE_HEIGHT).background(Zig.deep, PHOTO_SHAPE)) {
+        Box(Modifier.padding(end = CROSS_ROOM).fillMaxHeight().widthIn(min = PHOTO_MIN_ROOM), contentAlignment = Alignment.Center) {
+            if (image != null) WholePhoto(image, description)
+            else Box(Modifier.fillMaxSize().semantics { contentDescription = description })
+        }
         if (pending) {
-            Box(Modifier.fillMaxSize().clip(shape).background(Color.Black.copy(alpha = 0.6f)), contentAlignment = Alignment.Center) {
+            Box(Modifier.matchParentSize().background(Color.Black.copy(alpha = 0.6f), PHOTO_SHAPE), contentAlignment = Alignment.Center) {
                 Text(sx("screens.photo.uploading"), color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
             }
         } else {
             if (save != null) {
                 val saveLabel = sx("screens.memo.savePhoto")
                 Box(
-                    Modifier.fillMaxSize().clip(shape).clickable(enabled = !save.runs, onClick = save.press).semantics { contentDescription = saveLabel }.testTag("memo-image-save"),
+                    Modifier.matchParentSize().clip(PHOTO_SHAPE).clickable(enabled = !save.runs, onClick = save.press).semantics { contentDescription = saveLabel }.testTag("memo-image-save"),
                     contentAlignment = Alignment.BottomStart,
                 ) {
                     TileMark {
@@ -298,7 +339,7 @@ private fun PhotoTile(
                     }
                 }
             }
-            // The round scrim is 22dp; a finger gets 44dp at the corner of the tile.
+            // The round scrim is 22dp, next to its photo; a finger gets 44dp at the corner of the tile.
             Box(
                 Modifier.align(Alignment.TopEnd).size(TOOL_SIZE)
                     .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, enabled = removeEnabled, onClick = onRemove)
@@ -311,7 +352,7 @@ private fun PhotoTile(
     }
 }
 
-/** What stands in a corner of a photo, in white on a round scrim. */
+/** What stands on a tile, in white on a round scrim. */
 @Composable
 private fun TileMark(mark: @Composable () -> Unit) {
     Box(Modifier.padding(2.dp).size(22.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.65f)), contentAlignment = Alignment.Center) { mark() }
@@ -449,7 +490,7 @@ internal fun ComposerPhotos(photos: List<Attachment>, enabled: Boolean, remove: 
     val row = rememberScrollState()
     // A photo that is added past its end comes into sight.
     LaunchedEffect(row.maxValue) { row.scrollTo(row.maxValue) }
-    Row(modifier.fadesWhereMore(row, Zig.input).horizontalScroll(row).testTag("attachments"), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+    Row(modifier.fadesWhereMore(row, Zig.input).horizontalScroll(row).testTag("attachments"), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         for (photo in photos) {
             PhotoTile(photo.thumb, sx("screens.photo.attached"), pending = false, removeEnabled = enabled, onRemove = { remove(photo.id) }, modifier = Modifier.testTag("attachment"))
         }

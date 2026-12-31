@@ -124,7 +124,7 @@ const WORK = {
 };
 const workOf = (change: Partial<WorkChatWork> = {}) => ({ ...WORK, ...change }) as WorkChatWork;
 const picture = (name: string, kind: string) => new File(["x"], name, { type: `image/${kind}` });
-const png = (name: string) => picture(name, "png");
+export const png = (name: string) => picture(name, "png");
 
 interface Call { readonly path: string; readonly init: RequestInit; readonly body: unknown; answer(status: number, body: unknown): void; lost(): void }
 interface Upload { readonly file: File; done(name: string): void; fail(reason: string): void }
@@ -158,7 +158,7 @@ function mailbox<T extends object>() {
 const ROW_PX = 300;
 
 /** The view over a page of stand-ins that note what the view asks of them. */
-function world(m: Modules, language: Language = "en") {
+export function world(m: Modules, language: Language = "en") {
 	const doc = new Doc();
 	const host = doc.createElement("section");
 	doc.body.append(host);

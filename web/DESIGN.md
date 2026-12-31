@@ -193,7 +193,7 @@ the detail of the same work stands beside it. The head has the way back, the tit
 cards are drawn by the functions of the main chat; the rows the work wrote carry "지그미니(작업 ID)" and the product's own picture, whatever
 picture main has. A reply goes to the answer that ended a turn. A tool line shows what came out in one line, a press all of it. Sizes and
 colours are the `--wc-` properties of one block, taken from the page's variables; the view follows its own width, not the page's. What ends
-a work ("작업 전체 멈추기", "칸 비우기") stands in the detail, whose second tab "목록" is the work's own to-do list (`web/worktodo.js`). On a
+a work ("작업 전체 멈추기", "칸 비우기") stands in the detail, whose second tab "할일" is the work's own to-do list (`web/worktodo.js`). On a
 phone the conversation has the whole screen, and the detail is a sheet over it. While the conversation shows, the drawing is hidden and
 stands still, and the detail leaves out the way to the inbox and the other works with a problem.
 
@@ -505,6 +505,11 @@ with the same kind of note, keeping the draft and tags. While attached images up
 references taken at the start is what goes out, the chips are locked, and a failed upload keeps them.
 File selection, paste and drop cannot add attachments during upload, so the attachment set cannot outgrow the
 combined-image preflight while an upload response is pending.
+A picture that is not sent yet (`.attach-picture` in style.css: the input of the chat, that of a work's conversation, and a text on
+its way to a work) shows all of itself in its own shape, at least 36px wide and at most 240x80px, never a part cut out of it. It has
+a 1px edge in `--icon`, and `--see-through` lies behind it: two greys on which black and white lines both stand 3:1 or more. Its ✕
+stands beside it and never over it, 28px wide and 44px on a phone. The app draws the same at most 200x60dp (`WholePhoto`,
+ui/Composer.kt), and its memo gives each photo half of the row.
 A sent message shows the references it carried above its text as quotes: the 1px dashed #4e5058 4px-radius box,
 12px muted, bold role label, one clipped line with the full text
 as the title; reference text is set as DOM text only, never HTML. No new tokens or motion; autocomplete, IME, autocopy,

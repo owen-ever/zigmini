@@ -3,7 +3,7 @@
 // Run: bun test/preview/pages-server.ts [port]   (127.0.0.1 only; default port 5192)
 // Address: /?lang=ko|en &theme=light|dark|system &lite=1 &high=1 &work=normal|trouble|empty &usage=ok|empty|failed|signin|mixed|many|held|down|slow
 //   &detail=fail (the detail of a work cannot be read)
-//   &days=1 (a chat over three days with an older page, the conversation of a work over two, and a text that is sent keeps waiting)
+//   &days=1 (a chat over three days with an older page, the conversation of a work over two with its to-do list, and a text that is sent keeps waiting)
 //   &days=latest (the same without the older page)
 //   &decisions=0 &draft=<text> &answering=1 &update=1 &accounts=none   The choices are read from the page's address, so two tabs can differ.
 import { join, normalize } from "node:path";
@@ -194,6 +194,15 @@ function workChatPage(lang: Lang, workId: string) {
 	};
 }
 
+/** The to-do list a work keeps for itself, with a task in each state. */
+function workTodoList(lang: Lang, workId: string) {
+	const task = (status: string, en: string, ko: string) => ({ text: say(lang, en, ko), status });
+	return { workId, list: { phases: [
+		{ name: say(lang, "Sort", "정리"), tasks: [task("completed", "Read the dates of the photos", "사진의 날짜 읽기"), task("in_progress", "Put the photos into folders", "사진을 폴더에 넣기"), task("abandoned", "Look for doubles", "같은 사진 찾기")] },
+		{ name: say(lang, "Names", "이름"), tasks: [task("pending", "Name the folders", "폴더에 이름 붙이기")] },
+	] } };
+}
+
 const accountsStatus = { ready: true, unsupported: false, providers: [{ id: "anthropic-subscription", name: "Claude", state: "needs_attention" }, { id: "chatgpt-subscription", name: "ChatGPT", state: "ok" }] };
 const on = { enabled: true };
 
@@ -271,10 +280,12 @@ const server = Bun.serve<Socket>({
 			if (message.type === "hello") {
 				socket.send(frame("state.snapshot", {
 					conversations: [{ id: "main", title: "main", threadId: "preview", createdAt: iso(4000) }], approvals: [], sessionTransitions: [], omo: "ready", stt: "off",
-					capabilities: { sendModes: 1, hostFileAttachments: 1 }, ...(choices.has("days") ? { workChat: true, capabilities: { sendModes: 1, textReceipts: 1 } } : {}), workStatus: workStatus(lang, choices.get("work") ?? "normal"), activity: { main: { main: choices.get("answering") === "1", works: 0, state: choices.get("answering") === "1" ? "busy" : "idle", rev: 1 } },
+					capabilities: { sendModes: 1, hostFileAttachments: 1 }, ...(choices.has("days") ? { workChat: true, workTodo: true, capabilities: { sendModes: 1, textReceipts: 1 } } : {}), workStatus: workStatus(lang, choices.get("work") ?? "normal"), activity: { main: { main: choices.get("answering") === "1", works: 0, state: choices.get("answering") === "1" ? "busy" : "idle", rev: 1 } },
 				}, "*"));
 			} else if (message.type === "work.chat.open") {
 				socket.send(frame("work.chat.page", workChatPage(lang, message.data!.workId!), `work:${message.data!.workId}`));
+			} else if (message.type === "work.todo.open") {
+				socket.send(frame("work.todo", workTodoList(lang, message.data!.workId!), `work:${message.data!.workId}`));
 			} else if (message.type === "history.get" && choices.has("days")) {
 				const older = message.before !== undefined;
 				socket.send(frame("history", { conv: "main", mode: older ? "before" : "latest", events: daysHistory(lang, older), hasMore: !older && choices.get("days") === "1", reset: !older }));
