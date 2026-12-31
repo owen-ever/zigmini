@@ -18,10 +18,12 @@ const event = (type: string, seq: number, at: Date, data: Record<string, unknown
 const answer = (seq: number, at: Date, text: string) => event("message.final", seq, at, { itemId: `m${seq}`, text });
 const step = (seq: number, at: Date, summary: string) => event("progress.update", seq, at, { itemId: `s${seq}`, kind: "bash", status: "completed", summary });
 
-/** The section of the switches over a page whose main chat has this height. */
-function switches(m: Modules, height: number) {
-	const doc = new Doc(), messages = doc.createElement("section"), kept = new Map<string, string>(), ids: Record<string, El> = {};
+/** The section of the switches over a page that just opened, whose main chat has this height. Pages with the same `kept` are tabs of one browser. */
+function switches(m: Modules, height: number, kept = new Map<string, string>()) {
+	const doc = new Doc(), messages = doc.createElement("section"), ids: Record<string, El> = {};
 	messages.clientHeight = height;
+	// As web/index.html has it.
+	messages.className = "messages no-steps";
 	for (const id of ["toggle-steps", "toggle-steps-state", "toggle-work-steps", "toggle-work-steps-state", "toggle-work-steps-row"]) ids[id] = Object.assign(doc.createElement("div"), { id });
 	ids["toggle-work-steps-row"]!.hidden = true;
 	const work: boolean[] = [], did: string[] = [], waits = new Set<(frame: unknown) => void>();
@@ -29,7 +31,7 @@ function switches(m: Modules, height: number) {
 	const heard: { resize(): void; storage(): void; language(): void } = { resize: () => {}, storage: () => {}, language: () => {} };
 	const context: Record<string, unknown> = {
 		$: (id: string) => ids[id], els: { messages }, localStorage: { getItem: (key: string) => kept.get(key) ?? null, setItem: (key: string, value: string) => void kept.set(key, value) },
-		readSteps: m.look.readSteps, writeSteps: m.look.writeSteps, rowsOf: m.rows.rowsOf, t: (key: string) => words.language + key, applyWaits: waits,
+		STEPS_KEYS: m.look.STEPS_KEYS, readSteps: m.look.readSteps, writeSteps: m.look.writeSteps, rowsOf: m.rows.rowsOf, t: (key: string) => words.language + key, applyWaits: waits,
 		scroll: { keep(rows: El[], change: () => void) { did.push(`keep ${rows.length}`); change(); } },
 		arrangeRows: () => void did.push(`arrange ${messages.classList.contains("no-steps") ? "without" : "with"}`), updateScrollNav: () => void did.push("buttons"), fillViewport: () => void did.push("fill"),
 		workChat: { steps: (shown: boolean) => void work.push(shown) },
@@ -44,43 +46,43 @@ function switches(m: Modules, height: number) {
 const ON = ["true", "switch.on"], OFF = ["false", "switch.off"];
 
 export const GUARDS: readonly Guard<Modules>[] = [
-	{ name: "S01 each switch says what this browser chose, a press turns it around for its own chat alone, both chats show their steps before any choice, and another language writes it again", run(m) {
+	{ name: "S01 each switch says what this browser chose, a press turns it around for its own chat alone, both chats hide their steps before any choice, and another language writes it again", run(m) {
 		const page = switches(m, 400);
-		deepStrictEqual([page.main(), page.other(), page.hidden(), page.work, page.did], [ON, ON, false, [true], []]);
+		deepStrictEqual([page.main(), page.other(), page.hidden(), page.work, page.did, page.kept.size], [OFF, OFF, true, [false], [], 0]);
 		page.ids["toggle-steps"]!.click();
-		deepStrictEqual([page.main(), page.other(), page.hidden(), page.work.at(-1), [...page.kept]], [OFF, ON, true, true, [[m.look.STEPS_KEYS.main, "0"]]]);
+		deepStrictEqual([page.main(), page.other(), page.hidden(), page.work.at(-1), [...page.kept.keys()]], [ON, OFF, false, false, [m.look.STEPS_KEYS.main]]);
 		page.ids["toggle-work-steps"]!.click();
 		page.ids["toggle-steps"]!.click();
-		deepStrictEqual([page.main(), page.other(), page.hidden(), page.work.at(-1)], [ON, OFF, false, false]);
+		deepStrictEqual([page.main(), page.other(), page.hidden(), page.work.at(-1)], [OFF, ON, true, true]);
 		page.words.language = "ko ";
 		page.heard.language();
-		deepStrictEqual([page.main(), page.other()], [["true", "ko switch.on"], ["false", "ko switch.off"]]);
+		deepStrictEqual([page.main(), page.other()], [["false", "ko switch.off"], ["true", "ko switch.on"]]);
 	} },
-	{ name: "S02 the main chat hides its steps in one move that keeps the place of what is read, and then asks whether it is too short to scroll", run(m) {
+	{ name: "S02 the main chat shows or hides its steps in one move that keeps the place of what is read, and then asks whether it is too short to scroll", run(m) {
 		const page = switches(m, 400), doc = new Doc();
 		page.messages.append(doc.createElement("div"), Object.assign(doc.createElement("div"), { className: "day-line" }), doc.createElement("div"));
 		page.ids["toggle-steps"]!.click();
-		deepStrictEqual(page.did, ["keep 2", "arrange without", "buttons", "fill"]);
+		deepStrictEqual(page.did, ["keep 2", "arrange with", "buttons", "fill"]);
 		page.heard.resize();
 		page.heard.language();
 		strictEqual(page.did.length, 4, "the same choice moves nothing");
 		page.ids["toggle-steps"]!.click();
-		deepStrictEqual(page.did.slice(4), ["keep 2", "arrange with", "buttons", "fill"]);
+		deepStrictEqual(page.did.slice(4), ["keep 2", "arrange without", "buttons", "fill"]);
 	} },
 	{ name: "S03 a main chat that is under the settings waits with the choice until it is back on the screen", run(m) {
 		const page = switches(m, 0);
 		page.ids["toggle-steps"]!.click();
-		deepStrictEqual([page.main(), page.hidden(), page.did], [OFF, false, []]);
+		deepStrictEqual([page.main(), page.hidden(), page.did], [ON, true, []]);
 		page.messages.clientHeight = 400;
 		page.heard.resize();
-		deepStrictEqual([page.hidden(), page.did[0]], [true, "keep 0"]);
+		deepStrictEqual([page.hidden(), page.did[0]], [false, "keep 0"]);
 	} },
 	{ name: "S04 a choice made in another tab arrives at once, and the switch of the works is there only where the gateway offers their chats", run(m) {
 		const page = switches(m, 400), row = page.ids["toggle-work-steps-row"]!;
-		m.look.writeSteps({ setItem: (key: string, value: string) => void page.kept.set(key, value) }, "work", false);
-		m.look.writeSteps({ setItem: (key: string, value: string) => void page.kept.set(key, value) }, "main", false);
+		m.look.writeSteps({ setItem: (key: string, value: string) => void page.kept.set(key, value) }, "work", true);
+		m.look.writeSteps({ setItem: (key: string, value: string) => void page.kept.set(key, value) }, "main", true);
 		page.heard.storage();
-		deepStrictEqual([page.main(), page.other(), page.hidden(), page.work.at(-1)], [OFF, OFF, true, false]);
+		deepStrictEqual([page.main(), page.other(), page.hidden(), page.work.at(-1)], [ON, ON, false, true]);
 		const hidden = [row.hidden];
 		for (const frame of [{ type: "state.snapshot", data: { workChat: true } }, { type: "message.final", data: {} }, { type: "state.snapshot", data: {} }]) {
 			for (const wait of page.waits) wait(frame);
@@ -134,6 +136,34 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		const said = [0, 1].map(() => { toggleDevPanel(); return button.getAttribute("aria-expanded"); });
 		deepStrictEqual([did, said], [["chat", "layout", "open", "chat", "layout", "closed"], ["true", "false"]]);
 	} },
+	{ name: "S09 a browser of 4.0.0-beta that kept the steps on opens with them off and without the old word, and what the user turns on from then on is on each time the page opens", run(m) {
+		const kept = new Map([["zgw.steps.main", "1"], ["zgw.steps.work", "1"]]), first = switches(m, 400, kept);
+		deepStrictEqual([first.main(), first.other(), first.hidden(), first.work, first.did, [...kept.values()]], [OFF, OFF, true, [false], [], ["0", "0"]]);
+		first.ids["toggle-steps"]!.click();
+		first.ids["toggle-work-steps"]!.click();
+		for (let opened = 0; opened < 2; opened++) {
+			const page = switches(m, 400, kept);
+			deepStrictEqual([page.main(), page.other(), page.hidden(), page.work], [ON, ON, false, [true]]);
+		}
+	} },
+	{ name: "S10 a browser of 4.0.0-beta that kept the steps off opens with them off, and they come with a press and stay", run(m) {
+		const kept = new Map([["zgw.steps.main", "0"], ["zgw.steps.work", "0"]]), first = switches(m, 400, kept);
+		deepStrictEqual([first.main(), first.other(), first.hidden(), first.work, first.did, [...kept.values()]], [OFF, OFF, true, [false], [], ["0", "0"]]);
+		first.ids["toggle-steps"]!.click();
+		const page = switches(m, 400, kept);
+		deepStrictEqual([page.main(), page.other(), page.hidden(), page.work], [ON, OFF, false, [false]]);
+	} },
+	{ name: "S11 of two tabs the one that opens later leaves on what the user turned on in the first, and each follows the other", run(m) {
+		const kept = new Map([["zgw.steps.main", "1"], ["zgw.steps.work", "1"]]), first = switches(m, 400, kept);
+		first.ids["toggle-steps"]!.click();
+		const second = switches(m, 400, kept);
+		first.heard.storage();
+		deepStrictEqual([first, second].map((page) => [page.main(), page.other(), page.hidden()]), [[ON, OFF, false], [ON, OFF, false]]);
+		second.ids["toggle-steps"]!.click();
+		second.ids["toggle-work-steps"]!.click();
+		first.heard.storage();
+		deepStrictEqual([first, second].map((page) => [page.main(), page.other(), page.hidden(), page.work.at(-1)]), [[OFF, ON, true, true], [OFF, ON, true, true]]);
+	} },
 ];
 
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
@@ -143,6 +173,7 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "web/app.js", anchor: "function toggleDevPanel() {" },
 	{ file: "web/app.js", anchor: "function renderSteps() {" },
 	{ file: "web/app.js", anchor: "function showSteps() {" },
+	{ file: "web/app.js", anchor: "for (const key of Object.values(STEPS_KEYS))", lines: 1 },
 	{ file: "web/app.js", anchor: "for (const [chat, button] of stepSwitches) button.onclick = () => {", lines: 10 },
 ];
 

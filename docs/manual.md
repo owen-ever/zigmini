@@ -68,7 +68,7 @@ The header of the chat has these items.
 | **…** (More) | Opens a small menu with the four items below. |
 | … > Voice | Opens the voice settings. See [2.9 Voice on the web](#29-voice-on-the-web). |
 | … > AI subscription usage | Goes to the usage panel. |
-| … > Events | Opens the event panel in place of the side column. While it's open, the chat also shows the agent's thinking and all of its tool lines. Tool lines you turned off in [Chat details](#chat-details) stay hidden in the chat, but the panel still lists them. The panel's **Clear** button clears the events shown. |
+| … > Events | Opens the event panel in place of the side column. The panel lists every tool the agent uses. While it's open, the chat also shows the agent's thinking. If you turned on the tool lines in [Chat details](#chat-details), the chat shows all of them too. The panel's **Clear** button clears the events shown. |
 | … > Agents | Opens the Agents window. In this version it shows only a notice that agents are coming in an update. |
 
 The input box has **Memo**, the clip, the mic and Send. The clip opens a menu: attach images, attach a file of this computer, refer to a message, or pick a skill or command. While the agent writes its answer, **Stop** shows beside Send. If the browser can't use a microphone, the mic doesn't show.
@@ -407,7 +407,7 @@ At phone width, press **Work** in the bar at the bottom. Press a slot and the co
 A work does what Zig gave it in a conversation of its own. You can read that conversation and write to the work yourself, without going through Zig.
 
 1. Click a slot in the work status drawing. The work's conversation opens in the middle.
-2. Read it. What Zig told the work is marked **Instruction from main**, and what you wrote is marked **Written directly**. The work's own rows are named "zigmini (the first eight characters of the work ID)". A tool line shows what came out in one line at its right; click it to see all of it.
+2. Read it. What Zig told the work is marked **Instruction from main**, and what you wrote is marked **Written directly**. The work's own rows are named "zigmini (the first eight characters of the work ID)". To see which tools it used, turn on **Tool lines in the chat with a work** in [Chat details](#chat-details). A tool line shows what came out in one line at its right; click it to see all of it.
 3. Write in **Write to this work** and press **Send**. **Picture** attaches up to four pictures.
 
 - When your message and Zig's instruction differ, the work follows yours. Zig reads what you wrote on its next turn. If the goal, the scope or the end time of the work changes, the work tells Zig right away.
@@ -470,14 +470,16 @@ Both choices belong to this browser only. The phone app has its own.
 
 #### Chat details
 
-Each time the agent uses a tool, a line such as "Run code · Done" appears in the chat. Two switches hide these lines:
+Each time the agent uses a tool, the chat can show a line such as "Run code · Done". Two switches show these lines:
 
 - **Tool lines in Chat**: the lines in the main chat.
 - **Tool lines in the chat with a work**: the lines on the screen where you [talk to a work directly](#talk-to-a-work-directly). You see this switch only when your gateway offers that screen.
 
-Both are on by default. In **Chat**, while the event panel is closed, only the newest of several tool lines in a row shows.
+Both are off by default. To see the lines, open **Settings > Display and language > Chat details** and turn on the switch you want. It stays on until you turn it off. In **Chat**, while the event panel is closed, only the newest of several tool lines in a row shows.
 
-When a switch is off, only its tool lines are hidden, also those that are running or have failed. Answers, questions, thinking and errors stay. The text you're reading stays where it is. You can still tell that the agent is working, because the **Stop** button is there. To see every step, open the event panel with **… > Events**.
+In 4.0.0-beta both switches started on. When you update from that version, they turn off once, even if you had turned them on yourself. Turn them on again if you want the lines.
+
+While a switch is off, only its tool lines are hidden, also those that are running or have failed. Answers, questions, thinking and errors stay. The text you're reading stays where it is. You can still tell that the agent is working, because the **Stop** button is there. To see every step, open the event panel with **… > Events**.
 
 The choice belongs to this browser only. The phone app doesn't have these lines.
 

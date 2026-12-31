@@ -168,8 +168,10 @@ note under it, and its buttons, or the lock of a value nobody can take out, at t
 checkboxes that look like buttons and are pressed while they are checked (`.schedule-day`).
 
 Chat details (Settings, Display and language, the card right under Screen; improvement 923): two `set-row` switches, one for the steps of the
-main chat and one for those of a work's conversation. Both are on by default, and each browser has its own choice (`readSteps` in
-`web/look.js`, `zgw.steps.main` and `zgw.steps.work`), which its other tabs follow at once. The second row shows only where the gateway
+main chat and one for those of a work's conversation. Both are off by default (improvement 954), and `web/index.html` comes that way, so no
+step shows for a moment while the page opens. Each browser has its own choice (`readSteps` in `web/look.js`, `zgw.steps.main` and
+`zgw.steps.work`), which its other tabs follow at once. The word for on is "on". 4.0.0-beta had them on by default and wrote "1", which
+counts as off now, so each of its browsers starts with them off once. The second row shows only where the gateway
 offers the conversation of a work. With the steps on nothing differs: the main chat shows only the newest of several steps in a row while the
 event panel is closed, and a work's conversation shows them all. With them off every step goes, running, done or failed, with the event
 panel open too, whose list still has them. Nothing of a hidden step stays: no gap, no name without a text, no day line over a day with

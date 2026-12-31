@@ -47,7 +47,7 @@ import { boardNews, followLogoState } from "./logo-state.js";
 import { drawDays, groupReplies, lineAbove, placeRows, rowsOf } from "./rows.js";
 import { createUsagePanel } from "./usage.js";
 import { createWorkPage } from "./workpage.js";
-import { applyLook, readLook, readSteps, writeSpec, writeSteps, writeTheme } from "./look.js";
+import { applyLook, readLook, readSteps, STEPS_KEYS, writeSpec, writeSteps, writeTheme } from "./look.js";
 import { arrive, keep, slideMark } from "./motion.js";
 import { decisionCommand, lastSentLabel, lastSentTooltip, nextLastSent } from "./lastsent.js";
 import { installTooltips, placeTip } from "./tooltip.js";
@@ -9466,8 +9466,8 @@ applyWaits.add((frame) => {
 renderSide();
 
 // ---- the lines of the steps in the two chats ----
-// A step is what the agent just did, one line each. The user hides them chat by chat (Settings, Display and language). The choice belongs
-// to this browser (web/look.js), and another tab of it follows at once.
+// A step is what the agent just did, one line each. They are hidden until the user turns them on, chat by chat (Settings, Display and
+// language). The choice belongs to this browser (web/look.js), and another tab of it follows at once.
 const stepSwitches = Object.entries({ main: $("toggle-steps"), work: $("toggle-work-steps") });
 
 function renderSteps() {
@@ -9490,6 +9490,9 @@ function showSteps() {
 	updateScrollNav();
 	fillViewport();
 }
+// The "1" of 4.0.0-beta means nothing to readSteps. This takes it out of the storage, and an open tab of that version hides its steps with
+// it. A later version can drop this line: no choice depends on it.
+for (const key of Object.values(STEPS_KEYS)) if (localStorage.getItem(key) === "1") localStorage.setItem(key, "0");
 for (const [chat, button] of stepSwitches) button.onclick = () => {
 	writeSteps(localStorage, chat, !readSteps(localStorage, chat));
 	renderSteps();
