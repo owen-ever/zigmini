@@ -78,8 +78,11 @@ export const GUARDS: readonly Guard<Modules>[] = [
 	} },
 	{ name: "updateStep-maps-a-start-each-question-refusal-and-anything-else", run: (m) => {
 		deepStrictEqual(m.updateStep(202, { id: "u1", from: "1.0.0", to: "1.0.1" }), { kind: "started", id: "u1", line: "업데이트를 시작했습니다: 1.0.0 → 1.0.1" });
-		deepStrictEqual(m.updateStep(409, { code: "consent_required", message: "m", notice: { version: 2, text: "t" } }), { kind: "consent", message: "m", notice: { version: 2, text: "t" } });
+		deepStrictEqual(m.updateStep(409, { code: "consent_required", message: "m", notice: { version: 2, text: "t" } }), { kind: "consent", message: "m", text: "t", accept: { noticeVersion: 2 } });
 		deepStrictEqual(m.updateStep(409, { code: "consent_required", message: "m", notice: { version: "2", text: "t" } }), { kind: "error", message: "m" });
+		// Bug 983: the license is asked for like the notice; the phone app gets the words without the text.
+		deepStrictEqual(m.updateStep(409, { code: "license_required", message: "m", license: { sha256: "s", text: "t" } }), { kind: "consent", message: "m", text: "t", accept: { licenseSha256: "s" } });
+		for (const license of [undefined, null, { sha256: 5, text: "t" }, { sha256: "s" }]) deepStrictEqual(m.updateStep(409, { code: "license_required", message: "m", license }), { kind: "error", message: "m" });
 		deepStrictEqual(m.updateStep(409, { code: "schema_confirm", message: "m", lines: ["a", 5] }), { kind: "schema", message: "m", lines: ["a"] });
 		deepStrictEqual(m.updateStep(409, { code: "schema_confirm", message: "m" }), { kind: "error", message: "m" });
 		deepStrictEqual(m.updateStep(409, { code: "in_progress", message: "m" }), { kind: "error", message: "m" });

@@ -45,7 +45,7 @@ const TARGET: TargetModule.TargetInfo = { version: "1.0.1", notice: NOTICE, engi
 const CONSENT = { noticeVersion: 1, noticeSha256: "x", acceptedAt: "2026-10-15T00:00:00.000Z", zigminiVersion: "1.0.0" };
 
 function precheckInput(over: Partial<RequestModule.PrecheckInput> = {}): RequestModule.PrecheckInput {
-	return { kind: "npm", origin: "web", current: { version: "1.0.0", engineOmo: "5.1.30" }, target: TARGET, consent: CONSENT, pending: null,
+	return { kind: "npm", origin: "web", current: { version: "1.0.0", engineOmo: "5.1.30" }, target: TARGET, consent: CONSENT, pending: null, licenses: [],
 		busy: false, force: false, confirmSchema: false, running: false, store: { state: "ok", version: 7 }, globalEngine: null, ...over };
 }
 
@@ -60,7 +60,7 @@ function temp(): string {
 
 function apiDeps(m: Modules, home: string, over: Partial<RequestModule.UpdateApiDeps> = {}): RequestModule.UpdateApiDeps {
 	return { kind: "npm", home, backups: join(home, "backups"), current: { version: "1.0.0", engineOmo: null }, resolve: async () => TARGET, busy: () => false,
-		questions: () => [], helper: async () => "stopped", consent: () => CONSENT, pending: () => null, store: () => ({ state: "ok", version: 7 }), globalEngine: () => null,
+		questions: () => [], helper: async () => "stopped", consent: () => CONSENT, pending: () => null, licenses: () => [], store: () => ({ state: "ok", version: 7 }), globalEngine: () => null,
 		snapshot: () => {}, launch: async () => null, now: () => new Date("2026-10-15T00:00:00.000Z"), ...over };
 }
 
@@ -199,7 +199,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 				known: { ok: false, code: "target_unavailable", message: "custom" },
 				draining: { ok: false, code: "in_progress", message: "The previous update is still cleaning up, so nothing was changed. This usually takes less than a minute. If work is still running in the old engine, it can take up to 15 minutes, or up to 6 hours with an older engine. Try again when it's done. If it never finishes, restart the computer, then update again." },
 				unknown: { ok: false, code: "in_progress", message: "Could not check whether the previous update is still cleaning up, so nothing was changed. Try again in a minute. If you keep seeing this, restart the computer, then update again." },
-				badConsent: { ok: false, code: "bad_request", message: "The body must be { version, noticeVersion, answer }" },
+				badConsent: { ok: false, code: "bad_request", message: "The body must be { version, noticeVersion or licenseSha256, answer }" },
 				declined: { ok: false, code: "declined", message: "Update cancelled because you did not agree" },
 				changed: { ok: false, code: "notice_changed", message: "The permission notice changed in the meantime. Check it again" },
 			});
@@ -210,7 +210,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 				deepStrictEqual(ko.gone.message, "대상 버전을 확인하지 못했습니다: offline");
 				deepStrictEqual(ko.draining.message, "이전 업데이트가 아직 뒷정리를 하고 있어 아무것도 바꾸지 않았습니다. 보통 1분 안에 끝납니다. 옛 엔진에서 작업이 돌고 있으면 최대 15분, 더 오래된 엔진이면 최대 6시간까지 걸립니다. 끝난 뒤 다시 업데이트해 주세요. 계속 끝나지 않으면 컴퓨터를 다시 시작한 뒤 업데이트해 주세요.");
 				deepStrictEqual(ko.unknown.message, "이전 업데이트의 뒷정리가 끝났는지 확인하지 못해 아무것도 바꾸지 않았습니다. 1분 뒤 다시 해 주세요. 이 안내가 계속 나오면 컴퓨터를 다시 시작한 뒤 업데이트해 주세요.");
-				deepStrictEqual(ko.badConsent.message, "본문은 { version, noticeVersion, answer } 입니다");
+				deepStrictEqual(ko.badConsent.message, "본문은 { version, noticeVersion 또는 licenseSha256, answer } 입니다");
 				deepStrictEqual(ko.declined.message, "동의하지 않아 업데이트하지 않습니다");
 				deepStrictEqual(ko.changed.message, "권한 안내문이 그사이 바뀌었습니다. 다시 확인하세요");
 			});

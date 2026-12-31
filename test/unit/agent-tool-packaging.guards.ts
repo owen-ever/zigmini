@@ -357,7 +357,7 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/engine/install.ts", anchor: "export function pinCapabilities(" },
 	{ file: "src/engine/install.ts", anchor: "const capabilities = options.smoke?.capabilities", lines: 1 },
 	{ file: "src/engine/install.ts", anchor: "await bounded(proveCapabilities(", lines: 1 },
-	{ file: "src/engine/install.ts", anchor: "await smokeEngine(options.home, candidate, {", lines: 1 },
+	{ file: "src/engine/install.ts", anchor: "const check = () => smokeEngine(options.home, candidate, {", lines: 1 },
 	{ file: "scripts/package-shape.ts", anchor: "export function enginePatchFiles(" },
 	{ file: "scripts/package-shape.ts", anchor: "export function readEnginePackageFiles(" },
 	{ file: "scripts/package-shape.ts", anchor: "export function findEnginePackViolations(" },

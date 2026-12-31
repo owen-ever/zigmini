@@ -69,7 +69,7 @@ test("the published gateways and the trial installations see the pinned 0.0.5-be
 	for (const [version, engine] of Object.entries(PUBLISHED_ENGINES)) expect(publishedEngineChanged(release.compat, release.manifest, engine), version).toBe(true);
 	for (const [version, engine] of Object.entries({ ...PUBLISHED_ENGINES, ...versioned })) {
 		expect(request.precheck({ kind: "npm", origin: "cli", current: { version, ...engine }, target,
-			consent: { noticeVersion: 1, noticeSha256: "", acceptedAt: "", zigminiVersion: version }, pending: null, busy: false, force: false, confirmSchema: true,
+			consent: { noticeVersion: 1, noticeSha256: "", acceptedAt: "", zigminiVersion: version }, pending: null, licenses: [], busy: false, force: false, confirmSchema: true,
 			running: false, store: { state: "missing" }, globalEngine: null }), version).toEqual({ ok: true, noticeChanged: false, engineChanged: true });
 	}
 	// What the revision beside the version is for: without a new one 3.2.0-beta keeps its engine, and anything but a number stops the update.
@@ -90,6 +90,7 @@ test("target reads revision from its own packaged manifest, including old packag
 				if (path === "package/package.json") return pkg;
 				if (path === "package/src/engine/compat.json") return compat;
 				if (path === "package/host/omo-check/patches/omo-5.1.30-gateway-port.manifest.json") return manifest;
+				if (path === "package/src/engine/omo-ai-LICENSE.md") return null;
 				throw new Error(`unexpected_tar_entry:${path}`);
 			},
 		});

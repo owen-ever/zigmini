@@ -11,7 +11,7 @@ import { borrowed } from "../fixtures/windows-guards.ts";
 import * as windowsPhone from "./windows-phone.guards.ts";
 import * as windowsSetup from "./windows-setup.guards.ts";
 import type { PingResult, TailscaleRun } from "../../src/cli/access.ts";
-import { acceptEngineLicense, ENGINE_PHASES, engineLicenseAccepted } from "../../src/engine/install.ts";
+import { ENGINE_PHASES, engineLicenseAccepted, readEngineLicense, recordEngineLicense } from "../../src/engine/install.ts";
 import { startOnboarding } from "../../src/cli/onboarding-server.ts";
 import { providerCount } from "../../src/model-accounts.ts";
 import { LANGUAGE_FILE, LANGUAGE_QUESTION, message } from "../../src/cli/messages.ts";
@@ -90,7 +90,7 @@ export function sandbox(options: SandboxOptions = {}): Sandbox {
 			mkdirSync(bin, { recursive: true });
 			writeFileSync(join(bin, "omo"), "");
 			// The real receipt, so a later setup sees the license as accepted (web onboarding todo 6 skips its page then).
-			if (!request.engineOnly) await acceptEngineLicense(request.home, "", { acceptLicense: true });
+			if (!request.engineOnly) recordEngineLicense(request.home);
 			return "9.9.9-zgw";
 		},
 		engineReady: (home) => existsSync(join(home, "omo", "current", "node_modules", ".bin", "omo")),
@@ -424,6 +424,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			strictEqual(await setup.runSetup({ ...BASE, nonInteractive: false, acceptLicense: false, engineOnly: true }, box.deps), 0);
 			strictEqual(box.calls.engine[0]!.asked, true);
 			deepStrictEqual(box.calls.prompts, [message("ko", "engineLicense")]);
+			ok(box.out.join("").includes(readEngineLicense()));
 		});
 		for (const answer of ["n", "", null]) {
 			await withSandbox({ answers: [answer] }, async (box) => {
@@ -431,6 +432,27 @@ export const GUARDS: readonly Guard<Modules>[] = [
 				strictEqual(box.calls.start, 0);
 			});
 		}
+	} },
+	{ name: "bug-983: --accept-license shows the whole license before it counts, once, and a changed text is named", run: async ({ setup }) => {
+		const run = (box: Sandbox) => setup.runSetup({ ...BASE, engineOnly: true }, box.deps);
+		const renewed = message("ko", "engineLicenseRenewed"), byFlag = message("ko", "engineLicenseByFlag");
+		await withSandbox({}, async (box) => {
+			strictEqual(await run(box), 0);
+			const out = box.out.join("");
+			ok(out.includes(readEngineLicense()) && out.includes(byFlag) && !out.includes(renewed), out.slice(-300));
+			recordEngineLicense(box.home);
+			box.out.length = 0;
+			strictEqual(await run(box), 0);
+			deepStrictEqual([box.out.join("").includes(byFlag), box.out.join("").includes("Sustainable")], [false, false]);
+			writeFileSync(join(box.home, "omo/LICENSE-ACCEPTED.json"), JSON.stringify({ license: "Sustainable Use License 1.0", sha256: "0".repeat(64) }));
+			strictEqual(await run(box), 0);
+			ok(box.out.join("").includes(renewed));
+		});
+		// The update helper: nobody can answer, so nothing is shown and nothing counts.
+		await withSandbox({}, async (box) => {
+			strictEqual(await setup.runSetup({ ...BASE, acceptLicense: false, engineOnly: true }, box.deps), 1);
+			strictEqual(box.out.join("").includes(readEngineLicense()), false);
+		});
 	} },
 	{ name: "the browser setup asks nothing in the terminal", run: async ({ setup }) => {
 		await withSandbox({ answers: ["Y"] }, async (box) => {

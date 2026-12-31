@@ -99,15 +99,16 @@ export async function updateCommand(argv: readonly string[], deps: UpdateCliDeps
 			return await watchUpdate(body.id, deps);
 		}
 		const message = typeof body.message === "string" ? body.message : `HTTP ${answer.status}`;
-		if (body.code === "consent_required") {
-			const notice = body.notice as { version: number; text: string };
-			deps.out(`\n${notice.text}\n\n`);
+		const notice = body.code === "consent_required" ? body.notice as { version: number; text: string } : null;
+		const license = body.code === "license_required" ? body.license as { sha256: string; text: string } : null;
+		if (notice !== null || license !== null) {
+			deps.out(notice !== null ? `\n${notice.text}\n\n` : `\n${license!.text}\n${message}\n\n`);
 			const reply = await deps.prompt(CONSENT_QUESTION);
 			if (reply === null || reply.normalize("NFC") !== CONSENT_WORD) {
 				deps.err("동의하지 않아 업데이트하지 않았습니다.\n");
 				return EXIT_DECLINED;
 			}
-			const accepted = await post(deps, UPDATE_CONSENT_PATH, { version: args.version, noticeVersion: notice.version, answer: reply });
+			const accepted = await post(deps, UPDATE_CONSENT_PATH, { version: args.version, ...(notice !== null ? { noticeVersion: notice.version } : { licenseSha256: license!.sha256 }), answer: reply });
 			if (accepted?.status !== 200) {
 				deps.err(`동의를 기록하지 못했습니다: ${String(accepted?.body.message ?? "게이트웨이 응답 없음")}\n`);
 				return EXIT_FAILED;

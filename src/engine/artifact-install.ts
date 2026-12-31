@@ -1,12 +1,14 @@
 /**
  * Installs the engine zigmini builds itself (artifact.ts) as omo/<engineBuildId>: get the file, check it, let bun take the
  * outside dependencies from npm, check the result, then one rename. install.ts chooses this way by the kind of the manifest
- * and does everything after it (license, schema, smoke, the current link) as for a patched engine.
+ * and does everything after it (schema, smoke, the current link) as for a patched engine.
  */
-import { appendFileSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { appendFileSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
-import { moveFolder } from "../runtime/move-folder.ts";
+import { message } from "../cli/messages.ts";
+import { isBusy, moveFolder } from "../runtime/move-folder.ts";
+import { tildeHome } from "../security/terms.ts";
 import { checkArtifact, type EngineInfo, installedProblems, readPack, sha256, unpackArtifact } from "./artifact.ts";
 import { type EngineBuild, engineBuildId } from "./build-id.ts";
 
@@ -14,6 +16,8 @@ import { type EngineBuild, engineBuildId } from "./build-id.ts";
 export const ARTIFACT_VARIABLE = "ZIGMINI_ENGINE_ARTIFACT";
 /** In the installed folder: which artifact it came from. */
 export const ARTIFACT_RECEIPT = "zigmini-artifact.json";
+/** In the installed folder: the files `bun install` put into node_modules, with their sizes. */
+export const FILE_LIST = "zigmini-files.json";
 /** A download has no total limit, a slow line may take its time; it fails when nothing arrives for this long. */
 export const STALL_MS = 30_000;
 /** Where an address like npm:zigmini-engine@0.0.1-beta is read from, unless the request names a registry. */
@@ -36,6 +40,8 @@ export interface ArtifactRequest {
 	readonly signal?: AbortSignal;
 	/** Default: the environment variable ARTIFACT_VARIABLE. "" is no address. */
 	readonly override?: string;
+	/** The engine of this folder does not start, although its files look right: it is replaced like a damaged one. */
+	readonly broken?: boolean;
 }
 
 /** What install.ts lends, and tests replace. */
@@ -45,6 +51,10 @@ export interface ArtifactTools {
 	readonly executable: (candidate: string) => string;
 	/** Calls `expired` after `ms` unless the returned function is called before. */
 	readonly watch?: (expired: () => void, ms: number) => () => void;
+	/** Whether an engine runs from the folder of this name. Without it a damaged folder is refused and never replaced. */
+	readonly inUse?: (id: string) => Promise<boolean>;
+	readonly move?: (from: string, to: string) => void;
+	readonly platform?: string;
 }
 
 /** The `artifact` field of an engine manifest. */
@@ -196,15 +206,73 @@ function receiptText(source: ArtifactSource, engineJson: Uint8Array): string {
 	return `${JSON.stringify({ artifact: source.sha256, engineJson: sha256(engineJson) }, null, 2)}\n`;
 }
 
-/** A folder that is there already is used only when it is exactly this artifact. It is never repaired: an engine may be running from it. */
+/** Every file of node_modules with its size, but not ENTRY, which the engine changes itself. */
+function installedFiles(folder: string): Record<string, number> {
+	const files = readdirSync(join(folder, "node_modules"), { recursive: true, withFileTypes: true }).filter((entry) => entry.isFile())
+		.map((entry) => join(entry.parentPath, entry.name)).filter((path) => path !== join(folder, ENTRY));
+	return Object.fromEntries(files.map((path) => [relative(folder, path), statSync(path).size]));
+}
+
+/**
+ * assertInstalled knows the content of the engine's own packages only. This finds a file of the packages from npm that is gone or cut
+ * off; their content is not read, which would take Windows' virus scanner minutes. A folder of 4.0.1-beta or older has no list.
+ */
+function assertFiles(folder: string): void {
+	const list = bytesOf(join(folder, FILE_LIST));
+	if (list === null) return;
+	for (const [path, size] of Object.entries(JSON.parse(list.toString()) as Record<string, number>)) {
+		if (statSync(join(folder, path), { throwIfNoEntry: false })?.size !== size) throw mismatch(path);
+	}
+}
+
+/** A folder that is there already is used only when it is exactly this artifact. */
 async function reuse(folder: string, { source, signal }: ArtifactRequest, tools: ArtifactTools): Promise<EngineInfo> {
 	const engineJson = bytesOf(join(folder, "engine.json"));
 	if (engineJson === null) throw mismatch("engine.json");
 	if (bytesOf(join(folder, ARTIFACT_RECEIPT))?.toString() !== receiptText(source, engineJson)) throw mismatch(ARTIFACT_RECEIPT);
 	const info = JSON.parse(engineJson.toString()) as EngineInfo;
 	await assertInstalled(folder, info, signal, true);
+	assertFiles(folder);
 	tools.executable(folder);
 	return info;
+}
+
+/** The artifact that the receipt of a folder names, or null when no receipt can be read. */
+function receiptArtifact(folder: string): string | null {
+	try {
+		const { artifact } = JSON.parse(readFileSync(join(folder, ARTIFACT_RECEIPT), "utf8")) as { readonly artifact?: unknown };
+		return typeof artifact === "string" ? artifact : null;
+	} catch {
+		return null;
+	}
+}
+
+const inUse = () => new Error(message("ko", "engineInUse"));
+
+/**
+ * Puts the finished engine in the place of the damaged one, which goes to `aside` and away at the end. Bug 971: an engine that runs from
+ * the folder would lose its files under its work, so nothing changes then. Windows refuses the first step also while any program has a
+ * file of it open.
+ */
+async function replaceEngine(target: string, folder: string, aside: string, id: string, tools: ArtifactTools): Promise<void> {
+	const move = tools.move ?? moveFolder;
+	if (await tools.inUse?.(id)) throw inUse();
+	try {
+		move(target, aside);
+	} catch (error) {
+		throw isBusy(error, tools.platform) ? inUse() : error;
+	}
+	try {
+		move(folder, target);
+	} catch (error) {
+		move(aside, target);
+		throw error;
+	}
+	try {
+		rmSync(aside, { recursive: true });
+	} catch {
+		// The new engine is in place. Windows keeps a file of the old one while a helper program of the engine still runs it.
+	}
 }
 
 async function installNew(target: string, id: string, request: ArtifactRequest, tools: ArtifactTools): Promise<EngineInfo> {
@@ -225,25 +293,41 @@ async function installNew(target: string, id: string, request: ArtifactRequest, 
 			...(registry === undefined ? [] : ["--registry", registry])], folder, signal);
 		signal?.throwIfAborted();
 		await assertInstalled(folder, info, signal);
+		writeFileSync(join(folder, FILE_LIST), JSON.stringify(installedFiles(folder)));
 		const version = await tools.run([process.execPath, join(folder, ENTRY), "--version"], folder, signal);
 		signal?.throwIfAborted();
 		if (version.trim() !== `omo ${info.packages.omo} (engine: senpi ${info.packages.senpi})`) throw new Error("engine_version_mismatch");
 		tools.relocate(folder, folder);
 		tools.executable(folder);
 		writeFileSync(join(folder, ARTIFACT_RECEIPT), receiptText(source, readFileSync(join(folder, "engine.json"))));
-		moveFolder(folder, target);
+		if (tools.inUse !== undefined && existsSync(target)) await replaceEngine(target, folder, `${partial}-replaced`, id, tools);
+		else moveFolder(folder, target);
 		return info;
 	} finally {
 		rmSync(partial, { recursive: true });
 	}
 }
 
-/** The engine of the artifact in <omoDir>/<engineBuildId>, installed now or before. Returns its engine.json; `id` is the folder name. */
+/**
+ * The engine of the artifact in <omoDir>/<engineBuildId>, installed now or before. Returns its engine.json; `id` is the folder name.
+ * Bug 971: a damaged folder is replaced by a new one that is finished next to it, so a failed download leaves what was there. Only the
+ * folder of another artifact stays, because zigmini did not put this engine there. The engine in use is asked for before the download,
+ * which would be for nothing, and again before the change.
+ */
 export async function installArtifact(request: ArtifactRequest, tools: ArtifactTools): Promise<EngineInfo> {
 	const id = engineBuildId(request.version, request.build);
 	const target = join(request.omoDir, id);
-	if (existsSync(target)) return await reuse(target, request, tools);
 	try {
+		if (existsSync(target)) {
+			try {
+				if (!request.broken) return await reuse(target, request, tools);
+			} catch (error) {
+				request.signal?.throwIfAborted();
+				if (tools.inUse === undefined) throw error;
+				if (![null, request.source.sha256].includes(receiptArtifact(target))) throw new Error(message("ko", "engineForeign", { path: tildeHome(target) }), { cause: error });
+			}
+			if (await tools.inUse?.(id)) throw inUse();
+		}
 		return await installNew(target, id, request, tools);
 	} catch (error) {
 		if (!/ENOSPC|EDQUOT|NoSpaceLeft|no space left/i.test(String(error))) throw error;
