@@ -9,7 +9,10 @@ import { MUTATION_REGIONS } from "../unit/runtime-generations.guards.ts";
 const SPEC: GuardSpec = { module: join(import.meta.dir, "../unit/runtime-generations.guards.ts") };
 
 /** Mutants that cannot change behavior, with the reason. A surviving mutant not listed here fails the run. */
-const EQUIVALENT: Record<string, string> = {};
+const EQUIVALENT: Record<string, string> = {
+	"src/omo/generations.ts#return-change#0#if (gen.endpoint.slot !== this.active && lostLink(error)) return null;":
+		"the value is only read as `Array.isArray(listed?.sessions)`; a string has no `sessions` either, so both give the empty list",
+};
 
 test("improvement 77 guard tests kill a seeded sample of code mutants of the slot registry, snapshots and generation router", async () => {
 	const seed = process.env.ZGW_MUTATION_SEED ? Number(process.env.ZGW_MUTATION_SEED) : Math.floor(Math.random() * 2 ** 31);
