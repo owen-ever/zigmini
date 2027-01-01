@@ -50,7 +50,7 @@ const providers: readonly Part[] = ["anthropic-subscription", "chatgpt-subscript
 const STAGES = {
 	starting: { state: "accounts.starting", parts: [] },
 	choose: { state: "accounts.method", parts: [["ul[data-part=methods]", ["button[data-option=one][data-recommended=true]"], ["button[data-option=two]"]]] },
-	open: { state: "accounts.open", parts: [["a[data-part=login-link]"]] },
+	open: { state: "accounts.open", parts: [["ol[data-part=login-steps]"], ["a[data-part=login-link]"]] },
 	waiting: { state: "accounts.waiting", parts: [["p[data-part=login-wait]"], ["a[data-part=login-link]"]] },
 	ask: { state: "accounts.ask", parts: [["form[data-part=prompt-form]", ["input"], ["button[data-action=answer]"]]] },
 	other: { state: "accounts.other", parts: [] },
@@ -124,6 +124,10 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			const doc = PAGES.find(([name]) => name === state)![1], { clear } = m.guide.guideEntry("setup", state)!;
 			ok(clear !== undefined && doc.querySelectorAll(clear).includes(doc.querySelector(line)!), state);
 		}
+	} },
+	{ name: "while the sign-in address is to be opened, the bubble keeps off the numbered steps that say how the sign-in goes on", run: (m) => {
+		const doc = PAGES.find(([name]) => name === "accounts.open")![1], { clear } = m.guide.guideEntry("setup", "accounts.open")!;
+		ok(clear !== undefined && doc.querySelectorAll(clear).includes(doc.querySelector('[data-part="login-steps"]')!));
 	} },
 	{ name: "an account that GPT answers only after one more sign-in has that button as its next step: not while a sign-in runs, again after a cancel, and then the way on", run: (m) => {
 		const state = (...at: Parameters<typeof oneMorePage>) => m.guide.stateOf(oneMorePage(...at) as unknown as Document, "setup");

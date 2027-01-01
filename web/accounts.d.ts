@@ -154,6 +154,7 @@ export function terminalOnlyOption(provider: string, label: string): boolean;
 export function providerRows(listing: Listing | null, status: StatusBody | null): ProviderRow[];
 export function providerGroups(rows: readonly ProviderRow[]): { primary: ProviderRow[]; other: ProviderRow[] };
 export function accountRows(provider: ProviderRow): AccountRow[];
+export function answeringStatus(status: StatusBody, rows: readonly ProviderRow[]): StatusBody;
 export function movedNames(provider: ProviderRow, name: string, delta: -1 | 1): string[];
 export function lastUsable(rows: readonly ProviderRow[], provider: string, name: string | null): boolean;
 export function loginPanel(login: LoginEntry | null): LoginPanel | null;

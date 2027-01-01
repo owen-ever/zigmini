@@ -277,6 +277,14 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual([at([box(0, 0, 1000, 800), box(230, 420, 300, 440)]), at([box(0, 0, 1000, 800), box(230, 420, 300, 440), box(230, 180, 300, 200)])], [["above", 168], ["below", 452]]);
 		strictEqual(m.spot.placeBeside(box(100, 0, 900, 800), BUBBLE, VIEW, [box(0, 0, 1000, 800)]).side, "low");
 	} },
+	{ name: "place: where no place is free, the words to read before the press stay uncovered, and among such places the one that covers the fewest stands", run: (m) => {
+		const hole = box(300, 300, 500, 400);
+		const at = (clear: Rect[], read: Rect[] = []) => { const place = m.spot.placeBeside(hole, BUBBLE, VIEW, [...clear, ...read], read); return [place.side, place.top]; };
+		// The words stand over the whole space above the hole. Two controls fill the space below it, and two more stand at its right.
+		const words = box(0, 8, 1000, 288), controls = [box(0, 401, 1000, 792), box(0, 402, 1000, 791), box(600, 290, 700, 300), box(600, 310, 700, 320)];
+		deepStrictEqual([at([...controls, words]), at(controls, [words])], [["above", 168], ["below", 412]]);
+		deepStrictEqual(at(controls, [box(0, 0, 1000, 800)]), ["above", 168]);
+	} },
 	{ name: "press: the guide shines on the one button and says what it does; it presses nothing, takes the keyboard from nothing and dims the page around the hole", run: (m) => {
 		const p = guidePage(m);
 		p.retry.hidden = false;

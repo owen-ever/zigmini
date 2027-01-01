@@ -66,11 +66,11 @@ export const GUIDE = Object.freeze({
 		Object.freeze({ id: "accounts.starting", when: signIn("starting"), kind: "wait", target: LOGIN_LINE, slow: MINUTE }),
 		Object.freeze({ id: "accounts.method", when: `${signIn("choose")} [data-recommended]`, kind: "press", target: `${signIn("choose")} [data-recommended]` }),
 		Object.freeze({ id: "accounts.methods", when: signIn("choose"), kind: "choose", target: '[data-part="login"] [data-part="methods"]' }),
-		Object.freeze({ id: "accounts.open", when: signIn("open"), kind: "press", target: '[data-part="login-link"]' }),
+		Object.freeze({ id: "accounts.open", when: signIn("open"), kind: "press", target: '[data-part="login-link"]', clear: '[data-part="login-steps"]' }),
 		Object.freeze({ id: "accounts.waiting", when: signIn("waiting"), kind: "wait", target: `${LOGIN_LINE}, [data-part="login-wait"]`, slow: 3 * MINUTE }),
 		Object.freeze({ id: "accounts.ask", when: signIn("ask"), kind: "choose", target: '[data-part="login"] [data-part="prompt-form"]', label: "guide.setup.accounts.ask.label" }),
 		Object.freeze({ id: "accounts.other", when: signIn("other"), kind: "press", target: '[data-action="cancel-login"]' }),
-		// Improvement 1061: before the failure, whose button signs in the usual way again and leaves GPT silent on this plan; before the end, because GPT does not answer yet.
+		// Improvement 1061: before the end, because GPT does not answer yet, and before a failure, which has no button of its own for this account.
 		Object.freeze({ id: "accounts.oneMore", when: '[data-step="accounts"] [data-action="one-more"]', kind: "press", target: '[data-action="one-more"]', clear: '[data-part="one-more"] p, [data-part="login-end-line"]' }),
 		Object.freeze({ id: "accounts.failed", when: '[data-step="accounts"] [data-part="login-end"][data-stage="failed"]', kind: "press", target: '[data-action="sign-in-again"]', clear: '[data-part="login-end-line"]' }),
 		Object.freeze({ id: "accounts.ready", when: '[data-step="accounts"][data-ready="true"]', kind: "press", target: NEXT, label: "guide.setup.accounts.ready.label", ended: true }),
@@ -188,7 +188,8 @@ export function installGuide(doc, win, { page, say, storage, now }) {
 		// A place that is not on the page has no guide; the page's next change draws it.
 		root.hidden = hole === null;
 		if (hole === null) return;
-		const place = placeBeside(hole, bubble.getBoundingClientRect(), view, visibleBoxes(doc, entry.clear ? `${CONTROLS}, ${entry.clear}` : CONTROLS));
+		const read = entry.clear ? visibleBoxes(doc, entry.clear) : [];
+		const place = placeBeside(hole, bubble.getBoundingClientRect(), view, [...visibleBoxes(doc, CONTROLS), ...read], read);
 		drawHole(shades, ring, place.hole, view);
 		bubble.style.left = `${Math.round(place.left)}px`;
 		bubble.style.top = `${Math.round(place.top)}px`;
