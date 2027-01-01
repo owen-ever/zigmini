@@ -138,6 +138,18 @@ const STRINGS = [
 	["model.pendingSuffix", " · {name}: applied after compaction at the next message", " · {name}: 다음 메시지 때 압축 뒤 적용"],
 	["model.loadFailed", "Could not load the model list: {error}", "모델 목록을 불러오지 못했습니다: {error}"],
 	["model.changeFailed", "Could not change the model: {error}", "모델을 바꾸지 못했습니다: {error}"],
+	// The thinking level of main, beside its model. The names follow the values of THINKING_LEVELS (web/agents.js).
+	["model.thinking.tip", "Thinking level", "추론 수준"],
+	["model.thinking.current", "Thinking level: {level}. A change applies from the next request.", "추론 수준: {level}. 바꾸면 다음 요청부터 적용됩니다."],
+	["model.thinking.off", "Off", "끄기"],
+	["model.thinking.minimal", "Minimal", "최소"],
+	["model.thinking.low", "Low", "낮음"],
+	["model.thinking.medium", "Medium", "보통"],
+	["model.thinking.high", "High", "높음"],
+	["model.thinking.xhigh", "Very high", "매우 높음"],
+	["model.thinking.max", "Maximum", "최대"],
+	["model.thinkingChanged", "The new model doesn't offer the old thinking level. It's {level} now.", "새 모델에는 쓰던 수준이 없어 추론 수준을 바꿨습니다: {level}"],
+	["model.thinkingFailed", "Could not change the thinking level. Please try again.", "추론 수준을 바꾸지 못했습니다. 다시 시도해 주세요."],
 
 	// New session of main while its session is held, the card (work 6f7ef2d9): web/force-session.js composes these rows. The
 	// force.held rows name the gateway's kinds of what holds a plain new session. A count row gets up to three names appended

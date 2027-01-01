@@ -933,6 +933,8 @@ export interface ModelChoice {
 export interface ModelInfo {
 	current: ModelChoice | null;
 	thinkingLevel: string | null;
+	/** Main only. An older engine can still offer models without offering levels. */
+	readonly thinkingLevels?: readonly string[];
 	options: ModelChoice[];
 	/** A chosen model senpi holds until the next send compacts the context enough for it; null when nothing waits. */
 	pending: ModelChoice | null;
@@ -979,6 +981,13 @@ function parseModelSetting(raw: string | null): { provider: string; modelId: str
 
 /** The model chosen from web/app, used by main and globally inheriting sessions. */
 const MODEL_SETTING = "omo.model";
+const LABELED_LEVELS = new Set(["off", "minimal", "low", "medium", "high", "xhigh", "max"]);
+
+async function availableThinkingLevels(omo: OmoRpc, sessionId: string): Promise<string[]> {
+	const answer = await omo.command<{ levels?: unknown }>("get_available_thinking_levels", { sessionId }).catch(() => null);
+	const levels: readonly unknown[] = Array.isArray(answer?.levels) ? answer.levels : [];
+	return levels.filter((level): level is string => typeof level === "string" && LABELED_LEVELS.has(level));
+}
 /** Command21 q2: per-conversation header choices, keyed by conversation id. */
 const CONVERSATION_MODEL_SETTING = "omo.model.conversation:";
 /** F1: "follow global" picked while the session was closed; the next open applies the global model once, then drops it. */
@@ -1848,9 +1857,10 @@ export class Hub {
 		}
 		const omo = this.requireOmo();
 		const { sessionId } = await this.ensureSession(conv);
-		const [available, state] = await Promise.all([
+		const [available, state, thinkingLevels] = await Promise.all([
 			omo.command<{ models?: OmoModel[] }>("get_available_models", { sessionId }),
 			omo.command<{ model?: OmoModel | null; thinkingLevel?: string; pendingModelSwitch?: { provider: string; id: string } | null }>("get_state", { sessionId }),
+			availableThinkingLevels(omo, sessionId),
 		]);
 		this.recordModelRegistry(available.models ?? []);
 		const options = modelOptions(available.models ?? []);
@@ -1864,16 +1874,47 @@ export class Hub {
 		return {
 			current: state.model ? modelChoice(state.model) : null,
 			thinkingLevel: state.thinkingLevel ?? null,
+			thinkingLevels,
 			options,
 			pending,
 		};
 	}
 
-	/** Switches main and proven-global sessions, remembering the choice for new inherited sessions. */
-	async setModel(provider: string, modelId: string): Promise<ModelInfo> {
+	// Admission excludes rotation, not another picker. Keep the model fixed between checking
+	// its levels and applying a choice, without waiting for or cancelling the current answer.
+	private mainModelWrite = Promise.resolve();
+	private async changeMainModel(change: () => Promise<void>): Promise<ModelInfo> {
 		const release = this.reserveAdmission();
 		if (!release) throw new Error("session_rotating");
+		const previous = this.mainModelWrite;
+		const next = Promise.withResolvers<void>();
+		this.mainModelWrite = next.promise;
 		try {
+			await previous;
+			await change();
+			const info = await this.models("main");
+			this.emit("*", "model.changed", info, false);
+			return info;
+		} finally {
+			next.resolve();
+			release();
+		}
+	}
+
+	setThinkingLevel(level: string): Promise<ModelInfo> {
+		return this.changeMainModel(async () => {
+			const conv = this.store.getConversation("main");
+			if (!conv) throw new Error("unknown_conversation");
+			const { sessionId } = await this.ensureSession(conv);
+			const omo = this.requireOmo();
+			if (!(await availableThinkingLevels(omo, sessionId)).includes(level)) throw new Error("unknown_thinking_level");
+			await omo.command("set_thinking_level", { sessionId, level });
+		});
+	}
+
+	/** Switches main and proven-global sessions, remembering the choice for new inherited sessions. */
+	setModel(provider: string, modelId: string): Promise<ModelInfo> {
+		return this.changeMainModel(async () => {
 			const offered = await this.models("main");
 			if (!offered.options.some((o) => o.provider === provider && o.id === modelId)) throw new Error(`unknown_model:${provider}/${modelId}`);
 			// A global model may remain usable for main/work while it is refused for registered agents (their sessions keep their model).
@@ -1892,12 +1933,7 @@ export class Hub {
 				}
 				if (rt.sessionId) await omo.command("extension_request", { sessionId: rt.sessionId, name: "zgw.set_model", data: { provider, modelId } });
 			}
-			const info = await this.models("main");
-			this.emit("*", "model.changed", info, false);
-			return info;
-		} finally {
-			release();
-		}
+		});
 	}
 
 	/** Command21 q1/q2: an undesignated agent conversation's header change reaches only that conversation's session. */

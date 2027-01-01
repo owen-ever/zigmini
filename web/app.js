@@ -2443,6 +2443,7 @@ function setOmo(status) {
 		modelLoad += 1;
 		modelReady = false;
 		modelSelect.disabled = true;
+		thinkingSelect.disabled = true;
 	}
 }
 
@@ -2454,19 +2455,50 @@ function renderOmo() {
 	els.omo.classList.toggle("ok", ready);
 }
 
-// ---- omo model choice (GET/PUT /api/model; other clients follow via model.changed) ----
+// ---- omo model choice (GET/PUT /api/model) and main's thinking level (PUT /api/model/thinking); other clients follow via model.changed ----
 const modelSelect = $("model-select");
 const modelDesignated = $("model-designated");
 const modelPending = $("model-pending");
+const thinkingChoice = $("thinking-choice");
+const thinkingSelect = $("thinking-select");
 const PROVIDER_LABELS = { "anthropic-subscription": "Claude", "chatgpt-subscription": "GPT" };
 let modelInfo = null;
 let modelConv = null;
 let modelLoad = 0;
 let modelReady = false;
+/** The level the engine chose because the new model does not offer the old one: said until the next read or another level. */
+let thinkingMoved = null;
 const FOLLOW_GLOBAL = "follow-global";
+
+function renderThinking(info) {
+	const levels = state.current === "main" ? info.thinkingLevels ?? [] : [];
+	const level = levels.includes(info.thinkingLevel) ? info.thinkingLevel : "";
+	const options = levels.map(value => new Option(t(`model.thinking.${value}`), value));
+	if (!level) {
+		const unnamed = new Option(t("model.thinking.tip"), "");
+		unnamed.disabled = true;
+		options.unshift(unnamed);
+	}
+	thinkingSelect.replaceChildren(...options);
+	thinkingSelect.value = level;
+	thinkingSelect.title = level ? t("model.thinking.current", { level: t(`model.thinking.${level}`) }) : t("model.thinking.tip");
+	thinkingSelect.setAttribute("aria-label", thinkingSelect.title);
+	thinkingSelect.setAttribute("aria-describedby", "model-pending");
+	thinkingSelect.disabled = modelSelect.disabled;
+	thinkingChoice.hidden = levels.length < 2;
+}
+
+/** The thinking level to speak of after `before` became `after`, or null. The same answer can come twice, as an event and as a response. */
+function movedThinkingLevel(before, after) {
+	const level = after.thinkingLevel;
+	if (state.current !== "main" || !level || !before?.thinkingLevel || level === before.thinkingLevel) return level === thinkingMoved ? level : null;
+	const sameModel = before.current?.provider === after.current?.provider && before.current?.id === after.current?.id;
+	return sameModel || after.thinkingLevels?.includes(before.thinkingLevel) ? null : level;
+}
 
 function renderModels(info) {
 	if ((info.conv ?? "main") !== state.current) return;
+	thinkingMoved = movedThinkingLevel(modelInfo, info);
 	modelInfo = info;
 	modelConv = state.current;
 	modelReady = true;
@@ -2520,6 +2552,7 @@ function renderModels(info) {
 		notices.push(t("model.pending", { name: pending.name }));
 		modelSelect.title += t("model.pendingSuffix", { name: pending.name });
 	}
+	if (thinkingMoved) notices.push(t("model.thinkingChanged", { level: t(`model.thinking.${thinkingMoved}`) }));
 	modelPending.hidden = notices.length === 0;
 	modelPending.textContent = notices.join(" · ");
 	modelPending.title = pending
@@ -2529,6 +2562,7 @@ function renderModels(info) {
 	modelSelect.setAttribute("aria-label", modelSelect.title);
 	modelSelect.setAttribute("aria-describedby", "model-pending");
 	modelSelect.disabled = !changeable || info.options.length === 0 || omoStatus !== "ready";
+	renderThinking(info);
 	renderSide();
 }
 
@@ -2536,9 +2570,12 @@ async function loadModels(retry = true) {
 	const conv = state.current, load = ++modelLoad;
 	modelReady = false;
 	modelSelect.disabled = true;
+	thinkingSelect.disabled = true;
+	thinkingMoved = null;
 	if (modelConv !== conv) {
 		modelInfo = null;
 		modelConv = conv;
+		thinkingChoice.hidden = true;
 		modelDesignated.hidden = true;
 		modelSelect.replaceChildren(new Option(t("model.loading"), ""));
 		modelSelect.title = t("model.loading");
@@ -2583,29 +2620,49 @@ modelSelect.onchange = async () => {
 	const followGlobal = scopedPut && modelSelect.value === FOLLOW_GLOBAL;
 	const chosen = modelInfo.options.find(m => `${m.provider}/${m.id}` === modelSelect.value);
 	if (!chosen && !followGlobal) { renderModels(modelInfo); return; }
-	const load = ++modelLoad;
+	await saveModelChange(scopedPut ? `/api/model?conv=${encodeURIComponent(conv)}` : "/api/model", followGlobal ? { method: "DELETE" }
+		: { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ provider: chosen.provider, modelId: chosen.id }) }, {
+		select: modelSelect,
+		applied: body => conv === "main" || scopedPut ? renderModels(body) : loadModels(),
+		failed: error => t("model.changeFailed", { error: error instanceof Error ? error.message : String(error) }),
+	});
+};
+
+thinkingSelect.onchange = async () => {
+	if (!modelReady || modelConv !== state.current || thinkingSelect.disabled) return;
+	const level = thinkingSelect.value;
+	await saveModelChange("/api/model/thinking", { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ level }) }, {
+		select: thinkingSelect,
+		applied: renderModels,
+		failed: () => t("model.thinkingFailed"),
+	});
+};
+
+/** Saves a choice of either picker with both locked. A refused one reads the real state again and says so beside it. */
+async function saveModelChange(path, init, { select, applied, failed }) {
+	const conv = state.current, load = ++modelLoad;
 	modelReady = false;
 	modelSelect.disabled = true;
+	thinkingSelect.disabled = true;
+	thinkingMoved = null;
 	try {
-		const res = await fetch(scopedPut ? `/api/model?conv=${encodeURIComponent(conv)}` : "/api/model", followGlobal ? { method: "DELETE" }
-			: { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ provider: chosen.provider, modelId: chosen.id }) });
+		const res = await fetch(path, init);
 		const body = await res.json();
 		if (load !== modelLoad || conv !== state.current) return;
 		if (!res.ok) throw new Error(body.error ?? res.status);
-		if (conv === "main" || scopedPut) renderModels(body);
-		else await loadModels();
+		await applied(body);
 	} catch (error) {
 		if (load !== modelLoad || conv !== state.current) return;
 		const refresh = modelLoad + 1;
 		await loadModels();
 		if (refresh !== modelLoad || conv !== state.current) return;
-		const message = t("model.changeFailed", { error: error instanceof Error ? error.message : String(error) });
-		modelSelect.title = `${message} · ${modelSelect.title}`;
+		const message = failed(error);
+		select.title = `${message} · ${select.title}`;
 		modelPending.textContent = modelPending.hidden ? message : `${message} · ${modelPending.textContent}`;
 		modelPending.hidden = false;
 		modelPending.title = modelPending.textContent;
 	}
-};
+}
 
 function sendWebPresence(visible = document.visibilityState === "visible") {
 	if (state.ws?.readyState === WebSocket.OPEN) send({ type: "client.presence", data: { visible } });

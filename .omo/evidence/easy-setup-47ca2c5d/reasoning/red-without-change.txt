@@ -1,0 +1,227 @@
+$ bun host/heavy-slot.ts run test --clean-env -- sh -c "cd <unchanged copy> && bun test ./test/unit/main-thinking.test.ts ./test/contract/main-thinking.contract.test.ts --timeout 20000"
+bun test v1.4.2 (744846f84)
+
+test/unit/main-thinking.test.ts:
+ 7 | const offered = { ...main, thinkingLevels: ["high", "medium", "low"] };
+ 8 | export const GUARDS: readonly Guard<string>[] = [
+ 9 | 	{ name: "main shows only a useful choice and keeps engine order", async run(app) {
+10 | 		const rig = wire(app, "main");
+11 | 		await rig.read(offered);
+12 | 		deepStrictEqual(rig.thinking.options.map(option => option.value), offered.thinkingLevels);
+       ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
++ []
+- [
+-   'high',
+-   'medium',
+-   'low'
+- ]
+
+ generatedMessage: true,
+     actual: [],
+   expected: [ "high", "medium", "low" ],
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at run (<unchanged copy>/test/unit/main-thinking.guards.ts:12:3)
+(fail) main shows only a useful choice and keeps engine order [4.38ms]
+22 | 	} },
+23 | 	{ name: "thinking PUT locks both controls and a newer broadcast wins", async run(app) {
+24 | 		const rig = wire(app, "main");
+25 | 		await rig.read(offered);
+26 | 		rig.thinking.value = "low";
+27 | 		if (!rig.thinking.onchange) throw new TypeError("missing thinking change");
+                                             ^
+TypeError: missing thinking change
+      at run (<unchanged copy>/test/unit/main-thinking.guards.ts:27:41)
+(fail) thinking PUT locks both controls and a newer broadcast wins [0.72ms]
+40 | 	} },
+41 | 	{ name: "a refused level shows the real one and says so without a code", async run(app) {
+42 | 		const rig = wire(app, "main");
+43 | 		await rig.read(offered);
+44 | 		rig.thinking.value = "low";
+45 | 		if (!rig.thinking.onchange) throw new TypeError("missing thinking change");
+                                             ^
+TypeError: missing thinking change
+      at run (<unchanged copy>/test/unit/main-thinking.guards.ts:45:41)
+(fail) a refused level shows the real one and says so without a code [0.61ms]
+59 | 		void rig.header.loadModels();
+60 | 		strictEqual(rig.choice.hidden, true);
+61 | 		const other = wire(app, "main");
+62 | 		await other.read({ ...offered, thinkingLevel: "invented" });
+63 | 		const [first] = other.thinking.options;
+64 | 		deepStrictEqual([other.thinking.value, first?.disabled, JSON.parse(first?.textContent ?? "{}").key], ["", true, "model.thinking.tip"]);
+       ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
+  [
+    '',
++   undefined,
++   undefined
+-   true,
+-   'model.thinking.tip'
+  ]
+
+ generatedMessage: true,
+     actual: [ "", undefined, undefined ],
+   expected: [ "", true, "model.thinking.tip" ],
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at run (<unchanged copy>/test/unit/main-thinking.guards.ts:64:3)
+(fail) another conversation hides the level at once and a level without a name leaves no empty control [1.06ms]
+67 | 		const rig = wire(app, "main");
+68 | 		await rig.read(offered);
+69 | 		rig.header.onServerEvent({ type: "model.changed", conv: "*",
+70 | 			data: { ...main, current: B, thinkingLevels: ["low"], thinkingLevel: "low" } });
+71 | 		strictEqual(rig.choice.hidden, true);
+72 | 		strictEqual(rig.pending.hidden, false);
+       ^
+AssertionError: Expected values to be strictly equal:
+
+true !== false
+
+ generatedMessage: true,
+     actual: true,
+   expected: false,
+   operator: "strictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at run (<unchanged copy>/test/unit/main-thinking.guards.ts:72:3)
+(fail) a model clamp announces the effective level even when only one level remains [0.72ms]
+80 | 		const changed = (data: unknown) => rig.header.onServerEvent({ type: "model.changed", conv: "*", data });
+81 | 		changed(clamped);
+82 | 		const repeated = { ...clamped };
+83 | 		changed(repeated);
+84 | 		rig.header.renderModels(repeated);
+85 | 		strictEqual(rig.pending.hidden, false);
+       ^
+AssertionError: Expected values to be strictly equal:
+
+true !== false
+
+ generatedMessage: true,
+     actual: true,
+   expected: false,
+   operator: "strictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at run (<unchanged copy>/test/unit/main-thinking.guards.ts:85:3)
+(fail) the changed level is said once: it outlives a repeat and a redraw, and ends with the next read [0.55ms]
+ 9 | const changes = (events: readonly { readonly type: string }[]) => events.filter(event => event.type === "model.changed").length;
+10 | 
+11 | export const GUARDS: readonly Guard<Modules>[] = [
+12 | 	{ name: "main offers the named levels in the engine's order, and an engine without levels keeps its models", async run(m) {
+13 | 		await fixture(m, async ({ hub }) => {
+14 | 			deepStrictEqual((await hub.models("main")).thinkingLevels, ["high", "low"]);
+        ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
++ undefined
+- [
+-   'high',
+-   'low'
+- ]
+
+ generatedMessage: true,
+     actual: undefined,
+   expected: [ "high", "low" ],
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at <unchanged copy>/test/unit/main-thinking-hub.guards.ts:14:4
+      at fixture (<unchanged copy>/test/unit/empty-main-model.guards.ts:103:9)
+      at run (<unchanged copy>/test/unit/main-thinking-hub.guards.ts:13:9)
+(fail) main offers the named levels in the engine's order, and an engine without levels keeps its models [31.79ms]
+20 | 			}, { model: saved, levels });
+21 | 		}
+22 | 	} },
+23 | 	{ name: "a level reaches the engine and every client, and one that is not offered changes nothing", async run(m) {
+24 | 		await fixture(m, async ({ hub, calls, events }) => {
+25 | 			await rejects(hub.setThinkingLevel("max"), /^Error: unknown_thinking_level$/);
+                          ^
+TypeError: hub.setThinkingLevel is not a function. (In 'hub.setThinkingLevel("max")', 'hub.setThinkingLevel' is undefined)
+      at <anonymous> (<unchanged copy>/test/unit/main-thinking-hub.guards.ts:25:22)
+      at fixture (<unchanged copy>/test/unit/empty-main-model.guards.ts:103:9)
+      at async run (<unchanged copy>/test/unit/main-thinking-hub.guards.ts:24:9)
+(fail) a level reaches the engine and every client, and one that is not offered changes nothing [27.29ms]
+34 | 			const gate = pause("switch");
+35 | 			const switching = hub.setModel(next.provider, next.id);
+36 | 			let picking: Promise<unknown> | undefined;
+37 | 			try {
+38 | 				await within(gate.entered, "entered model change");
+39 | 				picking = hub.setThinkingLevel("low").then(() => "applied", (error: Error) => error.message);
+                       ^
+TypeError: hub.setThinkingLevel is not a function. (In 'hub.setThinkingLevel("low")', 'hub.setThinkingLevel' is undefined)
+      at <anonymous> (<unchanged copy>/test/unit/main-thinking-hub.guards.ts:39:19)
+      at async fixture (<unchanged copy>/test/unit/empty-main-model.guards.ts:103:9)
+      at async run (<unchanged copy>/test/unit/main-thinking-hub.guards.ts:33:9)
+(fail) a level picked during a model change is checked against the new model [15.13ms]
+
+test/contract/main-thinking.contract.test.ts:
+41 | 	socket.onopen = () => opened.resolve();
+42 | 	socket.onerror = () => opened.reject(new Error("inbox_socket_error"));
+43 | 	socket.onclose = (event) => {
+44 | 		closed.resolve({ code: event.code, reason: event.reason });
+45 | 		opened.reject(new Error(`inbox_socket_closed:${event.code}`));
+46 | 		for (const waiter of [...waiters]) waiter.reject(new Error(`inbox_socket_closed:${event.code}`));
+                                                            ^
+error: inbox_socket_closed:1000
+      at <anonymous> (<unchanged copy>/test/fixtures/inbox-server.ts:46:56)
+(fail) a picked level reaches the next model request and stays through a model change, a new session and a restart [5958.95ms]
+
+# Unhandled error between tests
+-------------------------------
+50 | 			const levels = await turn("ZGW_TEST_WRITE_HOLD thinking-pick", async () => {
+51 | 				await control("entered", "GET");
+52 | 				try {
+53 | 					const after = socket.events.length;
+54 | 					const response = await request("/thinking", { level });
+55 | 					expect(response.status).toBe(200);
+                                  ^
+error: expect(received).toBe(expected)
+
+Expected: 200
+Received: 404
+
+      at <anonymous> (<unchanged copy>/test/contract/main-thinking.contract.test.ts:55:30)
+      at async <anonymous> (<unchanged copy>/test/contract/main-thinking.contract.test.ts:42:10)
+      at async <anonymous> (<unchanged copy>/test/contract/main-thinking.contract.test.ts:50:25)
+-------------------------------
+
+81 | }, 180_000);
+82 | 
+83 | test("a model without the picked level answers with the level the engine chose, and the earlier model gets the picked one back", async () => {
+84 | 	const { server, request } = await mainServer({ secondModelThinkingLevelMap: { high: null } });
+85 | 	try {
+86 | 		const high = await (await request("/thinking", { level: "high" })).json();
+                                                                          ^
+SyntaxError: JSON Parse error: Unexpected identifier "not"
+      at <anonymous> (<unchanged copy>/test/contract/main-thinking.contract.test.ts:86:70)
+(fail) a model without the picked level answers with the level the engine chose, and the earlier model gets the picked one back [7849.97ms]
+ 97 | test("main rejects unknown levels and cannot change thinking when the engine cannot list levels", async () => {
+ 98 | 	const { server, request, read } = await mainServer();
+ 99 | 	try {
+100 | 		const before = await read();
+101 | 		const agent = await request("/thinking?conv=agent", { level: "low" });
+102 | 		expect([agent.status, await agent.json()]).toEqual([400, { error: "model_change_scope_unsupported" }]);
+                                          ^
+SyntaxError: JSON Parse error: Unexpected identifier "not"
+      at <anonymous> (<unchanged copy>/test/contract/main-thinking.contract.test.ts:102:37)
+(fail) main rejects unknown levels and cannot change thinking when the engine cannot list levels [6746.38ms]
+
+ 0 pass
+ 12 fail
+ 1 error
+ 4 expect() calls
+Ran 12 tests across 2 files. [20.74s]
+error: script "heavy" exited with code 1

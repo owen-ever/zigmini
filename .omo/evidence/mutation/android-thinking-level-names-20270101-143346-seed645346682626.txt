@@ -1,0 +1,4 @@
+seed=645346682626 mutants=2 excluded=0 chosen=2
+thinkingLevelLabel@ARETURN#0:returnNull killed: NullPointerException: null cannot be cast to non-null type kotlin.String
+thinkingLevelLabel@IFNONNULL#0:negate killed: off expected:<(Off, 끄기)> but was:<(off, off)>
+survivors=0

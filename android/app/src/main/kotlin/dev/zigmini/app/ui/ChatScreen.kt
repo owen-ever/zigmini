@@ -17,6 +17,7 @@ import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
@@ -31,6 +32,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -114,6 +116,7 @@ import dev.zigmini.app.AppPage
 import dev.zigmini.app.MorePage
 import dev.zigmini.app.NewSessionRequest
 import dev.zigmini.app.UiState
+import dev.zigmini.app.offeredThinkingLevels
 import dev.zigmini.core.ActivityState
 import dev.zigmini.core.ChatItem
 import dev.zigmini.core.GatewaySocket
@@ -377,14 +380,22 @@ private val CONNECTION_GAP = 8.dp
 /** The model keeps at least this much of the head: its dot, its arrow and the first letters of its name. */
 private val MODEL_MIN_WIDTH = 64.dp
 
+/** Between the model and its thinking level, and the least the level keeps: what a finger needs. */
+private val LEVEL_GAP = 4.dp
+private val LEVEL_MIN_WIDTH = 44.dp
+
+/** Beside a thinking level the connection keeps its dot and the first letters of its word. */
+private val CONNECTION_MIN_WIDTH = 40.dp
+
 /** The corners of the ground that a press shows behind a word of the head. */
 internal val HEADER_PRESS_CORNER = 8.dp
 
 /**
- * The head of the chat, one row without boxes (work 52664c6d): the model with its dot and its arrow, a thin line, New
- * session, and at the end the connection with its dot. A tap on the connection opens the gateway screen of More and a long
- * press the app version, as its tag did. The inbox and the work status are pages now, and the voice switch is on the More
- * page.
+ * The head of the chat, one row without boxes (work 52664c6d): the model with its dot and its arrow, its thinking level, a
+ * thin line, New session, and at the end the connection with its dot. A tap on the connection opens the gateway screen of
+ * More and a long press the app version, as its tag did. The inbox and the work status are pages now, and the voice switch is
+ * on the More page. Where the level leaves too little room for the model's name ([headerIsTight]), New session keeps its
+ * icon and a good connection its dot, as in the web; a screen reader still says their words.
  */
 @Composable
 private fun ChatHeader(state: UiState, actions: AppActions, railed: Boolean) {
@@ -399,27 +410,38 @@ private fun ChatHeader(state: UiState, actions: AppActions, railed: Boolean) {
         }
     }
     val models = state.models?.takeIf { it.options.isNotEmpty() }
-    HeaderLayout(
-        Modifier.fillMaxWidth().background(Zig.bg).heightIn(min = HEADER_HEIGHT).padding(horizontal = 16.dp),
-        model = models?.let { info ->
-            @Composable { ModelPicker(info, state.switchingModel, actions.setModel) }
-        },
-        session = { NewSessionButton(actions.openNewSession) },
-        connection = { ConnectionStatus(status, connected, open = { actions.openMore(MorePage.Gateway) }, version = { actions.openMore(MorePage.Version) }) },
-    )
+    val levels = offeredThinkingLevels(models, state.chat.conv)
+    val pickable = connected && !state.switchingModel && !state.loadingModels && !state.savingThinking
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val tight = headerIsTight(levels.isNotEmpty(), maxWidth.value, LocalDensity.current.fontScale)
+        HeaderLayout(
+            Modifier.fillMaxWidth().background(Zig.bg).heightIn(min = HEADER_HEIGHT).padding(horizontal = 16.dp),
+            model = models?.let { info ->
+                @Composable { ModelPicker(info, state.switchingModel, pickable, actions.setModel) }
+            },
+            level = if (levels.isEmpty()) null else {
+                @Composable { ThinkingLevelPicker(models?.thinkingLevel?.takeIf { it in levels }, levels, pickable, actions.setThinkingLevel) }
+            },
+            session = { NewSessionButton(tight, actions.openNewSession) },
+            connection = {
+                ConnectionStatus(status, connected, tight && connected, open = { actions.openMore(MorePage.Gateway) }, version = { actions.openMore(MorePage.Version) })
+            },
+        )
+    }
     if (railed) Box(Modifier.fillMaxWidth().height(1.dp).background(Zig.line))
 }
 
 /**
- * Always one row: the model, its line and New session from the left, the connection at the right. New session keeps its
- * width, and so do the dot and the arrow of the model. In a narrow width the model's name gets shorter first, down to
- * [MODEL_MIN_WIDTH], and only then the word of the connection. The model and its line are left out (null) until the
- * gateway has said which models it offers.
+ * Always one row: the model, its thinking level, its line and New session from the left, the connection at the right. New
+ * session keeps its width, and so do the dot and the arrow of the model. In a narrow width the model's name gets shorter
+ * first, down to [MODEL_MIN_WIDTH], then the word of the connection, and the word of the level last. The model and its line
+ * are left out (null) until the gateway has said which models it offers, and the level where there is none to choose.
  */
 @Composable
 private fun HeaderLayout(
     modifier: Modifier,
     model: (@Composable () -> Unit)?,
+    level: (@Composable () -> Unit)?,
     session: @Composable () -> Unit,
     connection: @Composable () -> Unit,
 ) {
@@ -430,6 +452,7 @@ private fun HeaderLayout(
             if (model != null) {
                 Box { model() }
                 Box(Modifier.size(1.dp, 18.dp).background(Zig.neutral))
+                if (level != null) Box { level() }
             }
         },
         modifier = modifier,
@@ -442,16 +465,28 @@ private fun HeaderLayout(
         val lineP = measurables.getOrNull(3)?.measure(loose)
         // The line stands between two gaps; all three belong to the model.
         val divider = lineP?.let { it.width + 2 * gap } ?: 0
-        val connectionMax = headerConnectionMaxWidth(width, sessionP.width, model != null, edge, MODEL_MIN_WIDTH.roundToPx(), divider)
+        val modelMin = MODEL_MIN_WIDTH.roundToPx()
+        val levelGap = LEVEL_GAP.roundToPx()
+        val levelP = measurables.getOrNull(4)?.let {
+            val kept = sessionP.width + edge + divider + modelMin + levelGap + CONNECTION_MIN_WIDTH.roundToPx()
+            it.measure(loose.copy(maxWidth = headerLevelMaxWidth(width, kept, LEVEL_MIN_WIDTH.roundToPx())))
+        }
+        val levelWidth = levelP?.let { it.width + levelGap } ?: 0
+        val connectionMax = headerConnectionMaxWidth(width, sessionP.width, model != null, edge, modelMin + levelWidth, divider)
         val connectionP = measurables[1].measure(loose.copy(maxWidth = connectionMax))
-        val modelMax = (width - sessionP.width - connectionP.width - edge - divider).coerceAtLeast(0)
+        val modelMax = (width - sessionP.width - connectionP.width - edge - divider - levelWidth).coerceAtLeast(0)
         val modelP = measurables.getOrNull(2)?.measure(loose.copy(maxWidth = modelMax))
         val height = maxOf(constraints.minHeight, sessionP.height, connectionP.height, modelP?.height ?: 0)
         layout(width, height) {
             var x = 0
             if (modelP != null && lineP != null) {
                 modelP.placeRelative(x, (height - modelP.height) / 2)
-                x += modelP.width + gap
+                x += modelP.width
+                if (levelP != null) {
+                    levelP.placeRelative(x + levelGap, (height - levelP.height) / 2)
+                    x += levelWidth
+                }
+                x += gap
                 lineP.placeRelative(x, (height - lineP.height) / 2)
                 x += lineP.width + gap
             }
@@ -468,12 +503,18 @@ private fun HeaderLayout(
 internal fun headerConnectionMaxWidth(width: Int, session: Int, model: Boolean, gap: Int, modelMin: Int, divider: Int): Int =
     (width - session - gap - (if (model) modelMin + divider else 0)).coerceAtLeast(0)
 
+/** How wide the thinking level may be: what the others, which keep [kept] together, leave of [width], and never less than [levelMin]. */
+internal fun headerLevelMaxWidth(width: Int, kept: Int, levelMin: Int): Int = (width - kept).coerceAtLeast(levelMin)
+
+/** Whether a head of [width] dp is short of room: with a thinking level ([level]) up to 480dp, as in the web, and more with larger text. */
+internal fun headerIsTight(level: Boolean, width: Float, fontScale: Float): Boolean = level && width <= 480f * fontScale
+
 /**
  * The omo model in use, with its dot (grey while a switch runs) and its arrow; tapping lists what omo offers, grouped by
  * provider, and switches on pick. New session stands beside it in the head.
  */
 @Composable
-private fun ModelPicker(info: ModelInfo, switching: Boolean, pick: (ModelChoice) -> Unit) {
+private fun ModelPicker(info: ModelInfo, switching: Boolean, enabled: Boolean, pick: (ModelChoice) -> Unit) {
     Picker(
         when {
             switching -> sx("screens.model.switching")
@@ -484,7 +525,7 @@ private fun ModelPicker(info: ModelInfo, switching: Boolean, pick: (ModelChoice)
         dot = if (switching) Zig.icon else Zig.ok,
         tag = "model-picker",
         modifier = Modifier.widthIn(max = 200.dp),
-        enabled = !switching,
+        enabled = enabled,
     ) { close ->
         for ((provider, models) in info.options.groupBy { it.provider }) {
             Text(PROVIDER_LABELS[provider] ?: provider, color = Zig.muted, fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp))
@@ -503,27 +544,60 @@ private fun ModelPicker(info: ModelInfo, switching: Boolean, pick: (ModelChoice)
     }
 }
 
-/** New session for every conversation (plan force-rotate-6f7ef2d9, command 2): [open] opens its dialog. */
+/** A thinking level in the words of the web; one that the app does not know is shown in the engine's word. */
+internal fun thinkingLevelLabel(level: String, lang: UiLanguage): String = codeLabel("thinkingLevel", level, lang) ?: level
+
+/** How much the main chat thinks before it answers: [current], and the [levels] its model can use in the engine's order. The next message uses the pick. */
 @Composable
-private fun NewSessionButton(open: () -> Unit) {
+private fun ThinkingLevelPicker(current: String?, levels: List<String>, enabled: Boolean, pick: (String) -> Unit) {
+    val lang = LocalUiLanguage.current
+    val title = sx("screens.thinking")
+    val name = current?.let { thinkingLevelLabel(it, lang) }
+    Picker(
+        name ?: title,
+        dot = null,
+        tag = "thinking-picker",
+        spoken = name?.let { sx("screens.thinking.now", "level" to it) },
+        enabled = enabled,
+    ) { close ->
+        Text(title, color = Zig.muted, fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp))
+        for (level in levels) {
+            val selected = level == current
+            val label = thinkingLevelLabel(level, lang)
+            DropdownMenuItem(
+                text = { Text(if (selected) "✓ $label" else label, fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal) },
+                onClick = {
+                    close()
+                    if (!selected) pick(level)
+                },
+                modifier = Modifier.testTag("thinking-option"),
+            )
+        }
+    }
+}
+
+/** New session for every conversation (plan force-rotate-6f7ef2d9, command 2): [open] opens its dialog. [iconOnly] leaves its words to a screen reader. */
+@Composable
+private fun NewSessionButton(iconOnly: Boolean, open: () -> Unit) {
+    val label = newSessionLabel(LocalUiLanguage.current)
     DisableSelection {
         Row(
-            Modifier.heightIn(min = 44.dp).pressable(HEADER_PRESS_CORNER, onClick = open).testTag("new-session"),
+            Modifier.sizeIn(minWidth = 44.dp, minHeight = 44.dp).pressable(HEADER_PRESS_CORNER, onClick = open).testTag("new-session"),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(7.dp),
+            horizontalArrangement = Arrangement.spacedBy(7.dp, Alignment.CenterHorizontally),
         ) {
-            Icon(ZigIcons.RotateCcw, contentDescription = null, tint = Zig.icon, modifier = Modifier.size(15.dp))
-            Text(newSessionLabel(LocalUiLanguage.current), color = Zig.text, fontSize = 13.sp, lineHeight = 19.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+            Icon(ZigIcons.RotateCcw, contentDescription = label.takeIf { iconOnly }, tint = Zig.icon, modifier = Modifier.size(15.dp))
+            if (!iconOnly) Text(label, color = Zig.text, fontSize = 13.sp, lineHeight = 19.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
         }
     }
 }
 
 /**
  * The connection and the engine as a dot with its word, green or in the danger colour. A tap manages the gateways and a
- * long press shows the app version; TalkBack offers both as actions with their names.
+ * long press shows the app version; TalkBack offers both as actions with their names. [dotOnly] leaves the word to TalkBack.
  */
 @Composable
-private fun ConnectionStatus(status: String, connected: Boolean, open: () -> Unit, version: () -> Unit) {
+private fun ConnectionStatus(status: String, connected: Boolean, dotOnly: Boolean, open: () -> Unit, version: () -> Unit) {
     val manageLabel = sx("screens.status.manage")
     val versionLabel = sx("screens.status.version")
     // The newest callbacks without a new gesture: the head is drawn again while an answer is written.
@@ -531,18 +605,19 @@ private fun ConnectionStatus(status: String, connected: Boolean, open: () -> Uni
     val onVersion by rememberUpdatedState(version)
     DisableSelection {
         Row(
-            Modifier.heightIn(min = 44.dp)
+            Modifier.sizeIn(minWidth = if (dotOnly) 44.dp else 0.dp, minHeight = 44.dp)
                 .pointerInput(Unit) { detectTapGestures(onTap = { onOpen() }, onLongPress = { onVersion() }) }
                 .semantics(mergeDescendants = true) {
+                    if (dotOnly) contentDescription = status
                     onClick(label = manageLabel) { onOpen(); true }
                     onLongClick(label = versionLabel) { onVersion(); true }
                 }
                 .testTag("connection-status"),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.End),
         ) {
             Box(Modifier.size(7.dp).clip(CircleShape).background(if (connected) Zig.ok else Zig.danger))
-            Text(
+            if (!dotOnly) Text(
                 status, color = if (connected) Zig.okInk else Zig.dangerInk, fontSize = 12.sp, lineHeight = 17.sp, fontWeight = FontWeight.SemiBold,
                 maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false),
             )

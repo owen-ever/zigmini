@@ -1,0 +1,26 @@
+The new tests in a copy of the tree with the feature switched off. Run by the lead on 2027-01-01 (android-checks.sh, build.sh app-test 'dev.zigmini.app.ThinkingLevel*').
+Switched off: offeredThinkingLevels, replacedThinkingLevel, thinkingLevelLabel, headerLevelMaxWidth, headerIsTight, GatewayApi.setThinkingLevel, and the empty default of ModelInfo.thinkingLevels.
+
+== TEST-dev.zigmini.core.ThinkingLevelApiTest.xml
+fails  aLevelIsSentInTheEnginesWordAndTheAnswerIsTheWholeState()  | org.opentest4j.AssertionFailedError: expected: <ModelInfo(current=ModelChoice(provider=fake, id=fake-1, name=Example), thinkingLevel=high, thinkingLevels=[low, medium,
+fails  anOlderGatewayOffersNoLevels()  | org.opentest4j.AssertionFailedError: expected: <[]> but was: <[low, high]>
+fails  aRefusedLevelThrowsItsReason()  | org.opentest4j.AssertionFailedError: Expected an exception of class dev.zigmini.core.GatewayException to be thrown, but was completed successfully.
+== TEST-dev.zigmini.app.HeaderLayoutTest.xml
+fails  largeFontKeepsTheThinkingLevelWholeInTheSameRow  | java.lang.AssertionError: Assert failed: The component with TestTag = 'thinking-picker' is not displayed!
+fails  theSmallestPhoneWithTheLargestFontKeepsOneRowWhileReconnecting  | java.lang.AssertionError: Assert failed: The component with TestTag = 'thinking-picker' is not displayed!
+== TEST-dev.zigmini.app.ThinkingLevelScreenTest.xml
+fails  anAnswerOlderThanTheNewestEventIsNotShown  | java.lang.AssertionError: Failed to inject touch input. Reason: Expected exactly '1' node but could not find any node that satisfies: (TestTag = 'thinking-picker')&#1
+fails  aPhoneShowsTheLevelInBothThemesAndLanguages  | java.lang.AssertionError: Failed to inject touch input. Reason: Expected exactly '1' node but could not find any node that satisfies: (TestTag = 'thinking-picker')&#1
+fails  anOpenFoldShowsTheLevelInBothThemesAndLanguages  | java.lang.AssertionError: Failed to inject touch input. Reason: Expected exactly '1' node but could not find any node that satisfies: (TestTag = 'thinking-picker')&#1
+fails  aNewConnectionReadsTheLevelAgainAndNothingIsPickedUntilThen  | java.lang.AssertionError: Failed to assert the following: (ContentDescription = [Thinking level: High. A change applies from the next request.]) Reason: Expected exac
+fails  aRefusedLevelSaysSoAndReadsTheOneInUseAgain  | java.lang.AssertionError: Failed to inject touch input. Reason: Expected exactly '1' node but could not find any node that satisfies: (TestTag = 'thinking-picker')&#1
+fails  aLevelThatTheNewModelCannotUseIsToldOnceAlsoWithoutAPicker  | java.lang.AssertionError: Assert failed: The component with Text + InputText + EditableText contains 'Thinking level changed to Off.' (ignoreCase: false) is not displayed
+fails  aPickedLevelIsSentAndTheGatewaysAnswerIsShown  | java.lang.AssertionError: Failed to assert the following: (ContentDescription = [Thinking level: High. A change applies from the next request.]) Reason: Expected exac
+fails  thePickerIsThereOnlyInTheMainChatWithAChoice  | java.lang.AssertionError: Assert failed: The component with TestTag = 'thinking-picker' is not displayed!
+== TEST-dev.zigmini.app.ThinkingLevelGuardTest.xml
+fails  theLevelsHaveTheNamesOfTheWeb  | java.lang.AssertionError: off expected:<(Off, 끄기)> but was:<(off, off)>
+fails  aNarrowHeadWithALevelIsTight  | java.lang.AssertionError: a phone expected:<true> but was:<false>
+fails  aLevelTheNewModelCannotUseIsToldAbout  | java.lang.AssertionError: the new model cannot use it expected:<high> but was:<null>
+fails  levelsAreOfferedInTheMainChatWhereThereIsAChoice  | java.lang.AssertionError: the engine's order expected:<[high, off, low]> but was:<[]>
+fails  theLevelKeepsRoomForAFinger  | java.lang.AssertionError: width=288 kept=0 expected:<288> but was:<44>
+fails 18 passes 0

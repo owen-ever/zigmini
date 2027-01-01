@@ -66,6 +66,21 @@ val ScreensStrings: Map<String, Pair<String, String>> = mapOf(
     "screens.model.switching" to ("Switching…" to "바꾸는 중…"),
     "screens.model.pending" to ("{current} → {pending} (after compaction with the next message)" to "{current} → {pending} (다음 메시지 때 압축 뒤)"),
     "screens.model" to ("Model" to "모델"),
+    // The thinking level beside the model, in the web's words.
+    "screens.thinking" to ("Thinking level" to "추론 수준"),
+    "screens.thinking.now" to (
+        "Thinking level: {level}. A change applies from the next request." to "추론 수준: {level}. 바꾸면 다음 요청부터 적용됩니다."
+        ),
+    "screens.thinking.changed" to (
+        "The new model doesn't offer the old thinking level. It's {level} now." to "새 모델에는 쓰던 수준이 없어 추론 수준을 바꿨습니다: {level}"
+        ),
+    "screens.thinkingLevel.off" to ("Off" to "끄기"),
+    "screens.thinkingLevel.minimal" to ("Minimal" to "최소"),
+    "screens.thinkingLevel.low" to ("Low" to "낮음"),
+    "screens.thinkingLevel.medium" to ("Medium" to "보통"),
+    "screens.thinkingLevel.high" to ("High" to "높음"),
+    "screens.thinkingLevel.xhigh" to ("Very high" to "매우 높음"),
+    "screens.thinkingLevel.max" to ("Maximum" to "최대"),
     "screens.toStatus" to ("Show the work status" to "작업 상태 보기"),
 
     // The four pages of the bar and the rail (work 52664c6d), in the web's nav.* words; the inbox keeps "screens.inbox".

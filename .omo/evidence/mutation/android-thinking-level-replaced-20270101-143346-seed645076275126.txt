@@ -1,0 +1,18 @@
+seed=645076275126 mutants=16 excluded=3 chosen=13
+excluded replacedThinkingLevel@ICONST_0#0:0to1: dead store to the inline marker $i$a$-takeIf-ThinkingLevelKt$replacedThinkingLevel$1, never read
+excluded replacedThinkingLevel@ICONST_0#0:0to-1: dead store to the inline marker $i$a$-takeIf-ThinkingLevelKt$replacedThinkingLevel$1, never read
+excluded replacedThinkingLevel@ICONST_1#0:1to2: non-zero 1 and 2 take the same IFEQ branch
+replacedThinkingLevel@ARETURN#2:returnNull killed: the new model cannot use it expected:<high> but was:<null>
+replacedThinkingLevel@IFNULL#1:negate killed: the new model cannot use it expected:<high> but was:<null>
+replacedThinkingLevel@IFNULL#0:negate killed: the new model cannot use it expected:<high> but was:<null>
+replacedThinkingLevel@IFNE#0:negate killed: the new model cannot use it expected:<high> but was:<null>
+replacedThinkingLevel@ICONST_1#0:1to0 killed: the new model cannot use it expected:<high> but was:<null>
+replacedThinkingLevel@ICONST_0#1:0to1 killed: the level is the same expected null, but was:<max>
+replacedThinkingLevel@IFNE#1:negate killed: the new model cannot use it expected:<high> but was:<null>
+replacedThinkingLevel@ARETURN#0:returnNull SURVIVED
+replacedThinkingLevel@ARETURN#1:returnNull SURVIVED
+replacedThinkingLevel@IFEQ#1:negate killed: the new model cannot use it expected:<high> but was:<null>
+replacedThinkingLevel@IFNONNULL#0:negate killed: the new model cannot use it expected:<high> but was:<null>
+replacedThinkingLevel@ICONST_0#1:0to-1 killed: the level is the same expected null, but was:<max>
+replacedThinkingLevel@IFEQ#0:negate killed: the new model cannot use it expected:<high> but was:<null>
+survivors=2

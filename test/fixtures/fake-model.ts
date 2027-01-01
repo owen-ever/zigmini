@@ -172,6 +172,7 @@ Bun.serve({
 			messages?: ChatMessage[];
 			tools?: { function?: { name?: string } }[];
 			tool_choice?: string;
+			reasoning_effort?: string;
 			stream?: boolean;
 		};
 		const messages = body.messages ?? [];
@@ -186,6 +187,7 @@ Bun.serve({
 			appendFileSync(logPath, `${JSON.stringify({
 				at: Date.now(),
 				toolChoice: body.tool_choice ?? null,
+				reasoningEffort: body.reasoning_effort ?? null,
 				stream: body.stream ?? null,
 				count: messages.length,
 				roles: messages.map((message) => message.role),

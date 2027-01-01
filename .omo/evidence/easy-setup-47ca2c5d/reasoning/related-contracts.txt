@@ -1,0 +1,23 @@
+$ bun host/heavy-slot.ts run test --clean-env -- bun test ./test/contract/thinking-scope.contract.test.ts ./test/contract/model-thinking.contract.test.ts ./test/contract/cold-session-controls.contract.test.ts --timeout "20000"
+bun test v1.4.2 (744846f84)
+
+test/contract/thinking-scope.contract.test.ts:
+(pass) a new gateway session starts at the configured default, not the model default or the shared memory [5095.84ms]
+THINKING_SCOPE {"created":"high","afterSwitch":"high","rotated":"medium","work":"medium","sharedMemoryUnchanged":true}
+(pass) gateway conversations keep their own thinking level, apart from the shared per-model memory [8196.15ms]
+THINKING_FALLBACK {"rung":"high","rotated":"high","work":"high"}
+(pass) a fallback rung keeps main's level, and a main rotation and a new work keep it too [7866.87ms]
+
+test/contract/model-thinking.contract.test.ts:
+(pass) same-model cold reattach preserves explicit high instead of remembered low [5938.59ms]
+(pass) same-model cold reattach preserves explicit high instead of remembered xhigh [6021.34ms]
+
+test/contract/cold-session-controls.contract.test.ts:
+COLD_CONTROLS {"sessionPath":"<temp>/zgw-contract-V8zegM/gateway/omo-agent/sessions/peer.jsonl","before":{"model":"fake-1","thinking":"high","compaction":false},"after":{"model":"fake-1","thinking":"high","compaction":false},"sameDurableId":true}
+COLD_CONTROLS {"sessionPath":"<temp>/zgw-contract-V8zegM/gateway/omo-agent/sessions/worker.jsonl","before":{"model":"fake-1","thinking":"high","compaction":false},"after":{"model":"fake-1","thinking":"high","compaction":false},"sameDurableId":true}
+(pass) gateway cold recovery preserves persisted work and conversation controls, not creation defaults [10552.90ms]
+
+ 6 pass
+ 0 fail
+ 64 expect() calls
+Ran 6 tests across 3 files. [43.72s]

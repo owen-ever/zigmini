@@ -10,6 +10,11 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
   - If you load the page again while it waits, it still waits and doesn't start over. An end that came while no page looked is told once.
   - The address itself and the field for a code are under **If it does not work**. It's the same in the settings. ChatGPT goes straight to its sign-in page.
   - Compatibility: nothing to do. The gateway has two new paths for its own page, `POST /api/accounts/login/opened` and `/seen`; a phone can't use them.
+- **Choose how long zigmini thinks, right beside the model** (improvement 1031, work 47ca2c5d), on the web page and in the Android app. So far you could only change the model there, and the thinking level stayed at what the engine had chosen.
+  - It offers only the levels that the current model can use, as the engine reports them, and is hidden for a model without a choice. A change applies from the next request and doesn't stop an answer. It stays when you start a new session.
+  - If you switch to a model that doesn't have the old level, the engine picks another one, and a line beside it says which.
+  - It's there in the main conversation. An agent keeps the level from its own editor. On a narrow phone, **New session** and the connection make room and show only their icon and their dot.
+  - Compatibility: the app shows it with a gateway of this version or later. The gateway has a new path, `PUT /api/model/thinking`, and `GET /api/model` also lists `thinkingLevels`.
 ## 4.2.1-beta - 2027-01-01
 
 Regular release, Android versionCode 71, new engine `0.0.7-beta` (before: `0.0.6-beta`, still based on OMO 5.1.188). The last number goes up, because this version brings fixes only. The one new button, **Close the port**, belongs to the fix of 825. Fixed in the engine: 1002 (computer use gets its program again, and the comment checker is checked before it starts), 1003 (finding files in folders on Windows) and 1004 to 1007 (four things that didn't work on a computer without programs for developers). Fixed in the gateway: 1001 (main shows as answering until its answer is there when you update while it uses a tool) and 825 (an old phone port in the Windows firewall is shown and can be closed). Development only: 990 and 1015. The release notes are in `docs/releases/4.2.1-beta.md` and `docs/releases/4.2.1-beta.ko.md`.

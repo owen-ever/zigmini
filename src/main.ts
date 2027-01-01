@@ -1384,7 +1384,8 @@ async function handle(req: Request, srv: Server<Conn>, trusted: boolean, encrypt
 	// Reserve before parsing bodies: decisions, voice and auxiliary workers can
 	// otherwise cross native admission after a maintenance check.
 	const nativeRoute = url.pathname.startsWith("/api/decisions") || url.pathname === "/api/voice" ||
-		url.pathname === "/api/tts/summary" || url.pathname === "/api/model" || url.pathname === "/api/commands" || url.pathname === USAGE_PATH;
+		url.pathname === "/api/tts/summary" || url.pathname === "/api/model" || url.pathname === "/api/model/thinking" ||
+		url.pathname === "/api/commands" || url.pathname === USAGE_PATH;
 	return nativeRoute ? hub.admitWorkRequest(() => routeApi(req, url)) : routeApi(req, url);
 }
 
@@ -1505,6 +1506,20 @@ async function routeApi(req: Request, url: URL): Promise<Response> {
 				return Response.json({ error: missing ? code : code === "stale_model_state" ? code : "model_state_unavailable" }, { status: missing ? 404 : 503 });
 			}
 			return Response.json({ error: error instanceof Error ? error.message : String(error) }, { status: 503 });
+		}
+	}
+	if (url.pathname === "/api/model/thinking" && req.method === "PUT") {
+		const conv = url.searchParams.get("conv");
+		if (conv !== null && conv !== "main") return Response.json({ error: "model_change_scope_unsupported" }, { status: 400 });
+		const body: unknown = await req.json().catch(() => null);
+		if (!body || typeof body !== "object" || !("level" in body) || typeof body.level !== "string") {
+			return Response.json({ error: "unknown_thinking_level" }, { status: 400 });
+		}
+		try {
+			return Response.json(await hub.setThinkingLevel(body.level));
+		} catch (error) {
+			const message = error instanceof Error ? error.message : String(error);
+			return Response.json({ error: message }, { status: message === "unknown_thinking_level" ? 400 : 503 });
 		}
 	}
 	if (url.pathname === "/api/model" && req.method === "PUT") {
