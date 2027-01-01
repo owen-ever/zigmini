@@ -1,0 +1,18 @@
+when                        | shell of | late-tool  | early-tool  | aside      
+installed later, no restart | main     | not found  | EARLY_FIRST | not found  
+aside installed, no restart | main     | not found  | EARLY_FIRST | ASIDE_FOUND
+after a restart             | main     | LATE_FOUND | EARLY_FIRST | ASIDE_FOUND
+after a restart             | work     | LATE_FOUND | EARLY_FIRST | ASIDE_FOUND
+after a restart             | schedule | LATE_FOUND | EARLY_FIRST | ASIDE_FOUND
+.zshrc that hangs           | main     | not found  | EARLY_FIRST | ASIDE_FOUND
+.zshrc that asks            | main     | LATE_FOUND | EARLY_FIRST | ASIDE_FOUND
+.zshrc that fails           | main     | not found  | EARLY_FIRST | ASIDE_FOUND
+.zshrc that prints a lot    | main     | LATE_FOUND | EARLY_FIRST | ASIDE_FOUND
+
+restart to ready, 5 times: 2.4 s, 2.4 s, 2.4 s, 2.4 s, 2.4 s; middle 2.4 s
+.zshrc that hangs: ready after 17.4 s, shells that read it 2, processes of them left 0 (looked 0.1 s)
+.zshrc that asks: ready after 2.4 s, shells that read it 2, processes of them left 0 (looked 0.1 s)
+.zshrc that fails: ready after 2.4 s, shells that read it 2, processes of them left 0 (looked 0.1 s)
+.zshrc that prints a lot: ready after 2.4 s, shells that read it 2, processes of them left 0 (looked 0.1 s)
+PATH line of config.env is the one setup wrote: true
+whole run 168.1 s

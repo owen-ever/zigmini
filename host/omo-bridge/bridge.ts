@@ -17,12 +17,12 @@ import { gitBashEnv } from "../../src/engine/git-bash.ts";
 import { useOwnGit } from "../../src/engine/own-git.ts";
 import { clearDrainFolders, createDrainFolder, type DrainFolder, removeDrainFolder, WindowsEngineStop } from "../../src/engine/windows-stop.ts";
 import { isWindows } from "../../src/runtime/platform.ts";
+import { addNewFolders } from "../../src/runtime/search-path.ts";
 import { shutdownAnswer } from "../../src/runtime/shutdown-request.ts";
 import { processReader } from "../../src/runtime/tree-use.ts";
 import { childEnv, endTree } from "../../src/runtime/windows-process.ts";
 import { bunInstallDir, guardMode, guardStart } from "../../src/engine/schema-guard.ts";
 import { bridgeMayRun, readRegistry } from "../../src/runtime/slots.ts";
-import { asideSearchPath } from "./agent-aside.ts";
 import { BridgeMaintenance } from "./maintenance.ts";
 import { asciiJson } from "./ascii-json.ts";
 import { THINKING_SCOPE_ENV } from "../../src/thinking-scope.ts";
@@ -93,6 +93,7 @@ const token = readFileSync(tokenFile, "utf8").trim();
 // Bug 451: the engine and everything it starts write Bun's compile cache here (src/runtime/compile-cache.ts).
 const compileCache = compileCacheDir(home);
 useOwnGit(home);
+await addNewFolders();
 // Improvement 700: on Windows the engine gets the Git Bash this bridge found (src/engine/git-bash.ts); a Mac gets nothing here.
 const gitBash = gitBashEnv(process.env, existsSync, logBridgeError);
 
@@ -135,7 +136,7 @@ function engineEnv(omoPath: string | undefined, drainEnv: Readonly<Record<string
 
 function spawnOmo(): Subprocess {
 	const omoBin = engineRoot ? engineExecutable(engineRoot) : engine.binPath(home);
-	const omoPath = engineSearchPath(omoBin, asideSearchPath(process.env.PATH), join(import.meta.dir, "..", "..", "bin"));
+	const omoPath = engineSearchPath(omoBin, process.env.PATH, join(import.meta.dir, "..", "..", "bin"));
 	nativeGeneration = randomUUID();
 	nativeBinary = omoBin === "omo" ? omoBin : realpathSync(omoBin);
 	console.log(`omo bridge: using ${omoBin}`);

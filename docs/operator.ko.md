@@ -532,6 +532,11 @@ launchd는 등록이 사라진 서비스를 다시 띄우지 못합니다. 그 �
 - 확인: `zigmini status`, 또는 `launchctl print gui/$(id -u)/com.zigmini.gateway | grep -E 'state|last exit code'`.
 - 서비스 설정(`PATH`, 포트, 권한 프리셋 등)은 `~/.zigmini/config.env`에 있습니다. 고친 뒤 `zigmini restart`로 적용합니다. 설정이 바뀐 서비스는 다시 등록하고, 바뀌지 않은 서비스는 다시 띄우기만 합니다.
   - 이 파일의 값은 터미널의 환경 변수보다 먼저입니다. 모든 `zigmini` 명령은 서비스와 같이 이 파일에서 포트를 읽습니다. 파일을 고치고 아직 다시 시작하지 않았으면 `zigmini status`와 `zigmini doctor`는 새 포트에 묻고 대답을 받지 못합니다.
+  - `PATH`는 설치한 날의 값입니다. 지그미니가 켜질 때마다(컴퓨터에 로그인할 때, `zigmini restart`, 업데이트) 그 뒤로 사용자의 PATH에 생긴 폴더를 이 값의 끝에 더해서 씁니다. 그래서 에이전트가 나중에 설치한 프로그램도 찾습니다.
+    - 끝에 더하므로 같은 이름의 프로그램이 둘이면 전에 쓰던 것을 계속 씁니다. 이 파일은 바뀌지 않습니다. `PATH`를 직접 고친 설치도 같습니다. 고친 값이 앞에 그대로 남습니다.
+    - 새 폴더는 맥에서는 새 터미널 창의 PATH에서, 윈도우에서는 컴퓨터와 계정의 PATH에서 읽습니다. `node_modules`의 폴더와 개인 OMO 폴더(`~/.omo`)는 더하지 않습니다.
+    - 맥에서는 사용자의 셸(`$SHELL`)이 셸 설정 파일을 읽고 PATH를 답합니다. 셸 설정이 실패하거나 10초 안에 끝나지 않으면, 지그미니는 새 폴더 없이 켜지고 `~/.zigmini/logs/bridge.log`에 한 줄을 남깁니다.
+    - Aside의 폴더(맥은 `~/.local/bin`)는 늘 들어 있습니다. 그래서 Aside를 나중에 설치해도 지그미니를 다시 켜지 않고 씁니다.
   - `zigmini restart gateway`는 브리지를 건드리지 않습니다. 그래서 진행 중인 턴이 이어집니다. `ZGW_PORT`처럼 게이트웨이에만 필요한 값을 바꿀 때 씁니다.
   - `KEY=VALUE` 형식이 아닌 줄이 있거나 포트가 1~65535 사이의 숫자가 아니면 `zigmini start`와 `zigmini restart`는 아무것도 바꾸지 않고 줄 번호나 포트 이름을 알려 줍니다. `zigmini setup`도 거기서 멈춥니다. `zigmini stop`, `zigmini status`, `zigmini doctor`는 그 줄을 빼고 계속합니다.
   - 브리지 포트 `ZGW_OMO_PORT`도 고친 뒤 `zigmini restart`로 적용합니다. 브리지와 게이트웨이를 함께 다시 띄우므로 진행 중인 턴은 끊깁니다. `zigmini restart gateway`만 하면 브리지는 옛 포트를 계속 쓰고, 명령이 그 사실을 알려 줍니다. 파일에 `ZGW_OMO_URL`도 있으면 두 줄의 포트를 함께 고치세요. 업데이트는 브리지 하나를 더 띄우므로 이 포트와 다음 번호를 번갈아 씁니다.

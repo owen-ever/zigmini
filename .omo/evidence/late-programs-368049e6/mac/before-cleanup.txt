@@ -1,0 +1,8 @@
+중지됨: zgw-lp1085.GlU92e.gateway
+삭제됨: <T>/user/Library/LaunchAgents/zgw-lp1085.GlU92e.gateway.plist
+중지됨: zgw-lp1085.GlU92e.watch
+삭제됨: <T>/user/Library/LaunchAgents/zgw-lp1085.GlU92e.watch.plist
+중지됨: zgw-lp1085.GlU92e.bridge
+삭제됨: <T>/user/Library/LaunchAgents/zgw-lp1085.GlU92e.bridge.plist
+left of the test: launchd jobs 0, processes 0, ports 0, folder false
+production services have the same pids: true

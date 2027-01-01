@@ -5,7 +5,7 @@ import {
 	classifyRef, credentialPath, isProtectedUrl, originOf, parseAsideRequest, permissionFor, snapshotRevision,
 } from "../../src/agent/aside-targets.ts";
 import { isWindows, platformPath } from "../../src/runtime/platform.ts";
-import { envValue } from "../../src/runtime/windows-process.ts";
+import { asideFolder } from "../../src/runtime/search-path.ts";
 
 // 294 C7: host adapter for the zgw_aside tool. It runs the official `aside repl` with argv (no shell) and an
 // absolute path (asideBin): ~/.local/bin/aside, or %LOCALAPPDATA%\Aside\CLI\current\aside.exe on Windows, because the
@@ -33,22 +33,7 @@ export type AsideRunner = (bin: string, argv: readonly string[]) => Promise<Asid
 
 export function asideBin(home: string = homedir(), env: Readonly<Record<string, string | undefined>> = process.env,
 	platform: string = process.platform): string {
-	const path = platformPath(platform);
-	if (!isWindows(platform)) return path.join(home, ".local/bin/aside");
-	// Where the official install.ps1 puts the CLI; `current` is its junction to the installed version.
-	return path.join(envValue(env, "LOCALAPPDATA") ?? path.join(home, "AppData", "Local"), "Aside", "CLI", "current", "aside.exe");
-}
-
-/**
- * The PATH the bridge builds the engine's from (bridge.ts). Improvement 1075: the Windows services keep the PATH that setup saved in
- * config.env, so an `aside` installed after zigmini was unknown to the agents' shell for good, whatever its installer added to the
- * account's PATH. Its folder comes last and need not exist yet: a later installation is found without a restart.
- */
-export function asideSearchPath(path: string | undefined, home: string = homedir(), env: Readonly<Record<string, string | undefined>> = process.env,
-	platform: string = process.platform): string | undefined {
-	if (!isWindows(platform) || path === undefined) return path;
-	const rules = platformPath(platform);
-	return `${path}${rules.delimiter}${rules.dirname(asideBin(home, env, platform))}`;
+	return platformPath(platform).join(asideFolder(home, env, platform), isWindows(platform) ? "aside.exe" : "aside");
 }
 
 /** One-shot runner (one process per script). It cannot own tabs; the adapter uses it only when injected as `run`. */

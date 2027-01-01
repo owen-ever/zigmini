@@ -118,6 +118,7 @@ import { installKind } from "./runtime/install-kind.ts";
 import { type RuntimeSlot, runtimeHome, runtimePaths, runtimeSlot, slotSuffix } from "./runtime/paths.ts";
 import { lookAtFirewall, systemFirewallDeps, watchPhonePorts } from "./cli/windows-firewall.ts";
 import { insideFolder, isWindows, unsupportedFeature } from "./runtime/platform.ts";
+import { addNewFolders } from "./runtime/search-path.ts";
 import { answersLeft, shutdownAnswer } from "./runtime/shutdown-request.ts";
 import { accountsBusy, AccountsService } from "./accounts/service.ts";
 import { AccountsApi } from "./accounts/api.ts";
@@ -162,6 +163,8 @@ if (consentRefusal !== null) {
 const config = loadConfig();
 const runtime = runtimePaths();
 useOwnGit(runtime.home);
+// For the scripts of schedules, which get this PATH (src/schedule/script-runner.ts). The start does not wait for the user's shell.
+void addNewFolders();
 const schemaRun = runtimePaths().run;
 const gcHome = runtimePaths();
 const gcRoots: GcRoots = { kind: installKind(), home: gcHome.home, backups: join(config.dataDir, "backups"), omo: gcHome.omo,

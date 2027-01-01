@@ -1,0 +1,269 @@
+# 진짜 윈도우 10(22H2), 관리자가 아닌 계정, 원격 접속. 시험용 지그미니의 홈, 포트(30400), 이름, Bun 폴더는 모두 따로입니다.
+# <T>: 시험용 폴더. <REAL>: 계정의 홈 폴더. 모델은 셸 도구를 부르기만 하는 가짜입니다.
+# 고친 뒤: 이 브랜치의 꾸러미(시험용 번호 9.47.0-beta). 그 뒤에 함수 이름 하나(addFolders를 servicePath로)와 셸을 끝내는 곳의 오류 처리를 다듬었습니다. 윈도우가 지나는 코드의 동작은 같습니다.
+
+### 05:17:55 update 9.47.0-beta
+isolation home=<T>\home port=30400 prefix=com.zigmini-test-3680-700 bun=<T>\bun
+05:17:14 zigmini update 9.47.0-beta
+업데이트 시작: 9.46.0-beta → 9.47.0-beta
+- 지금 버전을 되돌리기용으로 저장하는 중
+- 새 버전을 설치하는 중
+- 게이트웨이와 브리지를 다시 시작하는 중
+9.47.0-beta 버전으로 업데이트했습니다
+결과: ok=true rolledBack=false 9.46.0-beta → 9.47.0-beta
+로그: <T>\home\update\update-umydfp3ly.log
+EXIT 0
+the command took 21 s
+05:17:53 supervisor 18496 -> 10812, +39 s
+what the gateway answered (398 times, no answer 3 times):
++0.0 s omo ready, version 9.46.0-beta
++16.4 s omo no answer (TypeError), version -
++16.7 s omo disconnected, version 9.47.0-beta
++17.2 s omo ready, version 9.47.0-beta
+05:17:56 installed package 9.47.0-beta | gateway says version 9.47.0-beta, omo ready | supervisor.json version 9.47.0-beta
+supervisor: 10812 started 05:17:52 | zigmini 9.47.0-beta | <T>\bun\install\global\node_modules\zigmini\src\supervisor\main.ts
+service gateway: 11192 started 05:17:30 | zigmini 9.47.0-beta | <T>\bun\install\global\node_modules\zigmini\src\main.ts
+service updater: not running (undefined)
+service bridge-b: 12536 started 05:17:23 | zigmini 9.47.0-beta | <T>\home\generations\9.47.0-beta-dfeba6f7622a\host\omo-bridge\bridge.ts
+launcher (omoPid): 17760 started 05:17:23 | engine 0.0.8-beta | <T>\home\omo\0.0.8-beta\node_modules\omo-ai\bin\omo.js
+engine: 9116 started 05:17:24 | engine 0.0.8-beta | <T>\home\omo\0.0.8-beta\node_modules\@code-yeongyu\senpi\dist\bundle\cli.js
+bridge says omo=running omoPid=17760 enginePid=9116
+omo folder: 0.0.8-beta, current, LICENSE-ACCEPTED.json | current 0.0.8-beta
+WIN_EXIT 0
+[exit 0]
+
+### 05:18:00 say "CHECK_ASIDE after the update"
+isolation home=<T>\home port=30400 prefix=com.zigmini-test-3680-700 bun=<T>\bun
+05:17:57 main before: thread <T>\home\sessions\zgw-main.jsonl, omo "ready"
+turn "completed" after 4155 ms, answer: ASIDE_RESULT == mofcomp
+mofcomp is /c/Windows/System32/Wbem/mofcomp
+== winget
+winget is <REAL>/AppData/Local/Microsoft/WindowsApps/winget
+== git
+git is /mingw64/bin/git
+git is /cmd/git
+== bun
+bun is <REAL>/zgw-late-368049e6-t/bun/bin/bun
+bun is <REAL>/.bun/bin/bun
+== zigmini
+zigmini is <REAL>/zgw-late-368049e6-t/bun/bin/zigmini
+zigmini is <REAL>/.zigmini/bin/zigmini
+zigmini is <REAL>/.bun/bin/zigmini
+zigmini is <REAL>/zgw-late-368049e6-t/home/generations/9.47.0-beta-dfeba6f7622a/bin/zigmini
+== aside
+/usr/bin/bash: line 1: type: aside: not found
+MOFCOMP
+Microsoft (R) MOF □□□□□Ϸ□ □□□□ 10.0.19041.4522
+Copyright (c) Microsoft Corp. 1997-2006. All rights reserved.
+
+PATH
+/mingw64/bin
+/usr/bin
+<REAL>/zgw-late-368049e6-t/profile/bin
+<REAL>/zgw-late-368049e6-t/profile/.omo/agent/bin
+<REAL>/zgw-late-368049e6-t/home/omo/0.0.8-beta/node_modules/.bin
+<REAL>/zgw-late-368049e6-t/home/omo/0.0.8-beta/node_modules/.bin
+<REAL>/zgw-late-368049e6-t/home/omo/0.0.8-beta/node_modules/omo-ai/node_modules/.bin
+<REAL>/zgw-late-368049e6-t/home/bin
+<REAL>/zgw-late-368049e6-t/bun/bin
+/cmd
+/c/Windows/System32
+/c/Windows/System32/WindowsPowerShell/v1.0
+/c/Windows
+/c/Windows/System32/Wbem
+/c/Windows/System32/WindowsPowerShell/v1.0
+/c/Windows/System32/OpenSSH
+<REAL>/.zigmini/bin
+<REAL>/AppData/Local/Microsoft/WindowsApps
+<REAL>/.bun/bin
+<REAL>/zgw-late-368049e6-t/profile/AppData/Local/Aside/CLI/current
+<REAL>/zgw-late-368049e6-t/home/generations/9.47.0-beta-dfeba6f7622a/bin
+END Her violin needed new strings after a long summer of concerts.
+WIN_EXIT 0
+[exit 0]
+
+### 05:18:37 say CHECK_WORKSTART
+isolation home=<T>\home port=30400 prefix=com.zigmini-test-3680-700 bun=<T>\bun
+05:18:36 main before: thread <T>\home\sessions\zgw-main.jsonl, omo "ready"
+turn "completed" after 2144 ms, answer: WORK_STARTED The ferry captain painted his cabin green during the winter break.
+WIN_EXIT 0
+[exit 0]
+
+### 05:18:45 the log of the fake model: the shell of the work
+05:18:38 request 11: 2 messages, words CHECK_ASIDE, last user: [{"type":"text","text":"<environment_context>\n  <cwd><REAL>/zgw-late-368049e6-t/scratch/project</cwd>\n  <current_date>2027-01-01</current_date>\n</environment_context>"},{"type":"text","text":"<omo-senpi-task>\nBackground task results are automatically delivered: an idle session is alway
+05:18:39 request 12: 4 messages, words CHECK_ASIDE, last tool: "== mofcomp\nmofcomp is /c/Windows/System32/Wbem/mofcomp\n== winget\nwinget is <REAL>/AppData/Local/Microsoft/WindowsApps/winget\n== git\ngit is /mingw64/bin/git\ngit is /cmd/git\n== bun\nbun is <REAL>/zgw-late-368049e6-t/bun/bin/bun\nbun is <REAL>/.bun/bin/bun\n== zigm
+05:18:39 request 13: 18 messages, words CHECK_ASIDE CHECK_WORKSTART, last user: [{"type":"text","text":"{\"update_ids\":[\"2310a255-7260-4e00-a685-d87e55336aa2\"],\"notification_id\":\"ec9ddc6a-a930-459d-af33-263b05080ce0\",\"handoff\":null,\"works\":[{\"id\":\"13230055-6a35-4e7a-bff2-e605c724d7be\",\"title\":\"Aside check\",\"cwd\":\"<REAL>\\\\zgw-late-368049e6
+[exit 0]
+
+### 05:18:46 a stand-in for the Aside command is put into its folder; nothing was started again
+27
+[exit 0]
+
+### 05:18:48 say "CHECK_ASIDE aside put there, no restart"
+isolation home=<T>\home port=30400 prefix=com.zigmini-test-3680-700 bun=<T>\bun
+05:18:48 main before: thread <T>\home\sessions\zgw-main.jsonl, omo "ready"
+turn "completed" after 1179 ms, answer: ASIDE_RESULT == mofcomp
+mofcomp is /c/Windows/System32/Wbem/mofcomp
+== winget
+winget is <REAL>/AppData/Local/Microsoft/WindowsApps/winget
+== git
+git is /mingw64/bin/git
+git is /cmd/git
+== bun
+bun is <REAL>/zgw-late-368049e6-t/bun/bin/bun
+bun is <REAL>/.bun/bin/bun
+== zigmini
+zigmini is <REAL>/zgw-late-368049e6-t/bun/bin/zigmini
+zigmini is <REAL>/.zigmini/bin/zigmini
+zigmini is <REAL>/.bun/bin/zigmini
+zigmini is <REAL>/zgw-late-368049e6-t/home/generations/9.47.0-beta-dfeba6f7622a/bin/zigmini
+== aside
+aside is <REAL>/zgw-late-368049e6-t/profile/AppData/Local/Aside/CLI/current/aside
+MOFCOMP
+Microsoft (R) MOF □□□□□Ϸ□ □□□□ 10.0.19041.4522
+Copyright (c) Microsoft Corp. 1997-2006. All rights reserved.
+
+PATH
+/mingw64/bin
+/usr/bin
+<REAL>/zgw-late-368049e6-t/profile/bin
+<REAL>/zgw-late-368049e6-t/profile/.omo/agent/bin
+<REAL>/zgw-late-368049e6-t/home/omo/0.0.8-beta/node_modules/.bin
+<REAL>/zgw-late-368049e6-t/home/omo/0.0.8-beta/node_modules/.bin
+<REAL>/zgw-late-368049e6-t/home/omo/0.0.8-beta/node_modules/omo-ai/node_modules/.bin
+<REAL>/zgw-late-368049e6-t/home/bin
+<REAL>/zgw-late-368049e6-t/bun/bin
+/cmd
+/c/Windows/System32
+/c/Windows/System32/WindowsPowerShell/v1.0
+/c/Windows
+/c/Windows/System32/Wbem
+/c/Windows/System32/WindowsPowerShell/v1.0
+/c/Windows/System32/OpenSSH
+<REAL>/.zigmini/bin
+<REAL>/AppData/Local/Microsoft/WindowsApps
+<REAL>/.bun/bin
+<REAL>/zgw-late-368049e6-t/profile/AppData/Local/Aside/CLI/current
+<REAL>/zgw-late-368049e6-t/home/generations/9.47.0-beta-dfeba6f7622a/bin
+END The harbour was quiet before sunrise and two boats left early.
+WIN_EXIT 0
+[exit 0]
+
+### 05:19:00 up
+isolation home=<T>\home port=30400 prefix=com.zigmini-test-3680-700 bun=<T>\bun
+
+EXIT 0
+05:19:02 health omo=ready services gateway=20200 updater=undefined bridge-b=21268
+WIN_EXIT 0
+[exit 0]
+
+### 05:19:11 up
+isolation home=<T>\home port=30400 prefix=com.zigmini-test-3680-700 bun=<T>\bun
+
+EXIT 0
+05:19:12 health omo=ready services gateway=11432 updater=undefined bridge-b=23400
+WIN_EXIT 0
+[exit 0]
+
+### 05:19:18 say "CHECK_ASIDE after a restart of the new version"
+isolation home=<T>\home port=30400 prefix=com.zigmini-test-3680-700 bun=<T>\bun
+05:19:13 main before: thread <T>\home\sessions\zgw-main.jsonl, omo "ready"
+turn "completed" after 6380 ms, answer: ASIDE_RESULT == mofcomp
+mofcomp is /c/Windows/System32/Wbem/mofcomp
+== winget
+winget is <REAL>/AppData/Local/Microsoft/WindowsApps/winget
+== git
+git is /mingw64/bin/git
+git is /cmd/git
+== bun
+bun is <REAL>/zgw-late-368049e6-t/bun/bin/bun
+bun is <REAL>/.bun/bin/bun
+== zigmini
+zigmini is <REAL>/zgw-late-368049e6-t/bun/bin/zigmini
+zigmini is <REAL>/.zigmini/bin/zigmini
+zigmini is <REAL>/.bun/bin/zigmini
+zigmini is <REAL>/zgw-late-368049e6-t/home/generations/9.47.0-beta-dfeba6f7622a/bin/zigmini
+== aside
+aside is <REAL>/zgw-late-368049e6-t/profile/AppData/Local/Aside/CLI/current/aside
+MOFCOMP
+Microsoft (R) MOF □□□□□Ϸ□ □□□□ 10.0.19041.4522
+Copyright (c) Microsoft Corp. 1997-2006. All rights reserved.
+
+PATH
+/mingw64/bin
+/usr/bin
+<REAL>/zgw-late-368049e6-t/profile/bin
+<REAL>/zgw-late-368049e6-t/profile/.omo/agent/bin
+<REAL>/zgw-late-368049e6-t/home/omo/0.0.8-beta/node_modules/.bin
+<REAL>/zgw-late-368049e6-t/home/omo/0.0.8-beta/node_modules/.bin
+<REAL>/zgw-late-368049e6-t/home/omo/0.0.8-beta/node_modules/omo-ai/node_modules/.bin
+<REAL>/zgw-late-368049e6-t/home/bin
+<REAL>/zgw-late-368049e6-t/bun/bin
+/cmd
+/c/Windows/System32
+/c/Windows/System32/WindowsPowerShell/v1.0
+/c/Windows
+/c/Windows/System32/Wbem
+/c/Windows/System32/WindowsPowerShell/v1.0
+/c/Windows/System32/OpenSSH
+<REAL>/.zigmini/bin
+<REAL>/AppData/Local/Microsoft/WindowsApps
+<REAL>/.bun/bin
+<REAL>/zgw-late-368049e6-t/profile/AppData/Local/Aside/CLI/current
+<REAL>/zgw-late-368049e6-t/home/generations/9.47.0-beta-dfeba6f7622a/bin
+END
+Fresh bread cools on the counter while the kettle begins to whistle. | ASIDE_RESULT == mofcomp
+mofcomp is /c/Windows/System32/Wbem/mofcomp
+== winget
+winget is <REAL>/AppData/Local/Microsoft/WindowsApps/winget
+== git
+git is /mingw64/bin/git
+git is /cmd/git
+== bun
+bun is <REAL>/zgw-late-368049e6-t/bun/bin/bun
+bun is <REAL>/.bun/bin/bun
+== zigmini
+zigmini is <REAL>/zgw-late-368049e6-t/bun/bin/zigmini
+zigmini is <REAL>/.zigmini/bin/zigmini
+zigmini is <REAL>/.bun/bin/zigmini
+zigmini is <REAL>/zgw-late-368049e6-t/home/generations/9.47.0-beta-dfeba6f7622a/bin/zigmini
+== aside
+aside is <REAL>/zgw-late-368049e6-t/profile/AppData/Local/Aside/CLI/current/aside
+MOFCOMP
+Microsoft (R) MOF □□□□□Ϸ□ □□□□ 10.0.19041.4522
+Copyright (c) Microsoft Corp. 1997-2006. All rights reserved.
+
+PATH
+/mingw64/bin
+/usr/bin
+<REAL>/zgw-late-368049e6-t/profile/bin
+<REAL>/zgw-late-368049e6-t/profile/.omo/agent/bin
+<REAL>/zgw-late-368049e6-t/home/omo/0.0.8-beta/node_modules/.bin
+<REAL>/zgw-late-368049e6-t/home/omo/0.0.8-beta/node_modules/.bin
+<REAL>/zgw-late-368049e6-t/home/omo/0.0.8-beta/node_modules/omo-ai/node_modules/.bin
+<REAL>/zgw-late-368049e6-t/home/bin
+<REAL>/zgw-late-368049e6-t/bun/bin
+/cmd
+/c/Windows/System32
+/c/Windows/System32/WindowsPowerShell/v1.0
+/c/Windows
+/c/Windows/System32/Wbem
+/c/Windows/System32/WindowsPowerShell/v1.0
+/c/Windows/System32/OpenSSH
+<REAL>/.zigmini/bin
+<REAL>/AppData/Local/Microsoft/WindowsApps
+<REAL>/.bun/bin
+<REAL>/zgw-late-368049e6-t/profile/AppData/Local/Aside/CLI/current
+<REAL>/zgw-late-368049e6-t/home/generations/9.47.0-beta-dfeba6f7622a/bin
+END
+Nobody remembered the password for the archive, so we asked the curator.
+WIN_EXIT 0
+[exit 0]
+
+### 05:19:32 how long one look at the PATH of the computer and the account takes
+2.4 ms, new folders 9
+0.5 ms, new folders 9
+0.5 ms, new folders 9
+0.3 ms, new folders 9
+0.4 ms, new folders 9
+[exit 0]
