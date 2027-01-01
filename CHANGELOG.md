@@ -48,6 +48,33 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
   - Temporary repositories without a remote, which tests leave behind, are still listed.
   - When you remove a folder with a merged worktree, the gateway also takes it off the list of worktrees in its repository. There's nothing to set.
 - Patch notes: three open items are written down in `docs/patch-notes-next.md` (work 75ccb18d). Bug 1024: a work that waits for an answer keeps starting turns, and uses tokens, after main sends it an instruction. Bug 1025: the cleanup list of the temporary folder can offer a Git worktree with unmerged or uncommitted work. Item 1040: six code mutants survived the full mutation run; five are gaps in the tests and one is a line that isn't needed. Why: so that the causes and the places in the code are known when somebody fixes them. Docs only; no behavior change.
+- **The usage panel shows the 5-hour limit, in the web and in the app** (improvement 1060, work 52e55d9e). It had rows for the weekly limits only. Why it matters: a ChatGPT account that had used up its 5 hours looked fine, because only 16% of its week was used. You had to open **Details** or send `/usage` to see why it was stopped.
+  - A row such as "ChatGPT · 5-hour" now stands above the weekly one. It shows the percentage, the bar and the time until the reset for each account. It stands first because an account reaches this limit first.
+  - The row is there only when an account with that provider has such a limit. Without one, the panel looks exactly as before, and nothing says that the limit doesn't exist. That's the operator's decision: such a line would only take up room. Verified Claude Ultra accounts [have no 5-hour limit](https://support.claude.com/en/articles/17728952-what-is-the-ultra-plan), so they don't get the row. Their answer from Anthropic says so, too; neither the engine nor the gateway drops anything.
+  - If only some accounts have the limit, the others keep an empty place in the row, as in the row of a single model. A limit that hasn't started yet is at 0%.
+  - On a very narrow screen (320 px) with five accounts, the "%" no longer drops to the next line in the web or gets cut off in the app, and the app cuts "Left" before it cuts the name of a limit. Both happened in the weekly row before.
+  - Not changed: `GET /api/usage`, `/usage` and **Details**, which already showed every limit an account has, and the number of the folded side column, which is still the weekly limit.
+  - Compatibility: nothing to do.
+- **The app's first screen is in your phone's language** (improvement 1036, work b50d8c68). The app used to start in English on every phone, because it only knew the language of a gateway, and before you enroll the phone there isn't one. So somebody who had just installed it on a Korean phone had to read the enrollment in English.
+  - On a Korean phone, the enrollment screen, the number to compare, the scanner's prompt and the errors are now in Korean. On every other phone they're in English, because zigmini has only these two languages.
+  - Once the phone is enrolled, the app takes the gateway's language, as before. Until the gateway has told it, the app keeps the phone's language, so no English flashes by. If you change the phone's language while the first screen is open, the screen follows.
+  - A phone that's already enrolled keeps its language. One thing changes there: errors such as "Gateway error 500" were always in English, even in a Korean app, and are now in the app's language.
+  - Not changed: the questions of Android itself (camera, notifications) were in the phone's language already.
+  - Compatibility: nothing to do. You need the new app.
+- **An update ends when the internet connection goes dead, and tells you what to do** (bug 1038, work b50d8c68). If nothing arrived any more while the new version was downloading, the update stayed at "Installing the new version" for 36 minutes and didn't say why. In the terminal, `zigmini update` stopped waiting after 15 minutes without a result.
+  - Why: the update downloads with Bun. Bun waits six minutes on a connection that brings nothing, and it tries six times.
+  - Now each try ends after 30 seconds without a single byte, the same limit as for the engine's download. We measured it: the update now ends after 3 minutes and 36 seconds. If the computer can't connect at all, it's 7 and a half minutes, as before, because macOS sets that time.
+  - The page and the terminal then say that the connection broke or brought nothing, and that you should check it and update again. Before, they showed Bun's own error. The version you use keeps running, and the update log keeps Bun's words.
+  - The same goes for the way back to the previous version and for the install list that `zigmini doctor --fix` repairs.
+  - A slow connection isn't cut off: with 28 seconds of silence between the parts, the update still worked. Before it starts, the gateway downloads the package once to read its permission notice, and that download had two minutes in all. So on a line under 1.6 Mbit/s you couldn't update at all. That limit is gone.
+  - Compatibility: nothing to do. The version you have runs the update, not the new one. So this helps from the update after this one.
+- **The folded usage shows when an account has used up its 5-hour limit** (improvement 1062, work b50d8c68). When you fold the side column, only the weekly number is left. So an account that was stopped by its 5-hour limit could look fine, for example "84%".
+  - While an account of any provider has used 100% of its 5-hour limit, a small warning sign stands in the corner of the usage tile. It's one sign, however many accounts there are. The number and its meaning stay as they are.
+  - Hold the pointer over the tile to read which account it is and when the limit resets. Screen readers say it, too, in the web and in the app.
+  - The sign goes away at the reset by itself, also when no new answer comes.
+  - If no account is at that limit, the column looks exactly as before, without an empty place. That's the operator's wish.
+  - In the app, the folded column is there on an unfolded phone and on a tablet (800 dp and wider).
+  - Compatibility: nothing to do. You need the new app for the sign in the app.
 
 ## 4.2.1-beta - 2027-01-01
 

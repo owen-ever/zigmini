@@ -45,6 +45,7 @@ data class UsageAccount(
 
 data class Usage(val accounts: List<UsageAccount>, val readAt: String?)
 
+private const val SESSION_SECONDS = 18_000L
 private const val WEEK_SECONDS = 604_800L
 private const val DAY_SECONDS = 86_400L
 private const val MINUTE_MS = 60_000L
@@ -126,29 +127,35 @@ fun usageNoticeOf(usage: Usage?, loading: Boolean, failure: UsageFailure?): Usag
 /** An account's place in a row; [window] is null where the account has no such limit. */
 data class UsageCell(val account: UsageAccount, val window: UsageWindow?)
 
-/** One row: the weekly limit of [provider], or with a [model] that model's week, with a cell for each account of the provider. */
-data class UsageLimit(val provider: UsageProvider, val model: String?, val cells: List<UsageCell>) {
-    /** In a model's row an account without that limit keeps its place empty: the weekly row already says why. */
-    fun isEmpty(cell: UsageCell): Boolean = model != null && cell.window == null
+/** One row: the weekly limit of [provider], its five-hour limit ([session]), or with a [model] that model's week, with a cell for each account of the provider. */
+data class UsageLimit(val provider: UsageProvider, val model: String?, val session: Boolean, val cells: List<UsageCell>) {
+    /** The weekly row is the one that stays without a value, and says there why an account shows none. */
+    val weekly: Boolean get() = model == null && !session
+
+    /** In every other row an account without that limit keeps its place empty: the weekly row already says why. */
+    fun isEmpty(cell: UsageCell): Boolean = !weekly && cell.window == null
 
     /** How many accounts the row's head counts. */
     val accounts: Int get() = cells.count { !isEmpty(it) }
 }
 
-/** An account's week of [model], or with null the week that belongs to no single model. */
-private fun weekOf(account: UsageAccount, model: String?): UsageWindow? =
-    account.windows.firstOrNull { it.model == model && it.seconds == WEEK_SECONDS }
+/** An account's limit of [seconds] for [model], or with null the one that belongs to no single model. */
+private fun limitOf(account: UsageAccount, model: String?, seconds: Long): UsageWindow? =
+    account.windows.firstOrNull { it.model == model && it.seconds == seconds }
 
 /**
- * The rows in their order: for each provider its weekly limit, then the week of each model as the accounts name them. A
- * model's row needs one account that has it; the weekly row stays without one, and says there why an account shows no value.
+ * The rows in their order: for each provider its five-hour limit, which an account reaches first, its weekly limit, then the
+ * week of each model as the accounts name them. A row other than the weekly one needs one account that has the limit: one that
+ * nobody has, as with verified Claude Ultra accounts, takes no room (improvement 1060).
  */
 fun usageLimits(usage: Usage): List<UsageLimit> = UsageProvider.entries.flatMap { provider ->
     val accounts = usageAccounts(usage, provider)
     if (accounts.isEmpty()) return@flatMap emptyList<UsageLimit>()
-    fun row(model: String?) = UsageLimit(provider, model, accounts.map { UsageCell(it, weekOf(it, model)) })
+    fun row(model: String?, session: Boolean) =
+        UsageLimit(provider, model, session, accounts.map { UsageCell(it, limitOf(it, model, if (session) SESSION_SECONDS else WEEK_SECONDS)) })
     val models = accounts.flatMap { it.windows }.mapNotNull { it.model }.distinct()
-    listOf(row(null)) + models.map { row(it) }.filter { limit -> limit.cells.any { it.window != null } }
+    val rows = listOf(row(null, true), row(null, false)) + models.map { row(it, false) }
+    rows.filter { limit -> limit.weekly || limit.cells.any { it.window != null } }
 }
 
 /** The accounts of [provider] with all their windows, for the detail view. */
@@ -190,7 +197,7 @@ fun usageSummaryOf(usage: Usage?, provider: UsageProvider?, side: UsageSide): Us
     var one: UsageAccount? = null
     for (account in usage.accounts) {
         if (account.provider != provider) continue
-        val week = weekOf(account, null) ?: continue
+        val week = limitOf(account, null, WEEK_SECONDS) ?: continue
         accounts++
         sum += week.usedPercent
         if (drawsBefore(account, one)) {
@@ -202,6 +209,27 @@ fun usageSummaryOf(usage: Usage?, provider: UsageProvider?, side: UsageSide): Us
     val basis = if (one == null) UsageBasis.Average else if (one.pinned) UsageBasis.Pinned else UsageBasis.Recent
     if (one == null) used = Math.round(sum.toDouble() / accounts).toInt()
     return UsageSummary(if (side == UsageSide.Used) used else 100 - used, basis, provider, one?.number, accounts)
+}
+
+/** An account that has used all of its five-hour limit, and when that resets; null when the provider does not say it. */
+data class UsageReached(val provider: UsageProvider, val number: Int, val resetsAt: String?)
+
+/**
+ * The accounts at their five-hour limit at [nowMs], of every provider and in the order of the answer (web/usage.js usageReached): the folded side column
+ * marks its number while there is one (improvement 1062). An account without values to show does not count, nor does a limit whose reset has passed.
+ */
+fun usageReachedOf(usage: Usage?, nowMs: Long): List<UsageReached> {
+    val reached = ArrayList<UsageReached>()
+    if (usage == null) return reached
+    for (account in usage.accounts) {
+        val session = limitOf(account, null, SESSION_SECONDS) ?: continue
+        if (usageGapOf(account, session) != null) continue
+        if (session.usedPercent < 100) continue
+        val left = usageUntilReset(session, nowMs)
+        if (left != null && left <= 0) continue
+        reached.add(UsageReached(account.provider, account.number, session.resetsAt))
+    }
+    return reached
 }
 
 /** Why an account shows no value for a limit; [None]: it answered without that limit. [note] is the key of its sentence. */
@@ -298,9 +326,9 @@ fun stampOf(iso: String, nowMs: Long, lang: UiLanguage = UiLanguage.EN, zone: Zo
 
 private fun capital(word: String): String = word.replaceFirstChar { it.uppercaseChar() }
 
-/** The name of a row: "Claude · Weekly", "Claude · Fable". */
+/** The name of a row: "Claude · 5-hour", "Claude · Weekly", "Claude · Fable". */
 fun usageLimitName(limit: UsageLimit, lang: UiLanguage = UiLanguage.EN): String =
-    if (limit.model == null) I18n.t(UsageStrings, "usage.weekly", lang, "provider" to limit.provider.title)
+    if (limit.model == null) I18n.t(UsageStrings, if (limit.session) "usage.session" else "usage.weekly", lang, "provider" to limit.provider.title)
     else I18n.t(UsageStrings, "usage.model", lang, "provider" to limit.provider.title, "model" to capital(limit.model))
 
 /** The name of a window in the detail view: by its model or its length; one that tells neither keeps the gateway's label. */
@@ -331,6 +359,22 @@ fun usageSummarySaid(summary: UsageSummary?, side: UsageSide, lang: UiLanguage =
         UsageStrings, "strip.usage.$basis", lang, "value" to usageValueText(summary.percent, side, lang), "provider" to summary.provider.title,
         "number" to summary.number?.toString().orEmpty(), "count" to summary.accounts.toString(),
     )
+}
+
+/**
+ * What TalkBack reads for the mark of the folded side column, after [usageSummarySaid]: who is at the five-hour limit, and the clock time of the reset, which
+ * stays right while nothing is drawn again. Every argument is given: a default one would be a constant that UsageMutationTest changes and nobody sees.
+ */
+fun usageReachedSaid(reached: List<UsageReached>, nowMs: Long, lang: UiLanguage, zone: ZoneId): String {
+    val said = StringBuilder()
+    for (one in reached) {
+        if (said.length > 0) said.append(' ')
+        val provider = "provider" to one.provider.title
+        val number = "number" to one.number.toString()
+        if (one.resetsAt == null) said.append(I18n.t(UsageStrings, "strip.usage.reached.open", lang, provider, number))
+        else said.append(I18n.t(UsageStrings, "strip.usage.reached", lang, provider, number, "time" to stampOf(one.resetsAt, nowMs, lang, zone)))
+    }
+    return said.toString()
 }
 
 /** The one sentence TalkBack reads for a cell instead of its picture. A place that [UsageLimit.isEmpty] tells is empty is not read at all. */

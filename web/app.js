@@ -4881,13 +4881,32 @@ function renderSide(view = boardView()) {
 	side.todo.render([...waiting.map((decision) => ticket(decision, false)), ...answered.map((decision) => ticket(decision, true))]);
 	// The number of the folded column is about the accounts of the default agent's model, also while another conversation is open.
 	if (modelConv === "main" && modelInfo) mainProvider = USAGE_PROVIDERS[modelInfo.current?.provider] ?? null;
-	side.strip.render({ usage: side.usage.summary(mainProvider), works: view.slots.filter((slot) => slot !== null).length, decisions: badgeCount(inbox.state.counters) });
+	// Its mark is about every account at its five-hour limit, whatever the provider.
+	const reached = side.usage.reached();
+	side.strip.render({ usage: side.usage.summary(mainProvider), reached, works: view.slots.filter((slot) => slot !== null).length, decisions: badgeCount(inbox.state.counters) });
+	watchReset(reached);
 	side.work.update({ view, online: connState !== "waiting", lastAt: lostAt, decisions: waiting.map((decision) => ({ id: decision.id, workId: askedWork(decision) })) });
 }
 
 /** The providers of the usage panel by the engine's names; the default agent's one is null until its model is known. */
 const USAGE_PROVIDERS = { "anthropic-subscription": "claude", "chatgpt-subscription": "chatgpt" };
 let mainProvider = null;
+
+// The one wait of the page for the reset of a five-hour limit (watchReset), or null while it waits for none.
+let resetTimer = null;
+
+/**
+ * The mark of the folded column says that an account is at its five-hour limit, so it has to go at the moment that limit resets, also when no new
+ * answer comes and nobody touches the page. One timer waits for the reset that comes first among [reached] and draws the side again, which counts
+ * the accounts anew (web/usage.js usageReached); every draw takes the timer of the draw before it away. No account at its limit, or none that names
+ * its reset: no timer. A wait longer than a timer can hold comes due at once and then again and again, as on a device whose clock is far behind, so
+ * it is cut to the longest one.
+ */
+function watchReset(reached) {
+	clearTimeout(resetTimer);
+	const next = Math.min(...reached.flatMap(({ resetsAt }) => (resetsAt === null ? [] : [Date.parse(resetsAt)])));
+	resetTimer = Number.isFinite(next) ? setTimeout(renderSide, Math.min(next - Date.now(), 2 ** 31 - 1)) : null;
+}
 
 // The gateway keeps what it read for ten minutes, so asking more often gives nothing new; a page nobody looks at does not ask.
 const USAGE_EVERY_MS = 600_000;

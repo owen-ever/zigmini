@@ -1,4 +1,4 @@
-import type { UsageSummary } from "./usage.js";
+import type { UsageReached, UsageSummary } from "./usage.js";
 
 export type UsageProvider = "claude" | "chatgpt";
 export const PROVIDER_NAMES: Readonly<Record<UsageProvider, string>>;
@@ -54,11 +54,15 @@ export interface StripDeps {
 	readonly el: HTMLElement;
 	/** Unfolds the side column: without a tile from the button, with the tile's name from a tile. */
 	readonly unfold: (tile?: StripTile) => void;
+	/** The clock by which the usage tile says the time of a reset: on another day than this one it says the date too. */
+	readonly now?: () => number;
 }
 
 export interface StripState {
 	/** What the usage panel's summary() gave. */
 	readonly usage: UsageSummary | null;
+	/** What the usage panel's reached() gave: the accounts at their five-hour limit, which the usage tile marks and names. */
+	readonly reached: readonly UsageReached[];
 	readonly works: number;
 	readonly decisions: number;
 }

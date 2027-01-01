@@ -50,7 +50,7 @@ The web screen has three parts.
 
 - Menu on the left: **Chat** (the chat with the default agent), **Inbox**, **Work status** and **Settings**. One of them fills the middle of the screen at a time. Under the logo, a line shows the gateway connection. When the agent engine isn't ready, that line says so, too. Below the menu are your agents, your profile and the default agent's profile. While an agent conversation is open, the profile shows that agent's name and icon instead.
 - The screen in the middle: the chat has a header, the message list and the input box.
-- Side column on the right, next to the chat and the inbox: your AI subscription usage, the work status drawing, and **Items to check** with the questions that wait for you. **Fold** turns the column into a narrow strip with three numbers. Press one of them to open the column at that part. The usage number belongs to the account that the default agent's model uses. Point at it to see which account that is.
+- Side column on the right, next to the chat and the inbox: your AI subscription usage, the work status drawing, and **Items to check** with the questions that wait for you. **Fold** turns the column into a narrow strip with three numbers. Press one of them to open the column at that part. The usage number belongs to the account that the default agent's model uses. Point at it to see which account that is. A small warning triangle at its upper right means that an account has used all of its 5-hour limit; point at the number to see which account and when the limit resets.
 
 On a smaller window, or when you zoom in with the browser, the screen makes room by itself.
 
@@ -470,6 +470,7 @@ Without a conversation open, the **Work status** screen shows the details of the
 The usage panel stands at the top of the side column (on a phone, at the top of **Work**). It has a row for each limit of your Claude and ChatGPT accounts, and in it a cell for each account: its number, a percentage, a bar and the time until the limit starts over.
 
 - The accounts have the same numbers and the same order as in **Settings > Model accounts**. The account at the top there is number 1. When you move one with **↑** or **↓**, the web, the app and the answer to `/usage` follow at once. The providers aren't asked again for that.
+- If an account has a 5-hour limit, a row such as "Claude · 5-hour" stands above the weekly one. You reach this limit first, so an account can be stopped while much of its week is left. If none of your accounts with that provider has such a limit, as with Claude Ultra, the row isn't there.
 - **Used** and **Left** switch every number and every bar between what you have used and what is left.
 - Point at the line across a bar to see the **suggested usage**: how much would be used by now if you used the same amount every hour until the limit starts over. On a phone's web page, press the line. In the app, press the bar. In the "Used" view, a bar that ends before the line lasts until the limit starts over.
 - Press **Details** at the end of a row to see all limits of those accounts.
@@ -627,6 +628,8 @@ The update button is held, or asks for more, in these cases.
 | Work is running | The notice "Running turns will be cut off" may show. Click **Update anyway** to go on. If the new version can take over without cutting turns off, you aren't asked. |
 
 An update restarts the gateway and the bridge. Connections and running chats may drop for a moment. Progress shows below. When it's done, reload the page.
+
+On a slow internet connection the update waits, however long the download takes. If the connection goes dead while the new version is downloading, the update ends after about 4 minutes, 8 at most. The version you use keeps running, and the line below says what happened and what to do.
 
 A newer shared data format needs a compatible engine release. Do not lower the
 stored format number or reset the agent folder. If a new generation refuses to
@@ -1102,7 +1105,7 @@ Tool access requests from agents (see Tool permissions in 2.11) appear here as *
 
 Open it from **Work** in the bottom menu. The AI subscription usage is at the top, and the work status screen is below it.
 
-The usage shows a percentage, a bar and the time until the limit resets for each signed-in account. **Used** and **Left** switch what the numbers mean. The mark on a bar shows where it would stand now if you used the limit evenly. **Details** shows every limit of each account. The accounts have the same numbers as on the **Model accounts** screen. You change their order in the web settings on the computer, and the app follows at once. An older gateway doesn't send this, and then the usage isn't there.
+The usage shows a percentage, a bar and the time until the limit resets for each signed-in account. **Used** and **Left** switch what the numbers mean. The mark on a bar shows where it would stand now if you used the limit evenly. If an account has a 5-hour limit, its row stands above the weekly one. **Details** shows every limit of each account. The accounts have the same numbers as on the **Model accounts** screen. You change their order in the web settings on the computer, and the app follows at once. An older gateway doesn't send this, and then the usage isn't there.
 
 A one-line picker shows right below the usage. It names the gateway you're using and its connection: "Connected", "Connecting…" or "Disconnected". Tap it to open the list of your gateways, then tap another one to switch to it. A long list scrolls on its own. To keep the gateway you have, tap outside the list or go back. With two or more gateways, the screen that says a gateway can't be reached has the same picker.
 

@@ -19,6 +19,12 @@ enum class UiLanguage(val wire: String) {
 }
 
 /**
+ * The language of the screens: [saved], which the gateway in use has told, or before it has told one that of the [phone] (its language
+ * code), so that somebody who just installed the app can read the enrollment. English where zigmini does not have the phone's.
+ */
+fun screenLanguage(saved: String?, phone: String): UiLanguage = UiLanguage.fromWire(saved) ?: UiLanguage.fromWire(phone) ?: UiLanguage.EN
+
+/**
  * Dictionaries are split per area as `Map<key, Pair<en, ko>>` in `strings/<Area>Strings.kt`; callers pass the map, so
  * no central registry exists. A missing or blank string falls back to English, then to the key.
  */

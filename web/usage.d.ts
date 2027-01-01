@@ -31,10 +31,11 @@ export interface UsageData {
 	readonly readAt: string | null;
 }
 
-/** One block of the panel: the weekly limit of a provider (`model` null) or the week of one model. */
+/** One block of the panel: the five-hour limit of a provider (`session`), its weekly limit, or the week of one model (`model`). */
 export interface UsageLimit {
 	readonly provider: UsageProvider;
 	readonly model: string | null;
+	readonly session: boolean;
 	/** A place for every account of the provider; `window` is null where the account has no such limit. */
 	readonly columns: readonly { readonly account: UsageAccount; readonly window: UsageWindow | null }[];
 }
@@ -52,6 +53,13 @@ export interface UsageSummary {
 	readonly provider: UsageProvider;
 	readonly number: number | null;
 	readonly accounts: number;
+}
+
+/** An account that has used all of its five-hour limit, for the mark of the folded strip. `resetsAt`: an ISO time, or null when the answer names no reset. */
+export interface UsageReached {
+	readonly provider: UsageProvider;
+	readonly number: number;
+	readonly resetsAt: string | null;
 }
 
 export interface UsageAccountRef {
@@ -81,6 +89,8 @@ export interface UsagePanel {
 	redraw(): void;
 	/** The number of the folded strip for the provider of the default agent's model; null without a provider or a weekly limit. */
 	summary(provider: UsageProvider | null): UsageSummary | null;
+	/** The accounts at their five-hour limit by the panel's clock, of every provider; none before the first answer. */
+	reached(): UsageReached[];
 }
 
 export const SIDE_KEY: string;
@@ -92,5 +102,6 @@ export function suggested(pace: number, side: UsageSide): number;
 export function untilParts(ms: number): [number, UntilUnit][];
 export function untilText(ms: number): string;
 export function usageSummary(data: UsageData | null, side: UsageSide, provider: UsageProvider | null): UsageSummary | null;
+export function usageReached(data: UsageData | null, now: number): UsageReached[];
 export function firstSignIn(data: UsageData): UsageAccountRef | null;
 export function createUsagePanel(deps: UsagePanelDeps): UsagePanel;

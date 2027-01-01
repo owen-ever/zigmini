@@ -14,6 +14,7 @@ val UsageStrings: Map<String, Pair<String, String>> = mapOf(
         "Suggested left {percent}%\nYou'd have this left now at an even pace to the reset." to
             "추천 남은 양 {percent}%\n초기화까지 고르게 쓸 때, 지금 남아 있을 양입니다."
         ),
+    "usage.session" to ("{provider} · 5-hour" to "{provider} · 5시간"),
     "usage.weekly" to ("{provider} · Weekly" to "{provider} · 주간"),
     "usage.model" to ("{provider} · {model}" to "{provider} · {model}"),
     "usage.accounts" to ("{count} accounts" to "계정 {count}개"),
@@ -83,6 +84,11 @@ val UsageStrings: Map<String, Pair<String, String>> = mapOf(
             "사용량: {value}. 기본 에이전트의 모델이 쓰는 {provider} 계정 하나의 주간 한도"
         ),
     "strip.usage.none" to ("Usage: no weekly limit to show for the default agent's model" to "사용량: 기본 에이전트의 모델이 쓰는 계정의 주간 한도가 없습니다"),
+    "strip.usage.reached" to (
+        "{provider} account {number} has used all of its 5-hour limit. It resets at {time}." to
+            "{provider} {number}번 계정이 5시간 제한을 다 썼습니다. {time}에 초기화됩니다."
+        ),
+    "strip.usage.reached.open" to ("{provider} account {number} has used all of its 5-hour limit." to "{provider} {number}번 계정이 5시간 제한을 다 썼습니다."),
     "strip.works" to ("Works" to "작업"),
     "strip.works.label" to ("Works: {count}" to "작업 {count}개"),
 )

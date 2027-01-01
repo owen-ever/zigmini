@@ -1,0 +1,58 @@
+# check-web.sh, the whole run (14:36-14:38)
+== the page before the change
+FAILED the blocks come in their order, each with a place for every account of its provider: Expected values to be strictly deep-equal:
+FAILED an account at its five-hour limit shows it above its week, and accounts without that limit show no word of it: Expected values to be strictly deep-equal:
+FAILED in the five-hour block an account without that limit keeps its place empty, and a limit that has not started is at 0% without a time: Expected values to be strictly deep-equal:
+FAILED an account without a value says why in words: a sign-in with its button, a failed read, no limits, a value of an earlier read: Expected values to be strictly deep-equal:
+FAILED the details of a provider open in the place of the blocks: every account with its name, its pin, every window and when it was read: Expected values to be strictly equal:
+FAILED more than five accounts share rows of five, the fold button folds the column, and a name from the gateway stays text: Expected values to be strictly deep-equal:
+GUARDS 32, failed 6
+== the page after it
+GUARDS 32, failed 0
+TYPECHECK_EXIT=0
+ 178 pass
+ 0 fail
+CHECK_WEB_EXIT=0
+
+# check-web.sh ... pictures, after the stylesheet was fixed (15:28-15:32)
+ 111 pass
+ 0 fail
+CHECK_WEB_EXIT=0
+USAGE 1440 nobody has the limit, before {"blocks":["Claude · 주간","Claude · Fable","ChatGPT · 주간"],"cut":[],"outside":0,"wrapped":0,"high":264}
+USAGE 1440 nobody has the limit, after {"blocks":["Claude · 주간","Claude · Fable","ChatGPT · 주간"],"cut":[],"outside":0,"wrapped":0,"high":264}
+USAGE 1440 nobody has the limit: the panel is the same true
+USAGE 1440 ko light ChatGPT at its limit, before {"blocks":["Claude · 주간","Claude · Fable","ChatGPT · 주간"],"cut":[],"outside":0,"wrapped":0,"high":264}
+USAGE 1440 ko light ChatGPT at its limit, after {"blocks":["Claude · 주간","Claude · Fable","ChatGPT · 5시간","ChatGPT · 주간"],"cut":[],"outside":0,"wrapped":0,"high":337}
+USAGE 1440 ko light eight accounts {"blocks":["Claude · 5시간","Claude · 주간","Claude · Fable","ChatGPT · 5시간","ChatGPT · 주간"],"cut":[],"outside":0,"wrapped":0,"high":410}
+USAGE 1440 ko dark ChatGPT at its limit, before {"blocks":["Claude · 주간","Claude · Fable","ChatGPT · 주간"],"cut":[],"outside":0,"wrapped":0,"high":264}
+USAGE 1440 ko dark ChatGPT at its limit, after {"blocks":["Claude · 주간","Claude · Fable","ChatGPT · 5시간","ChatGPT · 주간"],"cut":[],"outside":0,"wrapped":0,"high":337}
+USAGE 1440 ko dark eight accounts {"blocks":["Claude · 5시간","Claude · 주간","Claude · Fable","ChatGPT · 5시간","ChatGPT · 주간"],"cut":[],"outside":0,"wrapped":0,"high":410}
+USAGE 1440 en light ChatGPT at its limit, before {"blocks":["Claude · Weekly","Claude · Fable","ChatGPT · Weekly"],"cut":[],"outside":0,"wrapped":0,"high":264}
+USAGE 1440 en light ChatGPT at its limit, after {"blocks":["Claude · Weekly","Claude · Fable","ChatGPT · 5-hour","ChatGPT · Weekly"],"cut":[],"outside":0,"wrapped":0,"high":337}
+USAGE 1440 en light eight accounts {"blocks":["Claude · 5-hour","Claude · Weekly","Claude · Fable","ChatGPT · 5-hour","ChatGPT · Weekly"],"cut":[],"outside":0,"wrapped":0,"high":410}
+USAGE 1440 en dark ChatGPT at its limit, before {"blocks":["Claude · Weekly","Claude · Fable","ChatGPT · Weekly"],"cut":[],"outside":0,"wrapped":0,"high":264}
+USAGE 1440 en dark ChatGPT at its limit, after {"blocks":["Claude · Weekly","Claude · Fable","ChatGPT · 5-hour","ChatGPT · Weekly"],"cut":[],"outside":0,"wrapped":0,"high":337}
+USAGE 1440 en dark eight accounts {"blocks":["Claude · 5-hour","Claude · Weekly","Claude · Fable","ChatGPT · 5-hour","ChatGPT · Weekly"],"cut":[],"outside":0,"wrapped":0,"high":410}
+USAGE 390 nobody has the limit, before {"blocks":["Claude · 주간","Claude · Fable","ChatGPT · 주간"],"cut":[],"outside":0,"wrapped":0,"high":274}
+USAGE 390 nobody has the limit, after {"blocks":["Claude · 주간","Claude · Fable","ChatGPT · 주간"],"cut":[],"outside":0,"wrapped":0,"high":274}
+USAGE 390 nobody has the limit: the panel is the same true
+USAGE 390 ko light ChatGPT at its limit, before {"blocks":["Claude · 주간","Claude · Fable","ChatGPT · 주간"],"cut":[],"outside":0,"wrapped":0,"high":274}
+USAGE 390 ko light ChatGPT at its limit, after {"blocks":["Claude · 주간","Claude · Fable","ChatGPT · 5시간","ChatGPT · 주간"],"cut":[],"outside":0,"wrapped":0,"high":347}
+USAGE 390 ko light eight accounts {"blocks":["Claude · 5시간","Claude · 주간","Claude · Fable","ChatGPT · 5시간","ChatGPT · 주간"],"cut":[],"outside":0,"wrapped":0,"high":420}
+USAGE 390 ko dark ChatGPT at its limit, before {"blocks":["Claude · 주간","Claude · Fable","ChatGPT · 주간"],"cut":[],"outside":0,"wrapped":0,"high":274}
+USAGE 390 ko dark ChatGPT at its limit, after {"blocks":["Claude · 주간","Claude · Fable","ChatGPT · 5시간","ChatGPT · 주간"],"cut":[],"outside":0,"wrapped":0,"high":347}
+USAGE 390 ko dark eight accounts {"blocks":["Claude · 5시간","Claude · 주간","Claude · Fable","ChatGPT · 5시간","ChatGPT · 주간"],"cut":[],"outside":0,"wrapped":0,"high":420}
+USAGE 390 en light ChatGPT at its limit, before {"blocks":["Claude · Weekly","Claude · Fable","ChatGPT · Weekly"],"cut":[],"outside":0,"wrapped":0,"high":274}
+USAGE 390 en light ChatGPT at its limit, after {"blocks":["Claude · Weekly","Claude · Fable","ChatGPT · 5-hour","ChatGPT · Weekly"],"cut":[],"outside":0,"wrapped":0,"high":347}
+USAGE 390 en light eight accounts {"blocks":["Claude · 5-hour","Claude · Weekly","Claude · Fable","ChatGPT · 5-hour","ChatGPT · Weekly"],"cut":[],"outside":0,"wrapped":0,"high":420}
+USAGE 390 en dark ChatGPT at its limit, before {"blocks":["Claude · Weekly","Claude · Fable","ChatGPT · Weekly"],"cut":[],"outside":0,"wrapped":0,"high":274}
+USAGE 390 en dark ChatGPT at its limit, after {"blocks":["Claude · Weekly","Claude · Fable","ChatGPT · 5-hour","ChatGPT · Weekly"],"cut":[],"outside":0,"wrapped":0,"high":347}
+USAGE 390 en dark eight accounts {"blocks":["Claude · 5-hour","Claude · Weekly","Claude · Fable","ChatGPT · 5-hour","ChatGPT · Weekly"],"cut":[],"outside":0,"wrapped":0,"high":420}
+USAGE 320 ko eight accounts, before {"blocks":["Claude · 주간","Claude · Fable","ChatGPT · 주간"],"cut":[],"outside":0,"wrapped":3,"high":281}
+USAGE 320 ko eight accounts, after {"blocks":["Claude · 5시간","Claude · 주간","Claude · Fable","ChatGPT · 5시간","ChatGPT · 주간"],"cut":[],"outside":0,"wrapped":0,"high":402}
+USAGE 320 en eight accounts, before {"blocks":["Claude · Weekly","Claude · Fable","ChatGPT · Weekly"],"cut":[],"outside":0,"wrapped":3,"high":281}
+USAGE 320 en eight accounts, after {"blocks":["Claude · 5-hour","Claude · Weekly","Claude · Fable","ChatGPT · 5-hour","ChatGPT · Weekly"],"cut":[],"outside":0,"wrapped":0,"high":402}
+USAGE details of ChatGPT ["5시간0% 남음1시간 23분 뒤 초기화 · 16:57","주간84% 남음6일 18시간 뒤 초기화 · 1월 8일 10:33"]
+USAGE folded "사용량84%작업5확인1"
+USAGE_TAB_CLOSED
+USAGE_SERVERS_STOPPED

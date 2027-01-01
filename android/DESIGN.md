@@ -735,8 +735,11 @@ around a 16dp icon, memo text field filling the chat area, chat image max width 
   Work page (padding 12dp / 18dp, rows at most 480dp wide) and in the side column (8 / 16 / 10dp, closer rows). Head:
   "AI 구독 사용량" (15sp / 21sp, ExtraBold), the switch 사용 / 남음 (two words of 12sp SemiBold in a 28dp frame on `deep`
   with a `neutral` line and 9dp corners; the chosen word on `input` with 7dp corners), which goes under a title that leaves
-  it no room (`switchBeside`). The fold button ends the first line. One row for each limit: its
-  name (12sp Bold) with the side that shows, and at its end "계정 N개 · 상세 보기 ›". Under it a place for each account
+  it no room (`switchBeside`). The fold button ends the first line. One row for each limit, in this order for each provider:
+  the five-hour limit ("Claude · 5시간"), which an account reaches first, the weekly limit, the week of each model. The first
+  and the last stand only while an account has that limit; an account without it keeps an empty place there, and no word says
+  that a limit does not exist (improvement 1060). The weekly row always stands and says why an account shows no value. A row: its
+  name (12sp Bold) with the side that shows, which gives way first on a narrow screen, and at its end "계정 N개 · 상세 보기 ›". Under it a place for each account
   of the provider, up to five in a line (14dp apart, 10dp from four accounts): the number on the provider's colour
   (`claude`, `chatgpt`; 16dp, 5dp corners), the percent (13sp ExtraBold), a 6dp bar on `track` with the 2x12dp `pace` mark
   where an even use would stand, and the time to the reset ("4d 19h", 12sp Bold). A press anywhere on a bar with a mark
@@ -1036,7 +1039,11 @@ line while they fit; else the switch goes to the left end of the next line (`swi
 sides, 8dp above, 12dp between its parts) has the button that unfolds it (`panel-right-open`, tag `side-unfold`) and two numbers,
 each a 52dp tile on `deep` with 12dp corners: an 18dp icon, a 12sp SemiBold `muted` name and a 12sp Bold `strong` value. 사용량 (`side-usage`) is the
 weekly limit that the default agent's model draws on (core `usageSummaryOf`: the pinned account, else the one used last, else the
-average; "-" without one; no tile on a gateway without the usage) on the side that the usage shows. 작업 (`side-works`) is the number
+average; "-" without one; no tile on a gateway without the usage) on the side that the usage shows. While an account of any
+provider has used all of its 5-hour limit, one 14dp `triangle-alert` in `warn` stands in the upper right corner of that tile, 3dp from
+its edges (core `usageReachedOf`, improvement 1062). It is painted over the tile, so nothing moves when it comes or goes, it goes by
+itself at the reset, and it has no motion. TalkBack hears after the sentence of the number which accounts they are and when they
+reset. 작업 (`side-works`) is the number
 of works on the board. A number unfolds the column with its part on screen. The web's third number, the items to check, is left
 out: the column has no such part and the rail shows that count at the inbox. While the column is folded the drawing does not exist,
 so nothing of it moves, and the chat has 652dp at a width of 800dp. The choice belongs to the device (`UiState.sideFolded`) and
