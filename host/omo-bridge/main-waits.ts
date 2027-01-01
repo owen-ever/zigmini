@@ -11,6 +11,8 @@ const RECHECK_MS = 500;
 type RestContext = TodoContext & { isIdle(): boolean };
 
 export interface MainWaitsApi<Context extends RestContext = RestContext> {
+	/** "worker" for a work's session. */
+	readonly sessionKind: string;
 	readonly rpc: { handle(name: string, handler: (data: unknown) => unknown): void; emit(name: string, data: unknown): void };
 	readonly events: { on(name: string, handler: (data: unknown) => void): () => void; emit(name: string, data: unknown): void };
 	on(event: "agent_start" | "agent_settled", handler: (event: unknown, ctx: Context) => unknown): void;
@@ -46,8 +48,13 @@ const openTasks = (state: TodoState): string => "todos" in state && state.todos.
  * without it the engine would lose the continuation inside that event, and between turns the session must look as it does without works.
  *
  * Main has something of its own while its todo list has open tasks, until a turn that only the goal started leaves that list as it was.
+ *
+ * Bug 1024: a work's goal rests while a required question of it waits for the user. Such a question pauses the whole work, so its open
+ * tasks do not count. A result of its own commands, a message and the answer start a turn as always. The switch is main's only.
  */
 export default function mainWaits<Context extends RestContext>(pi: MainWaitsApi<Context>, clock: Clock = CLOCK): void {
+	const isWork = pi.sessionKind === "worker";
+	/** What the gateway waits for: main's works, or the required questions of this work. */
 	let works = 0;
 	let running = false;
 	/** What started or joined the latest run: the goal, or something else (the owner, a work report). */
@@ -61,9 +68,9 @@ export default function mainWaits<Context extends RestContext>(pi: MainWaitsApi<
 	let armed: string | undefined;
 	let cancelRecheck: (() => void) | undefined;
 
-	const off = () => !mainGoalAllowed(runtimePaths().mainGoalFile);
+	const off = () => !isWork && !mainGoalAllowed(runtimePaths().mainGoalFile);
 	const onlyGoal = () => goalTurn && !otherInput;
-	const resting = () => off() || (works > 0 && (open === "" || (onlyGoal() && open === before)));
+	const resting = () => off() || (works > 0 && (isWork || open === "" || (onlyGoal() && open === before)));
 
 	const setSource = (live: boolean) => {
 		if (live === sourceLive) return;

@@ -22,6 +22,12 @@ test("plan todo 11 guard tests kill a seeded sample of code mutants of zigmini d
 		// Bug 982: the last line names what has a warning.
 		{ name: "warnings-not-named", pattern: /labels\("warn"\)/g, replace: () => '""' },
 		{ name: "warned-flip", pattern: /warned === ""/g, replace: () => 'warned !== ""' },
+		// Bug 1018: the wait for a gateway that is still connecting.
+		{ name: "connect-wait-skipped", pattern: /notConnectedYet\(report\)/g, replace: () => "false" },
+		{ name: "connect-limit-ignored", pattern: /started \+ limitMs/g, replace: () => "started + HEALTH_WAIT_MS" },
+		{ name: "connect-limit-halved", pattern: /CONNECT_WAIT_MS = 60_000/g, replace: () => "CONNECT_WAIT_MS = 30_000" },
+		{ name: "connect-wait-talks", pattern: /\{ \.\.\.deps, out: \(\) => \{\} \}/g, replace: () => "deps" },
+		{ name: "broken-bridge-waited-for", pattern: /"(?:launchd\.bridge|bridge\.port|gateway\.health)"(?=.*\]\.includes)/g, replace: () => '"none"' },
 	]).filter((mutant) => !(mutant.id in EQUIVALENT));
 	// ZGW_MUTATION_SLICE=k/n runs the k-th of n fixed slices of all candidates instead of a seeded sample, so separate
 	// processes (each mutant's module copy stays in memory) can cover every candidate.

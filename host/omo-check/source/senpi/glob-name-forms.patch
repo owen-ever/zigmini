@@ -1,0 +1,166 @@
+diff --git a/packages/machine-ops/src/files/glob.ts b/packages/machine-ops/src/files/glob.ts
+index 0914c45..714a442 100644
+--- a/packages/machine-ops/src/files/glob.ts
++++ b/packages/machine-ops/src/files/glob.ts
+@@ -110,9 +110,6 @@ function runFdGlob(
+ 			current = parent;
+ 		}
+ 		if (!insideGitRepo) args.push("--no-require-git");
+-		// Sorted order reads every match (fd has no sorted walk), keeping only the smallest `limit` of them.
+-		if (order === "walk") args.push("--max-results", String(limit));
+-
+ 		// In --full-path mode fd matches against the absolute candidate path, so a pattern that is not anchored at the
+ 		// search path, like '*.ts', needs a leading '**/'.
+ 		const glob = fdStars(anchored ? pattern : `**/${pattern}`);
+@@ -122,7 +119,11 @@ function runFdGlob(
+ 		// zigmini glob-exact: on every platform, as fd's globs also count '?' and '[...]' in bytes, which misses each letter beyond ASCII, and
+ 		// leave out the empty branch of '{,x}' (bug 1013).
+ 		const syntax = process.platform === "win32" ? FD_ON_WINDOWS : FD;
+-		const { source, closed } = globSource(glob, syntax);
++		const { source, closed, exact } = globSource(glob.normalize(), syntax);
++		// zigmini glob-name-forms: for the other patterns fd finds candidates, and this tells which of them the pattern names.
++		const names = closed && !exact ? entryMatcher(pattern, /\p{Uppercase}/v.test(pattern) ? "v" : "vi") : undefined;
++		// Sorted order reads every match (fd has no sorted walk), keeping only the smallest `limit` of them.
++		if (order === "walk" && names === undefined) args.push("--max-results", String(limit));
+ 		let start = "";
+ 		if (anchored) {
+ 			// The search path with its separator, as a length and not as text: a capital letter in it would make fd tell upper from lower
+@@ -168,7 +169,9 @@ function runFdGlob(
+ 				const line = rawLine.replace(/\r$/, "").trim();
+ 				if (!line) continue;
+ 				printed = true;
++				if (names?.(anchored ? path.relative(searchPath, line) : path.basename(line)) === false) continue;
+ 				if (!walk.hidden(await canonicalizeFilesystemPath(path.resolve(searchPath, line)))) out.add(line);
++				if (names !== undefined && out.full()) return out.result();
+ 			}
+ 			const code = await exited;
+ 			if (spawnError !== undefined)
+@@ -194,15 +197,23 @@ interface PathSyntax {
+ 	readonly char: string;
+ 	readonly run: string;
+ 	readonly all: string;
++	/** For a program that compares bytes: one character, or more, where a name can hold it in several forms. */
++	readonly some?: string;
+ }
+ const JAVASCRIPT: PathSyntax = { slash: "/", char: String.raw`[^\x2f]`, run: String.raw`[^\x2f]*`, all: ".*" };
+ // zigmini glob-exact: fd reads names as bytes, and on Linux a name need not be UTF-8. '(?-u:...)' takes any byte, as the star of fd's globs does.
+-const FD: PathSyntax = { ...JAVASCRIPT, run: String.raw`(?-u:[^\x2f])*`, all: "(?-u:.)*" };
++const FD: PathSyntax = {
++	...JAVASCRIPT,
++	run: String.raw`(?-u:[^\x2f])*`,
++	all: "(?-u:.)*",
++	some: String.raw`(?-u:[^\x2f])+`,
++};
+ const FD_ON_WINDOWS: PathSyntax = {
+ 	slash: String.raw`[\x2f\x5c]`,
+ 	char: String.raw`[^\x2f\x5c]`,
+ 	run: String.raw`(?-u:[^\x2f\x5c])*`,
+ 	all: FD.all,
++	some: String.raw`(?-u:[^\x2f\x5c])+`,
+ };
+ 
+ /** To fd `**` is any folders only as a whole part of the path, and `*` elsewhere. `**` with nothing but a slash is everything. */
+@@ -225,12 +236,26 @@ const literalInSet = (char: string): string =>
+ 
+ /**
+  * Glob syntax (`**`, `*`, `?`, `{a,b}`, `[...]`, `\` before a character to take as it is) to a regular expression for JavaScript
+- * (flag `v`) or fd (Rust). `closed`: every bracket has its partner, and every `\` its character.
++ * (flag `v`) or fd (Rust). `closed`: every bracket has its partner, and every `\` its character. `exact`: it names no other paths.
+  */
+-function globSource(glob: string, { slash, char: one, run, all }: PathSyntax): { source: string; closed: boolean } {
++function globSource(
++	glob: string,
++	{ slash, char: one, run, all, some }: PathSyntax,
++): { source: string; closed: boolean; exact: boolean } {
+ 	let source = "";
+ 	let braceDepth = 0;
+ 	let closed = true;
++	let exact = true;
++	// zigmini glob-name-forms: '메' is one character or two ('ᄆ' and 'ᅦ'), depending on who wrote the name. A Mac takes both for one name
++	// but lists what was written, and fd tells them apart (bug 1020). With `some` the expression finds both, and others beside them.
++	const put = (text: string, anyForm: boolean) => {
++		if (some === undefined || !anyForm) source += text;
++		else {
++			exact = false;
++			if (!source.endsWith(some)) source += some;
++		}
++	};
++	const beyondAscii = (text: string) => /[^\0-\x7f]/.test(text);
+ 	for (let index = 0; index < glob.length; index += 1) {
+ 		const char = glob[index];
+ 		if (char === "*") {
+@@ -239,7 +264,7 @@ function globSource(glob: string, { slash, char: one, run, all }: PathSyntax): {
+ 				source += slashFollows ? `(?:${all}${slash})?` : all;
+ 				index += slashFollows ? 2 : 1;
+ 			} else source += run;
+-		} else if (char === "?") source += one;
++		} else if (char === "?") put(one, true);
+ 		else if (char === "/") source += slash;
+ 		else if (char === "{") {
+ 			braceDepth += 1;
+@@ -263,24 +288,31 @@ function globSource(glob: string, { slash, char: one, run, all }: PathSyntax): {
+ 						from === undefined ? literalInSet(item) : `${literalInSet(from)}-${literalInSet(to)}`,
+ 					);
+ 				// zigmini glob-exact: like '?', a set stands for no separator, or 's[!x]b/*' would match 's/b/c'.
+-				source += `[[${not}${set}]&&${one}]`;
++				put(`[[${not}${set}]&&${one}]`, not !== "" || beyondAscii(set));
+ 				index = close;
+ 			}
+ 		} else if (char === "\\") {
+ 			index += 1;
+ 			if (index === glob.length) closed = false;
+-			source += literal(glob[index] ?? char);
++			const plain = glob[index] ?? char;
++			put(literal(plain), beyondAscii(plain));
+ 		} else {
+ 			if (char === "}") closed = false;
+-			source += literal(char);
++			put(literal(char), beyondAscii(char));
+ 		}
+ 	}
+-	return { source, closed: closed && braceDepth === 0 };
++	return { source, closed: closed && braceDepth === 0, exact };
++}
++
++/** A glob as a whole-string regular expression over `/`-separated paths, whose characters are in the composed form (NFC). */
++export function globToRegExp(glob: string, flags: "v" | "vi" = "v"): RegExp {
++	return new RegExp(`^${globSource(glob.normalize(), JAVASCRIPT).source}$`, flags);
+ }
+ 
+-/** A glob as a whole-string regular expression over `/`-separated paths. */
+-export function globToRegExp(glob: string): RegExp {
+-	return new RegExp(`^${globSource(glob, JAVASCRIPT).source}$`, "v");
++/** zigmini glob-name-forms: whether a glob names an entry, by its path from where the glob starts. A name is the same in each form of its characters. */
++function entryMatcher(glob: string, flags: "v" | "vi"): (entry: string) => boolean {
++	const matcher = globToRegExp(glob, flags);
++	return (entry) => matcher.test(entry.split(path.sep).join("/").normalize());
+ }
+ 
+ /** Pure-Node fallback when no fd exists: skips .git and node_modules, does not read .gitignore. */
+@@ -293,7 +325,7 @@ async function walkGlob(
+ 	order: GlobOrder,
+ 	anchored: boolean,
+ ): Promise<GlobResult> {
+-	const matcher = globToRegExp(pattern);
++	const names = entryMatcher(pattern, "v");
+ 	const depth = anchored ? reach(pattern) : Number.POSITIVE_INFINITY;
+ 	const out = collector(limit, order);
+ 	const pending = [searchPath];
+@@ -314,7 +346,7 @@ async function walkGlob(
+ 			if (walk.hidden(path.resolve(walk.start, path.relative(searchPath, full)))) continue;
+ 			if (dirent.isSymbolicLink() && walk.hidden(await canonicalizeFilesystemPath(full))) continue;
+ 			const relative = path.relative(searchPath, full).split(path.sep).join("/");
+-			if (matcher.test(anchored ? relative : dirent.name)) {
++			if (names(anchored ? relative : dirent.name)) {
+ 				out.add(full);
+ 				if (out.full()) break;
+ 			}
+@@ -328,7 +360,7 @@ async function walkGlob(
+ function reaches(glob: string, below: string): boolean {
+ 	const parts = below.split(path.sep);
+ 	if (parts[0] === ".." || parts.length < reach(glob)) return true;
+-	return new RegExp(globToRegExp(glob).source, "vi").test(parts.join("/"));
++	return globToRegExp(glob, "vi").test(parts.join("/"));
+ }
+ 
+ /**

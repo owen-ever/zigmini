@@ -1,0 +1,90 @@
+bun run test:mutation (바뀐 줄을 감시하는 시험). 시드는 매번 새로 뽑았습니다.
+살아남은 변이는 killedBy가 null인 줄입니다.
+
+== 1. 첫 커밋 3f25b8eaf, 표본
+MUTATION_SELECT base=2f336b07a97dd3014104a76a360a73a4849ae888 changed=23 files=589 selected=4 outside=2 unwatched=583 unknown=0 pathOnly=10
+MUTATION_SELECTED generation-recovery.test.ts <- lines src/omo/generations.ts:548-555
+MUTATION_SELECTED main-move.test.ts <- lines src/omo/main-move.ts:49-62,82-107; test code test/unit/main-move.guards.ts
+MUTATION_SELECTED runtime-generations.test.ts <- lines src/omo/generations.ts:313-319,524-559; test code test/unit/runtime-generations.guards.ts
+MUTATION_SELECTED update-handoff.test.ts <- lines src/update/handoff.ts:141-157; test code test/unit/update-handoff.guards.ts
+MUTATION_ANCHORS checked=5769 missing=0 asked=73 unread=0
+MUTATION_SEED seed=1416481144 sample=20 candidates=46 excluded=0
+MUTATION_RESULT seed=1416481144 killed=20/20 ms=5622
+MUTATION_SEED seed=195766991 sample=16 candidates=51 excluded=0
+MUTATION_RESULT seed=195766991 killed=16/16 ms=1869
+MUTATION_SEED seed=958796563 sample=24 candidates=272 excluded=0
+MUTANT {"file":"src/omo/generations.ts","line":461,"operator":"return-change","before":"if (gen.endpoint.slot !== this.active && lostLink(error)) return null;","after":"if (gen.endpoint.slot !== this.active && lostLink(error)) return \"context_changed\";","killedBy":null}
+MUTATION_RESULT seed=958796563 killed=23/24 ms=2796
+MUTATION_SEED seed=1896194919 sample=24 candidates=115 excluded=0
+MUTATION_RESULT seed=1896194919 killed=24/24 ms=2897
+MUTATION_RUN files=4 passed=3 failed=1 timedOut=0 notRun=0 seconds=14
+EXIT=1
+
+== 2. dev를 합친 뒤, 표본과 전수
+MUTATION_SELECT base=8de3a14ff4c31dae272c37118b60ec16d9ab71b6 changed=30 files=594 selected=4 outside=2 unwatched=588 unknown=0 pathOnly=10
+MUTATION_SELECTED generation-recovery.test.ts <- lines src/omo/generations.ts:548-555
+MUTATION_SELECTED main-move.test.ts <- lines src/omo/main-move.ts:49-62,82-107; test code test/unit/main-move.guards.ts
+MUTATION_SELECTED runtime-generations.test.ts <- lines src/omo/generations.ts:313-319,524-559; test code test/mutation/runtime-generations.test.ts; test code test/unit/runtime-generations.guards.ts
+MUTATION_SELECTED update-handoff.test.ts <- lines src/update/handoff.ts:141-157; test code test/unit/update-handoff.guards.ts
+MUTATION_ANCHORS checked=5821 missing=0 asked=73 unread=0
+MUTATION_SEED seed=1620464868 sample=20 candidates=46 excluded=0
+MUTATION_RESULT seed=1620464868 killed=20/20 ms=5241
+MUTATION_SEED seed=2097358538 sample=16 candidates=51 excluded=0
+MUTATION_RESULT seed=2097358538 killed=16/16 ms=1672
+MUTATION_SEED seed=927558521 sample=24 candidates=271 excluded=1
+MUTATION_RESULT seed=927558521 killed=24/24 ms=2690
+MUTATION_SEED seed=261649539 sample=24 candidates=115 excluded=0
+MUTATION_RESULT seed=261649539 killed=24/24 ms=2627
+MUTATION_RUN files=4 passed=4 failed=0 timedOut=0 notRun=0 seconds=13
+MUTATION_SELECT base=8de3a14ff4c31dae272c37118b60ec16d9ab71b6 changed=35 files=594 selected=4 outside=2 unwatched=588 unknown=0 pathOnly=10
+MUTATION_SELECTED generation-recovery.test.ts <- lines src/omo/generations.ts:548-555
+MUTATION_SELECTED main-move.test.ts <- lines src/omo/main-move.ts:49-62,82-107; test code test/unit/main-move.guards.ts
+MUTATION_SELECTED runtime-generations.test.ts <- lines src/omo/generations.ts:313-319,524-559; test code test/mutation/runtime-generations.test.ts; test code test/unit/runtime-generations.guards.ts
+MUTATION_SELECTED update-handoff.test.ts <- lines src/update/handoff.ts:141-157; test code test/unit/update-handoff.guards.ts
+MUTATION_ANCHORS checked=5821 missing=0 asked=73 unread=0
+MUTATION_SEED seed=1633081554 sample=46 candidates=46 excluded=0
+MUTANT {"file":"src/omo/generations.ts","line":551,"operator":"boolean-flip","before":"gen.exited = true;","after":"gen.exited = false;","killedBy":null}
+MUTATION_RESULT seed=1633081554 killed=45/46 ms=11644
+MUTATION_SEED seed=2090104842 sample=51 candidates=51 excluded=0
+MUTATION_RESULT seed=2090104842 killed=51/51 ms=5130
+MUTATION_SEED seed=2146471276 sample=271 candidates=271 excluded=1
+MUTATION_RESULT seed=2146471276 killed=271/271 ms=32653
+MUTATION_SEED seed=414391084 sample=115 candidates=115 excluded=0
+MUTATION_RESULT seed=414391084 killed=115/115 ms=15625
+MUTATION_RUN files=4 passed=3 failed=1 timedOut=0 notRun=0 seconds=66
+SAMPLE=0 ALL=1
+EXIT=1
+
+== 3. 시험을 보강한 뒤, 표본과 전수(마지막)
+MUTATION_SELECT base=8de3a14ff4c31dae272c37118b60ec16d9ab71b6 changed=27 files=594 selected=4 outside=2 unwatched=588 unknown=0 pathOnly=10
+MUTATION_SELECTED generation-recovery.test.ts <- lines src/omo/generations.ts:548-555; test code test/unit/generation-recovery.guards.ts
+MUTATION_SELECTED main-move.test.ts <- lines src/omo/main-move.ts:49-62,82-107; test code test/unit/main-move.guards.ts
+MUTATION_SELECTED runtime-generations.test.ts <- lines src/omo/generations.ts:313-319,524-559; test code test/mutation/runtime-generations.test.ts; test code test/unit/runtime-generations.guards.ts
+MUTATION_SELECTED update-handoff.test.ts <- lines src/update/handoff.ts:141-157; test code test/unit/update-handoff.guards.ts
+MUTATION_ANCHORS checked=5821 missing=0 asked=73 unread=0
+MUTATION_SEED seed=1901600866 sample=20 candidates=46 excluded=0
+MUTATION_RESULT seed=1901600866 killed=20/20 ms=5236
+MUTATION_SEED seed=483512623 sample=16 candidates=51 excluded=0
+MUTATION_RESULT seed=483512623 killed=16/16 ms=1635
+MUTATION_SEED seed=863154083 sample=24 candidates=271 excluded=1
+MUTATION_RESULT seed=863154083 killed=24/24 ms=2663
+MUTATION_SEED seed=405094566 sample=24 candidates=115 excluded=0
+MUTATION_RESULT seed=405094566 killed=24/24 ms=2593
+MUTATION_RUN files=4 passed=4 failed=0 timedOut=0 notRun=0 seconds=13
+MUTATION_SELECT base=8de3a14ff4c31dae272c37118b60ec16d9ab71b6 changed=32 files=594 selected=4 outside=2 unwatched=588 unknown=0 pathOnly=10
+MUTATION_SELECTED generation-recovery.test.ts <- lines src/omo/generations.ts:548-555; test code test/unit/generation-recovery.guards.ts
+MUTATION_SELECTED main-move.test.ts <- lines src/omo/main-move.ts:49-62,82-107; test code test/unit/main-move.guards.ts
+MUTATION_SELECTED runtime-generations.test.ts <- lines src/omo/generations.ts:313-319,524-559; test code test/mutation/runtime-generations.test.ts; test code test/unit/runtime-generations.guards.ts
+MUTATION_SELECTED update-handoff.test.ts <- lines src/update/handoff.ts:141-157; test code test/unit/update-handoff.guards.ts
+MUTATION_ANCHORS checked=5821 missing=0 asked=73 unread=0
+MUTATION_SEED seed=173909639 sample=46 candidates=46 excluded=0
+MUTATION_RESULT seed=173909639 killed=46/46 ms=11284
+MUTATION_SEED seed=1679618005 sample=51 candidates=51 excluded=0
+MUTATION_RESULT seed=1679618005 killed=51/51 ms=4897
+MUTATION_SEED seed=1717298232 sample=271 candidates=271 excluded=1
+MUTATION_RESULT seed=1717298232 killed=271/271 ms=56434
+MUTATION_SEED seed=1640890320 sample=115 candidates=115 excluded=0
+MUTATION_RESULT seed=1640890320 killed=115/115 ms=95136
+MUTATION_RUN files=4 passed=4 failed=0 timedOut=0 notRun=0 seconds=173
+SAMPLE=0 ALL=0
+EXIT=0

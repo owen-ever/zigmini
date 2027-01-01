@@ -1,0 +1,26 @@
+
+import { deepStrictEqual } from "node:assert/strict";
+const which = process.argv[2]!;
+const handoff = await import(which + "/src/update/handoff.ts"), strategy = await import(which + "/src/update/strategy.ts");
+const connecting = { state: "moving", connecting: true };
+async function run(answers: unknown[]) {
+	let now = 0, polls = 0, registry: any = { schema: 1, slots: [{ slot: "a", state: "active", port: 1, version: "x", snapshot: null, engine: null, since: "x" }] };
+	const signals: string[] = [];
+	let old = 0;
+	const deps: any = { version: "n", legacyPort: 1, nextPort: () => 2, undoGateway: async () => {}, preflight: () => null, startRefusal: () => null,
+		store: { interrupted: () => false, copy: async () => null, checked() {}, promoted() {}, putBack: async () => ({ note: null, full: false }) },
+		readRegistry: () => registry, writeRegistry: (r: any) => { registry = r; }, snapshot: () => ({ name: "s", dir: "/s" }), engineFolder: () => null,
+		startBridge: async () => null, stopBridge: async () => {}, generation: async (r: any, a: string) => ({ omo: r.state === "draining" && a === "status" && old++ > 0 ? "exited" : "running", draining: false, pid: 1 }),
+		healthCheck: async () => null, restartGateway: async () => null, gatewayReady: async () => true, reload: async () => null,
+		moveMain: async () => answers[Math.min(polls++, answers.length - 1)], overlap: { start: async () => ({ deadline: 1e12, reason: "" }), check: async () => ({ deadline: 1e12, reason: null }) },
+		cleanup: async () => {}, notify: async () => {}, signal: (l: string) => signals.push(l), log: () => {}, now: () => now, sleep: async (ms: number) => { now += ms; } };
+	const result = await handoff.runHandoff(deps);
+	return { result, minutes: Math.round(now / 6000) / 10, asked: polls, last: signals.at(-1)!.slice(0, 200) };
+}
+for (const [name, answers] of Object.entries({
+	"new gateway, restarted for 3 questions, then moved": [{ state: "moving" }, connecting, connecting, connecting, { state: "moving" }, { state: "moved" }],
+	"new gateway, never linked again": [connecting],
+	"old gateway, moving then moved": [{ state: "moving" }, { state: "moved" }],
+	"old gateway, omo_not_ready (the bug)": [{ state: "moving" }, { state: "failed", reason: "omo_not_ready" }],
+	"old gateway without the step boundary": [{ state: "unsupported" }],
+})) console.log(name + " -> " + JSON.stringify(await run(answers)));

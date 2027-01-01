@@ -2,6 +2,7 @@ import { lstatSync, readdirSync, readFileSync, readlinkSync, realpathSync } from
 import { join, resolve, sep } from "node:path";
 import type { InstallKind } from "./runtime/install-kind.ts";
 import { GC_COLLECTORS } from "./housekeeping/registry.ts";
+import { systemGitWork } from "./housekeeping/collectors/git-work.ts";
 import { parseRpcUnits } from "./housekeeping/collectors/rpc-daemon.ts";
 import { GC_KINDS, type GcCandidate, type GcDeps, type GcEntry, type GcKind, type GcRoots, sized, toCandidate } from "./housekeeping/collectors/shared.ts";
 import { moveToTrash, type Trash } from "./housekeeping/trash.ts";
@@ -25,6 +26,7 @@ export { backupCandidates } from "./housekeeping/collectors/db-backup.ts";
 export { omoCandidates } from "./housekeeping/collectors/omo-version.ts";
 export { updateCandidates } from "./housekeeping/collectors/update-file.ts";
 export { tempCandidates } from "./housekeeping/collectors/temp-dir.ts";
+export { systemGitWork } from "./housekeeping/collectors/git-work.ts";
 export { agentTrashCandidates, REASON_AGENT_TRASH } from "./housekeeping/collectors/agent-trash.ts";
 export { daemonCandidates, parseRpcUnits, SilentDaemons } from "./housekeeping/collectors/rpc-daemon.ts";
 
@@ -135,9 +137,9 @@ export async function openIn(dir: string, run = () => output(["lsof", "-nP", "-F
 /**
  * Real file system and process access. `rpcEnv` is the environment of the `rpc-host-gc.ts` child, so it reads the same
  * home as the caller; `packageRoot` is where host/omo-bridge/rpc-host-gc.ts is; `trash` moves a removed path away (tests
- * inject one that stays inside their temp root).
+ * inject one that stays inside their temp root); `unfinishedWorkCwds` keeps a temp folder with git work a work is in.
  */
-export function systemGcDeps(packageRoot: string, rpcEnv: Record<string, string | undefined>, trash: Trash = moveToTrash): GcDeps {
+export function systemGcDeps(packageRoot: string, rpcEnv: Record<string, string | undefined>, trash: Trash = moveToTrash, unfinishedWorkCwds?: () => readonly string[]): GcDeps {
 	return {
 		now: Date.now,
 		pinnedOmo: (JSON.parse(readFileSync(join(packageRoot, "src/engine/compat.json"), "utf8")) as { omo: string }).omo,
@@ -183,5 +185,6 @@ export function systemGcDeps(packageRoot: string, rpcEnv: Record<string, string 
 			return moved;
 		},
 		terminate: (pid) => process.kill(pid, "SIGTERM"),
+		gitWork: systemGitWork({ unfinishedWorkCwds }),
 	};
 }

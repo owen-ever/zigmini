@@ -1,0 +1,6 @@
+무작위 패턴으로 고치기 전과 뒤의 엔진을 견준 결과. 맥, fd 10.5.0. tools/compare-engines.ts
+처음 돌렸을 때(시드 20270101, 60개) forms에서 138번 중 10번이 달랐습니다. 패턴이 'e'와 부호로 나뉘어 있고 이름이 'é' 한 글자이면 찾지 못했습니다. fd에 넘기기 전에 패턴도 한 모양으로 맞추게 고치고, 시험(é.txt)을 더했습니다. 아래는 고친 뒤입니다.
+
+COMPARED seed=20270101 names 21/21 (15 with files), folders 31/31 (23 with files), escapes 1/1 (1 with files), forms 138/138 (105 with files)
+COMPARED seed=777 names 66/66 (46 with files), folders 116/116 (72 with files), escapes 4/4 (3 with files), forms 513/513 (372 with files)
+COMPARED seed=796853782 folders 438/438 (287 with files), names 217/217 (154 with files), escapes 21/21 (17 with files), forms 1647/1647 (1245 with files)

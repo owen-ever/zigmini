@@ -1,0 +1,42 @@
+import { expect, test } from "bun:test";
+import { appendFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { type Scenario, scenario } from "./zz1001.harness.ts";
+// Work 690a2695: main works step by step. The new engine dies while it writes main's first answer there, which the update waits for.
+const lines = (path: string) => existsSync(path) ? readFileSync(path, "utf8").trim().split("\n").filter(Boolean) : [];
+const till = async (what: () => boolean | Promise<boolean>, ms: number) => { const end = Date.now() + ms; while (Date.now() < end) { if (await what()) return true; await Bun.sleep(25); } return false; };
+test("the new engine dies while it writes main's first answer there", async () => {
+	await scenario({ foregroundSeconds: 600 } as never, async (s: Scenario) => {
+		const dir = join(s.probe, "main"), hold = (step: number) => join(dir, "hold-tool-" + step);
+		mkdirSync(dir);
+		const steps = () => lines(join(dir, "steps")).length;
+		const hub = () => lines(join(s.probe, "hub.log")).map((line) => JSON.parse(line) as Record<string, any>);
+		s.send({ type: "input.text", conv: "main", data: { text: "ZGW_TEST_STEPS " + dir } });
+		expect(await till(() => steps() >= 2, 60_000)).toBe(true);
+		const step = steps() + 4, first = "answer-main_step_" + step, gate = "answer-main_step_" + (step + 1);
+		for (const one of [first, gate]) expect((await s.control("hold", one)).ok).toBe(true);
+		expect((await s.control("entered", first)).ok).toBe(true);
+		const zero = Date.now(), at = () => Date.now() - zero;
+		const update = s.update();
+		await update.mainAsked;
+		await Bun.sleep(1_000);
+		await s.control("release", first);
+		expect((await s.control("entered", gate)).ok).toBe(true);
+		const writingOn = hub().filter((e) => e.at === "event" && e.slot).at(-1)?.slot;
+		const answers = () => (update as any).answers.map((one: unknown) => JSON.stringify(one)) as string[];
+		const askedBefore = answers().length;
+		const killedAt = at();
+		await s.killEngine();
+		await s.control("release", gate);
+		const more = await till(() => steps() >= step + 6, 60_000);
+		const wentOnAt = at();
+		const result = await Promise.race([update.done, Bun.sleep(30_000).then(() => "still waiting 30 s after main went on")]);
+		const runs: [string, number][] = [];
+		for (const answer of answers()) if (runs.at(-1)?.[0] === answer) runs.at(-1)![1]++; else runs.push([answer, 1]);
+		const out = { case: "lost-running", opened: hub().filter((e) => e.at === "opened").map((e) => [e.t - zero, e.streaming]), step, writingOn, askedBefore, killedAt, mainWentOn: more, wentOnAt, steps: steps(), result, endedAt: at(), answers: runs,
+			log: s.log().split("\n").filter((line) => /승격|main 확인/.test(line)).map((line) => line.slice(0, 160)),
+			notices: s.timeline.filter((e) => e.t >= zero && e.conv === "main" && ["notice", "error", "turn.completed"].includes(e.type)).map((e) => [e.t - zero, e.type, String(e.data?.message ?? e.data?.status ?? "").slice(0, 90)]) };
+		appendFileSync("<out>/lost-answer.jsonl", JSON.stringify(out) + "\n");
+		console.log("Z1018_CASE " + JSON.stringify(out));
+	});
+}, 280_000);

@@ -108,6 +108,7 @@ const CHECK_FAILED: Text = { en: "Check of the new generation (slot {slot}) fail
 const GATEWAY_NOT_READY: Text = { en: "The gateway was not ready on the new version{detail}", ko: "게이트웨이가 새 버전으로 준비되지 않았습니다{detail}" };
 const SWITCH_FAILED: Text = { en: "The gateway could not switch to the new generation: {reason}", ko: "게이트웨이가 새 세대로 바꾸지 못했습니다: {reason}" };
 const MAIN_CHECK_FAILED: Text = { en: "The main conversation did not work on the new version, so running work stayed on the old one: {reason}", ko: "main 대화가 새 버전에서 정상으로 돌지 않아, 도는 작업을 옛 버전에 그대로 두었습니다: {reason}" };
+const GATEWAY_AWAY: Text = { en: "The gateway was not ready again within {seconds} seconds", ko: "게이트웨이가 {seconds}초 안에 다시 준비되지 않았습니다" };
 const DEADLINE_MOVED: Text = { en: "The update wrap-up deadline was moved up to {deadline}: {reason}", ko: "업데이트 마무리 마감이 {deadline}로 당겨졌습니다: {reason}" };
 const WRAP_UP_FORCED: Text = { en: "Update {version} wrapped up: the old generation ended the sessions that were not finished by the deadline and exited.", ko: "업데이트 {version} 마무리: 이전 세대가 마감까지 끝나지 않은 세션을 정리하고 종료했습니다." };
 const WRAP_UP_CLEAN: Text = { en: "Update {version} wrapped up: all sessions moved to the new generation and the old generation exited.", ko: "업데이트 {version} 마무리: 모든 세션이 새 세대로 옮겨졌고 이전 세대를 종료했습니다." };
@@ -132,19 +133,27 @@ async function until(deps: HandoffDeps, ms: number, ok: () => Promise<boolean>):
 	}
 }
 
-/** Asks until main has moved or failed. Every answer but `failed` waits until the works are open again. */
+/**
+ * Asks until main has moved or failed. Every answer but `failed` waits until the works are open again.
+ * Bug 1017: a gateway that started again meanwhile does not answer, or has no link to the engines yet. That says nothing about main, so it
+ * gets the same time as the restart of the update itself to come back.
+ */
 async function movedMain(deps: HandoffDeps, ms: number): Promise<Exclude<MainMove, { state: "moving" }>> {
-	let answer: MainMove | null = null;
+	let end: Exclude<MainMove, { state: "moving" }> | null = null;
 	let told = deps.now();
-	const done = await until(deps, ms, async () => {
+	let away: number | null = null;
+	await until(deps, ms, async () => {
 		if (deps.now() - told >= WAITING_TICK_MS) {
 			told = deps.now();
 			deps.signal(HANDOFF_WAITING);
 		}
-		answer = await deps.moveMain();
-		return answer !== null && answer.state !== "moving";
+		const main = await deps.moveMain();
+		if (main !== null && main.state !== "moving") end = main;
+		else if (main !== null && !main.connecting) away = null;
+		else if (deps.now() - (away ??= deps.now()) >= GATEWAY_WAIT_MS) end = { state: "failed", reason: say(GATEWAY_AWAY, { seconds: GATEWAY_WAIT_MS / 1000 }) };
+		return end !== null;
 	});
-	return done ? answer! as Exclude<MainMove, { state: "moving" }> : { state: "failed", reason: "timeout" };
+	return end ?? { state: "failed", reason: "timeout" };
 }
 
 export type SlotCleanupDeps = Pick<HandoffDeps, "writeRegistry" | "stopBridge" | "generation" | "log">;

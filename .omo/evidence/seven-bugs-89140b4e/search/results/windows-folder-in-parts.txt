@@ -1,0 +1,11 @@
+이름이 자모로 나뉘어 저장된 폴더(폴더)를 네 가지 패턴으로 찾은 결과, 2027-01-01 KST, 고친 엔진의 find 도구, fd 10.5.2. <ABS>는 그 폴더의 위 폴더입니다.
+맥과 윈도우가 다른 첫 줄이 버그 1041입니다.
+
+darwin <ABS>/폴더/*.md => 폴더/b.md
+darwin 폴더/*.md => 폴더/b.md
+darwin **/폴더/*.md => 폴더/b.md
+darwin <ABS>/*더/*.md => 폴더/b.md
+win32 <ABS>/폴더/*.md => ERROR ENOENT: no such file or directory, stat '<ABS>\폴더'
+win32 폴더/*.md => 폴더/b.md
+win32 **/폴더/*.md => 폴더/b.md
+win32 <ABS>/*더/*.md => 폴더/b.md

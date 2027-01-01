@@ -1,0 +1,12 @@
+# unit2.sh: bun run typecheck; bun test ./test/unit/{main-waits,hub,work,work-question-release,work-question-handoff,question-deadlock,question-rebind,main-question-release,blocked-main-question,moved-turn}.test.ts ./test/unit/decision*.test.ts ./test/unit/git-guard*.test.ts ./test/unit/agent-collaboration-questions.test.ts ./test/unit/agent-collaboration-read.test.ts ./test/unit/agent-collaboration-tool-permission.test.ts ./test/unit/agent-list-tool.test.ts ./test/unit/agent-name.test.ts ./test/unit/agent-request-rules.test.ts ./test/unit/agent-rules.test.ts ./test/unit/agent-tool-catalog.test.ts ./test/unit/agent-tool-permissions.test.ts ./test/unit/agent-tool-resume.test.ts ./test/unit/bridge-async-session-reads.test.ts ./test/unit/cache-warm.test.ts ./test/unit/dialog-deadline.test.ts ./test/unit/dialog-reopen.test.ts ./test/unit/engine-adapter.test.ts ./test/unit/engine-boundary.test.ts ./test/unit/forced-rotation.test.ts ./test/unit/forced-takeover.test.ts ./test/unit/heavy-input-notice.test.ts ./test/unit/heavy-order.test.ts ./test/unit/inbox-chat-question.test.ts ./test/unit/introduction.test.ts ./test/unit/ledger.test.ts ./test/unit/main-goal-setting.test.ts ./test/unit/merge-notice-decision.test.ts ./test/unit/profile-prompt.test.ts ./test/unit/report-refused-once.test.ts ./test/unit/rotation-ownership.test.ts ./test/unit/rotation-recovery.test.ts ./test/unit/scheduled-runs-proposal.test.ts ./test/unit/security-check.backend-cases.ts ./test/unit/security-check.test.ts ./test/unit/sub-task-rules.test.ts ./test/unit/windows-start.test.ts ./test/unit/work-broken-card.test.ts ./test/unit/work-chat-lock.test.ts ./test/unit/work-check.test.ts ./test/unit/work-instruction-done.test.ts ./test/unit/work-mode.test.ts
+# "invalid_decision" below is the output of a passing test.
+$ bun host/heavy-slot.ts run test --clean-env -- bash "<tmp>/bug1024-old.k3GaJY/unit2.sh"
+$ tsc --noEmit
+TYPECHECK_EXIT=0
+bun test v1.4.2 (744846f84)
+error: invalid_decision
+ 1623 pass
+ 0 fail
+ 4431 expect() calls
+Ran 1623 tests across 64 files. [182.31s]
+UNIT2_EXIT=0

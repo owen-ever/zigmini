@@ -1,0 +1,42 @@
+$ bun host/heavy-slot.ts run test --clean-env -- sh -c "bun run typecheck; echo TYPECHECK_EXIT=\$?; bun test ./test/unit/main-waits.test.ts ./test/unit/work-question-release.test.ts ./test/unit/work-question-handoff.test.ts ./test/unit/question-deadlock.test.ts ./test/unit/question-rebind.test.ts ./test/unit/open-card-waits.test.ts ./test/unit/work-watch-holes.test.ts ./test/unit/work-watch-verdict.test.ts ./test/unit/work-watch-stall.test.ts ./test/unit/work-watch.test.ts ./test/unit/work.test.ts ./test/unit/hub.test.ts ./test/unit/main-question-release.test.ts ./test/unit/blocked-main-question.test.ts ./test/unit/decision*.test.ts ./test/unit/git-guard*.test.ts ./test/unit/moved-turn.test.ts ./test/unit/work-hold.test.ts ./test/unit/work-refused-resend.test.ts ./test/unit/work-admission-resend.test.ts ./test/unit/work-model.test.ts; echo UNIT_EXIT=\$?"
+$ tsc --noEmit
+TYPECHECK_EXIT=0
+bun test v1.4.2 (744846f84)
+743 | 		q.hub.releaseScopedUiOwner(q.owner);
+744 | 		q.hub.bindScopedUiOwner({ ...q.owner, sessionId: "second" });
+745 | 		await turns();
+746 | 		q.ask("a");
+747 | 		await turns();
+748 | 		deepStrictEqual(q.got, [0, 1, 0, 1]);
+        ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
+  [
+    0,
+    1,
+    0,
++   0,
+    1
+  ]
+
+ generatedMessage: true,
+     actual: [ 0, 1, 0, 0, 1 ],
+   expected: [ 0, 1, 0, 1 ],
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/bug1024-89140b4e/test/unit/main-waits.guards.ts:748:3
+      at ~/Developer/zigmini-gateway-wt/bug1024-89140b4e/test/unit/main-waits.guards.ts:662:15
+      at withRig (~/Developer/zigmini-gateway-wt/bug1024-89140b4e/test/fixtures/message-line.ts:235:14)
+      at withQuestions (~/Developer/zigmini-gateway-wt/bug1024-89140b4e/test/unit/main-waits.guards.ts:659:8)
+(fail) main rests while its works run: bug 1024: a question the engine lost with its session holds the goal only once it is asked again [23.35ms]
+
+1 tests failed:
+(fail) main rests while its works run: bug 1024: a question the engine lost with its session holds the goal only once it is asked again [23.35ms]
+ 1101 pass
+ 1 fail
+ 3066 expect() calls
+Ran 1102 tests across 34 files. [127.19s]
+UNIT_EXIT=1

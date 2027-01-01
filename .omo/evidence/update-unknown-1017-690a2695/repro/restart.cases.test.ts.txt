@@ -1,0 +1,39 @@
+import { test, expect } from "bun:test";
+import { appendFileSync, existsSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { config } from "./zz1001.config.ts";
+import { type Scenario, scenario } from "./zz1001.harness.ts";
+
+// Work 690a2695 (bug 1017): main uses a tool for 6 s, the update moves it, and the gateway starts again `offset` ms after the first question. Nothing is held.
+const lines = (path: string) => existsSync(path) ? readFileSync(path, "utf8").trim().split("\n").filter(Boolean) : [];
+const till = async (what: () => boolean | Promise<boolean>, ms: number) => { const end = Date.now() + ms; while (Date.now() < end) { if (await what()) return true; await Bun.sleep(25); } return false; };
+for (const [index, name] of config.cases.entries()) test(name + " " + index, async () => {
+	process.env.REPRO_ASK_MS = name.split("@")[1];
+	await scenario({ foregroundSeconds: 600 } as never, async (s: Scenario) => {
+		const { probe } = s, n = (file: string) => lines(join(probe, file)).length;
+		const mine = (type: string, from = 0) => s.timeline.filter((e) => e.t >= from && e.type === type && e.conv === "main");
+		writeFileSync(join(probe, "tool-seconds"), "6");
+		writeFileSync(join(probe, "answer-ms"), "600");
+		s.send({ type: "input.text", conv: "main", data: { text: "REPRO_TOOL " + probe } });
+		expect(await till(() => n("tool.ticks") >= 1, 60_000)).toBe(true);
+		const zero = Date.now(), at = () => Date.now() - zero;
+		const update = s.update();
+		await update.mainAsked;
+		const offset = Number(name.split("+")[1]!.split("@")[0]);
+		await Bun.sleep(offset);
+		const from = at();
+		await (s as any).restartGateway();
+		const away = [from, at()];
+		const result = await Promise.race([update.done, Bun.sleep(100_000).then(() => "not finished in 100 s")]);
+		const finals = () => [...new Set(mine("message.final", zero).map((e) => String(e.data?.text)))];
+		const answered = await till(() => finals().some((text) => text.includes("SAW_TOOL_END")), 60_000);
+		const closed = await till(() => mine("turn.started").length <= mine("turn.completed").length, 45_000);
+		const log = s.log().split("\n").filter((line) => /승격|main 확인/.test(line)).map((line) => line.slice(0, 160));
+		const runs: [string, number][] = [];
+		for (const answer of (update as any).answers.map((one: unknown) => JSON.stringify(one))) if (runs.at(-1)?.[0] === answer) runs.at(-1)![1]++; else runs.push([answer, 1]);
+		const errors = s.timeline.filter((e) => e.type === "error").map((e) => String(e.data?.message ?? e.data?.code).slice(0, 120));
+		const out = { tree: config.tree, case: name, result, away, answers: runs, log, toolEnds: n("tool.ends"), answered, closed, answersWithToolEnd: finals().filter((text) => text.includes("SAW_TOOL_END")).length, errors };
+		appendFileSync(config.out, JSON.stringify(out).replaceAll(config.realHome, "~") + "\n");
+		console.log("Z1017_CASE " + JSON.stringify(out));
+	});
+}, 200_000);

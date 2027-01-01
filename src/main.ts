@@ -164,7 +164,7 @@ const schemaRun = runtimePaths().run;
 const gcHome = runtimePaths();
 const gcRoots: GcRoots = { kind: installKind(), home: gcHome.home, backups: join(config.dataDir, "backups"), omo: gcHome.omo,
 	update: join(gcHome.home, "update"), tmp: process.env.TMPDIR || tmpdir(), agents: gcHome.agents };
-const systemGc = systemGcDeps(join(import.meta.dir, ".."), { ...process.env, ZIGMINI_HOME: gcHome.home });
+const systemGc = systemGcDeps(join(import.meta.dir, ".."), { ...process.env, ZIGMINI_HOME: gcHome.home }, undefined, () => workCwds(true));
 const silentDaemons = new SilentDaemons(() => performance.now(), 3 * config.daemonLookMs);
 const gcDeps = { ...systemGc, rpcUnits: async () => silentDaemons.look(await systemGc.rpcUnits()) };
 const store = new Store(config.dataDir);

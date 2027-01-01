@@ -6,6 +6,8 @@ import { asked, DAY_MS, type GcCandidate, gcCollector, type GcDeps, type GcRoots
  * `zgw-*` or `zigmini-*` folder in $TMPDIR, older than TEMP_MIN_AGE_MS, named by no process, opened by none. One process
  * list and one lsof run answer for every folder, and only when a folder is old enough; one lsof run per folder took minutes
  * (bug 896). When either cannot be read, no folder is a candidate.
+ * A folder that holds git work git does not have elsewhere is not a candidate (bug 1025, git-work.ts); asked last, as
+ * it reads the folder.
  */
 
 const REASON_TEMP: Text = { en: "Older than {days} days and no process uses it", ko: "{days}일 지났고 쓰는 프로세스 없음" };
@@ -26,7 +28,9 @@ export async function tempCandidates(roots: GcRoots, deps: GcDeps, only?: string
 		const target = join(roots.tmp, entry.name);
 		if (commands.some((command) => command.includes(target))) continue;
 		if (open.has(entry.name)) continue;
-		out.push({ id: `temp-dir:${target}`, kind: "temp-dir", target, reason: say(REASON_TEMP, { days: TEMP_MIN_AGE_MS / DAY_MS }), ageMs: now - entry.mtimeMs, bytes: null });
+		const repos = await deps.gitWork.registered(target);
+		if (repos === null) continue;
+		out.push({ id: `temp-dir:${target}`, kind: "temp-dir", target, reason: say(REASON_TEMP, { days: TEMP_MIN_AGE_MS / DAY_MS }), ageMs: now - entry.mtimeMs, bytes: null, ...(repos.length > 0 ? { repos } : {}) });
 	}
 	return out;
 }

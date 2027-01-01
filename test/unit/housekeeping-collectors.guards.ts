@@ -1,4 +1,6 @@
 import { deepStrictEqual, ok, strictEqual } from "node:assert/strict";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { DockerDeps } from "../../src/housekeeping/collectors/docker-image.ts";
 import type { OrphanDeps, OrphanProcess } from "../../src/housekeeping/collectors/orphan-test-process.ts";
@@ -34,7 +36,7 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	...["export function parseDockerSize", "export function jsonLines", "export async function dockerUsable", "async function images(", "function created(", "export const dockerImage"]
 		.map((anchor) => ({ file: `${C}/docker-image.ts`, anchor })),
 	{ file: `${C}/docker-build-cache.ts`, anchor: "export const dockerBuildCache" },
-	...["function within(", "function parse(", "async function worktrees(", "export function remoteTarget", "async function merged(", "async function cleanAndUnused(",
+	...["function within(", "function parse(", "async function worktrees(", "export function remoteTarget", "async function merged(", "export async function unsaved(", "async function cleanAndUnused(", "async function output(", "export function systemGit(",
 		"function unfinishedInside(", "async function judge(", "export const worktree:", "function strings(", "function workDetails(", "async function judgeWork(", "export const workWorktree:"]
 		.map((anchor) => ({ file: `${C}/worktree.ts`, anchor })),
 	...["export function shortBranch", "export class WorkBranches"].map((anchor) => ({ file: "src/merge/work-branches.ts", anchor })),
@@ -59,6 +61,7 @@ function gcDeps(over: Partial<GcDeps> = {}) {
 		size: async (path: string) => { sized.push(path); return 4096; },
 		remove: (path: string, kind: string) => { removed.push([path, kind]); },
 		terminate: (pid: number) => { terminated.push(pid); },
+		gitWork: { registered: async () => [], prune: async () => true },
 		...over,
 	} as GcDeps;
 	return { deps, removed, terminated, sized };
@@ -167,6 +170,35 @@ const workCandidate = (path: string, branch: string, workIds: unknown = ["w1"], 
 	({ id: `work-worktree:${path}`, collector: "work-worktree", target: path, reason: "x", ageMs: null, bytes: null, details: { gitDir: "/r/.git", branch, head: "bbb", targets, workIds } });
 
 export const GUARDS: readonly Guard<Modules>[] = [
+	{ name: "bug1025-gc-collector-prunes-the-repositories-of-a-moved-folder", run: async (m) => {
+		const found = gcCandidate("temp-dir", "/h/tmp/zgw-a", { repos: ["/r1", "/r2"] });
+		const c = m.shared.gcCollector(rule({ kind: "temp-dir", root: (r) => r.tmp, found: () => [found] }));
+		const act = async (fails: string | null) => {
+			const pruned: string[] = [];
+			const g = gcDeps({ gitWork: { registered: async () => [], prune: async (repo) => { pruned.push(repo); return repo !== fails; } } });
+			const result = await c.act(m.shared.toCandidate(found), { roots: ROOTS, deps: g.deps });
+			return { result, pruned, removed: g.removed.length };
+		};
+		deepStrictEqual(await act(null), { result: { ok: true, method: "trash" }, pruned: ["/r1", "/r2"], removed: 1 });
+		deepStrictEqual(await act("/r1"), { result: { ok: false, method: "git_prune", error: "git_prune_failed" }, pruned: ["/r1"], removed: 1 });
+	} },
+	{ name: "bug1025-a-git-run-over-its-time-limit-fails", run: async (m) => {
+		const bin = mkdtempSync(join(tmpdir(), "zgw-slow-git-"));
+		// A git that never answers; `exec` leaves one process for the limit to kill. The limit is what is tested.
+		writeFileSync(join(bin, "git"), "#!/bin/sh\nexec sleep 30\n", { mode: 0o755 });
+		const path = process.env.PATH;
+		try {
+			process.env.PATH = `${bin}:${path}`;
+			const git = m.worktree.systemGit(200);
+			process.env.PATH = path;
+			const run = await git(["status"]);
+			ok(run.code !== 0);
+			strictEqual(run.stdout, "");
+		} finally {
+			process.env.PATH = path;
+			rmSync(bin, { recursive: true, force: true });
+		}
+	} },
 	{ name: "agent-drafts-age-by-updated-at-first-then-mtime", run: async (m) => {
 		// Given drafts whose updatedAt and mtime disagree, unreadable and malformed drafts, and an archived draft.
 		const ago = (days: number) => new Date(NOW - days * DAY).toISOString();

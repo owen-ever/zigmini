@@ -1,0 +1,76 @@
+일곱 버그를 모두 합친 코드의 검사, 2027-01-01 16시 47분 무렵 KST, 맥(arm64)
+검사한 코드: git tree 808db6ba0ac6c23bd6cf9eea96a1e3cafad07ebf (.omo를 뺀 모든 파일). 커밋한 코드와 같은지는 아래 "견줌"에 적습니다.
+
+== bun run typecheck: 종료 코드 0
+== 관련 단위 시험 (bun test, 파일 55개)
+ 1550 pass
+ 0 fail
+test/unit/main-waits.test.ts
+test/unit/work-question-release.test.ts
+test/unit/work-question-handoff.test.ts
+test/unit/question-deadlock.test.ts
+test/unit/question-rebind.test.ts
+test/unit/open-card-waits.test.ts
+test/unit/work-watch.test.ts
+test/unit/work.test.ts
+test/unit/hub.test.ts
+test/unit/main-question-release.test.ts
+test/unit/blocked-main-question.test.ts
+test/unit/moved-turn.test.ts
+test/unit/work-hold.test.ts
+test/unit/gc.test.ts
+test/unit/setup-wizard.test.ts
+test/unit/windows-services.test.ts
+test/unit/windows-doctor.test.ts
+test/unit/cli-doctor.test.ts
+test/unit/cli-launchd.test.ts
+test/unit/doctor-active-slot.test.ts
+test/unit/doc-links.test.ts
+test/unit/doc-tests.test.ts
+test/unit/engine-build.test.ts
+test/unit/engine-artifact.test.ts
+test/unit/engine-revision.test.ts
+test/unit/test-split.test.ts
+test/unit/package-shape.test.ts
+test/unit/mutation-select.test.ts
+test/unit/no-real-trash.test.ts
+test/unit/skill-commands.test.ts
+test/unit/manual.test.ts
+test/unit/decision-recheck-answer.test.ts
+test/unit/decision-reconcile.test.ts
+test/unit/decision-rotation.test.ts
+test/unit/decision-store.test.ts
+test/unit/decision-turn-end.test.ts
+test/unit/decisions-web.test.ts
+test/unit/decisions.test.ts
+test/unit/housekeeping-api.test.ts
+test/unit/housekeeping-auto-clean.test.ts
+test/unit/housekeeping-docker.test.ts
+test/unit/housekeeping-engine.test.ts
+test/unit/housekeeping-git-work.test.ts
+test/unit/housekeeping-guards.test.ts
+test/unit/housekeeping-orphan.test.ts
+test/unit/housekeeping-ported.test.ts
+test/unit/housekeeping-trash.test.ts
+test/unit/housekeeping-worktree.test.ts
+test/unit/work-watch-admission.test.ts
+test/unit/work-watch-compaction-log.test.ts
+test/unit/work-watch-holes.test.ts
+test/unit/work-watch-merge-wait.test.ts
+test/unit/work-watch-retest.test.ts
+test/unit/work-watch-stall.test.ts
+test/unit/work-watch-verdict.test.ts
+
+== 모든 뮤테이션 시험이 대상 코드를 찾는지 (bun run test:mutation --base 16319a112 --list)
+MUTATION_TARGETS_UNKNOWN count=0 files=
+MUTATION_ANCHORS checked=5909 missing=0 asked=73 unread=0
+
+== 커밋 뒤의 확인 (HEAD d07145f22, 18시 6분 무렵)
+bun run typecheck: 종료 코드 0
+133 pass
+0 fail
+Ran 133 tests across 9 files. [20.79s]
+시험 파일: housekeeping-git-work, doc-links, doc-tests, test-split, package-shape, no-real-trash, mutation-select, engine-build, engine-artifact
+
+== 견줌: 위에서 검사한 코드와 커밋한 코드
+다른 파일은 셋입니다. docs/patch-notes-next.md(글 세 줄), 1025의 시험 파일 둘(살아남은 변이를 잡으려고 더한 시험). 본 코드는 같습니다. 바뀐 시험은 커밋 뒤의 확인에서 돌렸습니다.

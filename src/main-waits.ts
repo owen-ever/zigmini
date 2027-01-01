@@ -4,10 +4,19 @@ import type { Verdict } from "./work-watch.ts";
  * Work 0f5a41be: main's goal rests while the gateway watches its works. The engine's goal feature knows only the engine's own wake
  * sources, so it woke main again and again for works that run outside of it. A work counts while the gateway will wake main for it
  * by itself; the number goes to main's open session (host/omo-bridge/main-waits.ts), which lets the goal rest while it is not 0.
+ *
+ * Bug 1024: a work's session gets the same message with the number of its required questions that still wait for the user.
  */
 export const MAIN_WAITS_RPC = "zgw.main_waits";
 /** The answer of a tool that hands a work something waits this long for main's session to hear of it. A slow engine must not hold main. */
 export const MAIN_WAITS_HEARD_MS = 1_000;
+/** A failed send is tried again after this long, then after twice as long each time, up to the maximum: a number that never arrives would leave the goal at rest. */
+export const MAIN_WAITS_RETRY_MS = 1_000;
+export const MAIN_WAITS_RETRY_MAX_MS = 60_000;
+/** A send without an answer for this long counts as failed. The number is only stated, so a second one does no harm. */
+export const MAIN_WAITS_ANSWER_MS = 30_000;
+/** The engine's answer when the session has no such part, because its bridge is older. Its goal never rests, so there is nothing to try again. */
+export const MAIN_WAITS_UNKNOWN = "unknown_extension_request";
 /** The event with which a bridge that just started asks for the number: a reload of the extensions inside an open session starts it at 0. */
 export const MAIN_WAITS_WANTED = "zgw.main_waits_wanted";
 /** The name of the gateway's wake source and hold in the engine. */

@@ -528,6 +528,8 @@ export interface OpenWorkCard {
 	readonly reason: string | null;
 	readonly answered: boolean;
 	readonly changedAt: number;
+	/** The newest command of the work when it asked. */
+	readonly commandSeq: number | null;
 }
 
 /**
@@ -4200,7 +4202,7 @@ export class Store {
 	/** Bug 847: every card of the work a person can still act on, with the facts that say whether the work still waits for it (src/work-watch.ts cardWait). */
 	openWorkCards(workId: string): OpenWorkCard[] {
 		return this.db.query<Omit<OpenWorkCard, "answered" | "changedAt"> & { answered: number; changedAt: string }, [string]>(`SELECT binding_state AS binding, status, reason,
-			submission_id IS NOT NULL AS answered, updated_at AS changedAt FROM decisions WHERE work_id = ? AND status IN ('pending','needs_review')`)
+			submission_id IS NOT NULL AS answered, updated_at AS changedAt, source_command_seq AS commandSeq FROM decisions WHERE work_id = ? AND status IN ('pending','needs_review')`)
 			.all(workId).map((row) => ({ ...row, answered: row.answered === 1, changedAt: Date.parse(row.changedAt) }));
 	}
 

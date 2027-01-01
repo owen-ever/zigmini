@@ -56,6 +56,8 @@ export interface DoctorItem { readonly id: string; readonly label: string; reado
 /** Open candidates per housekeeping role, or why they are not known. */
 export type HousekeepingScan = { readonly reconcile: number; readonly gc: number } | { readonly unchecked: string };
 export const HOUSEKEEPING_LIMIT_MS = 60_000;
+/** Bug 1018: longer than the 30 seconds a gateway pauses at most between two tries to connect (src/omo/client.ts). */
+export const CONNECT_WAIT_MS = 60_000;
 /** `encrypted`: whether a phone uses the encrypted port or waits there to be allowed (bug 825); an older gateway does not say. */
 export interface DoctorCounts { readonly devices: { readonly approved: number; readonly encrypted?: boolean }; readonly conversations: { readonly turns: number }; readonly providers: number }
 export interface ConsentView { readonly state: "valid" | "stale" | "missing" | "skipped"; readonly version: number | null; readonly noticeVersion: number | null }
@@ -272,6 +274,15 @@ export async function collect(deps: DoctorDeps, ctx: LaunchdContext, platform: s
 		counts, rpcDaemons: rpc ?? [], gcCandidates: found?.gc ?? null, reconcileCandidates: found?.reconcile ?? null };
 }
 
+/**
+ * Bug 1018: nothing but the gateway's link to the engine is missing. The gateway says `connecting` during a try, and `disconnected`
+ * between two tries, so one look cannot tell a link that is coming up from a broken one. A restart of the bridge cuts running work.
+ */
+function notConnectedYet(report: DoctorReport): boolean {
+	const broken = report.items.some((item) => item.status === "bad" && ["launchd.bridge", "service.bridge", "bridge.port", "gateway.health"].includes(item.id));
+	return !broken && (report.omo.status === "connecting" || report.omo.status === "disconnected");
+}
+
 /** Only the broken launchd agents; consent and a too-new schema are not fixed by a restart. */
 export function fixTargets(report: DoctorReport): Service[] {
 	const bad = new Set(report.items.filter((item) => item.status === "bad").map((item) => item.id));
@@ -344,6 +355,11 @@ export async function doctorCommand(argv: readonly string[], deps: DoctorDeps, c
 	let report = await collect(deps, ctx, platform);
 	let fixed: DoctorReport["fix"];
 	const note = json ? deps.err : deps.out;
+	if (notConnectedYet(report)) {
+		note(`게이트웨이가 엔진에 아직 연결되지 않았습니다. 연결하는 중일 수 있어 최대 ${CONNECT_WAIT_MS / 1000}초 동안 기다립니다.\n`);
+		await waitReady({ ...deps, out: () => {} }, ctx, platform, CONNECT_WAIT_MS);
+		report = await collect(deps, ctx, platform);
+	}
 	const tidied = fix && await tidy(deps, report, note);
 	if (fix && isWindows(platform)) {
 		const done = await (await windowsDoctor()).fixWindows(deps, ctx, report, tidied, note);

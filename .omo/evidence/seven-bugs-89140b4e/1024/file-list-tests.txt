@@ -1,0 +1,6 @@
+$ bun host/heavy-slot.ts run test --clean-env -- bun test ./test/unit/doc-links.test.ts ./test/unit/doc-tests.test.ts ./test/unit/no-real-trash.test.ts ./test/unit/package-shape.test.ts ./test/unit/skill-commands.test.ts ./test/unit/test-split.test.ts
+bun test v1.4.2 (744846f84)
+ 70 pass
+ 0 fail
+ 356 expect() calls
+Ran 70 tests across 6 files. [11.85s]

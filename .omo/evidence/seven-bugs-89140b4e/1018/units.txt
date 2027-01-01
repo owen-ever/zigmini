@@ -1,0 +1,52 @@
+$ bun host/heavy-slot.ts run test --clean-env -- bash "/tmp/zgw1018-units.sh"
+헤비슬롯 대기: test 6번째 (사용 중 1/2, 최대 4개까지 다시 늘릴 수 있음, 기록 없는 명령을 재는 중, 예상 없음)
+헤비슬롯 대기: test 5번째 (사용 중 2/2, 최대 4개까지 다시 늘릴 수 있음, 예상 없음)
+헤비슬롯 대기: test 5번째 (사용 중 2/2, 빈 메모리가 적어 최대 4개까지 아직 늘리지 못함, 예상 없음)
+헤비슬롯 대기: test 5번째 (사용 중 1/2, 빈 메모리가 적어 최대 4개까지 아직 늘리지 못함, 기록 없는 명령을 재는 중, 예상 없음)
+헤비슬롯 대기: test 5번째 (사용 중 1/2, 빈 메모리가 적어 최대 4개까지 아직 늘리지 못함, 기록 없는 명령을 재는 중, 예상 없음)
+헤비슬롯 대기: test 5번째 (사용 중 1/2, 빈 메모리가 적어 최대 4개까지 아직 늘리지 못함, 기록 없는 명령을 재는 중, 예상 없음)
+헤비슬롯 대기: test 3번째 (사용 중 1/2, 최대 4개까지 다시 늘릴 수 있음, 기록 없는 명령을 재는 중, 예상 없음)
+헤비슬롯 대기: test 3번째 (사용 중 1/2, 빈 메모리가 적어 최대 4개까지 아직 늘리지 못함, 기록 없는 명령을 재는 중, 예상 없음)
+헤비슬롯 대기: test 3번째 (사용 중 1/2, 빈 메모리가 적어 최대 4개까지 아직 늘리지 못함, 기록 없는 명령을 재는 중, 예상 없음)
+헤비슬롯 대기: test 3번째 (사용 중 1/2, 최대 4개까지 다시 늘릴 수 있음, 기록 없는 명령을 재는 중, 예상 없음)
+헤비슬롯 대기: test 3번째 (사용 중 1/2, 최대 4개까지 다시 늘릴 수 있음, 기록 없는 명령을 재는 중, 예상 없음)
+== OLD source, new guards
+(fail) guard (unmutated): bug-1018-a-gateway-that-is-connecting-gets-time-to-connect-and-the-bridge-keeps-its-pid [3.79ms]
+(fail) guard (unmutated): bug-1018-a-gateway-that-is-disconnected-gets-time-to-connect-and-the-bridge-keeps-its-pid [0.46ms]
+(fail) guard (unmutated): bug-1018-a-gateway-that-never-connects-is-bad-after-60-seconds-and-only-then-is-the-bridge-started-again [0.22ms]
+(fail) guard (unmutated): bug-1018-there-is-no-wait-for-what-time-does-not-mend [0.26ms]
+(fail) windows doctor: 1018-fix-gives-a-gateway-that-is-connecting-time-and-restarts-nothing-once-it-is-connected [0.55ms]
+(fail) guard (unmutated): bug-1018-a-gateway-that-is-connecting-gets-time-to-connect-and-the-bridge-keeps-its-pid [3.79ms]
+(fail) guard (unmutated): bug-1018-a-gateway-that-is-disconnected-gets-time-to-connect-and-the-bridge-keeps-its-pid [0.46ms]
+(fail) guard (unmutated): bug-1018-a-gateway-that-never-connects-is-bad-after-60-seconds-and-only-then-is-the-bridge-started-again [0.22ms]
+(fail) guard (unmutated): bug-1018-there-is-no-wait-for-what-time-does-not-mend [0.26ms]
+(fail) windows doctor: 1018-fix-gives-a-gateway-that-is-connecting-time-and-restarts-nothing-once-it-is-connected [0.55ms]
+ 84 pass
+ 5 fail
+== NEW source
+bun test v1.4.2 (744846f84)
+
+test/unit/cli-doctor.test.ts:
+
+test/unit/doctor-active-slot.test.ts:
+
+test/unit/windows-doctor.test.ts:
+firewall: Windows did not say whether its firewall is on
+firewall: Windows did not say whether its firewall is on
+firewall: Windows did not say whether its firewall is on
+firewall: Windows did not say whether its firewall is on
+
+test/unit/cli-launchd.test.ts:
+
+test/unit/setup-wizard.test.ts:
+
+test/unit/windows-services.test.ts:
+
+test/unit/doc-links.test.ts:
+
+test/unit/doc-tests.test.ts:
+
+ 216 pass
+ 0 fail
+ 220 expect() calls
+Ran 216 tests across 8 files. [13.55s]

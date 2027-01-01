@@ -471,10 +471,10 @@ export function healthUrl(ctx: LaunchdContext): string {
 	return `http://127.0.0.1:${ctx.paths.ports.web}/api/health`;
 }
 
-export async function waitReady(deps: LaunchdDeps, ctx: LaunchdContext, platform: string = process.platform): Promise<boolean> {
+export async function waitReady(deps: LaunchdDeps, ctx: LaunchdContext, platform: string = process.platform, limitMs: number = HEALTH_WAIT_MS): Promise<boolean> {
 	const lang = resolveLanguage(ctx.paths.home, ctx.env, deps.readText);
 	const started = deps.now();
-	const deadline = started + HEALTH_WAIT_MS;
+	const deadline = started + limitMs;
 	let report = started + PROGRESS_EVERY_MS;
 	let diagnose = started + DIAGNOSTIC_EVERY_MS;
 	let disconnectedSince: number | null = null;

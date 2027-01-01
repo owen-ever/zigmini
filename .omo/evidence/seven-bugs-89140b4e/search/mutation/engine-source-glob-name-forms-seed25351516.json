@@ -1,0 +1,327 @@
+{
+  "seed": 25351516,
+  "candidates": [
+    "host/omo-check/source/senpi/glob-name-forms.patch#logical-flip#0#+\t\tconst names = closed && !exact ? entryMatcher(pattern, /\\p{Uppercase}/v.test(pattern) ? \"v\" : \"vi\") : undefined;",
+    "host/omo-check/source/senpi/glob-name-forms.patch#negation-removal#0#+\t\tconst names = closed && !exact ? entryMatcher(pattern, /\\p{Uppercase}/v.test(pattern) ? \"v\" : \"vi\") : undefined;",
+    "host/omo-check/source/senpi/glob-name-forms.patch#case-swap#0#+\t\tconst names = closed && !exact ? entryMatcher(pattern, /\\p{Uppercase}/v.test(pattern) ? \"v\" : \"vi\") : undefined;",
+    "host/omo-check/source/senpi/glob-name-forms.patch#equality-flip#0#+\t\tif (order === \"walk\" && names === undefined) args.push(\"--max-results\", String(limit));",
+    "host/omo-check/source/senpi/glob-name-forms.patch#equality-flip#1#+\t\tif (order === \"walk\" && names === undefined) args.push(\"--max-results\", String(limit));",
+    "host/omo-check/source/senpi/glob-name-forms.patch#logical-flip#0#+\t\tif (order === \"walk\" && names === undefined) args.push(\"--max-results\", String(limit));",
+    "host/omo-check/source/senpi/glob-name-forms.patch#equality-flip#0#+\t\t\t\tif (names?.(anchored ? path.relative(searchPath, line) : path.basename(line)) === false) continue;",
+    "host/omo-check/source/senpi/glob-name-forms.patch#boolean-flip#0#+\t\t\t\tif (names?.(anchored ? path.relative(searchPath, line) : path.basename(line)) === false) continue;",
+    "host/omo-check/source/senpi/glob-name-forms.patch#anchor-swap#0#+\t\t\t\tif (names?.(anchored ? path.relative(searchPath, line) : path.basename(line)) === false) continue;",
+    "host/omo-check/source/senpi/glob-name-forms.patch#equality-flip#0#+\t\t\t\tif (names !== undefined && out.full()) return out.result();",
+    "host/omo-check/source/senpi/glob-name-forms.patch#logical-flip#0#+\t\t\t\tif (names !== undefined && out.full()) return out.result();",
+    "host/omo-check/source/senpi/glob-name-forms.patch#one-byte-only#0#+\tsome: String.raw`(?-u:[^\\x2f])+`,",
+    "host/omo-check/source/senpi/glob-name-forms.patch#equality-flip#0#+\t\tif (some === undefined || !anyForm) source += text;",
+    "host/omo-check/source/senpi/glob-name-forms.patch#logical-flip#0#+\t\tif (some === undefined || !anyForm) source += text;",
+    "host/omo-check/source/senpi/glob-name-forms.patch#negation-removal#0#+\t\tif (some === undefined || !anyForm) source += text;",
+    "host/omo-check/source/senpi/glob-name-forms.patch#boolean-flip#0#+\t\t\texact = false;",
+    "host/omo-check/source/senpi/glob-name-forms.patch#statement-dropped#0#+\t\t\texact = false;",
+    "host/omo-check/source/senpi/glob-name-forms.patch#negation-removal#0#+\t\t\tif (!source.endsWith(some)) source += some;",
+    "host/omo-check/source/senpi/glob-name-forms.patch#equality-flip#0#+\t\t} else if (char === \"?\") put(one, true);",
+    "host/omo-check/source/senpi/glob-name-forms.patch#boolean-flip#0#+\t\t} else if (char === \"?\") put(one, true);",
+    "host/omo-check/source/senpi/glob-name-forms.patch#equality-flip#0#+\t\t\t\tput(`[[${not}${set}]&&${one}]`, not !== \"\" || beyondAscii(set));",
+    "host/omo-check/source/senpi/glob-name-forms.patch#logical-flip#0#+\t\t\t\tput(`[[${not}${set}]&&${one}]`, not !== \"\" || beyondAscii(set));",
+    "host/omo-check/source/senpi/glob-name-forms.patch#logical-flip#1#+\t\t\t\tput(`[[${not}${set}]&&${one}]`, not !== \"\" || beyondAscii(set));",
+    "host/omo-check/source/senpi/glob-name-forms.patch#ascii-only#0#+\t\t\t\tput(`[[${not}${set}]&&${one}]`, not !== \"\" || beyondAscii(set));",
+    "host/omo-check/source/senpi/glob-name-forms.patch#ascii-only#0#+\t\t\tput(literal(plain), beyondAscii(plain));",
+    "host/omo-check/source/senpi/glob-name-forms.patch#ascii-only#0#+\t\t\tput(literal(char), beyondAscii(char));",
+    "host/omo-check/source/senpi/glob-name-forms.patch#forms-apart#0#+\treturn new RegExp(`^${globSource(glob.normalize(), JAVASCRIPT).source}$`, flags);",
+    "host/omo-check/source/senpi/glob-name-forms.patch#forms-apart#0#+\treturn (entry) => matcher.test(entry.split(path.sep).join(\"/\").normalize());",
+    "host/omo-check/source/senpi/glob-name-forms.patch#anchor-swap#0#+\t\t\tif (names(anchored ? relative : dirent.name)) {"
+  ],
+  "results": [
+    {
+      "id": "host/omo-check/source/senpi/glob-name-forms.patch#anchor-swap#0#+\t\t\t\tif (names?.(anchored ? path.relative(searchPath, line) : path.basename(line)) === false) continue;",
+      "file": "host/omo-check/source/senpi/glob-name-forms.patch",
+      "line": 32,
+      "operator": "anchor-swap",
+      "killedBy": "bug 1020: a pattern in either form finds a name in either form, and fd is asked for no less, on every platform: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 820,
+      "peakBytes": 111214592
+    },
+    {
+      "id": "host/omo-check/source/senpi/glob-name-forms.patch#equality-flip#0#+\t\t\t\tif (names !== undefined && out.full()) return out.result();",
+      "file": "host/omo-check/source/senpi/glob-name-forms.patch",
+      "line": 34,
+      "operator": "equality-flip",
+      "killedBy": "the limit counts the files that are left, and fd does not stop before there are enough: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 2041,
+      "peakBytes": 127533056
+    },
+    {
+      "id": "host/omo-check/source/senpi/glob-name-forms.patch#ascii-only#0#+\t\t\tput(literal(plain), beyondAscii(plain));",
+      "file": "host/omo-check/source/senpi/glob-name-forms.patch",
+      "line": 114,
+      "operator": "ascii-only",
+      "killedBy": "bug 1020: a pattern in either form finds a name in either form, and fd is asked for no less, on every platform: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 1188,
+      "peakBytes": 115802112
+    },
+    {
+      "id": "host/omo-check/source/senpi/glob-name-forms.patch#negation-removal#0#+\t\tif (some === undefined || !anyForm) source += text;",
+      "file": "host/omo-check/source/senpi/glob-name-forms.patch",
+      "line": 82,
+      "operator": "negation-removal",
+      "killedBy": "bug 1020: a pattern in either form finds a name in either form, and fd is asked for no less, on every platform: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 816,
+      "peakBytes": 110280704
+    },
+    {
+      "id": "host/omo-check/source/senpi/glob-name-forms.patch#logical-flip#0#+\t\tif (some === undefined || !anyForm) source += text;",
+      "file": "host/omo-check/source/senpi/glob-name-forms.patch",
+      "line": 82,
+      "operator": "logical-flip",
+      "killedBy": "bug 1020: a pattern in either form finds a name in either form, and fd is asked for no less, on every platform: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 927,
+      "peakBytes": 110428160
+    },
+    {
+      "id": "host/omo-check/source/senpi/glob-name-forms.patch#equality-flip#0#+\t\tif (order === \"walk\" && names === undefined) args.push(\"--max-results\", String(limit));",
+      "file": "host/omo-check/source/senpi/glob-name-forms.patch",
+      "line": 24,
+      "operator": "equality-flip",
+      "killedBy": "a pattern of plain letters is left to fd alone, with its limit: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 2285,
+      "peakBytes": 119472128
+    },
+    {
+      "id": "host/omo-check/source/senpi/glob-name-forms.patch#equality-flip#1#+\t\tif (order === \"walk\" && names === undefined) args.push(\"--max-results\", String(limit));",
+      "file": "host/omo-check/source/senpi/glob-name-forms.patch",
+      "line": 24,
+      "operator": "equality-flip",
+      "killedBy": "the limit counts the files that are left, and fd does not stop before there are enough: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 2266,
+      "peakBytes": 124502016
+    },
+    {
+      "id": "host/omo-check/source/senpi/glob-name-forms.patch#negation-removal#0#+\t\tconst names = closed && !exact ? entryMatcher(pattern, /\\p{Uppercase}/v.test(pattern) ? \"v\" : \"vi\") : undefined;",
+      "file": "host/omo-check/source/senpi/glob-name-forms.patch",
+      "line": 22,
+      "operator": "negation-removal",
+      "killedBy": "bug 1020: a pattern in either form finds a name in either form, and fd is asked for no less, on every platform: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 831,
+      "peakBytes": 110706688
+    },
+    {
+      "id": "host/omo-check/source/senpi/glob-name-forms.patch#case-swap#0#+\t\tconst names = closed && !exact ? entryMatcher(pattern, /\\p{Uppercase}/v.test(pattern) ? \"v\" : \"vi\") : undefined;",
+      "file": "host/omo-check/source/senpi/glob-name-forms.patch",
+      "line": 22,
+      "operator": "case-swap",
+      "killedBy": "bug 1020: a pattern in either form finds a name in either form, and fd is asked for no less, on every platform: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 1494,
+      "peakBytes": 118292480
+    },
+    {
+      "id": "host/omo-check/source/senpi/glob-name-forms.patch#equality-flip#0#+\t\tif (some === undefined || !anyForm) source += text;",
+      "file": "host/omo-check/source/senpi/glob-name-forms.patch",
+      "line": 82,
+      "operator": "equality-flip",
+      "killedBy": "bug 1020: a pattern in either form finds a name in either form, and fd is asked for no less, on every platform: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 786,
+      "peakBytes": 107823104
+    },
+    {
+      "id": "host/omo-check/source/senpi/glob-name-forms.patch#ascii-only#0#+\t\t\t\tput(`[[${not}${set}]&&${one}]`, not !== \"\" || beyondAscii(set));",
+      "file": "host/omo-check/source/senpi/glob-name-forms.patch",
+      "line": 106,
+      "operator": "ascii-only",
+      "killedBy": "bug 1020: a pattern in either form finds a name in either form, and fd is asked for no less, on every platform: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 962,
+      "peakBytes": 110641152
+    },
+    {
+      "id": "host/omo-check/source/senpi/glob-name-forms.patch#logical-flip#0#+\t\tif (order === \"walk\" && names === undefined) args.push(\"--max-results\", String(limit));",
+      "file": "host/omo-check/source/senpi/glob-name-forms.patch",
+      "line": 24,
+      "operator": "logical-flip",
+      "killedBy": "the limit counts the files that are left, and fd does not stop before there are enough: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 2430,
+      "peakBytes": 122781696
+    },
+    {
+      "id": "host/omo-check/source/senpi/glob-name-forms.patch#ascii-only#0#+\t\t\tput(literal(char), beyondAscii(char));",
+      "file": "host/omo-check/source/senpi/glob-name-forms.patch",
+      "line": 118,
+      "operator": "ascii-only",
+      "killedBy": "bug 1020: a pattern in either form finds a name in either form, and fd is asked for no less, on every platform: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 877,
+      "peakBytes": 104464384
+    },
+    {
+      "id": "host/omo-check/source/senpi/glob-name-forms.patch#equality-flip#0#+\t\t\t\tif (names?.(anchored ? path.relative(searchPath, line) : path.basename(line)) === false) continue;",
+      "file": "host/omo-check/source/senpi/glob-name-forms.patch",
+      "line": 32,
+      "operator": "equality-flip",
+      "killedBy": "bug 1020: a pattern in either form finds a name in either form, and fd is asked for no less, on every platform: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 903,
+      "peakBytes": 109035520
+    },
+    {
+      "id": "host/omo-check/source/senpi/glob-name-forms.patch#boolean-flip#0#+\t\t\texact = false;",
+      "file": "host/omo-check/source/senpi/glob-name-forms.patch",
+      "line": 84,
+      "operator": "boolean-flip",
+      "killedBy": "bug 1020: a pattern in either form finds a name in either form, and fd is asked for no less, on every platform: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 995,
+      "peakBytes": 111017984
+    },
+    {
+      "id": "host/omo-check/source/senpi/glob-name-forms.patch#logical-flip#0#+\t\tconst names = closed && !exact ? entryMatcher(pattern, /\\p{Uppercase}/v.test(pattern) ? \"v\" : \"vi\") : undefined;",
+      "file": "host/omo-check/source/senpi/glob-name-forms.patch",
+      "line": 22,
+      "operator": "logical-flip",
+      "killedBy": "a pattern of plain letters is left to fd alone, with its limit: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 2391,
+      "peakBytes": 117506048
+    },
+    {
+      "id": "host/omo-check/source/senpi/glob-name-forms.patch#equality-flip#0#+\t\t} else if (char === \"?\") put(one, true);",
+      "file": "host/omo-check/source/senpi/glob-name-forms.patch",
+      "line": 97,
+      "operator": "equality-flip",
+      "killedBy": "bug 1020: a pattern in either form finds a name in either form, and fd is asked for no less, on every platform: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 973,
+      "peakBytes": 110542848
+    },
+    {
+      "id": "host/omo-check/source/senpi/glob-name-forms.patch#boolean-flip#0#+\t\t\t\tif (names?.(anchored ? path.relative(searchPath, line) : path.basename(line)) === false) continue;",
+      "file": "host/omo-check/source/senpi/glob-name-forms.patch",
+      "line": 32,
+      "operator": "boolean-flip",
+      "killedBy": "bug 1020: a pattern in either form finds a name in either form, and fd is asked for no less, on every platform: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 1276,
+      "peakBytes": 109838336
+    },
+    {
+      "id": "host/omo-check/source/senpi/glob-name-forms.patch#one-byte-only#0#+\tsome: String.raw`(?-u:[^\\x2f])+`,",
+      "file": "host/omo-check/source/senpi/glob-name-forms.patch",
+      "line": 52,
+      "operator": "one-byte-only",
+      "killedBy": "bug 1020: a pattern in either form finds a name in either form, and fd is asked for no less, on every platform: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 1048,
+      "peakBytes": 104415232
+    },
+    {
+      "id": "host/omo-check/source/senpi/glob-name-forms.patch#boolean-flip#0#+\t\t} else if (char === \"?\") put(one, true);",
+      "file": "host/omo-check/source/senpi/glob-name-forms.patch",
+      "line": 97,
+      "operator": "boolean-flip",
+      "killedBy": "bug 1020: a pattern in either form finds a name in either form, and fd is asked for no less, on every platform: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 1452,
+      "peakBytes": 122290176
+    },
+    {
+      "id": "host/omo-check/source/senpi/glob-name-forms.patch#equality-flip#0#+\t\t\t\tput(`[[${not}${set}]&&${one}]`, not !== \"\" || beyondAscii(set));",
+      "file": "host/omo-check/source/senpi/glob-name-forms.patch",
+      "line": 106,
+      "operator": "equality-flip",
+      "killedBy": "a pattern of plain letters is left to fd alone, with its limit: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 2697,
+      "peakBytes": 130170880
+    },
+    {
+      "id": "host/omo-check/source/senpi/glob-name-forms.patch#statement-dropped#0#+\t\t\texact = false;",
+      "file": "host/omo-check/source/senpi/glob-name-forms.patch",
+      "line": 84,
+      "operator": "statement-dropped",
+      "killedBy": "bug 1020: a pattern in either form finds a name in either form, and fd is asked for no less, on every platform: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 1106,
+      "peakBytes": 109641728
+    },
+    {
+      "id": "host/omo-check/source/senpi/glob-name-forms.patch#forms-apart#0#+\treturn (entry) => matcher.test(entry.split(path.sep).join(\"/\").normalize());",
+      "file": "host/omo-check/source/senpi/glob-name-forms.patch",
+      "line": 136,
+      "operator": "forms-apart",
+      "killedBy": "bug 1020: a pattern in either form finds a name in either form, and fd is asked for no less, on every platform: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 929,
+      "peakBytes": 106250240
+    },
+    {
+      "id": "host/omo-check/source/senpi/glob-name-forms.patch#forms-apart#0#+\treturn new RegExp(`^${globSource(glob.normalize(), JAVASCRIPT).source}$`, flags);",
+      "file": "host/omo-check/source/senpi/glob-name-forms.patch",
+      "line": 127,
+      "operator": "forms-apart",
+      "killedBy": "bug 1020: a pattern in either form finds a name in either form, and fd is asked for no less, on every platform: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 886,
+      "peakBytes": 105431040
+    },
+    {
+      "id": "host/omo-check/source/senpi/glob-name-forms.patch#anchor-swap#0#+\t\t\tif (names(anchored ? relative : dirent.name)) {",
+      "file": "host/omo-check/source/senpi/glob-name-forms.patch",
+      "line": 154,
+      "operator": "anchor-swap",
+      "killedBy": "bug 1020: a search without fd finds the same names: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 2124,
+      "peakBytes": 120946688
+    },
+    {
+      "id": "host/omo-check/source/senpi/glob-name-forms.patch#logical-flip#1#+\t\t\t\tput(`[[${not}${set}]&&${one}]`, not !== \"\" || beyondAscii(set));",
+      "file": "host/omo-check/source/senpi/glob-name-forms.patch",
+      "line": 106,
+      "operator": "logical-flip",
+      "killedBy": "bug 1020: a pattern in either form finds a name in either form, and fd is asked for no less, on every platform: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 1044,
+      "peakBytes": 107266048
+    },
+    {
+      "id": "host/omo-check/source/senpi/glob-name-forms.patch#logical-flip#0#+\t\t\t\tif (names !== undefined && out.full()) return out.result();",
+      "file": "host/omo-check/source/senpi/glob-name-forms.patch",
+      "line": 34,
+      "operator": "logical-flip",
+      "killedBy": "bug 1020: a pattern in either form finds a name in either form, and fd is asked for no less, on every platform: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 1011,
+      "peakBytes": 107429888
+    },
+    {
+      "id": "host/omo-check/source/senpi/glob-name-forms.patch#negation-removal#0#+\t\t\tif (!source.endsWith(some)) source += some;",
+      "file": "host/omo-check/source/senpi/glob-name-forms.patch",
+      "line": 85,
+      "operator": "negation-removal",
+      "killedBy": "bug 1020: a pattern in either form finds a name in either form, and fd is asked for no less, on every platform: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 1130,
+      "peakBytes": 109494272
+    },
+    {
+      "id": "host/omo-check/source/senpi/glob-name-forms.patch#logical-flip#0#+\t\t\t\tput(`[[${not}${set}]&&${one}]`, not !== \"\" || beyondAscii(set));",
+      "file": "host/omo-check/source/senpi/glob-name-forms.patch",
+      "line": 106,
+      "operator": "logical-flip",
+      "killedBy": "bug 1020: a pattern in either form finds a name in either form, and fd is asked for no less, on every platform: Invalid regular expression: invalid class set character",
+      "verdict": "killed",
+      "ms": 1175,
+      "peakBytes": 124092416
+    }
+  ],
+  "survivors": []
+}

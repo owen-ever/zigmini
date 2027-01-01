@@ -1,0 +1,19 @@
+/System/Library 전체를 찾는 시간, 맥(arm64), fd 10.5.2, 2027-01-01 KST, 도구는 tools/find-exact-check.ts의 speed
+두 엔진을 번갈아 다섯 번씩 돌리려 했고, 명령의 5분 상한 때문에 네 번씩 쟀습니다. 가운데 값(가장 빠름~가장 느림)입니다.
+아무 파일도 맞지 않는 패턴이라 끝까지 훑습니다. <ABS>/*.zzz는 이제 /System/Library 바로 아래만 봅니다.
+
+*.zzz            before  8082 ms (7602~8282, n=4)   after  8491 ms (8196~8889, n=4)
+**/*.zzz         before  8330 ms (7926~8674, n=4)   after  8112 ms (7900~8690, n=4)
+sub/*.zzz        before  7995 ms (7650~8530, n=4)   after  7956 ms (7790~8680, n=4)
+<ABS>/**/*.zzz   before  8148 ms (7792~8986, n=4)   after  7896 ms (7761~8518, n=4)
+<ABS>/*.zzz      before  8209 ms (7860~8702, n=4)   after    30 ms (24~34, n=4)
+
+폴더가 없는 패턴(*.zzz)만 다시 잰 것. fd를 전의 방식(글로브)과 지금의 방식(정규식, 전체 경로)으로 번갈아 부름, tools/fd-cost.ts
+첫째는 /System/Library/Frameworks 열두 쌍, 둘째는 /System/Library 다섯 쌍입니다. cpu는 모든 코어의 프로세서 시간을 더한 것입니다.
+
+wall  before 267 ms (241~823) after 266 ms (238~308) pairs after-before, middle -8 ms after slower in 5/12
+cpu   before 2931 ms (2380~9783) after 2838 ms (2313~3137) pairs after-before, middle -183 ms after slower in 3/12
+codes true 0 FDCOST_DONE
+wall  before 7794 ms (7654~7828) after 7773 ms (7719~8082) pairs after-before, middle 76 ms after slower in 3/5
+cpu   before 99895 ms (98912~101549) after 101217 ms (100419~103146) pairs after-before, middle 1283 ms after slower in 4/5
+codes true 0 FDCOST_DONE
