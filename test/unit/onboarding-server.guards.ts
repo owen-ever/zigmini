@@ -500,6 +500,8 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			const second = await openPage(url!);
 			strictEqual(second.cookie, first.cookie);
 			strictEqual((await first.get("/api/setup/state")).status, 200);
+			const answer = await request(page, "/reopen", { host, "x-zigmini-setup-key": key }, "POST");
+			deepStrictEqual([answer.status, answer.headers.get("cache-control"), await answer.json()], [200, "no-store", { ok: true, url: `http://127.0.0.1:${page.port}/start?token=${"3".repeat(64)}` }]);
 			strictEqual(await m.server.askPage({ ...running, key: "wrong" }, "reopen"), null);
 			await m.server.askPage(running, "stop");
 			strictEqual((await page.outcome).kind, "stopped");

@@ -39,12 +39,16 @@ test("A12 main model HTTP and event data preserve the captured contract", async 
 		const put = await curlModel(t.base, "/api/model", { provider: "provider-a", modelId: "model-y" });
 		const event = await changed;
 		const after = await curlModel(t.base);
-		// Then neither the API nor any field in model.changed.data differs from the pinned capture.
+		// Then neither the API nor any field in model.changed.data differs from the pinned capture, but for the field of improvement 1031.
 		const capture = { before, put, after, eventData: event.data };
 		console.log("MAIN_CONTRACT_CAPTURE", JSON.stringify(capture));
 		const baseline = join(import.meta.dir, "../../.omo/evidence/agent-model348-middlebug-20261114/models/main-contract-before.json");
 		expect(existsSync(baseline)).toBe(true);
-		deepStrictEqual(capture, JSON.parse(await Bun.file(baseline).text()).capture);
+		const pinned = JSON.parse(await Bun.file(baseline).text()).capture;
+		// Improvement 1031 added one field: the thinking levels of main's current model. The engine of this fixture names none.
+		const withLevels = (data: object) => ({ ...data, thinkingLevels: [] });
+		const answered = (reply: { status: number; data: object }) => ({ ...reply, data: withLevels(reply.data) });
+		deepStrictEqual(capture, { before: answered(pinned.before), put: answered(pinned.put), after: answered(pinned.after), eventData: withLevels(pinned.eventData) });
 		expect(put.status).toBe(200);
 		expect(after.data.current).toEqual({ provider: "provider-a", id: "model-y", name: "Model Y A" });
 	});
