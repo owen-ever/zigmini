@@ -1803,6 +1803,7 @@ function finishShutdown(code: number): void {
 	omo.stop();
 	trustedServer.stop();
 	phones.stop();
+	replyNotifications.stopCleaning();
 	store.close();
 	process.exit(code);
 }
@@ -1825,5 +1826,6 @@ if (!leaving) {
 	if (phones.held.length > 0) console.log(`phone ports: ${phones.held.map(phonePortNumber).join(", ")} stays closed until an administrator allows it in the Windows firewall`);
 	if (isWindows()) void watchPhonePorts(() => phones.held.length > 0, openAllowedPorts, firewall);
 	housekeepingScan("start");
+	replyNotifications.clean();
 	void removeLeftovers(runtime.omo).catch((error) => console.error("engine install leftovers:", error));
 }

@@ -1460,7 +1460,7 @@ export class Hub {
 			await notificationHistory(conv.threadId, (entry) => {
 				if (!current()) throw new Error("reply_baseline_discarded");
 				if (revision !== undefined) this.options.replies?.observe({ sessionPath, conv: conv.id, title: conv.title }, [entry], revision);
-			}, true);
+			});
 			if (!current()) throw new Error("reply_baseline_discarded");
 		}
 	}

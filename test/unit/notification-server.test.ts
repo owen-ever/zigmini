@@ -32,9 +32,9 @@ test("settings reject invalid requests without writes or events and default inva
 test("activation is serialized behind a durable native baseline and disable cancels pending", async () => {
 	const dir = mkdtempSync(join(tmpdir(), "zgw-notification-api-"));
 	const store = new storeModule.Store(dir);
+	const replies = new notifications.ReplyNotifications<object>(store, () => {});
 	try {
 		// Given: a subscribed activation barrier and old native history.
-		const replies = new notifications.ReplyNotifications<object>(store, () => {});
 		const started = Promise.withResolvers<void>();
 		const release = Promise.withResolvers<void>();
 		const events: string[] = [];
@@ -57,5 +57,5 @@ test("activation is serialized behind a durable native baseline and disable canc
 		expect(events).toEqual(["all-replies", "inbox-only"]);
 		expect(store.getSetting("notifications.mode")).toBe("inbox-only");
 		expect(store.pendingReplyNotifications("phone")).toEqual([]);
-	} finally { store.close(); rmSync(dir, { recursive: true, force: true }); }
+	} finally { replies.stopCleaning(); store.close(); rmSync(dir, { recursive: true, force: true }); }
 });

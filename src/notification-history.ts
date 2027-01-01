@@ -8,7 +8,6 @@ import { nativeReplyEntry, type NativeReplyEntry } from "./reply-notifications.t
 export async function notificationHistory(
 	path: string,
 	visit: (entry: NativeReplyEntry) => void,
-	baseline = false,
 ): Promise<void> {
 	let file;
 	try { file = await open(path, "r"); }
@@ -41,7 +40,7 @@ export async function notificationHistory(
 					header = true;
 				} else {
 					if (entry.type === "session") throw new Error("reply_history_duplicate_header");
-					visit(baseline ? { id: entry.id, type: entry.type } : entry);
+					visit(entry);
 				}
 			}
 		}
