@@ -1,0 +1,25 @@
+The update of the operator's Mac from 4.2.0-beta to the published 4.2.1-beta (January 1, 2027, KST).
+The package on npm is the checked one: sha256 c06184b8bdbef364803dee371c3033dc57455038fb37c8fd95ceab33d5bb3ead.
+
+How long npm took:
+engine 0.0.7-beta: published 11:50:04, listed 12:07:41, file served 12:11:31, so 21 minutes 27 seconds. Both addresses passed engine-pack.ts
+         --check-addresses at 12:11:45, and only then the pull request was merged and the tag set.
+gateway: the publish command ended 12:20:49 with the version listed, the file was served at 12:23:53.
+The package from npm, in an isolated home: fresh install 9/0, setup page 11/0, update from 4.2.0-beta 10/0 (24.6 seconds, not rolled back).
+
+The update waited for an open inbox card. A program read the number of cards every 25 seconds and started the update 60 seconds after it was 0.
+13:11:34 no card left, 13:12:34 the program calls zigmini update 4.2.1-beta, 13:13:11 it ends with exit code 0: ok=true, rolledBack=false.
+The engine went from 0.0.6-beta to 0.0.7-beta (revision 9) in 12 seconds. The installed build is d65f6952b, the commit of the tag.
+13:14:29 the bridge and the engine of 4.2.0-beta are gone, 78 seconds after the update. Slot b is the only one.
+
+Checked after it: /api/health says omo=ready, ports 8700 and 8701 are open, the app port refuses a request without a phone (401), and four web files
+(access-firewall.js, app.js, i18n/main.js, index.html) are those of the tag, byte for byte. Nobody looked at the page in a browser.
+The work that ran during the update (47ca2c5d, with sub-tasks) went on, and so did this one (45c181a2), with a real model on the new engine.
+
+Seen in the log while the old engine ended, and not again until 13:15:33:
+one work routing gave up waiting for an answer (omo_unanswered, a work that was finished before), one open_session was refused (host_draining), and four
+calls to slot a failed (omo_not_connected). All three kinds are in the log of earlier versions, too.
+/api/health said accounts.ready=false for a while after the update. That field is the status somebody read last (src/accounts/api.ts, health), and nobody
+         had read it since the gateway started. It doesn't mean that an account fails. At 13:16:34 it was still false.
+Not new, and harmless: after 256 opened sessions the gateway marks every further one as "invalid, open_correlation_limit" in its log. The sessions open
+         normally. Only the record stops to follow them (src/omo/recovery-receipt.ts, MAX_TRACKED_OPEN_RECEIPTS).
