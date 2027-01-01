@@ -503,12 +503,13 @@ around a 16dp icon, memo text field filling the chat area, chat image max width 
   material. The microphone is the Stop material while it records and switched off while the recording is recognised; the
   three say their names to TalkBack. In a narrow width the memo button loses its word; every tool is a 44dp press. Tags:
   `input`, `memo-open`, `attach-open`, `ptt`, `ptt-cancel`, `interrupt`, `send`, `send-images`,
-  `composer-status`, `host-unsupported`. For the left hand the row of the tools is its mirror image (section 7, The two hands).
+  `composer-status`. For the left hand the row of the tools is its mirror image (section 7, The two hands).
 - **Clip menu** (`ClipMenu`): a panel that floats above the clip (`pop`, 1dp `neutral`, 14dp corners, 280dp wide). It begins at
   the left edge of the clip, or for the left hand ends at its right edge, and stays inside the window. Rows of
   at least 44dp with an icon, a name and a short note: "Attach photos" (the photo picker; "Up to 4"), "Attach a Mac file"
-  (opens the list that typing @ opens; switched off on a gateway without Mac files), "Refer to a message" (says "Swipe a
-  message to the left."; a press only closes the menu), "Pick a skill or command" (puts the lone "/" in an empty draft, which
+  (opens the list that typing @ opens; dimmed while no file can be attached, and a press then says why in a toast: Windows, a
+  gateway that takes no files, or a connection that is still being made; nothing about it stands in the composer itself),
+  "Refer to a message" (says "Swipe a message to the left."; a press only closes the menu), "Pick a skill or command" (puts the lone "/" in an empty draft, which
   opens the slash menu; switched off while the draft has words or references). A press outside or Back closes it. Tags:
   `attach-menu`, `attach`, `attach-file`, `attach-ref`, `attach-bookmark`, `attach-command`.
 - **Memo panel**: fills the chat area, `pop` with a 1dp `neutral` edge and 14dp corners. Head: the title over "Saved

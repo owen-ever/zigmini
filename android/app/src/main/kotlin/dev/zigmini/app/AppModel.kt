@@ -443,8 +443,17 @@ data class UiState(
 ) {
     val references: List<MessageReference> get() = draftReferences.takeIf { referenceConv == chat.conv }.orEmpty()
     val hostDraft: HostDraft? get() = hostDrafts[chat.conv]
-    /** A Windows PC has no file attachments yet: the row that attaches one is dimmed and says so when it is pressed. */
-    val filesRefused: Boolean get() = onWindows && !hostSupported
+    /**
+     * Why the row that attaches a file of the computer is dimmed, as the key of the sentence in ChatPageStrings that a press on it says; null
+     * when it opens the files. A Windows PC has no file attachments yet. Any other gateway says it in the `state.snapshot` of each connection
+     * ([Outbox.waiting]): until then nobody knows, and that is no refusal (bug 1067).
+     */
+    val filesRefusal: String? get() = when {
+        hostSupported -> null
+        onWindows -> "chatPage.clip.file.windows"
+        connection != GatewaySocket.State.OPEN || outbox.waiting -> "chatPage.clip.file.waiting"
+        else -> "chatPage.clip.file.unsupported"
+    }
     /** The bookmark for the conversation that shows: only the main one has it. */
     val chatBookmark: Bookmark? get() = bookmark.takeIf { chat.conv == MAIN_CONV }
     /** Current gateways include opaque security rows in their generic counters; render each held identity only once. */
@@ -2055,18 +2064,10 @@ class AppModel internal constructor(
         state.copy(hostDrafts = state.hostDrafts + (conv to change(draft)))
     }
 
-    private fun hostNotice(): String = if (_ui.value.uiLanguage == UiLanguage.KO)
-        "이 게이트웨이는 Mac 문서 첨부를 지원하지 않습니다. 폰 이미지는 계속 첨부할 수 있습니다."
-        else "This gateway does not support Mac documents. Phone images are still available."
-
     fun openHostFiles(query: String = "") {
         val state = _ui.value
-        // A typed @ comes here too. On Windows it is only text: the row of the clip's menu says why no file can be attached.
-        if (state.filesRefused) return
-        if (!state.hostSupported || state.connection != GatewaySocket.State.OPEN) {
-            _ui.update { it.copy(notice = hostNotice()) }
-            return
-        }
+        // A typed @ comes here too. While no file can be attached it is only text: the row of the clip's menu says why.
+        if (state.filesRefusal != null) return
         val conv = state.chat.conv
         if (state.hostDraft == null) _ui.update { it.copy(hostDrafts = it.hostDrafts + (conv to HostDraft(conv))) }
         if (_ui.value.hostDraft?.submission != null) return

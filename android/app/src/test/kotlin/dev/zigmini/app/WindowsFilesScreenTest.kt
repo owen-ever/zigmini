@@ -38,6 +38,7 @@ import dev.zigmini.core.GatewayLanguage
 import dev.zigmini.core.GatewayList
 import dev.zigmini.core.GatewaySocket
 import dev.zigmini.core.I18n
+import dev.zigmini.core.Outbox
 import dev.zigmini.core.UiLanguage
 import dev.zigmini.core.parseEnvelope
 import dev.zigmini.core.strings.ChatPageStrings
@@ -49,7 +50,6 @@ import okhttp3.Response
 import okhttp3.ResponseBody.Companion.toResponseBody
 import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -81,7 +81,6 @@ class WindowsFilesScreenTest {
         rule.setContent { ZigTheme { ZigApp(state, AppActions(pickImages = { calls += "photos" }, openHostFiles = { calls += "files" })) } }
         for (language in UiLanguage.entries) {
             state = chat(language)
-            rule.onNodeWithTag("host-unsupported").assertDoesNotExist()
             rule.onNodeWithTag("attach-open").performClick()
             val shown = ShadowToast.shownToastCount()
             rule.onNodeWithTag("attach-file").assertIsDisplayed().assertIsNotEnabled()
@@ -135,9 +134,9 @@ class WindowsFilesScreenTest {
             model.onSocketState(GatewaySocket.State.OPEN)
             model.receive(parseEnvelope("""{"type":"state.snapshot","conv":"*","data":{"capabilities":{}}}""")!!)
             shadowOf(Looper.getMainLooper()).idle()
-            assertEquals(listOf(UiLanguage.KO, windows, windows), model.ui.value.let { listOf(it.uiLanguage, it.onWindows, it.filesRefused) })
+            assertEquals(listOf(UiLanguage.KO, windows, if (windows) WINDOWS else UNSUPPORTED), model.ui.value.let { listOf(it.uiLanguage, it.onWindows, it.filesRefusal) })
             model.openHostFiles("notes")
-            if (windows) assertNull(model.ui.value.notice) else assertNotNull("an older Mac gateway says so as before", model.ui.value.notice)
+            assertNull(model.ui.value.notice)
         }
     }
 }
@@ -148,6 +147,7 @@ class WindowsGatewayStartTest {
     private val app: Application = ApplicationProvider.getApplicationContext()
     private val models = ViewModelStore()
     private val id = "a".repeat(32)
+    private val other = "b".repeat(32)
     private var answer = """{"language":"en","windows":true}"""
     private val http = OkHttpClient.Builder().addInterceptor { chain ->
         val path = chain.request().url.encodedPath
@@ -156,8 +156,9 @@ class WindowsGatewayStartTest {
             .body(body.toResponseBody("application/json".toMediaType())).build()
     }.build()
     private val store = GatewayStore(app, testKey).also {
-        it.save(GatewayList(listOf(GatewayEntry(id, "https://a.example.com", 1)), id))
+        it.save(GatewayList(listOf(GatewayEntry(id, "https://a.example.com", 1), GatewayEntry(other, "https://b.example.com", 2)), id))
         it.secrets(id).save("a.secret")
+        it.secrets(other).save("b.secret")
     }
 
     private fun start(name: String) = AppModel(app, null, store, http, Dispatchers.Unconfined).also { models.put(name, it) }
@@ -168,43 +169,68 @@ class WindowsGatewayStartTest {
     @Test
     fun theFirstScreenOfTheNextStartKnowsTheComputerOfTheGateway() {
         val first = start("first")
-        assertEquals(false, first.ui.value.filesRefused)
+        assertEquals(WAITING, first.ui.value.filesRefusal)
         first.connect()
-        assertEquals(true, first.ui.value.filesRefused)
-        assertEquals("before any answer", true, start("second").ui.value.filesRefused)
+        assertEquals(WINDOWS, first.ui.value.filesRefusal)
+        assertEquals("before any answer", WINDOWS, start("second").ui.value.filesRefusal)
         answer = """{"language":"en"}"""
         val moved = start("third").apply { connect() }
-        assertEquals("the same address on a Mac", false, moved.ui.value.filesRefused)
-        assertEquals(false, start("fourth").ui.value.filesRefused)
+        assertEquals("the same address on a Mac", WAITING, moved.ui.value.filesRefusal)
+        assertEquals(WAITING, start("fourth").ui.value.filesRefusal)
+    }
+
+    @Test
+    fun anotherGatewayDoesNotTakeOverTheRefusalOfTheOneBefore() {
+        val model = start("switched").apply { connect() }
+        assertEquals(WINDOWS, model.ui.value.filesRefusal)
+        model.selectGateway(other)
+        assertEquals(other, model.ui.value.activeGateway)
+        assertEquals(WAITING, model.ui.value.filesRefusal)
+        model.selectGateway(id)
+        assertEquals(WINDOWS, model.ui.value.filesRefusal)
     }
 }
 
-private object FilesRefusedMutator : CodeMutator("dev.zigmini.app.UiState", { it == "getFilesRefused" }, emptyMap()) {
+private const val WINDOWS = "chatPage.clip.file.windows"
+private const val WAITING = "chatPage.clip.file.waiting"
+private const val UNSUPPORTED = "chatPage.clip.file.unsupported"
+
+private object FilesRefusalMutator : CodeMutator("dev.zigmini.app.UiState", { it == "getFilesRefusal" }, emptyMap()) {
     fun guard(bytes: ByteArray) {
         val type = load(bytes)
-        fun refused(windows: Boolean, supported: Boolean): Any? {
+        fun refusal(windows: Boolean = false, supported: Boolean = false, connection: GatewaySocket.State = GatewaySocket.State.OPEN, waiting: Boolean = false): Any? {
             val state = type.getDeclaredConstructor().newInstance()
-            for ((name, value) in listOf("onWindows" to windows, "hostSupported" to supported)) type.getDeclaredField(name).apply { isAccessible = true }.setBoolean(state, value)
-            return type.getMethod("getFilesRefused").invoke(state)
+            for ((name, value) in listOf("onWindows" to windows, "hostSupported" to supported, "connection" to connection, "outbox" to Outbox(waiting = waiting)))
+                type.getDeclaredField(name).apply { isAccessible = true }.set(state, value)
+            return type.getMethod("getFilesRefusal").invoke(state)
         }
-        assertEquals(true, refused(windows = true, supported = false))
-        for ((windows, supported) in listOf(true to true, false to false, false to true)) assertEquals("$windows $supported", false, refused(windows, supported))
+        for (windows in listOf(true, false)) assertEquals("takes files, windows $windows", null, refusal(windows, supported = true))
+        for (connection in GatewaySocket.State.entries) {
+            assertEquals("windows, $connection", WINDOWS, refusal(windows = true, connection = connection, waiting = connection != GatewaySocket.State.OPEN))
+            assertEquals("$connection", if (connection == GatewaySocket.State.OPEN) UNSUPPORTED else WAITING, refusal(connection = connection))
+        }
+        assertEquals("open, before its snapshot", WAITING, refusal(waiting = true))
     }
+}
+
+class FilesRefusalGuardTest {
+    @Test
+    fun everyStateOfAConnectionHasItsOwnAnswer() = FilesRefusalMutator.guard(FilesRefusalMutator.original)
 }
 
 class WindowsFilesMutationTest {
     @Test
     fun seededMutantsOfTheRefusalAreKilled() {
-        val seed = testSeed("filesRefusedMutants", env = "ZGW_MUTATION_SEED")
-        val candidates = FilesRefusedMutator.all().filter { it.reason == null }
+        val seed = testSeed("filesRefusalMutants", env = "ZGW_MUTATION_SEED")
+        val candidates = FilesRefusalMutator.all().filter { it.reason == null }
         assertTrue("actual code candidates: ${candidates.size}", candidates.isNotEmpty())
-        FilesRefusedMutator.guard(FilesRefusedMutator.original)
-        val survivors = candidates.shuffled(kotlin.random.Random(seed)).take(8).filter { mutant ->
-            val error = runCatching { FilesRefusedMutator.guard(FilesRefusedMutator.bytesOf(mutant)) }.exceptionOrNull()
-            println("filesRefused $mutant ${if (error == null) "SURVIVED" else "killed:${error.javaClass.simpleName}"}")
+        FilesRefusalMutator.guard(FilesRefusalMutator.original)
+        val survivors = candidates.shuffled(kotlin.random.Random(seed)).take(24).filter { mutant ->
+            val error = runCatching { FilesRefusalMutator.guard(FilesRefusalMutator.bytesOf(mutant)) }.exceptionOrNull()
+            println("filesRefusal $mutant ${if (error == null) "SURVIVED" else "killed:${error.javaClass.simpleName}"}")
             error == null
         }
-        println("filesRefused seed=$seed candidates=${candidates.size} survivors=${survivors.size}")
+        println("filesRefusal seed=$seed candidates=${candidates.size} survivors=${survivors.size}")
         assertTrue("seed=$seed survivors=$survivors", survivors.isEmpty())
     }
 }

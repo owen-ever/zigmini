@@ -4,6 +4,9 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- **The app no longer says "Mac documents are not supported" while it's only disconnected** (bug 1067, work 4b5b5aec). The sentence stood under the input field whenever the phone had lost the connection or hadn't heard from the gateway yet, even with a gateway that takes files. Why: the app treated "I don't know yet" as "not supported".
+  - Nothing about it stands under the input field any more. The file row in the clip's menu is dimmed while it can't open the files, and a press on it says why, as it already did on Windows (1034). There are three reasons: Windows, a gateway that takes no files, or a connection that is still being made.
+  - A typed `@` shows no such sentence either; it's only text then. Files you have already picked stay where they are when the connection drops, as before. The app needs the update; the gateway doesn't change.
 - Release guide: the start file for Windows goes into the GitHub release `setup` only once npm gives out the package file, not as soon as npm names the new version (work 10cc5f92, `docs/operator.md` and its Korean version). Why: npm names a version a few minutes before it gives out the file. With 4.3.0-beta that was about 3 minutes, and an installation with the start file could fail in that time. Docs only; no behavior change.
 - Release evidence: the publish records of 4.3.0-beta and of its engine `0.0.8-beta` (work 10cc5f92): the packs, the publish metadata, the checks before the publish (a fresh install 9/0, the setup page 11/0, the update from 4.2.1-beta 10/0) and the update of the operator's Mac. Why: they show which packages were published, and that they install and update. Docs only; no behavior change.
 
