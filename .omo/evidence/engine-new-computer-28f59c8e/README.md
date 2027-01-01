@@ -23,6 +23,7 @@ The trial itself was wrong twice before these runs. It waited for the ready mess
 - The mutation tests that watch the changed lines, with new seeds: 6 files, 47 of 47 mutants killed (`mutation/`). Before that, every mutant of the three patches and of `skill-commands.ts` ran once, not a sample: 9, 13, 28 and 57, none alive at the end. The first runs left some alive, and guards were added for them.
 - `test:mutation --base 2f336b07a` chose ten more files, only because their tests list `series.json` among the files they read (`mutation/*-mutation-select.json`). They were left to the run before the merge into dev.
 - `tsc --noEmit`, the unit tests of the build, the pack, the mirrors, the revisions and the two new modules (92), and the tests that read documents, the agent page and the security check (124): pass.
+- One of those passes was wrong. `doc-tests.test.ts` looks at tracked files, and it ran before the new files were added to Git. `skill-commands.guards.ts` has `README.md` and `git ls-files` in its examples and has to be listed there with a reason. The full test of the integration found it, and work 0c0f7d20 added the two lines (`d52d6bf40`). The engine isn't touched by that.
 - The check that stops the build ran on the engine that was already built, before the new build: 78 places in 21 files (72 in documents, 6 in scripts). After the change: 0, and nothing but the word `node` differs.
 
 ## The built engine
@@ -30,6 +31,25 @@ The trial itself was wrong twice before these runs. It waited for the ready mess
 - Built once, from `357440c05`: `zigmini-engine-0.0.7-beta.tar.gz`, 39,499,031 bytes, sha256 `4f9e4a5d…`, revision 9. It takes the place of the first file of 0.0.7-beta (revision 8), which was never published.
 - Against that file: three more patches (`ast-grep-first-use`, `python-offered-usable`, `data-prep-python`) and the changed words in the skills. The sources, the tools, the store schema and every package from npm are the same.
 - The trial at the end of the build: 27 of 27, and the model is offered `js` only (`trial-mac-after.json`).
+
+## Passes after
+
+All on the pinned file, each in an empty home with caches of its own.
+
+| Check | Mac (Apple chip) | Real Windows 10 PC |
+| --- | --- | --- |
+| The trial, no usable Python | 27 of 27, `js` only | 27 of 27, `js` only (`trial-windows-after.json`) |
+| The trial, only the launcher `py.exe` | | 27 of 27, `js` only (`trial-windows-launcher-after.json`) |
+| The trial with Python 3.14.3 | 28 of 28, `js` and `py`, and a `py` cell answers (`trial-mac-python-after.json`) | not checked, the PC has no Python |
+| 1004: four servers search for the first time at the same moment, three rounds | 12 of 12 right, one program left | 12 of 12 right, one program left |
+| 1005: the first script of `browser`, `ulw-plan`, `ulw-research` and `visual-qa`, started with the command of the document | start | start |
+| Computer use: download, SHA-256, start, state, self test with the made-up screen | pass | pass |
+| Comment checker: a program that was swapped is not started and is replaced | pass | pass |
+| File search | 108 of 108 | 207 of 207, the first four at once too |
+
+The update from the engine before: `engine-handoff-chain` from the published 0.0.6-beta (sha256 `0fad267f…`) to this file: 2 passed, 0 skipped. Work that runs during the update goes on in the new engine.
+
+Not checked: a real Mac without the developer tools (the order of the checks is guarded with a made-up file system), a usable Python on Windows, the real screen, Windows arm64, an Intel Mac, and the scripts of the skills beyond their first answer. On the Windows PC without Git the memory isn't saved: "Git is required for memory storage". That was so before this work.
 
 ## Found on the way
 
