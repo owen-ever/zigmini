@@ -406,6 +406,11 @@ zigmini rotate-main --force [--wait <초>] [--foreground]
         - "발행은 끝났습니다" 뒤의 종료 코드 1도 발행은 끝났다는 뜻입니다. 이때도 다시 발행하지 않습니다.
       - 발행 없이 검사만 하려면 인자 없이 `bun scripts/release-publish.ts`를 실행합니다.
    5. `npm view zigmini@<버전> version`이 새 버전을 출력하는지 확인합니다.
+   6. 윈도우 시작 파일을 GitHub 릴리스 `setup`에 올립니다. 안내서의 내려받기 링크가 이 파일을 가리킵니다. 저장소의 원본 주소는 브라우저에 글로 보여서 쓸 수 없습니다. 5가 끝난 뒤에 합니다. 시작 파일은 npm의 `latest`를 설치하므로, 먼저 올리면 옛 버전을 설치합니다.
+      - 처음 한 번: `gh release create setup installer/windows/zigmini-setup.cmd --target main --prerelease --title "zigmini setup" --notes "The file that installs zigmini on Windows. See docs/setup-windows.md."`
+      - 그 뒤에는 `installer/windows/zigmini-setup.cmd`가 바뀐 배포에서만: `gh release upload setup installer/windows/zigmini-setup.cmd --clobber`. 태그 `setup`은 옮기지 않습니다.
+      - 확인: `curl -fsSL https://github.com/owen-ever/zigmini/releases/download/setup/zigmini-setup.cmd | cmp - installer/windows/zigmini-setup.cmd`가 아무것도 출력하지 않고 종료 코드 0으로 끝나야 합니다.
+      - 맥의 한 줄은 `main`의 파일을 바로 읽으므로 올릴 것이 없습니다.
 7. main 체크아웃을 `git pull --ff-only origin main`으로 갱신하고, 설치된 게이트웨이를 새 버전으로 업데이트합니다(6의 발행 뒤, 사용자 허가).
    - 웹 설정의 "업데이트"에서 "지금 확인"을 누르고, 새 버전이 보이면 "업데이트"를 누릅니다. 터미널에서는 `zigmini update`(버전을 비우면 latest)를 실행합니다. 두 방법 모두 DB 백업 → 새 버전 설치 → 재시작 → 상태 확인을 하고, 실패하면 이전 버전으로 되돌립니다. 대상 버전이 무중단 전환(`generationHandoff`, "업데이트 절차" 참고)을 지원하면 게이트웨이만 다시 시작하고 진행 중인 턴은 이어집니다. 연결은 몇 초 끊깁니다. 그렇지 않으면 게이트웨이와 브리지가 다시 시작하고 진행 중인 턴이 끊깁니다. 확인함에 답을 기다리는 질문이 있으면(`pending_questions`, `--force`로도 넘기지 못함) 또는 이전 세대를 아직 정리하는 중이면 업데이트를 거절합니다. 웹은 다시 연결되면 설정의 "지금 버전"과 결과 줄을 다시 보입니다.
 

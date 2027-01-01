@@ -23,36 +23,56 @@ zigmini는 내 맥이나 윈도우 PC의 파일과 프로그램으로 일합니�
 
 ## 시작하기
 
-- **컴퓨터:** Apple Silicon(M칩) 맥, 또는 윈도우 10 22H2나 윈도우 11이 깔린 x64 PC
-- **AI 계정:** Claude나 ChatGPT 같은 구독
-- **폰(선택):** Android
+- **컴퓨터:** 윈도우 10(22H2)이나 윈도우 11이 깔린 인텔·AMD 프로세서 PC, 또는 애플 칩(M1 이상)이 있고 macOS가 13 이상인 맥. 빈 공간 3GB
+- **AI 계정:** Claude나 ChatGPT 구독, 또는 API 키
+- **폰(선택):** Android. [앱 설치하기](docs/phone-app.ko.md)에 나오는 창이 모두 있습니다
 
-> **설치 전에 읽으세요.** 지그는 이 컴퓨터에서 내 계정으로 할 수 있는 일을 모두 할 수 있습니다. 내 파일을 고치거나 지울 수도 있습니다. 일할 때마다 허락을 묻지 않고, 가두어 두는 장치도 없습니다. 등록한 폰의 부탁도 똑같이 실행합니다. 동의한 뒤에만 설치합니다. [권한 안내](docs/setup.ko.md#권한-안내)
+> **설치 전에 읽으세요.** 지그는 이 컴퓨터에서 내 계정으로 할 수 있는 일을 모두 할 수 있습니다. 내 파일을 고치거나 지울 수도 있습니다. 일할 때마다 허락을 묻지 않고, 가두어 두는 장치도 없습니다. 등록한 폰의 부탁도 똑같이 실행합니다. 동의한 뒤에만 켜집니다. [권한 안내](docs/setup.ko.md#권한-안내)
 
-**맥:** 그 맥의 Claude Code에 붙여 넣습니다.
+### 윈도우 PC
+
+1. **[설치 파일 내려받기](https://github.com/owen-ever/zigmini/releases/download/setup/zigmini-setup.cmd)**를 누릅니다. 파일이 장치를 손상시킬 수 있다고 브라우저가 물으면 **유지**를 누릅니다.
+
+   ![내려받은 파일을 두고 브라우저가 묻습니다. 누를 단추인 유지에 표시가 있습니다.](docs/images/setup-windows-download.ko.svg)
+
+2. 파일을 열고 **실행**을 누릅니다. 파일에 유료 서명이 없어서 윈도우가 묻는 것입니다. **취소**가 미리 선택되어 있으니 Enter는 누르지 마세요.
+
+   ![파일 열기 - 보안 경고 창. 누를 단추인 실행에 표시가 있고, 취소가 미리 선택되어 있습니다.](docs/images/setup-windows-warning.ko.svg)
+
+3. 글자가 나오는 창이 열립니다. 브라우저가 열릴 때까지 기다렸다가 거기서 이어 갑니다.
+
+윈도우 11에서는 아직 확인하지 않았습니다. 모든 단계는 [윈도우 안내서](docs/setup-windows.ko.md)에 있습니다.
+
+### 맥
+
+1. Command와 스페이스 바를 함께 누르고 `터미널`을 입력한 뒤 Return을 누릅니다.
+2. 이 줄을 붙여 넣고 Return을 누릅니다.
+   ```sh
+   curl -fsSL https://raw.githubusercontent.com/owen-ever/zigmini/main/installer/mac/zigmini-setup.sh | bash
+   ```
+
+   붙여넣기를 막는 창이 나올 수 있습니다. 나오는 이유와 할 일은 [맥 안내서](docs/setup.ko.md#설치)에 있습니다.
+
+3. 브라우저가 열릴 때까지 기다렸다가 거기서 이어 갑니다.
+
+모든 단계는 [맥 안내서](docs/setup.ko.md)에 있습니다.
+
+중간에 멈추면 파일을 다시 열거나 줄을 다시 붙여 넣으세요. 멈춘 곳부터 이어집니다.
+
+### AI의 도움을 받아 설치하기
+
+쓰고 있는 AI에게 붙여 넣습니다. 명령을 실행하지 못하는 채팅 AI도 됩니다.
 
 ```text
-이 맥에 zigmini(npm 패키지 "zigmini")를 설치해 주세요.
-이 설치 안내서를 단계대로 따르세요:
-https://raw.githubusercontent.com/owen-ever/zigmini/main/docs/setup.ko.md
-`zigmini setup`은 직접 실행하지 마세요. 권한 동의는 제가 직접 해야 합니다.
-패키지를 설치하면 제가 터미널에서 `zigmini setup`을 실행하도록 안내해 주세요.
+제 컴퓨터에 AI 에이전트 게이트웨이 zigmini를 설치하도록 도와주세요. 저는 개발자가 아닙니다.
+제 컴퓨터에 맞는 안내서의 "AI가 지킬 규칙"을 따르세요.
+윈도우: https://raw.githubusercontent.com/owen-ever/zigmini/main/docs/setup-windows.ko.md
+맥: https://raw.githubusercontent.com/owen-ever/zigmini/main/docs/setup.ko.md
+이 컴퓨터에서 명령을 실행할 수 있으면 거기 적힌 설치 명령을 직접 실행하세요.
+실행할 수 없으면 무엇을 누를지 창 하나씩 알려 주세요.
+윈도우에서는 저에게 PowerShell이나 다른 명령 창을 열라고 하지 마세요.
+설치 화면의 권한 동의, 라이선스 동의, 로그인은 제가 합니다. 대신 하지 마세요.
 ```
-
-**윈도우 PC:** 쓰고 있는 AI에게 붙여 넣습니다. 명령을 실행하지 못하는 채팅 AI도 됩니다.
-
-```text
-이 윈도우 PC에 zigmini(npm 패키지 "zigmini", AI 에이전트 게이트웨이)를 설치해 주세요.
-이 설치 안내서를 단계대로 따르세요:
-https://raw.githubusercontent.com/owen-ever/zigmini/main/docs/setup-windows.ko.md
-이 PC에서 명령을 실행할 수 없으면 명령을 한 번에 하나씩 알려 주세요.
-제가 Windows PowerShell에 붙여 넣고 결과를 보내겠습니다.
-`zigmini setup`은 직접 실행하지 마세요. 권한 동의는 제가 직접 해야 합니다.
-그 앞의 단계를 모두 마치면, 제가 새 PowerShell 창을 열어
-`zigmini setup`을 실행하도록 안내해 주세요.
-```
-
-직접 설치하려면 [맥 안내서](docs/setup.ko.md)나 [윈도우 안내서](docs/setup-windows.ko.md)를 따라 하세요.
 
 ## 할 수 있는 일
 

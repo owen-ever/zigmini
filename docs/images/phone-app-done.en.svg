@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 266" width="400" height="266" role="img" aria-label="The window after the installation. Open is the button to press.">
+<title>The window after the installation. Open is the button to press.</title>
+<style>text{font-family:Roboto,'Noto Sans KR','Apple SD Gothic Neo','Malgun Gothic','Segoe UI',system-ui,sans-serif}</style>
+<defs><marker id="a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="#c2260c"/></marker></defs>
+<rect x="0.5" y="0.5" width="399" height="265" rx="14" fill="#cfd5df" stroke="#98a2b1" stroke-width="1"/>
+<rect x="16" y="16" width="368" height="234" rx="26" fill="#f1f0f8" stroke="#8d93a5" stroke-width="1"/>
+<text x="40" y="62" font-size="22" fill="#2b2d36">App installed.</text>
+<circle cx="60" cy="104" r="20" fill="#43318f"/><rect x="49" y="100" width="22" height="22" rx="5" fill="#a99bff"/><circle cx="55" cy="109" r="2.5" fill="#1b1538"/><circle cx="65" cy="109" r="2.5" fill="#1b1538"/><path d="M62 89l-6 7h5l-2 5 6-7h-5z" fill="#ffd23c"/>
+<text x="94" y="110" font-size="17" fill="#2b2d36">지그미니</text>
+<rect x="160" y="138" width="90" height="40" rx="20" fill="none" stroke="#9a9fb0" stroke-width="1"/>
+<text x="205" y="164" font-size="15" fill="#4f5e8b" text-anchor="middle">Done</text>
+<rect x="262" y="138" width="90" height="40" rx="20" fill="#4f5e8b"/>
+<text x="307" y="164" font-size="15" fill="#fff" text-anchor="middle">Open</text>
+<rect x="257" y="133" width="100" height="50" rx="25" fill="none" stroke="#c2260c" stroke-width="3"/>
+<path d="M286 198V187" stroke="#c2260c" stroke-width="3" marker-end="url(#a)"/><rect x="222" y="197" width="128" height="30" rx="15" fill="#c2260c"/><text x="286" y="217" font-size="14" font-weight="600" fill="#fff" text-anchor="middle">Press here</text>
+</svg>

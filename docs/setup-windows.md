@@ -2,201 +2,113 @@ English | [한국어](setup-windows.ko.md)
 
 # zigmini setup guide for Windows
 
-This guide explains how to install zigmini, a gateway for AI agents, on a Windows PC and how to run it. You don't have to be a developer. Give the link of this guide to an AI, and the AI runs the steps or tells them to you one by one. For a Mac, see the [Mac setup guide](setup.md). For an overview, see the [README](../README.md).
+This guide shows how to put zigmini, a gateway for AI agents, on a Windows PC. You don't have to be a developer. You open one file, and everything else happens in your browser. For a Mac, see the [Mac setup guide](setup.md). For an overview, see the [README](../README.md).
 
 ## Contents
 
-1. [Text for your AI](#text-for-your-ai): copy it and paste it into the AI you use.
-2. [Rules for the AI](#rules-for-the-ai): what the AI does and where it stops.
-3. [Requirements](#requirements) and [Permission notice](#permission-notice): read them before you install.
-4. [Install](#install): the steps, in order.
-5. [Your part: consent and first start](#your-part-consent-and-first-start): the steps you do yourself.
-6. [Everyday use](#everyday-use), [Phone](#phone) and [Update](#update).
-7. [Not available on Windows yet](#not-available-on-windows-yet).
-8. [Troubleshooting](#troubleshooting) and [Uninstall](#uninstall).
-
-## Text for your AI
-
-Copy this text and paste it into the AI you use, for example Claude Code, Codex, Gemini CLI or a chat AI:
-
-```text
-Install zigmini (the npm package "zigmini", an AI agent gateway) on this Windows PC. Follow this setup guide step by step: https://raw.githubusercontent.com/owen-ever/zigmini/main/docs/setup-windows.md
-If you cannot run commands on this PC, tell me one command at a time. I will paste it into Windows PowerShell and send you the result.
-Do not run `zigmini setup` yourself, because I must give the permission consent. When everything before it is done, tell me to open a new PowerShell window and run `zigmini setup`.
-```
-
-If the AI can't open the link, copy this whole page and paste it after the text.
-
-To open PowerShell, press the Windows key, type `powershell` and press Enter. A normal window is enough. Don't choose "Run as administrator".
-
-## Rules for the AI
-
-This section is for the AI that follows the guide.
-
-- Do steps 1 to 13 of [Install](#install). Step 14 is for the user. Never run `zigmini setup` or `zigmini consent`, and never type or click anything on the setup page. The consent is the user's own decision.
-- Do one step at a time. Compare the result with the results listed under the step, then go where the step says. If the result isn't listed, stop and show it to the user.
-- If you can't run commands on this PC, give the user one command at a time and wait until the user sends you the result.
-- Every command is for Windows PowerShell. If your tool runs commands in Git Bash, call `powershell -NoProfile -Command '<command>'` with the command in single quotes, so that Git Bash doesn't change the `$` signs.
-- A program that was already open doesn't see a PATH change, and neither do the windows it opens. If each of your commands runs in its own window, put this line in front of every `bun` command after step 6:
-  ```powershell
-  $env:Path = "$env:USERPROFILE\.bun\bin;$env:Path"
-  ```
-- Don't turn off the antivirus program, don't change the PowerShell execution policy, and don't delete files to get past an error.
+1. [Requirements](#requirements) and [Permission notice](#permission-notice): read them before you start.
+2. [Install](#install): what you see and what you press, in order.
+3. [Text for your AI](#text-for-your-ai) and [Rules for the AI](#rules-for-the-ai): if you want an AI to help you.
+4. [Everyday use](#everyday-use), [Phone](#phone) and [Update](#update).
+5. [Not available on Windows yet](#not-available-on-windows-yet) and [Troubleshooting](#troubleshooting).
+6. [Uninstall](#uninstall).
+7. [Commands](#commands): only for people who know a terminal.
 
 ## Requirements
 
-- Windows 10 version 22H2 or Windows 11, on a PC with an x64 processor. The installation was tried on Windows 10 22H2. It hasn't been tried on Windows 11 yet. ARM PCs are not supported.
-- About 3 GB of free disk space.
-- [Bun](https://bun.sh) 1.4.0 or later. The steps below install it.
-- [Git for Windows](https://git-scm.com/download/win). The agent runs its commands in Git Bash, which is part of it. The steps below install it.
-- A subscription or an API key of a model provider, for example a Claude or ChatGPT subscription. You sign in on the gateway's web page.
-- (Optional) An Android phone. The gateway serves the app itself.
+- A PC with Windows 10 (version 22H2) or Windows 11 and an Intel or AMD processor (x64). We haven't checked this installation on Windows 11 yet. PCs with an ARM processor don't work.
+- 3 GB of free disk space.
+- A Claude or ChatGPT subscription, or an API key of an AI company.
+- If you want to use your phone, too: an Android phone.
 
-You don't need administrator rights for the installation. Only the installer of Git for Windows may ask for them. Connecting a phone later needs an administrator's approval once.
+You don't need an administrator for the installation. If you connect a phone later, Windows asks for an administrator's approval once.
 
 ## Permission notice
 
-The gateway runs the agent with the permission preset `full-access`. The agent does not ask for approval each time it uses a tool. Shell commands run without a sandbox, with the permissions of this Windows account. The agent can read, change and delete all files of this account, including the desktop, documents and pictures. Requests that a registered phone app sends also run with the same permissions.
+The agent can do everything on this PC that your own Windows account can do. It can read, change and delete all your files, including the desktop, documents and pictures. It doesn't ask you each time, and nothing keeps it inside a closed-off area. A request from a phone that you registered runs the same way. (The technical name of this setting is `full-access`.)
 
-`zigmini setup` shows the full permission notice before it installs the engine. It goes on only when you type `동의` ("I agree") exactly. There is no option to skip the consent.
+The setup page shows the full notice. The engine is installed and the agent starts only after you type `동의` ("I agree") there yourself. This step can't be skipped. Opening the file or the page agrees to nothing.
 
 ## Install
 
-1. Check the Windows version.
-   ```powershell
-   [Environment]::OSVersion.Version.Build
-   ```
-   - If the result is `19045` or higher, go to step 2. `19045` is Windows 10 22H2, and `22000` or higher is Windows 11.
-   - If the result is lower, stop. Update Windows in Windows Update first.
-2. Check the processor.
-   ```powershell
-   $env:PROCESSOR_ARCHITECTURE
-   ```
-   - If the result is `AMD64`, go to step 3. Intel processors show `AMD64` too.
-   - If the result is anything else, for example `ARM64`, stop. This PC is not supported.
-3. Check the free space on drive C in GB.
-   ```powershell
-   [math]::Floor([IO.DriveInfo]::new('C').AvailableFreeSpace / 1GB)
-   ```
-   - If the result is `3` or more, go to step 4.
-   - If the result is lower, stop and free some space first.
-4. Check the Bun version.
-   ```powershell
-   bun --version
-   ```
-   - If the result is `1.4.0` or later (for example `1.4.2`), go to step 8.
-   - If the result is lower than `1.4.0`, go to step 5.
-   - If the result is an error that says `bun` is not recognized, go to step 6.
-5. Upgrade Bun.
-   ```powershell
-   bun upgrade
-   ```
-   - Run the command of step 4 again. If the result is `1.4.0` or later, go to step 8.
-   - If the result is still lower, go to step 6.
-6. Install Bun with the official install script. It installs Bun in the folder `.bun\bin` of your user folder and adds that folder to your PATH.
-   ```powershell
-   powershell -c "irm bun.sh/install.ps1 | iex"
-   ```
-   - When the command ends without an error, go to step 7.
-   - If an error appears, stop and show it to the user.
-7. Make this window find Bun, and check the version. This changes only the current window. New windows find Bun by themselves.
-   ```powershell
-   $env:Path = "$env:USERPROFILE\.bun\bin;$env:Path"; bun --version
-   ```
-   - If the result is `1.4.0` or later, go to step 8.
-   - If the result is an error, stop. Look for the error in the output of step 6.
-8. Check whether Git for Windows is installed.
-   ```powershell
-   (Test-Path "$env:ProgramFiles\Git\bin\bash.exe") -or (Test-Path "$env:LOCALAPPDATA\Programs\Git\bin\bash.exe")
-   ```
-   - If the result is `True`, go to step 11.
-   - If the result is `False`, go to step 9. If you already tried step 9, go to step 10. If you already tried step 10, stop and ask the user which folder the installer used.
-9. Install Git for Windows with winget. This command hasn't been tried with this guide yet, so step 10 has another way.
-   ```powershell
-   winget install --id Git.Git -e --source winget --scope user --accept-package-agreements --accept-source-agreements
-   ```
-   - When the command ends, run the command of step 8 again.
-   - If the result is an error, for example that `winget` is not recognized, go to step 10.
-10. Install Git for Windows from its web page. The user does this step.
-    1. Open https://git-scm.com/download/win in the browser.
-    2. Download the setup file for x64 and open it.
-    3. Keep every setting as it is and press **Next** until the installation starts. Windows may ask for an administrator's approval.
-    4. When the installation is finished, run the command of step 8 again.
-11. Download zigmini. This step only downloads the files. It starts nothing.
-    ```powershell
-    bun add -g zigmini
-    ```
-    - When the command ends without a line that starts with `error:`, go to step 12.
-    - If a line starts with `error:`, stop and show it to the user.
-12. Make the `zigmini` command. Do this once. Bun also makes a `zigmini.exe`, but that one doesn't work in PowerShell.
-    ```powershell
-    bun "$(Split-Path (bun pm bin -g))\install\global\node_modules\zigmini\src\cli\main.ts" install-command
-    ```
-    - If the result has the text `command is ready in` and a folder that ends with `\.zigmini\bin`, go to step 13. The command puts this folder first on your PATH and changes nothing else.
-    - If nothing appears, the command was already there. Go to step 13.
-    - If the result is a list of commands after an error line, this version has no Windows support. Stop and tell the user.
-    - If the result is another error, stop and show it to the user.
-13. Check the new command. This line uses its full path, so it also works in the current window.
-    ```powershell
-    & "$env:USERPROFILE\.zigmini\bin\zigmini.cmd" --version
-    ```
-    - If the result is one version line that starts with a number, the AI's part is done. Go to step 14.
-    - If the result is an error, stop. Run step 12 again and show its result to the user.
-14. **The user does this step, not the AI.** Open a **new** PowerShell window and run this command. The window that is open now doesn't know the new command yet.
-    ```powershell
-    zigmini setup
-    ```
-    - A page opens in the browser. Go on with the next section.
-    - If the result says that `zigmini` is not recognized, close every PowerShell window, open a new one and try again.
-    - If the result says that Git for Windows is missing, go back to step 8.
+1. Press this link: **[Download the installation file](https://github.com/owen-ever/zigmini/releases/download/setup/zigmini-setup.cmd)**. The browser saves the file `zigmini-setup.cmd`.
 
-## Your part: consent and first start
+   The browser may say that the file could harm your device. Press **Keep**. The words can differ a little from the picture. If you only see the warning, point at the file in the list of downloads, press the three dots and look for **Keep** there.
 
-`zigmini setup` opens a setup page in the browser. If no page opens, copy the address after `Finish setup in the browser page:` from the PowerShell window into the browser. Keep the PowerShell window open until the gateway page appears.
+   ![The browser asks about the downloaded file. Keep is marked as the button to press.](images/setup-windows-download.en.svg)
 
-1. **Language**: press **English** or **한국어**.
-2. **Permission**: read the permission notice. If you agree, type `동의` into the field and press **Agree**. If you have no Korean keyboard, copy the word from this page and paste it. **Do not agree** ends the setup and installs nothing.
-3. **License**: read the summary of the engine license. The full text is under **Read the full license**. Press **Accept**.
-4. **Engine**: press **Install**. The page shows Download, License, Check and Ready. If it fails, press **Try again**. Check took about 25 seconds on the PC we tried, because Windows Defender scans the new files. The page shows the seconds.
-5. **Start**: press **Start**. The page moves on by itself when the gateway is ready.
+2. Open the file. Press it in the list of downloads, or double-click it in your Downloads folder.
 
-The whole setup took a little over two minutes on that PC. A slower PC or connection takes longer.
+   Windows shows a small window, **Open File - Security Warning**. It appears because the file has no paid signature. Press **Run**. **Cancel** is already selected, so don't press Enter.
 
-Then the gateway's own page opens, http://127.0.0.1:8700/setup (**Set up zigmini**):
+   ![The window Open File - Security Warning. Run is marked as the button to press, and Cancel is already selected.](images/setup-windows-warning.en.svg)
 
-1. **Model accounts**: sign in to Claude or ChatGPT. More providers are under **Other providers**. A sign-in opens the provider's page. If the page asks for a code or an address, paste it there.
-2. The phone (optional): press **Skip for now** if you want to do it later. See [Phone](#phone).
-3. **Done**: press **Start chatting**.
+3. A window with text appears. You don't have to press anything there. After a minute or two your browser opens. Then you can close the window with the text.
 
-Write a first message. The very first answer took about 24 seconds on the PC we tried. Later answers took 5 to 6 seconds. The agent can't answer until you have signed in to a model account.
+   ![The window with text. There is nothing to press in it.](images/setup-windows-progress.en.svg)
 
-To check the installation, you or the AI can run this command in a new PowerShell window:
+4. Go on in the browser:
+   1. **Language**: press **English** or **한국어**.
+   2. **Permission**: read the notice. If you agree, type `동의` and press **Agree**. Without a Korean keyboard, copy the word from this guide and paste it.
+   3. **License**: read the summary and press **Accept**.
 
-```powershell
-zigmini status
+   Now the installation runs by itself and then starts the program. This takes a few minutes, and you don't have to press anything. It goes on even if you close the window or the tab.
+
+5. The page **Set up zigmini** opens:
+   1. **Model accounts**: sign in to Claude or ChatGPT. Other companies and API keys are under **Other providers**.
+   2. The phone: press **Skip for now** if you want to do it later. The steps are under [Phone](#phone).
+   3. **Done**: press **Start chatting**.
+
+Write your first message. The very first answer can take longer than the later ones.
+
+**If anything stops, open the same file again.** It goes on where it stopped. If the page shows **Try again**, press that first.
+
+If you press **Do not agree**, nothing starts, and Zigmini does nothing on this PC. The files that were downloaded before that page stay until you [uninstall](#uninstall) them.
+
+What the installation puts on your PC:
+
+- The program itself and Bun, which runs it. A Bun you already have stays if it's new enough.
+- Git, a helper program, in zigmini's own folder. This happens only if the PC has none that works.
+- **Zigmini** on the desktop and in the Start menu. Both open the web page.
+- The start at sign-in, so that you don't have to start anything yourself.
+
+## Text for your AI
+
+Any AI can help you, also a chat AI that can't do anything on your PC. Copy this text and paste it there:
+
+```text
+Help me install zigmini, an AI agent gateway, on this Windows PC. I'm not a developer.
+Follow the part "Rules for the AI" in this guide: https://raw.githubusercontent.com/owen-ever/zigmini/main/docs/setup-windows.md
+If you can run commands on this PC, run the installation command from that part yourself.
+If you can't, give me this link and tell me what to press, one window at a time: https://github.com/owen-ever/zigmini/releases/download/setup/zigmini-setup.cmd
+Don't ask me to open PowerShell or any other window for commands.
+The permission, the license and the sign-ins on the setup page are mine. Don't do them for me.
 ```
 
-It works when the lines `gateway` and `bridge` each show `pid` and a number, and the last line contains `HTTP 200` and `omo=ready`. Right after the start, `omo` can show another value. Wait a moment and run the command again.
+## Rules for the AI
+
+This part is for the AI that helps. The person reads the parts above.
+
+- **If you can run commands on this PC,** run this line in PowerShell:
+  ```powershell
+  curl.exe -fsSL -o "$env:TEMP\zigmini-setup.cmd" https://raw.githubusercontent.com/owen-ever/zigmini/main/installer/windows/zigmini-setup.cmd; $env:ZIGMINI_NO_PAUSE = '1'; cmd.exe /c "$env:TEMP\zigmini-setup.cmd"
+  ```
+  - Exit code `0`: the setup page is open in the person's browser. Tell the person to go on there with step 4 of [Install](#install).
+  - Exit code `2`: this PC isn't supported. Show the text to the person and stop.
+  - Exit code `1`: the text says why. Solve that, then run the same line again. It goes on where it stopped.
+- **If you can't run commands,** give the person the download link from step 1 of [Install](#install). Explain the windows of steps 1 to 3 one at a time and wait for the answer each time. Never let the person open PowerShell, the Command Prompt or Terminal.
+- Opening the page agrees to nothing. Never type the consent, accept the license or sign in, and don't operate the setup page. Those are the person's own decisions.
+- Don't turn off the antivirus program and don't delete files to get past an error.
+- To check the result, run `zigmini status`. It works when `gateway` and `bridge` each show `pid` and a number, and the last line contains `HTTP 200` and `omo=ready`. Right after the start, `omo` can show another value for a moment.
+- A window that was open before the installation doesn't know the command `zigmini` yet. This line always works: `& "$env:USERPROFILE\.zigmini\bin\zigmini.cmd" status`
 
 ## Everyday use
 
-Press **Zigmini** in the Start menu, or open http://127.0.0.1:8700 in the browser on the PC. This address works only on the PC itself.
+Open **Zigmini** on the desktop or in the Start menu. The web page opens in your browser. Its address is http://127.0.0.1:8700, and it works only on this PC.
 
-The gateway starts by itself, without a window, every time you sign in to Windows with the account that installed zigmini. After the PC restarts, sign in once. Before that, the gateway doesn't run and the phone can't reach it.
+Zigmini starts by itself, without a window, when you sign in to Windows with the account that installed it. It runs only while that account is signed in. If you sign out, it stops, and so does all agent work. It starts again when you sign in. Another account doesn't start it.
 
-The gateway runs only while that account is signed in. If you sign out of Windows, the gateway and all agent work stop. The gateway starts again when you sign in with the same account. Signing in only with another account doesn't start it.
-
-These commands work in PowerShell, in the Command Prompt and in Git Bash:
-
-| Command | What it does |
-|---|---|
-| `zigmini status` | Shows whether the gateway runs |
-| `zigmini stop` | Stops the gateway and all agent work. Commands that agents left running in the background end too, with every program they started. It starts again at the next sign-in |
-| `zigmini start` | Starts it again |
-| `zigmini restart` | Restarts it |
-| `zigmini doctor` | Checks the installation. The last line names every item with a warning. With `--fix` it repairs only what is wrong |
-| `zigmini update` | Installs the newest version |
-| `zigmini --version` | Shows the installed version |
+If the page doesn't open, open the installation file again. It starts everything and opens the page. If you don't have the file any more, [download it again](#install).
 
 The [user manual](manual.md) describes every screen.
 
@@ -209,11 +121,12 @@ We checked this with the firewall on, on a test computer with Windows Server 202
 We haven't tried these on Windows yet: a real phone and its camera with **Home Wi-Fi only**, Windows 11, **Tailscale**, and choosing Yes or No in the approval window. The test computer approves without showing that window. If something looks different from these steps, stop and check the message on the web page.
 
 1. If you want **Home Wi-Fi only**, or your proxy runs on another computer: check that Windows treats your home network as private. For **Tailscale**, go to step 2. Tailscale makes its own network private, so the PC's Wi-Fi may stay public. We read this in Tailscale's source and haven't tried it on Windows yet.
-   ```powershell
-   Get-NetConnectionProfile | Select-Object Name, NetworkCategory
-   ```
-   - If `NetworkCategory` is `Private` or `DomainAuthenticated`, go to step 2.
-   - If it is `Public`, and this is your own home network, open the Windows settings, then the network settings, then the properties of this network, and choose the private network profile. Leave a network in a café or a hotel on public. If you want to use your phone there, see [In a café or a hotel](#in-a-café-or-a-hotel) below.
+   - Open **Start**, then **Settings**, then **Network & internet**. Select **Wi-Fi** and then the network you're connected to. With a cable, select **Ethernet**.
+   - Look under **Network profile type**. If **Private network** is selected, go to step 2.
+   - If **Public network** is selected, and this is your own home network, select **Private network**. Other devices on this network can then find your PC, so do this only where you trust the people and the devices.
+   - Leave a network in a café or a hotel on public. If you want to use your phone there, see [In a café or a hotel](#in-a-café-or-a-hotel) below.
+
+   Microsoft describes these steps for Windows 10 and Windows 11: [Make a network public or private](https://support.microsoft.com/en-us/windows/experience/connectivity-networking/essential-network-settings-and-tasks-in-windows). On Windows 10 the words can differ a little.
 2. On the PC, open http://127.0.0.1:8700 and open **Settings**.
 3. Find **External access**, pick one of the choices and press **Change**.
    - **Home Wi-Fi only**: the phone connects when it is on the same network as the PC. The connection is encrypted, and a new phone connects only after you allow it on the PC.
@@ -223,10 +136,8 @@ We haven't tried these on Windows yet: a real phone and its camera with **Home W
    - You can take your time. The web page waits for your answer and then says what happened.
    - If you choose No, your choice is still saved, but the phone connection stays off. To see the question again, press **Ask again**.
    - Zigmini doesn't open the port before the approval.
-   - At the first choice, the gateway restarts for a few seconds to turn on the app port.
-5. Find **Download the app**. Scan the QR code with the phone's camera, download the app and install it. If Android asks to allow "unknown apps", allow it.
-6. Find **Device enrollment**. In the app, press "Enroll with a QR code" and scan this QR code. It works once and for 10 minutes.
-7. With **Home Wi-Fi only**, the web page on the PC then shows a request from the new phone. Check that the phone and the PC show the same number and click **Allow**. If the numbers differ, click **Deny**.
+   - The first choice turns on the connection for your phone. For that, the program restarts for a few seconds.
+5. Install the app and connect it: [The app on your Android phone](phone-app.md). That guide shows every window, from the first QR code to the number you compare on the phone and the PC.
 
 A sleeping PC can't answer the phone, and neither can a PC where you have signed out. If you want to use the phone while you are away, stay signed in and set the PC so that it doesn't go to sleep.
 
@@ -265,11 +176,7 @@ Good to know:
 
 ## Update
 
-When there is a new version, open **Settings** on the web page, find **Update** and press the **Update** button. **Check now** looks for a new version. This command does the same:
-
-```powershell
-zigmini update
-```
+When there is a new version, open **Settings** on the web page, find **Update** and press the **Update** button. **Check now** looks for a new version.
 
 You can update while an agent is writing. The answer is not cut off. If questions wait for your answer in the inbox, answer them first, because the update doesn't start before that. If the previous update is still cleaning up, the page asks you to try again when it's done, usually within a minute. If the permission notice or the engine license has changed, the page shows the new text, and you must agree to it yourself. If you don't agree, nothing is installed and the version you have now keeps running.
 
@@ -281,46 +188,75 @@ You can update while an agent is writing. The answer is not cut off. If question
 
 ## Troubleshooting
 
-- **PowerShell says that `zigmini` is not recognized.** The window was open before the command was made. Close it and open a new one. If the error stays, run step 12 of [Install](#install) again.
-- **Windows Defender or another antivirus program asks about a file.** Look at the path in the message. `bun.exe` belongs in the folder `.bun\bin` of your user folder, and `zigmini-login.exe` in `.zigmini\bin`. Setup makes `zigmini-login.exe` on your PC, and it starts the gateway when you sign in. Allow the file only if the path matches. Then run `zigmini setup` again. On a company PC, ask the IT department.
-- **A black window stays open.** The gateway should run without a window. Note the title of the window and report it in [GitHub Issues](https://github.com/owen-ever/zigmini/issues).
-- **PowerShell shows an error about the script policy (execution policy).** This error is about `.ps1` files on your PC. This guide uses none. Copy the command from this page again, and don't change the policy.
-- **The setup stops at the engine check.** Press **Try again**. If an antivirus message is open, answer it first.
-- **The page http://127.0.0.1:8700 doesn't open.** Check that you are signed in to Windows with the account that installed zigmini. Signing out stops the gateway, and another account doesn't start it. Then run `zigmini status`. If the gateway isn't running, run `zigmini start`.
-- **PowerShell says "OMO remains disconnected", or an antivirus program deleted files of the engine.** Install the engine again. Your conversations, settings and sign-ins stay.
-  1. Run this command. If it asks for the language, type 1 or 2. It can take a few minutes.
-     ```powershell
-     zigmini setup --engine-only --accept-license
-     ```
-  2. Wait a minute, then run `zigmini doctor`. The gateway starts the new engine by itself.
-  3. If the command says that the engine is running, it changed nothing. Wait until no work is running, because the next step cuts off running work. Then run `zigmini stop`, the command from step 1, and `zigmini start`.
-  4. If the command says that it couldn't download the files again, the engine you had is still there, unchanged. Check the internet connection and run the command from step 1 again.
-
-  When a file is damaged, the command downloads all files of the engine again. It leaves Bun's download cache out, because the cache can hold the same damaged file. Up to 4.1.0-beta the command couldn't repair a file whose content had changed. With such a version, install the latest update first, then run the command.
+- **The installation stopped, or the page doesn't open.** Open the installation file again. It goes on where it stopped. If that doesn't help, restart the PC and open the file once more. Check that you're signed in to Windows with the account that installed zigmini.
+- **The browser or Windows warns you about the file.** The file has no paid signature, so Windows can't name its publisher. Open it only if you got it from the link in this guide.
+- **Windows Defender or another antivirus program asks about a file.** Look at where the file is. `bun.exe` belongs in the folder `.bun\bin` of your user folder, and `zigmini-login.exe` in `.zigmini\bin`. Setup makes `zigmini-login.exe` on your PC, and it starts the gateway when you sign in. Allow the file only if the place matches. Then press **Try again** on the page, or open the installation file again. On a company PC, ask the IT department.
+- **The installation page shows a problem.** Do what it says and press **Try again**. If that doesn't help, open **Details** and show the text to the AI that helps you.
+- **A black window stays open.** You may close the window of the installation once your browser has opened. At any other time Zigmini runs without a window. Note the title of the window and report it in [GitHub Issues](https://github.com/owen-ever/zigmini/issues).
 - **The agent doesn't answer.** Open **Settings**, then **Model accounts**, and check that an account is signed in.
 - **The phone can't connect.** Check that the PC is awake and that you are signed in to Windows with the account that installed zigmini. Signing out stops the gateway. For **Home Wi-Fi only**, check that the phone is on the same network and that Windows has the network set to private. Then press **Change** under **External access** again, and choose Yes when Windows asks.
-- **Nothing helps.** The logs are in the folder `.zigmini\logs` of your user folder. This command opens it:
-  ```powershell
-  explorer "$env:USERPROFILE\.zigmini\logs"
+- **The web page stays disconnected for a long time, or an antivirus program deleted files of the engine.** The engine has to be installed again. Your conversations, settings and sign-ins stay. Give this text to an AI that can run commands on this PC:
+  ```text
+  Repair the engine of zigmini, an AI agent gateway, on this Windows PC.
+  Follow the part "Repair the engine" in this guide: https://raw.githubusercontent.com/owen-ever/zigmini/main/docs/setup-windows.md
   ```
-  Logs can contain private values. Remove names, folder paths and tokens before you give them to anyone.
+- **Nothing helps.** The records of what happened are in the folder `.zigmini\logs` of your user folder. To open it, open File Explorer, press the address line at the top, paste `%USERPROFILE%\.zigmini\logs` and press Enter. These files can contain private values. Remove names, folder names and keys before you give them to anyone.
+
+### Repair the engine
+
+This part is for the AI that helps, or for people who know a terminal.
+
+1. Run this command. It asks for the language if you leave out `--lang`. If it asks about the engine license, let the person decide. It can take a few minutes.
+   ```powershell
+   zigmini setup --engine-only --lang en
+   ```
+2. Wait a minute, then run `zigmini doctor`. The gateway starts the new engine by itself.
+3. If the command says that the engine is running, it changed nothing. Wait until no work is running, because the next step cuts off running work. Then run `zigmini stop`, the command from step 1, and `zigmini start`.
+4. If the command says that it couldn't download the files again, the engine you had is still there, unchanged. Check the internet connection and run the command from step 1 again.
+
+When a file is damaged, the command downloads all files of the engine again. It leaves Bun's download cache out, because the cache can hold the same damaged file. Up to 4.1.0-beta the command couldn't repair a file whose content had changed. With such a version, install the latest update first, then run the command.
 
 ## Uninstall
 
-An AI may do steps 1 and 2 when you ask it to. Decide about step 3 yourself, because it can't be undone.
+This still needs commands. Give this text to an AI that can run commands on this PC:
 
-1. Stop everything. This also removes the start at sign-in, the Start menu entry, the `zigmini` command and its PATH entry.
+```text
+Remove zigmini, an AI agent gateway, from this Windows PC.
+Follow the part "Uninstall" in this guide: https://raw.githubusercontent.com/owen-ever/zigmini/main/docs/setup-windows.md
+Ask me before step 3, because it deletes my conversations and settings for good.
+```
+
+The commands for that AI, in PowerShell:
+
+1. Stop everything. This also removes the start at sign-in, **Zigmini** on the desktop and in the Start menu, and the command `zigmini`.
    ```powershell
-   zigmini stop --uninstall
+   & "$env:USERPROFILE\.zigmini\bin\zigmini.cmd" stop --uninstall
    ```
-   - If you connected a phone, Windows asks for an administrator's approval to remove the firewall rule. Press "Yes". The rule for public networks is removed with it. If you press "No", everything else is still removed, and the command that removes the rule later appears on the screen.
-2. Remove the package.
+   - If a phone was connected, Windows asks for an administrator's approval to remove the firewall rule. The person presses "Yes". The rule for public networks is removed with it. With "No", everything else is still removed, and the command that removes the rule later appears on the screen.
+2. Remove the package. If Bun is installed in another place, use `bun remove -g zigmini`.
    ```powershell
-   bun remove -g zigmini
+   & "$env:USERPROFILE\.bun\bin\bun.exe" remove -g zigmini
    ```
-3. (Only if you don't want your conversations any more) Delete the data. This deletes the conversations, the settings and the engine for good.
+3. Only if the person doesn't want the conversations any more: delete the data. This deletes the conversations, the settings, the engine and zigmini's own Git for good.
    ```powershell
    Remove-Item -Recurse -Force "$env:USERPROFILE\.zigmini"
    ```
 
-The folder `.omo\agent` in your user folder stays. It holds the model sign-ins, and other OMO installations may use it. Bun and Git for Windows stay too. You can remove Git for Windows in the Windows settings if you don't need it.
+The folder `.omo\agent` in the user folder stays. It holds the model sign-ins, and other OMO installations may use it. Bun stays too, and so does a Git that was on the PC before.
+
+## Commands
+
+This part is for people who know a terminal. You don't need it for everyday use. The commands work in PowerShell, in the Command Prompt and in Git Bash:
+
+| Command | What it does |
+|---|---|
+| `zigmini setup` | Installs, or goes on with an installation that stopped. With `--detach` the command ends once the page is open |
+| `zigmini status` | Shows whether the gateway runs |
+| `zigmini stop` | Stops the gateway and all agent work. Commands that agents left running in the background end too, with every program they started. It starts again at the next sign-in |
+| `zigmini start` | Starts it again |
+| `zigmini restart` | Restarts it |
+| `zigmini doctor` | Checks the installation. The last line names every item with a warning. With `--fix` it repairs only what is wrong |
+| `zigmini update` | Installs the newest version |
+| `zigmini --version` | Shows the installed version |
+
+[More commands](setup.md#commands) and the [options of setup](setup.md#install-without-the-browser) are in the Mac setup guide. Most of them work the same on Windows.

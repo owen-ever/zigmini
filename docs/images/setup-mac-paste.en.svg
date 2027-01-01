@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 380" width="720" height="380" role="img" aria-label="A small window in front of the Terminal window of a Mac says that the paste was blocked. Paste Anyway is the button to press for the line from this guide.">
+<title>A small window in front of the Terminal window of a Mac says that the paste was blocked. Paste Anyway is the button to press for the line from this guide.</title>
+<style>text{font-family:'Segoe UI','Malgun Gothic','Apple SD Gothic Neo',system-ui,sans-serif}.m{font-family:Menlo,Consolas,'D2Coding','Apple SD Gothic Neo','Malgun Gothic',monospace;white-space:pre}</style>
+<defs><marker id="a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="#c2260c"/></marker></defs>
+<rect x="0.5" y="0.5" width="719" height="379" rx="12" fill="#e9edf3" stroke="#aab4c2" stroke-width="1"/>
+<rect x="24" y="24" width="672" height="290" rx="10" fill="#fff" stroke="#8b95a3" stroke-width="1"/>
+<path d="M24 34a10 10 0 0 1 10-10h652a10 10 0 0 1 10 10v20H24z" fill="#dcdfe4"/>
+<circle cx="44" cy="39" r="6" fill="#ff5f57"/>
+<circle cx="64" cy="39" r="6" fill="#febc2e"/>
+<circle cx="84" cy="39" r="6" fill="#28c840"/>
+<text x="360" y="44" font-size="13" font-weight="600" fill="#1b1b1b" text-anchor="middle">Terminal</text>
+<text x="40" y="82" font-size="13.5" fill="#1b1b1b" class="m">~ % </text>
+<rect x="74" y="70" width="8" height="15" rx="0" fill="#777"/>
+<rect x="180" y="76" width="360" height="210" rx="14" fill="#f4f5f7" stroke="#7d8896" stroke-width="1.5"/>
+<path d="M360 92l17 29h-34z" fill="#e2a400"/>
+<text x="360" y="116" font-size="16" font-weight="600" fill="#1b1b1b" text-anchor="middle">!</text>
+<text x="360" y="144" font-size="16" font-weight="600" fill="#1b1b1b" text-anchor="middle">Possible malware,</text>
+<text x="360" y="164" font-size="16" font-weight="600" fill="#1b1b1b" text-anchor="middle">Paste blocked</text>
+<text x="360" y="192" font-size="13" font-style="italic" fill="#444b57" text-anchor="middle">(The line was copied from a web page.</text>
+<text x="360" y="210" font-size="13" font-style="italic" fill="#444b57" text-anchor="middle">Paste it only if you trust its source.)</text>
+<rect x="200" y="232" width="154" height="34" rx="8" fill="#dfe3e8" stroke="#aab1bb" stroke-width="1"/>
+<text x="277" y="254" font-size="14" fill="#1b1b1b" text-anchor="middle">Don't Paste</text>
+<rect x="366" y="232" width="154" height="34" rx="8" fill="#dfe3e8" stroke="#aab1bb" stroke-width="1"/>
+<text x="443" y="254" font-size="14" fill="#1b1b1b" text-anchor="middle">Paste Anyway</text>
+<rect x="361" y="227" width="164" height="44" rx="11" fill="none" stroke="#c2260c" stroke-width="3"/>
+<path d="M443 326V278" stroke="#c2260c" stroke-width="3" marker-end="url(#a)"/>
+<rect x="303" y="328" width="280" height="34" rx="17" fill="#c2260c"/>
+<text x="443" y="350" font-size="14" font-weight="600" fill="#fff" text-anchor="middle">2. If this comes: Paste Anyway</text>
+<path d="M530 249h28" stroke="#4a5563" stroke-width="2"/>
+<text x="566" y="235" font-size="14" fill="#2b3440">Only for the line</text>
+<text x="566" y="254" font-size="14" fill="#2b3440">you copied from</text>
+<text x="566" y="273" font-size="14" fill="#2b3440">this guide</text>
+</svg>

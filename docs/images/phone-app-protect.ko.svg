@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 474" width="400" height="474" role="img" aria-label="Play 프로텍트 창. 누를 단추는 앱 검사입니다.">
+<title>Play 프로텍트 창. 누를 단추는 앱 검사입니다.</title>
+<style>text{font-family:Roboto,'Noto Sans KR','Apple SD Gothic Neo','Malgun Gothic','Segoe UI',system-ui,sans-serif}</style>
+<defs><marker id="a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="#c2260c"/></marker></defs>
+<rect x="0.5" y="0.5" width="399" height="473" rx="14" fill="#cfd5df" stroke="#98a2b1" stroke-width="1"/>
+<rect x="16" y="16" width="368" height="442" rx="26" fill="#f1f0f8" stroke="#8d93a5" stroke-width="1"/>
+<path d="M200 31l13 5v10c0 9-6 15-13 18-7-3-13-9-13-18v-10z" fill="none" stroke="#4f5e8b" stroke-width="3"/><path d="M196 41l9 5-9 5z" fill="#4f5e8b"/>
+<text x="200" y="84" font-size="14" fill="#555866" text-anchor="middle">Google Play 프로텍트</text>
+<text x="200" y="118" font-size="22" fill="#2b2d36" text-anchor="middle">앱 검사 권장됨</text>
+<circle cx="62" cy="156" r="20" fill="#43318f"/><rect x="51" y="152" width="22" height="22" rx="5" fill="#a99bff"/><circle cx="57" cy="161" r="2.5" fill="#1b1538"/><circle cx="67" cy="161" r="2.5" fill="#1b1538"/><path d="M64 141l-6 7h5l-2 5 6-7h-5z" fill="#ffd23c"/>
+<text x="94" y="162" font-size="17" fill="#2b2d36">지그미니</text>
+<text x="200" y="206" font-size="15" fill="#555866" text-anchor="middle">Play 프로텍트에서 검사한 적이 없는</text>
+<text x="200" y="227" font-size="15" fill="#555866" text-anchor="middle">앱입니다. …</text>
+<text x="200" y="254" font-size="15" fill="#555866" text-anchor="middle">세부정보 더보기  ⌄</text>
+<rect x="40" y="274" width="320" height="44" rx="22" fill="#4f5e8b"/><text x="200" y="302" font-size="15" fill="#fff" text-anchor="middle">앱 검사</text>
+<rect x="35" y="269" width="330" height="54" rx="27" fill="none" stroke="#c2260c" stroke-width="3"/>
+<path d="M200 338V327" stroke="#c2260c" stroke-width="3" marker-end="url(#a)"/><rect x="130" y="337" width="140" height="30" rx="15" fill="#c2260c"/><text x="200" y="357" font-size="14" font-weight="600" fill="#fff" text-anchor="middle">여기를 누릅니다</text>
+<rect x="40" y="382" width="320" height="44" rx="22" fill="#4f5e8b"/><text x="200" y="410" font-size="15" fill="#fff" text-anchor="middle">앱 설치 안함</text>
+<text x="200" y="445" font-size="14" fill="#2b2d36" text-anchor="middle">누르면 설치가 끝납니다</text>
+</svg>
