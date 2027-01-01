@@ -11,8 +11,8 @@ import { type Guard, type MutationOperator, type MutationRegion, NUMBER_SHIFT, R
 export const PATCH = patchFile("senpi", "glob-exact");
 const FILES = "packages/machine-ops/src/files/local-files.ts", GLOB = "packages/machine-ops/src/files/glob.ts";
 
-interface Found { readonly entries: readonly { readonly path: string }[]; readonly truncated: boolean; readonly unsearched?: readonly string[] }
-interface FileOps { glob(request: { readonly pattern: string; readonly cwd: string; readonly limit?: number }, context: object): Promise<Found> }
+export interface Found { readonly entries: readonly { readonly path: string }[]; readonly truncated: boolean; readonly unsearched?: readonly string[] }
+export interface FileOps { glob(request: { readonly pattern: string; readonly cwd: string; readonly limit?: number }, context: object): Promise<Found> }
 export interface Modules {
 	readonly files: (options: { readonly resolveFd?: () => Promise<string> }) => FileOps;
 	readonly localGlob: (pattern: string, start: string, limit: undefined, signal: AbortSignal, resolveFd: undefined, dirs: { readonly paths: readonly string[]; readonly caseInsensitive: boolean }, order?: "walk", anchored?: boolean) => Promise<Found>;
@@ -24,14 +24,14 @@ export async function load(src: string, root: string, options: { readonly withou
 	return { files: placed[FILES]!.createLocalFileOps as Modules["files"], localGlob: placed[GLOB]!.localGlob as Modules["localGlob"] };
 }
 
-const PLATFORMS = ["darwin", "win32"] as const;
-type Platform = typeof PLATFORMS[number];
-const context = (signal: AbortSignal) => ({ scope: { id: "glob-exact" }, principal: { kind: "local-session", id: "test" }, signal, policy: {},
+export const PLATFORMS = ["darwin", "win32"] as const;
+export type Platform = typeof PLATFORMS[number];
+export const context = (signal: AbortSignal) => ({ scope: { id: "glob-exact" }, principal: { kind: "local-session", id: "test" }, signal, policy: {},
 	limits: { readMaxBytes: 1 << 20, execStdoutMaxBytes: 0, execStderrMaxBytes: 0, execTimeoutDefaultMs: 60_000 } });
 
 interface Given { readonly flags: readonly string[]; readonly limit: string | undefined; readonly depth: string | undefined; readonly pattern: string; readonly start: string }
 /** What the engine gives fd on `platform`. echo stands in for fd: nothing is searched, and the one file it "finds" is its arguments. */
-async function given(m: Modules, platform: Platform, pattern: string, cwd: string): Promise<Given> {
+export async function given(m: Pick<Modules, "files">, platform: Platform, pattern: string, cwd: string): Promise<Given> {
 	const own = process.platform;
 	Object.defineProperty(process, "platform", { value: platform });
 	try {
@@ -43,36 +43,36 @@ async function given(m: Modules, platform: Platform, pattern: string, cwd: strin
 }
 
 const TREE = ["top.md", "sub/a.md", "sub/B.MD", "sub/deep/a.md", "sub/deep/b.md", "other/sub/e.md", "s/b/x.md", "br[1]/x.md", "q*r/q.md", "메모.md", "한글/메모.md", "한글/😀.md", "code/a.ts", "code/a.tsx", "code/a-b.ts", "code/a&b.ts", "code/a^b.ts"];
-/** Runs `run` in a folder with the files of TREE. Its name has a capital letter and Korean letters, which count as more than one byte. */
-async function inTree(run: (folder: string) => Promise<void>, name = "Work 폴더"): Promise<void> {
+/** Runs `run` in a folder with `files`. Its name has a capital letter and Korean letters, which count as more than one byte. */
+export async function inTree(run: (folder: string) => Promise<void>, name = "Work 폴더", files: readonly string[] = TREE): Promise<void> {
 	const above = realpathSync(mkdtempSync(join(tmpdir(), "zgw-glob-exact-"))), folder = join(above, name);
-	for (const file of TREE) { mkdirSync(dirname(join(folder, file)), { recursive: true }); writeFileSync(join(folder, file), ""); }
+	for (const file of files) { mkdirSync(dirname(join(folder, file)), { recursive: true }); writeFileSync(join(folder, file), ""); }
 	try { await run(folder); } finally { rmSync(above, { recursive: true, force: true }); }
 }
 /** And in one whose name would be a pattern. A full path can't name that folder as it is. */
 const inTrees = async (run: (folder: string) => Promise<void>) => { await inTree(run); await inTree(run, "Work [1]{x,y}"); };
 
 /**
- * The files of TREE in `folder` that fd finds with these arguments. fd (Rust) matches the bytes of the full path: '(?-u:.){n}' at the start
+ * Those of `files` in `folder` that fd finds with these arguments. fd (Rust) matches the bytes of the full path: '(?-u:.){n}' at the start
  * is n bytes, and elsewhere '(?-u:' makes no difference for a name in UTF-8. An upper-case letter in the pattern makes the case count.
  */
-function found(args: Given, folder: string, platform: Platform): string[] {
+export function found(args: Pick<Given, "depth" | "pattern" | "start">, folder: string, platform: Platform, files: readonly string[] = TREE): string[] {
 	const [, skipped = "0", rest = ""] = /^\^(?:\(\?-u:\.\)\{(\d+)\})?(.*)$/su.exec(args.pattern)!, top = args.start.split("/").length;
 	const test = new RegExp(`^${rest.replaceAll("(?-u:", "(?:")}`, /\p{Lu}/u.test(rest) ? "v" : "vi");
-	return TREE.filter((file) => {
+	return files.filter((file) => {
 		const path = `${folder}/${file}`;
 		return path.startsWith(`${args.start}/`) && path.split("/").length - top <= Number(args.depth ?? Infinity)
 			&& test.test(Buffer.from(platform === "win32" ? path.replaceAll("/", "\\") : path).subarray(Number(skipped)).toString());
 	});
 }
 
-async function withoutFd<T>(run: () => Promise<T>): Promise<T> {
+export async function withoutFd<T>(run: () => Promise<T>): Promise<T> {
 	const path = process.env.PATH;
 	process.env.PATH = "";
 	try { return await run(); } finally { process.env.PATH = path; }
 }
 /** What a search without fd finds, and how many folders it read. */
-async function walked(m: Modules, pattern: string, folder: string, cwd = folder): Promise<{ readonly files: readonly string[]; readonly read: number }> {
+export async function walked(m: Pick<Modules, "files">, pattern: string, folder: string, cwd = folder): Promise<{ readonly files: readonly string[]; readonly read: number }> {
 	const { signal } = new AbortController();
 	let read = 0;
 	// The search asks this before it reads a folder.
@@ -80,7 +80,7 @@ async function walked(m: Modules, pattern: string, folder: string, cwd = folder)
 	const { entries } = await withoutFd(() => m.files({}).glob({ pattern, cwd }, context(signal)));
 	return { files: entries.map((entry) => entry.path.slice(folder.length + 1)).sort(), read };
 }
-const sorted = (files: readonly string[]) => [...files].sort();
+export const sorted = (files: readonly string[]) => [...files].sort();
 
 /** `<in>` is the folder of TREE, and each pattern is asked from its folder `other`. `walked`: the answer without fd where it is another one, as it always tells upper from lower case and lists folders. */
 const BELOW: readonly (readonly [pattern: string, depth: string | undefined, files: readonly string[], walked?: readonly string[]])[] = [

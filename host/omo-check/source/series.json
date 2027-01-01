@@ -110,6 +110,7 @@
     { "repo": "omo", "name": "ast-grep-first-use" },
     { "repo": "senpi", "name": "python-offered-usable" },
     { "repo": "omo", "name": "data-prep-python" },
-    { "repo": "senpi", "name": "glob-exact" }
+    { "repo": "senpi", "name": "glob-exact" },
+    { "repo": "senpi", "name": "glob-anchored" }
   ]
 }
