@@ -10,7 +10,8 @@ import { message } from "../cli/messages.ts";
 import { type AccountsHealth, accountsHealth } from "../model-accounts.ts";
 import { say, type Text } from "../server-text.ts";
 import {
-	CHATGPT_LOGIN_METHODS, CHATGPT_PROVIDER, CHATGPT_ROUTES, CLAUDE_LOGIN_METHODS, CLAUDE_PROVIDER, DEVICE_CODE_ONLY_PROVIDERS, terminalOnly,
+	CHATGPT_LOGIN_METHODS, CHATGPT_PROVIDER, CHATGPT_ROUTES, CLAUDE_LOGIN_METHODS, CLAUDE_PROVIDER, DEVICE_CODE_ONLY_PROVIDERS, NEWER_WAY_OPEN, newerWayRefused,
+	terminalOnly,
 } from "./engine-methods.ts";
 import type { AccountsService } from "./service.ts";
 import { AccountsError, type AccountsStatus, type LoginAnswer, type LoginOwner, type LoginView } from "./types.ts";
@@ -21,12 +22,12 @@ export const ACCOUNTS_STATUS_PATH = "/api/accounts/status";
 
 /**
  * Plan todo 4 / D6: per provider, the select labels a phone may answer, in preference order. Claude: copy code (the phone pastes
- * the code it is shown). ChatGPT: the route that ends by pasting the final browser address, and on a stored legacy route its
- * browser method, which takes the pasted redirect address too (todo 1 fact 5). Every other provider needs the Mac.
+ * the code it is shown). ChatGPT: the browser method of the legacy route, which takes the pasted final browser address (todo 1
+ * fact 5), and before it the newer route while the user picks the way. Every other provider needs the Mac.
  */
 export const PHONE_METHODS: Readonly<Record<string, readonly string[]>> = {
 	[CLAUDE_PROVIDER]: [CLAUDE_LOGIN_METHODS.copyCode.label],
-	[CHATGPT_PROVIDER]: [CHATGPT_ROUTES.siwc.label, CHATGPT_LOGIN_METHODS.browser.label],
+	[CHATGPT_PROVIDER]: [...(NEWER_WAY_OPEN ? [CHATGPT_ROUTES.siwc.label] : []), CHATGPT_LOGIN_METHODS.browser.label],
 };
 
 const REFUSALS: Readonly<Record<string, Text>> = {
@@ -41,6 +42,11 @@ const REFUSALS: Readonly<Record<string, Text>> = {
 	},
 	mac_only_method: { en: "This sign-in method needs the gateway web page on the Mac", ko: "이 로그인 방식은 맥의 게이트웨이 웹 화면에서만 됩니다",
 		windows: { en: "This sign-in method needs the gateway web page on the PC", ko: "이 로그인 방식은 PC의 게이트웨이 웹 화면에서만 됩니다" } },
+	// Improvement 1061: the gateway picks the way by itself now, so a press on Sign in is all that is left to do.
+	sign_in_way_off: {
+		en: "ChatGPT sign-in works without this choice now. Load this screen again and press Sign in next to ChatGPT. The address to sign in at comes right away.",
+		ko: "이제 ChatGPT 로그인에서는 이 방식을 고르지 않습니다. 화면을 새로 고친 뒤 ChatGPT의 로그인을 누르세요. 로그인할 주소가 바로 나옵니다.",
+	},
 	key_needs_secure_link: {
 		en: "API keys are accepted from a phone over Tailscale or your own domain. With Home Wi-Fi only, enter the key on the Mac.",
 		ko: "API 키는 폰이 Tailscale이나 자기 도메인으로 연결했을 때만 받습니다. 집 Wi-Fi만을 쓰면 맥에서 입력하세요.",
@@ -52,7 +58,7 @@ const REFUSALS: Readonly<Record<string, Text>> = {
 };
 
 export type AccountsApiService = Pick<AccountsService,
-	"providers" | "accounts" | "status" | "startLogin" | "view" | "answer" | "cancelLogin" | "setApiKey" | "logout" | "pin" | "remove" | "reset" | "order" | "test">;
+	"providers" | "accounts" | "offersOneMore" | "status" | "startLogin" | "view" | "answer" | "cancelLogin" | "setApiKey" | "logout" | "pin" | "remove" | "reset" | "order" | "test">;
 
 export interface AccountsApiDeps {
 	readonly service: AccountsApiService;
@@ -333,20 +339,24 @@ export class AccountsApi {
 		const slotId = optionalText(body, "slotId");
 		if (DEVICE_CODE_ONLY_PROVIDERS.includes(provider)) throw await this.deviceCodeRefusal(phone);
 		if (phone && this.phoneMethods[provider] === undefined) throw refusal("mac_only_method");
-		const view = await this.deps.service.startLogin(provider, { ...owner, ...(slotId === undefined ? {} : { slotId }) });
+		// Improvement 1061: the newer way starts only for an account the listing offers it to, whatever the page asks.
+		const oneMore = body.oneMore === true;
+		if (oneMore && !this.deps.service.offersOneMore(provider, slotId)) throw refusal("sign_in_way_off");
+		const view = await this.deps.service.startLogin(provider, { ...owner, ...(slotId === undefined ? {} : { slotId }), ...(oneMore ? { oneMore } : {}) });
 		return { login: phone ? await this.phoneView(owner) : view };
 	}
 
-	private answerOf(body: Body): { dialogId: string; answer: LoginAnswer } {
+	private answerOf(owner: LoginOwner, body: Body): { dialogId: string; answer: LoginAnswer } {
 		const dialogId = text(body, "dialogId");
 		if (body.cancelled === true) return { dialogId, answer: { cancelled: true } };
 		if (typeof body.value !== "string") throw new AccountsError("invalid_request", 400, "value");
+		if (newerWayRefused(this.deps.service.view(owner)?.provider ?? "", body.value)) throw refusal("sign_in_way_off");
 		return { dialogId, answer: body.value };
 	}
 
 	/** The Mac answers every prompt except a device-code method (D5: the terminal finishes those). */
 	private async answerMac(owner: LoginOwner, body: Body): Promise<unknown> {
-		const { dialogId, answer } = this.answerOf(body);
+		const { dialogId, answer } = this.answerOf(owner, body);
 		const view = this.deps.service.view(owner);
 		if (typeof answer === "string" && view?.prompt?.method === "select" && terminalOnly(view.provider, answer)) throw await this.deviceCodeRefusal(false);
 		return { login: await this.deps.service.answer(owner, dialogId, answer) };
@@ -354,7 +364,7 @@ export class AccountsApi {
 
 	/** A phone answers typed prompts only; the gateway answers the method select itself (phoneView). */
 	private async answerPhone(owner: LoginOwner, body: Body): Promise<unknown> {
-		const { dialogId, answer } = this.answerOf(body);
+		const { dialogId, answer } = this.answerOf(owner, body);
 		if (this.deps.service.view(owner)?.prompt?.method === "select") throw refusal("mac_only_method");
 		await this.deps.service.answer(owner, dialogId, answer);
 		return { login: await this.phoneView(owner) };

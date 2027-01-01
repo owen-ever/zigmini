@@ -64,6 +64,10 @@ const STRINGS = [
 	["accounts.remove.last", "This is the last usable account. zigmini cannot answer until you sign in again.", "쓸 수 있는 마지막 계정입니다. 다시 로그인할 때까지 zigmini가 답하지 못합니다."],
 	["accounts.remove.confirm", "Remove", "제거"],
 	["accounts.keep", "Keep", "그대로 두기"],
+	// Improvement 1061: a ChatGPT account on the Free or Go plan
+	["accounts.oneMore.note", "On the ChatGPT Free and Go plans, GPT answers only after you sign in once more. Press the button below and sign in to the same ChatGPT account. You can see how much you have left in the ChatGPT settings, under Usage.",
+		"ChatGPT 무료와 Go 요금제에서는 한 번 더 로그인해야 GPT가 답합니다. 아래 버튼을 누르고 같은 ChatGPT 계정으로 로그인하세요. 남은 사용량은 ChatGPT 설정의 사용량에서 볼 수 있습니다."],
+	["accounts.oneMore.button", "Sign in once more", "한 번 더 로그인"],
 	["accounts.removed", "{name} was removed.", "{name} 계정을 제거했습니다."],
 	// A running sign-in
 	["accounts.login.starting", "Starting the sign-in…", "로그인을 시작하는 중…"],

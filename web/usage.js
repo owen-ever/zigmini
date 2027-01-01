@@ -36,7 +36,7 @@ function parseAccount(value) {
 	if (!record(value) || !PROVIDERS.includes(value.provider) || !Number.isInteger(value.number) || value.number < 1) return null;
 	if (typeof value.name !== "string" || !STATES.includes(value.state)) return null;
 	const windows = Array.isArray(value.windows) ? value.windows.map(parseWindow).filter((window) => window !== null) : [];
-	return { provider: value.provider, number: value.number, name: value.name, pinned: value.pinned === true, state: value.state, windows, readAt: timeOf(value.readAt), lastUsedAt: timeOf(value.lastUsedAt) };
+	return { provider: value.provider, number: value.number, name: value.name, pinned: value.pinned === true, state: value.state, ...(value.signInAgain === true ? { signInAgain: true } : {}), windows, readAt: timeOf(value.readAt), lastUsedAt: timeOf(value.lastUsedAt) };
 }
 
 /** Protocol boundary: a malformed answer is no answer; a malformed account or window is left out. */
@@ -133,6 +133,7 @@ export function firstSignIn(data) {
 
 /** Why an account shows no value for a limit, as the key of its words: its state, or `none` when it answered without that limit. */
 function gapOf(account, window) {
+	if (account.state === "not_shared" && account.signInAgain) return "not_shared.again";
 	if (account.state === "failed" || account.state === "sign_in" || account.state === "not_shared") return account.state;
 	return window === null ? "none" : null;
 }

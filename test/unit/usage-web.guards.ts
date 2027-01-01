@@ -623,7 +623,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		const t = m.i18n.t;
 		const stale = at(-30);
 		const answer = { accounts: [
-			account("claude", 1, [], { state: "sign_in", readAt: null }), account("claude", 2, [], { state: "failed", readAt: null }), account("claude", 3, [], { state: "not_shared", readAt: null }),
+			account("claude", 1, [], { state: "sign_in", readAt: null }), account("claude", 2, [], { state: "failed", readAt: null }), account("claude", 3, [], { state: "not_shared", signInAgain: true, readAt: null }),
 			account("claude", 4, week(40), { state: "stale", readAt: stale }), account("claude", 5, []),
 		], readAt: READ };
 		const r = rig(m, [good(answer)]);
@@ -631,7 +631,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		named(r.section, "details:claude:").click();
 		const cards = r.section.querySelectorAll(".usage-detail");
 		deepStrictEqual(cards.map((card) => texts(card, ".usage-detail-note")), [
-			[t("usage.note.sign_in")], [t("usage.note.failed")], [t("usage.note.not_shared")], [t("usage.note.stale", { time: m.insight.stamp(stale, NOW) })], [t("usage.note.none")],
+			[t("usage.note.sign_in")], [t("usage.note.failed")], [t("usage.note.not_shared.again")], [t("usage.note.stale", { time: m.insight.stamp(stale, NOW) })], [t("usage.note.none")],
 		]);
 		deepStrictEqual(cards.map((card) => [card.querySelectorAll(".usage-window").length, card.querySelectorAll(".usage-read").length]), [[0, 0], [0, 0], [0, 0], [2, 0], [0, 1]]);
 		named(cards[0]!, "signin:claude:1").click();

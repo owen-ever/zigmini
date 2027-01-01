@@ -104,6 +104,9 @@ function fakeService() {
 			if (svc.statusFail) throw svc.statusFail;
 			return svc.statusResult;
 		},
+		/** Improvement 1061: the accounts that the listing offers one more sign-in to. */
+		offered: [] as string[],
+		offersOneMore(provider: string, name: unknown) { return svc.offered.includes(`${provider}/${name}`); },
 		async startLogin(provider: string, options: Owner & { slotId?: string }) {
 			ops.push({ op: "startLogin", args: [provider, options] });
 			const view = { provider, phase: "starting" };
@@ -456,6 +459,27 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		},
 	},
 	{
+		name: "login: one more sign-in starts only for an account it is offered to, and only when the page asks for it with true",
+		async run(m) {
+			const r = await rig(m);
+			const provider = m.methods.CHATGPT_PROVIDER;
+			r.svc.offered.push(`${provider}/default`);
+			for (const [caller, path, owner] of [["mac-headerless", "/api/accounts/login", MAC], ["phone-tailscale", "/api/app/accounts/login", PHONE]] as const) {
+				r.svc.ops.length = 0;
+				for (const body of [{ provider, slotId: "login-2", oneMore: true }, { provider, oneMore: true }, { provider: m.methods.CLAUDE_PROVIDER, slotId: "default", oneMore: true }]) {
+					const res = await call(r, caller, "POST", path, body);
+					deepStrictEqual([res.status, (res.body as { error: string }).error, r.svc.ops], [409, "sign_in_way_off", []], JSON.stringify(body));
+				}
+				strictEqual((await call(r, caller, "POST", path, { provider, slotId: "default", oneMore: true })).status, 200);
+				deepStrictEqual(r.svc.ops, [{ op: "startLogin", args: [provider, { ...owner, slotId: "default", oneMore: true }] }]);
+				for (const oneMore of [false, "true", 1]) {
+					strictEqual((await call(r, caller, "POST", path, { provider, slotId: "login-2", oneMore })).status, 200);
+					deepStrictEqual(r.svc.ops.at(-1), { op: "startLogin", args: [provider, { ...owner, slotId: "login-2" }] }, String(oneMore));
+				}
+			}
+		},
+	},
+	{
 		name: "phone: a phone-safe provider starts; a provider without a phone-safe method is mac_only_method; the phone never answers a select",
 		async run(m) {
 			const r = await rig(m);
@@ -485,15 +509,12 @@ export const GUARDS: readonly Guard<Modules>[] = [
 	{
 		name: "phone: the gateway answers the method select with the phone-safe option, cancels a login without one, and waits while busy",
 		async run(m) {
-			const { CLAUDE_LOGIN_METHODS, CHATGPT_ROUTES, CHATGPT_LOGIN_METHODS } = m.methods;
+			const { CLAUDE_LOGIN_METHODS, CHATGPT_LOGIN_METHODS } = m.methods;
 			const r = await rig(m);
 			r.svc.prompt(PHONE, "anthropic-subscription", "select", [CLAUDE_LOGIN_METHODS.browser.label, CLAUDE_LOGIN_METHODS.copyCode.label]);
 			const claude = await call(r, "phone-tailscale", "GET", "/api/app/accounts/login");
 			deepStrictEqual(r.svc.ops, [{ op: "answer", args: [PHONE, "d1", CLAUDE_LOGIN_METHODS.copyCode.label] }]);
 			deepStrictEqual(claude.body, { login: { provider: "anthropic-subscription", phase: "url" } });
-			r.svc.prompt(PHONE, "chatgpt-subscription", "select", [CHATGPT_ROUTES.siwc.label, CHATGPT_ROUTES.legacy.label]);
-			await call(r, "phone-tailscale", "GET", "/api/app/accounts/login");
-			deepStrictEqual(r.svc.ops.at(-1), { op: "answer", args: [PHONE, "d1", CHATGPT_ROUTES.siwc.label] });
 			r.svc.prompt(PHONE, "chatgpt-subscription", "select", [CHATGPT_LOGIN_METHODS.browser.label, CHATGPT_LOGIN_METHODS.deviceCode.label]);
 			await call(r, "phone-tailscale", "GET", "/api/app/accounts/login");
 			deepStrictEqual(r.svc.ops.at(-1), { op: "answer", args: [PHONE, "d1", CHATGPT_LOGIN_METHODS.browser.label] });
@@ -545,7 +566,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			deepStrictEqual(r.svc.ops.at(-1), { op: "answer", args: [PHONE, "d1", "Paste code login (headless)"] });
 			deepStrictEqual(m.api.PHONE_METHODS, {
 				[m.methods.CLAUDE_PROVIDER]: [m.methods.CLAUDE_LOGIN_METHODS.copyCode.label],
-				[m.methods.CHATGPT_PROVIDER]: [m.methods.CHATGPT_ROUTES.siwc.label, m.methods.CHATGPT_LOGIN_METHODS.browser.label],
+				[m.methods.CHATGPT_PROVIDER]: [m.methods.CHATGPT_LOGIN_METHODS.browser.label],
 			});
 		},
 	},

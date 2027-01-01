@@ -5,6 +5,7 @@ import { readFile } from "node:fs/promises";
 import { userInfo } from "node:os";
 import { join } from "node:path";
 import { isDeepStrictEqual } from "node:util";
+import { NEWER_WAY_OPEN } from "./accounts/engine-methods.ts";
 import { say, type Text } from "./server-text.ts";
 
 /**
@@ -41,6 +42,10 @@ const USAGE_TEXT = {
 	notShared: {
 		en: "This sign-in doesn't report the remaining limit. You can see it on the usage page in the ChatGPT settings: https://chatgpt.com/settings/usage",
 		ko: "이 로그인 방식은 남은 한도를 알려 주지 않습니다. ChatGPT 설정의 사용량 페이지에서 볼 수 있습니다: https://chatgpt.com/settings/usage",
+	},
+	notSharedAgain: {
+		en: "This sign-in doesn't report the remaining limit. Sign in to this account again under Settings > Model accounts to see it here. It is also on the usage page in the ChatGPT settings: https://chatgpt.com/settings/usage",
+		ko: "이 로그인 방식은 남은 한도를 알려 주지 않습니다. 설정 > 모델 계정에서 이 계정에 다시 로그인하면 여기에 나옵니다. ChatGPT 설정의 사용량 페이지에서도 볼 수 있습니다: https://chatgpt.com/settings/usage",
 	},
 	signInEnded: {
 		en: "the sign-in has ended; sign in again under Settings > Model accounts",
@@ -107,6 +112,8 @@ export interface UsageRow {
 	readonly status: "ok" | "limited" | "failed" | "expired" | "unsupported" | "notShared";
 	/** Why a lookup failed: an HTTP status or a fixed phrase, never a provider server message. */
 	readonly detail?: string;
+	/** notShared only: a new sign-in to this account brings its limits (improvement 1061). */
+	readonly signInAgain?: true;
 	/** For code, since `detail` is translated: only a new sign-in brings this account back. */
 	readonly cause?: "sign_in";
 	readonly windows: readonly UsageWindow[];
@@ -132,11 +139,13 @@ interface Account {
 	readonly accountId: string | null;
 	/** Signed in with "Continue with ChatGPT" (auth.json `route`); chatgpt.com refuses the usage request of its token. */
 	readonly siwc: boolean;
+	/** The client ID OpenAI issued for such an account. */
+	readonly clientId: string | null;
 }
 
 type Json = Record<string, unknown>;
 
-function record(value: unknown): Json | null {
+export function record(value: unknown): Json | null {
 	return typeof value === "object" && value !== null && !Array.isArray(value) ? (value as Json) : null;
 }
 
@@ -153,7 +162,7 @@ function epoch(value: unknown): number | null {
 	return Number.isFinite(parsed) ? parsed : null;
 }
 
-function jwtClaims(token: string): Json | null {
+export function jwtClaims(token: string): Json | null {
 	try {
 		return record(JSON.parse(Buffer.from(token.split(".")[1] ?? "", "base64url").toString("utf8")));
 	} catch {
@@ -220,6 +229,7 @@ function readAccounts(auth: unknown, agentDir: string | undefined): Account[] {
 				credential: cliDir !== null ? { cliDir } : dirId !== null ? { access: null, expires: null } : { access: text(account.access), expires: finite(account.expires) },
 				accountId: text(entry.accountId),
 				siwc: account.route === "siwc",
+				clientId: text(account.clientId),
 			});
 		});
 	}
@@ -440,6 +450,8 @@ export interface UsageDeps {
 	readonly engineLook?: (provider: string) => Promise<EngineLook>;
 	/** `auth.json` as it stands after that look. */
 	readonly readAuth?: () => unknown;
+	/** Improvement 1061: a "Continue with ChatGPT" account whose plan needs that sign-in, so no other one brings its limits. */
+	readonly staysNewer?: (clientId: string | null) => boolean;
 	/** Runs `run` after `ms`; returns a cancel. Injected so tests drive the engine's deadline without waiting. */
 	readonly schedule?: (ms: number, run: () => void) => () => void;
 }
@@ -492,7 +504,7 @@ async function lookup(account: Account, now: number, deps: UsageDeps): Promise<U
 	if (account.kind === null) return { ...base, status: "unsupported" };
 	const { access, expires } = await credentialOf(account, deps);
 	// Bug 763: before the expiry, because a renewed token would not bring the limit either.
-	if (account.siwc && access !== null) return { ...base, status: "notShared" };
+	if (account.siwc && access !== null) return { ...base, status: "notShared", ...(NEWER_WAY_OPEN || deps.staysNewer?.(account.clientId) === true ? {} : { signInAgain: true as const }) };
 	if (expires !== null && expires <= now)
 		return deps.engineLook === undefined ? { ...base, status: "expired" } : lookupExpired(base, account, account.kind, now, deps, deps.engineLook);
 	if (access === null) return { ...base, status: "failed", detail: say(USAGE_TEXT.noToken) };
@@ -556,7 +568,7 @@ export function formatUsageReport(rows: readonly UsageRow[], timeZone?: string):
 			body = row.windows.map((window) => describeWindow(window, timeZone)).join(" · ");
 			if (row.status === "limited") body += say(USAGE_TEXT.limited, { detail: row.detail ?? say(USAGE_TEXT.unknown) });
 		} else if (row.status === "failed") body = say(USAGE_TEXT.failed, { detail: row.detail ?? say(USAGE_TEXT.unknown) });
-		else body = say(USAGE_TEXT[row.status]);
+		else body = say(USAGE_TEXT[row.signInAgain === true ? "notSharedAgain" : row.status]);
 		const recent = row.lastUsedAt === undefined ? "" : say(USAGE_TEXT.lastUsed, { time: stamp(row.lastUsedAt, timeZone) });
 		lines.push(`${name}: ${body}${recent}`);
 	}
@@ -575,6 +587,12 @@ function readJson(path: string): { value: unknown } | { missing: true } | { brok
 	} catch {
 		return { broken: true };
 	}
+}
+
+/** The engine's auth.json; null when it is missing or can't be read. */
+export function readAuth(agentDir: string): unknown {
+	const auth = readJson(join(agentDir, "auth.json"));
+	return "value" in auth ? auth.value : null;
 }
 
 /** One look at every account. `problem` says why there was nothing to look at; `at` is when the look began (ms). */
@@ -664,13 +682,12 @@ export class UsageReader {
 		const at = this.now();
 		const none = (problem: UsageLook["problem"]) => ({ look: { problem, rows: [], at }, accounts: [] });
 		if (this.deps.inContainer) return none("container");
-		const readAuth = () => readJson(join(this.deps.dir, "auth.json"));
-		const auth = readAuth();
+		const auth = readJson(join(this.deps.dir, "auth.json"));
 		if (!("value" in auth)) return none("missing" in auth ? "missing" : "broken");
 		const pool = readJson(join(this.deps.dir, "credential-pool-state.json"));
 		const rows = await collectUsage(auth.value, "value" in pool ? pool.value : null, at, {
 			...this.deps,
-			readAuth: () => { const again = readAuth(); return "value" in again ? again.value : null; },
+			readAuth: () => readAuth(this.deps.dir),
 		}, this.last);
 		return { look: { problem: null, rows, at }, accounts: readAccounts(auth.value, this.deps.dir) };
 	}

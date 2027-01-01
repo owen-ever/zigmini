@@ -161,6 +161,7 @@ import dev.zigmini.app.ui.cancelAccountLogin
 import dev.zigmini.app.ui.pinAccount
 import dev.zigmini.app.ui.removeAccount
 import dev.zigmini.app.ui.saveAccountKey
+import dev.zigmini.app.ui.signInOnceMore
 import dev.zigmini.app.ui.startAccountLogin
 import dev.zigmini.app.ui.testAccount
 import dev.zigmini.app.ui.ENGINE_CHECK_PATH
@@ -566,6 +567,7 @@ internal data class AppModelTestHooks(
     val accounts: suspend () -> AccountsListing? = { null },
     val accountsStatus: suspend () -> AccountsStatus? = { null },
     val startAccountLogin: suspend (String, String?) -> AccountLogin? = { _, _ -> error("accounts are not configured") },
+    val signInOnceMore: suspend (String, String) -> AccountLogin? = { _, _ -> error("accounts are not configured") },
     val accountLogin: suspend () -> AccountLogin? = { error("accounts are not configured") },
     val answerAccountLogin: suspend (String, String) -> AccountLogin? = { _, _ -> error("accounts are not configured") },
     val cancelAccountLogin: suspend () -> AccountLogin? = { error("accounts are not configured") },
@@ -3228,6 +3230,13 @@ class AppModel internal constructor(
     /** [account] names an existing account to sign in again; null adds one. */
     fun startAccountLogin(provider: String, account: String?) = accountRequest({ auth ->
         val login = if (testHooks != null) testHooks.startAccountLogin(provider, account) else remote { startAccountLogin(provider, account, auth) }
+        val change: (AccountsState) -> AccountsState = { it.copy(login = login) }
+        change
+    }) { watchAccountLogin() }
+
+    /** Improvement 1061: the one more sign-in of [account], which the gateway offers in its listing. */
+    fun signInOnceMore(provider: String, account: String) = accountRequest({ auth ->
+        val login = if (testHooks != null) testHooks.signInOnceMore(provider, account) else remote { signInOnceMore(provider, account, auth) }
         val change: (AccountsState) -> AccountsState = { it.copy(login = login) }
         change
     }) { watchAccountLogin() }

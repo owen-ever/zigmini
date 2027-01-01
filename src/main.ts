@@ -107,7 +107,8 @@ import { DEFAULT_CACHE_WARM, workRuns } from "./cache-warm.ts";
 import { recoverWorks } from "./work-recovery.ts";
 import { MaintenanceController, maintenanceAuth } from "./maintenance.ts";
 import { createVersionReport, LatestOmoLookup } from "./version.ts";
-import { createUsageReport, type EngineLook, UsageReader } from "./usage.ts";
+import { NewerWayAccounts } from "./accounts/successor.ts";
+import { createUsageReport, type EngineLook, readAuth, UsageReader } from "./usage.ts";
 import { handleUsage, USAGE_PATH } from "./usage-api.ts";
 import { handleWorkDetail } from "./work-detail.ts";
 import { agentDir, healthProviders, providerCount } from "./model-accounts.ts";
@@ -331,8 +332,9 @@ attachmentService.recover().catch((error) => console.error("attachment recovery:
 const agentToolBindings = new AgentToolBindings();
 // Improvement 592: the registered-agent lock of this process (src/agent/lock.ts says how to reopen).
 const agentsLocked = agentFeatureLocked();
+const newerWay = new NewerWayAccounts({ get: (key) => store.getSetting(key), set: (key, value) => store.setSetting(key, value) });
 const usageReader = new UsageReader({
-	dir: agentDir(), inContainer: existsSync("/.dockerenv"),
+	dir: agentDir(), inContainer: existsSync("/.dockerenv"), staysNewer: (clientId) => newerWay.has(clientId),
 	engineLook: (provider) => omo.command<EngineLook>("get_subscription_limits", { look: provider }),
 });
 const hub = new Hub(
@@ -570,6 +572,7 @@ const accounts = new AccountsService({
 		return () => clearTimeout(timer);
 	},
 	savedModel: () => store.getSetting("omo.model"),
+	readAuth: () => readAuth(agentDir()), newerWay,
 });
 // Web onboarding todo 16: the re-login notice (todo 8) reads this service; attached before the engine link starts below. Its reads at
 // engine ready, on auth_accounts_changed and after a sign-in turn error are background reads: only on an open session (follow-up 20).

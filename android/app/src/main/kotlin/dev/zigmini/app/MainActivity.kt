@@ -198,6 +198,7 @@ class MainActivity : ComponentActivity() {
             closeAccounts = model::closeAccounts,
             reloadAccounts = model::loadAccounts,
             startAccountLogin = model::startAccountLogin,
+            signInOnceMore = model::signInOnceMore,
             openAccountLoginPage = model::openAccountLoginPage,
             answerAccountLogin = model::answerAccountLogin,
             cancelAccountLogin = model::cancelAccountLogin,

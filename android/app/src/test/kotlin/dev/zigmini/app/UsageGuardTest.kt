@@ -104,6 +104,8 @@ internal fun guardUsageParse(rules: UsageRules) {
         listOf(UsageState.Ok, UsageState.Stale, UsageState.Failed, UsageState.SignIn, UsageState.NotShared),
         parsed(rules, """{"accounts":[${listOf("ok", "stale", "failed", "sign_in", "not_shared").joinToString(",") { account(state = "\"$it\"") }}]}""")?.accounts?.map { it.state },
     )
+    val again = listOf("true", "false", "5").map { account(state = "\"not_shared\"").dropLast(1) + ",\"signInAgain\":$it}" }
+    assertEquals(listOf(true, false, false), parsed(rules, """{"accounts":[${again.joinToString(",")}]}""")?.accounts?.map { it.signInAgain })
 
     val end = usageAt(42.0)
     fun window(label: String = "\"7d\"", used: String = "58", model: String = "null", seconds: String = "604800", resetsAt: String = "\"$end\"") =
@@ -165,6 +167,8 @@ internal fun guardUsageGap(rules: UsageRules) {
     assertEquals(UsageGap.Failed to UsageGap.Failed, gaps(UsageState.Failed))
     assertEquals(UsageGap.SignIn to UsageGap.SignIn, gaps(UsageState.SignIn))
     assertEquals(UsageGap.NotShared to UsageGap.NotShared, gaps(UsageState.NotShared))
+    val again = usageAccount(UsageProvider.ChatGpt, 1, emptyList(), state = UsageState.NotShared).copy(signInAgain = true)
+    assertEquals(UsageGap.NotSharedAgain to UsageGap.NotSharedAgain, rules.gap(again, window) to rules.gap(again, null))
 }
 
 /** Mutation guard 4: how much of a window has passed runs from 0 to 1 and is unknown without its end or its length; the even pace stands on the side that shows. */

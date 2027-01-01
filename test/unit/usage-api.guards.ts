@@ -115,6 +115,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		world.respond = (_kind, token) => token.includes("broken") ? new Response("private provider message", { status: 500 }) : usual("codex", token);
 		const { body } = await world.get();
 		deepStrictEqual(states(body), [["shared-not", "not_shared"], ["ended", "sign_in"], ["unrenewed", "failed"], ["no-token", "failed"], ["broken", "failed"], ["Account 6", "ok"]]);
+		deepStrictEqual(body.accounts.map((row: ApiModule.UsageAccountView) => row.signInAgain), [true, undefined, undefined, undefined, undefined, undefined]);
 		const text = JSON.stringify(body);
 		for (const secret of ["token-", "acct-private", MAIL, "private provider message", "HTTP 500", "sign in again"]) ok(!text.includes(secret), secret);
 	}, { engineLook: async () => ({ accounts: [], signInNeeded: ["ended"] }) }) },

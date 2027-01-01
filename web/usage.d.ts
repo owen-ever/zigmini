@@ -19,6 +19,8 @@ export interface UsageAccount {
 	readonly name: string;
 	readonly pinned: boolean;
 	readonly state: UsageAccountState;
+	/** not_shared only: a new sign-in to this account brings its limits. */
+	readonly signInAgain?: true;
 	readonly windows: readonly UsageWindow[];
 	readonly readAt: string | null;
 	readonly lastUsedAt: string | null;

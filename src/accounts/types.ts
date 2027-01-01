@@ -65,6 +65,8 @@ export interface AccountRow {
 	readonly store?: string;
 	readonly unused?: boolean;
 	readonly route?: string;
+	/** Improvement 1061: GPT answers this ChatGPT account only after one more sign-in (src/accounts/service.ts offersOneMore). */
+	readonly oneMoreSignIn?: boolean;
 }
 
 export type ProviderState = "ok" | "needs_attention" | "none";

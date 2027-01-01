@@ -27,11 +27,45 @@ export const CHATGPT_ROUTES = {
 	legacy: { id: "legacy", label: "Legacy sign-in (existing users)" },
 } as const;
 
+/**
+ * Improvement 1061 (operator decisions, 2027-01-01): the ChatGPT plans that sign in the newer way, `siwc`, by the exact name OpenAI
+ * gives them (openai/codex codex-rs/protocol/src/auth.rs). Everybody else signs in the older way, because OpenAI doesn't tell the
+ * remaining limit of an account signed in the newer way (bugs 763 and 798). Free and Go have Codex, whose client the older way is,
+ * only in the desktop app (learn.chatgpt.com/docs/pricing), so there GPT answers the newer way, without a limit to show.
+ * This is the only line to change. With "every" the engine's questions reach the user again, a sign-in again keeps the way of its
+ * account, and no usage note promises a limit after a new sign-in. Use it when OpenAI tells that limit, or when it closes the older
+ * way: that one uses the client ID of OpenAI's own Codex CLI, and OpenAI asks other apps to use the newer one.
+ */
+export const CHATGPT_NEWER_WAY_FOR: readonly string[] | "every" = ["free", "go"];
+/** The user picks the way in the engine's own questions, as before improvement 1061. */
+export const NEWER_WAY_OPEN = (CHATGPT_NEWER_WAY_FOR as readonly string[] | "every") === "every";
+
+/** Whether an account of this plan is offered the newer way. An unknown name and no name are not. */
+export function newerWayFor(plan: unknown): boolean {
+	return !NEWER_WAY_OPEN && typeof plan === "string" && CHATGPT_NEWER_WAY_FOR.includes(plan);
+}
+
 /** Engine pi-ai auth/oauth/chatgpt-subscription.js chatgptSubscriptionOAuth.login: the methods of the legacy route. */
 export const CHATGPT_LOGIN_METHODS = {
 	browser: { id: "browser", label: "Browser login (default)" },
 	deviceCode: { id: "device_code", label: "Device code login (headless)" },
 } as const;
+
+/**
+ * The label the gateway answers a login select with by itself; undefined leaves the question to the user. The gateway knows the way
+ * (`newer`: the one more sign-in of a Free or Go account), and of the older way's methods only the browser one can be finished from
+ * the gateway (terminalOnly), so nothing is asked.
+ */
+export function ownAnswer(provider: string, options: readonly string[], newer: boolean): string | undefined {
+	if (NEWER_WAY_OPEN || provider !== CHATGPT_PROVIDER) return undefined;
+	const labels: readonly string[] = newer ? [CHATGPT_ROUTES.siwc.label] : [CHATGPT_ROUTES.legacy.label, CHATGPT_LOGIN_METHODS.browser.label];
+	return labels.find((label) => options.includes(label));
+}
+
+/** An answer that picks the newer way of ChatGPT by hand. Only a page from before improvement 1061, or another program, sends it. */
+export function newerWayRefused(provider: string, answer: string): boolean {
+	return !NEWER_WAY_OPEN && provider === CHATGPT_PROVIDER && (answer === CHATGPT_ROUTES.siwc.label || answer === CHATGPT_ROUTES.siwc.id);
+}
 
 /**
  * Providers whose every login flow ends in a device user code (pi-ai auth/oauth flows that notify `device_code` and never
