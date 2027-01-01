@@ -4,6 +4,8 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- **On a Windows PC without Git, `zigmini scan` and `zigmini merge-check` work in your own terminal** (bug 1077, work 96123455, operator decision). Typed into PowerShell, they stopped with "scan_input_failed" and `Executable not found in $PATH: "git"`. A command that `zigmini heavy` started didn't find Git either. Why: the installation brings a Git of its own to such a PC, but only the gateway and the setup knew where it is. What the agents run wasn't affected.
+  - Every `zigmini` command now uses that Git when the terminal finds none. When your terminal finds a Git, that one stays in use, and on a Mac nothing changes. Seen on a real Windows PC before and after the change.
 - **The English guides call the setup page by its real name, "zigmini setup"** (improvement 1076, work 96123455). `docs/setup.md`, `docs/setup-windows.md` and `docs/second-mac-check.md` said "Set up zigmini", which no page shows. The Korean guides were right. Docs only.
 - **With a zigmini on Windows, the app no longer shows "Voice on the Mac"** (bug 1072, work 68c6308b, operator decision). The gateway screen and the language screen said that the voice of the Mac was off and told you to install it in the web settings on the Mac, but the Windows version has no voice. Why: a gateway answers "voice can't be installed here" both on Windows and on a Mac whose own scripts set up the voice, and the app always took it for the Mac.
   - The whole group is gone there, with its title and its hint. Nothing stands in its place. On a Mac nothing changes. Should a later version bring voice to Windows, the row comes back by itself.
