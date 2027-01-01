@@ -8,8 +8,9 @@ import type { ServerWebSocket } from "bun";
 import { OmoClient } from "../omo/client.ts";
 import { applyPatch, patchPath } from "./apply-patch.ts";
 import type { EngineInfo } from "./artifact.ts";
-import { type ArtifactRequest, type ArtifactSource, artifactSource, type ArtifactTools, installArtifact, NPM_REGISTRY, STALL_MS } from "./artifact-install.ts";
+import { type ArtifactRequest, type ArtifactSource, artifactSource, type ArtifactTools, installArtifact, NPM_REGISTRY } from "./artifact-install.ts";
 import { type EngineBuild, engineBuild, engineBuildId } from "./build-id.ts";
+import { BUN_IDLE } from "./idle-line.ts";
 import { installFolder } from "./install-folder.ts";
 import { hasLicenseReceipt, LICENSE_RECEIPT } from "./license-receipt.ts";
 import { readStoreSchema, storeIncompatibility, unreadableReason } from "./schema-guard.ts";
@@ -191,11 +192,6 @@ function commandOutput(text: string): string {
 }
 
 /**
- * Note 728: Bun waits for many minutes on a connection that is there and brings nothing, as on a Wi-Fi that has lost its line, and then tries
- * again. With this it waits as long as the download of the engine file does.
- */
-const IDLE = { BUN_CONFIG_HTTP_IDLE_TIMEOUT: String(STALL_MS / 1000) };
-/**
  * Note 728: loading the packages, some hundred MB, had the two minutes of every other command. A slow line then failed each time and began
  * anew. A dead line ends much earlier (watchLine); this is only for a command that never ends.
  */
@@ -231,7 +227,7 @@ async function command(args: string[], cwd: string, abort?: AbortSignal, env: Re
 	const line = new AbortController();
 	const signal = AbortSignal.any([timeout, line.signal, ...(abort === undefined ? [] : [abort])]);
 	const unwatch = registry === undefined ? undefined : watchLine(registry, () => line.abort());
-	const proc = Bun.spawn(args, { cwd, env: childEnv(process.env, { ...IDLE, ...env }), stdin: "ignore", stdout: "pipe", stderr: "pipe", signal, windowsHide: true });
+	const proc = Bun.spawn(args, { cwd, env: childEnv(process.env, { ...BUN_IDLE, ...env }), stdin: "ignore", stdout: "pipe", stderr: "pipe", signal, windowsHide: true });
 	const [out, err, code] = await Promise.all([new Response(proc.stdout).text(), new Response(proc.stderr).text(), proc.exited]).finally(unwatch);
 	if (code !== 0) {
 		const failed = `engine_command_failed:${code}`;
