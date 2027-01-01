@@ -1,0 +1,208 @@
+# bug 713, red: base commit 7f45a1c98 with the new tests, src/ not fixed
+$ bun run heavy test --clean-env -- bun test test/unit/notification-rows.test.ts test/unit/notification-server.test.ts test/unit/notification-history.test.ts test/unit/hub.test.ts test/unit/work.test.ts test/unit/event-key-lookups.test.ts test/unit/event-type-index.test.ts test/unit/cache-warm.test.ts test/unit/agent-session.test.ts
+
+test/unit/notification-rows.test.ts:
+94 | 			requestKey: "work", sourceSessionPath: source.sessionPath, payload: { instructions: "Report" } });
+95 | 		const publish = (key: string, text: string) => t.store.publishWorkUpdates("main", [t.store.recordWorkUpdate(work.id,
+96 | 			{ sourceKey: key, kind: "progress", commandSeq: command.seq, summary: key, details: {} }).id], text);
+97 | 		t.observe([user("question"), toolResult("tool"), answer("answer"), keepAlive("warm"), answer("hidden")]);
+98 | 		publish("quiet", "report");
+99 | 		deepStrictEqual(t.rows(), []);
+       ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
++ [
++   'question',
++   'tool',
++   'answer',
++   'warm',
++   'hidden',
++   '1'
++ ]
+- []
+
+ generatedMessage: true,
+     actual: [ "question", "tool", "answer", "warm", "hidden", "1" ],
+   expected: [],
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/rb-713-11429b50/test/unit/notification-rows.guards.ts:99:3
+      at ~/Developer/zigmini-gateway-wt/rb-713-11429b50/test/unit/notification-rows.guards.ts:76:14
+      at withDir (~/Developer/zigmini-gateway-wt/rb-713-11429b50/test/unit/notification-rows.guards.ts:71:14)
+(fail) the default mode writes no row for any entry or published report [24.23ms]
+109 | 		t.store.createConversation("agent", "Coach", "coach");
+110 | 		t.store.appendEvent("agent", "agent.applied", { notify: false });
+111 | 		t.replies.setMode("all-replies");
+112 | 		t.observe([user("question"), toolResult("tool"), answer("loud"), keepAlive("warm"), answer("hidden"), user("next")]);
+113 | 		t.observe([user("ask"), answer("agent-off")], agent);
+114 | 		deepStrictEqual(t.rows(), ["loud real", "hidden", "agent-off"]);
+        ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
+  [
++   'question',
++   'tool',
+    'loud real',
++   'warm',
+    'hidden',
++   'next',
++   'ask',
+    'agent-off'
+  ]
+
+ generatedMessage: true,
+     actual: [ "question", "tool", "loud real", "warm", "hidden", "next", "ask", "agent-off" ],
+   expected: [ "loud real",
+  "hidden", "agent-off"
+],
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/rb-713-11429b50/test/unit/notification-rows.guards.ts:114:3
+      at ~/Developer/zigmini-gateway-wt/rb-713-11429b50/test/unit/notification-rows.guards.ts:76:14
+      at withDir (~/Developer/zigmini-gateway-wt/rb-713-11429b50/test/unit/notification-rows.guards.ts:71:14)
+(fail) all-replies marks finished answers only, and the silent ones stay silent [16.69ms]
+136 | 		go.resolve();
+137 | 		strictEqual((await switched).status, 200);
+138 | 		t.observe([answer("first")], from);
+139 | 		t.observe([...old, answer("meanwhile"), answer("first")], from);
+140 | 		deepStrictEqual(t.sent, ["first"]);
+141 | 		deepStrictEqual(t.rows(), ["old", "older", "meanwhile", "first real"]);
+        ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
+  [
++   'question',
+    'old',
++   'tool',
+    'older',
++   'meanwhile-question',
+    'meanwhile',
+    'first real'
+  ]
+
+ generatedMessage: true,
+     actual: [ "question", "old", "tool", "older", "meanwhile-question", "meanwhile", "first real" ],
+   expected: [
+  "old", "older", "meanwhile", "first real"
+],
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/rb-713-11429b50/test/unit/notification-rows.guards.ts:141:3
+      at ~/Developer/zigmini-gateway-wt/rb-713-11429b50/test/unit/notification-rows.guards.ts:76:14
+      at withDir (~/Developer/zigmini-gateway-wt/rb-713-11429b50/test/unit/notification-rows.guards.ts:71:14)
+(fail) answers from before and during an activation stay silent and the first one after it comes once [15.99ms]
+146 | 			throw new Error("baseline_failed");
+147 | 		};
+148 | 		await rejects(t.mode("all-replies"), /baseline_failed/);
+149 | 		strictEqual(t.replies.settings().mode, "inbox-only");
+150 | 		t.observe([answer("after")]);
+151 | 		deepStrictEqual(t.rows(), ["marked"]);
+        ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
+  [
+    'marked',
++   'after'
+  ]
+
+ generatedMessage: true,
+     actual: [ "marked", "after" ],
+   expected: [ "marked" ],
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/rb-713-11429b50/test/unit/notification-rows.guards.ts:151:3
+      at ~/Developer/zigmini-gateway-wt/rb-713-11429b50/test/unit/notification-rows.guards.ts:76:14
+      at withDir (~/Developer/zigmini-gateway-wt/rb-713-11429b50/test/unit/notification-rows.guards.ts:71:14)
+(fail) a failed activation leaves the default mode, which writes nothing and drops the marks [15.81ms]
+154 | 	}) },
+155 | 	{ name: "the cleanup deletes the empty rows alone, a part at a time", run: (m) => withRig(m, (t) => {
+156 | 		pileWithReal(t);
+157 | 		const kept = () => t.db.query("SELECT * FROM reply_notifications WHERE data IS NOT NULL ORDER BY rowid").all();
+158 | 		const before = kept();
+159 | 		t.replies.clean();
+                  ^
+TypeError: t.replies.clean is not a function. (In 't.replies.clean()', 't.replies.clean' is undefined)
+      at <anonymous> (~/Developer/zigmini-gateway-wt/rb-713-11429b50/test/unit/notification-rows.guards.ts:159:13)
+      at <anonymous> (~/Developer/zigmini-gateway-wt/rb-713-11429b50/test/unit/notification-rows.guards.ts:76:14)
+      at withDir (~/Developer/zigmini-gateway-wt/rb-713-11429b50/test/unit/notification-rows.guards.ts:71:14)
+(fail) the cleanup deletes the empty rows alone, a part at a time [20.40ms]
+166 | 		deepStrictEqual(kept(), before);
+167 | 	}) },
+168 | 	{ name: "the cleanup deletes nothing while every reply notifies, and goes on when the default mode is back", run: (m) => withRig(m, async (t) => {
+169 | 		t.pile(0, 3);
+170 | 		t.replies.setMode("all-replies");
+171 | 		t.replies.clean();
+                  ^
+TypeError: t.replies.clean is not a function. (In 't.replies.clean()', 't.replies.clean' is undefined)
+      at <anonymous> (~/Developer/zigmini-gateway-wt/rb-713-11429b50/test/unit/notification-rows.guards.ts:171:13)
+      at <anonymous> (~/Developer/zigmini-gateway-wt/rb-713-11429b50/test/unit/notification-rows.guards.ts:76:14)
+      at withDir (~/Developer/zigmini-gateway-wt/rb-713-11429b50/test/unit/notification-rows.guards.ts:71:14)
+(fail) the cleanup deletes nothing while every reply notifies, and goes on when the default mode is back [17.80ms]
+175 | 		t.drain();
+176 | 		deepStrictEqual(t.rows(), []);
+177 | 	}) },
+178 | 	{ name: "an activation that begins between two batches keeps its marks", run: (m) => withRig(m, async (t) => {
+179 | 		t.pile(0, PILE);
+180 | 		t.replies.clean();
+                  ^
+TypeError: t.replies.clean is not a function. (In 't.replies.clean()', 't.replies.clean' is undefined)
+      at <anonymous> (~/Developer/zigmini-gateway-wt/rb-713-11429b50/test/unit/notification-rows.guards.ts:180:13)
+      at <anonymous> (~/Developer/zigmini-gateway-wt/rb-713-11429b50/test/unit/notification-rows.guards.ts:76:14)
+      at withDir (~/Developer/zigmini-gateway-wt/rb-713-11429b50/test/unit/notification-rows.guards.ts:71:14)
+(fail) an activation that begins between two batches keeps its marks [18.12ms]
+198 | 		deepStrictEqual(t.sent, ["new"]);
+199 | 	}) },
+200 | 	{ name: "the cleanup goes on after a restart, and a finished one writes nothing at the next start", run: (m) => withDir(async (dir) => {
+201 | 		const first = start(m, dir);
+202 | 		pileWithReal(first);
+203 | 		first.replies.clean();
+                      ^
+TypeError: first.replies.clean is not a function. (In 'first.replies.clean()', 'first.replies.clean' is undefined)
+      at <anonymous> (~/Developer/zigmini-gateway-wt/rb-713-11429b50/test/unit/notification-rows.guards.ts:203:17)
+      at withDir (~/Developer/zigmini-gateway-wt/rb-713-11429b50/test/unit/notification-rows.guards.ts:71:14)
+(fail) the cleanup goes on after a restart, and a finished one writes nothing at the next start [13.45ms]
+227 | 		} finally { third.store.close(); }
+228 | 	}) },
+229 | 	{ name: "rows that reuse the numbers of a table the cleanup emptied are deleted, too", run: (m) => withRig(m, (t) => {
+230 | 		for (const size of [PILE, 2]) {
+231 | 			t.pile(0, size);
+232 | 			t.replies.clean();
+                   ^
+TypeError: t.replies.clean is not a function. (In 't.replies.clean()', 't.replies.clean' is undefined)
+      at <anonymous> (~/Developer/zigmini-gateway-wt/rb-713-11429b50/test/unit/notification-rows.guards.ts:232:14)
+      at <anonymous> (~/Developer/zigmini-gateway-wt/rb-713-11429b50/test/unit/notification-rows.guards.ts:76:14)
+      at withDir (~/Developer/zigmini-gateway-wt/rb-713-11429b50/test/unit/notification-rows.guards.ts:71:14)
+(fail) rows that reuse the numbers of a table the cleanup emptied are deleted, too [19.76ms]
+234 | 			deepStrictEqual(t.rows(), []);
+235 | 		}
+236 | 	}) },
+237 | 	{ name: "a stopped cleanup leaves the closed store alone, and a failed batch ends it without an error for the gateway", run: (m) => withRig(m, (t) => {
+238 | 		t.pile(0, 3);
+239 | 		t.replies.clean();
+                  ^
+TypeError: t.replies.clean is not a function. (In 't.replies.clean()', 't.replies.clean' is undefined)
+      at <anonymous> (~/Developer/zigmini-gateway-wt/rb-713-11429b50/test/unit/notification-rows.guards.ts:239:13)
+      at <anonymous> (~/Developer/zigmini-gateway-wt/rb-713-11429b50/test/unit/notification-rows.guards.ts:76:14)
+      at withDir (~/Developer/zigmini-gateway-wt/rb-713-11429b50/test/unit/notification-rows.guards.ts:71:14)
+(fail) a stopped cleanup leaves the closed store alone, and a failed batch ends it without an error for the gateway [14.63ms]
+
+[the 444 passing tests are left out]
+
+ 444 pass
+ 10 fail
+ 1327 expect() calls
+Ran 454 tests across 9 files. [20.27s]
+
+exit code 1

@@ -1,0 +1,21 @@
+$ bun host/heavy-slot.ts run test --clean-env -- bun test test/unit/agent-collaboration-questions.test.ts test/unit/blocked-main-question.test.ts test/unit/decision-recheck-answer.test.ts test/unit/decisions-web.test.ts test/unit/decisions.test.ts test/unit/git-guard-held.test.ts test/unit/git-guard-recheck.test.ts test/unit/heavy-input-notice.test.ts test/unit/hub.test.ts test/unit/inbox-chat-question-web.test.ts test/unit/inbox-chat-question.test.ts test/unit/ledger.test.ts test/unit/main-question-release.test.ts test/unit/merge-notice-decision.test.ts test/unit/question-deadlock.test.ts test/unit/reobserved-question-review.test.ts test/unit/replacement-question-ids.test.ts test/unit/scheduled-runs-proposal.test.ts test/unit/security-check.test.ts test/unit/work-broken-card.test.ts test/unit/work-question-release.test.ts test/unit/work.test.ts
+bun test v1.4.2 (744846f84)
+test/unit/inbox-chat-question-web.test.ts:
+error: invalid_decision
+test/unit/inbox-chat-question.test.ts:
+(pass) mutation guard (bug 987): work report turn [16.15ms]
+(pass) mutation guard (bug 987): posted report turn [16.70ms]
+(pass) mutation guard (bug 987): report after card answer [16.02ms]
+(pass) mutation guard (bug 987): card answer turn [17.09ms]
+(pass) mutation guard (bug 987): absent citation [18.42ms]
+(pass) mutation guard (bug 987): zero citation [15.63ms]
+(pass) mutation guard (bug 987): collaboration turn [15.17ms]
+(pass) mutation guard (bug 987): unknown turn [16.20ms]
+(pass) mutation guard (bug 987): user steer [21.15ms]
+(pass) mutation guard (bug 987): agent conversation [16.81ms]
+(pass) mutation guard (bug 987): git card [16.58ms]
+ 597 pass
+ 0 fail
+ 2551 expect() calls
+Ran 597 tests across 22 files. [45.61s]
+EXIT 0

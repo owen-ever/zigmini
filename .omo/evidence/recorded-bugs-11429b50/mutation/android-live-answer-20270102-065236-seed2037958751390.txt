@@ -1,0 +1,45 @@
+seed=2037958751390 mutants=44 excluded=22 chosen=22
+excluded writing@ICONST_0#0:0to1: dead store to the inline marker $i$f$firstOrNull, never read
+excluded writing@ICONST_0#0:0to-1: dead store to the inline marker $i$f$firstOrNull, never read
+excluded writing@ICONST_0#1:0to1: dead store to the inline marker $i$a$-firstOrNull-ChatState$writing$seen$1, never read
+excluded writing@ICONST_0#1:0to-1: dead store to the inline marker $i$a$-firstOrNull-ChatState$writing$seen$1, never read
+excluded writing@ICONST_0#2:0to1: the precomment placeholder of a row: mask 112 makes the constructor take its default
+excluded writing@ICONST_0#2:0to-1: the precomment placeholder of a row: mask 112 makes the constructor take its default
+excluded writing@BIPUSH#0:112to113: 113 adds the bit of a parameter without a default; 111 drops the one of sourceSeq, whose placeholder is its default, null
+excluded writing@BIPUSH#0:112to111: 113 adds the bit of a parameter without a default; 111 drops the one of sourceSeq, whose placeholder is its default, null
+excluded writing@ICONST_0#3:0to1: dead store to the inline marker $i$f$filterNot, never read
+excluded writing@ICONST_0#3:0to-1: dead store to the inline marker $i$f$filterNot, never read
+excluded writing@ICONST_0#4:0to1: dead store to the inline marker $i$f$filterNotTo, never read
+excluded writing@ICONST_0#4:0to-1: dead store to the inline marker $i$f$filterNotTo, never read
+excluded writing@ICONST_0#5:0to1: dead store to the inline marker $i$a$-filterNot-ChatState$writing$1, never read
+excluded writing@ICONST_0#5:0to-1: dead store to the inline marker $i$a$-filterNot-ChatState$writing$1, never read
+excluded writing@ICONST_0#6:0to1: the running and seq placeholders of copy$default: mask 4093 replaces both
+excluded writing@ICONST_0#6:0to-1: the running and seq placeholders of copy$default: mask 4093 replaces both
+excluded writing@ICONST_0#7:0to1: the running and seq placeholders of copy$default: mask 4093 replaces both
+excluded writing@ICONST_0#7:0to-1: the running and seq placeholders of copy$default: mask 4093 replaces both
+excluded historyPage@ICONST_0#1:0to1: dead store to the inline marker $i$a$-let-ProtocolKt$historyPage$1, never read
+excluded historyPage@ICONST_0#1:0to-1: dead store to the inline marker $i$a$-let-ProtocolKt$historyPage$1, never read
+excluded historyPage@ICONST_0#2:0to1: dead store to the inline marker $i$a$-let-ProtocolKt$historyPage$1$1, never read
+excluded historyPage@ICONST_0#2:0to-1: dead store to the inline marker $i$a$-let-ProtocolKt$historyPage$1$1, never read
+writing@IFNONNULL#0:negate killed: AssertionError: expected:<[u1, m0, m1]> but was:<[u1, m0]>
+writing@ARETURN#0:returnNull killed: NullPointerException: null
+writing@IFEQ#0:negate killed: NoSuchElementException: null
+writing@IFEQ#1:negate killed: AssertionError: expected:<Bot(key=m1, ts=t3, text=a b, streaming=true, sourceSeq=null, precomment=false, stats=null)> but was:<Bot(key=m1, ts=t5, text=a b, streaming=true, sourceSeq=null, precomment=false, stats=null)>
+writing@IFEQ#2:negate killed: AssertionError: expected:<Bot(key=m1, ts=t3, text=a b, streaming=true, sourceSeq=null, precomment=false, stats=null)> but was:<Bot(key=m1, ts=t5, text=a b, streaming=true, sourceSeq=null, precomment=false, stats=null)>
+writing@IFNULL#0:negate killed: NullPointerException: Cannot invoke "dev.zigmini.core.ChatItem$Bot.getTs()" because "seen" is null
+writing@IFNONNULL#1:negate killed: AssertionError: expected:<Bot(key=m1, ts=t3, text=a b, streaming=true, sourceSeq=null, precomment=false, stats=null)> but was:<Bot(key=m1, ts=t5, text=a b, streaming=true, sourceSeq=null, precomment=false, stats=null)>
+writing@ICONST_1#0:1to2 killed: AssertionError: expected:<Bot(key=m1, ts=t5, text=a b, streaming=true, sourceSeq=null, precomment=false, stats=null)> but was:<Bot(key=m1, ts=t5, text=a b, streaming=false, sourceSeq=null, precomment=false, stats=null)>
+writing@ICONST_1#0:1to0 killed: AssertionError: expected:<Bot(key=m1, ts=t5, text=a b, streaming=true, sourceSeq=null, precomment=false, stats=null)> but was:<Bot(key=m1, ts=t5, text=a b, streaming=false, sourceSeq=null, precomment=false, stats=null)>
+writing@IFEQ#3:negate killed: AssertionError: expected:<[u1, m0, m1]> but was:<[m1]>
+writing@IFNE#0:negate killed: AssertionError: expected:<[u1, m0, m1]> but was:<[m1]>
+writing@SIPUSH#0:4093to4094 killed: NullPointerException: Parameter specified as non-null is null: method dev.zigmini.core.ChatState.copy, parameter conv
+writing@SIPUSH#0:4093to4092 killed: NullPointerException: Parameter specified as non-null is null: method dev.zigmini.core.ChatState.copy, parameter conv
+writing@ARETURN#1:returnNull killed: NullPointerException: null
+historyPage@IFNONNULL#0:negate killed: AssertionError: expected:<HistoryPage(conv=c2, mode=after, events=[], hasMore=true, reset=true, live=LiveAnswer(itemId=m1, text=a b, at=t5))> but was:<HistoryPage(conv=main, mode=after, events=[], hasMore=true, reset=true, live=LiveAnswer(itemId=m1, text=a b, at=t5))>
+historyPage@IFNONNULL#1:negate killed: AssertionError: expected:<HistoryPage(conv=c2, mode=after, events=[], hasMore=true, reset=true, live=LiveAnswer(itemId=m1, text=a b, at=t5))> but was:<HistoryPage(conv=c2, mode=latest, events=[], hasMore=true, reset=true, live=LiveAnswer(itemId=m1, text=a b, at=t5))>
+historyPage@IFNULL#0:negate killed: AssertionError: expected:<HistoryPage(conv=c2, mode=after, events=[], hasMore=true, reset=true, live=LiveAnswer(itemId=m1, text=a b, at=t5))> but was:<HistoryPage(conv=c2, mode=after, events=[], hasMore=true, reset=false, live=LiveAnswer(itemId=m1, text=a b, at=t5))>
+historyPage@ICONST_0#0:0to1 killed: AssertionError: expected:<HistoryPage(conv=main, mode=latest, events=[], hasMore=null, reset=false, live=null)> but was:<HistoryPage(conv=main, mode=latest, events=[], hasMore=null, reset=true, live=null)>
+historyPage@ICONST_0#0:0to-1 killed: AssertionError: expected:<HistoryPage(conv=main, mode=latest, events=[], hasMore=null, reset=false, live=null)> but was:<HistoryPage(conv=main, mode=latest, events=[], hasMore=null, reset=true, live=null)>
+historyPage@IFNULL#1:negate killed: AssertionError: expected:<HistoryPage(conv=c2, mode=after, events=[], hasMore=true, reset=true, live=LiveAnswer(itemId=m1, text=a b, at=t5))> but was:<HistoryPage(conv=c2, mode=after, events=[], hasMore=true, reset=true, live=null)>
+historyPage@IFNONNULL#2:negate killed: AssertionError: expected:<HistoryPage(conv=c2, mode=after, events=[], hasMore=true, reset=true, live=LiveAnswer(itemId=m1, text=a b, at=t5))> but was:<HistoryPage(conv=c2, mode=after, events=[], hasMore=true, reset=true, live=LiveAnswer(itemId=m1, text=, at=t5))>
+historyPage@ARETURN#0:returnNull killed: NullPointerException: null cannot be cast to non-null type dev.zigmini.core.HistoryPage
