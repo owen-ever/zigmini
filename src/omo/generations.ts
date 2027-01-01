@@ -206,6 +206,8 @@ class Generation {
 	settled = false;
 	/** Bug 345: it refused a command since it last reported released, so a caller waits for that report. */
 	refused = false;
+	/** Its bridge said that its engine ended, and it has not connected since. */
+	exited = false;
 	client!: OmoRpc;
 	/** Bug 714: the suffix of this generation's aliases: its slot, numbered when the slot was added again. */
 	constructor(readonly endpoint: GenerationEndpoint, readonly name: string) {}
@@ -304,12 +306,16 @@ export class GenerationRouter implements OmoRpc {
 		this.checkReady();
 	}
 
-	/** Bug 704: whether every non-active generation can release a session at a step boundary (engine revision 24). */
-	get stepHandoff(): boolean {
-		return [...this.generations.values()].every((gen) => {
-			const protocol = gen.client.protocolInfo as { capabilities?: unknown } | null;
-			return gen.endpoint.slot === this.active || (Array.isArray(protocol?.capabilities) && protocol.capabilities.includes(HANDOFF_SESSION));
-		});
+	/**
+	 * Bug 704: whether every non-active generation can release a session at a step boundary (engine revision 24). Bug 1017: null while this
+	 * gateway cannot tell, because it is not ready or has never reached one of them. One whose engine ended holds no session to release.
+	 */
+	get stepHandoff(): boolean | null {
+		if (this.reported !== "ready") return null;
+		const old = [...this.generations.values()].filter((gen) => gen.endpoint.slot !== this.active && !gen.exited)
+			.map((gen) => gen.client.protocolInfo as { capabilities?: unknown } | null);
+		if (old.includes(null)) return null;
+		return old.every((protocol) => Array.isArray(protocol?.capabilities) && protocol.capabilities.includes(HANDOFF_SESSION));
 	}
 
 	/** Asks the generation that holds this session to release it at its next step boundary; the release arrives as its close event. */
@@ -532,6 +538,7 @@ export class GenerationRouter implements OmoRpc {
 			return;
 		}
 		if (status === "ready") {
+			gen.exited = false;
 			void this.seed(gen)
 				.then(() => gen.status === "ready" ? gen.client.resumeUi() : undefined)
 				.catch((error) => this.deps.log(`runtime: slot ${slot} session list failed: ${String(error)}`))
@@ -541,6 +548,7 @@ export class GenerationRouter implements OmoRpc {
 		if (status === "disconnected") {
 			void this.deps.liveness(gen.endpoint).then((liveness) => {
 				if (liveness !== "exited" || gen.status === "ready" || this.generations.get(slot) !== gen) return;
+				gen.exited = true;
 				// Bug 345: the exited generation's client keeps reconnecting; only the first exit has sessions to release.
 				if (!gen.refused && !this.owns(slot)) return;
 				this.deps.log(`runtime: slot ${slot} OMO has exited; releasing its sessions`);

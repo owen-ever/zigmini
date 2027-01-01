@@ -1,0 +1,34 @@
+import { expect, test } from "bun:test";
+import { appendFileSync, existsSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { config } from "./zz1001.config.ts";
+import { type Scenario, scenario } from "./zz1001.harness.ts";
+const lines = (path: string) => existsSync(path) ? readFileSync(path, "utf8").trim().split("\n").filter(Boolean) : [];
+const till = async (what: () => boolean | Promise<boolean>, ms: number) => { const end = Date.now() + ms; while (Date.now() < end) { if (await what()) return true; await Bun.sleep(25); } return false; };
+test("the new engine dies while main waits for its first answer there", async () => {
+	await scenario({ foregroundSeconds: 600 } as never, async (s: Scenario) => {
+		const { probe } = s;
+		const hub = () => lines(join(probe, "hub.log")).map((line) => JSON.parse(line) as Record<string, any>);
+		writeFileSync(join(probe, "tool-seconds"), "3");
+		writeFileSync(join(probe, "answer-ms"), "600");
+		s.send({ type: "input.text", conv: "main", data: { text: "REPRO_TOOL " + probe } });
+		expect(await till(() => lines(join(probe, "tool.ticks")).length >= 1, 60_000)).toBe(true);
+		const zero = Date.now(), at = () => Date.now() - zero;
+		writeFileSync(join(probe, "answer-ms"), "8000");
+		const update = s.update();
+		const streaming = await till(() => hub().some((e) => e.t >= zero && e.at === "opened" && e.streaming === true), 60_000);
+		const killedAt = at();
+		const killed = await s.killEngine();
+		writeFileSync(join(probe, "answer-ms"), "600");
+		const finished = await till(() => s.timeline.some((e) => e.t >= zero + killedAt && e.type === "turn.completed" && e.conv === "main"), 90_000);
+		const turnEndedAt = at();
+		const result = await Promise.race([update.done, Bun.sleep(45_000).then(() => "still waiting 45 s after the turn of main ended")]);
+		const runs: [string, number][] = [];
+		for (const answer of (update as any).answers.map((one: unknown) => JSON.stringify(one))) if (runs.at(-1)?.[0] === answer) runs.at(-1)![1]++; else runs.push([answer, 1]);
+		const out = { case: "lost", streaming, killedAt, chain: killed.chain.length, finished, turnEndedAt, result, endedAt: at(), answers: runs,
+			log: s.log().split("\n").filter((line) => /승격|main 확인/.test(line)).map((line) => line.slice(0, 160)),
+			story: s.timeline.filter((e) => e.t >= zero && e.conv === "main" && ["turn.started", "turn.completed", "message.final", "notice", "error"].includes(e.type)).map((e) => [e.t - zero, e.type, String(e.data?.text ?? e.data?.message ?? e.data?.status ?? "").replaceAll(probe, "<probe>").slice(0, 90)]) };
+		appendFileSync("<out>/lost-engine.jsonl", JSON.stringify(out) + "\n");
+		console.log("Z1018_CASE " + JSON.stringify(out));
+	});
+}, 280_000);

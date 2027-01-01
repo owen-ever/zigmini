@@ -148,6 +148,36 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		await flush();
 		deepStrictEqual(failed.mover.poll(), { state: "failed", reason: "open_refused" });
 	} },
+	{ name: "1017 a gateway that is not connected to the engines yet says so, and the move starts once it is", run: async (m) => {
+		let supported: boolean | null = null;
+		const { mover, calls } = rig(m, { old: IDLE, new: IDLE }, { supported: () => supported });
+		for (let asked = 0; asked < 3; asked++) {
+			deepStrictEqual(mover.poll(), { state: "moving", connecting: true });
+			await flush();
+		}
+		deepStrictEqual(calls, [], "nothing is asked of an engine, so nothing can fail");
+		supported = true;
+		deepStrictEqual(mover.poll(), { state: "moving" });
+		await flush();
+		mover.event({ type: "session_closed", sessionId: "old" });
+		await flush();
+		deepStrictEqual([mover.poll(), calls], [{ state: "moved" }, ["open", "state old", "handoff old", "open", "state new"]]);
+	} },
+	{ name: "1017 a move that began and then lost the new engine has failed, as before", run: async (m) => {
+		let supported: boolean | null = true;
+		let left = false;
+		const { mover } = rig(m, { old: IDLE }, { supported: () => supported, handOff: async () => { left = true; }, open: async () => {
+			if (left) throw new Error("omo_not_ready");
+			return "old";
+		} });
+		mover.poll();
+		await flush();
+		supported = null;
+		deepStrictEqual(mover.poll(), { state: "moving" }, "the old engine still holds main");
+		mover.event({ type: "session_closed", sessionId: "old" });
+		await flush();
+		deepStrictEqual([mover.poll(), mover.poll()], [{ state: "failed", reason: "omo_not_ready" }, { state: "moving", connecting: true }]);
+	} },
 	{ name: "704 an old engine without the step boundary moves nothing, and a main that is closed or already moved is only checked", run: async (m) => {
 		const old = rig(m, { old: IDLE, new: IDLE }, { supported: () => false });
 		old.mover.poll();
@@ -166,7 +196,7 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/omo/main-move.ts", anchor: "\tpoll(): MainMove {" },
 	{ file: "src/omo/main-move.ts", anchor: "\tevent(event: OmoEvent): void {" },
 	{ file: "src/omo/main-move.ts", anchor: "\tprivate until(ok: () => boolean): Promise<void> {" },
-	{ file: "src/omo/main-move.ts", anchor: "\tprivate async move(): Promise<MainMove> {" },
+	{ file: "src/omo/main-move.ts", anchor: "\tprivate async move(supported: boolean): Promise<MainMove> {" },
 ];
 
 /** Imports the modules the guards test from a mutant tree's src/ (runMutant runs it in the child process). */

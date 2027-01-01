@@ -432,7 +432,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		await h.r.promote("b");
 		h.b().protocolInfo = { capabilities: ["zgw_handoff_session"] };
 		strictEqual(h.r.stepHandoff, false, "the new engine's support does not count");
-		for (const protocol of [null, { capabilities: ["other"] }, { capabilities: "zgw_handoff_session" }]) {
+		for (const protocol of [{}, { capabilities: ["other"] }, { capabilities: "zgw_handoff_session" }]) {
 			h.a().protocolInfo = protocol;
 			strictEqual(h.r.stepHandoff, false);
 		}
@@ -442,6 +442,37 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		await h.r.handOff("rpc-1");
 		deepStrictEqual(h.a().commands.at(-1), ["zgw_handoff_session", { sessionId: "rpc-1" }]);
 		strictEqual(h.b().commands.some(([type]) => type === "zgw_handoff_session"), false);
+	} },
+	{ name: "bug1017-a-gateway-that-just-started-does-not-know-what-the-old-engine-can-do-until-both-links-are-up", run: async ({ router }) => {
+		const can = { capabilities: ["zgw_handoff_session"] };
+		for (const [protocol, known] of [[can, true], [{ capabilities: [] }, false]] as const) {
+			const h = harness(router, ["a", "b"], "b");
+			h.a().protocolInfo = h.b().protocolInfo = null;
+			strictEqual(h.r.stepHandoff, null, "no link yet");
+			h.a().protocolInfo = protocol;
+			h.a().status("ready");
+			await flush();
+			strictEqual(h.r.stepHandoff, null, "the new engine is not there yet, so main cannot be opened");
+			h.b().status("ready");
+			await flush();
+			strictEqual(h.r.stepHandoff, known);
+			h.b().status("disconnected");
+			strictEqual(h.r.stepHandoff, null, "the link to the new engine dropped");
+		}
+	} },
+	{ name: "bug1017-an-old-engine-that-was-never-reached-stays-unknown-unless-its-bridge-says-that-it-ended", run: async ({ router }) => {
+		for (const [liveness, known] of [["running", null], ["unreachable", null], ["exited", true]] as const) {
+			const h = harness(router, ["a", "b"], "b", liveness);
+			h.a().protocolInfo = null;
+			h.a().status("disconnected");
+			h.b().status("ready");
+			await flush();
+			deepStrictEqual([h.r.currentStatus, h.r.stepHandoff], ["ready", known], liveness);
+			h.a().protocolInfo = { capabilities: [] };
+			h.a().status("ready");
+			await flush();
+			strictEqual(h.r.stepHandoff, false, "it is there after all, and its own answer counts");
+		}
 	} },
 	{ name: "a-relisted-old-generation-parks-only-the-sessions-it-no-longer-has", run: async ({ router }) => {
 		const h = harness(router, ["a", "b"], "a");
@@ -885,7 +916,7 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/omo/generations.ts", anchor: "\tasync promote(slot: RuntimeSlot): Promise<void> {" },
 	{ file: "src/omo/generations.ts", anchor: "\tprivate target(record: Record<string, unknown>)" },
 	{ file: "src/omo/generations.ts", anchor: "\tprivate known(gen: Generation, hostId: string): string {" },
-	{ file: "src/omo/generations.ts", anchor: "\tget stepHandoff(): boolean {" },
+	{ file: "src/omo/generations.ts", anchor: "\tget stepHandoff(): boolean | null {" },
 	{ file: "src/omo/generations.ts", anchor: "\tprivate async open(params" },
 	{ file: "src/omo/generations.ts", anchor: "if (gen.endpoint.slot !== this.active && lostLink(error)) return null;", lines: 1 },
 	{ file: "src/omo/generations.ts", anchor: "\tprivate async openWaiting(" },

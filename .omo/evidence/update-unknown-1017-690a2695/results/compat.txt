@@ -1,0 +1,15 @@
+repro/compat.ts.txt: one handoff code asks, a list of answers stands for the gateway. Time is a fake clock.
+
+== the handoff code of 4.2.0-beta
+new gateway, restarted for 3 questions, then moved -> {"result":"promoted","minutes":0.2,"asked":6,"last":"ZGW_HANDOFF PROMOTED"}
+new gateway, never linked again -> {"result":"failure","minutes":26,"asked":1562,"last":"ZGW_HANDOFF FAILED {\"untouched\":false,\"message\":\"The main conversation did not work on the new version, so running work stayed on the old one: timeout\",\"served\":true,\"engineKept\":true}"}
+old gateway, moving then moved -> {"result":"promoted","minutes":0.1,"asked":2,"last":"ZGW_HANDOFF PROMOTED"}
+old gateway, omo_not_ready (the bug) -> {"result":"failure","minutes":0,"asked":3,"last":"ZGW_HANDOFF FAILED {\"untouched\":false,\"message\":\"The main conversation did not work on the new version, so running work stayed on the old one: omo_not_ready\",\"served\":true,\"engineKept\":true}"}
+old gateway without the step boundary -> {"result":"promoted","minutes":1,"asked":1,"last":"ZGW_HANDOFF PROMOTED"}
+
+== the handoff code of this branch
+new gateway, restarted for 3 questions, then moved -> {"result":"promoted","minutes":0.2,"asked":6,"last":"ZGW_HANDOFF PROMOTED"}
+new gateway, never linked again -> {"result":"failure","minutes":3,"asked":182,"last":"ZGW_HANDOFF FAILED {\"untouched\":false,\"message\":\"The main conversation did not work on the new version, so running work stayed on the old one: The gateway was not ready again within 120 seconds\",\"serv"}
+old gateway, moving then moved -> {"result":"promoted","minutes":0.1,"asked":2,"last":"ZGW_HANDOFF PROMOTED"}
+old gateway, omo_not_ready (the bug) -> {"result":"failure","minutes":0,"asked":3,"last":"ZGW_HANDOFF FAILED {\"untouched\":false,\"message\":\"The main conversation did not work on the new version, so running work stayed on the old one: omo_not_ready\",\"served\":true,\"engineKept\":true}"}
+old gateway without the step boundary -> {"result":"promoted","minutes":1,"asked":1,"last":"ZGW_HANDOFF PROMOTED"}
