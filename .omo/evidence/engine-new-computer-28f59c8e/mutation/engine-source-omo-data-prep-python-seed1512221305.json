@@ -1,0 +1,88 @@
+{
+  "seed": 1512221305,
+  "candidates": [
+    "host/omo-check/source/omo/data-prep-python.patch#tag-line-end-kept#0#+TAG=\"${TAG%$'\\r'}\"",
+    "host/omo-check/source/omo/data-prep-python.patch#logical-flip#0#+UV=\"$(command -v uv || true)\"",
+    "host/omo-check/source/omo/data-prep-python.patch#boolean-flip#0#+UV=\"$(command -v uv || true)\"",
+    "host/omo-check/source/omo/data-prep-python.patch#logical-flip#0#+if [ -z \"$UV\" ] && [ -x \"$HOME/.local/bin/uv\" ]; then UV=\"$HOME/.local/bin/uv\"; fi",
+    "host/omo-check/source/omo/data-prep-python.patch#test-negated#0#+if [ -z \"$UV\" ] && [ -x \"$HOME/.local/bin/uv\" ]; then UV=\"$HOME/.local/bin/uv\"; fi",
+    "host/omo-check/source/omo/data-prep-python.patch#test-negated#1#+if [ -z \"$UV\" ] && [ -x \"$HOME/.local/bin/uv\" ]; then UV=\"$HOME/.local/bin/uv\"; fi",
+    "host/omo-check/source/omo/data-prep-python.patch#home-uv-before-path#0#+if [ -z \"$UV\" ] && [ -x \"$HOME/.local/bin/uv\" ]; then UV=\"$HOME/.local/bin/uv\"; fi",
+    "host/omo-check/source/omo/data-prep-python.patch#unrunnable-uv-taken#0#+if [ -z \"$UV\" ] && [ -x \"$HOME/.local/bin/uv\" ]; then UV=\"$HOME/.local/bin/uv\"; fi",
+    "host/omo-check/source/omo/data-prep-python.patch#test-negated#0#+if [ -z \"$UV\" ]; then",
+    "host/omo-check/source/omo/data-prep-python.patch#logical-flip#0#+[ -n \"$TAG\" ] || { log \"no version from python interpreter: $PYTHON_BIN\"; exit 1; }",
+    "host/omo-check/source/omo/data-prep-python.patch#test-negated#0#+[ -n \"$TAG\" ] || { log \"no version from python interpreter: $PYTHON_BIN\"; exit 1; }",
+    "host/omo-check/source/omo/data-prep-python.patch#check-after-the-others#0#+sys.path.insert(0, sys.argv[1])",
+    "host/omo-check/source/omo/data-prep-python.patch#one-package-unimported#0#+import polars, pyarrow",
+    "host/omo-check/source/omo/data-prep-python.patch#one-package-anywhere#0#+sys.exit(not all(os.path.samefile(os.path.dirname(os.path.dirname(m.__file__)), sys.argv[1]) for m in (polars, pyarrow)))'",
+    "host/omo-check/source/omo/data-prep-python.patch#any-place-counts#0#+sys.exit(not all(os.path.samefile(os.path.dirname(os.path.dirname(m.__file__)), sys.argv[1]) for m in (polars, pyarrow)))'",
+    "host/omo-check/source/omo/data-prep-python.patch#logical-flip#0#+usable() { [ -d \"$1\" ] && \"$PYTHON_BIN\" -c \"$IMPORT_CHECK\" \"$1\" 1>&2; }",
+    "host/omo-check/source/omo/data-prep-python.patch#test-negated#0#+usable() { [ -d \"$1\" ] && \"$PYTHON_BIN\" -c \"$IMPORT_CHECK\" \"$1\" 1>&2; }",
+    "host/omo-check/source/omo/data-prep-python.patch#check-on-stdout#0#+usable() { [ -d \"$1\" ] && \"$PYTHON_BIN\" -c \"$IMPORT_CHECK\" \"$1\" 1>&2; }",
+    "host/omo-check/source/omo/data-prep-python.patch#if-negated#0#+if ! usable \"$SITE_DIR\" 2>/dev/null; then",
+    "host/omo-check/source/omo/data-prep-python.patch#old-folder-told#0#+if ! usable \"$SITE_DIR\" 2>/dev/null; then",
+    "host/omo-check/source/omo/data-prep-python.patch#shared-folder#0#+  NEW_DIR=\"$SITE_DIR.$$\"",
+    "host/omo-check/source/omo/data-prep-python.patch#own-folder-left#0#+  trap 'rm -rf \"$NEW_DIR\"' EXIT",
+    "host/omo-check/source/omo/data-prep-python.patch#line-end-kept#0#+  PY_EXE=\"${PY_EXE%$'\\r'}\"",
+    "host/omo-check/source/omo/data-prep-python.patch#name-to-uv#0#+  \"$UV\" pip install --python \"$PY_EXE\" --target \"$NEW_DIR\" polars pyarrow 1>&2",
+    "host/omo-check/source/omo/data-prep-python.patch#uv-on-stdout#0#+  \"$UV\" pip install --python \"$PY_EXE\" --target \"$NEW_DIR\" polars pyarrow 1>&2",
+    "host/omo-check/source/omo/data-prep-python.patch#logical-flip#0#+  usable \"$NEW_DIR\" || { log \"install finished but $PYTHON_BIN cannot import polars and pyarrow from $NEW_DIR\"; exit 1; }",
+    "host/omo-check/source/omo/data-prep-python.patch#if-negated#0#+  if ! usable \"$SITE_DIR\" 2>/dev/null; then",
+    "host/omo-check/source/omo/data-prep-python.patch#old-folder-told#0#+  if ! usable \"$SITE_DIR\" 2>/dev/null; then",
+    "host/omo-check/source/omo/data-prep-python.patch#folder-kept#0#+    rm -rf \"$SITE_DIR\"",
+    "host/omo-check/source/omo/data-prep-python.patch#nested-left#0#+    rm -rf \"$SITE_DIR/${NEW_DIR##*/}\""
+  ],
+  "results": [
+    {
+      "id": "host/omo-check/source/omo/data-prep-python.patch#boolean-flip#0#+UV=\"$(command -v uv || true)\"",
+      "file": "host/omo-check/source/omo/data-prep-python.patch",
+      "line": 47,
+      "operator": "boolean-flip",
+      "killedBy": "uv that is only in ~/.local/bin, where its installer puts it, is used: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 1255,
+      "peakBytes": 50626560
+    },
+    {
+      "id": "host/omo-check/source/omo/data-prep-python.patch#one-package-anywhere#0#+sys.exit(not all(os.path.samefile(os.path.dirname(os.path.dirname(m.__file__)), sys.argv[1]) for m in (polars, pyarrow)))'",
+      "file": "host/omo-check/source/omo/data-prep-python.patch",
+      "line": 74,
+      "operator": "one-package-anywhere",
+      "killedBy": "a pyarrow that python finds elsewhere does not count as installed in the folder: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 3378,
+      "peakBytes": 48988160
+    },
+    {
+      "id": "host/omo-check/source/omo/data-prep-python.patch#logical-flip#0#+[ -n \"$TAG\" ] || { log \"no version from python interpreter: $PYTHON_BIN\"; exit 1; }",
+      "file": "host/omo-check/source/omo/data-prep-python.patch",
+      "line": 61,
+      "operator": "logical-flip",
+      "killedBy": "uv gets the path python prints for sys.executable, not the name: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 339,
+      "peakBytes": 49954816
+    },
+    {
+      "id": "host/omo-check/source/omo/data-prep-python.patch#unrunnable-uv-taken#0#+if [ -z \"$UV\" ] && [ -x \"$HOME/.local/bin/uv\" ]; then UV=\"$HOME/.local/bin/uv\"; fi",
+      "file": "host/omo-check/source/omo/data-prep-python.patch",
+      "line": 49,
+      "operator": "unrunnable-uv-taken",
+      "killedBy": "without uv the script says so and ends with 1: The input did not match the regular expression /uv is required \\(see references\\/uv-setup\\.md\\)/. Input:",
+      "verdict": "killed",
+      "ms": 8636,
+      "peakBytes": 49807360
+    },
+    {
+      "id": "host/omo-check/source/omo/data-prep-python.patch#check-on-stdout#0#+usable() { [ -d \"$1\" ] && \"$PYTHON_BIN\" -c \"$IMPORT_CHECK\" \"$1\" 1>&2; }",
+      "file": "host/omo-check/source/omo/data-prep-python.patch",
+      "line": 75,
+      "operator": "check-on-stdout",
+      "killedBy": "the only line on stdout is the folder, whatever uv and the packages print: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 7569,
+      "peakBytes": 50954240
+    }
+  ],
+  "survivors": []
+}

@@ -465,12 +465,16 @@ main이 Claude(`anthropic-subscription`) 모델이고 문맥이 크면 재시작
   | `comment-checker` | 에이전트가 쓴 주석을 찾습니다 | 에이전트가 파일을 고칠 때 | [`owen-ever/zigmini-comment-checker`](https://github.com/owen-ever/zigmini-comment-checker) |
 
   엔진은 둘 다 켜기 전에 SHA-256을 견줍니다. 엔진 번호가 바뀌어도 바탕 OMO가 같으면 같은 파일을 쓰므로 다시 올리지 않습니다.
+
+  `ast-grep`도 에이전트가 코드의 모양으로 처음 찾을 때 엔진이 받습니다. 컴퓨터에 이미 있으면 받지 않습니다(버그 1004). 받는 곳은 만든 이의 GitHub이고, 버전과 SHA-256을 고정해 두었습니다. 올릴 것은 없습니다.
 - **새 OMO로 첫 엔진을 묶기 전에** 새 릴리스가 나온 프로그램의 파일을 먼저 올립니다. `senpi-desktop-engine`의 태그는 OMO의 버전이므로 늘 새로 올립니다. 올릴 때마다 운영자의 허가가 필요합니다.
   1. `host/omo-check/source/inputs.json`의 `downloads.desktop`이나 `downloads.checker`에 새 공식 릴리스의 체크섬 파일 주소와 SHA-256을 적습니다. 주석 검사기는 `scripts/mirror-release.ts`의 태그, 커밋, 러스트 버전과 패치 `comment-checker-source`의 고정값도 바꿉니다.
   2. `bun scripts/mirror-release.ts <desktop|checker> --prepare <새 폴더>`를 실행합니다. 파일을 받아 확인하고 라이선스 고지를 모읍니다. `cargo`가 필요하지만 컴파일은 하지 않습니다. 스크립트가 모르는 라이선스가 있거나 `zigmini scan`에 발견이 있으면 커밋하지 않고 멈춥니다. 출력에 나온 것을 읽고 운영자에게 묻습니다.
   3. `bun scripts/mirror-release.ts <desktop|checker> --publish <그 폴더>`를 실행합니다. 릴리스를 만들고 모든 파일을 다시 받아 봅니다. 그 전에는 주소를 열어 보지 마십시오. GitHub가 404를 몇 분 동안 기억합니다.
 
   엔진을 묶을 때는 엔진 자신의 코드로 모든 파일을 받아 보고, 하나라도 없으면 멈춥니다. OMO를 만든 이의 주소 가운데 아무도 읽지 않은 것이 엔진에 있어도 멈춥니다. 그러면 그 주소 둘레의 코드를 읽습니다. 거기서 무엇을 받으면 `host/omo-check/source/mirrors.ts`에 우리 저장소를 더합니다. 받지 않으면 같은 파일의 목록에 그 주소를 더합니다.
+
+  묶기의 마지막에는 다 묶은 엔진을 새 컴퓨터처럼 꾸민 환경에서 켜 봅니다. 홈은 비어 있고, Node.js도 엔진이 쓸 수 있는 파이썬도 없습니다. 기본 도구를 한 번씩 부르고, 하나라도 맞는 답을 하지 않으면 멈춥니다(`host/omo-check/source/trial.ts`, 버그 1004~1007). 같은 시험을 진짜 윈도우에서 돌리는 방법은 `host/omo-check/source/README.md`에 있습니다.
 - **엔진 올리기.** 엔진 버전마다 한 번, 그 엔진을 고정한 게이트웨이를 배포하기 전에 합니다. 올릴 때마다 운영자의 허가가 필요합니다.
   0. 묶은 파일을 매니페스트에 고정합니다. `version`, SHA-256, 크기, 주소와 함께, 같은 OMO 버전의 엔진이 쓴 적 없는 `revision`을 적습니다. 3.2.0-beta까지의 게이트웨이는 이 번호로만 새 엔진을 알아봅니다(쓰는 번호는 `test/unit/engine-revision.test.ts`의 `REVISIONS`에 있습니다). 새 엔진의 `bun.lock`도 `host/omo-check/source/bun.lock`에 넣습니다. 그다음 `bun scripts/engine-pack.ts --packages <엔진 파일>`을 실행합니다. 이 명령은 npm에서 받는 꾸러미마다 내용의 SHA-256을 매니페스트에 적습니다. 이 단계를 빼면 `test/unit/engine-pack.test.ts`가 실패합니다.
   1. `bun scripts/engine-pack.ts <엔진 파일>`을 실행합니다. 파일을 고정 정보와 대조하고 `dist/release/zigmini-engine-<버전>.tgz`를 만듭니다. npm 꾸러미에는 엔진 파일이 바뀌지 않은 채로 라이선스 글과 함께 들어 있습니다.

@@ -12,6 +12,8 @@ Source patches survive a new bundle layout, are checked by the engine's own type
 | `bun.lock` | the lock file of the pinned engine. The next build starts from it, so the packages from npm stay the same. Take the new engine's own `bun.lock` in here together with its pin, then run `bun scripts/engine-pack.ts --packages <engine file>`: it writes what each package from npm holds into the manifest, and every installation is compared with that (bug 998) |
 | `build.ts` | builds the engine file the installer takes (`zigmini-engine-<engine version>.tar.gz`) |
 | `mirrors.ts` | our repositories for the programs that the engine downloads at their first use, the check that every file is there, and the list of the addresses of OMO's author that were read and are no download. `scripts/mirror-release.ts` uploads the files, before the first engine on a new OMO release (`docs/operator.md`, "Engine version") |
+| `skill-commands.ts` | makes the documents of the skills, and the next commands that their scripts print, say `bun` instead of `node`, and finds what is left of `node` (bug 1005) |
+| `trial.ts` | starts an installed engine as on a new computer and calls its standard tools once each. The build runs it, and it runs by hand on a Mac and on Windows |
 | `export.ts` | writes a patch from a checkout: index = the state before the patch, working tree = the state after it |
 
 ## Change a patch
@@ -54,6 +56,19 @@ bun run heavy build -- bun host/omo-check/source/build.ts --version <x.y.z-beta>
 ```
 
 Before it builds omo-ai, the build has the engine's own code download the programs of `mirrors.ts` for every platform, and stops while a file is missing. At the end it stops when a pack mentions an address of OMO's author that isn't in the list of `mirrors.ts` (bug 1002).
+
+A new computer has no Node.js, no `ast-grep`, no `uv`, and on a Mac at most Python 3.9.6. Bugs 1004 to 1007 came from that, and no check saw them, because
+every check ran on the computer of a developer. So the last step of the build is `trial.ts`. It installs the finished engine into an empty home, with only the
+engine, Bun and the folders of the system on PATH. A made-up model then calls the standard tools once each, and the scripts of the skills start with the command
+that their documents name. The build stops when an answer is not the expected one. The results and the conversation stay in the folder with the step logs. Before
+you publish an engine, run the same thing on a real Windows PC, and once with a usable Python on both:
+
+```sh
+bun host/omo-check/source/trial.ts <folder of the installed engine> <empty folder> <report.json> [--python <folder with Python 3.10 or later>]
+```
+
+The build also replaces `node` with `bun` in the documents and scripts of the skills, and stops when a command with `node` is left (bug 1005). Then read that line: change
+`skill-commands.ts` if the line starts a script in a new way, or add it to the exceptions there if it is about Node.js itself.
 
 The build uses the fixed folder `/private/tmp/zigmini-engine-build`: the bundler writes the source path into the result, so a home folder
 would end up on every user's computer. It stops when the result holds a home path or the user name, when a licence text is missing, when
@@ -146,6 +161,7 @@ prints its path, so a checkout of the release before gives the old one.
 | refusal-narrow | after a provider refuses a request, the conversation forgets only what was added after the last accepted one, with a notice in its place; a second refusal in a row takes out the whole turn, as upstream does at once (operator decision, 2026-12-24) |
 | first-turn-plan | the first work request of a session opens with the todo list on every model, as in 5.1.79; the engine left it out for GPT |
 | slow-command-reminder | the hidden message that tells Opus 5.6 to run the parts of slow commands at the same time asks first, where heavy slots are in use, whether the command belongs in one. The message is in the next request of the turn that ran the command; the released engine only records it, so that turn never reads it |
+| python-offered-usable | the eval tool offers `py` only when the computer has a Python the engine can use, 3.10 or later (bug 1006). Upstream looks for a file with that name and reads the version at the first cell, so a Mac with only the Python 3.9.6 of the developer tools, and a Windows PC with only the launcher `py.exe`, were offered a language that always fails. The question is asked when the session opens and waited for one second at most; a slower Python is offered as before. When a model asks for `py` anyway, the refusal says why it is missing. Without the developer tools, `/usr/bin/python3` is a stub that can open an installation dialog, so it is never started then. The Python install manager of Windows downloads a Python when it is asked for one; the question switches that off |
 | **omo** | |
 | evidence-keep-records | the removal of 30-day-old evidence skips folders with files in git, conversation or token records, and folders it cannot check |
 | memory-receipts | agreement receipts do not count as memory size (bug 300) |
@@ -161,6 +177,8 @@ prints its path, so a checkout of the release before gives the old one.
 | updated-with-zigmini | the engine no longer looks on npm for a newer `omo-ai`, which is the original OMO, and offers none. `omo update`, the SDK's `install.update` and `omo doctor` name zigmini's update instead and install nothing. When a part of the engine is missing, the hint names zigmini's steps: `zigmini stop`, delete `~/.zigmini/omo`, `zigmini setup` (bug 968). The engine looks for a version only when the launcher's profile has an `update`, so the patch takes that out, and every hint comes from `updateTarget()` in `package-paths.js`. The self-update of the bare `senpi` command stays as it is: it refuses an engine outside a global package folder |
 | desktop-engine-source | the program for computer use comes from the releases of `owen-ever/zigmini-desktop-engine`, under the tag of the OMO release the engine is built from. Upstream makes the address from the engine's own version name, and no release has ours, so computer use ended with HTTP 404 on every new installation from 5.1.188-zgw.1 to 0.0.6-beta (bug 1002). `desktopEngineRelease()` in `release-assets.ts` is the one place that takes our name off: the address, the cache folder and what `/computer status` and `omo doctor` say come from it. The check of the SHA-256 and of the Mac signature stays as it is |
 | comment-checker-source | the comment checker comes from the releases of `owen-ever/zigmini-comment-checker` and is started only with the pinned SHA-256. Upstream compares it with nothing. The archive is checked before it is unpacked, and the program each time a session first needs it, so one that an older engine put into the cache is checked, too, and a damaged one is downloaded again (bug 1002) |
+| ast-grep-first-use | the first call of an `ast-grep` tool downloads the pinned program when the computer has none (bug 1004). Upstream's download code and its SHA-256 were there, but only other editions of OMO called it. Calls at the same time share one download, and a session that finds the program already put there by another one uses it only if it has the same bytes. A failed download says why and is tried again at the next call. The tools also look into the folder that the installation scripts of the skill use, and those scripts no longer report success for a program that nobody can find |
+| data-prep-python | `ensure-py-deps.sh` of the `data-scientist` skill gives `uv` the path of the interpreter instead of its name, for which `uv` may pick another Python (bug 1007). "Installed" now means that this interpreter can import the packages, so a folder that the old script filled for another Python is made again. `uv` is also found in `~/.local/bin`, where its installer puts it |
 
 ## Patches of 5.1.79 that were not carried over
 
