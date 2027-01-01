@@ -9,6 +9,8 @@ import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
 
 // Work 0f5a41be guards: main's goal rests while the gateway will wake main for its works, and while the operator's switch is off.
 export interface Modules {
+	readonly client: typeof import("../../src/omo/client.ts");
+	readonly decisions: typeof import("../../src/decisions.ts");
 	readonly waits: typeof import("../../src/main-waits.ts");
 	readonly watch: typeof import("../../src/work-watch.ts");
 	readonly store: typeof import("../../src/store.ts");
@@ -45,7 +47,17 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: BRIDGE, anchor: 'pi.on("tool_result"' },
 	{ file: BRIDGE, anchor: 'pi.on("agent_settled"' },
 	{ file: BRIDGE, anchor: "pi.rpc.handle(MAIN_WAITS_RPC" },
-	{ file: "host/omo-bridge/task-control.ts", anchor: "if (isMain) mainWaits(pi);", lines: 1 },
+	{ file: "host/omo-bridge/task-control.ts", anchor: "if (isMain || isWork) mainWaits(pi);", lines: 1 },
+	{ file: "src/decisions.ts", anchor: "onChangedIn(listener:" },
+	{ file: "src/decisions.ts", anchor: "waitingQuestions(scope: string): number {" },
+	{ file: "src/decisions.ts", anchor: "this.changedIn?.(decision.scope);", lines: 1 },
+	{ file: "src/hub.ts", anchor: "decisions.onChangedIn(", lines: 1 },
+	{ file: "src/hub.ts", anchor: "private setWorkWaits(scope: string): void {" },
+	{ file: "src/hub.ts", anchor: "private retryMainWaits(" },
+	{ file: "src/hub.ts", anchor: "if (event.name === MAIN_WAITS_WANTED) {", lines: 4 },
+	{ file: "src/hub.ts", anchor: "// Bug 1024: a session attached again may have heard another number, or none.", lines: 5 },
+	{ file: "src/hub.ts", anchor: "// Bug 1024: a session that leaves hears no more", lines: 2 },
+	{ file: "src/work.ts", anchor: 'event.name === "zgw.git_guard_cleared" || event.name === MAIN_WAITS_WANTED', lines: 1 },
 ];
 
 const SECOND = 1_000;
@@ -68,7 +80,7 @@ const STARTS = {
  * holdDirectInput, resolveDirectInput, #setWakeSourceCount, #armDrainFire, #continueIfEligible, afterAgentEnd and afterAgentSettled. Its
  * handlers run before those of the bridge.
  */
-function engine(m: Modules) {
+function engine(m: Modules, sessionKind = "interactive") {
 	const listeners = new Map<string, ((data: unknown) => void)[]>();
 	const handlers = new Map<string, ((event: unknown, ctx: unknown) => unknown)[]>();
 	const rpc = new Map<string, (data: unknown) => unknown>();
@@ -133,6 +145,7 @@ function engine(m: Modules) {
 		}
 	});
 	m.bridge.default({
+		sessionKind,
 		rpc: { handle: (name, handler) => { rpc.set(name, handler); }, emit: (name: string) => { asked.push(name); } }, events: { on, emit },
 		on: (name: string, handler: never) => { handlers.set(name, [...handlers.get(name) ?? [], handler]); },
 	}, { now: () => now, after(ms, run) {
@@ -144,6 +157,7 @@ function engine(m: Modules) {
 	const settle = () => fire("agent_settled");
 	return {
 		wakes, asked, sources, holds, settle,
+		background: (source: string, activeCount: number) => emit("wake_source_state", { source, activeCount }),
 		/** The gateway's message. */
 		works: (works: unknown) => rpc.get("zgw.main_waits")!({ works }),
 		/** Main's todo tool ran; anything that is not a list of tasks is stored as it is. */
@@ -360,7 +374,34 @@ const BRIDGE_GUARDS: readonly Guard<Modules>[] = [
 		for (const works of [undefined, "1", -1, 0.5]) throws(() => main.works(works), /invalid_main_waits/);
 		deepStrictEqual(main.works(3), { works: 3 });
 	}) },
-	{ name: "only main sessions have the part", run: (m) => {
+	{ name: "a required question holds the work goal even with changing todos, but not a result turn or another instruction", run: (m) => withMain(m, async (_, allow) => {
+		const work = engine(m, "worker");
+		work.works(1);
+		await work.run("owner", () => work.todo(OPEN));
+		deepStrictEqual(work.pass(HOUR), []);
+		for (const source of ["terminal-background-sessions", "terminal-monitors", "senpi-task"]) {
+			work.background(source, 1);
+			await work.run("report", () => work.background(source, 0));
+			deepStrictEqual([work.sources.get(source), work.pass(HOUR), work.holds.size], [0, [], 1], source);
+		}
+		await work.run("owner");
+		deepStrictEqual(work.pass(HOUR), []);
+		allow(false);
+		work.works(0);
+		deepStrictEqual(work.pass(HOUR), ["drained"], "the main switch never holds a work");
+	}) },
+	{ name: "a work reload asks again; neither a cleared timer nor a person's Stop is restarted by the answer", run: (m) => withMain(m, async () => {
+		const work = engine(m, "worker");
+		await work.restart();
+		deepStrictEqual(work.asked, ["zgw.main_waits_wanted"]);
+		work.works(1);
+		await work.run("owner", () => work.todo(OPEN));
+		strictEqual(work.holds.size, 1);
+		await work.restart();
+		work.works(0);
+		deepStrictEqual([work.holds.size, work.pass(HOUR)], [0, []]);
+	}) },
+	{ name: "only gateway main and work sessions have the part", run: (m) => {
 		const has = (sessionKind: string, sessionContext: Record<string, string>) => {
 			const names: string[] = [];
 			m.control.default({ sessionKind, sessionContext, rpc: { handle: (name: string) => { names.push(name); }, emit() {} },
@@ -368,7 +409,7 @@ const BRIDGE_GUARDS: readonly Guard<Modules>[] = [
 			return names.includes("zgw.main_waits");
 		};
 		deepStrictEqual([has("interactive", { zgw_role: "main", zgw_conv: "main" }), has("worker", { zgw_role: "work", zgw_work: "w", zgw_conv: "main" }),
-			has("interactive", { zgw_role: "agent", zgw_conv: "a" })], [true, false, false]);
+			has("interactive", { zgw_role: "agent", zgw_conv: "a" }), has("worker", {}), has("worker", { zgw_role: "work" })], [true, true, false, false, false]);
 	} },
 ];
 
@@ -475,6 +516,16 @@ function watcherRig(m: Modules) {
 }
 
 const WATCH_GUARDS: readonly Guard<Modules>[] = [
+	{ name: "bug 1024: a work that rests after an instruction without a report still counts as waiting for its card, without a time limit", run: (m) => withWatcher(m, (t) => {
+		const { id, seq } = t.start("main");
+		t.watcher.resume();
+		t.event(id, "agent_start");
+		const card = t.store.createDecision({ ownerConv: "main", scope: `work:${id}`, workId: id, sourceSessionPath: "/sessions/main-work.jsonl", sourceRequestId: "q",
+			sourceCommandSeq: seq, method: "question", payload: {}, bindingState: "live" });
+		t.store.setDecisionBinding(card.id, card.revision, { state: "closed", reason: "instruction_released" });
+		t.event(id, "agent_settled");
+		deepStrictEqual(t.evaluate(24 * HOUR), { told: ["main 1", "other 0"], delay: null });
+	}) },
 	{ name: "the watcher tells the number of each conversation, and 0 when the last work ended", run: (m) => withWatcher(m, (t) => {
 		const work = t.start("main");
 		t.watcher.beginObserving();
@@ -554,10 +605,10 @@ const WATCH_GUARDS: readonly Guard<Modules>[] = [
 /** What main's session got, in order: `report` when a work update was handed over, else the number of works. */
 function wire(t: Rig) {
 	const got: (number | string)[] = [];
-	const state = { refuse: null as string | null, handover: Promise.resolve() as Promise<void>, answer: Promise.resolve() as Promise<void> };
+	const state = { refuse: null as string | Error | null, handover: Promise.resolve() as Promise<void>, answer: Promise.resolve() as Promise<void> };
 	t.engine.extension = async (name, data) => {
 		if (name !== "zgw.main_waits") return {};
-		if (state.refuse !== null) throw new Error(state.refuse);
+		if (state.refuse !== null) throw typeof state.refuse === "string" ? new Error(state.refuse) : state.refuse;
 		// Bug 990: a hub that sends a number it has already sent would fill this list without end.
 		ok(got.length < 100, "the hub sent numbers without end");
 		got.push((data as { works: number }).works);
@@ -583,7 +634,197 @@ function wire(t: Rig) {
 	return { got, state, open, works };
 }
 
+/** The timers of the hub's sends, fired by the test. */
+async function withTimers(body: (timers: { delays: number[]; limits: (() => void)[]; fire(index?: number): Promise<void> }) => Promise<void>): Promise<void> {
+	const real = globalThis.setTimeout;
+	const delays: number[] = [];
+	const runs: (() => void)[] = [];
+	/** The time limits of the answers, apart from the retries. */
+	const limits: (() => void)[] = [];
+	globalThis.setTimeout = ((run: () => void, ms: number) => {
+		if (ms === 30 * SECOND) {
+			limits.push(run);
+			return real(() => {}, 0);
+		}
+		delays.push(ms);
+		runs.push(run);
+		return { unref() {} };
+	}) as never;
+	try {
+		await body({ delays, limits, async fire(index = runs.length - 1) { runs[index]!(); await turns(); } });
+	} finally { globalThis.setTimeout = real; }
+}
+
+async function withQuestions(m: Modules, body: (q: ReturnType<typeof questions>) => Promise<void>) {
+	await withHub(m.line, async t => {
+		await t.ready();
+		const q = questions(m, t);
+		try { await body(q); } finally { q.service.stop(); }
+	});
+}
+
+function questions(m: Modules, t: Rig) {
+	const { store, hub } = t;
+	const sessionPath = "/sessions/work.jsonl";
+	const { work } = store.createWork({ ownerConv: "main", title: "t", goal: "g", cwd: "/w", sessionPath,
+		requestKey: "start", sourceSessionPath: MAIN, payload: { instructions: "go" } });
+	const owner = { sessionId: "first", scope: `work:${work.id}`, conv: "main", sessionPath };
+	const service = new m.decisions.DecisionService(store, {
+		liveBinding: d => hub.decisionLiveBinding(d), sendLive: d => hub.sendDecisionLive(d),
+		dispatchMain: async () => {}, dispatchWork: async () => {}, reconcile: async () => {},
+	}, () => {});
+	hub.attachDecisions(service);
+	const w = wire(t);
+	const ask = (id: string, required = true, waitForAnswer = true) => {
+		const card = service.observe(owner, { actionId: `${owner.scope}::${id}`, sourceRequestId: id, method: "question", permission: false,
+			required, deadlineAt: null, payload: { ...(waitForAnswer ? {} : { waitForAnswer }), questions: [
+				{ id: "q", question: "Which?", options: [{ label: "One" }, { label: "Two" }] }] } });
+		if (!card) throw new Error("question_missing");
+		return card;
+	};
+	return { ...w, owner, ask, service, hub, store, ready: t.ready };
+}
+
 const HUB_GUARDS: readonly Guard<Modules>[] = [
+	{ name: "two required questions count separately; optional, detached and expired cards do not hold a goal", run: m => withQuestions(m, async q => {
+		q.hub.bindScopedUiOwner(q.owner);
+		q.ask("optional", false);
+		q.ask("async", true, false);
+		const a = q.ask("a"), b = q.ask("b");
+		await turns();
+		const answers = { q: { selected: ["One"] } };
+		q.store.submitDecision(a.id, { expectedRevision: a.revision, submissionId: crypto.randomUUID(), mode: "answer",
+			response: { answers }, liveBinding: { sourceSessionPath: q.owner.sessionPath, sourceRequestId: a.sourceRequestId } });
+		q.service.questionResolved(q.owner, { type: "question_resolved", id: a.sourceRequestId, outcome: "answered", answers, unanswered: [] });
+		await turns();
+		q.service.questionResolved(q.owner, { type: "question_resolved", id: b.sourceRequestId, outcome: "timed_out" });
+		await turns();
+		deepStrictEqual(q.got, [0, 2, 1, 0]);
+	}) },
+	{ name: "a replacement keeps the wait until dismissed; a native cancellation releases it", run: m => withQuestions(m, async q => {
+		q.hub.bindScopedUiOwner(q.owner);
+		await turns();
+		const a = q.ask("a");
+		await turns();
+		q.service.questionResolved(q.owner, { type: "question_resolved", id: a.sourceRequestId, outcome: "cancelled" });
+		await turns();
+		const old = q.ask("old");
+		await turns();
+		q.store.transitionDecision(old.id, old.revision, { status: "closed", reason: "replaced" });
+		const next = q.ask("replacement");
+		await turns();
+		q.service.dismiss(next.id, { expectedRevision: next.revision });
+		await turns();
+		deepStrictEqual(q.got, [0, 1, 0, 1, 0]);
+	}) },
+	{ name: "a released wait survives gateway reconnect, generation handover and extension reload", run: m => withQuestions(m, async q => {
+		const card = q.ask("a");
+		q.service.releaseWorkWait(card.id);
+		q.hub.bindScopedUiOwner(q.owner);
+		await turns();
+		void q.hub.onOmoStatus("disconnected");
+		await q.ready();
+		q.hub.bindScopedUiOwner(q.owner);
+		await turns();
+		q.hub.releaseScopedUiOwner(q.owner, true);
+		const second = { ...q.owner, sessionId: "second" };
+		q.hub.bindScopedUiOwner(second);
+		await turns();
+		const reload = { type: "extension_event", name: "zgw.main_waits_wanted", sessionId: "second" };
+		deepStrictEqual([reload, { ...reload, name: "zgw.git_guard_cleared" }, { ...reload, name: "zgw.other" }].map(m.work.workUiEvent), [true, true, false]);
+		q.hub.handleScopedUiRequest(second, reload);
+		await turns();
+		deepStrictEqual(q.got, [1, 1, 1, 1]);
+	}) },
+	{ name: "bug 1024: a question the engine lost with its session holds the goal only once it is asked again", run: m => withQuestions(m, async q => {
+		q.hub.bindScopedUiOwner(q.owner);
+		q.ask("a");
+		await turns();
+		q.hub.releaseScopedUiOwner(q.owner);
+		q.hub.bindScopedUiOwner({ ...q.owner, sessionId: "second" });
+		await turns();
+		q.ask("a");
+		await turns();
+		deepStrictEqual(q.got, [0, 1, 0, 1]);
+	}) },
+	{ name: "bug 1024: a permission card of a work and a question of main hold no goal of a work", run: m => withQuestions(m, async q => {
+		q.hub.bindScopedUiOwner(q.owner);
+		await q.open();
+		ok(q.hub["uiOwners"].has("conv:main"), "main's session is attached too");
+		q.service.observe(q.owner, { actionId: `${q.owner.scope}::p`, sourceRequestId: "p", method: "confirm", permission: true, required: true, deadlineAt: null, payload: { title: "Allow?" } });
+		q.service.observe({ conv: "main", scope: "conv:main", sessionPath: MAIN }, { actionId: "conv:main::m", sourceRequestId: "m", method: "question", permission: false, required: true,
+			deadlineAt: null, payload: { questions: [] } });
+		await turns();
+		deepStrictEqual(q.got, [0]);
+	}) },
+	{ name: "bug 1024: a last number that failed is sent again by itself, later each time and a minute apart at most, and by one timer", run: (m) => withQuestions(m, (q) => withTimers(async (timers) => {
+		const card = q.ask("a");
+		q.hub.bindScopedUiOwner(q.owner);
+		await turns();
+		q.state.refuse = "fixture refusal";
+		q.service.questionResolved(q.owner, { type: "question_resolved", id: card.sourceRequestId, outcome: "timed_out" });
+		await turns();
+		q.hub.resendMainWaits(q.owner.scope);
+		await turns();
+		strictEqual(timers.delays.length, 1, "a send that failed beside the timer starts no second one");
+		for (let i = 0; i < 7; i++) await timers.fire();
+		deepStrictEqual(timers.delays.map((ms) => ms / SECOND), [1, 2, 4, 8, 16, 32, 60, 60]);
+		q.state.refuse = null;
+		await timers.fire();
+		deepStrictEqual(q.got, [1, 0]);
+		q.state.refuse = "fixture refusal";
+		q.ask("b");
+		await turns();
+		strictEqual(timers.delays.at(-1), SECOND, "a send that worked starts the delays again");
+		q.hub.bindScopedUiOwner({ ...q.owner });
+		await turns();
+		const armed = timers.delays.length;
+		q.state.refuse = null;
+		await timers.fire(armed - 2);
+		deepStrictEqual(q.got, [1, 0], "the timer of an earlier attachment sends nothing");
+		await timers.fire();
+		deepStrictEqual(q.got, [1, 0, 1]);
+	})) },
+	{ name: "bug 1024: a number the session never answered counts as failed and is sent again", run: (m) => withQuestions(m, (q) => withTimers(async (timers) => {
+		q.state.answer = new Promise<void>(() => {});
+		q.hub.bindScopedUiOwner(q.owner);
+		await turns();
+		q.ask("a");
+		await turns();
+		deepStrictEqual([q.got, timers.delays], [[0], []], "one send at a time");
+		q.state.answer = Promise.resolve();
+		timers.limits[0]!();
+		await turns();
+		deepStrictEqual(timers.delays, [SECOND]);
+		await timers.fire();
+		deepStrictEqual(q.got, [0, 1]);
+	})) },
+	{ name: "bug 1024: a bridge without this part and a session that closed are neither tried again nor logged", run: (m) => withQuestions(m, (q) => withTimers(async (timers) => {
+		const logged: string[] = [];
+		const real = console.error;
+		console.error = (...line: unknown[]) => { logged.push(line.join(" ")); };
+		try {
+			q.state.refuse = new m.client.OmoCommandError("extension_request", "unknown_extension_request");
+			q.hub.bindScopedUiOwner(q.owner);
+			await turns();
+			deepStrictEqual([timers.delays, logged], [[], []]);
+			q.state.refuse = null;
+			const closing = Promise.withResolvers<void>();
+			q.state.answer = closing.promise;
+			q.hub.resendMainWaits(q.owner.scope);
+			await turns();
+			q.hub.releaseScopedUiOwner(q.owner);
+			closing.reject(new Error("session_closed"));
+			await turns();
+			deepStrictEqual([timers.delays, logged, q.got], [[], [], [0]]);
+			q.state.refuse = new m.client.OmoCommandError("extension_request", "session_busy");
+			q.hub.bindScopedUiOwner(q.owner);
+			await turns();
+			deepStrictEqual([timers.delays.length, logged.length], [1, 1], "another refusal of the engine is tried again");
+		} finally {
+			console.error = real;
+		}
+	})) },
 	{ name: "the hub sends the number when the session opened and when it changes, and once", run: (m) => withHub(m.line, async (t) => {
 		const w = wire(t);
 		await t.ready();
@@ -769,6 +1010,8 @@ export const GUARDS: readonly Guard<Modules>[] = [...TABLE_GUARDS, ...WATCH_GUAR
 
 /** Imports the modules the guards test from a mutant tree (runMutant runs it in the child process). */
 export const load = async (src: string, root: string): Promise<Modules> => ({
+	client: await import(join(src, "omo/client.ts")),
+	decisions: await import(join(src, "decisions.ts")),
 	waits: await import(join(src, "main-waits.ts")),
 	watch: await import(join(src, "work-watch.ts")),
 	store: await import(join(src, "store.ts")),

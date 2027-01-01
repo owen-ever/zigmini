@@ -1088,7 +1088,7 @@ Open it from **Inbox** in the bottom menu. The top shows counts for "Need a chec
 - Pick an answer and send it.
 - **Delete** removes the item after a confirm step. For a question still waiting, the button reads **Cancel the question and delete**.
 - **Show the original** jumps to the question card in chat.
-- When a work waits on a required question and main sends it a new instruction, the work handles the new instruction at once. The question stays in the inbox, and the step that depends on it waits for your answer.
+- When a work waits on a required question and main sends it a new instruction, the work handles the new instruction at once. The question stays in the inbox, and the step that depends on it waits for your answer. After the instruction, the work rests until you answer, even if it has a goal (automatic continuation).
 - While disconnected, the list is the last one received. Answers can be sent after reconnecting.
 
 A message held by the security check shows at the top as a **Security check result** card. Choose **Send and remember** or **Cancel this send**.

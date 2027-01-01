@@ -1,6 +1,6 @@
 import { blockingCompaction, COMPACTION_FAILURE_KINDS, COMPACTION_RUNNING_REFUSAL, type CompactionFailureKind, compactionOutcome, type OmoEvent } from "./omo/client.ts";
 import { say, type Text } from "./server-text.ts";
-import { type Decision, instructionDone, type OpenWorkCard, REPLACEMENT_REJECTED, type Store, type WorkCommand, type WorkItem, type WorkUpdate } from "./store.ts";
+import { type Decision, INSTRUCTION_RELEASED, instructionDone, type OpenWorkCard, REPLACEMENT_REJECTED, type Store, type WorkCommand, type WorkItem, type WorkUpdate } from "./store.ts";
 import { asksNoReport } from "./merge/notice.ts";
 import type { MergeWait } from "./merge/queue.ts";
 import { brokenCardPayload, brokenCardRef, unansweredCard, WORK_BROKEN_RECOVERED, WORK_BROKEN_REPLACED } from "./work-broken-card.ts";
@@ -607,14 +607,18 @@ const CARD_PASSED: ReadonlySet<string | null> = new Set(["context_changed", "rec
  * Bug 847: whether the work still waits for a person at one of its open cards. An answered card is no wait. It waits while the engine's
  * request behind the card is open (`live`), or when it reported a question after that request ended and the card can still be answered.
  * Both are stored, so a restart changes neither. A lost connection leaves a card `unknown` until the engine lists its request again.
+ *
+ * Bug 1024: an instruction that wants no report ended the request, and the work rests again after it. It owes no report then: the
+ * instruction it asked under is the one that waits for the answer.
  */
-function cardWait({ cards, commands, updates }: JudgeInput): "yes" | "no" | "unknown" {
+function cardWait({ cards, commands, updates, live }: JudgeInput): "yes" | "no" | "unknown" {
 	if (!cards) return "yes";
 	const command = judgedCommand(commands);
 	const report = command && reportOn(updates, command);
 	const askedAt = report?.kind === "question" ? Date.parse(report.receivedAt) : -Infinity;
 	const open = cards.filter((card) => !card.answered);
 	if (open.some((card) => card.binding === "live" || (card.status === "pending" && card.changedAt <= askedAt))) return "yes";
+	if (command && !live.streaming && open.some((card) => card.reason === INSTRUCTION_RELEASED && (card.commandSeq ?? 0) >= command.seq)) return "yes";
 	return command?.kind !== "cancel" && open.some((card) => card.binding === "unknown" && !CARD_PASSED.has(card.reason)) ? "unknown" : "no";
 }
 
