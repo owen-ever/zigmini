@@ -297,7 +297,8 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		run: async (m) => {
 			const none = await collect(m, await installed(m), { checks: { gitBash: () => null } });
 			deepStrictEqual([status(none, "git.bash"), none.ok, m.windows.windowsTargets(none)], [["bad"], false, []]);
-			ok(find(none, "git.bash")!.detail.includes("https://git-scm.com/download/win"));
+			// Improvement 1027: zigmini brings Git itself, so the person is sent to no web page.
+			ok(find(none, "git.bash")!.detail.includes("`zigmini doctor --fix`"));
 			const asked: (readonly string[])[] = [];
 			for (const config of [undefined, "ZGW_LAN_PORT=0\n"]) deepStrictEqual(status(await collect(m, await installed(m, { config }), { asked }), "firewall"), [undefined], String(config));
 			deepStrictEqual(asked, []);
@@ -438,6 +439,14 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			strictEqual(await run(m, git, ["--fix"], { checks: { gitBash: () => null } }), 1);
 			deepStrictEqual([git.requests, git.err.length], [[], 1]);
 			ok(git.err[0]!.includes("--fix"));
+			// Improvement 1027: --fix brings Git to a PC that was set up before setup did that.
+			let bash: string | null = null, brought = 0;
+			const own = await installed(m);
+			const bringing = { checks: { gitBash: () => bash }, doctor: { bringGit: async () => { brought++; bash = "C:\\zigmini\\tools\\git\\bin\\bash.exe"; } } };
+			strictEqual(await run(m, own, [], bringing), 1);
+			strictEqual(brought, 0);
+			strictEqual(await run(m, own, ["--fix"], bringing), 0);
+			deepStrictEqual([brought, own.out.join("").includes("Git을 설치했습니다"), status(await collect(m, own, bringing), "git.bash")], [1, true, ["ok"]]);
 		},
 	},
 	{

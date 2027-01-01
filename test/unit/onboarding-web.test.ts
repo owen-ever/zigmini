@@ -55,8 +55,10 @@ test("app.js binds the setup steps to the page, starts setup instead of the tour
 	expect(app).toContain("setup.phones(");
 	expect(appFunction(app, "closeSettings")).toContain("setup.closed();");
 	// The tour would cover the setup card, so it starts only outside setup; the page reloads at "/" when setup ends.
-	expect(app).toContain("if (setup.active) setup.start();\nelse if (autoStartWanted(localStorage)) tour.start();");
-	expect(app.indexOf("if (setup.active) setup.start();")).toBeGreaterThan(app.indexOf("const tour = installTour(document, window, localStorage);"));
+	// The guide of the first setup starts there alone: who adds an account later in the settings has none.
+	expect(app).toMatch(/\nif \(setup\.active\) \{\n\tsetup\.start\(\);\n(?:\t[^\n]*\n)*\twatchGuide\([^\n]*\n\} else if \(autoStartWanted\(localStorage\)\) tour\.start\(\);/);
+	expect(app.match(/watchGuide\(/g)).toHaveLength(1);
+	expect(app.indexOf("if (setup.active) {")).toBeGreaterThan(app.indexOf("const tour = installTour(document, window, localStorage);"));
 });
 
 test("the accounts dictionary has every key in both languages", () => {

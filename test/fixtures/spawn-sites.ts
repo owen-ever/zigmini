@@ -5,7 +5,11 @@ import ts from "typescript-tsserver";
  * without which Windows opens a console window. It reads the syntax tree (typescript-tsserver is the TypeScript package with
  * the parser API; `typescript` 7 has none). A use it cannot follow is a problem too, so a site never drops out unseen.
  */
-export interface SpawnSite { readonly line: number; readonly name: string; readonly problem: "missing" | "untracked" | null }
+export interface SpawnSite {
+	readonly line: number; readonly name: string; readonly problem: "missing" | "untracked" | null;
+	/** The program gets no console on any platform: on Windows, each program that it starts then opens a window unless it hides it. */
+	readonly detached: boolean;
+}
 
 const BUN_KINDS = new Set(["spawn", "spawnSync"]);
 export const CHILD_PROCESS_KINDS = ["spawn", "spawnSync", "execFile", "execFileSync", "exec", "execSync", "fork"] as const;
@@ -80,29 +84,29 @@ export function findSpawnSites(file: string, text: string): SpawnSite[] {
 		}
 	}
 
-	/** What an options expression says about windowsHide; undefined when it does not say it in every case. */
-	const hides = (node: ts.Expression, seen: ReadonlySet<string> = new Set()): boolean | undefined => {
+	/** Whether an options expression sets `option` to true; undefined when it does not say it in every case. */
+	const says = (option: "windowsHide" | "detached", node: ts.Expression, seen: ReadonlySet<string> = new Set()): boolean | undefined => {
 		const inner = unwrap(node);
 		if (ts.isIdentifier(inner)) {
 			const value = constants.get(inner.text);
-			return value && !seen.has(inner.text) ? hides(value, new Set([...seen, inner.text])) : undefined;
+			return value && !seen.has(inner.text) ? says(option, value, new Set([...seen, inner.text])) : undefined;
 		}
 		if (ts.isConditionalExpression(inner)) {
-			const [a, b] = [hides(inner.whenTrue, seen), hides(inner.whenFalse, seen)];
+			const [a, b] = [says(option, inner.whenTrue, seen), says(option, inner.whenFalse, seen)];
 			return a === b ? a : a === false || b === false ? false : undefined;
 		}
 		if (!ts.isObjectLiteralExpression(inner)) return undefined;
 		let result: boolean | undefined;
 		for (const item of inner.properties) {
-			if (ts.isSpreadAssignment(item)) result = hides(item.expression, seen) ?? result;
-			else if (item.name?.getText(source).replace(/["']/g, "") === "windowsHide") result = ts.isPropertyAssignment(item) && item.initializer.kind === ts.SyntaxKind.TrueKeyword;
+			if (ts.isSpreadAssignment(item)) result = says(option, item.expression, seen) ?? result;
+			else if (item.name?.getText(source).replace(/["']/g, "") === option) result = ts.isPropertyAssignment(item) && item.initializer.kind === ts.SyntaxKind.TrueKeyword;
 		}
 		return result;
 	};
 
 	const sites: SpawnSite[] = [];
-	const add = (node: ts.Node, problem: SpawnSite["problem"]) => sites.push({
-		line: source.getLineAndCharacterOfPosition(node.getStart(source)).line + 1, name: node.getText(source), problem,
+	const add = (node: ts.Node, problem: SpawnSite["problem"], detached = false) => sites.push({
+		line: source.getLineAndCharacterOfPosition(node.getStart(source)).line + 1, name: node.getText(source), problem, detached,
 	});
 	for (const node of nodes) {
 		// Bun's shell takes no options, so a program it starts cannot be told to hide.
@@ -111,7 +115,10 @@ export function findSpawnSites(file: string, text: string): SpawnSite[] {
 		let use = node;
 		while (starts(use.parent)) use = use.parent;
 		const parent = use.parent;
-		if (ts.isCallExpression(parent) && parent.expression === use) add(use, parent.arguments.some((argument) => hides(argument) === true) ? null : "missing");
+		if (ts.isCallExpression(parent) && parent.expression === use) {
+			const set = (option: "windowsHide" | "detached") => parent.arguments.some((argument) => says(option, argument) === true);
+			add(use, set("windowsHide") ? null : "missing", set("detached"));
+		}
 		else if (!((ts.isVariableDeclaration(parent) || ts.isParameter(parent) || ts.isBindingElement(parent)) && parent.initializer === use && ts.isIdentifier(parent.name))) add(use, "untracked");
 	}
 	return sites;

@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import { randomBytes } from "node:crypto";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { requireTargets } from "../fixtures/mutation.ts";
 import { GUARDS } from "../unit/docker-timeout.guards.ts";
 
@@ -19,6 +19,8 @@ const SPECS = [
 	{ before: "export const DOCKER_TIMEOUT_MS = 5_000;", after: ["export const DOCKER_TIMEOUT_MS = 50_000;", "export const DOCKER_TIMEOUT_MS = 5_001;"] },
 	{ before: "export const DOCKER_TIMEOUT_CODE = 124;", after: ["export const DOCKER_TIMEOUT_CODE = 0;"] },
 	{ before: "\t\t} catch {\n\t\t\treturn null;\n\t\t}\n\t\tlet timedOut", after: ["\t\t} catch {\n\t\t\treturn { code: 0, stdout: \"\", stderr: \"\" };\n\t\t}\n\t\tlet timedOut"] },
+	{ before: "isWindows(platform) ? {} : { detached: true }", after: ["{ detached: true }"] },
+	{ before: "if (isWindows(platform)) endTree(proc.pid);", after: ["if (isWindows(platform)) {}", "if (false) endTree(proc.pid);"] },
 	{ before: "return info !== null && info.code === 0;", after: ["return info !== null;", "return info !== null && info.code !== 0;"] },
 ];
 
@@ -38,6 +40,8 @@ test("bug 324 docker time limit: seeded actual-code mutants are killed", async (
 	let state = seed;
 	const next = () => { state = (Math.imul(state, 1664525) + 1013904223) >>> 0; return state; };
 	const source = readFileSync(SOURCE, "utf8");
+	// A copy stands alone in a temporary folder, so what it imports is named by its full path.
+	const alone = (text: string) => text.replace(/from "(\.[^"]+)"/g, (_, path: string) => `from ${JSON.stringify(resolve(dirname(SOURCE), path))}`);
 	const root = mkdtempSync(join(tmpdir(), "bug324-mutants-"));
 	console.log("BUG324_MUTATION_SEED", seed);
 	const results: { index: number; before: string; after: string; killed: boolean; by: string | null }[] = [];
@@ -47,7 +51,7 @@ test("bug 324 docker time limit: seeded actual-code mutants are killed", async (
 			if (after === undefined) throw new Error(`mutation_change_missing:${index}`);
 			const path = join(root, `m${index}`, "housekeeping", "collectors", "docker-image.ts");
 			mkdirSync(dirname(path), { recursive: true });
-			writeFileSync(path, source.replace(spec.before, after));
+			writeFileSync(path, alone(source.replace(spec.before, after)));
 			return { index, spec, after, path };
 		});
 		// Write every mutant before the first import: Bun caches the directory listing on first resolution.

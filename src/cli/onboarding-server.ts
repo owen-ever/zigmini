@@ -7,6 +7,7 @@ import { removeLeftovers } from "../engine/install-folder.ts";
 import { macOnly } from "../owner-guard.ts";
 import { fromOtherSite, ownFramesOnly } from "../page-origin.ts";
 import { isLanguage, type Language, localize } from "./messages.ts";
+import { problemOf } from "./setup-problem.ts";
 
 /**
  * Plan web-onboarding-login todo 6: the setup page `zigmini setup` opens instead of asking in the terminal. It serves
@@ -17,10 +18,18 @@ import { isLanguage, type Language, localize } from "./messages.ts";
  * exchanged for an HttpOnly SameSite=Strict cookie `zgw_setup`. Every request passes macOnly (loopback Host, no proxy header)
  * and the page's own owner proof: Host and Origin exactly this port, Sec-Fetch-Site same-origin (none for a typed or `open`ed
  * page), the cookie, and on /api/ the custom header.
+ *
+ * Improvement 1026: the page lives in a process of its own (setup-window.ts), so it goes on when the window that started it is closed.
+ * The lock file then also holds the page's port and a key, with which a setup that is started again gets a new one-time address of the
+ * same page or stops it. What the person has answered is saved at once, so a setup after a restart of the computer goes on behind it.
  */
 
 export const SETUP_COOKIE = "zgw_setup";
 export const SETUP_HEADER = "x-zigmini-setup";
+export const SETUP_KEY_HEADER = "x-zigmini-setup-key";
+/** A page that nobody has looked at for this long ends by itself. An open tab asks for the state every POLL of app.js, so this is a closed one. */
+export const IDLE_MS = 60 * 60_000;
+const ASK_MS = 10_000;
 const WEB_DIR = join(import.meta.dir, "../../web");
 const PAGE_DIR = join(WEB_DIR, "onboarding-bootstrap");
 /** The default font is the web page's own copy, under the same paths. */
@@ -41,6 +50,11 @@ const ASSETS: Readonly<Record<string, { readonly file: string; readonly type: st
 	"/logo-bi.js": { file: join(WEB_DIR, "logo-bi.js"), type: "text/javascript; charset=utf-8" },
 	"/zig.js": { file: join(WEB_DIR, "zig.js"), type: "text/javascript; charset=utf-8" },
 	"/font.css": { file: join(WEB_DIR, "font.css"), type: "text/css; charset=utf-8" },
+	// The guide that says at every state whether to press, to wait, or that it is done, with the spotlight it draws and its texts.
+	"/setup-guide.css": { file: join(WEB_DIR, "setup-guide.css"), type: "text/css; charset=utf-8" },
+	"/setup-guide.js": { file: join(WEB_DIR, "setup-guide.js"), type: "text/javascript; charset=utf-8" },
+	"/spotlight.js": { file: join(WEB_DIR, "spotlight.js"), type: "text/javascript; charset=utf-8" },
+	"/i18n/setup-guide.js": { file: join(WEB_DIR, "i18n/setup-guide.js"), type: "text/javascript; charset=utf-8" },
 	"/zigmini-tab.svg": { file: join(WEB_DIR, "zigmini-tab.svg"), type: "image/svg+xml" },
 	[FONT_CSS]: { file: join(WEB_DIR, FONT_CSS), type: "text/css; charset=utf-8" },
 	[FONT_FILE]: { file: join(WEB_DIR, FONT_FILE), type: "font/woff2" },
@@ -57,9 +71,12 @@ export type OnboardingOutcome =
 	| { readonly kind: "license_declined"; readonly lang: Language }
 	| { readonly kind: "stopped"; readonly done: readonly DoneStep[]; readonly lang: Language };
 
+/** Git comes before the engine, on a computer that has none (src/engine/own-git.ts). */
+export type SetupPhase = "git" | EnginePhase;
+
 export interface InstallRequest {
 	readonly acceptLicense: boolean;
-	readonly onPhase: (phase: EnginePhase) => void;
+	readonly onPhase: (phase: SetupPhase) => void;
 	readonly signal: AbortSignal;
 }
 
@@ -69,6 +86,11 @@ export interface OnboardingSpec {
 	/** Null when no consent step is shown: a checkout install (startRefusal is null) or a valid record. */
 	readonly consent: ConsentContext | null;
 	readonly licenseNeeded: boolean;
+	/** An earlier setup has saved the language, so the page does not ask again. */
+	readonly languageKnown: boolean;
+	/** Called only after the consent, because nothing is written before it. */
+	readonly saveLanguage: (lang: Language) => void;
+	readonly saveLicense: () => void;
 	readonly licenseSummary: (lang: Language) => string;
 	readonly licenseText: () => string;
 	readonly install: (request: InstallRequest) => Promise<string>;
@@ -76,9 +98,16 @@ export interface OnboardingSpec {
 	readonly webUrl: string;
 	/** Improvement 700: the last step names Windows' own start at sign-in instead of launchd. */
 	readonly windows?: boolean;
+	/** This setup brings Git, so the page lists that phase too. */
+	readonly git?: boolean;
 	readonly randomToken: () => string;
 	readonly lock: { readonly dir: string; readonly pid: number; readonly alive: (pid: number) => boolean };
+	/** Calls `expired` after `ms` unless the returned function is called before. */
+	readonly watch?: (expired: () => void, ms: number) => () => void;
 }
+
+/** A setup page that runs, as its lock file tells it. */
+export interface RunningPage { readonly pid: number; readonly port: number; readonly key: string }
 
 export interface Onboarding {
 	readonly url: string;
@@ -96,32 +125,54 @@ export function setupLockFile(dir: string, home: string): string {
 	return join(dir, `zigmini-setup-${sha256(resolve(home)).slice(0, 16)}.pid`);
 }
 
-/** The pid in a lock file; null for a missing lock or one that holds no pid. */
-function lockHolder(file: string): number | null {
+/** A lock file holds the pid and, once the page is up, its port and key. `pid` is null for a missing lock or one that holds no pid. */
+function readLock(file: string): { readonly pid: number | null; readonly port: number; readonly key: string } {
 	let text = "";
 	try {
 		text = readFileSync(file, "utf8");
 	} catch (error) {
 		if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
 	}
-	const pid = Number(text.trim());
-	return Number.isSafeInteger(pid) && pid > 0 ? pid : null;
+	const [pid, port, key = ""] = text.trim().split(" ");
+	const holder = Number(pid);
+	return { pid: Number.isSafeInteger(holder) && holder > 0 ? holder : null, port: Number(port), key };
+}
+
+/** The page of this install home that runs now, or null: none does, or it is not up yet. */
+export function runningPage(dir: string, home: string, alive: (pid: number) => boolean): RunningPage | null {
+	const { pid, port, key } = readLock(setupLockFile(dir, home));
+	return pid !== null && key !== "" && alive(pid) ? { pid, port, key } : null;
+}
+
+/** Asks a running page for a new one-time address, or to stop. Null when it does not answer or has ended. */
+export async function askPage(page: RunningPage, action: "reopen" | "stop"): Promise<string | null> {
+	try {
+		const response = await fetch(`http://127.0.0.1:${page.port}/${action}`, { method: "POST", headers: { [SETUP_KEY_HEADER]: page.key }, signal: AbortSignal.timeout(ASK_MS) });
+		const { url } = await response.json() as { readonly url?: unknown };
+		return response.ok && typeof url === "string" ? url : null;
+	} catch {
+		return null;
+	}
 }
 
 /**
  * One setup page per install home: the lock file holds this pid. A lock whose process is gone (or that cannot be read) is
  * removed and taken again; another setup that takes it in between is then the live holder on the next pass.
  */
-export function acquireSetupLock(dir: string, home: string, pid: number, alive: (pid: number) => boolean): { readonly release: () => void } | { readonly holder: number } {
+export function acquireSetupLock(dir: string, home: string, pid: number, alive: (pid: number) => boolean):
+	{ readonly release: () => void; readonly announce: (port: number, key: string) => void } | { readonly holder: number } {
 	const file = setupLockFile(dir, home);
 	for (;;) {
 		try {
 			writeFileSync(file, `${pid}\n`, { flag: "wx", mode: 0o600 });
-			return { release: () => { if (lockHolder(file) === pid) rmSync(file); } };
+			return {
+				release: () => { if (readLock(file).pid === pid) rmSync(file); },
+				announce: (port, key) => writeFileSync(file, `${pid} ${port} ${key}\n`, { mode: 0o600 }),
+			};
 		} catch (error) {
 			if ((error as NodeJS.ErrnoException).code !== "EEXIST") throw error;
 		}
-		const holder = lockHolder(file);
+		const holder = readLock(file).pid;
 		if (holder !== null && alive(holder)) return { holder };
 		rmSync(file, { force: true });
 	}
@@ -152,6 +203,11 @@ function sameSecret(given: string, expected: string): boolean {
 	return timingSafeEqual(a, b);
 }
 
+function timer(expired: () => void, ms: number): () => void {
+	const id = setTimeout(expired, ms);
+	return () => clearTimeout(id);
+}
+
 async function body(req: Request): Promise<Record<string, unknown>> {
 	const value: unknown = await req.json().catch(() => null);
 	return typeof value === "object" && value !== null ? value as Record<string, unknown> : {};
@@ -161,14 +217,15 @@ export function startOnboarding(spec: OnboardingSpec): Onboarding | { readonly b
 	const lock = acquireSetupLock(spec.lock.dir, spec.home, spec.lock.pid, spec.lock.alive);
 	if ("holder" in lock) return { busy: lock.holder };
 	let token: string | null = spec.randomToken();
+	const key = randomBytes(32).toString("hex");
 	let session: string | null = null;
 	let lang = spec.lang;
-	let languageChosen = false;
+	let languageChosen = spec.languageKnown;
 	let consented = spec.consent === null;
 	let licensed = !spec.licenseNeeded;
 	let installed = false;
 	let installing: Promise<void> | null = null;
-	let phase: EnginePhase | null = null;
+	let phase: SetupPhase | null = null;
 	let error: string | null = null;
 	let ended = false;
 	let starting = false;
@@ -190,10 +247,12 @@ export function startOnboarding(spec: OnboardingSpec): Onboarding | { readonly b
 	};
 
 	const state = () => ({
-		step: step(), lang, phase, error, installing: installing !== null,
+		step: step(), lang, phase, error, problem: error === null ? null : problemOf(error), installing: installing !== null,
 		consent: spec.consent === null ? null : { version: spec.consent.notice().version, text: localize(spec.consent.notice().text, lang), word: CONSENT_WORD },
 		license: spec.licenseNeeded ? { summary: spec.licenseSummary(lang) } : null,
 		...(spec.windows ? { windows: true } : {}),
+		...(spec.git ? { git: true } : {}),
+		url: spec.webUrl,
 	});
 
 	let port = 0;
@@ -232,6 +291,7 @@ export function startOnboarding(spec: OnboardingSpec): Onboarding | { readonly b
 			if (!isLanguage(input.lang)) return refuse("language_invalid", 400);
 			lang = input.lang;
 			languageChosen = true;
+			if (consented) spec.saveLanguage(lang);
 			return Response.json(state(), { headers: NO_STORE });
 		}
 		if (!languageChosen) return refuse("language_required", 409);
@@ -243,6 +303,7 @@ export function startOnboarding(spec: OnboardingSpec): Onboarding | { readonly b
 			}
 			acceptConsent(spec.consent);
 			consented = true;
+			spec.saveLanguage(lang);
 			done.push("consent");
 			return Response.json(state(), { headers: NO_STORE });
 		}
@@ -253,6 +314,7 @@ export function startOnboarding(spec: OnboardingSpec): Onboarding | { readonly b
 				end({ kind: "license_declined", lang });
 				return Response.json({ ok: false, code: "license_declined" }, { headers: NO_STORE });
 			}
+			spec.saveLicense();
 			licensed = true;
 			done.push("license");
 			return Response.json(state(), { headers: NO_STORE });
@@ -267,10 +329,34 @@ export function startOnboarding(spec: OnboardingSpec): Onboarding | { readonly b
 			if (!installed || starting) return refuse("install_required", 409);
 			starting = true;
 			const code = await spec.finish(lang);
-			end({ kind: "finished", code, lang });
+			// The page stays for another try; what was wrong is in the output of `finish`.
+			if (code !== 0 && !ended) starting = false;
+			else end({ kind: "finished", code, lang });
 			return Response.json({ ok: code === 0, code, url: spec.webUrl }, { headers: NO_STORE });
 		}
 		return refuse("not_found", 404);
+	};
+
+	const address = (oneTime: string) => `http://127.0.0.1:${port}/start?token=${oneTime}`;
+
+	const stop = async (): Promise<void> => {
+		if (ended) return;
+		ended = true;
+		controller.abort(new Error("setup_stopped"));
+		await installing;
+		await removeInstallLeftovers(spec.home);
+		result.resolve({ kind: "stopped", done: [...done], lang });
+	};
+
+	/** The setup that is started again while this page runs: no cookie, but the key of the lock file, which only this account can read. */
+	const keyed = (req: Request, path: string): Response => {
+		const denied = ownerRefusal(req, "token");
+		if (denied !== null) return denied;
+		if (req.method !== "POST" || !sameSecret(req.headers.get(SETUP_KEY_HEADER) ?? "", key)) return refuse("setup_key_invalid");
+		if (ended) return refuse("setup_ended", 409);
+		if (path === "/reopen") token = spec.randomToken();
+		else void stop();
+		return Response.json({ ok: true, url: address(token ?? "") }, { headers: NO_STORE });
 	};
 
 	const answer = async (req: Request): Promise<Response> => {
@@ -284,9 +370,11 @@ export function startOnboarding(spec: OnboardingSpec): Onboarding | { readonly b
 			const given = url.searchParams.get("token");
 			if (req.method !== "GET" || token === null || given === null || !sameSecret(given, token)) return refuse("setup_token_invalid");
 			token = null;
-			session = randomBytes(32).toString("hex");
+			// One session for all tabs, so a page that is opened again does not end the tab that is open already.
+			session ??= randomBytes(32).toString("hex");
 			return new Response(null, { status: 303, headers: { ...NO_STORE, Location: "/", "Set-Cookie": `${SETUP_COOKIE}=${session}; Path=/; HttpOnly; SameSite=Strict` } });
 		}
+		if (url.pathname === "/reopen" || url.pathname === "/stop") return keyed(req, url.pathname);
 		const kind = url.pathname.startsWith("/api/") ? "api" : "page";
 		const denied = ownerRefusal(req, kind);
 		if (denied !== null) return denied;
@@ -297,23 +385,32 @@ export function startOnboarding(spec: OnboardingSpec): Onboarding | { readonly b
 		return new Response(Bun.file(asset.file), { headers: { ...NO_STORE, "Content-Type": asset.type } });
 	};
 
-	const handle = async (req: Request): Promise<Response> => ownFramesOnly(await answer(req));
+	const watch = spec.watch ?? timer;
+	let unwatch = () => {};
+	const seen = () => {
+		unwatch();
+		unwatch = watch(() => {
+			if (installing !== null || starting) seen();
+			else void stop();
+		}, IDLE_MS);
+	};
+
+	const handle = async (req: Request): Promise<Response> => {
+		seen();
+		return ownFramesOnly(await answer(req));
+	};
 	const server = Bun.serve({ hostname: "127.0.0.1", port: 0, fetch: handle });
 	port = server.port ?? 0;
+	lock.announce(port, key);
+	seen();
 	return {
-		url: `http://127.0.0.1:${port}/start?token=${token}`,
+		url: address(token),
 		port,
 		outcome: result.promise,
 		handle,
-		async stop() {
-			if (ended) return;
-			ended = true;
-			controller.abort(new Error("setup_stopped"));
-			await installing;
-			await removeInstallLeftovers(spec.home);
-			result.resolve({ kind: "stopped", done: [...done], lang });
-		},
+		stop,
 		async close() {
+			unwatch();
 			await server.stop();
 			lock.release();
 		},

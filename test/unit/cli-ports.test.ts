@@ -103,6 +103,8 @@ const CASES: Readonly<Record<string, (at: Place) => Promise<unknown>>> = {
 		expect(out.join("")).toContain(`127.0.0.1:${at.service.port}`);
 		expect(out.join("")).not.toContain(String(at.decoy.port));
 	},
+	// The setup itself, which the command `setup` starts as a program of its own (src/cli/setup-window.ts).
+	_setup: (at) => CASES["setup"]!(at),
 	[launchd.UPDATER_COMMAND]: async (at) => await systemHelperDeps(launchd.systemDeps(), launchd.systemContext(at.env)).probe(),
 	[HANDOFF_COMMAND]: async (at) => {
 		mkdirSync(join(at.home, "secrets"));

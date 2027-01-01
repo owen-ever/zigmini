@@ -1,0 +1,10 @@
+isolation ZIGMINI_HOME=<run-tmp>/mac-close/home/.zigmini
+isolation ZGW_PORT=18710
+isolation ZIGMINI_LAUNCHD_PREFIX=com.zigmini.qa-easysetup
+isolation BUN_INSTALL=<run-tmp>/mac-close/home/.bun
+date 2027-01-01T13:16:00+09:00, commit 8de3a14ff, macOS, zsh in its own terminal
+window 1: setup runs=True, first step=language, after choosing a language the step is license
+window 1 closed: setup still runs=False after 0.17 s
+page after the close: ConnectionRefusedError
+window 2, setup started again: first step=language (before the close it was license)
+cleanup: setup processes left=[], files setup wrote in the isolated home=['Library', 'Library/Caches', 'Library/Caches/bun', 'Library/Caches/bun/@t@', 'Library/Caches/bun/@t@/01a2817282426310.pile', 'Library/Caches/bun/@t@/0271da0369f3f626.pile', 'Library/Caches/bun/@t@/050e52eeb32647f9.pile', 'Library/Caches/bun/@t@/0ccd15c05c91eba3.pile', 'Library/Caches/bun/@t@/168ac96a6edd8f92.pile', 'Library/Caches/bun/@t@/18c0cf5c3ad8e142.pile', 'Library/Caches/bun/@t@/1a0d277330e7f71b.pile', 'Library/Caches/bun/@t@/1c93a65a0afec4d1.pile', 'Library/Caches/bun/@t@/1fcfee69b22c8018.pile', 'Library/Caches/bun/@t@/247f9cf9f006c118.pile', 'Library/Caches/bun/@t@/24efee49766d58ec.pile', 'Library/Caches/bun/@t@/272061f84477d982.pile', 'Library/Caches/bun/@t@/2771bf162b8930e7.pile', 'Library/Caches/bun/@t@/28f3fd4341d6453b.pile', 'Library/Caches/bun/@t@/29c6f9dbf5ccc244.pile', 'Library/Caches/bun/@t@/2c337f20d5314045.pile'], folder removed=True

@@ -1,0 +1,28 @@
+installer/mac/zigmini-setup.sh on macOS 27 (this Mac), 2027-01-01, with a home folder of its own and a stub in the place of zigmini
+
+--- no internet
+지그미니를 준비하고 있습니다. 1~2분 걸립니다. 그다음 브라우저가 열리고, 나머지는 모두 거기서 합니다.
+2단계 중 1단계: 도우미 프로그램을 내려받고 있습니다(약 70MB).
+curl: (7) Failed to connect to 127.0.0.1 port 9 after 0 ms: Couldn't connect to server
+내려받지 못했습니다. 맥이 인터넷에 연결되어 있는지 확인하세요. 그다음 다시 하세요. 멈춘 곳부터 이어집니다.
+exit 1
+--- a wrong file of an earlier start
+지그미니를 준비하고 있습니다. 1~2분 걸립니다. 그다음 브라우저가 열리고, 나머지는 모두 거기서 합니다.
+2단계 중 1단계: 도우미 프로그램을 내려받고 있습니다(약 70MB).
+내려받은 파일이 온전하지 않아 지웠습니다. 다시 하면 새로 내려받습니다.
+exit 1
+--- goes on with the download, and an old Bun is replaced
+지그미니를 준비하고 있습니다. 1~2분 걸립니다. 그다음 브라우저가 열리고, 나머지는 모두 거기서 합니다.
+2단계 중 1단계: 도우미 프로그램을 내려받고 있습니다(약 70MB).
+브라우저에서 설치 화면을 엽니다.
+STUB setup --detach --lang ko bun 1.5.0
+브라우저에서 이어 가세요. 이 창은 닫아도 됩니다.
+exit 0
+zshrc: ;# bun;export BUN_INSTALL="$HOME/.bun";export PATH="$BUN_INSTALL/bin:$PATH";
+--- opened once more, with a saved language
+지그미니를 준비하고 있습니다. 1~2분 걸립니다. 그다음 브라우저가 열리고, 나머지는 모두 거기서 합니다.
+브라우저에서 설치 화면을 엽니다.
+STUB setup --detach bun 1.5.0
+브라우저에서 이어 가세요. 이 창은 닫아도 됩니다.
+exit 0
+zshrc lines:        4

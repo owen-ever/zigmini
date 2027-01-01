@@ -14,6 +14,7 @@ import { EngineProcess } from "../../src/engine/engine-process.ts";
 import { connectEngine, connectEngineSocket } from "../../src/engine/rpc-socket.ts";
 import { askEngine, bridgeAgentDir, engineCwd, engineProbe, waitForEngine } from "../../src/engine/ready.ts";
 import { gitBashEnv } from "../../src/engine/git-bash.ts";
+import { useOwnGit } from "../../src/engine/own-git.ts";
 import { clearDrainFolders, createDrainFolder, type DrainFolder, removeDrainFolder, WindowsEngineStop } from "../../src/engine/windows-stop.ts";
 import { isWindows } from "../../src/runtime/platform.ts";
 import { shutdownAnswer } from "../../src/runtime/shutdown-request.ts";
@@ -90,6 +91,7 @@ if (!existsSync(tokenFile)) writeFileSync(tokenFile, randomBytes(32).toString("h
 const token = readFileSync(tokenFile, "utf8").trim();
 // Bug 451: the engine and everything it starts write Bun's compile cache here (src/runtime/compile-cache.ts).
 const compileCache = compileCacheDir(home);
+useOwnGit(home);
 // Improvement 700: on Windows the engine gets the Git Bash this bridge found (src/engine/git-bash.ts); a Mac gets nothing here.
 const gitBash = gitBashEnv(process.env, existsSync, logBridgeError);
 

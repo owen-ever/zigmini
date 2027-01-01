@@ -11,6 +11,7 @@ import type { DeviceRecord } from "./store.ts";
 import { AttachmentService } from "./attachments/service.ts";
 import { AttachmentStoreError } from "./attachments/types.ts";
 import { SendModeError } from "./message-references.ts";
+import { useOwnGit } from "./engine/own-git.ts";
 import { tmpdir } from "node:os";
 import { join, normalize } from "node:path";
 import type { Server, ServerWebSocket, WebSocketHandler } from "bun";
@@ -159,6 +160,7 @@ if (consentRefusal !== null) {
 
 const config = loadConfig();
 const runtime = runtimePaths();
+useOwnGit(runtime.home);
 const schemaRun = runtimePaths().run;
 const gcHome = runtimePaths();
 const gcRoots: GcRoots = { kind: installKind(), home: gcHome.home, backups: join(config.dataDir, "backups"), omo: gcHome.omo,

@@ -8,6 +8,7 @@ import { bunInstallDir, checkSchema, globalEngineVersion, globalEngineWarning, r
 import { HOUSEKEEPING_PATH } from "../housekeeping/api.ts";
 import { agentDir } from "../model-accounts.ts";
 import { findGitBash } from "../engine/git-bash.ts";
+import { ensureGit, gitWorks, ownGitPath } from "../engine/own-git.ts";
 import { type InstallKind } from "../runtime/install-kind.ts";
 import { isWindows } from "../runtime/platform.ts";
 import { readCapacity } from "../heavy-capacity.ts";
@@ -42,6 +43,7 @@ import { agentState, bootstrap, bridgeAgents, bunInstallRoot, healthUrl, type La
  * registry, no version change) and removes runtime slots an interrupted update left behind whose engine is gone. A version
  * change, a restart for the list, a DB restore, `bun remove -g` and engine or generation folders stay with the operator.
  * Improvement 700: on Windows the items and repairs that would need launchd come from src/cli/doctor-windows.ts.
+ * Improvement 1027: `--fix` also brings Git to an install from before setup did that, or whose Git has gone since.
  */
 
 const windowsDoctor = () => import("./doctor-windows.ts");
@@ -106,6 +108,9 @@ export interface DoctorDeps extends LaunchdDeps {
 	/** Removes those slots and returns them; null when an update runs (its new slot may still be starting). */
 	readonly clearStaleSlots?: () => Promise<readonly string[] | null>;
 	readonly windowsChecks?: WindowsChecks;
+	/** Mac only: whether the agents have a Git that works. Windows has the item git.bash for it. */
+	readonly gitReady?: () => boolean;
+	readonly bringGit?: () => Promise<void>;
 }
 
 export const VOICE_NOT_INSTALLED = "음성 설정은 켜짐인데 음성이 설치되어 있지 않습니다. 웹 설정에서 '음성 설치'를 누르세요";
@@ -251,6 +256,7 @@ export async function collect(deps: DoctorDeps, ctx: LaunchdContext, platform: s
 
 	if (deps.access !== undefined) items.push(await deps.access());
 	if (deps.installList !== undefined) items.push(installListItem(deps.installList()));
+	if (deps.gitReady?.() === false) items.push({ id: "git", label: "Git", status: "warn", detail: message("ko", "doctorGitNone") });
 	const stale = deps.staleSlots === undefined ? null : await deps.staleSlots();
 	if (stale !== null) {
 		items.push(stale.length === 0 ? { id: "runtime.slots", label: "실행 세대 슬롯", status: "ok", detail: "남은 슬롯 없음" }
@@ -324,6 +330,11 @@ async function tidy(deps: DoctorDeps, report: DoctorReport, note: (text: string)
 		const repair = await deps.repairInstallList(list);
 		if (repair.fixed) note(`설치 목록 정리: ${repair.command}\n`);
 		else deps.err(`설치 목록을 정리하지 못했습니다(${repair.command}: ${repair.detail}). 인터넷 연결을 확인하세요. .tgz 파일로 설치한 개발판이면 \`bun add -g <파일>\`로 그 파일을 다시 설치하세요.\n`);
+	}
+	if ((status("git") === "warn" || status("git.bash") === "bad") && deps.bringGit !== undefined) {
+		acted = true;
+		await deps.bringGit().then(() => note(message("ko", "doctorGitBrought")),
+			(error: unknown) => deps.err(message("ko", "doctorGitFailed", { error: error instanceof Error ? error.message : String(error) })));
 	}
 	if (status("runtime.slots") === "warn" && deps.clearStaleSlots !== undefined) {
 		acted = true;
@@ -505,8 +516,10 @@ export function systemDoctorDeps(base: LaunchdDeps, ctx: LaunchdContext, kind: I
 		},
 		access: () => phoneAccessItem(ctx.paths.home, ctx.paths.ports.appTls),
 		heavySlots: () => heavySlotsItem(heavySlotsDir(ctx.env), Date.now()),
+		bringGit: () => ensureGit({ home: ctx.paths.home, env: ctx.env }, platform),
+		...isWindows(platform) ? {} : { gitReady: () => ownGitPath(ctx.paths.home, platform) !== null || gitWorks(ctx.env, platform) },
 		...isWindows(platform) ? { windowsChecks: {
-			gitBash: () => findGitBash(ctx.env, existsSync) ?? null,
+			gitBash: () => findGitBash({ PATH: ownGitPath(ctx.paths.home, platform) ?? "" }, existsSync) ?? findGitBash(ctx.env, existsSync) ?? null,
 			installedVersion: () => installedVersion(ctx.packageRoot),
 			firewall: systemFirewallDeps(ctx.paths.run, platform),
 			access: () => readAccess(ctx.paths.home),

@@ -99,6 +99,8 @@ import { mountFontSettings, pageFonts } from "./fonts.js";
 import { getLanguage, isUiLanguage, onLanguageChange, registerStrings, sentenceOf, setLanguage, setWindows, t, UI_LANGUAGES } from "./i18n.js";
 import mainStrings from "./i18n/main.js";
 import { autoStartWanted, installTour } from "./tour.js";
+import { watchGuide } from "./setup-guide.js";
+import guideStrings from "./i18n/setup-guide.js";
 import { followPointer } from "./zig.js";
 
 installTooltips(document, window);
@@ -6226,6 +6228,11 @@ function setPhoneAddress(address) {
 	appDownload.setAddress(address);
 }
 
+/** The state of the access method by name, for the guide of the first setup (web/setup-guide.js). */
+function markAccess(state) {
+	$("access-settings").dataset.access = state;
+}
+
 /** What follows from the method in the field: the domain box, the line that says what Home Wi-Fi only does, and what the switch for public networks says. */
 function renderAccessChoice() {
 	accessEls.domain.hidden = accessEls.choice.value !== "domain";
@@ -6255,6 +6262,7 @@ function renderAccess(body) {
 	if (body.access?.choice === "domain" && accessEls.domain.value === "") accessEls.domain.value = body.access.url;
 	renderAccessChoice();
 	unusedPorts.render(body);
+	markAccess(wall?.waiting ? "approval" : wall?.canAsk ? "denied" : problem !== null || body.invalid ? "problem" : off || !body.access ? "unset" : "set");
 }
 
 async function loadAccess() {
@@ -6265,6 +6273,7 @@ async function loadAccess() {
 		accessEls.body = null;
 		setPhoneAddress(undefined);
 		accessEls.current.textContent = t("settings.access.readFailed", { error: err.message });
+		markAccess("unread");
 		return;
 	}
 	renderAccess(body);
@@ -6294,8 +6303,9 @@ async function waitAppPortOn() {
 
 async function appPortOpens() {
 	showAccessMessage(t("settings.access.restarting"), false);
-	if (!(await waitAppPortOn())) showAccessMessage(t("settings.access.restartSlow", { seconds: ACCESS_RESTART_MS / 1000 }), true);
-	else accessSettled();
+	if (await waitAppPortOn()) return accessSettled();
+	showAccessMessage(t("settings.access.restartSlow", { seconds: ACCESS_RESTART_MS / 1000 }), true);
+	markAccess("problem");
 }
 
 /** After a change was drawn: says that it is done, or waits for the answer to the Windows approval window. */
@@ -6327,12 +6337,14 @@ accessEls.choice.onchange = renderAccessChoice;
 /** Sends a change and draws what the gateway says then; `done` is said when nothing is left to wait for. False when the gateway did not take it. */
 async function submitAccess(payload, done = t("settings.access.changed")) {
 	accessEls.save.disabled = accessEls.ask.disabled = true;
+	markAccess("saving");
 	showAccessMessage(t("settings.access.checking"), false);
 	try {
 		const res = await macOwnerFetch((owner) => fetch("/api/access", { method: "POST", headers: { "content-type": "application/json", ...owner }, body: JSON.stringify(payload) }));
 		const body = await res.json();
 		if (!res.ok) {
 			showAccessMessage(body.message ?? t("settings.access.failedHttp", { status: res.status }), true);
+			markAccess("problem");
 			return false;
 		}
 		if (res.status === 202 && body.restarting === true) await appPortOpens();
@@ -6343,6 +6355,7 @@ async function submitAccess(payload, done = t("settings.access.changed")) {
 		return true;
 	} catch (err) {
 		showAccessMessage(t("settings.access.failed", { error: err.message }), true);
+		markAccess("problem");
 		return false;
 	} finally {
 		accessEls.save.disabled = accessEls.ask.disabled = false;
@@ -9462,8 +9475,12 @@ $("tour-replay").onclick = () => {
 };
 // Web onboarding todo 7: at /setup the setup steps take the page. The tour would cover them, so it starts on the normal page,
 // which setup loads when it ends.
-if (setup.active) setup.start();
-else if (autoStartWanted(localStorage)) tour.start();
+if (setup.active) {
+	setup.start();
+	// Only the first setup has this guide: who adds an account later in the settings knows the page.
+	registerStrings(guideStrings);
+	watchGuide(document, window, { page: "setup", say: t, storage: sessionStorage, now: Date.now });
+} else if (autoStartWanted(localStorage)) tour.start();
 
 side = {
 	usage: createUsagePanel({

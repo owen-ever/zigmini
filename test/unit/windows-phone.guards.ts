@@ -1015,8 +1015,8 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			const field = (access: typeof ACCESS | null, before: string) => {
 				const el = (value = "") => ({ textContent: "", value, hidden: false });
 				const accessEls = { current: el(), problem: el(), choice: el("lan"), domain: el(before), note: el(), ask: el(), body: null };
-				appFunctions<{ renderAccess(body: unknown): void }>(app, ["renderAccessChoice", "renderAccess"], {
-					accessEls, ACCESS_CHOICES: ["lan", "tailscale", "domain"], firewallView: accessWeb.firewallView, publicNetwork: { render: () => {} }, unusedPorts: { render: () => {} }, setPhoneAddress: () => {}, t: (key: string) => key,
+				appFunctions<{ renderAccess(body: unknown): void }>(app, ["markAccess", "renderAccessChoice", "renderAccess"], {
+					$: () => ({ dataset: {} }), accessEls, ACCESS_CHOICES: ["lan", "tailscale", "domain"], firewallView: accessWeb.firewallView, publicNetwork: { render: () => {} }, unusedPorts: { render: () => {} }, setPhoneAddress: () => {}, t: (key: string) => key,
 				}).renderAccess({ access, appPort: PORT });
 				return { value: accessEls.domain.value, hidden: accessEls.domain.hidden };
 			};
@@ -1036,6 +1036,9 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			const page = (server: Server, steps: (() => void)[] = [], restartMs = 60_000) => {
 				const drawn: [unknown, string][] = [], unused: unknown[] = [];
 				const phone: (string | null | undefined)[] = [], posts: unknown[] = [];
+				/** Each new state the section names for the guide of the first setup (web/setup-guide.js). */
+				const marks: string[] = [];
+				const section = { dataset: { set access(state: string) { if (marks.at(-1) !== state) marks.push(state); } } };
 				let reads = 0;
 				const el = () => ({ textContent: "", value: "lan", hidden: false, disabled: false, error: false });
 				const said: [string, boolean][] = [], locked: [boolean, boolean][] = [];
@@ -1047,8 +1050,8 @@ export const GUARDS: readonly Guard<Modules>[] = [
 				const answer = (status: number, json: object) => ({ ok: status < 300, status, json: async () => json });
 				const read = () => ({ access: server.chosen ? ACCESS : null, invalid: false, appPort: server.appPort, ...(server.state === null ? {} : { firewall: { state: server.state, ports: [TLS], held: server.state !== "public" && server.state !== "switching", text: `${server.state} words` } }) });
 				const fns = appFunctions<{ loadAccess(): Promise<void>; submitAccess(payload: unknown, done?: string): Promise<boolean> }>(app,
-					["showAccessMessage", "renderAccessChoice", "renderAccess", "loadAccess", "waitAppPortOn", "appPortOpens", "accessSettled", "followApproval", "submitAccess"], {
-						accessEls, approvalWait: 0, ACCESS_CHOICES: ["lan", "tailscale", "domain"], ACCESS_POLL_MS: 1, ACCESS_RESTART_MS: restartMs,
+					["showAccessMessage", "markAccess", "renderAccessChoice", "renderAccess", "loadAccess", "waitAppPortOn", "appPortOpens", "accessSettled", "followApproval", "submitAccess"], {
+						$: () => section, accessEls, approvalWait: 0, ACCESS_CHOICES: ["lan", "tailscale", "domain"], ACCESS_POLL_MS: 1, ACCESS_RESTART_MS: restartMs,
 						publicNetwork: { render: (body: unknown, method: string) => { drawn.push([body, method]); } }, unusedPorts: { render: (body: unknown) => { unused.push(body); } },
 						firewallView: accessWeb.firewallView, untilAnswered: accessWeb.untilAnswered, setPhoneAddress: (value: string | null | undefined) => { phone.push(value); },
 						t: (key: string, params: object = {}) => [key, ...Object.values(params)].join(" "), macOwnerFetch: (send: (owner: object) => unknown) => send({ "x-owner": "1" }),
@@ -1073,7 +1076,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 					for (let turn = 0; turn < 500 && message.textContent !== text; turn++) await new Promise((resolve) => { setImmediate(resolve); });
 					deepStrictEqual([message.textContent, message.error], [text, error]);
 				};
-				return { ...fns, accessEls, drawn, unused, phone, posts, said, locked, settles, reads: () => reads };
+				return { ...fns, accessEls, drawn, unused, phone, posts, said, locked, marks, settles, reads: () => reads };
 			};
 			const home = "settings.access.homeWifi";
 			const held = `settings.access.held ${home} ${url}`;
@@ -1095,6 +1098,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			await yes.settles("settings.access.changed", false);
 			deepStrictEqual(yes.said.slice(1), [["settings.access.checking", false], ["settings.access.restarting", false], ["asking words", false], ["", false], ["settings.access.changed", false]]);
 			deepStrictEqual([yes.accessEls.current.textContent, yes.phone.at(-1)], [`settings.access.current ${home} ${url}`, url]);
+			deepStrictEqual(yes.marks, ["unset", "saving", "approval", "set"], "the guide hears of each step of the first choice");
 
 			// The app port is on: another method, without a restart.
 			const refused: Server = { state: "asking", appPort: PORT, chosen: true };
@@ -1107,6 +1111,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			deepStrictEqual([no.posts, no.accessEls.ask.hidden], [[{ ask: true }], true]);
 			await no.settles("public words", true);
 			deepStrictEqual([no.accessEls.ask.hidden, no.accessEls.current.textContent, no.phone.at(-1)], [true, `settings.access.current ${home} ${url}`, url], "an administrator could not change that, and the port is open");
+			deepStrictEqual(no.marks, ["approval", "denied", "saving", "approval", "set"]);
 			refused.state = null;
 			await no.loadAccess();
 			await no.settles("", false);
@@ -1115,6 +1120,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			const late = page(slow, [], -1_000);
 			await late.submitAccess({ choice: "lan" });
 			await late.settles("settings.access.restartSlow -1", true);
+			deepStrictEqual(late.marks, ["saving", "problem"]);
 
 			const twice: Server = { state: "asking", appPort: PORT, chosen: true };
 			const reopened = page(twice, [() => {}, () => {}, () => { twice.state = "needed"; }]);
@@ -1145,6 +1151,10 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			wall.down = true;
 			strictEqual(await turned.submitAccess({ publicNetwork: true }, ""), false);
 			await turned.settles("settings.access.failed the gateway restarts", true);
+			deepStrictEqual(turned.marks.slice(-4), ["saving", "problem", "saving", "problem"], "refused, and not reached");
+			const away = page(wall);
+			await away.loadAccess();
+			deepStrictEqual(away.marks, ["unread"]);
 
 			// A Mac: the answers of before, without a word about a firewall.
 			const mac: Server = { state: null, appPort: 0, chosen: false, post: () => ({ status: 202, json: { access: ACCESS, restarting: true } }) };

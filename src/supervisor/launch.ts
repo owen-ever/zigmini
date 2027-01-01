@@ -1,6 +1,6 @@
 import { dlopen, FFIType, ptr } from "bun:ffi";
 import { closeSync, openSync } from "node:fs";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { type LaunchdContext, serviceEnvironment, systemContext } from "../cli/launchd.ts";
 import type { Env } from "../runtime/paths.ts";
 import { childEnv } from "../runtime/windows-process.ts";
@@ -55,22 +55,28 @@ export function serviceBase(env: Env): Env {
 
 /** Marks the arguments of a zigmini command: its log file's name, then the command. */
 const CLI_COMMAND = "command";
+/** The same for `zigmini setup` (src/cli/setup-window.ts), which may run before there is an install home: the log file is a whole path. */
+const SETUP_COMMAND = "setup";
 
 /** What this file starts for `args`. Without the mark they are the supervisor's own: an update helper of an older version sends only those. */
 export function programOf(ctx: LaunchdContext, args: readonly string[]): { readonly command: readonly string[]; readonly log: string } {
-	const cli = args[0] === CLI_COMMAND;
+	const setup = args[0] === SETUP_COMMAND;
+	const cli = setup || args[0] === CLI_COMMAND;
 	return {
 		command: [ctx.bunPath, join(ctx.packageRoot, "src", cli ? "cli" : "supervisor", "main.ts"), ...cli ? args.slice(2) : args],
-		log: join(ctx.paths.logs, cli ? args[1]! : "supervisor.log"),
+		log: setup ? args[1]! : join(ctx.paths.logs, cli ? args[1]! : "supervisor.log"),
 	};
 }
+
+const folderOf = (ctx: LaunchdContext, args: readonly string[]) => args[0] === SETUP_COMMAND ? dirname(args[1]!) : ctx.paths.home;
 
 function startProgram(ctx: LaunchdContext, args: readonly string[]): void {
 	const { PATH: _macPath, ...own } = serviceEnvironment(ctx, {});
 	const program = programOf(ctx, args);
 	const log = openSync(program.log, "a");
 	try {
-		Bun.spawn([...program.command], { cwd: ctx.paths.home, env: childEnv(serviceBase(ctx.env), own),
+		// Setup is what the person typed, with the settings of that window; a service gets none of them.
+		Bun.spawn([...program.command], { cwd: folderOf(ctx, args), env: args[0] === SETUP_COMMAND ? { ...ctx.env } : childEnv(serviceBase(ctx.env), own),
 			stdin: "ignore", stdout: log, stderr: log, detached: true, windowsHide: true }).unref();
 	} finally {
 		closeSync(log);
@@ -78,7 +84,7 @@ function startProgram(ctx: LaunchdContext, args: readonly string[]): void {
 }
 
 function launch(ctx: LaunchdContext, args: readonly string[], outside: typeof createOutsideJob = createOutsideJob, start: typeof startProgram = startProgram): void {
-	if (!outside([ctx.bunPath, join(ctx.packageRoot, "src", "supervisor", "launch.ts"), ...args], ctx.paths.home)) start(ctx, args);
+	if (!outside([ctx.bunPath, join(ctx.packageRoot, "src", "supervisor", "launch.ts"), ...args], folderOf(ctx, args))) start(ctx, args);
 }
 
 export function launchSupervisor(ctx: LaunchdContext, args: readonly string[]): void {
@@ -88,6 +94,11 @@ export function launchSupervisor(ctx: LaunchdContext, args: readonly string[]): 
 /** Starts a zigmini command that outlives the caller; its output goes to <home>/logs/<log>. */
 export function launchCommand(ctx: LaunchdContext, log: string, command: readonly string[], outside?: typeof createOutsideJob, start?: typeof startProgram): void {
 	launch(ctx, [CLI_COMMAND, log, ...command], outside, start);
+}
+
+/** Starts the setup program so that it outlives the window it was typed in; its output goes to the file `log`. */
+export function launchSetup(ctx: LaunchdContext, log: string, command: readonly string[], outside?: typeof createOutsideJob, start?: typeof startProgram): void {
+	launch(ctx, [SETUP_COMMAND, log, ...command], outside, start);
 }
 
 if (import.meta.main) startProgram(systemContext(), process.argv.slice(2));

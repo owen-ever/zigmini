@@ -1,0 +1,33 @@
+# Temporary (work 47ca2c5d): a slow, a broken and a standing line, a disk without room, and the pages in Safari. It stands in for
+# .github/workflows/ci.yml on the branch tmp/easy-setup-47ca2c5d, for the reason given in windows-runner/baseline.yml, and goes away with it.
+name: ci
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    # The standard runner, free for public repositories. No larger runner, no secret.
+    runs-on: macos-latest
+    timeout-minutes: 50
+    strategy:
+      fail-fast: false
+      matrix:
+        check: [limits, safari]
+    steps:
+      - name: Run the check
+        timeout-minutes: 45
+        run: |
+          mkdir -p "$RUNNER_TEMP/check"; cd "$RUNNER_TEMP/check"
+          for name in limits.sh throttle.ts safari.sh safari.ts safari-serve.ts; do curl -fsSLO "https://raw.githubusercontent.com/$GITHUB_REPOSITORY/$GITHUB_SHA/.github/tmp-easy-setup/$name"; done
+          /bin/bash "./${{ matrix.check }}.sh"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: easy-setup-${{ matrix.check }}
+          path: ${{ runner.temp }}/easy-setup/*.png
+          retention-days: 3
+          if-no-files-found: ignore

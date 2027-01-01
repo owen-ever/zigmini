@@ -114,6 +114,9 @@ export function mountSetup(deps) {
 
 	function render() {
 		const view = setupView(s.at, s.ready);
+		// What the guide of the first setup (web/setup-guide.js) reads here: the step, and whether zigmini can answer.
+		deps.settings.setAttribute("data-step", view.step);
+		deps.settings.setAttribute("data-ready", String(s.ready));
 		for (const step of SETUP_STEPS) for (const id of step.sections) deps.section(id).classList.toggle("setup-current", step.id === view.step);
 		say(deps.title, view.title);
 		say(deps.intro, view.intro);

@@ -1,0 +1,52 @@
+# Temporary (work 47ca2c5d): the new installation on a clean Windows and on a Mac without developer tools. It stands in for
+# .github/workflows/ci.yml on the branch tmp/easy-setup-47ca2c5d, for the reason given in windows-runner/baseline.yml, and goes away with it.
+name: ci
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    # The standard runners, free for public repositories. No larger runner, no secret.
+    runs-on: windows-2025
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        check: [after, interrupted]
+    steps:
+      # Without actions/checkout: the check removes Git, and the checkout wants it again at the end.
+      - name: Fetch the check
+        shell: powershell
+        run: |
+          foreach ($name in 'common.ps1', 'window.ps1', 'after.ps1', 'interrupted.ps1') {
+            Invoke-WebRequest -UseBasicParsing "https://raw.githubusercontent.com/$env:GITHUB_REPOSITORY/$env:GITHUB_SHA/.github/tmp-easy-setup/$name" -OutFile (Join-Path $env:RUNNER_TEMP $name)
+          }
+      - name: Run the check
+        shell: powershell
+        timeout-minutes: 30
+        run: '& "$env:RUNNER_TEMP\${{ matrix.check }}.ps1"'
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: easy-setup-${{ matrix.check }}
+          path: ${{ runner.temp }}/easy-setup/*.png
+          retention-days: 3
+  mac:
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - name: Run the check
+        timeout-minutes: 25
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/after.sh" "https://raw.githubusercontent.com/$GITHUB_REPOSITORY/$GITHUB_SHA/.github/tmp-easy-setup/after.sh"
+          /bin/bash "$RUNNER_TEMP/after.sh"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: easy-setup-mac-after
+          path: ${{ runner.temp }}/easy-setup/*.png
+          retention-days: 3

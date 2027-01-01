@@ -1,0 +1,38 @@
+# Temporary (work 47ca2c5d): the Windows install as it was before this work, on a clean Windows, and what a double click on a downloaded file
+# shows. On the branch tmp/easy-setup-47ca2c5d this file stands in for .github/workflows/ci.yml, because GitHub starts a workflow by hand only
+# under a name that the default branch has. That branch is never merged and is deleted when the check is done.
+name: ci
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    # The standard x64 runner, free for public repositories. No larger runner, no secret.
+    runs-on: windows-2025
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        check: [baseline, entry]
+    steps:
+      # Without actions/checkout: the check removes Git, and the checkout wants it again at the end.
+      - name: Fetch the check
+        shell: powershell
+        run: |
+          foreach ($name in 'baseline.ps1', 'window.ps1', 'entry.ps1') {
+            Invoke-WebRequest -UseBasicParsing "https://raw.githubusercontent.com/$env:GITHUB_REPOSITORY/$env:GITHUB_SHA/.github/tmp-easy-setup/$name" -OutFile (Join-Path $env:RUNNER_TEMP $name)
+          }
+      - name: Run the check
+        shell: powershell
+        timeout-minutes: 25
+        run: '& "$env:RUNNER_TEMP\${{ matrix.check }}.ps1"'
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: easy-setup-${{ matrix.check }}
+          path: ${{ runner.temp }}/easy-setup/*.png
+          retention-days: 3

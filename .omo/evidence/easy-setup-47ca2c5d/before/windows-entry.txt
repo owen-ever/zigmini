@@ -1,0 +1,24 @@
+GitHub Actions run 53088414764, windows-2025, 2027-01-01, commit 120cff592 of a temporary branch. windows-runner/entry.ps1
+
+04:27:47 == a double click on a downloaded file
+04:28:09 start.cmd ran without a question: False; SmartScreen runs: True; windows: 1
+04:28:10   Static | Window Dialog
+04:28:34 start.vbs ran without a question: False; SmartScreen runs: True; windows: 1
+04:28:34   Static | Window Dialog
+04:28:58 start.exe ran without a question: False; SmartScreen runs: True; windows: 3
+04:28:58   ApplicationFrameWindow | System [Close ] Windows Defender SmartScreen about:blank Windows protected your PC Microsoft Defender SmartScreen prevented an unrecognized app from starting. Running this app might put your PC at risk. [More info] [Don’t run]
+04:28:58   ProxyModalWindow | 
+04:28:58   Static | unread: Exception calling "FromHandle" with "1" argument(s): "The target element corresponds to UI that is no longer available (for example, the parent window has closed).
+   at MS.Internal.Automation.Misc.ThrowWin32ExceptionsIfError(Int32 errorCode)
+   at MS.Internal.Automation.Misc.SendMessageTimeout(HWND hwnd, Int32 Msg, IntPtr wParam, IntPtr lParam)
+   at MS.Internal.Automation.HwndProxyElementProvider.System.Windows.Automation.Provider.IRawElementProviderSimple.GetPropertyValue(Int32 propertyId)"
+04:29:00 == the download in Edge
+04:29:15 Edge, start.cmd:  January 1, 2027 start.cmd could harm your device. Do you want to keep it anyway? [Keep] [Delete]
+04:29:32 Edge, start.exe:  January 1, 2027 start.exe isn't commonly downloaded. Make sure you trust start.exe before you open it.
+04:29:48 Edge, start.zip:  January 1, 2027 start.zip File icon [Open file]
+04:31:50 == Git for one user
+04:31:51 PortableGit 2.56.1.windows.2 (64-bit .7z.exe) 66.4 MB, hash as published by certutil: True
+04:32:25   user plain, administrator False
+04:32:25   unpacked in 15.1 s, exit 0, bash True, 426 MB
+04:32:25   cmd\git.exe: git version 2.56.1.windows.2
+04:32:25   -d) && git init -q . && echo one > note && git add note && git -c user.name=check -c user.email=check@example.com commit -qm first && git log --oneline | wc -l: -c: line 2: unexpected EOF while looking for matching `)'

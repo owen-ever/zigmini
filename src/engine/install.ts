@@ -8,7 +8,7 @@ import type { ServerWebSocket } from "bun";
 import { OmoClient } from "../omo/client.ts";
 import { applyPatch, patchPath } from "./apply-patch.ts";
 import type { EngineInfo } from "./artifact.ts";
-import { type ArtifactRequest, type ArtifactSource, artifactSource, type ArtifactTools, installArtifact } from "./artifact-install.ts";
+import { type ArtifactRequest, type ArtifactSource, artifactSource, type ArtifactTools, installArtifact, NPM_REGISTRY, STALL_MS } from "./artifact-install.ts";
 import { type EngineBuild, engineBuild, engineBuildId } from "./build-id.ts";
 import { installFolder } from "./install-folder.ts";
 import { hasLicenseReceipt, LICENSE_RECEIPT } from "./license-receipt.ts";
@@ -190,21 +190,60 @@ function commandOutput(text: string): string {
 	return tail === "" ? "" : `: ${tail.slice(-OUTPUT_CHARS)}`;
 }
 
-async function command(args: string[], cwd: string, abort?: AbortSignal, env: Readonly<Record<string, string>> = {}): Promise<string> {
-	const timeout = AbortSignal.timeout(120_000);
-	const signal = abort === undefined ? timeout : AbortSignal.any([abort, timeout]);
-	const proc = Bun.spawn(args, { cwd, env: childEnv(process.env, env), stdin: "ignore", stdout: "pipe", stderr: "pipe", signal, windowsHide: true });
-	const [out, err, code] = await Promise.all([new Response(proc.stdout).text(), new Response(proc.stderr).text(), proc.exited]);
+/**
+ * Note 728: Bun waits for many minutes on a connection that is there and brings nothing, as on a Wi-Fi that has lost its line, and then tries
+ * again. With this it waits as long as the download of the engine file does.
+ */
+const IDLE = { BUN_CONFIG_HTTP_IDLE_TIMEOUT: String(STALL_MS / 1000) };
+/**
+ * Note 728: loading the packages, some hundred MB, had the two minutes of every other command. A slow line then failed each time and began
+ * anew. A dead line ends much earlier (watchLine); this is only for a command that never ends.
+ */
+const PACKAGES_LIMIT_MS = 60 * 60_000;
+/** How often the registry is asked while packages load, how long one question may take, and how many in a row may have no answer. */
+const LINE = { everyMs: 20_000, askMs: 120_000, silent: 9 };
+
+/**
+ * Note 728: on a dead line each package waits for its own retries, one group after the other, and Bun says nothing for a quarter of an hour
+ * and more. So the registry is asked beside it. Any answer means that the line works, also a late one on a slow line. The questions are
+ * counted, not the time: a computer that slept in between has no dead line for that. Returns what ends the watch.
+ */
+export function watchLine(registry: string, dead: () => void, every = (ask: () => void): (() => void) => {
+	const timer = setInterval(ask, LINE.everyMs);
+	return () => clearInterval(timer);
+}): () => void {
+	const ended = new AbortController();
+	let silent = 0;
+	const cancel = every(() => {
+		if (silent === LINE.silent) return dead();
+		silent++;
+		fetch(registry, { method: "HEAD", signal: AbortSignal.any([ended.signal, AbortSignal.timeout(LINE.askMs)]) }).then(() => { silent = 0; }, () => {});
+	});
+	return () => {
+		cancel();
+		ended.abort();
+	};
+}
+
+/** `registry`: the command loads packages from it, which takes as long as the line needs. */
+async function command(args: string[], cwd: string, abort?: AbortSignal, env: Readonly<Record<string, string>> = {}, registry?: string): Promise<string> {
+	const timeout = AbortSignal.timeout(registry === undefined ? 120_000 : PACKAGES_LIMIT_MS);
+	const line = new AbortController();
+	const signal = AbortSignal.any([timeout, line.signal, ...(abort === undefined ? [] : [abort])]);
+	const unwatch = registry === undefined ? undefined : watchLine(registry, () => line.abort());
+	const proc = Bun.spawn(args, { cwd, env: childEnv(process.env, { ...IDLE, ...env }), stdin: "ignore", stdout: "pipe", stderr: "pipe", signal, windowsHide: true });
+	const [out, err, code] = await Promise.all([new Response(proc.stdout).text(), new Response(proc.stderr).text(), proc.exited]).finally(unwatch);
 	if (code !== 0) {
 		const failed = `engine_command_failed:${code}`;
 		// The caller stopped it (an interrupted setup): what it wrote until then is not a cause.
 		if (abort?.aborted) throw new Error(failed);
+		if (line.signal.aborted) throw new Error(`engine_download_failed: ${new URL(registry!).host}: stalled: nothing arrived for ${LINE.silent * LINE.everyMs / 1000} s`);
 		throw new Error(`${timeout.aborted ? ENGINE_COMMAND_TIMEOUT : failed}${commandOutput(err.trim() ? err : out)}`);
 	}
 	return out;
 }
 
-const npmRegistry = () => process.env.ZIGMINI_REGISTRY_URL ?? "https://registry.npmjs.org";
+const npmRegistry = () => process.env.ZIGMINI_REGISTRY_URL ?? NPM_REGISTRY;
 
 /** The engine zigmini builds itself; npm gives only its outside dependencies. `inUse` allows the repair of a damaged folder. */
 export async function installBuilt(request: ArtifactRequest, inUse?: ArtifactTools["inUse"]): Promise<EngineInfo> {
@@ -221,7 +260,7 @@ export async function installStock(version: string, omoDir: string, registry = n
 		const partial = installFolder(omoDir, version);
 		try {
 			writeFileSync(join(partial, "package.json"), '{"private":true}\n');
-			await command([process.execPath, "add", "--cwd", partial, "--exact", "--ignore-scripts", "--registry", registry, `omo-ai@${version}`], partial, signal);
+			await command([process.execPath, "add", "--cwd", partial, "--exact", "--ignore-scripts", "--registry", registry, `omo-ai@${version}`], partial, signal, {}, registry);
 			if (!existsSync(join(partial, entry))) throw new Error("engine_entry_missing");
 			relocateSymlinks(partial, partial);
 			moveFolder(partial, stock);

@@ -1,0 +1,916 @@
+# pictures of the installer page with its guide
+# browser: a headless Chrome started by test/preview/installer-shots.ts with a fresh temporary profile and --mute-audio, because the pictures need fixed widths and both looks
+# page: the real setup page server (src/cli/onboarding-server.ts) with a fake engine install, through test/preview/installer-server.ts
+# result: checks=889 failed=0 pictures=22 for each of 6 looks, at 2027-01-01T08:07:14.710Z
+
+- [pass] ko-1440-light-language: the page names the state and the guide stays away
+- [pass] ko-1440-light-language: the page is not wider than the window
+- [pass] ko-1440-light-consent: the page names the state and the guide shows
+- [pass] ko-1440-light-consent: the page is not wider than the window
+- [pass] ko-1440-light-consent: the bubble says the lines of the list, and the screen reader's line says them in that order
+- [pass] ko-1440-light-consent: the bubble is on the screen and off what the guide shines on
+- [pass] ko-1440-light-consent: the ring is on its place
+- [pass] ko-1440-light-consent: the bubble is on none of what the list keeps clear
+- [pass] ko-1440-light-consent: the bubble is on no control of the page
+- [pass] ko-1440-light-consent: only the mark of a wait turns
+- [pass] ko-1440-light-end.declined: the page names the state and the guide stays away
+- [pass] ko-1440-light-end.declined: the page is not wider than the window
+- [pass] ko-1440-light-license: the page names the state and the guide shows
+- [pass] ko-1440-light-license: the page is not wider than the window
+- [pass] ko-1440-light-license: the bubble says the lines of the list, and the screen reader's line says them in that order
+- [pass] ko-1440-light-license: the bubble is on the screen and off what the guide shines on
+- [pass] ko-1440-light-license: the ring is on its place
+- [pass] ko-1440-light-license: the bubble is on none of what the list keeps clear
+- [pass] ko-1440-light-license: the bubble is on no control of the page
+- [pass] ko-1440-light-license: only the mark of a wait turns
+- [pass] ko-1440-light-end.license: the page names the state and the guide stays away
+- [pass] ko-1440-light-end.license: the page is not wider than the window
+- [pass] ko-1440-light-install.begin: the page names the state and the guide shows
+- [pass] ko-1440-light-install.begin: the page is not wider than the window
+- [pass] ko-1440-light-install.begin: the bubble says the lines of the list, and the screen reader's line says them in that order
+- [pass] ko-1440-light-install.begin: the bubble is on the screen and off what the guide shines on
+- [pass] ko-1440-light-install.begin: the ring is on its place
+- [pass] ko-1440-light-install.begin: the bubble is on no control of the page
+- [pass] ko-1440-light-install.begin: only the mark of a wait turns
+- [pass] ko-1440-light-install.git: the page names the state and the guide shows
+- [pass] ko-1440-light-install.git: the page is not wider than the window
+- [pass] ko-1440-light-install.git: the bubble says the lines of the list, and the screen reader's line says them in that order
+- [pass] ko-1440-light-install.git: the bubble is on the screen and off what the guide shines on
+- [pass] ko-1440-light-install.git: the ring is on its place
+- [pass] ko-1440-light-install.git: the bubble is on no control of the page
+- [pass] ko-1440-light-install.git: only the mark of a wait turns
+- [pass] ko-1440-light-install.git.slow: the page names the state and the guide shows
+- [pass] ko-1440-light-install.git.slow: the page is not wider than the window
+- [pass] ko-1440-light-install.git.slow: the bubble says the lines of the list, and the screen reader's line says them in that order
+- [pass] ko-1440-light-install.git.slow: the bubble is on the screen and off what the guide shines on
+- [pass] ko-1440-light-install.git.slow: the ring is on its place
+- [pass] ko-1440-light-install.git.slow: the bubble is on no control of the page
+- [pass] ko-1440-light-install.git.slow: only the mark of a wait turns
+- [pass] ko-1440-light-install.download: the page names the state and the guide shows
+- [pass] ko-1440-light-install.download: the page is not wider than the window
+- [pass] ko-1440-light-install.download: the bubble says the lines of the list, and the screen reader's line says them in that order
+- [pass] ko-1440-light-install.download: the bubble is on the screen and off what the guide shines on
+- [pass] ko-1440-light-install.download: the ring is on its place
+- [pass] ko-1440-light-install.download: the bubble is on no control of the page
+- [pass] ko-1440-light-install.download: only the mark of a wait turns
+- [pass] ko-1440-light-install.download: with less motion asked for, nothing turns
+- [pass] ko-1440-light-install.download.slow: the page names the state and the guide shows
+- [pass] ko-1440-light-install.download.slow: the page is not wider than the window
+- [pass] ko-1440-light-install.download.slow: the bubble says the lines of the list, and the screen reader's line says them in that order
+- [pass] ko-1440-light-install.download.slow: the bubble is on the screen and off what the guide shines on
+- [pass] ko-1440-light-install.download.slow: the ring is on its place
+- [pass] ko-1440-light-install.download.slow: the bubble is on no control of the page
+- [pass] ko-1440-light-install.download.slow: only the mark of a wait turns
+- [pass] ko-1440-light-install.download.closed: the page names the state and the guide stays away
+- [pass] ko-1440-light-install.download.closed: the page is not wider than the window
+- [pass] ko-1440-light-install.download.closed: a closed guide stays away after the page is loaded again
+- [pass] ko-1440-light-install.check: the page names the state and the guide shows
+- [pass] ko-1440-light-install.check: the page is not wider than the window
+- [pass] ko-1440-light-install.check: the bubble says the lines of the list, and the screen reader's line says them in that order
+- [pass] ko-1440-light-install.check: the bubble is on the screen and off what the guide shines on
+- [pass] ko-1440-light-install.check: the ring is on its place
+- [pass] ko-1440-light-install.check: the bubble is on no control of the page
+- [pass] ko-1440-light-install.check: only the mark of a wait turns
+- [pass] ko-1440-light-install.check: a page opened in the middle shows the present step alone, with the steps before it as done
+- [pass] ko-1440-light-install.check.slow: the page names the state and the guide shows
+- [pass] ko-1440-light-install.check.slow: the page is not wider than the window
+- [pass] ko-1440-light-install.check.slow: the bubble says the lines of the list, and the screen reader's line says them in that order
+- [pass] ko-1440-light-install.check.slow: the bubble is on the screen and off what the guide shines on
+- [pass] ko-1440-light-install.check.slow: the ring is on its place
+- [pass] ko-1440-light-install.check.slow: the bubble is on no control of the page
+- [pass] ko-1440-light-install.check.slow: only the mark of a wait turns
+- [pass] ko-1440-light-install.failed.offline: the page names the state and the guide shows
+- [pass] ko-1440-light-install.failed.offline: the page is not wider than the window
+- [pass] ko-1440-light-install.failed.offline: the bubble says the lines of the list, and the screen reader's line says them in that order
+- [pass] ko-1440-light-install.failed.offline: the bubble is on the screen and off what the guide shines on
+- [pass] ko-1440-light-install.failed.offline: the ring is on its place
+- [pass] ko-1440-light-install.failed.offline: the guide shines on one control
+- [pass] ko-1440-light-install.failed.offline: the bubble is on none of what the list keeps clear
+- [pass] ko-1440-light-install.failed.offline: the bubble is on no control of the page
+- [pass] ko-1440-light-install.failed.offline: only the mark of a wait turns
+- [pass] ko-1440-light-install.failed.disk: the page names the state and the guide shows
+- [pass] ko-1440-light-install.failed.disk: the page is not wider than the window
+- [pass] ko-1440-light-install.failed.disk: the bubble says the lines of the list, and the screen reader's line says them in that order
+- [pass] ko-1440-light-install.failed.disk: the bubble is on the screen and off what the guide shines on
+- [pass] ko-1440-light-install.failed.disk: the ring is on its place
+- [pass] ko-1440-light-install.failed.disk: the guide shines on one control
+- [pass] ko-1440-light-install.failed.disk: the bubble is on none of what the list keeps clear
+- [pass] ko-1440-light-install.failed.disk: the bubble is on no control of the page
+- [pass] ko-1440-light-install.failed.disk: only the mark of a wait turns
+- [pass] ko-1440-light-install.failed.blocked: the page names the state and the guide shows
+- [pass] ko-1440-light-install.failed.blocked: the page is not wider than the window
+- [pass] ko-1440-light-install.failed.blocked: the bubble says the lines of the list, and the screen reader's line says them in that order
+- [pass] ko-1440-light-install.failed.blocked: the bubble is on the screen and off what the guide shines on
+- [pass] ko-1440-light-install.failed.blocked: the ring is on its place
+- [pass] ko-1440-light-install.failed.blocked: the guide shines on one control
+- [pass] ko-1440-light-install.failed.blocked: the bubble is on none of what the list keeps clear
+- [pass] ko-1440-light-install.failed.blocked: the bubble is on no control of the page
+- [pass] ko-1440-light-install.failed.blocked: only the mark of a wait turns
+- [pass] ko-1440-light-install.failed.other: the page names the state and the guide shows
+- [pass] ko-1440-light-install.failed.other: the page is not wider than the window
+- [pass] ko-1440-light-install.failed.other: the bubble says the lines of the list, and the screen reader's line says them in that order
+- [pass] ko-1440-light-install.failed.other: the bubble is on the screen and off what the guide shines on
+- [pass] ko-1440-light-install.failed.other: the ring is on its place
+- [pass] ko-1440-light-install.failed.other: the guide shines on one control
+- [pass] ko-1440-light-install.failed.other: the bubble is on none of what the list keeps clear
+- [pass] ko-1440-light-install.failed.other: the bubble is on no control of the page
+- [pass] ko-1440-light-install.failed.other: only the mark of a wait turns
+- [pass] ko-1440-light-start.wait: the page names the state and the guide shows
+- [pass] ko-1440-light-start.wait: the page is not wider than the window
+- [pass] ko-1440-light-start.wait: the bubble says the lines of the list, and the screen reader's line says them in that order
+- [pass] ko-1440-light-start.wait: the bubble is on the screen and off what the guide shines on
+- [pass] ko-1440-light-start.wait: the ring is on its place
+- [pass] ko-1440-light-start.wait: the bubble is on no control of the page
+- [pass] ko-1440-light-start.wait: only the mark of a wait turns
+- [pass] ko-1440-light-start.wait.slow: the page names the state and the guide shows
+- [pass] ko-1440-light-start.wait.slow: the page is not wider than the window
+- [pass] ko-1440-light-start.wait.slow: the bubble says the lines of the list, and the screen reader's line says them in that order
+- [pass] ko-1440-light-start.wait.slow: the bubble is on the screen and off what the guide shines on
+- [pass] ko-1440-light-start.wait.slow: the ring is on its place
+- [pass] ko-1440-light-start.wait.slow: the bubble is on no control of the page
+- [pass] ko-1440-light-start.wait.slow: only the mark of a wait turns
+- [pass] ko-1440-light-start.failed: the page names the state and the guide shows
+- [pass] ko-1440-light-start.failed: the page is not wider than the window
+- [pass] ko-1440-light-start.failed: the bubble says the lines of the list, and the screen reader's line says them in that order
+- [pass] ko-1440-light-start.failed: the bubble is on the screen and off what the guide shines on
+- [pass] ko-1440-light-start.failed: the ring is on its place
+- [pass] ko-1440-light-start.failed: the guide shines on one control
+- [pass] ko-1440-light-start.failed: the bubble is on none of what the list keeps clear
+- [pass] ko-1440-light-start.failed: the bubble is on no control of the page
+- [pass] ko-1440-light-start.failed: only the mark of a wait turns
+- [pass] ko-1440-light-done: the page names the state and the guide shows
+- [pass] ko-1440-light-done: the page is not wider than the window
+- [pass] ko-1440-light-done: the bubble says the lines of the list, and the screen reader's line says them in that order
+- [pass] ko-1440-light-done: the bubble is on the screen and off what the guide shines on
+- [pass] ko-1440-light-done: the ring is on its place
+- [pass] ko-1440-light-done: the bubble is on no control of the page
+- [pass] ko-1440-light-done: only the mark of a wait turns
+- [pass] ko-1440-light-end.stopped: the page names the state and the guide shows
+- [pass] ko-1440-light-end.stopped: the page is not wider than the window
+- [pass] ko-1440-light-end.stopped: the bubble says the lines of the list, and the screen reader's line says them in that order
+- [pass] ko-1440-light-end.stopped: the bubble is on the screen and off what the guide shines on
+- [pass] ko-1440-light-end.stopped: the ring is on its place
+- [pass] ko-1440-light-end.stopped: the bubble is on no control of the page
+- [pass] ko-1440-light-end.stopped: only the mark of a wait turns
+- [pass] ko-1440-dark-language: the page names the state and the guide stays away
+- [pass] ko-1440-dark-language: the page is not wider than the window
+- [pass] ko-1440-dark-consent: the page names the state and the guide shows
+- [pass] ko-1440-dark-consent: the page is not wider than the window
+- [pass] ko-1440-dark-consent: the bubble says the lines of the list, and the screen reader's line says them in that order
+- [pass] ko-1440-dark-consent: the bubble is on the screen and off what the guide shines on
+- [pass] ko-1440-dark-consent: the ring is on its place
+- [pass] ko-1440-dark-consent: the bubble is on none of what the list keeps clear
+- [pass] ko-1440-dark-consent: the bubble is on no control of the page
+- [pass] ko-1440-dark-consent: only the mark of a wait turns
+- [pass] ko-1440-dark-end.declined: the page names the state and the guide stays away
+- [pass] ko-1440-dark-end.declined: the page is not wider than the window
+- [pass] ko-1440-dark-license: the page names the state and the guide shows
+- [pass] ko-1440-dark-license: the page is not wider than the window
+- [pass] ko-1440-dark-license: the bubble says the lines of the list, and the screen reader's line says them in that order
+- [pass] ko-1440-dark-license: the bubble is on the screen and off what the guide shines on
+- [pass] ko-1440-dark-license: the ring is on its place
+- [pass] ko-1440-dark-license: the bubble is on none of what the list keeps clear
+- [pass] ko-1440-dark-license: the bubble is on no control of the page
+- [pass] ko-1440-dark-license: only the mark of a wait turns
+- [pass] ko-1440-dark-end.license: the page names the state and the guide stays away
+- [pass] ko-1440-dark-end.license: the page is not wider than the window
+- [pass] ko-1440-dark-install.begin: the page names the state and the guide shows
+- [pass] ko-1440-dark-install.begin: the page is not wider than the window
+- [pass] ko-1440-dark-install.begin: the bubble says the lines of the list, and the screen reader's line says them in that order
+- [pass] ko-1440-dark-install.begin: the bubble is on the screen and off what the guide shines on
+- [pass] ko-1440-dark-install.begin: the ring is on its place
+- [pass] ko-1440-dark-install.begin: the bubble is on no control of the page
+- [pass] ko-1440-dark-install.begin: only the mark of a wait turns
+- [pass] ko-1440-dark-install.git: the page names the state and the guide shows
+- [pass] ko-1440-dark-install.git: the page is not wider than the window
+- [pass] ko-1440-dark-install.git: the bubble says the lines of the list, and the screen reader's line says them in that order
+- [pass] ko-1440-dark-install.git: the bubble is on the screen and off what the guide shines on
+- [pass] ko-1440-dark-install.git: the ring is on its place
+- [pass] ko-1440-dark-install.git: the bubble is on no control of the page
+- [pass] ko-1440-dark-install.git: only the mark of a wait turns
+- [pass] ko-1440-dark-install.git.slow: the page names the state and the guide shows
+- [pass] ko-1440-dark-install.git.slow: the page is not wider than the window
+- [pass] ko-1440-dark-install.git.slow: the bubble says the lines of the list, and the screen reader's line says them in that order
+- [pass] ko-1440-dark-install.git.slow: the bubble is on the screen and off what the guide shines on
+- [pass] ko-1440-dark-install.git.slow: the ring is on its place
+- [pass] ko-1440-dark-install.git.slow: the bubble is on no control of the page
+- [pass] ko-1440-dark-install.git.slow: only the mark of a wait turns
+- [pass] ko-1440-dark-install.download: the page names the state and the guide shows
+- [pass] ko-1440-dark-install.download: the page is not wider than the window
+- [pass] ko-1440-dark-install.download: the bubble says the lines of the list, and the screen reader's line says them in that order
+- [pass] ko-1440-dark-install.download: the bubble is on the screen and off what the guide shines on
+- [pass] ko-1440-dark-install.download: the ring is on its place
+- [pass] ko-1440-dark-install.download: the bubble is on no control of the page
+- [pass] ko-1440-dark-install.download: only the mark of a wait turns
+- [pass] ko-1440-dark-install.download.slow: the page names the state and the guide shows
+- [pass] ko-1440-dark-install.download.slow: the page is not wider than the window
+- [pass] ko-1440-dark-install.download.slow: the bubble says the lines of the list, and the screen reader's line says them in that order
+- [pass] ko-1440-dark-install.download.slow: the bubble is on the screen and off what the guide shines on
+- [pass] ko-1440-dark-install.download.slow: the ring is on its place
+- [pass] ko-1440-dark-install.download.slow: the bubble is on no control of the page
+- [pass] ko-1440-dark-install.download.slow: only the mark of a wait turns
+- [pass] ko-1440-dark-install.download.closed: the page names the state and the guide stays away
+- [pass] ko-1440-dark-install.download.closed: the page is not wider than the window
+- [pass] ko-1440-dark-install.download.closed: a closed guide stays away after the page is loaded again
+- [pass] ko-1440-dark-install.check: the page names the state and the guide shows
+- [pass] ko-1440-dark-install.check: the page is not wider than the window
+- [pass] ko-1440-dark-install.check: the bubble says the lines of the list, and the screen reader's line says them in that order
+- [pass] ko-1440-dark-install.check: the bubble is on the screen and off what the guide shines on
+- [pass] ko-1440-dark-install.check: the ring is on its place
+- [pass] ko-1440-dark-install.check: the bubble is on no control of the page
+- [pass] ko-1440-dark-install.check: only the mark of a wait turns
+- [pass] ko-1440-dark-install.check: a page opened in the middle shows the present step alone, with the steps before it as done
+- [pass] ko-1440-dark-install.check.slow: the page names the state and the guide shows
+- [pass] ko-1440-dark-install.check.slow: the page is not wider than the window
+- [pass] ko-1440-dark-install.check.slow: the bubble says the lines of the list, and the screen reader's line says them in that order
+- [pass] ko-1440-dark-install.check.slow: the bubble is on the screen and off what the guide shines on
+- [pass] ko-1440-dark-install.check.slow: the ring is on its place
+- [pass] ko-1440-dark-install.check.slow: the bubble is on no control of the page
+- [pass] ko-1440-dark-install.check.slow: only the mark of a wait turns
+- [pass] ko-1440-dark-install.failed.offline: the page names the state and the guide shows
+- [pass] ko-1440-dark-install.failed.offline: the page is not wider than the window
+- [pass] ko-1440-dark-install.failed.offline: the bubble says the lines of the list, and the screen reader's line says them in that order
+- [pass] ko-1440-dark-install.failed.offline: the bubble is on the screen and off what the guide shines on
+- [pass] ko-1440-dark-install.failed.offline: the ring is on its place
+- [pass] ko-1440-dark-install.failed.offline: the guide shines on one control
+- [pass] ko-1440-dark-install.failed.offline: the bubble is on none of what the list keeps clear
+- [pass] ko-1440-dark-install.failed.offline: the bubble is on no control of the page
+- [pass] ko-1440-dark-install.failed.offline: only the mark of a wait turns
+- [pass] ko-1440-dark-install.failed.disk: the page names the state and the guide shows
+- [pass] ko-1440-dark-install.failed.disk: the page is not wider than the window
+- [pass] ko-1440-dark-install.failed.disk: the bubble says the lines of the list, and the screen reader's line says them in that order
+- [pass] ko-1440-dark-install.failed.disk: the bubble is on the screen and off what the guide shines on
+- [pass] ko-1440-dark-install.failed.disk: the ring is on its place
+- [pass] ko-1440-dark-install.failed.disk: the guide shines on one control
+- [pass] ko-1440-dark-install.failed.disk: the bubble is on none of what the list keeps clear
+- [pass] ko-1440-dark-install.failed.disk: the bubble is on no control of the page
+- [pass] ko-1440-dark-install.failed.disk: only the mark of a wait turns
+- [pass] ko-1440-dark-install.failed.blocked: the page names the state and the guide shows
+- [pass] ko-1440-dark-install.failed.blocked: the page is not wider than the window
+- [pass] ko-1440-dark-install.failed.blocked: the bubble says the lines of the list, and the screen reader's line says them in that order
+- [pass] ko-1440-dark-install.failed.blocked: the bubble is on the screen and off what the guide shines on
+- [pass] ko-1440-dark-install.failed.blocked: the ring is on its place
+- [pass] ko-1440-dark-install.failed.blocked: the guide shines on one control
+- [pass] ko-1440-dark-install.failed.blocked: the bubble is on none of what the list keeps clear
+- [pass] ko-1440-dark-install.failed.blocked: the bubble is on no control of the page
+- [pass] ko-1440-dark-install.failed.blocked: only the mark of a wait turns
+- [pass] ko-1440-dark-install.failed.other: the page names the state and the guide shows
+- [pass] ko-1440-dark-install.failed.other: the page is not wider than the window
+- [pass] ko-1440-dark-install.failed.other: the bubble says the lines of the list, and the screen reader's line says them in that order
+- [pass] ko-1440-dark-install.failed.other: the bubble is on the screen and off what the guide shines on
+- [pass] ko-1440-dark-install.failed.other: the ring is on its place
+- [pass] ko-1440-dark-install.failed.other: the guide shines on one control
+- [pass] ko-1440-dark-install.failed.other: the bubble is on none of what the list keeps clear
+- [pass] ko-1440-dark-install.failed.other: the bubble is on no control of the page
+- [pass] ko-1440-dark-install.failed.other: only the mark of a wait turns
+- [pass] ko-1440-dark-start.wait: the page names the state and the guide shows
+- [pass] ko-1440-dark-start.wait: the page is not wider than the window
+- [pass] ko-1440-dark-start.wait: the bubble says the lines of the list, and the screen reader's line says them in that order
+- [pass] ko-1440-dark-start.wait: the bubble is on the screen and off what the guide shines on
+- [pass] ko-1440-dark-start.wait: the ring is on its place
+- [pass] ko-1440-dark-start.wait: the bubble is on no control of the page
+- [pass] ko-1440-dark-start.wait: only the mark of a wait turns
+- [pass] ko-1440-dark-start.wait.slow: the page names the state and the guide shows
+- [pass] ko-1440-dark-start.wait.slow: the page is not wider than the window
+- [pass] ko-1440-dark-start.wait.slow: the bubble says the lines of the list, and the screen reader's line says them in that order
+- [pass] ko-1440-dark-start.wait.slow: the bubble is on the screen and off what the guide shines on
+- [pass] ko-1440-dark-start.wait.slow: the ring is on its place
+- [pass] ko-1440-dark-start.wait.slow: the bubble is on no control of the page
+- [pass] ko-1440-dark-start.wait.slow: only the mark of a wait turns
+- [pass] ko-1440-dark-start.failed: the page names the state and the guide shows
+- [pass] ko-1440-dark-start.failed: the page is not wider than the window
+- [pass] ko-1440-dark-start.failed: the bubble says the lines of the list, and the screen reader's line says them in that order
+- [pass] ko-1440-dark-start.failed: the bubble is on the screen and off what the guide shines on
+- [pass] ko-1440-dark-start.failed: the ring is on its place
+- [pass] ko-1440-dark-start.failed: the guide shines on one control
+- [pass] ko-1440-dark-start.failed: the bubble is on none of what the list keeps clear
+- [pass] ko-1440-dark-start.failed: the bubble is on no control of the page
+- [pass] ko-1440-dark-start.failed: only the mark of a wait turns
+- [pass] ko-1440-dark-done: the page names the state and the guide shows
+- [pass] ko-1440-dark-done: the page is not wider than the window
+- [pass] ko-1440-dark-done: the bubble says the lines of the list, and the screen reader's line says them in that order
+- [pass] ko-1440-dark-done: the bubble is on the screen and off what the guide shines on
+- [pass] ko-1440-dark-done: the ring is on its place
+- [pass] ko-1440-dark-done: the bubble is on no control of the page
+- [pass] ko-1440-dark-done: only the mark of a wait turns
+- [pass] ko-1440-dark-end.stopped: the page names the state and the guide shows
+- [pass] ko-1440-dark-end.stopped: the page is not wider than the window
+- [pass] ko-1440-dark-end.stopped: the bubble says the lines of the list, and the screen reader's line says them in that order
+- [pass] ko-1440-dark-end.stopped: the bubble is on the screen and off what the guide shines on
+- [pass] ko-1440-dark-end.stopped: the ring is on its place
+- [pass] ko-1440-dark-end.stopped: the bubble is on no control of the page
+- [pass] ko-1440-dark-end.stopped: only the mark of a wait turns
+- [pass] ko-390-light-language: the page names the state and the guide stays away
+- [pass] ko-390-light-language: the page is not wider than the window
+- [pass] ko-390-light-consent: the page names the state and the guide shows
+- [pass] ko-390-light-consent: the page is not wider than the window
+- [pass] ko-390-light-consent: the bubble says the lines of the list, and the screen reader's line says them in that order
+- [pass] ko-390-light-consent: the bubble is on the screen and off what the guide shines on
+- [pass] ko-390-light-consent: the ring is on its place
+- [pass] ko-390-light-consent: the bubble is on none of what the list keeps clear
+- [pass] ko-390-light-consent: the bubble is on no control of the page
+- [pass] ko-390-light-consent: only the mark of a wait turns
+- [pass] ko-390-light-end.declined: the page names the state and the guide stays away
+- [pass] ko-390-light-end.declined: the page is not wider than the window
+- [pass] ko-390-light-license: the page names the state and the guide shows
+- [pass] ko-390-light-license: the page is not wider than the window
+- [pass] ko-390-light-license: the bubble says the lines of the list, and the screen reader's line says them in that order
+- [pass] ko-390-light-license: the bubble is on the screen and off what the guide shines on
+- [pass] ko-390-light-license: the ring is on its place
+- [pass] ko-390-light-license: the bubble is on none of what the list keeps clear
+- [pass] ko-390-light-license: the bubble is on no control of the page
+- [pass] ko-390-light-license: only the mark of a wait turns
+- [pass] ko-390-light-end.license: the page names the state and the guide stays away
+- [pass] ko-390-light-end.license: the page is not wider than the window
+- [pass] ko-390-light-install.begin: the page names the state and the guide shows
+- [pass] ko-390-light-install.begin: the page is not wider than the window
+- [pass] ko-390-light-install.begin: the bubble says the lines of the list, and the screen reader's line says them in that order
+- [pass] ko-390-light-install.begin: the bubble is on the screen and off what the guide shines on
+- [pass] ko-390-light-install.begin: the ring is on its place
+- [pass] ko-390-light-install.begin: the bubble is on no control of the page
+- [pass] ko-390-light-install.begin: only the mark of a wait turns
+- [pass] ko-390-light-install.git: the page names the state and the guide shows
+- [pass] ko-390-light-install.git: the page is not wider than the window
+- [pass] ko-390-light-install.git: the bubble says the lines of the list, and the screen reader's line says them in that order
+- [pass] ko-390-light-install.git: the bubble is on the screen and off what the guide shines on
+- [pass] ko-390-light-install.git: the ring is on its place
+- [pass] ko-390-light-install.git: the bubble is on no control of the page
+- [pass] ko-390-light-install.git: only the mark of a wait turns
+- [pass] ko-390-light-install.git.slow: the page names the state and the guide shows
+- [pass] ko-390-light-install.git.slow: the page is not wider than the window
+- [pass] ko-390-light-install.git.slow: the bubble says the lines of the list, and the screen reader's line says them in that order
+- [pass] ko-390-light-install.git.slow: the bubble is on the screen and off what the guide shines on
+- [pass] ko-390-light-install.git.slow: the ring is on its place
+- [pass] ko-390-light-install.git.slow: the bubble is on no control of the page
+- [pass] ko-390-light-install.git.slow: only the mark of a wait turns
+- [pass] ko-390-light-install.download: the page names the state and the guide shows
+- [pass] ko-390-light-install.download: the page is not wider than the window
+- [pass] ko-390-light-install.download: the bubble says the lines of the list, and the screen reader's line says them in that order
+- [pass] ko-390-light-install.download: the bubble is on the screen and off what the guide shines on
+- [pass] ko-390-light-install.download: the ring is on its place
+- [pass] ko-390-light-install.download: the bubble is on no control of the page
+- [pass] ko-390-light-install.download: only the mark of a wait turns
+- [pass] ko-390-light-install.download.slow: the page names the state and the guide shows
+- [pass] ko-390-light-install.download.slow: the page is not wider than the window
+- [pass] ko-390-light-install.download.slow: the bubble says the lines of the list, and the screen reader's line says them in that order
+- [pass] ko-390-light-install.download.slow: the bubble is on the screen and off what the guide shines on
+- [pass] ko-390-light-install.download.slow: the ring is on its place
+- [pass] ko-390-light-install.download.slow: the bubble is on no control of the page
+- [pass] ko-390-light-install.download.slow: only the mark of a wait turns
+- [pass] ko-390-light-install.download.closed: the page names the state and the guide stays away
+- [pass] ko-390-light-install.download.closed: the page is not wider than the window
+- [pass] ko-390-light-install.download.closed: a closed guide stays away after the page is loaded again
+- [pass] ko-390-light-install.check: the page names the state and the guide shows
+- [pass] ko-390-light-install.check: the page is not wider than the window
+- [pass] ko-390-light-install.check: the bubble says the lines of the list, and the screen reader's line says them in that order
+- [pass] ko-390-light-install.check: the bubble is on the screen and off what the guide shines on
+- [pass] ko-390-light-install.check: the ring is on its place
+- [pass] ko-390-light-install.check: the bubble is on no control of the page
+- [pass] ko-390-light-install.check: only the mark of a wait turns
+- [pass] ko-390-light-install.check: a page opened in the middle shows the present step alone, with the steps before it as done
+- [pass] ko-390-light-install.check.slow: the page names the state and the guide shows
+- [pass] ko-390-light-install.check.slow: the page is not wider than the window
+- [pass] ko-390-light-install.check.slow: the bubble says the lines of the list, and the screen reader's line says them in that order
+- [pass] ko-390-light-install.check.slow: the bubble is on the screen and off what the guide shines on
+- [pass] ko-390-light-install.check.slow: the ring is on its place
+- [pass] ko-390-light-install.check.slow: the bubble is on no control of the page
+- [pass] ko-390-light-install.check.slow: only the mark of a wait turns
+- [pass] ko-390-light-install.failed.offline: the page names the state and the guide shows
+- [pass] ko-390-light-install.failed.offline: the page is not wider than the window
+- [pass] ko-390-light-install.failed.offline: the bubble says the lines of the list, and the screen reader's line says them in that order
+- [pass] ko-390-light-install.failed.offline: the bubble is on the screen and off what the guide shines on
+- [pass] ko-390-light-install.failed.offline: the ring is on its place
+- [pass] ko-390-light-install.failed.offline: the guide shines on one control
+- [pass] ko-390-light-install.failed.offline: the bubble is on none of what the list keeps clear
+- [pass] ko-390-light-install.failed.offline: the bubble is on no control of the page
+- [pass] ko-390-light-install.failed.offline: only the mark of a wait turns
+- [pass] ko-390-light-install.failed.disk: the page names the state and the guide shows
+- [pass] ko-390-light-install.failed.disk: the page is not wider than the window
+- [pass] ko-390-light-install.failed.disk: the bubble says the lines of the list, and the screen reader's line says them in that order
+- [pass] ko-390-light-install.failed.disk: the bubble is on the screen and off what the guide shines on
+- [pass] ko-390-light-install.failed.disk: the ring is on its place
+- [pass] ko-390-light-install.failed.disk: the guide shines on one control
+- [pass] ko-390-light-install.failed.disk: the bubble is on none of what the list keeps clear
+- [pass] ko-390-light-install.failed.disk: the bubble is on no control of the page
+- [pass] ko-390-light-install.failed.disk: only the mark of a wait turns
+- [pass] ko-390-light-install.failed.blocked: the page names the state and the guide shows
+- [pass] ko-390-light-install.failed.blocked: the page is not wider than the window
+- [pass] ko-390-light-install.failed.blocked: the bubble says the lines of the list, and the screen reader's line says them in that order
+- [pass] ko-390-light-install.failed.blocked: the bubble is on the screen and off what the guide shines on
+- [pass] ko-390-light-install.failed.blocked: the ring is on its place
+- [pass] ko-390-light-install.failed.blocked: the guide shines on one control
+- [pass] ko-390-light-install.failed.blocked: the bubble is on none of what the list keeps clear
+- [pass] ko-390-light-install.failed.blocked: the bubble is on no control of the page
+- [pass] ko-390-light-install.failed.blocked: only the mark of a wait turns
+- [pass] ko-390-light-install.failed.other: the page names the state and the guide shows
+- [pass] ko-390-light-install.failed.other: the page is not wider than the window
+- [pass] ko-390-light-install.failed.other: the bubble says the lines of the list, and the screen reader's line says them in that order
+- [pass] ko-390-light-install.failed.other: the bubble is on the screen and off what the guide shines on
+- [pass] ko-390-light-install.failed.other: the ring is on its place
+- [pass] ko-390-light-install.failed.other: the guide shines on one control
+- [pass] ko-390-light-install.failed.other: the bubble is on none of what the list keeps clear
+- [pass] ko-390-light-install.failed.other: the bubble is on no control of the page
+- [pass] ko-390-light-install.failed.other: only the mark of a wait turns
+- [pass] ko-390-light-start.wait: the page names the state and the guide shows
+- [pass] ko-390-light-start.wait: the page is not wider than the window
+- [pass] ko-390-light-start.wait: the bubble says the lines of the list, and the screen reader's line says them in that order
+- [pass] ko-390-light-start.wait: the bubble is on the screen and off what the guide shines on
+- [pass] ko-390-light-start.wait: the ring is on its place
+- [pass] ko-390-light-start.wait: the bubble is on no control of the page
+- [pass] ko-390-light-start.wait: only the mark of a wait turns
+- [pass] ko-390-light-start.wait.slow: the page names the state and the guide shows
+- [pass] ko-390-light-start.wait.slow: the page is not wider than the window
+- [pass] ko-390-light-start.wait.slow: the bubble says the lines of the list, and the screen reader's line says them in that order
+- [pass] ko-390-light-start.wait.slow: the bubble is on the screen and off what the guide shines on
+- [pass] ko-390-light-start.wait.slow: the ring is on its place
+- [pass] ko-390-light-start.wait.slow: the bubble is on no control of the page
+- [pass] ko-390-light-start.wait.slow: only the mark of a wait turns
+- [pass] ko-390-light-start.failed: the page names the state and the guide shows
+- [pass] ko-390-light-start.failed: the page is not wider than the window
+- [pass] ko-390-light-start.failed: the bubble says the lines of the list, and the screen reader's line says them in that order
+- [pass] ko-390-light-start.failed: the bubble is on the screen and off what the guide shines on
+- [pass] ko-390-light-start.failed: the ring is on its place
+- [pass] ko-390-light-start.failed: the guide shines on one control
+- [pass] ko-390-light-start.failed: the bubble is on none of what the list keeps clear
+- [pass] ko-390-light-start.failed: the bubble is on no control of the page
+- [pass] ko-390-light-start.failed: only the mark of a wait turns
+- [pass] ko-390-light-done: the page names the state and the guide shows
+- [pass] ko-390-light-done: the page is not wider than the window
+- [pass] ko-390-light-done: the bubble says the lines of the list, and the screen reader's line says them in that order
+- [pass] ko-390-light-done: the bubble is on the screen and off what the guide shines on
+- [pass] ko-390-light-done: the ring is on its place
+- [pass] ko-390-light-done: the bubble is on no control of the page
+- [pass] ko-390-light-done: only the mark of a wait turns
+- [pass] ko-390-light-end.stopped: the page names the state and the guide shows
+- [pass] ko-390-light-end.stopped: the page is not wider than the window
+- [pass] ko-390-light-end.stopped: the bubble says the lines of the list, and the screen reader's line says them in that order
+- [pass] ko-390-light-end.stopped: the bubble is on the screen and off what the guide shines on
+- [pass] ko-390-light-end.stopped: the ring is on its place
+- [pass] ko-390-light-end.stopped: the bubble is on no control of the page
+- [pass] ko-390-light-end.stopped: only the mark of a wait turns
+- [pass] ko-390-dark-language: the page names the state and the guide stays away
+- [pass] ko-390-dark-language: the page is not wider than the window
+- [pass] ko-390-dark-consent: the page names the state and the guide shows
+- [pass] ko-390-dark-consent: the page is not wider than the window
+- [pass] ko-390-dark-consent: the bubble says the lines of the list, and the screen reader's line says them in that order
+- [pass] ko-390-dark-consent: the bubble is on the screen and off what the guide shines on
+- [pass] ko-390-dark-consent: the ring is on its place
+- [pass] ko-390-dark-consent: the bubble is on none of what the list keeps clear
+- [pass] ko-390-dark-consent: the bubble is on no control of the page
+- [pass] ko-390-dark-consent: only the mark of a wait turns
+- [pass] ko-390-dark-end.declined: the page names the state and the guide stays away
+- [pass] ko-390-dark-end.declined: the page is not wider than the window
+- [pass] ko-390-dark-license: the page names the state and the guide shows
+- [pass] ko-390-dark-license: the page is not wider than the window
+- [pass] ko-390-dark-license: the bubble says the lines of the list, and the screen reader's line says them in that order
+- [pass] ko-390-dark-license: the bubble is on the screen and off what the guide shines on
+- [pass] ko-390-dark-license: the ring is on its place
+- [pass] ko-390-dark-license: the bubble is on none of what the list keeps clear
+- [pass] ko-390-dark-license: the bubble is on no control of the page
+- [pass] ko-390-dark-license: only the mark of a wait turns
+- [pass] ko-390-dark-end.license: the page names the state and the guide stays away
+- [pass] ko-390-dark-end.license: the page is not wider than the window
+- [pass] ko-390-dark-install.begin: the page names the state and the guide shows
+- [pass] ko-390-dark-install.begin: the page is not wider than the window
+- [pass] ko-390-dark-install.begin: the bubble says the lines of the list, and the screen reader's line says them in that order
+- [pass] ko-390-dark-install.begin: the bubble is on the screen and off what the guide shines on
+- [pass] ko-390-dark-install.begin: the ring is on its place
+- [pass] ko-390-dark-install.begin: the bubble is on no control of the page
+- [pass] ko-390-dark-install.begin: only the mark of a wait turns
+- [pass] ko-390-dark-install.git: the page names the state and the guide shows
+- [pass] ko-390-dark-install.git: the page is not wider than the window
+- [pass] ko-390-dark-install.git: the bubble says the lines of the list, and the screen reader's line says them in that order
+- [pass] ko-390-dark-install.git: the bubble is on the screen and off what the guide shines on
+- [pass] ko-390-dark-install.git: the ring is on its place
+- [pass] ko-390-dark-install.git: the bubble is on no control of the page
+- [pass] ko-390-dark-install.git: only the mark of a wait turns
+- [pass] ko-390-dark-install.git.slow: the page names the state and the guide shows
+- [pass] ko-390-dark-install.git.slow: the page is not wider than the window
+- [pass] ko-390-dark-install.git.slow: the bubble says the lines of the list, and the screen reader's line says them in that order
+- [pass] ko-390-dark-install.git.slow: the bubble is on the screen and off what the guide shines on
+- [pass] ko-390-dark-install.git.slow: the ring is on its place
+- [pass] ko-390-dark-install.git.slow: the bubble is on no control of the page
+- [pass] ko-390-dark-install.git.slow: only the mark of a wait turns
+- [pass] ko-390-dark-install.download: the page names the state and the guide shows
+- [pass] ko-390-dark-install.download: the page is not wider than the window
+- [pass] ko-390-dark-install.download: the bubble says the lines of the list, and the screen reader's line says them in that order
+- [pass] ko-390-dark-install.download: the bubble is on the screen and off what the guide shines on
+- [pass] ko-390-dark-install.download: the ring is on its place
+- [pass] ko-390-dark-install.download: the bubble is on no control of the page
+- [pass] ko-390-dark-install.download: only the mark of a wait turns
+- [pass] ko-390-dark-install.download.slow: the page names the state and the guide shows
+- [pass] ko-390-dark-install.download.slow: the page is not wider than the window
+- [pass] ko-390-dark-install.download.slow: the bubble says the lines of the list, and the screen reader's line says them in that order
+- [pass] ko-390-dark-install.download.slow: the bubble is on the screen and off what the guide shines on
+- [pass] ko-390-dark-install.download.slow: the ring is on its place
+- [pass] ko-390-dark-install.download.slow: the bubble is on no control of the page
+- [pass] ko-390-dark-install.download.slow: only the mark of a wait turns
+- [pass] ko-390-dark-install.download.closed: the page names the state and the guide stays away
+- [pass] ko-390-dark-install.download.closed: the page is not wider than the window
+- [pass] ko-390-dark-install.download.closed: a closed guide stays away after the page is loaded again
+- [pass] ko-390-dark-install.check: the page names the state and the guide shows
+- [pass] ko-390-dark-install.check: the page is not wider than the window
+- [pass] ko-390-dark-install.check: the bubble says the lines of the list, and the screen reader's line says them in that order
+- [pass] ko-390-dark-install.check: the bubble is on the screen and off what the guide shines on
+- [pass] ko-390-dark-install.check: the ring is on its place
+- [pass] ko-390-dark-install.check: the bubble is on no control of the page
+- [pass] ko-390-dark-install.check: only the mark of a wait turns
+- [pass] ko-390-dark-install.check: a page opened in the middle shows the present step alone, with the steps before it as done
+- [pass] ko-390-dark-install.check.slow: the page names the state and the guide shows
+- [pass] ko-390-dark-install.check.slow: the page is not wider than the window
+- [pass] ko-390-dark-install.check.slow: the bubble says the lines of the list, and the screen reader's line says them in that order
+- [pass] ko-390-dark-install.check.slow: the bubble is on the screen and off what the guide shines on
+- [pass] ko-390-dark-install.check.slow: the ring is on its place
+- [pass] ko-390-dark-install.check.slow: the bubble is on no control of the page
+- [pass] ko-390-dark-install.check.slow: only the mark of a wait turns
+- [pass] ko-390-dark-install.failed.offline: the page names the state and the guide shows
+- [pass] ko-390-dark-install.failed.offline: the page is not wider than the window
+- [pass] ko-390-dark-install.failed.offline: the bubble says the lines of the list, and the screen reader's line says them in that order
+- [pass] ko-390-dark-install.failed.offline: the bubble is on the screen and off what the guide shines on
+- [pass] ko-390-dark-install.failed.offline: the ring is on its place
+- [pass] ko-390-dark-install.failed.offline: the guide shines on one control
+- [pass] ko-390-dark-install.failed.offline: the bubble is on none of what the list keeps clear
+- [pass] ko-390-dark-install.failed.offline: the bubble is on no control of the page
+- [pass] ko-390-dark-install.failed.offline: only the mark of a wait turns
+- [pass] ko-390-dark-install.failed.disk: the page names the state and the guide shows
+- [pass] ko-390-dark-install.failed.disk: the page is not wider than the window
+- [pass] ko-390-dark-install.failed.disk: the bubble says the lines of the list, and the screen reader's line says them in that order
+- [pass] ko-390-dark-install.failed.disk: the bubble is on the screen and off what the guide shines on
+- [pass] ko-390-dark-install.failed.disk: the ring is on its place
+- [pass] ko-390-dark-install.failed.disk: the guide shines on one control
+- [pass] ko-390-dark-install.failed.disk: the bubble is on none of what the list keeps clear
+- [pass] ko-390-dark-install.failed.disk: the bubble is on no control of the page
+- [pass] ko-390-dark-install.failed.disk: only the mark of a wait turns
+- [pass] ko-390-dark-install.failed.blocked: the page names the state and the guide shows
+- [pass] ko-390-dark-install.failed.blocked: the page is not wider than the window
+- [pass] ko-390-dark-install.failed.blocked: the bubble says the lines of the list, and the screen reader's line says them in that order
+- [pass] ko-390-dark-install.failed.blocked: the bubble is on the screen and off what the guide shines on
+- [pass] ko-390-dark-install.failed.blocked: the ring is on its place
+- [pass] ko-390-dark-install.failed.blocked: the guide shines on one control
+- [pass] ko-390-dark-install.failed.blocked: the bubble is on none of what the list keeps clear
+- [pass] ko-390-dark-install.failed.blocked: the bubble is on no control of the page
+- [pass] ko-390-dark-install.failed.blocked: only the mark of a wait turns
+- [pass] ko-390-dark-install.failed.other: the page names the state and the guide shows
+- [pass] ko-390-dark-install.failed.other: the page is not wider than the window
+- [pass] ko-390-dark-install.failed.other: the bubble says the lines of the list, and the screen reader's line says them in that order
+- [pass] ko-390-dark-install.failed.other: the bubble is on the screen and off what the guide shines on
+- [pass] ko-390-dark-install.failed.other: the ring is on its place
+- [pass] ko-390-dark-install.failed.other: the guide shines on one control
+- [pass] ko-390-dark-install.failed.other: the bubble is on none of what the list keeps clear
+- [pass] ko-390-dark-install.failed.other: the bubble is on no control of the page
+- [pass] ko-390-dark-install.failed.other: only the mark of a wait turns
+- [pass] ko-390-dark-start.wait: the page names the state and the guide shows
+- [pass] ko-390-dark-start.wait: the page is not wider than the window
+- [pass] ko-390-dark-start.wait: the bubble says the lines of the list, and the screen reader's line says them in that order
+- [pass] ko-390-dark-start.wait: the bubble is on the screen and off what the guide shines on
+- [pass] ko-390-dark-start.wait: the ring is on its place
+- [pass] ko-390-dark-start.wait: the bubble is on no control of the page
+- [pass] ko-390-dark-start.wait: only the mark of a wait turns
+- [pass] ko-390-dark-start.wait.slow: the page names the state and the guide shows
+- [pass] ko-390-dark-start.wait.slow: the page is not wider than the window
+- [pass] ko-390-dark-start.wait.slow: the bubble says the lines of the list, and the screen reader's line says them in that order
+- [pass] ko-390-dark-start.wait.slow: the bubble is on the screen and off what the guide shines on
+- [pass] ko-390-dark-start.wait.slow: the ring is on its place
+- [pass] ko-390-dark-start.wait.slow: the bubble is on no control of the page
+- [pass] ko-390-dark-start.wait.slow: only the mark of a wait turns
+- [pass] ko-390-dark-start.failed: the page names the state and the guide shows
+- [pass] ko-390-dark-start.failed: the page is not wider than the window
+- [pass] ko-390-dark-start.failed: the bubble says the lines of the list, and the screen reader's line says them in that order
+- [pass] ko-390-dark-start.failed: the bubble is on the screen and off what the guide shines on
+- [pass] ko-390-dark-start.failed: the ring is on its place
+- [pass] ko-390-dark-start.failed: the guide shines on one control
+- [pass] ko-390-dark-start.failed: the bubble is on none of what the list keeps clear
+- [pass] ko-390-dark-start.failed: the bubble is on no control of the page
+- [pass] ko-390-dark-start.failed: only the mark of a wait turns
+- [pass] ko-390-dark-done: the page names the state and the guide shows
+- [pass] ko-390-dark-done: the page is not wider than the window
+- [pass] ko-390-dark-done: the bubble says the lines of the list, and the screen reader's line says them in that order
+- [pass] ko-390-dark-done: the bubble is on the screen and off what the guide shines on
+- [pass] ko-390-dark-done: the ring is on its place
+- [pass] ko-390-dark-done: the bubble is on no control of the page
+- [pass] ko-390-dark-done: only the mark of a wait turns
+- [pass] ko-390-dark-end.stopped: the page names the state and the guide shows
+- [pass] ko-390-dark-end.stopped: the page is not wider than the window
+- [pass] ko-390-dark-end.stopped: the bubble says the lines of the list, and the screen reader's line says them in that order
+- [pass] ko-390-dark-end.stopped: the bubble is on the screen and off what the guide shines on
+- [pass] ko-390-dark-end.stopped: the ring is on its place
+- [pass] ko-390-dark-end.stopped: the bubble is on no control of the page
+- [pass] ko-390-dark-end.stopped: only the mark of a wait turns
+- [pass] en-390-light-language: the page names the state and the guide stays away
+- [pass] en-390-light-language: the page is not wider than the window
+- [pass] en-390-light-consent: the page names the state and the guide shows
+- [pass] en-390-light-consent: the page is not wider than the window
+- [pass] en-390-light-consent: the bubble says the lines of the list, and the screen reader's line says them in that order
+- [pass] en-390-light-consent: the bubble is on the screen and off what the guide shines on
+- [pass] en-390-light-consent: the ring is on its place
+- [pass] en-390-light-consent: the bubble is on none of what the list keeps clear
+- [pass] en-390-light-consent: the bubble is on no control of the page
+- [pass] en-390-light-consent: only the mark of a wait turns
+- [pass] en-390-light-end.declined: the page names the state and the guide stays away
+- [pass] en-390-light-end.declined: the page is not wider than the window
+- [pass] en-390-light-license: the page names the state and the guide shows
+- [pass] en-390-light-license: the page is not wider than the window
+- [pass] en-390-light-license: the bubble says the lines of the list, and the screen reader's line says them in that order
+- [pass] en-390-light-license: the bubble is on the screen and off what the guide shines on
+- [pass] en-390-light-license: the ring is on its place
+- [pass] en-390-light-license: the bubble is on none of what the list keeps clear
+- [pass] en-390-light-license: the bubble is on no control of the page
+- [pass] en-390-light-license: only the mark of a wait turns
+- [pass] en-390-light-end.license: the page names the state and the guide stays away
+- [pass] en-390-light-end.license: the page is not wider than the window
+- [pass] en-390-light-install.begin: the page names the state and the guide shows
+- [pass] en-390-light-install.begin: the page is not wider than the window
+- [pass] en-390-light-install.begin: the bubble says the lines of the list, and the screen reader's line says them in that order
+- [pass] en-390-light-install.begin: the bubble is on the screen and off what the guide shines on
+- [pass] en-390-light-install.begin: the ring is on its place
+- [pass] en-390-light-install.begin: the bubble is on no control of the page
+- [pass] en-390-light-install.begin: only the mark of a wait turns
+- [pass] en-390-light-install.git: the page names the state and the guide shows
+- [pass] en-390-light-install.git: the page is not wider than the window
+- [pass] en-390-light-install.git: the bubble says the lines of the list, and the screen reader's line says them in that order
+- [pass] en-390-light-install.git: the bubble is on the screen and off what the guide shines on
+- [pass] en-390-light-install.git: the ring is on its place
+- [pass] en-390-light-install.git: the bubble is on no control of the page
+- [pass] en-390-light-install.git: only the mark of a wait turns
+- [pass] en-390-light-install.git.slow: the page names the state and the guide shows
+- [pass] en-390-light-install.git.slow: the page is not wider than the window
+- [pass] en-390-light-install.git.slow: the bubble says the lines of the list, and the screen reader's line says them in that order
+- [pass] en-390-light-install.git.slow: the bubble is on the screen and off what the guide shines on
+- [pass] en-390-light-install.git.slow: the ring is on its place
+- [pass] en-390-light-install.git.slow: the bubble is on no control of the page
+- [pass] en-390-light-install.git.slow: only the mark of a wait turns
+- [pass] en-390-light-install.download: the page names the state and the guide shows
+- [pass] en-390-light-install.download: the page is not wider than the window
+- [pass] en-390-light-install.download: the bubble says the lines of the list, and the screen reader's line says them in that order
+- [pass] en-390-light-install.download: the bubble is on the screen and off what the guide shines on
+- [pass] en-390-light-install.download: the ring is on its place
+- [pass] en-390-light-install.download: the bubble is on no control of the page
+- [pass] en-390-light-install.download: only the mark of a wait turns
+- [pass] en-390-light-install.download.slow: the page names the state and the guide shows
+- [pass] en-390-light-install.download.slow: the page is not wider than the window
+- [pass] en-390-light-install.download.slow: the bubble says the lines of the list, and the screen reader's line says them in that order
+- [pass] en-390-light-install.download.slow: the bubble is on the screen and off what the guide shines on
+- [pass] en-390-light-install.download.slow: the ring is on its place
+- [pass] en-390-light-install.download.slow: the bubble is on no control of the page
+- [pass] en-390-light-install.download.slow: only the mark of a wait turns
+- [pass] en-390-light-install.download.closed: the page names the state and the guide stays away
+- [pass] en-390-light-install.download.closed: the page is not wider than the window
+- [pass] en-390-light-install.download.closed: a closed guide stays away after the page is loaded again
+- [pass] en-390-light-install.check: the page names the state and the guide shows
+- [pass] en-390-light-install.check: the page is not wider than the window
+- [pass] en-390-light-install.check: the bubble says the lines of the list, and the screen reader's line says them in that order
+- [pass] en-390-light-install.check: the bubble is on the screen and off what the guide shines on
+- [pass] en-390-light-install.check: the ring is on its place
+- [pass] en-390-light-install.check: the bubble is on no control of the page
+- [pass] en-390-light-install.check: only the mark of a wait turns
+- [pass] en-390-light-install.check: a page opened in the middle shows the present step alone, with the steps before it as done
+- [pass] en-390-light-install.check.slow: the page names the state and the guide shows
+- [pass] en-390-light-install.check.slow: the page is not wider than the window
+- [pass] en-390-light-install.check.slow: the bubble says the lines of the list, and the screen reader's line says them in that order
+- [pass] en-390-light-install.check.slow: the bubble is on the screen and off what the guide shines on
+- [pass] en-390-light-install.check.slow: the ring is on its place
+- [pass] en-390-light-install.check.slow: the bubble is on no control of the page
+- [pass] en-390-light-install.check.slow: only the mark of a wait turns
+- [pass] en-390-light-install.failed.offline: the page names the state and the guide shows
+- [pass] en-390-light-install.failed.offline: the page is not wider than the window
+- [pass] en-390-light-install.failed.offline: the bubble says the lines of the list, and the screen reader's line says them in that order
+- [pass] en-390-light-install.failed.offline: the bubble is on the screen and off what the guide shines on
+- [pass] en-390-light-install.failed.offline: the ring is on its place
+- [pass] en-390-light-install.failed.offline: the guide shines on one control
+- [pass] en-390-light-install.failed.offline: the bubble is on none of what the list keeps clear
+- [pass] en-390-light-install.failed.offline: the bubble is on no control of the page
+- [pass] en-390-light-install.failed.offline: only the mark of a wait turns
+- [pass] en-390-light-install.failed.disk: the page names the state and the guide shows
+- [pass] en-390-light-install.failed.disk: the page is not wider than the window
+- [pass] en-390-light-install.failed.disk: the bubble says the lines of the list, and the screen reader's line says them in that order
+- [pass] en-390-light-install.failed.disk: the bubble is on the screen and off what the guide shines on
+- [pass] en-390-light-install.failed.disk: the ring is on its place
+- [pass] en-390-light-install.failed.disk: the guide shines on one control
+- [pass] en-390-light-install.failed.disk: the bubble is on none of what the list keeps clear
+- [pass] en-390-light-install.failed.disk: the bubble is on no control of the page
+- [pass] en-390-light-install.failed.disk: only the mark of a wait turns
+- [pass] en-390-light-install.failed.blocked: the page names the state and the guide shows
+- [pass] en-390-light-install.failed.blocked: the page is not wider than the window
+- [pass] en-390-light-install.failed.blocked: the bubble says the lines of the list, and the screen reader's line says them in that order
+- [pass] en-390-light-install.failed.blocked: the bubble is on the screen and off what the guide shines on
+- [pass] en-390-light-install.failed.blocked: the ring is on its place
+- [pass] en-390-light-install.failed.blocked: the guide shines on one control
+- [pass] en-390-light-install.failed.blocked: the bubble is on none of what the list keeps clear
+- [pass] en-390-light-install.failed.blocked: the bubble is on no control of the page
+- [pass] en-390-light-install.failed.blocked: only the mark of a wait turns
+- [pass] en-390-light-install.failed.other: the page names the state and the guide shows
+- [pass] en-390-light-install.failed.other: the page is not wider than the window
+- [pass] en-390-light-install.failed.other: the bubble says the lines of the list, and the screen reader's line says them in that order
+- [pass] en-390-light-install.failed.other: the bubble is on the screen and off what the guide shines on
+- [pass] en-390-light-install.failed.other: the ring is on its place
+- [pass] en-390-light-install.failed.other: the guide shines on one control
+- [pass] en-390-light-install.failed.other: the bubble is on none of what the list keeps clear
+- [pass] en-390-light-install.failed.other: the bubble is on no control of the page
+- [pass] en-390-light-install.failed.other: only the mark of a wait turns
+- [pass] en-390-light-start.wait: the page names the state and the guide shows
+- [pass] en-390-light-start.wait: the page is not wider than the window
+- [pass] en-390-light-start.wait: the bubble says the lines of the list, and the screen reader's line says them in that order
+- [pass] en-390-light-start.wait: the bubble is on the screen and off what the guide shines on
+- [pass] en-390-light-start.wait: the ring is on its place
+- [pass] en-390-light-start.wait: the bubble is on no control of the page
+- [pass] en-390-light-start.wait: only the mark of a wait turns
+- [pass] en-390-light-start.wait.slow: the page names the state and the guide shows
+- [pass] en-390-light-start.wait.slow: the page is not wider than the window
+- [pass] en-390-light-start.wait.slow: the bubble says the lines of the list, and the screen reader's line says them in that order
+- [pass] en-390-light-start.wait.slow: the bubble is on the screen and off what the guide shines on
+- [pass] en-390-light-start.wait.slow: the ring is on its place
+- [pass] en-390-light-start.wait.slow: the bubble is on no control of the page
+- [pass] en-390-light-start.wait.slow: only the mark of a wait turns
+- [pass] en-390-light-start.failed: the page names the state and the guide shows
+- [pass] en-390-light-start.failed: the page is not wider than the window
+- [pass] en-390-light-start.failed: the bubble says the lines of the list, and the screen reader's line says them in that order
+- [pass] en-390-light-start.failed: the bubble is on the screen and off what the guide shines on
+- [pass] en-390-light-start.failed: the ring is on its place
+- [pass] en-390-light-start.failed: the guide shines on one control
+- [pass] en-390-light-start.failed: the bubble is on none of what the list keeps clear
+- [pass] en-390-light-start.failed: the bubble is on no control of the page
+- [pass] en-390-light-start.failed: only the mark of a wait turns
+- [pass] en-390-light-done: the page names the state and the guide shows
+- [pass] en-390-light-done: the page is not wider than the window
+- [pass] en-390-light-done: the bubble says the lines of the list, and the screen reader's line says them in that order
+- [pass] en-390-light-done: the bubble is on the screen and off what the guide shines on
+- [pass] en-390-light-done: the ring is on its place
+- [pass] en-390-light-done: the bubble is on no control of the page
+- [pass] en-390-light-done: only the mark of a wait turns
+- [pass] en-390-light-end.stopped: the page names the state and the guide shows
+- [pass] en-390-light-end.stopped: the page is not wider than the window
+- [pass] en-390-light-end.stopped: the bubble says the lines of the list, and the screen reader's line says them in that order
+- [pass] en-390-light-end.stopped: the bubble is on the screen and off what the guide shines on
+- [pass] en-390-light-end.stopped: the ring is on its place
+- [pass] en-390-light-end.stopped: the bubble is on no control of the page
+- [pass] en-390-light-end.stopped: only the mark of a wait turns
+- [pass] en-390-dark-language: the page names the state and the guide stays away
+- [pass] en-390-dark-language: the page is not wider than the window
+- [pass] en-390-dark-consent: the page names the state and the guide shows
+- [pass] en-390-dark-consent: the page is not wider than the window
+- [pass] en-390-dark-consent: the bubble says the lines of the list, and the screen reader's line says them in that order
+- [pass] en-390-dark-consent: the bubble is on the screen and off what the guide shines on
+- [pass] en-390-dark-consent: the ring is on its place
+- [pass] en-390-dark-consent: the bubble is on none of what the list keeps clear
+- [pass] en-390-dark-consent: the bubble is on no control of the page
+- [pass] en-390-dark-consent: only the mark of a wait turns
+- [pass] en-390-dark-end.declined: the page names the state and the guide stays away
+- [pass] en-390-dark-end.declined: the page is not wider than the window
+- [pass] en-390-dark-license: the page names the state and the guide shows
+- [pass] en-390-dark-license: the page is not wider than the window
+- [pass] en-390-dark-license: the bubble says the lines of the list, and the screen reader's line says them in that order
+- [pass] en-390-dark-license: the bubble is on the screen and off what the guide shines on
+- [pass] en-390-dark-license: the ring is on its place
+- [pass] en-390-dark-license: the bubble is on none of what the list keeps clear
+- [pass] en-390-dark-license: the bubble is on no control of the page
+- [pass] en-390-dark-license: only the mark of a wait turns
+- [pass] en-390-dark-end.license: the page names the state and the guide stays away
+- [pass] en-390-dark-end.license: the page is not wider than the window
+- [pass] en-390-dark-install.begin: the page names the state and the guide shows
+- [pass] en-390-dark-install.begin: the page is not wider than the window
+- [pass] en-390-dark-install.begin: the bubble says the lines of the list, and the screen reader's line says them in that order
+- [pass] en-390-dark-install.begin: the bubble is on the screen and off what the guide shines on
+- [pass] en-390-dark-install.begin: the ring is on its place
+- [pass] en-390-dark-install.begin: the bubble is on no control of the page
+- [pass] en-390-dark-install.begin: only the mark of a wait turns
+- [pass] en-390-dark-install.git: the page names the state and the guide shows
+- [pass] en-390-dark-install.git: the page is not wider than the window
+- [pass] en-390-dark-install.git: the bubble says the lines of the list, and the screen reader's line says them in that order
+- [pass] en-390-dark-install.git: the bubble is on the screen and off what the guide shines on
+- [pass] en-390-dark-install.git: the ring is on its place
+- [pass] en-390-dark-install.git: the bubble is on no control of the page
+- [pass] en-390-dark-install.git: only the mark of a wait turns
+- [pass] en-390-dark-install.git.slow: the page names the state and the guide shows
+- [pass] en-390-dark-install.git.slow: the page is not wider than the window
+- [pass] en-390-dark-install.git.slow: the bubble says the lines of the list, and the screen reader's line says them in that order
+- [pass] en-390-dark-install.git.slow: the bubble is on the screen and off what the guide shines on
+- [pass] en-390-dark-install.git.slow: the ring is on its place
+- [pass] en-390-dark-install.git.slow: the bubble is on no control of the page
+- [pass] en-390-dark-install.git.slow: only the mark of a wait turns
+- [pass] en-390-dark-install.download: the page names the state and the guide shows
+- [pass] en-390-dark-install.download: the page is not wider than the window
+- [pass] en-390-dark-install.download: the bubble says the lines of the list, and the screen reader's line says them in that order
+- [pass] en-390-dark-install.download: the bubble is on the screen and off what the guide shines on
+- [pass] en-390-dark-install.download: the ring is on its place
+- [pass] en-390-dark-install.download: the bubble is on no control of the page
+- [pass] en-390-dark-install.download: only the mark of a wait turns
+- [pass] en-390-dark-install.download.slow: the page names the state and the guide shows
+- [pass] en-390-dark-install.download.slow: the page is not wider than the window
+- [pass] en-390-dark-install.download.slow: the bubble says the lines of the list, and the screen reader's line says them in that order
+- [pass] en-390-dark-install.download.slow: the bubble is on the screen and off what the guide shines on
+- [pass] en-390-dark-install.download.slow: the ring is on its place
+- [pass] en-390-dark-install.download.slow: the bubble is on no control of the page
+- [pass] en-390-dark-install.download.slow: only the mark of a wait turns
+- [pass] en-390-dark-install.download.closed: the page names the state and the guide stays away
+- [pass] en-390-dark-install.download.closed: the page is not wider than the window
+- [pass] en-390-dark-install.download.closed: a closed guide stays away after the page is loaded again
+- [pass] en-390-dark-install.check: the page names the state and the guide shows
+- [pass] en-390-dark-install.check: the page is not wider than the window
+- [pass] en-390-dark-install.check: the bubble says the lines of the list, and the screen reader's line says them in that order
+- [pass] en-390-dark-install.check: the bubble is on the screen and off what the guide shines on
+- [pass] en-390-dark-install.check: the ring is on its place
+- [pass] en-390-dark-install.check: the bubble is on no control of the page
+- [pass] en-390-dark-install.check: only the mark of a wait turns
+- [pass] en-390-dark-install.check: a page opened in the middle shows the present step alone, with the steps before it as done
+- [pass] en-390-dark-install.check.slow: the page names the state and the guide shows
+- [pass] en-390-dark-install.check.slow: the page is not wider than the window
+- [pass] en-390-dark-install.check.slow: the bubble says the lines of the list, and the screen reader's line says them in that order
+- [pass] en-390-dark-install.check.slow: the bubble is on the screen and off what the guide shines on
+- [pass] en-390-dark-install.check.slow: the ring is on its place
+- [pass] en-390-dark-install.check.slow: the bubble is on no control of the page
+- [pass] en-390-dark-install.check.slow: only the mark of a wait turns
+- [pass] en-390-dark-install.failed.offline: the page names the state and the guide shows
+- [pass] en-390-dark-install.failed.offline: the page is not wider than the window
+- [pass] en-390-dark-install.failed.offline: the bubble says the lines of the list, and the screen reader's line says them in that order
+- [pass] en-390-dark-install.failed.offline: the bubble is on the screen and off what the guide shines on
+- [pass] en-390-dark-install.failed.offline: the ring is on its place
+- [pass] en-390-dark-install.failed.offline: the guide shines on one control
+- [pass] en-390-dark-install.failed.offline: the bubble is on none of what the list keeps clear
+- [pass] en-390-dark-install.failed.offline: the bubble is on no control of the page
+- [pass] en-390-dark-install.failed.offline: only the mark of a wait turns
+- [pass] en-390-dark-install.failed.disk: the page names the state and the guide shows
+- [pass] en-390-dark-install.failed.disk: the page is not wider than the window
+- [pass] en-390-dark-install.failed.disk: the bubble says the lines of the list, and the screen reader's line says them in that order
+- [pass] en-390-dark-install.failed.disk: the bubble is on the screen and off what the guide shines on
+- [pass] en-390-dark-install.failed.disk: the ring is on its place
+- [pass] en-390-dark-install.failed.disk: the guide shines on one control
+- [pass] en-390-dark-install.failed.disk: the bubble is on none of what the list keeps clear
+- [pass] en-390-dark-install.failed.disk: the bubble is on no control of the page
+- [pass] en-390-dark-install.failed.disk: only the mark of a wait turns
+- [pass] en-390-dark-install.failed.blocked: the page names the state and the guide shows
+- [pass] en-390-dark-install.failed.blocked: the page is not wider than the window
+- [pass] en-390-dark-install.failed.blocked: the bubble says the lines of the list, and the screen reader's line says them in that order
+- [pass] en-390-dark-install.failed.blocked: the bubble is on the screen and off what the guide shines on
+- [pass] en-390-dark-install.failed.blocked: the ring is on its place
+- [pass] en-390-dark-install.failed.blocked: the guide shines on one control
+- [pass] en-390-dark-install.failed.blocked: the bubble is on none of what the list keeps clear
+- [pass] en-390-dark-install.failed.blocked: the bubble is on no control of the page
+- [pass] en-390-dark-install.failed.blocked: only the mark of a wait turns
+- [pass] en-390-dark-install.failed.other: the page names the state and the guide shows
+- [pass] en-390-dark-install.failed.other: the page is not wider than the window
+- [pass] en-390-dark-install.failed.other: the bubble says the lines of the list, and the screen reader's line says them in that order
+- [pass] en-390-dark-install.failed.other: the bubble is on the screen and off what the guide shines on
+- [pass] en-390-dark-install.failed.other: the ring is on its place
+- [pass] en-390-dark-install.failed.other: the guide shines on one control
+- [pass] en-390-dark-install.failed.other: the bubble is on none of what the list keeps clear
+- [pass] en-390-dark-install.failed.other: the bubble is on no control of the page
+- [pass] en-390-dark-install.failed.other: only the mark of a wait turns
+- [pass] en-390-dark-start.wait: the page names the state and the guide shows
+- [pass] en-390-dark-start.wait: the page is not wider than the window
+- [pass] en-390-dark-start.wait: the bubble says the lines of the list, and the screen reader's line says them in that order
+- [pass] en-390-dark-start.wait: the bubble is on the screen and off what the guide shines on
+- [pass] en-390-dark-start.wait: the ring is on its place
+- [pass] en-390-dark-start.wait: the bubble is on no control of the page
+- [pass] en-390-dark-start.wait: only the mark of a wait turns
+- [pass] en-390-dark-start.wait.slow: the page names the state and the guide shows
+- [pass] en-390-dark-start.wait.slow: the page is not wider than the window
+- [pass] en-390-dark-start.wait.slow: the bubble says the lines of the list, and the screen reader's line says them in that order
+- [pass] en-390-dark-start.wait.slow: the bubble is on the screen and off what the guide shines on
+- [pass] en-390-dark-start.wait.slow: the ring is on its place
+- [pass] en-390-dark-start.wait.slow: the bubble is on no control of the page
+- [pass] en-390-dark-start.wait.slow: only the mark of a wait turns
+- [pass] en-390-dark-start.failed: the page names the state and the guide shows
+- [pass] en-390-dark-start.failed: the page is not wider than the window
+- [pass] en-390-dark-start.failed: the bubble says the lines of the list, and the screen reader's line says them in that order
+- [pass] en-390-dark-start.failed: the bubble is on the screen and off what the guide shines on
+- [pass] en-390-dark-start.failed: the ring is on its place
+- [pass] en-390-dark-start.failed: the guide shines on one control
+- [pass] en-390-dark-start.failed: the bubble is on none of what the list keeps clear
+- [pass] en-390-dark-start.failed: the bubble is on no control of the page
+- [pass] en-390-dark-start.failed: only the mark of a wait turns
+- [pass] en-390-dark-done: the page names the state and the guide shows
+- [pass] en-390-dark-done: the page is not wider than the window
+- [pass] en-390-dark-done: the bubble says the lines of the list, and the screen reader's line says them in that order
+- [pass] en-390-dark-done: the bubble is on the screen and off what the guide shines on
+- [pass] en-390-dark-done: the ring is on its place
+- [pass] en-390-dark-done: the bubble is on no control of the page
+- [pass] en-390-dark-done: only the mark of a wait turns
+- [pass] en-390-dark-end.stopped: the page names the state and the guide shows
+- [pass] en-390-dark-end.stopped: the page is not wider than the window
+- [pass] en-390-dark-end.stopped: the bubble says the lines of the list, and the screen reader's line says them in that order
+- [pass] en-390-dark-end.stopped: the bubble is on the screen and off what the guide shines on
+- [pass] en-390-dark-end.stopped: the ring is on its place
+- [pass] en-390-dark-end.stopped: the bubble is on no control of the page
+- [pass] en-390-dark-end.stopped: only the mark of a wait turns
+
+# the words of the page that the bubble lies over (no check: the list says what the bubble keeps clear, and it keeps off every control)
+- en-390-light-install.failed.offline: #install-cause
+- en-390-light-install.failed.disk: #install-cause
+- en-390-light-install.failed.blocked: #install-cause
+- en-390-dark-install.failed.offline: #install-cause
+- en-390-dark-install.failed.disk: #install-cause
+- en-390-dark-install.failed.blocked: #install-cause
+
+# measured for the accessibility table of the report (no check here: the report says what passes)
+- ko-1440-light-install.download: the keyboard on the close button {"onTheCloseButton":true,"focusVisible":true,"line":"solid 2px rgb(85, 56, 209)"}
+- ko-1440-light: the lowest contrast of the bubble's words against the bubble is 6.12:1, of its mark and its close button 5.04:1; the close button is 28 by 28 px
+- ko-1440-dark-install.download: the keyboard on the close button {"onTheCloseButton":true,"focusVisible":true,"line":"solid 2px rgb(168, 156, 247)"}
+- ko-1440-dark: the lowest contrast of the bubble's words against the bubble is 6.85:1, of its mark and its close button 5.68:1; the close button is 28 by 28 px
+- ko-390-light-install.download: the keyboard on the close button {"onTheCloseButton":true,"focusVisible":true,"line":"solid 2px rgb(85, 56, 209)"}
+- ko-390-light: the lowest contrast of the bubble's words against the bubble is 6.12:1, of its mark and its close button 5.04:1; the close button is 44 by 44 px
+- ko-390-dark-install.download: the keyboard on the close button {"onTheCloseButton":true,"focusVisible":true,"line":"solid 2px rgb(168, 156, 247)"}
+- ko-390-dark: the lowest contrast of the bubble's words against the bubble is 6.85:1, of its mark and its close button 5.68:1; the close button is 44 by 44 px
+- en-390-light-install.download: the keyboard on the close button {"onTheCloseButton":true,"focusVisible":true,"line":"solid 2px rgb(85, 56, 209)"}
+- en-390-light: the lowest contrast of the bubble's words against the bubble is 6.12:1, of its mark and its close button 5.04:1; the close button is 44 by 44 px
+- en-390-dark-install.download: the keyboard on the close button {"onTheCloseButton":true,"focusVisible":true,"line":"solid 2px rgb(168, 156, 247)"}
+- en-390-dark: the lowest contrast of the bubble's words against the bubble is 6.85:1, of its mark and its close button 5.68:1; the close button is 44 by 44 px
