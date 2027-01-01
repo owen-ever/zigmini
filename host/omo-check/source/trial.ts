@@ -287,7 +287,8 @@ if (import.meta.main) {
 	if (engine === undefined || folder === undefined || file === undefined) throw new Error("usage: trial.ts <engine folder> <empty folder> <report.json> [--python <folder>] [--path <folder>]");
 	const { calls, report } = await runTrial(engine, folder, values);
 	const problems = trialProblems(calls, report, values.python !== undefined);
-	writeFileSync(file, `${JSON.stringify({ problems, ...report }, null, 2).replaceAll(JSON.stringify(folder).slice(1, -1), "<folder>").replaceAll(JSON.stringify(engine).slice(1, -1), "<engine>")}\n`);
+	const places = [[join(folder, "home"), "<home>"], [folder, "<folder>"], [engine, "<engine>"]] as const;
+	writeFileSync(file, `${places.reduce((text, [path, name]) => text.replaceAll(JSON.stringify(path).slice(1, -1), name), JSON.stringify({ problems, ...report }, null, 2))}\n`);
 	// The conversation of a session is never thrown away, not even this one.
 	cpSync(join(folder, "sessions"), `${file}.sessions`, { recursive: true });
 	for (const problem of problems) console.error(problem);

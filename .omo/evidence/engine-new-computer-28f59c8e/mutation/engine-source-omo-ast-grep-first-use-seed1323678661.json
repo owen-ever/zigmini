@@ -1,0 +1,87 @@
+{
+  "seed": 1323678661,
+  "candidates": [
+    "host/omo-check/source/omo/ast-grep-first-use.patch#separate-downloads#0#+  if (pending) return pending",
+    "host/omo-check/source/omo/ast-grep-first-use.patch#retain-failure#0#+    downloads.delete(targetDir)",
+    "host/omo-check/source/omo/ast-grep-first-use.patch#equality-flip#0#+    const root = options.platform === \"win32\"",
+    "host/omo-check/source/omo/ast-grep-first-use.patch#other-cache#0#+    directories.push(join(root, \"omo-ast-grep\", \"bin\"))",
+    "host/omo-check/source/omo/ast-grep-first-use.patch#logical-flip#0#+      if (!locked || !(await readFile(destination).catch(() => null))?.equals(program)) throw error",
+    "host/omo-check/source/omo/ast-grep-first-use.patch#negation-removal#0#+      if (!locked || !(await readFile(destination).catch(() => null))?.equals(program)) throw error",
+    "host/omo-check/source/omo/ast-grep-first-use.patch#negation-removal#1#+      if (!locked || !(await readFile(destination).catch(() => null))?.equals(program)) throw error",
+    "host/omo-check/source/omo/ast-grep-first-use.patch#trust-pip#0#+    if ast_grep_present; then",
+    "host/omo-check/source/omo/ast-grep-first-use.patch#skip-install#0#+      sgPath = await downloadSg(options)"
+  ],
+  "results": [
+    {
+      "id": "host/omo-check/source/omo/ast-grep-first-use.patch#other-cache#0#+    directories.push(join(root, \"omo-ast-grep\", \"bin\"))",
+      "file": "host/omo-check/source/omo/ast-grep-first-use.patch",
+      "line": 205,
+      "operator": "other-cache",
+      "killedBy": "tools find the installer cache on POSIX and Windows: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 2929,
+      "peakBytes": 77250560
+    },
+    {
+      "id": "host/omo-check/source/omo/ast-grep-first-use.patch#trust-pip#0#+    if ast_grep_present; then",
+      "file": "host/omo-check/source/omo/ast-grep-first-use.patch",
+      "line": 155,
+      "operator": "trust-pip",
+      "killedBy": "pip outside PATH falls through to GitHub: The input did not match the regular expression /pip.*not found/i. Input:",
+      "verdict": "killed",
+      "ms": 2894,
+      "peakBytes": 77414400
+    },
+    {
+      "id": "host/omo-check/source/omo/ast-grep-first-use.patch#logical-flip#0#+      if (!locked || !(await readFile(destination).catch(() => null))?.equals(program)) throw error",
+      "file": "host/omo-check/source/omo/ast-grep-first-use.patch",
+      "line": 275,
+      "operator": "logical-flip",
+      "killedBy": "different bytes or an unrelated rename error stop the search: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 2991,
+      "peakBytes": 74711040
+    },
+    {
+      "id": "host/omo-check/source/omo/ast-grep-first-use.patch#equality-flip#0#+    const root = options.platform === \"win32\"",
+      "file": "host/omo-check/source/omo/ast-grep-first-use.patch",
+      "line": 202,
+      "operator": "equality-flip",
+      "killedBy": "tools find the installer cache on POSIX and Windows: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 2762,
+      "peakBytes": 76906496
+    },
+    {
+      "id": "host/omo-check/source/omo/ast-grep-first-use.patch#separate-downloads#0#+  if (pending) return pending",
+      "file": "host/omo-check/source/omo/ast-grep-first-use.patch",
+      "line": 52,
+      "operator": "separate-downloads",
+      "killedBy": "two searches share one download: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 2536,
+      "peakBytes": 75169792
+    },
+    {
+      "id": "host/omo-check/source/omo/ast-grep-first-use.patch#skip-install#0#+      sgPath = await downloadSg(options)",
+      "file": "host/omo-check/source/omo/ast-grep-first-use.patch",
+      "line": 33,
+      "operator": "skip-install",
+      "killedBy": "first search runs the verified download without a probe: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 1962,
+      "peakBytes": 73891840
+    },
+    {
+      "id": "host/omo-check/source/omo/ast-grep-first-use.patch#retain-failure#0#+    downloads.delete(targetDir)",
+      "file": "host/omo-check/source/omo/ast-grep-first-use.patch",
+      "line": 58,
+      "operator": "retain-failure",
+      "killedBy": "HTTP 404 is reported and the next call retries: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 2693,
+      "peakBytes": 76447744
+    }
+  ],
+  "survivors": []
+}

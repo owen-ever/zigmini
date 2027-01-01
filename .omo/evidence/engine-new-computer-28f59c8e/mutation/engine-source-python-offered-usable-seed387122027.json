@@ -1,0 +1,91 @@
+{
+  "seed": 387122027,
+  "candidates": [
+    "host/omo-check/source/senpi/python-offered-usable.patch#logical-flip#0#+\tif (checked && !checked.ok) availability = { ...peeked, py: { ...peeked.py, detected: checked } };",
+    "host/omo-check/source/senpi/python-offered-usable.patch#negation-removal#0#+\tif (checked && !checked.ok) availability = { ...peeked, py: { ...peeked.py, detected: checked } };",
+    "host/omo-check/source/senpi/python-offered-usable.patch#equality-flip#0#+\t\tif (hostPlatform !== \"darwin\" || posix.resolve(path ?? command) !== \"/usr/bin/python3\") return path;",
+    "host/omo-check/source/senpi/python-offered-usable.patch#equality-flip#1#+\t\tif (hostPlatform !== \"darwin\" || posix.resolve(path ?? command) !== \"/usr/bin/python3\") return path;",
+    "host/omo-check/source/senpi/python-offered-usable.patch#logical-flip#0#+\t\tif (hostPlatform !== \"darwin\" || posix.resolve(path ?? command) !== \"/usr/bin/python3\") return path;",
+    "host/omo-check/source/senpi/python-offered-usable.patch#different-stub#0#+\t\tif (hostPlatform !== \"darwin\" || posix.resolve(path ?? command) !== \"/usr/bin/python3\") return path;",
+    "host/omo-check/source/senpi/python-offered-usable.patch#equality-flip#0#+\treturn folder !== undefined && files.exists(posix.join(folder, \"usr/bin/python3\"));",
+    "host/omo-check/source/senpi/python-offered-usable.patch#logical-flip#0#+\treturn folder !== undefined && files.exists(posix.join(folder, \"usr/bin/python3\"));",
+    "host/omo-check/source/senpi/python-offered-usable.patch#boolean-flip#0#+\t\t\tenv: { ...process.env, PYTHON_MANAGER_AUTOMATIC_INSTALL: \"false\" },",
+    "host/omo-check/source/senpi/python-offered-usable.patch#equality-flip#0#+\t\tif (pythonUnavailableReason !== undefined && isRunCall(value) && value.language === \"py\") {",
+    "host/omo-check/source/senpi/python-offered-usable.patch#equality-flip#1#+\t\tif (pythonUnavailableReason !== undefined && isRunCall(value) && value.language === \"py\") {",
+    "host/omo-check/source/senpi/python-offered-usable.patch#logical-flip#0#+\t\tif (pythonUnavailableReason !== undefined && isRunCall(value) && value.language === \"py\") {",
+    "host/omo-check/source/senpi/python-offered-usable.patch#logical-flip#1#+\t\tif (pythonUnavailableReason !== undefined && isRunCall(value) && value.language === \"py\") {"
+  ],
+  "results": [
+    {
+      "id": "host/omo-check/source/senpi/python-offered-usable.patch#logical-flip#0#+\t\tif (hostPlatform !== \"darwin\" || posix.resolve(path ?? command) !== \"/usr/bin/python3\") return path;",
+      "file": "host/omo-check/source/senpi/python-offered-usable.patch",
+      "line": 183,
+      "operator": "logical-flip",
+      "killedBy": "a Mac skips the stub and tries python: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 3014,
+      "peakBytes": 377077760
+    },
+    {
+      "id": "host/omo-check/source/senpi/python-offered-usable.patch#logical-flip#0#+\t\tif (pythonUnavailableReason !== undefined && isRunCall(value) && value.language === \"py\") {",
+      "file": "host/omo-check/source/senpi/python-offered-usable.patch",
+      "line": 290,
+      "operator": "logical-flip",
+      "killedBy": "eval explains old Python to the caller: Validation failed for tool \"eval\":",
+      "verdict": "killed",
+      "ms": 3179,
+      "peakBytes": 377257984
+    },
+    {
+      "id": "host/omo-check/source/senpi/python-offered-usable.patch#logical-flip#1#+\t\tif (pythonUnavailableReason !== undefined && isRunCall(value) && value.language === \"py\") {",
+      "file": "host/omo-check/source/senpi/python-offered-usable.patch",
+      "line": 290,
+      "operator": "logical-flip",
+      "killedBy": "eval explains old Python to the caller: Validation failed for tool \"eval\":",
+      "verdict": "killed",
+      "ms": 3127,
+      "peakBytes": 377536512
+    },
+    {
+      "id": "host/omo-check/source/senpi/python-offered-usable.patch#equality-flip#0#+\t\tif (hostPlatform !== \"darwin\" || posix.resolve(path ?? command) !== \"/usr/bin/python3\") return path;",
+      "file": "host/omo-check/source/senpi/python-offered-usable.patch",
+      "line": 183,
+      "operator": "equality-flip",
+      "killedBy": "a Mac without tools never starts the stub at open or on demand: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 2700,
+      "peakBytes": 396345344
+    },
+    {
+      "id": "host/omo-check/source/senpi/python-offered-usable.patch#logical-flip#0#+\treturn folder !== undefined && files.exists(posix.join(folder, \"usr/bin/python3\"));",
+      "file": "host/omo-check/source/senpi/python-offered-usable.patch",
+      "line": 168,
+      "operator": "logical-flip",
+      "killedBy": "a Mac without tools never starts the stub at open or on demand: The \"paths[0]\" property must be of type string, got undefined",
+      "verdict": "killed",
+      "ms": 2676,
+      "peakBytes": 388284416
+    },
+    {
+      "id": "host/omo-check/source/senpi/python-offered-usable.patch#equality-flip#0#+\t\tif (pythonUnavailableReason !== undefined && isRunCall(value) && value.language === \"py\") {",
+      "file": "host/omo-check/source/senpi/python-offered-usable.patch",
+      "line": 290,
+      "operator": "equality-flip",
+      "killedBy": "eval explains old Python to the caller: The input did not match the regular expression /Python 3\\.9\\.6.*3\\.10/. Input:",
+      "verdict": "killed",
+      "ms": 2965,
+      "peakBytes": 378306560
+    },
+    {
+      "id": "host/omo-check/source/senpi/python-offered-usable.patch#logical-flip#0#+\tif (checked && !checked.ok) availability = { ...peeked, py: { ...peeked.py, detected: checked } };",
+      "file": "host/omo-check/source/senpi/python-offered-usable.patch",
+      "line": 103,
+      "operator": "logical-flip",
+      "killedBy": "a Mac without tools never starts the stub at open or on demand: undefined is not an object (evaluating 'checked.ok')",
+      "verdict": "killed",
+      "ms": 2871,
+      "peakBytes": 377962496
+    }
+  ],
+  "survivors": []
+}
