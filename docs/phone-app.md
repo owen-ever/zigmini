@@ -118,6 +118,8 @@ The chat opens. Your phone is connected.
 
 ### If the phone can't scan the code
 
+If you didn't allow the camera, the app says **The camera can't be used**. Press **Allow the camera** or **Open the phone's settings** to allow it. To enroll without the camera, follow these steps.
+
 1. On the computer, press **Copy the enrollment text** beside the second QR code.
 2. Send the text to your phone. Don't show it to anyone else, because it can connect a phone to your computer.
 3. In the app, paste it into **Paste the enrollment text** and press **Enroll**. You can leave **Gateway address** empty.

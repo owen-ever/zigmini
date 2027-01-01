@@ -71,6 +71,7 @@ import dev.zigmini.core.WorkDetail
 import dev.zigmini.core.WorkMark
 import dev.zigmini.core.usageDue
 import dev.zigmini.core.usageFailureOf
+import dev.zigmini.core.usageRenewalOf
 import dev.zigmini.core.usageSideOf
 import dev.zigmini.core.workDetailMissing
 import dev.zigmini.core.workMarkOf
@@ -203,7 +204,6 @@ import dev.zigmini.app.ui.themeChoiceOf
 import dev.zigmini.app.ui.thinkingLevelLabel
 import dev.zigmini.app.ui.withEnabled
 import dev.zigmini.core.saveUiLanguage
-import dev.zigmini.core.screenLanguage
 import dev.zigmini.core.uiLanguage
 import dev.zigmini.core.uiLanguageOf
 import dev.zigmini.core.UpdateAnswer
@@ -284,6 +284,8 @@ data class UiState(
     val screen: Screen = Screen.Loading,
     val gatewayFailure: GatewayFailure? = null,
     val pairingMessage: String? = null,
+    /** What was in the way of the camera when somebody wanted to scan the QR code; null while nothing is known to be. */
+    val cameraHelp: CameraHelp? = null,
     /** Shown alone while it waits; the state below it stays as it was, and so does the connection to the active gateway. */
     val enrollWait: EnrollWait? = null,
     val busy: Boolean = false,
@@ -754,14 +756,7 @@ class AppModel internal constructor(
         )
     }
 
-    /**
-     * The language of the screens with gateway [id] in use, or with none. The app's own resources have the phone's language, and the one
-     * that somebody picked for this app alone in the phone's settings where there is one.
-     */
-    private fun languageWith(id: String?): UiLanguage = screenLanguage(
-        id?.let { gateways.settings(it).getString(GatewayStore.KEY_UI_LANGUAGE, null) },
-        getApplication<Application>().resources.configuration.locales[0].language,
-    )
+    private fun languageWith(id: String?): UiLanguage = gateways.languageWith(id)
 
     /** The phone may have another language now: the system builds the activity anew for that, but this model stays. */
     fun followPhoneLanguage() = _ui.update { it.copy(uiLanguage = languageWith(it.activeGateway)) }
@@ -822,6 +817,8 @@ class AppModel internal constructor(
         }
         _ui.update { it.copy(notice = notice) }
     }
+
+    fun showCameraHelp(help: CameraHelp?) = _ui.update { it.copy(cameraHelp = help) }
 
     /** A scanned (or pasted) `zigmini://enroll` text: enrolls with the gateway it names. */
     fun enrollScanned(text: String) {
@@ -2872,6 +2869,8 @@ class AppModel internal constructor(
         session.entry?.let { gateways.settings(it.gatewayId).edit().putString(GatewayStore.KEY_UI_LANGUAGE, lang.wire).apply() }
         val changed = _ui.value.uiLanguage != lang
         _ui.update { it.copy(uiLanguage = lang) }
+        // The connection notification and the names of the channels have the language of the screens (bug 1063).
+        if (changed && session.credential != null) ConnectionService.start(getApplication())
         // The gateway words an update's step and failure in the saved language, so they are read again in the new one.
         if (changed && _ui.value.updateLine != null) loadUpdateState()
     }
@@ -3590,7 +3589,7 @@ class AppModel internal constructor(
     fun readUsage(now: Boolean) {
         if (_ui.value.connection != GatewaySocket.State.OPEN || _ui.value.usage.supported == false || usageLoad?.isActive == true) return
         val at = System.currentTimeMillis()
-        if (!now && !usageDue(usageAskedAt, at)) return
+        if (!now && !usageDue(usageAskedAt, at, usageRenewalOf(_ui.value.usage.usage))) return
         usageAskedAt = at
         val s = session
         _ui.update { it.copy(usage = it.usage.copy(loading = true)) }

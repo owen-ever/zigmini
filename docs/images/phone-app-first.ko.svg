@@ -12,7 +12,7 @@
 <text x="120" y="149" font-size="16" font-weight="600" fill="#2c1a78">QR로 등록</text>
 <rect x="31" y="115" width="338" height="56" rx="28" fill="none" stroke="#c2260c" stroke-width="3"/>
 <path d="M200 186V175" stroke="#c2260c" stroke-width="3" marker-end="url(#a)"/><rect x="130" y="185" width="140" height="30" rx="15" fill="#c2260c"/><text x="200" y="205" font-size="14" font-weight="600" fill="#fff" text-anchor="middle">여기를 누릅니다</text>
-<text x="36" y="244" font-size="13.5" fill="#555866">QR을 찍을 수 없으면 맥의 설정 &gt;</text>
+<text x="36" y="244" font-size="13.5" fill="#555866">QR을 찍을 수 없으면 컴퓨터의 설정 &gt;</text>
 <text x="36" y="264" font-size="13.5" fill="#555866">폰과 외부 접속 &gt; …</text>
 <rect x="36" y="282" width="328" height="46" rx="11" fill="none" stroke="#a4a8b6" stroke-width="1"/>
 <text x="52" y="311" font-size="15" fill="#555866">게이트웨이 주소</text>

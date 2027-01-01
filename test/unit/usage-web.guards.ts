@@ -299,8 +299,8 @@ export const GUARDS: readonly Guard<Modules>[] = [
 	{ name: "the strip's mark of a used-up five-hour limit goes away at the reset by the page's one timer, without a new answer, and the page waits for no reset it does not know", run: async (m) => {
 		const t = m.i18n.t;
 		const time = clock();
-		const limit = (number: number, hoursLeft: number | null) => account("chatgpt", number, [win("5h", 100, hoursLeft, null, SESSION), win("7d", 16, 84)]);
-		const answer = (...reached: unknown[]) => good({ accounts: [account("claude", 1, week(58), { pinned: true }), ...reached], readAt: READ });
+		const limit = (number: number, hoursLeft: number | null) => account("chatgpt", number, [win("5h", 100, hoursLeft, null, SESSION), win("7d", 16, null)]);
+		const answer = (...reached: unknown[]) => good({ accounts: [account("claude", 1, [win("7d", 58, null)], { pinned: true }), ...reached], readAt: READ });
 		const r = rig(m, [answer(limit(1, 1.5), limit(2, 3)), answer(limit(1, null)), answer(limit(1, 30 * 24)), answer()], { now: time.now });
 		const root = r.doc.createElement("div");
 		r.doc.body.append(root);
@@ -309,7 +309,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		const { renderSide } = appFunctions<{ renderSide: () => void }>(m.app, ["renderSide", "watchReset"], {
 			side: { usage: r.panel, strip, todo: { render: () => {} }, work: { update: () => {} } }, boardView: () => ({ slots: [] }), sortedDecisions: () => [],
 			inbox: { state: { details: new Map(), counters: {} } }, badgeCount: () => 0, modelConv: "main", modelInfo: null, mainProvider: "claude", connState: "open", lostAt: null,
-			resetTimer: null, ...time.page,
+			resetTimer: null, refreshUsage: () => {}, ...time.page,
 		});
 		const weekly = t("strip.usage.pinned", { value: t("usage.value.left", { percent: 42 }), provider: "Claude", number: 1, count: 1 });
 		const said = (number: number, hours: number) => t("strip.usage.reached", { provider: "ChatGPT", number, time: m.insight.stamp(at(hours), time.now()) });
@@ -328,7 +328,10 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		time.to(NOW + 1.5 * HOUR - 1);
 		strictEqual(time.timers.size, 1);
 		time.to(NOW + 1.5 * HOUR);
-		deepStrictEqual(seen(), [1, [1.5 * HOUR], `${weekly}. ${said(2, 3)}`]);
+		// In between it waits for the time to read again; here nothing answers then.
+		deepStrictEqual(seen(), [1, [5_000], `${weekly}. ${said(2, 3)}`]);
+		time.to(NOW + 1.5 * HOUR + 5_000);
+		deepStrictEqual(seen(), [1, [1.5 * HOUR - 5_000], `${weekly}. ${said(2, 3)}`]);
 		time.to(NOW + 3 * HOUR);
 		deepStrictEqual([...seen(), r.calls.fetch], [0, [], weekly, 1]);
 		// A limit that names no reset keeps its mark until the next answer: there is nothing to wait for.
@@ -343,6 +346,113 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		await r.panel.refresh();
 		renderSide();
 		deepStrictEqual(seen(), [0, [], weekly]);
+	} },
+	{ name: "an answer is worth reading again five seconds after the first reset since it was read, at the earliest a minute after that read, and else never", run: (m) => {
+		const again = (resets: readonly (number | null)[], readAt: string | null = at(0)) => {
+			const time = m.usage.usageAgainAt(m.usage.parseUsage({ accounts: [account("claude", 1, []), ...resets.map((ms, index) => account("chatgpt", index + 1, [win("7d", 1, null), { ...win("5h", 100, null, null, SESSION), resetsAt: ms === null ? null : new Date(NOW + ms).toISOString() }]))], readAt }));
+			return time === null ? null : time - NOW;
+		};
+		deepStrictEqual([again([HOUR]), again([3 * HOUR, 2 * HOUR, null])], [HOUR + 5_000, 2 * HOUR + 5_000]);
+		// The gateway looks again for a reset when a minute has passed since its look, so the page does not ask sooner either.
+		deepStrictEqual([1, 59_999, 60_000, 60_001].map((ms) => again([ms])), [65_000, 65_000, 65_000, 65_001]);
+		// A reset that had come when the answer was read has nothing new to bring.
+		deepStrictEqual([again([0]), again([-1]), again([-HOUR, 2 * HOUR]), again([null]), again([]), again([HOUR], null)], [null, null, 2 * HOUR + 5_000, null, null, null]);
+		strictEqual(m.usage.usageAgainAt(null), null);
+	} },
+	{ name: "from its reset until a new answer a limit of any kind shows that it has reset, without a percent, a fill or a mark, in the blocks and in the details", run: async (m) => {
+		const t = m.i18n.t;
+		let now = NOW;
+		const r = rig(m, [good({ accounts: [account("claude", 1, [win("5h", 100, 1, null, SESSION), win("7d", 58, 2), win("7d fable", 72, 3, "fable")]), account("claude", 2, [win("5h", 30, null, null, SESSION), win("7d", 36, 84), win("7d fable", 49, 84, "fable")])], readAt: READ })], { now: () => now });
+		await r.panel.refresh();
+		const word = t("usage.state.reset"), note = t("usage.note.reset");
+		const cell = (block: number, place = 0) => r.section.querySelectorAll(".usage-limit")[block]!.querySelectorAll(".usage-account")[place]!;
+		const draw = (time: number) => { now = time; r.panel.redraw(); return [0, 1, 2].map((block) => texts(cell(block), ".usage-word")); };
+		deepStrictEqual(draw(NOW + HOUR - 1), [[], [], []]);
+		strictEqual(columns(r.section, 0)[0]?.percent, "0%");
+		deepStrictEqual(draw(NOW + HOUR), [[word], [], []]);
+		deepStrictEqual(draw(NOW + 2 * HOUR), [[word], [word], []]);
+		deepStrictEqual(draw(NOW + 3 * HOUR), [[word], [word], [word]]);
+		for (const side of ["used", "left"]) {
+			named(r.section, `side:${side}`).click();
+			for (const block of [0, 1, 2]) {
+				deepStrictEqual(columns(r.section, block)[0], { number: "1", percent: null, fill: null, pace: null, until: null }, `${side} ${block}`);
+				deepStrictEqual([cell(block).querySelectorAll(".usage-bar").length, cell(block).querySelectorAll(".usage-mark").length, cell(block).querySelector(".usage-word")?.getAttribute("aria-hidden")], [1, 0, "true"]);
+				strictEqual(cell(block).querySelector(".sr-only")?.textContent, `${t("usage.account", { number: 1 })}: ${note}`);
+			}
+		}
+		// The other account keeps its values: its session names no reset, and its weeks have not come to theirs.
+		deepStrictEqual([0, 1, 2].map((block) => columns(r.section, block)[1]?.percent), ["70%", "64%", "51%"]);
+
+		now = NOW + 2 * HOUR;
+		named(r.section, "details:claude:").click();
+		const [first, second] = r.section.querySelectorAll(".usage-detail");
+		const rows = first!.querySelectorAll(".usage-window");
+		deepStrictEqual(rows.map((row) => texts(row, ".usage-window-name")), [[t("usage.window.hours", { count: 5 })], [t("usage.window.weekly")], [t("usage.window.model", { model: "Fable" })]]);
+		deepStrictEqual(rows.map((row) => [texts(row, ".usage-word"), texts(row, ".usage-window-value"), ...[".usage-bar", ".usage-fill", ".usage-pace", ".usage-mark"].map((part) => row.querySelectorAll(part).length)]), [
+			[[word], [], 1, 0, 0, 0], [[word], [], 1, 0, 0, 0], [[], [t("usage.value.left", { percent: 28 })], 1, 1, 1, 1],
+		]);
+		deepStrictEqual(texts(first!, ".usage-window-reset"), [note, note, t("usage.resetLine", { time: spoken(m, HOUR), date: m.insight.stamp(at(3), now) })]);
+		deepStrictEqual([texts(second!, ".usage-word"), texts(second!, ".usage-window-reset")[0]], [[], t("usage.noReset")]);
+	} },
+	{ name: "a reset is asked for once by the page's one timer: the old percent goes at the reset, the request comes five seconds later, and no answer to it brings another before ten minutes", run: async (m) => {
+		const MINUTE = 60_000, RESET = NOW + 2 * MINUTE, ASK = RESET + 5_000;
+		const reply = (used: number, resetsAt: number, readAt: number) => good({ accounts: [account("chatgpt", 1, [{ ...win("5h", used, null, null, SESSION), resetsAt: new Date(resetsAt).toISOString() }, win("7d", 16, null)])], readAt: new Date(readAt).toISOString() });
+		const start = async (...next: Answer[]) => {
+			const time = clock(), page = { hidden: false }, r = rig(m, [reply(100, RESET, NOW), ...next], { now: time.now });
+			let last = Promise.resolve();
+			const usage = { ...r.panel, refresh: (changed?: boolean) => (last = r.panel.refresh(changed)) };
+			const { refreshUsage } = appFunctions<{ refreshUsage: () => void }>(m.app, ["renderSide", "watchReset", "refreshUsage"], {
+				side: { usage, strip: { render: () => {} }, todo: { render: () => {} }, work: { update: () => {} } }, boardView: () => ({ slots: [] }), sortedDecisions: () => [],
+				inbox: { state: { details: new Map(), counters: {} } }, badgeCount: () => 0, modelConv: "main", modelInfo: null, mainProvider: null, connState: "open", lostAt: null,
+				resetTimer: null, document: page, USAGE_EVERY_MS: 600_000, usageAskedAt: 0, ...time.page,
+			});
+			const ask = async () => { refreshUsage(); await last; };
+			const to = async (moment: number) => { time.to(moment); await last; };
+			await ask();
+			return { page, ask, to, fetches: () => r.calls.fetch, waits: () => [...time.timers.values()].map((timer) => timer.delay), shown: () => [columns(r.section, 0)[0]?.percent, texts(r.section, ".usage-word")] };
+		};
+		const word = m.i18n.t("usage.state.reset");
+
+		const fresh = await start(reply(3, ASK + 5 * HOUR, ASK));
+		deepStrictEqual([fresh.fetches(), fresh.waits(), fresh.shown()], [1, [2 * MINUTE], ["0%", []]]);
+		await fresh.to(RESET - 1);
+		deepStrictEqual([fresh.fetches(), fresh.shown()], [1, ["0%", []]]);
+		await fresh.to(RESET);
+		deepStrictEqual([fresh.fetches(), fresh.waits(), fresh.shown()], [1, [5_000], [null, [word]]]);
+		await fresh.to(ASK - 1);
+		await fresh.ask();
+		strictEqual(fresh.fetches(), 1);
+		await fresh.to(ASK);
+		deepStrictEqual([fresh.fetches(), fresh.waits(), fresh.shown()], [2, [5 * HOUR], ["97%", []]]);
+
+		// The gateway's look from before the reset, the provider's old value read anew, a failure and a refusal: each ends the asking until the ten minutes are over, and nothing is waited for.
+		for (const answer of [reply(100, RESET, NOW), reply(100, RESET, ASK), "down", refused(503, "maintenance_held")] as const) {
+			const old = await start(answer);
+			await old.to(RESET);
+			await old.to(ASK);
+			deepStrictEqual([old.fetches(), old.waits(), old.shown()], [2, [], [null, [word]]], JSON.stringify(answer));
+			for (const later of [0, 1, 30_000, 599_999]) {
+				await old.to(ASK + later);
+				await old.ask();
+			}
+			strictEqual(old.fetches(), 2, JSON.stringify(answer));
+			await old.to(ASK + 600_000);
+			await old.ask();
+			strictEqual(old.fetches(), 3, JSON.stringify(answer));
+		}
+
+		// A page nobody looks at asks nothing and waits for nothing more; it asks once when it is seen again.
+		const hidden = await start(reply(3, ASK + 5 * HOUR, ASK + MINUTE));
+		hidden.page.hidden = true;
+		await hidden.to(RESET);
+		await hidden.to(ASK);
+		await hidden.ask();
+		deepStrictEqual([hidden.fetches(), hidden.waits()], [1, []]);
+		await hidden.to(ASK + MINUTE);
+		hidden.page.hidden = false;
+		await hidden.ask();
+		await hidden.ask();
+		deepStrictEqual([hidden.fetches(), hidden.shown()], [2, ["97%", []]]);
 	} },
 	{ name: "before the first answer the panel keeps the room of its blocks, says that it reads, and asks nothing by itself", run: async (m) => {
 		const r = rig(m, [good(body())]);
@@ -573,9 +683,9 @@ export const GUARDS: readonly Guard<Modules>[] = [
 	} },
 	{ name: "the page asks every ten minutes while someone looks at it, at once after a change, and after a change behind its back when it is looked at", run: (m) => {
 		const page = { hidden: false }, asked: unknown[] = [];
-		let now = 600_000;
+		let now = 600_000, again: number | null = null;
 		const { refreshUsage } = appFunctions<{ refreshUsage: (changed?: boolean) => void }>(m.app, ["refreshUsage"], {
-			side: { usage: { refresh: async (changed: unknown) => { asked.push(changed); } } }, document: page, Date: { now: () => now }, USAGE_EVERY_MS: 600_000, usageAskedAt: 0, renderSide: () => {},
+			side: { usage: { refresh: async (changed: unknown) => { asked.push(changed); }, againAt: () => again } }, document: page, Date: { now: () => now }, USAGE_EVERY_MS: 600_000, usageAskedAt: 0, renderSide: () => {},
 		});
 		const step = (hidden: boolean, changed?: boolean) => { page.hidden = hidden; refreshUsage(changed); return asked.length; };
 		deepStrictEqual([step(false), step(false)], [1, 1]);
@@ -585,6 +695,14 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		now += 1;
 		strictEqual(step(false), 3);
 		deepStrictEqual([step(true, true), step(true), step(false), step(false)], [3, 3, 4, 4]);
+		// Within the ten minutes the time of a reset brings one request more, also when the answer still names that time.
+		again = now + 1_000;
+		now = again - 1;
+		strictEqual(step(false), 4);
+		now = again;
+		deepStrictEqual([step(true), step(false), step(false)], [4, 5, 5]);
+		now += 1;
+		strictEqual(step(false), 5);
 		deepStrictEqual(new Set(asked), new Set([true]), "a read that still runs may be from before the change");
 	} },
 	{ name: "after every good read the page hears the first account that needs a sign-in, and nothing after a read that failed", run: async (m) => {
@@ -872,6 +990,9 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "web/usage.js", anchor: "export function suggested(" },
 	{ file: "web/usage.js", anchor: "export function untilParts(" },
 	{ file: "web/usage.js", anchor: "export function usageSummary(" },
+	{ file: "web/usage.js", anchor: "function hasReset(" },
+	{ file: "web/usage.js", anchor: "function resetAfter(" },
+	{ file: "web/usage.js", anchor: "export function usageAgainAt(" },
 	{ file: "web/usage.js", anchor: "export function usageReached(" },
 	{ file: "web/usage.js", anchor: "export function firstSignIn(" },
 	{ file: "web/usage.js", anchor: "function gapOf(" },
@@ -883,6 +1004,9 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "web/usage.js", anchor: "function head(" },
 	{ file: "web/usage.js", anchor: "keep(section, [head(), ", lines: 1 },
 	{ file: "web/usage.js", anchor: "function bar(" },
+	{ file: "web/usage.js", anchor: "function column(" },
+	{ file: "web/usage.js", anchor: "function windowRow(" },
+	{ file: "web/usage.js", anchor: "nextReset: () =>", lines: 1 },
 	{ file: "web/usage.js", anchor: "async function read(" },
 	{ file: "web/usage.js", anchor: "function refresh(" },
 	{ file: "web/app.js", anchor: "function refreshUsage(" },

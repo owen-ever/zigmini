@@ -188,16 +188,19 @@ workchat-web (all of them mutation watchers).
 Subscription usage (`web/usage.js`, `GET /api/usage`): one row for each limit with one cell for each account: the number of the
 account, the percent, the bar, the time left in words. "사용 / 남음" turns every value and every bar. The mark on a bar is the even
 pace: the share of the time that has passed. Each other state has its own words: reading, no account, a read that failed, a value
-kept from an earlier read, a sign-in that ended. The gateway gives the numbers, which are the places of the accounts in the settings.
+kept from an earlier read, a sign-in that ended, a limit that has reset. The gateway gives the numbers, which are the places of the accounts in the settings.
 It keeps what it read for 10 minutes; a page nobody looks at does not ask. After `accounts.updated` a page that is looked at asks at once.
+A limit that resets is read once more (bug 1065). From its reset until the new value comes, its cell says "초기화됨" with an empty bar and no mark,
+because the old percent is no fact any more; in the details a line says that the new value has not been read yet. The page asks five seconds after
+the reset (`usageAgainAt`), and the gateway looks again for it at most once a minute (`RESET_LOOK_MS` of src/usage.ts), whatever the providers name.
 The rows of a provider: its five-hour limit ("Claude · 5시간"), which an account reaches first, its weekly limit, then the week of each model.
 The five-hour row and those of the models stand only while an account has that limit, and an account without it keeps an empty place there.
 Nothing says that a limit does not exist (improvement 1060): it would take room and tell nothing to do. The weekly row always stands and
 says why an account shows no value. The number of the folded strip is the weekly limit alone. An account at 100% of its five-hour limit
 is one mark on the tile of that number instead (`usageReached`, improvement 1062): every provider counts, an account without a value to
 show does not, and a limit counts until its reset. The mark is out of the tile's flow and does not move, so nothing in the tile moves when
-it comes or goes. One timer of the page (`watchReset`) draws the strip again at the reset that comes first, so the mark goes at that
-moment without a new read; a strip without such an account is the markup it was before the mark.
+it comes or goes. One timer of the page (`watchReset`) draws the panel and the strip again at the reset that comes first, so the mark goes at
+that moment without a new read, and then waits for the time to read again; a strip without such an account is the markup it was before the mark.
 
 Detail of a work (`web/workpage.js`, `GET /api/works/<id>`): the state and since when, the title, the reason, who and which model
 does it, the start, the last activity, the id with a copy button, the newest reports, and the other works with a problem. While the

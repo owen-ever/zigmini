@@ -139,6 +139,7 @@ class FirstLanguageTest {
 
     @Test
     fun theScanPromptAndEveryErrorOfTheEnrollmentAreInThePhonesLanguage() {
+        app.haveCamera(allowed = true)
         val model = open()
         rule.onNodeWithTag("scan").performScrollTo().performClick()
         settle()

@@ -44,6 +44,16 @@ import java.util.Locale
 /** The gateway a notification comes from: its id, the title its notifications show and its agent icon. */
 internal class NotifyGateway(val id: String, val label: String, val icon: Bitmap?)
 
+/** The channels of the app by the kind their ids start with, and the [ReminderNotifierStrings] key of each one's name. */
+private val CHANNEL_NAMES = mapOf(
+    ReminderNotifier.CHANNEL_CONNECTION to "channel.connection",
+    ReminderNotifier.CHANNEL_REMINDERS to "channel.reminders",
+    ReminderNotifier.CHANNEL_QUESTIONS to "channel.questions",
+)
+
+/** The key of the name of channel [id], which is a kind alone or `<kind>.<gatewayId>`; null for a channel of another kind. */
+internal fun channelNameKey(id: String): String? = CHANNEL_NAMES[id.substringBefore('.')]
+
 /**
  * Turns gateway reminder and work-question envelopes into notifications and acks them. Each item is posted under its
  * stable id as the notification tag, so a re-send replaces the earlier notification instead of adding or buzzing again.
@@ -53,16 +63,31 @@ internal class NotifyGateway(val id: String, val label: String, val icon: Bitmap
 class ReminderNotifier(private val context: Context) {
     private val manager = context.getSystemService(NotificationManager::class.java)
 
-    /** The UI language of channel names, the connection title and reminder times; the app sets it from the gateway setting. */
-    var language: UiLanguage = UiLanguage.EN
+    /** The language of channel names, the connection title and reminder times, read anew for every text: it can change while the service runs. */
+    private val language: UiLanguage get() = GatewayStore(context).language()
 
     fun ensureChannels() {
         // The shared reminder and question channels of the single-gateway app; every gateway now has its own.
         manager.deleteNotificationChannel(CHANNEL_REMINDERS)
         manager.deleteNotificationChannel(CHANNEL_QUESTIONS)
-        manager.createNotificationChannel(
-            vibratingChannel(CHANNEL_CONNECTION, I18n.t(ReminderNotifierStrings, "channel.connection", language), NotificationManager.IMPORTANCE_DEFAULT).apply { setShowBadge(false) },
+        if (manager.getNotificationChannel(CHANNEL_CONNECTION) == null) manager.createNotificationChannel(
+            vibratingChannel(CHANNEL_CONNECTION, CHANNEL_CONNECTION, NotificationManager.IMPORTANCE_DEFAULT).apply { setShowBadge(false) },
         )
+        nameChannels()
+    }
+
+    /**
+     * Bug 1063: gives the channels that exist their names in the language of the screens. Each goes back as the system returned it, with
+     * another name only, so what the user set for it stays. The system does not return a deleted channel, so none comes back.
+     */
+    fun nameChannels() {
+        val language = language
+        for (channel in manager.notificationChannels) {
+            val name = I18n.t(ReminderNotifierStrings, channelNameKey(channel.id) ?: continue, language)
+            if (channel.name?.toString() == name) continue
+            channel.name = name
+            manager.createNotificationChannel(channel)
+        }
     }
 
     /** Removes gateway [gatewayId]'s channels and channel group (it was removed from this phone); its notifications go with them. */
@@ -76,18 +101,15 @@ class ReminderNotifier(private val context: Context) {
     private fun ensureGatewayChannels(gateway: NotifyGateway) {
         manager.createNotificationChannelGroup(NotificationChannelGroup(gateway.id, gateway.label))
         // Only missing channels are created: an existing channel keeps what the user set for it.
-        val missing = listOf(
-            gatewayChannelId(CHANNEL_REMINDERS, gateway.id) to I18n.t(ReminderNotifierStrings, "channel.reminders", language),
-            gatewayChannelId(CHANNEL_QUESTIONS, gateway.id) to I18n.t(ReminderNotifierStrings, "channel.questions", language),
-        ).filter { (id, _) -> manager.getNotificationChannel(id) == null }
+        val missing = listOf(CHANNEL_REMINDERS, CHANNEL_QUESTIONS).filter { manager.getNotificationChannel(gatewayChannelId(it, gateway.id)) == null }
         if (missing.isEmpty()) return
         manager.createNotificationChannels(
-            missing.map { (id, name) -> vibratingChannel(id, name, NotificationManager.IMPORTANCE_HIGH).apply { group = gateway.id } },
+            missing.map { kind -> vibratingChannel(gatewayChannelId(kind, gateway.id), kind, NotificationManager.IMPORTANCE_HIGH).apply { group = gateway.id } },
         )
     }
 
-    private fun vibratingChannel(id: String, name: String, importance: Int) =
-        NotificationChannel(id, name, importance).apply {
+    private fun vibratingChannel(id: String, kind: String, importance: Int) =
+        NotificationChannel(id, I18n.t(ReminderNotifierStrings, CHANNEL_NAMES.getValue(kind), language), importance).apply {
             setSound(null, null)
             enableVibration(true)
         }
@@ -238,6 +260,7 @@ class ReminderNotifier(private val context: Context) {
     }
 
     private fun describeTime(r: Reminder, zone: ZoneId = ZoneId.systemDefault()): String {
+        val language = language
         val today = LocalDate.now(zone)
         fun dayPrefix(date: LocalDate) = if (date == today) I18n.t(ReminderNotifierStrings, "reminder.today", language) else I18n.t(
             ReminderNotifierStrings, "reminder.date", language,

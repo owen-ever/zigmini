@@ -34,6 +34,8 @@ val UsageStrings: Map<String, Pair<String, String>> = mapOf(
     "usage.pinned" to ("Pinned" to "고정됨"),
     "usage.state.failed" to ("Not read" to "읽지 못함"),
     "usage.state.none" to ("No limits" to "한도 정보 없음"),
+    "usage.state.reset" to ("Reset" to "초기화됨"),
+    "usage.note.reset" to ("This limit has reset. Its new value has not been read yet." to "이 한도는 초기화되었습니다. 새 값은 아직 읽지 못했습니다."),
     "usage.signIn" to ("Sign in" to "로그인"),
     "usage.signIn.label" to ("Sign in to account {number}" to "{number}번 계정 로그인"),
     "usage.note.failed" to ("The usage of this account could not be read." to "이 계정의 사용량을 읽지 못했습니다."),

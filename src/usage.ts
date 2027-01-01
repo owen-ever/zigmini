@@ -612,6 +612,21 @@ interface Known {
 /** How old an answer recent() may give again: weekly limits move slowly, and the providers refuse frequent looks with 429. */
 export const USAGE_REUSE_MS = 10 * 60_000;
 
+/**
+ * How old a look must be before a limit that has reset since then makes recent() look again (bug 1065). Every page and phone reads through the one
+ * reader, so this is what protects the providers: whatever reset times they name, a reset never brings more than one look a minute.
+ */
+export const RESET_LOOK_MS = 60_000;
+
+/**
+ * Whether recent() may give `look` again at `now`: not after USAGE_REUSE_MS, and not once one of its limits has reset since it was read. A look
+ * from after the reset names no reset later than itself, so an old value that is given again, a failed read or a 429 brings no further look.
+ */
+function reusable({ at, rows }: UsageLook, now: number): boolean {
+	if (now - at > USAGE_REUSE_MS) return false;
+	return !rows.some(({ windows }) => windows.some(({ resetsAt }) => resetsAt !== null && resetsAt > at && now >= Math.max(resetsAt, at + RESET_LOOK_MS)));
+}
+
 /** The one reader behind `/usage` and `GET /api/usage`, so that both show the same values and callers at the same moment share a look. */
 export class UsageReader {
 	private readonly last = new Map<string, SeenWindows>();
@@ -637,9 +652,9 @@ export class UsageReader {
 		return running;
 	}
 
-	/** The last look while it is at most USAGE_REUSE_MS old, else a new one. */
+	/** The last look while it is reusable(), else a new one. */
 	async recent(): Promise<UsageLook> {
-		if (this.known === null || this.now() - this.known.look.at > USAGE_REUSE_MS) return this.look();
+		if (this.known === null || !reusable(this.known.look, this.now())) return this.look();
 		return this.known.changed ? this.moved(this.known) ?? this.look() : this.known.look;
 	}
 

@@ -1,0 +1,16 @@
+== before
+channel connection_v3: Staying connected
+channel reminders_v3: Reminders
+channel questions_v2: Confirmation requests
+title: Home stays connected
+summary: 1 of 1 gateways connected
+line (OPEN): Home · connected
+reminder: Dentist · Sep 28 06:00 (reminder 10 min before)
+== after
+channel connection_v3: 연결 유지
+channel reminders_v3: 일정 알림
+channel questions_v2: 확인 요청
+title: Home 연결 유지 중
+summary: 게이트웨이 1곳 중 1곳 연결됨
+line (OPEN): Home · 연결됨
+reminder: Dentist · 9월 28일 06:00 시작 (10분 전 알림)

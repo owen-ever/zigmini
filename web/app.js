@@ -4946,7 +4946,7 @@ function renderSide(view = boardView()) {
 	// Its mark is about every account at its five-hour limit, whatever the provider.
 	const reached = side.usage.reached();
 	side.strip.render({ usage: side.usage.summary(mainProvider), reached, works: view.slots.filter((slot) => slot !== null).length, decisions: badgeCount(inbox.state.counters) });
-	watchReset(reached);
+	watchReset();
 	side.work.update({ view, online: connState !== "waiting", lastAt: lostAt, decisions: waiting.map((decision) => ({ id: decision.id, workId: askedWork(decision) })) });
 }
 
@@ -4954,35 +4954,42 @@ function renderSide(view = boardView()) {
 const USAGE_PROVIDERS = { "anthropic-subscription": "claude", "chatgpt-subscription": "chatgpt" };
 let mainProvider = null;
 
-// The one wait of the page for the reset of a five-hour limit (watchReset), or null while it waits for none.
+// The one wait of the page for a reset of a usage limit (watchReset), or null while it waits for none.
 let resetTimer = null;
 
 /**
- * The mark of the folded column says that an account is at its five-hour limit, so it has to go at the moment that limit resets, also when no new
- * answer comes and nobody touches the page. One timer waits for the reset that comes first among [reached] and draws the side again, which counts
- * the accounts anew (web/usage.js usageReached); every draw takes the timer of the draw before it away. No account at its limit, or none that names
- * its reset: no timer. A wait longer than a timer can hold comes due at once and then again and again, as on a device whose clock is far behind, so
- * it is cut to the longest one.
+ * At a reset the old percent and the mark of the folded column are wrong at once, also when no new answer comes and nobody touches the page, and a little
+ * later the new value can be read (bug 1065). One timer waits for whichever comes first, the next reset on screen or the time to read again
+ * (web/usage.js usageAgainAt), and then draws the usage and asks if it is time; every draw of the side takes the timer of the draw before it away. Only a
+ * time still to come is waited for, so a page that is hidden or gets no new answer does not go round. A wait longer than a timer can hold comes due at
+ * once and then again and again, as on a device whose clock is far behind, so it is cut to the longest one.
  */
-function watchReset(reached) {
+function watchReset() {
 	clearTimeout(resetTimer);
-	const next = Math.min(...reached.flatMap(({ resetsAt }) => (resetsAt === null ? [] : [Date.parse(resetsAt)])));
-	resetTimer = Number.isFinite(next) ? setTimeout(renderSide, Math.min(next - Date.now(), 2 ** 31 - 1)) : null;
+	const now = Date.now();
+	const next = Math.min(...[side.usage.nextReset(), side.usage.againAt()].filter((time) => time !== null && time > now));
+	resetTimer = Number.isFinite(next) ? setTimeout(() => {
+		side.usage.redraw();
+		renderSide();
+		refreshUsage();
+	}, Math.min(next - now, 2 ** 31 - 1)) : null;
 }
 
-// The gateway keeps what it read for ten minutes, so asking more often gives nothing new; a page nobody looks at does not ask.
+// The gateway keeps what it read for ten minutes or until a limit resets, so asking more often gives nothing new; a page nobody looks at does not ask.
 const USAGE_EVERY_MS = 600_000;
 let usageAskedAt = 0;
 
 /**
  * `now`: something changed what the last answer says (an account, the connection), so the ten minutes do not count. A hidden page asks
- * then as soon as someone looks at it.
+ * then as soon as someone looks at it. A limit that has reset since the last answer is asked for once: whatever comes back, the page has asked after it.
  */
 function refreshUsage(now = false) {
 	if (now) usageAskedAt = 0;
-	if (!side || document.hidden || Date.now() - usageAskedAt < USAGE_EVERY_MS) return;
-	usageAskedAt = Date.now();
-	// Ten minutes apart no read still runs, so one that does is from before a change.
+	if (!side || document.hidden) return;
+	const time = Date.now(), again = side.usage.againAt();
+	if (time - usageAskedAt < USAGE_EVERY_MS && (again === null || time < again || usageAskedAt >= again)) return;
+	usageAskedAt = time;
+	// Ten minutes apart no read still runs, so one that does is from before a change or a reset.
 	void side.usage.refresh(true).then(() => renderSide());
 }
 document.addEventListener("visibilitychange", () => refreshUsage());

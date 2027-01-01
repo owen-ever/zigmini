@@ -206,7 +206,7 @@ private fun SideButton(icon: ImageVector, label: String, tag: String, undo: Focu
 private fun SideStrip(state: UiState, actions: AppActions, undo: FocusRequester, unfold: (SidePart?) -> Unit) {
     val lang = LocalUiLanguage.current
     // The number needs the usage like the panel does.
-    val now = rememberUsageLook(state.connection == GatewaySocket.State.OPEN, state.usage.changes, actions)
+    val now = rememberUsageLook(state.connection == GatewaySocket.State.OPEN, state.usage, actions)
     val shown = usagePanelShown(state.usage)
     val usage = lastWhile(shown, state.usage).usage
     Column(

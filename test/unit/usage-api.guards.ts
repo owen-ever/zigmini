@@ -23,6 +23,9 @@ const CLAUDE_BODY = { limits: [
 ] };
 const CODEX_BODY = { rate_limit: { primary_window: { used_percent: 25, limit_window_seconds: 604_800, reset_at: Date.parse(WEEK_END) / 1000 } } };
 
+/** ChatGPT's answer for an account whose limit of [seconds] resets at [resetsAt] (ms). */
+const limitOf = (used: number, resetsAt: number, seconds = 18_000) => Response.json({ rate_limit: { primary_window: { used_percent: used, limit_window_seconds: seconds, reset_at: resetsAt / 1000 } } });
+
 type ReaderDeps = ConstructorParameters<typeof UsageModule.UsageReader>[0];
 type Respond = (kind: string, token: string) => Response | Promise<Response>;
 
@@ -160,6 +163,88 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual((await world.get()).body.readAt, "2026-12-29T09:10:00.006Z");
 		strictEqual(world.asked.length, 3);
 	}) },
+	{ name: "a limit that has reset since the last look brings one look for all callers, and no other before ten minutes, whatever the providers answer then", run: async (m) => {
+		const reset = NOW + 120_000;
+		const answers: [string, () => Response, string, number[]][] = [
+			["the new value", () => limitOf(3, reset + 18_000_000), "ok", [3]], ["the old value again", () => limitOf(100, reset), "ok", [100]],
+			["a failed read", () => new Response(null, { status: 500 }), "failed", []], ["a refusal, which keeps the old windows", () => new Response(null, { status: 429 }), "stale", [100]],
+		];
+		for (const [name, answer, state, used] of answers) await withReader(m, { "chatgpt-subscription": account("a") }, async (world) => {
+			world.respond = () => limitOf(100, reset);
+			await world.get();
+			world.respond = answer;
+			world.now = reset - 1;
+			await world.get();
+			strictEqual(world.asked.length, 1, `${name}: the limit has not reset yet`);
+			world.now = reset;
+			const bodies = await Promise.all(Array.from({ length: 20 }, async () => (await world.get()).body));
+			strictEqual(world.asked.length, 2, `${name}: twenty callers are one look`);
+			for (const { accounts: [row], readAt } of bodies) deepStrictEqual([readAt, row.state, row.windows.map((window: { usedPercent: number }) => window.usedPercent)], [new Date(reset).toISOString(), state, used], name);
+			for (const later of [1, 60_000, 65_000, 599_999, 600_000]) {
+				world.now = reset + later;
+				await world.get();
+			}
+			strictEqual(world.asked.length, 2, `${name}: nobody is asked again before ten minutes have passed`);
+			world.now++;
+			await world.get();
+			strictEqual(world.asked.length, 3, name);
+		});
+	} },
+	{ name: "a reset brings no look within a minute of the last one, so a provider that always names a reset a few seconds ahead is asked once a minute", run: (m) => withReader(m,
+		{ "chatgpt-subscription": account("a") }, async (world) => {
+			const looks: number[] = [];
+			world.respond = () => { looks.push((world.now - NOW) / 1000); return limitOf(100, world.now + 3_000); };
+			for (let second = 0; second <= 300; second++) {
+				world.now = NOW + second * 1000;
+				await world.get();
+			}
+			deepStrictEqual(looks, [0, 60, 120, 180, 240, 300]);
+			world.now = NOW + 360_000 - 1;
+			await world.get();
+			strictEqual(looks.length, 6, "a minute is a whole minute");
+		}) },
+	{ name: "every limit counts, also a week and the week of one model, and resets that passed together bring one look", run: async (m) => {
+		const claude = (model: string | null, resetsAt: number) => Response.json({ limits: [
+			{ kind: "session", percent: 12, resets_at: new Date(NOW + 18_000_000).toISOString() },
+			{ kind: model === null ? "weekly_all" : "weekly_scoped", percent: 100, resets_at: new Date(resetsAt).toISOString(), ...(model === null ? {} : { scope: { model: { display_name: model } } }) },
+		] });
+		for (const [provider, answer] of [["chatgpt-subscription", () => limitOf(100, NOW + 90_000, 604_800)], ["anthropic-subscription", () => claude(null, NOW + 90_000)], ["anthropic-subscription", () => claude("Fable", NOW + 90_000)]] as const) {
+			await withReader(m, { [provider]: account("a") }, async (world) => {
+				world.respond = answer;
+				await world.get();
+				world.now = NOW + 89_999;
+				await world.get();
+				strictEqual(world.asked.length, 1);
+				world.now++;
+				await world.get();
+				await world.get();
+				strictEqual(world.asked.length, 2);
+			});
+		}
+		// The computer slept through the resets of both accounts, for a while and for a night.
+		for (const slept of [480_000, 8 * 3_600_000]) await withReader(m, { "chatgpt-subscription": { accounts: ["a", "b"].map((name) => account(name, { expires: NOW + 86_400_000 })) } }, async (world) => {
+			world.respond = (_kind, token) => limitOf(100, NOW + (token === "token-a" ? 120_000 : 240_000));
+			await world.get();
+			world.now = NOW + slept;
+			for (let call = 0; call < 3; call++) await world.get();
+			strictEqual(world.asked.length, 4, String(slept));
+		});
+	} },
+	{ name: "accounts that changed places keep their values until a limit resets, and then they are read", run: (m) => {
+		const pool = (...order: string[]) => ({ "chatgpt-subscription": { order, accounts: [account("a"), account("b")] } });
+		return withReader(m, pool("a", "b"), async (world) => {
+			world.respond = () => limitOf(100, NOW + 120_000);
+			await world.get();
+			world.auth(pool("b", "a"));
+			world.reader.invalidate();
+			world.now = NOW + 119_999;
+			deepStrictEqual(numbers((await world.get()).body), ["chatgpt 1 b", "chatgpt 2 a"]);
+			strictEqual(world.asked.length, 2);
+			world.now++;
+			deepStrictEqual(numbers((await world.get()).body), ["chatgpt 1 b", "chatgpt 2 a"]);
+			strictEqual(world.asked.length, 4);
+		});
+	} },
 	{ name: "callers at the same moment wait for one look", run: (m) => withReader(m, { "chatgpt-subscription": account("a") }, async (world) => {
 		const reply = Promise.withResolvers<Response>();
 		world.respond = () => reply.promise;
@@ -273,6 +358,7 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/usage.ts", anchor: "function claudeWindow(" },
 	{ file: "src/usage.ts", anchor: "function beforeDeadline(" },
 	{ file: "src/usage.ts", anchor: "export const USAGE_REUSE_MS", lines: 1 },
+	{ file: "src/usage.ts", anchor: "function reusable(" },
 	{ file: "src/usage.ts", anchor: "export class UsageReader {" },
 ];
 

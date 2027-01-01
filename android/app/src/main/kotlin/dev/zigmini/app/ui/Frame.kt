@@ -124,8 +124,10 @@ import dev.zigmini.core.workTroubleCounts
 class AppActions(
     /** Enrolls by hand: the gateway address and the pasted enrollment token (or the whole `zigmini://enroll` text). */
     val addGateway: (String, String) -> Unit = { _, _ -> },
-    /** Opens the camera QR scanner; the scanned enrollment text goes to the model. */
+    /** Opens the camera QR scanner, after the phone's question for the camera; the scanned enrollment text goes to the model. */
     val scanQr: () -> Unit = {},
+    /** Opens the page of this app in the phone's settings, where the camera can be allowed. */
+    val openCameraSettings: () -> Unit = {},
     val cancelEnrollment: () -> Unit = {},
     val selectGateway: (String) -> Unit = {},
     val removeGateway: (String) -> Unit = {},

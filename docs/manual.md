@@ -476,7 +476,7 @@ The usage panel stands at the top of the side column (on a phone, at the top of 
 - Point at the line across a bar to see the **suggested usage**: how much would be used by now if you used the same amount every hour until the limit starts over. On a phone's web page, press the line. In the app, press the bar. In the "Used" view, a bar that ends before the line lasts until the limit starts over.
 - Press **Details** at the end of a row to see all limits of those accounts.
 - An account that needs a new sign-in, or whose limits couldn't be read, says so in its cell. When a provider doesn't answer, the panel keeps the last values it saw and says how old they are.
-- The gateway asks the providers at most once every 10 minutes. So the panel can be a few minutes behind.
+- The gateway asks the providers at most once every 10 minutes. So the panel can be a few minutes behind. When a limit starts over, the gateway asks once more. Until the new value is there, the cell says **Reset**.
 
 ### 2.8 Settings
 
@@ -710,7 +710,7 @@ This section has these items.
 - There's no QR at first. Click **Create** to show the phone registration QR and the time it has left. It stays for 10 minutes and works once.
 - The QR goes away after 10 minutes, or when the phone is registered. Click **Create** again for a new one.
 - If you close the settings and open them again, the same QR shows for the time it has left. If you reload the page, start with **Create** again.
-- If the phone can't scan the QR, click **Copy the enrollment text**. The steps are in 4.2.
+- If the phone can't scan the QR, click **Copy the enrollment text**. The steps are in 4.2. If the app can't use the camera, it tells you how to allow it and how to enroll without it.
 - Until you pick how the phone connects, a note asks you to pick that first, and there's no **Create**. The same goes for **Download the app**.
 - The **Registered devices** list shows each device's name, model and last connection.
 - To remove a device, click **Revoke registration**, then click again when it reads **Select again to revoke**.

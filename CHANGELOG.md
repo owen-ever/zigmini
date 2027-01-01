@@ -120,6 +120,24 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 - The time limit for a connection that brings nothing (bug 1038) has one place in the code now. The engine's installation had a copy of its own with the same value (work da756f76). No behavior change.
 - Patch notes (work da756f76, docs only): 1036 and 1038 are marked as fixed, and 1038 now says what we measured, 36 minutes and not "never". New are bug 1066 (on a Mac, `zigmini doctor --fix` also restarts a running engine when the gateway isn't connected after 60 seconds), bug 1067 (while the app has no connection, it says that the gateway doesn't support Mac documents) and bug 1068 (once, the Bun that ran a test hung and used a whole CPU core; we don't know why yet). The operator decided to leave 1037, 1041, 1043 and 1066 for later.
 - **No black window on a PC with Docker** (bug 1030, work 47ca2c5d). Right after the setup, a black window with `docker` in its title came up on Windows, and again whenever zigmini looked for old files to clean up. That search asks Docker for old images of zigmini, and it started Docker in a way that gives it no console. Each part that Docker starts then opened a window of its own. Docker now keeps the hidden console. A test lists every program that may be started without a console, so a new one can't slip in.
+- **The app's notifications are in the language of the app** (bug 1063, work fda6c2bd). The names of the notification types, the notification that the app stays connected and the times in a reminder were always in English, even if everything else in the app was in Korean. Why: nothing told the notifications which language to use.
+  - They now use the language of the app's screens. That's the language of the gateway you're using, or your phone's until a gateway has told its own. If you have several gateways, all their notifications follow the one you're using, as the screens do.
+  - Pick another language, and the notification that's already there and the names in the phone's settings change, too. After the update, the types you already have get their new names.
+  - What you set for a notification type on your phone stays: sound, vibration, importance, or off.
+  - If you change the language on the web page while the app is closed, the notifications follow when you next open the app.
+  - Not changed: what a gateway writes itself, such as a question or a reply, and reminders that are already on the screen.
+  - Compatibility: nothing to do. You need the new app.
+- **If the app can't use the camera, it tells you what to do** (improvement 1064, work fda6c2bd). When you enrolled a phone and didn't allow the camera, the app said that the camera had a problem and that you might need to restart the phone. Why: those words come from the part that scans the QR code, which says the same for a missing permission and for a broken camera.
+  - The app now asks for the camera itself and opens the scanner only once it's allowed. So the words about a broken camera are left for a camera that really is broken.
+  - If you say no, the app tells you why it needs the camera, how to allow it and how to enroll without it. **Allow the camera** makes the phone ask again. If the phone doesn't ask any more, **Open the phone's settings** takes you there, and the scanner opens when you come back. **Enroll without the camera** goes to the field where you paste the enrollment text.
+  - A phone without a camera isn't asked for one. It gets the way without the camera at once.
+  - The hint about enrolling by hand, and the error for a wrong enrollment text, now say "On the computer" and not "On the Mac", because the computer can also be a Windows PC.
+  - Compatibility: nothing to do. You need the new app.
+- **A usage limit that has reset no longer stays at "0% left"** (bug 1065, work fda6c2bd). The web page and the app read the usage every ten minutes, and the gateway keeps what it has read for ten minutes. So after a reset, the open usage panel could go on showing the old percentage and "0m" for that long.
+  - At the reset, the cell now says **Reset** with an empty bar. Five seconds later, the page or the app asks again and shows the new value. That's true for the 5-hour limit, the weekly limit and the weekly limit of a model, and in **Details**, too.
+  - The gateway reads the providers once for a reset, however many pages and phones are open, and never more than once a minute for that reason. If a provider still gives the old value or refuses, the next read comes after the usual ten minutes.
+  - Not changed: `GET /api/usage`, `/usage` and the weekly number of the folded side column, which waits for the new value.
+  - Compatibility: nothing to do. You need the new app for the change in the app. With an older gateway, a new app shows **Reset** until the next read.
 
 ## 4.2.1-beta - 2027-01-01
 

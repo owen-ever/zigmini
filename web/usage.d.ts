@@ -91,6 +91,10 @@ export interface UsagePanel {
 	summary(provider: UsageProvider | null): UsageSummary | null;
 	/** The accounts at their five-hour limit by the panel's clock, of every provider; none before the first answer. */
 	reached(): UsageReached[];
+	/** When the next limit on screen resets by the panel's clock, in ms; null when none names a reset to come. */
+	nextReset(): number | null;
+	/** usageAgainAt of the answer on screen. */
+	againAt(): number | null;
 }
 
 export const SIDE_KEY: string;
@@ -103,5 +107,7 @@ export function untilParts(ms: number): [number, UntilUnit][];
 export function untilText(ms: number): string;
 export function usageSummary(data: UsageData | null, side: UsageSide, provider: UsageProvider | null): UsageSummary | null;
 export function usageReached(data: UsageData | null, now: number): UsageReached[];
+/** When an answer is worth reading again because a limit in it has reset, in ms; null when none resets after it was read. */
+export function usageAgainAt(data: UsageData | null): number | null;
 export function firstSignIn(data: UsageData): UsageAccountRef | null;
 export function createUsagePanel(deps: UsagePanelDeps): UsagePanel;

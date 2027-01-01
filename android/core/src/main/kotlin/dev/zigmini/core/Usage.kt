@@ -92,16 +92,55 @@ private val TEMPORARY = mapOf(503 to "maintenance_held", 409 to "session_rotatin
 fun usageFailureOf(cause: Throwable): UsageFailure =
     if (cause is GatewayException && TEMPORARY[cause.status] == cause.error) UsageFailure.Held else UsageFailure.Failed
 
-/** The gateway keeps what it read for ten minutes, so asking more often gives nothing new. */
+/** The gateway keeps what it read for ten minutes, or until a limit in it resets ([usageRenewalOf]), so asking more often gives nothing new. */
 const val USAGE_EVERY_MS = 600_000L
 
+/** A reset brings one more read, but none sooner than this after the last one. The gateway keeps to the same, whatever times a provider names (src/usage.ts). */
+private const val USAGE_RESET_GAP_MS = 60_000L
+
+/** The clocks of the phone, the gateway and the provider differ a little, so the phone asks this long after the reset. */
+private const val USAGE_RESET_WAIT_MS = 5_000L
+
 /**
- * Whether the usage is asked for at [nowMs]: it was never asked ([askedAtMs] is null), or the last time is ten minutes ago.
+ * When [usage] is to be read once more before its ten minutes are over, because a limit in it has reset (bug 1065; web/usage.js has the same rule). Only a
+ * reset after the gateway's look counts: a value that came after its reset is what the provider says now, so reading again would only repeat it.
+ */
+fun usageRenewalOf(usage: Usage?): Long? {
+    if (usage == null) return null
+    val readAt = msOf(usage.readAt ?: return null)
+    var first: Long? = null
+    for (account in usage.accounts) for (window in account.windows) {
+        val reset = msOf(window.resetsAt ?: continue)
+        if (reset <= readAt) continue
+        val renewal = Math.max(reset, readAt + USAGE_RESET_GAP_MS) + USAGE_RESET_WAIT_MS
+        first = if (first == null) renewal else Math.min(first, renewal)
+    }
+    return first
+}
+
+/**
+ * Whether the usage is asked for at [nowMs]: it was never asked ([askedAtMs] is null), the last time is ten minutes ago, or [renewalMs] has come since the
+ * last time. So each reset asks once, also when the answer is still the old one.
  * Like [usageSideOf] and [usageNoticeOf] it is written without inline helpers on purpose: UsageMutationTest mutates its bytecode.
  */
-fun usageDue(askedAtMs: Long?, nowMs: Long): Boolean {
+fun usageDue(askedAtMs: Long?, nowMs: Long, renewalMs: Long?): Boolean {
     if (askedAtMs == null) return true
-    return nowMs - askedAtMs >= USAGE_EVERY_MS
+    if (nowMs - askedAtMs >= USAGE_EVERY_MS) return true
+    if (renewalMs == null) return false
+    return askedAtMs < renewalMs && nowMs >= renewalMs
+}
+
+/** When a screen that shows [usage] since [nowMs] has to look at it again: at the next reset, which ends an old value, or for the read after one. */
+fun usageNextLook(usage: Usage?, nowMs: Long): Long? {
+    if (usage == null) return null
+    var next = usageRenewalOf(usage)
+    if (next != null && next <= nowMs) next = null
+    for (account in usage.accounts) for (window in account.windows) {
+        val reset = msOf(window.resetsAt ?: continue)
+        if (reset <= nowMs) continue
+        next = if (next == null) reset else Math.min(next, reset)
+    }
+    return next
 }
 
 /** The words the panel has above its values. [Kept]: the last read failed, and the values of an earlier one stay on screen. */
@@ -225,8 +264,7 @@ fun usageReachedOf(usage: Usage?, nowMs: Long): List<UsageReached> {
         val session = limitOf(account, null, SESSION_SECONDS) ?: continue
         if (usageGapOf(account, session) != null) continue
         if (session.usedPercent < 100) continue
-        val left = usageUntilReset(session, nowMs)
-        if (left != null && left <= 0) continue
+        if (usageHasReset(session, nowMs)) continue
         reached.add(UsageReached(account.provider, account.number, session.resetsAt))
     }
     return reached
@@ -257,6 +295,12 @@ fun usageSideOf(stored: String?): UsageSide {
 
 /** How long it is until [window] resets, below 0 when that time has passed; null when the window does not say when. */
 fun usageUntilReset(window: UsageWindow, nowMs: Long): Long? = window.resetsAt?.let { msOf(it) - nowMs }
+
+/** Whether [window] has reset by [nowMs], so that its value is the one of before. A new value is on its way ([usageRenewalOf]). */
+fun usageHasReset(window: UsageWindow, nowMs: Long): Boolean {
+    val left = usageUntilReset(window, nowMs) ?: return false
+    return left <= 0
+}
 
 /** How much of its window has passed at [nowMs], from 0 to 1; null when the window does not say when it ends or how long it is. */
 fun usageElapsed(window: UsageWindow, nowMs: Long): Double? {
@@ -383,6 +427,7 @@ fun usageCellSaid(cell: UsageCell, side: UsageSide, nowMs: Long, lang: UiLanguag
     val name = I18n.t(UsageStrings, "usage.account", lang, "number" to account.number.toString())
     val gap = usageGapOf(account, window)
     if (window == null || gap != null) return "$name: ${I18n.t(UsageStrings, (gap ?: UsageGap.None).note, lang)}"
+    if (usageHasReset(window, nowMs)) return "$name: ${I18n.t(UsageStrings, "usage.note.reset", lang)}"
     return listOfNotNull(
         name,
         usageValueText(usageBarOf(window, side, nowMs).percent, side, lang),
