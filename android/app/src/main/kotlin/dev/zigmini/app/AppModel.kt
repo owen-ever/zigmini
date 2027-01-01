@@ -1288,11 +1288,11 @@ class AppModel internal constructor(
                 if (_ui.value.memoOpen || memos.state.draft != null) memos.load()
                 loadProfile()
                 loadVoiceSetting()
-                loadUiLanguage()
+                val computer = loadUiLanguage()
                 loadFonts()
                 loadSecuritySettings()
                 loadNotificationSettings()
-                loadVoiceInstall()
+                loadVoiceInstall(computer)
                 loadUpdateStatus()
                 loadUpdateState()
                 loadAppVersion()
@@ -3516,7 +3516,8 @@ class AppModel internal constructor(
     private var installEvents = 0
     private var lastInstallProgress: VoiceInstallProgress? = null
 
-    private fun loadVoiceInstall() = scope.launch {
+    /** [computer]: the read that tells whether the gateway runs on Windows, where the same answer means no voice. It ends first, so no row shows and goes. */
+    private fun loadVoiceInstall(computer: Job) = scope.launch {
         val before = installEvents
         val status = try {
             if (testHooks != null) testHooks.voiceInstall() else remote { voiceInstall() }
@@ -3526,6 +3527,7 @@ class AppModel internal constructor(
             Log.w("AppModel", "could not read the voice install status", e)
             null
         }
+        computer.join()
         val newer = lastInstallProgress.takeIf { !appliesVoiceRead(before, installEvents) }
         _ui.update { it.copy(voiceInstall = status?.let { s -> if (newer != null) withVoiceProgress(s, newer) else s }) }
     }

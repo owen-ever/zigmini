@@ -290,7 +290,8 @@ around a 16dp icon, memo text field filling the chat area, chat image max width 
   button), 알림 (확인함 알림만, 모든 답장 알림; under them 저장 중 / 불러오는 중, or the failure in `dangerInk` with 다시 시도), 음성 (one read-only
   row: 맥의 음성 over its state, a `chip` 보기만 where a switch would be, and where it is changed under it) and 화면 테마
   (`ThemeChoiceControl`: 밝게, 어둡게, 기기 설정 따르기). 폰트 (the Font choice below) stands directly under the theme. The voice
-  answers switch stands in the More list only. Tags: `language-page`, `setting-language`, `language-<wire>`,
+  answers switch stands in the More list only. A gateway on Windows has no voice: there the group 음성 is left out of this screen
+  and of the gateway screen, with its title and its hint (bug 1072). Tags: `language-page`, `setting-language`, `language-<wire>`,
   `setting-language-summary`, `setting-language-info`, `notification-settings`, `notification-<wire>`, `notification-retry`,
   `language-voice`, `language-voice-state`, `language-voice-hint`, `theme-settings`, `theme-<wire>`.
 - **Font choice** (`FontChoice`, `ui/FontSettings.kt`, work 2818469f): the last group of the language screen. One choice row

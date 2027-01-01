@@ -4,6 +4,9 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- **With a zigmini on Windows, the app no longer shows "Voice on the Mac"** (bug 1072, work 68c6308b, operator decision). The gateway screen and the language screen said that the voice of the Mac was off and told you to install it in the web settings on the Mac, but the Windows version has no voice. Why: a gateway answers "voice can't be installed here" both on Windows and on a Mac whose own scripts set up the voice, and the app always took it for the Mac.
+  - The whole group is gone there, with its title and its hint. Nothing stands in its place. On a Mac nothing changes. Should a later version bring voice to Windows, the row comes back by itself.
+  - On the first connection the row also doesn't flash up any more before the app knows which computer it talks to. The app needs the update; the gateway doesn't change.
 - **On Windows, a scheduled run with a secret in its instruction gets advice that works there** (improvement 1073, work 68c6308b, operator decision). The refusal told you to let the script read the secret from the keychain, but Windows has no keychain and can't schedule scripts yet. Now it says to take the secret out of the instruction, and to keep it in a file and write only its path if the work needs it. On a Mac the text is as before.
   - Why it was missed: a test already looks for texts that name Mac things on Windows, but it didn't know the word "keychain". Now it does.
 - **The user manual says "computer" where zigmini does the same on a Mac and on Windows** (improvement 1073, work 68c6308b, operator decision). It's one manual for both computers, and 21 lines in each language still said "Mac". Where the two differ, the line names both: Terminal or PowerShell, Return or Enter, Cmd+A or Ctrl+A, the folder of the accounts, and the words on the sign-in page.

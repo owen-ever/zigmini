@@ -40,8 +40,10 @@ import dev.zigmini.core.GatewaySocket
 import dev.zigmini.core.I18n
 import dev.zigmini.core.Outbox
 import dev.zigmini.core.UiLanguage
+import dev.zigmini.core.VoiceStatusView
 import dev.zigmini.core.parseEnvelope
 import dev.zigmini.core.strings.ChatPageStrings
+import dev.zigmini.core.voiceStatusViewOf
 import kotlinx.coroutines.Dispatchers
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
@@ -151,7 +153,11 @@ class WindowsGatewayStartTest {
     private var answer = """{"language":"en","windows":true}"""
     private val http = OkHttpClient.Builder().addInterceptor { chain ->
         val path = chain.request().url.encodedPath
-        val body = if (path == "/api/settings/language") answer else "{}"
+        val body = when (path) {
+            "/api/settings/language" -> if (chain.request().url.host == "b.example.com") """{"language":"en"}""" else answer
+            "/api/settings/voice/install" -> """{"installable":false}"""
+            else -> "{}"
+        }
         Response.Builder().request(chain.request()).protocol(Protocol.HTTP_1_1).code(if (path == "/ws") 500 else 200).message("fake")
             .body(body.toResponseBody("application/json".toMediaType())).build()
     }.build()
@@ -188,6 +194,23 @@ class WindowsGatewayStartTest {
         assertEquals(WAITING, model.ui.value.filesRefusal)
         model.selectGateway(id)
         assertEquals(WINDOWS, model.ui.value.filesRefusal)
+    }
+
+    /** Bug 1072: both gateways answer that voice cannot be installed. On the Mac its scripts set voice up, on the Windows PC there is none. */
+    @Test
+    fun theVoiceRowComesAndGoesWithTheComputerOfTheChosenGateway() {
+        val model = start("voice").apply { connect() }
+        fun row() = model.ui.value.run { voiceStatusViewOf(voiceInstall, voiceAvailable, onWindows) }
+        assertEquals("the Windows PC answered", false, model.ui.value.voiceInstall?.installable)
+        assertNull(row())
+        model.selectGateway(other)
+        assertNull("nothing read from the Mac yet", row())
+        model.connect()
+        assertEquals(VoiceStatusView.HostManaged(true), row())
+        model.selectGateway(id)
+        assertNull(row())
+        model.connect()
+        assertNull(row())
     }
 }
 
