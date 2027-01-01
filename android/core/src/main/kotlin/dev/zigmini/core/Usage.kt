@@ -39,6 +39,8 @@ data class UsageAccount(
     val readAt: String?,
     /** When a session last used the account; null when it never did, and from a gateway that does not say it. */
     val lastUsedAt: String? = null,
+    /** [UsageState.NotShared] only: a new sign-in to this account brings its limits. False from a gateway that does not say it. */
+    val signInAgain: Boolean = false,
 )
 
 data class Usage(val accounts: List<UsageAccount>, val readAt: String?)
@@ -69,7 +71,8 @@ private fun usageAccountOf(element: JsonElement): UsageAccount? {
     val name = json.text("name") ?: return null
     val state = json.text("state").let { wire -> UsageState.entries.firstOrNull { it.wire == wire } } ?: return null
     val windows = (json["windows"] as? JsonArray).orEmpty().mapNotNull(::usageWindowOf)
-    return UsageAccount(provider, number, name, json.literal("pinned")?.booleanOrNull == true, state, windows, json.time("readAt"), json.time("lastUsedAt"))
+    val signInAgain = json.literal("signInAgain")?.booleanOrNull == true
+    return UsageAccount(provider, number, name, json.literal("pinned")?.booleanOrNull == true, state, windows, json.time("readAt"), json.time("lastUsedAt"), signInAgain)
 }
 
 /** Protocol boundary: a malformed answer is null; a malformed account or window, or one of a state this app does not know, is left out. */
@@ -203,14 +206,15 @@ fun usageSummaryOf(usage: Usage?, provider: UsageProvider?, side: UsageSide): Us
 
 /** Why an account shows no value for a limit; [None]: it answered without that limit. [note] is the key of its sentence. */
 enum class UsageGap(val note: String) {
-    Failed("usage.note.failed"), SignIn("usage.note.sign_in"), NotShared("usage.note.not_shared"), None("usage.note.none")
+    Failed("usage.note.failed"), SignIn("usage.note.sign_in"), NotShared("usage.note.not_shared"), NotSharedAgain("usage.note.not_shared.again"),
+    None("usage.note.none")
 }
 
 /** The gap of [account] at [window], or null when it has a value to show. The detail view asks with the account's first window. */
 fun usageGapOf(account: UsageAccount, window: UsageWindow?): UsageGap? = when (account.state) {
     UsageState.Failed -> UsageGap.Failed
     UsageState.SignIn -> UsageGap.SignIn
-    UsageState.NotShared -> UsageGap.NotShared
+    UsageState.NotShared -> if (account.signInAgain) UsageGap.NotSharedAgain else UsageGap.NotShared
     UsageState.Ok, UsageState.Stale -> if (window == null) UsageGap.None else null
 }
 

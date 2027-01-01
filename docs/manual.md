@@ -652,11 +652,14 @@ If you approved and the page doesn't move on, open **Spare field, only if the ap
 **Signing in with a ChatGPT subscription**
 
 1. Press **Sign in** in the ChatGPT row.
-2. Press **Continue with ChatGPT**. **Legacy sign-in (existing users)** is for people who already signed in the old way.
-3. Click the address that shows up. Sign in on the ChatGPT page that opens.
-4. When the zigmini page moves on by itself, you're done. If it doesn't, copy the last address the browser opened, paste it into the field and press **Submit**.
+2. Click the address that shows up. Sign in on the ChatGPT page that opens.
+3. When the zigmini page moves on by itself, you're done. If it doesn't, copy the last address the browser opened, paste it into the field and press **Submit**.
 
-zigmini can't show the remaining limit of an account you signed in with **Continue with ChatGPT**. When you send `/usage`, this account's line says so and gives you the address of the page where you can see the limit: [chatgpt.com/settings/usage](https://chatgpt.com/settings/usage). That doesn't mean the sign-in failed, so you don't need to sign in again.
+On the ChatGPT Free or Go plan, a note and the button **Sign in once more** show up under the account after you signed in. On these plans, GPT answers only after you sign in once more. Press the button and sign in to the same ChatGPT account. zigmini can't show how much such an account has left, so look in the ChatGPT settings, under Usage: [chatgpt.com/settings/usage](https://chatgpt.com/settings/usage). If you move to Plus or a higher plan later, sign in anew with **Add an account** and take the earlier account away with **Remove**. Then your usage shows up.
+
+An account you signed in with **Continue with ChatGPT** in an older version keeps working. But ChatGPT doesn't tell zigmini how much of its limit is left. When you send `/usage`, this account's line says so and gives you the address of the page where you can see the limit: [chatgpt.com/settings/usage](https://chatgpt.com/settings/usage).
+
+On Plus or a higher plan you can see the limit in zigmini, too. Press **Sign in again** on that account and sign in to the same ChatGPT account. The new sign-in takes the old account's place. If you cancel on the way, the old account stays as it is. If you sign in to another ChatGPT account, you get one more account and the old one stays.
 
 **Using an API key**
 
@@ -684,7 +687,7 @@ zigmini can't show the remaining limit of an account you signed in with **Contin
 - Each account has **Sign in again**, **Pin**, **↑**/**↓** to change the order, and **Remove**. ChatGPT accounts and some Claude accounts also have **Test (uses one short request)**. It sends one short request with that very account and shows whether an answer came, or why not. No other account steps in. An account set by an environment variable has no buttons.
 - **Remove** asks once more. Press **Remove** to delete the account or **Keep** to go back. OMO in the terminal that uses the same folder loses the sign-in, too.
 - Under the account's name you see its state, such as **Pinned**, **Blocked** or **Not used**. The reason for a block is in the brackets.
-- **Terminal only (planned)** marks some providers (for example GitHub Copilot) and ChatGPT's **Device code login (headless)**. Such a sign-in shows a device code, which the gateway can't show yet. Use the Terminal app on the Mac for it. Click the button with this mark to see the command for this Mac and a **Copy the command** button. Copy the command, paste it into the Terminal app and press Return. When the screen opens, type `/login` and choose the account. If it shows a code, enter that code in your browser. If the provider also takes an API key, the page says so.
+- **Terminal only (planned)** marks some providers (for example GitHub Copilot). Their sign-in shows a device code, which the gateway can't show yet. Use the Terminal app on the Mac for it. Click the button with this mark to see the command for this Mac and a **Copy the command** button. Copy the command, paste it into the Terminal app and press Return. When the screen opens, type `/login` and choose the account. If it shows a code, enter that code in your browser. If the provider also takes an API key, the page says so.
 - Sign-in, keys and account changes are accepted only in this web page on the Mac itself (http://127.0.0.1) and, with the limits in 4.11, in the phone app. A page opened through a remote address (Tailscale Serve or your own domain) shows the account state only, with **Sign in on the Mac or in the phone app**.
 
 The section's first line says whether an account is ready. When an account needs a new sign-in (for example after an engine update), it says **An account needs a new sign-in. Press Sign in again on it.** and that account shows **Needs a new sign-in**. When another account of the same provider still works, the first line stays ready and only the blocked account's own row shows its state. The chat header shows no sign-in notice. Sending is never refused; a chat error that a new sign-in fixes shows **Sign in again**.
@@ -1196,7 +1199,7 @@ To sign in to Claude on the phone:
 2. Tap **Open the sign-in page**. Sign in and approve in the browser.
 3. Copy the code the page shows, paste it into the field in the app and tap **Send**.
 
-ChatGPT works the same way, but you paste the last address the browser opened instead of a code. For an API key, unfold **Other providers**, tap **Enter key**, paste the key and tap **Save key**.
+ChatGPT works the same way, but you paste the last address the browser opened instead of a code. On the Free or Go plan, also tap **Sign in once more** when it shows up under the account. For an API key, unfold **Other providers**, tap **Enter key**, paste the key and tap **Save key**.
 
 Pin an account to make the engine use it first:
 

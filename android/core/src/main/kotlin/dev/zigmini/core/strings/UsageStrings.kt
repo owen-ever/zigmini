@@ -38,6 +38,10 @@ val UsageStrings: Map<String, Pair<String, String>> = mapOf(
     "usage.note.failed" to ("The usage of this account could not be read." to "이 계정의 사용량을 읽지 못했습니다."),
     "usage.note.sign_in" to ("Sign in to this account again to read its usage." to "사용량을 읽으려면 이 계정에 다시 로그인해 주세요."),
     "usage.note.not_shared" to ("This sign-in does not report its limits." to "이 로그인은 한도를 알려 주지 않습니다."),
+    "usage.note.not_shared.again" to (
+        "This sign-in does not report its limits. Sign in to this account again under Model accounts to see them." to
+            "이 로그인은 한도를 알려 주지 않습니다. 모델 계정에서 이 계정에 다시 로그인하면 한도가 보입니다."
+        ),
     "usage.note.none" to ("No limit was reported for this account." to "이 계정의 한도 정보가 없습니다."),
     "usage.note.stale" to ("The provider refused this read. These are the values of {time}." to "이번 읽기는 거절되었습니다. {time}에 읽은 값입니다."),
     "usage.window.weekly" to ("Weekly" to "주간"),

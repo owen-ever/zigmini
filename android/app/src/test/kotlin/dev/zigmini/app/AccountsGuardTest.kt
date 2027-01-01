@@ -133,6 +133,13 @@ internal fun guardCanTest(rule: AccountRules) {
     assertEquals(true, offered("""{"name":"a","canTest":true,"store":"codex","signIn":"needs_sign_in","unused":true}"""))
     assertEquals("a gateway older than the test", false, offered("""{"name":"a","store":"claude-cli"}"""))
     for (value in listOf("false", "\"true\"", "1", "null", "[true]")) assertEquals(value, false, offered("""{"name":"a","canTest":$value}"""))
+
+    // Improvement 1061: the same for the one more sign-in.
+    fun oneMore(row: String) =
+        providerRow("""{"id":"chatgpt-subscription","name":"P","authType":"oauth","configured":true,"accounts":[$row]}""", rule)?.accounts?.single()?.oneMore
+    assertEquals(true, oneMore("""{"name":"a","oneMoreSignIn":true}"""))
+    assertEquals("another mark", false, oneMore("""{"name":"a","canTest":true,"canRemove":true,"unused":true}"""))
+    for (value in listOf("false", "\"true\"", "1", "null")) assertEquals(value, false, oneMore("""{"name":"a","oneMoreSignIn":$value}"""))
 }
 
 /** Improvement 913: the same for the removal, and neither of the two marks stands for the other. */

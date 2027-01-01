@@ -913,6 +913,26 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual([r.sent().at(-1), on("default", "relogin").textContent], [["owner", "POST", LOGIN, { provider: CLAUDE_PROVIDER, slotId: "default" }], t("accounts.relogin")]);
 		strictEqual(r.live().length, 1);
 	} },
+	{ name: "panel-an-account-that-needs-one-more-sign-in-says-why-and-has-one-button-for-it", run: async (m) => {
+		const { t } = m.i18n;
+		const page = (...offered: string[]) => listing({ [`${CHATGPT_PROVIDER}/oauth`]: { configured: true, accounts: ["default", "login-2"].map((name) => ({ name, pinned: false, canTest: true, ...(offered.includes(name) ? { oneMoreSignIn: true } : {}) })) } }, null);
+		const r = rig(m, {
+			[STATUS]: [answer(status({ [CHATGPT_PROVIDER]: "ok" }))], [LIST]: [answer(page("login-2")), answer(page())],
+			[`POST ${LOGIN}`]: [answer({ ok: false, error: "login_in_progress" }, 409), answer({ login: { provider: CHATGPT_PROVIDER, phase: "starting", slotId: "login-2" } })],
+			[`POST ${LOGIN}/cancel`]: [answer({ login: { provider: CHATGPT_PROVIDER, phase: "failed", error: "cancelled" } })],
+		});
+		await r.controller.start();
+		const boxes = () => r.body.querySelectorAll('[data-part="one-more"]');
+		deepStrictEqual(boxes().map((box) => [one(box, "p").textContent, one(box, "p").getAttribute("role"), box.querySelectorAll("button").map((each) => each.textContent)]), [[t("accounts.oneMore.note"), "status", [t("accounts.oneMore.button")]]]);
+		for (const word of [/legacy/i, /siwc/i, /Continue with ChatGPT/]) ok(!word.test(boxes()[0]!.textContent), String(word));
+		// A refused start leaves the button; a running sign-in takes its place.
+		await press(one(r.body, '[data-action="one-more"]'));
+		strictEqual(boxes().length, 1);
+		await press(one(r.body, '[data-action="one-more"]'));
+		deepStrictEqual([r.sent().at(-1), boxes().length], [["owner", "POST", LOGIN, { provider: CHATGPT_PROVIDER, slotId: "login-2", oneMore: true }], 0]);
+		await press(one(r.body, '[data-action="cancel-login"]'));
+		strictEqual(boxes().length, 0, "the list read again offers none");
+	} },
 	{ name: "panel-the-control-that-had-the-focus-gets-it-back-after-its-request", run: async (m) => {
 		const page = listing({ [`${OAUTH}/oauth`]: { configured: true, accounts: [{ name: "default", pinned: false, canTest: false }, { name: "login-2", pinned: false, canTest: false }] }, [`${KEY}/api_key`]: { configured: true, keyHint: "3a91" } });
 		const r = rig(m, { [STATUS]: [answer(status({ [OAUTH]: "ok" }))], [LIST]: [answer(page)], [`POST ${ACCOUNTS_PATH}/pin`]: [answer({ ok: true })], [`POST ${ACCOUNTS_PATH}/key`]: [answer({ ok: false, error: "key_rejected" }, 400)] });

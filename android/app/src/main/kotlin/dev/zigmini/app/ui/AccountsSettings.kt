@@ -93,11 +93,12 @@ const val ACCOUNTS_STATUS_PATH = "api/accounts/status"
  * [serves]: the engine can route a request to the account now (src/accounts/service.ts accountServes). [pinned]: the engine's
  * stored pin is on this account. [canPin]: the phone offers pin and unpin (accountCanPin). [canTest]: the gateway says this account
  * can be tested; a gateway older than improvement 903 says nothing, and then the phone offers no test. [canRemove]: the same for the
- * removal (improvement 913). [unused]: a sign-in of the kind the engine never picks, which no answer can come from.
+ * removal (improvement 913). [unused]: a sign-in of the kind the engine never picks, which no answer can come from. [oneMore]: the
+ * gateway says that GPT answers this account only after one more sign-in (improvement 1061).
  */
 data class AccountEntry(
     val name: String, val needsSignIn: Boolean, val serves: Boolean, val pinned: Boolean, val canPin: Boolean, val canTest: Boolean = false,
-    val canRemove: Boolean = false, val unused: Boolean = false,
+    val canRemove: Boolean = false, val unused: Boolean = false, val oneMore: Boolean = false,
 )
 
 /** One provider row of the listing: the gateway sends one row per auth type, so an id can appear as `oauth` and as `api_key`. */
@@ -231,6 +232,7 @@ internal fun accountEntryOf(json: JsonElement): AccountEntry? {
     val serves = !needsSignIn && !jsonFlag(obj, "blocked") && !jsonFlag(obj, "unused")
     return AccountEntry(
         name, needsSignIn, serves, jsonFlag(obj, "pinned"), accountCanPin(obj), jsonFlag(obj, "canTest"), jsonFlag(obj, "canRemove"), jsonFlag(obj, "unused"),
+        jsonFlag(obj, "oneMoreSignIn"),
     )
 }
 
@@ -545,6 +547,14 @@ fun GatewayApi.startAccountLogin(provider: String, account: String?, auth: Map<S
         if (account != null) put("slotId", account)
     })
 
+/** `POST /api/app/accounts/login` for the one more sign-in of [account]; the gateway starts it only for an account it marks [AccountEntry.oneMore]. */
+fun GatewayApi.signInOnceMore(provider: String, account: String, auth: Map<String, String>): AccountLogin? =
+    accountLoginCall("$APP_ACCOUNTS_PATH/login", auth, buildJsonObject {
+        put("provider", provider)
+        put("slotId", account)
+        put("oneMore", true)
+    })
+
 /** `GET /api/app/accounts/login`: this phone's sign-in now; the gateway picks the phone-safe method itself on this read. */
 fun GatewayApi.accountLogin(auth: Map<String, String>): AccountLogin? = accountLoginCall("$APP_ACCOUNTS_PATH/login", auth, null)
 
@@ -746,9 +756,25 @@ private fun ProviderSection(provider: AccountProvider, accounts: AccountsState, 
                     modifier = Modifier.testTag("account-again-${provider.id}-${account.name}"),
                 ) { actions.startAccountLogin(provider.id, account.name) }
             }
+            if (account.oneMore && !signingIn) OneMoreSignIn(provider.id, account.name, usable, actions)
         }
         GoneAccountLine(provider, accounts.removal)
         accounts.login?.let { if (it.provider == provider.id) LoginPanel(it, usable, actions) }
+    }
+}
+
+/** Improvement 1061: under an account that GPT answers only after one more sign-in, why that is and the one button for it. */
+@Composable
+private fun OneMoreSignIn(provider: String, account: String, usable: Boolean, actions: AppActions) {
+    Column(Modifier.fillMaxWidth().padding(bottom = 12.dp).testTag("account-one-more-$provider-$account"), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+        Text(
+            tr(AccountsStrings, "accounts.oneMore.note"), color = Zig.strong, fontSize = 13.sp, lineHeight = 19.sp,
+            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }.testTag("account-one-more-note"),
+        )
+        PillButton(
+            tr(AccountsStrings, "accounts.oneMore.button"), ButtonKind.Main, enabled = usable,
+            modifier = Modifier.testTag("account-one-more-button-$provider-$account"),
+        ) { actions.signInOnceMore(provider, account) }
     }
 }
 

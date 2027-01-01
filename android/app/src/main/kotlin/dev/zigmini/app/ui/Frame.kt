@@ -255,6 +255,8 @@ class AppActions(
     val reloadAccounts: () -> Unit = {},
     /** Starts a sign-in for a provider; the second value names an existing account to sign in again, null adds one. */
     val startAccountLogin: (String, String?) -> Unit = { _, _ -> },
+    /** Improvement 1061: the one more sign-in of an account that the gateway offers it to (provider, account name). */
+    val signInOnceMore: (String, String) -> Unit = { _, _ -> },
     val openAccountLoginPage: () -> Unit = {},
     val answerAccountLogin: (String) -> Unit = {},
     val cancelAccountLogin: () -> Unit = {},

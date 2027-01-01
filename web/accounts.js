@@ -111,6 +111,7 @@ export function accountRows(provider) {
 			blocked: account.blocked === true ? account.blockedReason ?? "" : null, unused: account.unused === true,
 			canTest: account.canTest,
 			canUp: at > 0, canDown: at >= 0 && at < stored.length - 1,
+			...(account.oneMoreSignIn === true ? { oneMore: true } : {}),
 		};
 	});
 }
@@ -360,7 +361,7 @@ export function mountAccounts(deps) {
 	}
 
 	// A sign-in again names the account (`slotId`); without it the engine adds a new account.
-	const signIn = (provider, slotId) => act(async () => loginReply(provider, await post("/login", { provider, slotId })));
+	const signIn = (provider, slotId, oneMore) => act(async () => loginReply(provider, await post("/login", { provider, slotId, oneMore })));
 	const answer = (dialogId, value) => act(async () => loginReply(s.login.provider, await post("/login/answer", { dialogId, value })));
 	const cancel = () => act(async () => loginReply(s.login.provider, await post("/login/cancel")));
 	const change = (provider, path, body) => act(async () => changed(provider, await post(path, body)));
@@ -676,6 +677,20 @@ export function mountAccounts(deps) {
 		return item;
 	}
 
+	/**
+	 * Improvement 1061: under an account that GPT answers only after one more sign-in, why that is and the one button for it. A guide
+	 * finds the block by [data-part="one-more"] and its button by [data-action="one-more"].
+	 */
+	function oneMoreBox(row, view) {
+		const box = part(make("div", "account-prompt account-one-more"), "one-more");
+		const why = make("p", "update-line", t("accounts.oneMore.note"));
+		why.setAttribute("role", "status");
+		const go = button("one-more", t("accounts.oneMore.button"), "text-btn primary");
+		go.onclick = () => signIn(row.id, view.name, true);
+		box.append(why, go);
+		return box;
+	}
+
 	function providerItem(row) {
 		const item = make("li", "account-provider");
 		item.setAttribute("data-provider", row.id);
@@ -714,6 +729,7 @@ export function mountAccounts(deps) {
 		if (help !== null) item.append(help.place);
 		for (const [index, view] of accountRows(row).entries()) {
 			item.append(accountItem(row, view, index + 1));
+			if (view.oneMore && s.login?.provider !== row.id) item.append(oneMoreBox(row, view));
 			if (confirming?.name === view.name) item.append(confirmBox(row));
 		}
 		const keyForm = s.keys.get(row.id);

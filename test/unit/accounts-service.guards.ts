@@ -195,6 +195,19 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		},
 	},
 	{
+		name: "start: one more ChatGPT sign-in answers the engine's question with the newer way, and any other one with the older way",
+		async run(m) {
+			const [newer, older] = ["Continue with ChatGPT", "Legacy sign-in (existing users)"];
+			for (const [options, way] of [[{ oneMore: true }, newer], [{ oneMore: false }, older], [{}, older]] as const) {
+				const r = rig(m);
+				await r.svc.startLogin("chatgpt-subscription", { ...MAC, slotId: "default", ...options });
+				r.emit("extension_ui_request", { id: "d1", method: "select", title: "Select login method:", options: [newer, older] });
+				await settle();
+				deepStrictEqual(params(r, "extension_ui_response"), [{ uiRequestId: "d1", sessionId: "acc-1", value: way }], JSON.stringify(options));
+			}
+		},
+	},
+	{
 		name: "start: a login the engine cannot start ends failed with the engine message kept, is logged and leaves no record",
 		async run(m) {
 			const r = rig(m);
@@ -315,11 +328,11 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			// A typed answer that reads like the other label is a pasted code, not a method.
 			deepStrictEqual(await picked.r.svc.answer(MAC, "d2", copyCode.label), { provider: "anthropic-subscription", phase: "url", url: "https://example.com/authorize", method: "browser" });
 			deepStrictEqual((await claude(copyCode.label)).view, { provider: "anthropic-subscription", phase: "starting", method: "copy_code" });
-			// The same label under another provider (ChatGPT's legacy route has a "Browser login (default)" too) is no Claude method.
+			// The same label under another provider is no Claude method.
 			const other = rig(m);
-			await other.svc.startLogin("chatgpt-subscription", MAC);
+			await other.svc.startLogin("zgw-fake-oauth", MAC);
 			other.emit("extension_ui_request", { id: "d1", method: "select", title: "Select login method:", options: [browser.label, "Device code login (headless)"] });
-			deepStrictEqual(await other.svc.answer(MAC, "d1", browser.label), { provider: "chatgpt-subscription", phase: "starting" });
+			deepStrictEqual(await other.svc.answer(MAC, "d1", browser.label), { provider: "zgw-fake-oauth", phase: "starting" });
 		},
 	},
 	{

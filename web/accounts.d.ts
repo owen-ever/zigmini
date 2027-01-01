@@ -23,6 +23,7 @@ export interface AccountEntry {
 	readonly store?: string;
 	readonly unused?: boolean;
 	readonly route?: string;
+	readonly oneMoreSignIn?: boolean;
 }
 /** One listing row: a provider once per sign-in kind. */
 export interface ProviderEntry {
@@ -88,6 +89,8 @@ export interface AccountRow {
 	readonly canTest: boolean;
 	readonly canUp: boolean;
 	readonly canDown: boolean;
+	/** Improvement 1061: GPT answers this account only after one more sign-in. */
+	readonly oneMore?: true;
 }
 export interface LoginPanelPrompt {
 	readonly dialogId: string;

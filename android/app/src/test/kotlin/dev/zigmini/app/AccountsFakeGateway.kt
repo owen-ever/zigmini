@@ -10,6 +10,7 @@ import dev.zigmini.app.ui.cancelAccountLogin
 import dev.zigmini.app.ui.pinAccount
 import dev.zigmini.app.ui.removeAccount
 import dev.zigmini.app.ui.saveAccountKey
+import dev.zigmini.app.ui.signInOnceMore
 import dev.zigmini.app.ui.startAccountLogin
 import dev.zigmini.app.ui.testAccount
 import dev.zigmini.core.DecisionsPage
@@ -68,6 +69,8 @@ internal class AccountsFakeProvider(
     val tests = linkedMapOf<String, String>()
     /** The accounts that come from an environment variable: the engine does not remove those (improvement 913). */
     val fromEnvironment = mutableSetOf<String>()
+    /** The accounts that GPT answers only after one more sign-in (improvement 1061). */
+    val oneMore = mutableSetOf<String>()
     /** What an account has used of its week, in percent, for `GET /api/usage`; the usage of any other account could not be read. */
     val used = mutableMapOf<String, Int>()
 
@@ -100,6 +103,8 @@ internal class AccountsFakeGateway(private val credential: String? = null) {
     var loginElsewhere = false
     var readsBeforePrompt = 1
     var asksAccountName = false
+    /** The ChatGPT plan of whoever signs in, as the gateway reads it (src/accounts/engine-methods.ts CHATGPT_NEWER_WAY_FOR); null when it can't tell. */
+    var plan: String? = null
 
     val providers = mutableListOf(
         AccountsFakeProvider(CLAUDE_ACCOUNTS, "Anthropic Subscription (Claude Pro/Max)", "oauth", phoneSignIn = true),
@@ -115,7 +120,7 @@ internal class AccountsFakeGateway(private val credential: String? = null) {
 
     private enum class AfterAnswer { DONE, ASK_NAME, FAILED }
 
-    private class Login(val provider: String, val slot: String?) {
+    private class Login(val provider: String, val slot: String?, val oneMore: Boolean) {
         var phase = "starting"
         var url: String? = null
         var reads = 0
@@ -156,6 +161,7 @@ internal class AccountsFakeGateway(private val credential: String? = null) {
             accounts = { api.appAccounts(auth) },
             accountsStatus = { api.accountsStatus(auth) },
             startAccountLogin = { provider, account -> api.startAccountLogin(provider, account, auth) },
+            signInOnceMore = { provider, account -> api.signInOnceMore(provider, account, auth) },
             accountLogin = { api.accountLogin(auth) },
             answerAccountLogin = { dialogId, value -> api.answerAccountLogin(dialogId, value, auth) },
             cancelAccountLogin = { api.cancelAccountLogin(auth) },
@@ -194,7 +200,7 @@ internal class AccountsFakeGateway(private val credential: String? = null) {
                 else -> respond(request, 200, listing().toString())
             }
             "GET /api/accounts/status" -> if (busy) refuse(request, 409, "accounts_busy") else respond(request, 200, status().toString())
-            "POST /api/app/accounts/login" -> start(request, field("provider"), field("slotId"))
+            "POST /api/app/accounts/login" -> start(request, field("provider"), field("slotId"), json["oneMore"] == JsonPrimitive(true))
             "GET /api/app/accounts/login" -> {
                 read()
                 respond(request, 200, loginBody())
@@ -239,6 +245,7 @@ internal class AccountsFakeGateway(private val credential: String? = null) {
                         }
                         if (account in row.fromEnvironment) put("source", "env")
                         if (needsSignIn) put("signIn", "needs_sign_in")
+                        if (account in row.oneMore) put("oneMoreSignIn", true)
                     })
                 })
             })
@@ -315,13 +322,14 @@ internal class AccountsFakeGateway(private val credential: String? = null) {
 
     private fun loginBody(): String = buildJsonObject { put("login", view()) }.toString()
 
-    private fun start(request: Request, provider: String?, slot: String?): Response {
+    private fun start(request: Request, provider: String?, slot: String?, oneMore: Boolean): Response {
         val row = providers.firstOrNull { it.id == provider && it.authType == "oauth" } ?: return refuse(request, 400, "invalid_request")
         if (busy) return refuse(request, 409, "accounts_busy")
         if (row.deviceCodeOnly) return refuse(request, 409, "device_code_unsupported")
         if (!row.phoneSignIn) return refuse(request, 409, "mac_only_method")
         if (loginElsewhere) return refuse(request, 409, "login_in_progress")
-        login = Login(row.id, slot)
+        if (oneMore && slot !in row.oneMore) return refuse(request, 409, "sign_in_way_off")
+        login = Login(row.id, slot, oneMore)
         return respond(request, 200, loginBody())
     }
 
@@ -333,7 +341,12 @@ internal class AccountsFakeGateway(private val credential: String? = null) {
                 val row = provider(current.provider)
                 val added = if (row.needsSignInByAccount.isEmpty()) "default" else "login-${row.needsSignInByAccount.size + 1}"
                 row.configured = true
-                row.needsSignInByAccount[current.slot ?: current.name ?: added] = false
+                // One more sign-in takes the place of its account under a new name.
+                if (current.oneMore) row.needsSignInByAccount.remove(current.slot)
+                val name = if (current.oneMore) added else current.slot ?: current.name ?: added
+                row.needsSignInByAccount[name] = false
+                row.oneMore -= listOfNotNull(current.slot).toSet()
+                if (current.provider == CHATGPT_ACCOUNTS && !current.oneMore && plan in listOf("free", "go")) row.oneMore += name
                 current.phase = "done"
             }
             AfterAnswer.FAILED -> {

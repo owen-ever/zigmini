@@ -152,14 +152,20 @@ export const KEPT_GUARDS: readonly Guard<Modules>[] = [
 		const [row] = await usage.collectUsage({ [PROVIDER]: signedOut }, null, NOW, { fetch: server().fetch, endpoints: ENDPOINTS });
 		strictEqual(row?.status, "failed");
 	} },
+	{ name: "improvement 1061: a new sign-in is said to bring its limit, except for an account that needs this sign-in", run: async ({ usage }) => {
+		for (const [staysNewer, again] of [[undefined, true], [() => false, true], [(clientId: string | null) => clientId === "fake-client", undefined]] as const) {
+			const [row] = await usage.collectUsage({ [PROVIDER]: siwc() }, null, NOW, { fetch: server().fetch, endpoints: ENDPOINTS, ...(staysNewer === undefined ? {} : { staysNewer }) });
+			deepStrictEqual([row?.status, row?.signInAgain], ["notShared", again], String(staysNewer));
+		}
+	} },
 ];
 
 export const GUARDS: readonly Guard<Modules>[] = [...BUG_GUARDS, ...KEPT_GUARDS];
 
 const line = (anchor: string, lines = 1): MutationRegion => ({ file: "src/usage.ts", anchor, lines });
-/** The lines bug 763 changed; usage-command.guards.ts watches the functions around them. */
+/** The lines bug 763 changed; usage-command.guards.ts watches the functions around them. Since improvement 1061 the row has the words of notSharedAgain. */
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
-	line("	notShared: {", 3),
+	line("	notSharedAgain: {", 3),
 	{ file: "src/usage.ts", anchor: "function jwtClaims(" },
 	{ file: "src/usage.ts", anchor: "function jwtAccountId(" },
 	{ file: "src/usage.ts", anchor: "function ownerOf(" },
