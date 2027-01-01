@@ -9,6 +9,7 @@ export const SIDE_KEY = "zgw.usage.side";
 const SIDES = ["used", "left"];
 const PROVIDERS = ["claude", "chatgpt"];
 const STATES = ["ok", "stale", "failed", "sign_in", "not_shared"];
+const SESSION_SECONDS = 18_000;
 const WEEK_SECONDS = 604_800;
 const ACCOUNTS_IN_ROW = 5;
 /** A loading panel keeps the room of this many blocks: a usual answer has three limits. */
@@ -45,24 +46,30 @@ export function parseUsage(body) {
 	return { accounts: body.accounts.map(parseAccount).filter((account) => account !== null), readAt: timeOf(body.readAt) };
 }
 
-/** An account's week of [model], or with null the week that belongs to no single model. */
-function weekOf(account, model) {
-	return account.windows.find((window) => window.model === model && window.seconds === WEEK_SECONDS) ?? null;
+/** An account's limit of [seconds] for [model], or with null the one that belongs to no single model. */
+function limitOf(account, model, seconds) {
+	return account.windows.find((window) => window.model === model && window.seconds === seconds) ?? null;
+}
+
+/** Whether a block is the weekly limit of its provider: the one that stays without a value, and says there why an account shows none. */
+function weekly({ model, session }) {
+	return model === null && !session;
 }
 
 /**
- * The blocks in their order: for each provider its weekly limit, then the week of each model as the accounts name them. Every
- * block has a place for each account of the provider, so the columns of one account stand under each other; `window` is null
- * where the account has no such limit. A model's block needs one account that has it; the weekly block stays without one, and
- * says there why an account shows no value.
+ * The blocks in their order: for each provider its five-hour limit (`session`), which an account reaches first, its weekly limit,
+ * then the week of each model as the accounts name them. Every block has a place for each account of the provider, so the columns
+ * of one account stand under each other; `window` is null where the account has no such limit. A block other than the weekly one
+ * needs one account that has the limit: one that nobody has, as with verified Claude Ultra accounts, takes no room (improvement 1060).
  */
 export function usageLimits(data) {
 	return PROVIDERS.flatMap((provider) => {
 		const accounts = data.accounts.filter((account) => account.provider === provider);
+		if (accounts.length === 0) return [];
 		const models = new Set(accounts.flatMap((account) => account.windows.flatMap((window) => (window.model === null ? [] : [window.model]))));
-		const block = (model) => ({ provider, model, columns: accounts.map((account) => ({ account, window: weekOf(account, model) })) });
-		const ofModels = [...models].map(block).filter(({ columns }) => columns.some(({ window }) => window !== null));
-		return [block(null), ...ofModels].filter(({ columns }) => columns.length > 0);
+		const block = (model, session) => ({ provider, model, session, columns: accounts.map((account) => ({ account, window: limitOf(account, model, session ? SESSION_SECONDS : WEEK_SECONDS) })) });
+		const blocks = [block(null, true), block(null, false), ...[...models].map((model) => block(model, false))];
+		return blocks.filter((limit) => weekly(limit) || limit.columns.some(({ window }) => window !== null));
 	});
 }
 
@@ -114,7 +121,7 @@ function untilSaid(ms) {
 export function usageSummary(data, side, provider) {
 	if (data === null) return null;
 	const weeks = data.accounts.flatMap((account) => {
-		const week = account.provider === provider ? weekOf(account, null) : null;
+		const week = account.provider === provider ? limitOf(account, null, WEEK_SECONDS) : null;
 		return week === null ? [] : [{ account, used: week.used }];
 	});
 	if (weeks.length === 0) return null;
@@ -135,6 +142,11 @@ export function firstSignIn(data) {
 function gapOf(account, window) {
 	if (account.state === "failed" || account.state === "sign_in" || account.state === "not_shared") return account.state;
 	return window === null ? "none" : null;
+}
+
+function limitName({ provider, model, session }) {
+	if (model !== null) return t("usage.model", { provider: PROVIDER_NAMES[provider], model: capital(model) });
+	return t(session ? "usage.session" : "usage.weekly", { provider: PROVIDER_NAMES[provider] });
 }
 
 function windowName(window) {
@@ -274,13 +286,14 @@ export function createUsagePanel({ section, storage, now, fetchUsage, openAccoun
 		return item;
 	}
 
-	function limit({ provider, model, columns }) {
-		const name = model === null ? t("usage.weekly", { provider: PROVIDER_NAMES[provider] }) : t("usage.model", { provider: PROVIDER_NAMES[provider], model: capital(model) });
-		// In a model's block an account without that limit keeps its place empty: the weekly block already says why.
-		const empty = ({ window }) => model !== null && window === null;
+	function limit(row) {
+		const { provider, model, session, columns } = row;
+		const name = limitName(row);
+		// In every block but the weekly one an account without that limit keeps its place empty: the weekly block already says why.
+		const empty = ({ window }) => !weekly(row) && window === null;
 		const having = columns.filter((entry) => !empty(entry)).length;
 		const count = having === 1 ? t("usage.accounts.one") : t("usage.accounts", { count: having });
-		const more = button(doc, "insight-link", `details:${provider}:${model ?? ""}`, () => show(provider));
+		const more = button(doc, "insight-link", `details:${provider}:${session ? "5h" : model ?? ""}`, () => show(provider));
 		more.setAttribute("aria-label", `${name}: ${count} · ${t("usage.details")}`);
 		more.append(el(doc, "span", "", `${count} · ${t("usage.details")}`), icon(doc, "chevron-right", 12));
 		const top = el(doc, "div", "usage-limit-head");

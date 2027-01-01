@@ -1,7 +1,8 @@
 // Design preview of every web page without a gateway, OMO or bridge: serves web/ as it is and answers the page's requests with
 // invented data in English or Korean. Nothing here is a real name, account, path or conversation.
 // Run: bun test/preview/pages-server.ts [port]   (127.0.0.1 only; default port 5192)
-// Address: /?lang=ko|en &theme=light|dark|system &lite=1 &high=1 &work=normal|trouble|empty|heavy|heavy-memory &usage=ok|empty|failed|signin|mixed|many|held|down|slow
+// Address: /?lang=ko|en &theme=light|dark|system &lite=1 &high=1 &work=normal|trouble|empty|heavy|heavy-memory &usage=ok|ultra|unlimited|empty|failed|signin|mixed|many|held|down|slow
+//   (ultra: no Claude account has a five-hour limit and the first ChatGPT account has reached its own; unlimited: nobody has one)
 //   (heavy: the slots went from four to one while two commands ran; heavy-memory: too little memory for the last ones to come back)
 //   &detail=fail (the detail of a work cannot be read)
 //   &days=1 (a chat over three days with an older page, the conversation of a work over two with its to-do list, and a text that is sent keeps waiting)
@@ -88,6 +89,8 @@ function usage(kind: string) {
 	const claude = [[58, 115, 72], [36, 131, 49], [24, 143, 38]].map(([used, hours, model], i) => account("claude", i + 1, [window("5h", 20 + i * 14, 2 + i, null, 18_000), window("7d", used!, hours!), window("7d fable", model!, hours!, "fable")]));
 	const chatgpt = [[100, 153], [65, 167], [42, 148], [28, 160], [9, 163]].map(([used, hours], i) => account("chatgpt", i + 1, [window("5h", 12 + i * 9, 1 + i, null, 18_000), window("7d", used!, hours!)]));
 	const accounts = kind === "empty" ? [] : [...claude, ...chatgpt];
+	if (kind === "ultra" || kind === "unlimited") for (const entry of kind === "ultra" ? claude : accounts) entry.windows.shift();
+	if (kind === "ultra") accounts.splice(claude.length, chatgpt.length, account("chatgpt", 1, [window("5h", 100, 1.4, null, 18_000), window("7d", 16, 163)]));
 	if (kind === "signin") Object.assign(accounts[1]!, { state: "sign_in", windows: [], readAt: null });
 	if (kind === "failed") for (const entry of accounts.slice(0, 2)) Object.assign(entry, { state: "failed", windows: [], readAt: null });
 	// One of each state the panel tells apart: a sign-in, a failed read, a value kept from an earlier read, a sign-in that reports no limits.

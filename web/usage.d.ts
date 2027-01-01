@@ -29,10 +29,11 @@ export interface UsageData {
 	readonly readAt: string | null;
 }
 
-/** One block of the panel: the weekly limit of a provider (`model` null) or the week of one model. */
+/** One block of the panel: the five-hour limit of a provider (`session`), its weekly limit, or the week of one model (`model`). */
 export interface UsageLimit {
 	readonly provider: UsageProvider;
 	readonly model: string | null;
+	readonly session: boolean;
 	/** A place for every account of the provider; `window` is null where the account has no such limit. */
 	readonly columns: readonly { readonly account: UsageAccount; readonly window: UsageWindow | null }[];
 }

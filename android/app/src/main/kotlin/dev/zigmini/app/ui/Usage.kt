@@ -309,11 +309,15 @@ private fun LimitRow(limit: UsageLimit, side: UsageSide, now: Long, compact: Boo
     Column(Modifier.fillMaxWidth().testTag("usage-limit"), verticalArrangement = Arrangement.spacedBy(if (compact) 1.dp else 2.dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                // On a narrow screen the side gives way first: the switch above says it too, and the name tells one limit from another.
                 Text(
                     name, color = Zig.text, fontSize = 12.sp, lineHeight = 17.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f, fill = false).semantics { heading() },
+                    modifier = Modifier.semantics { heading() },
                 )
-                Text(tr(UsageStrings, "usage.side.${side.wire}"), color = Zig.muted, fontSize = 12.sp, lineHeight = 17.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                Text(
+                    tr(UsageStrings, "usage.side.${side.wire}"), color = Zig.muted, fontSize = 12.sp, lineHeight = 17.sp, fontWeight = FontWeight.SemiBold, maxLines = 1,
+                    overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false),
+                )
             }
             // TalkBack hears the name of the row with the press; the words on screen are its picture.
             DisableSelection {
@@ -333,7 +337,7 @@ private fun LimitRow(limit: UsageLimit, side: UsageSide, now: Long, compact: Boo
         for (line in limit.cells.chunked(ACCOUNTS_IN_LINE)) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(gap)) {
                 for (cell in line) {
-                    // In a model's row an account without that limit keeps its place empty: the weekly row already says why.
+                    // In every row but the weekly one an account without that limit keeps its place empty: the weekly row already says why.
                     if (limit.isEmpty(cell)) Spacer(Modifier.weight(1f)) else AccountCell(cell, side, now, color, actions, Modifier.weight(1f))
                 }
                 repeat(columns - line.size) { Spacer(Modifier.weight(1f)) }
@@ -359,7 +363,11 @@ private fun AccountCell(cell: UsageCell, side: UsageSide, now: Long, color: Colo
         Column(Modifier.fillMaxWidth().testTag("usage-cell").semantics { contentDescription = said }) {
             Row(Modifier.heightIn(min = 19.dp).clearAndSetSemantics { }, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                 AccountNumber(account.number, color)
-                if (bar != null) Text("${bar.percent}%", color = Zig.strong, fontSize = 13.sp, lineHeight = 19.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
+                // Five accounts on a narrow screen leave it a little less than its width: it then reaches into the gap to the next account.
+                if (bar != null) Text(
+                    "${bar.percent}%", color = Zig.strong, fontSize = 13.sp, lineHeight = 19.sp, fontWeight = FontWeight.ExtraBold,
+                    maxLines = 1, softWrap = false, overflow = TextOverflow.Visible,
+                )
             }
             UsageBarLine(bar, side, color)
             if (bar != null && window != null) {

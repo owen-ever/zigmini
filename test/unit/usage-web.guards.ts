@@ -39,13 +39,14 @@ const account = (provider: string, number: number, windows: readonly unknown[], 
 /** A session and a week: the week is the limit the blocks and the strip read. */
 const week = (used: number, hoursLeft = 84): Win[] => [win("5h", 99, 2, null, SESSION), win("7d", used, hoursLeft)];
 
-/** Three Claude accounts with a session, a week and a Fable week each (the first is pinned), then two ChatGPT accounts with a week. */
-function body() {
+/** Three Claude accounts with a week and a Fable week each (the first is pinned), then two ChatGPT accounts with a week. [sessions]: the Claude accounts have a five-hour limit too. */
+function body(sessions = false) {
+	const session = (used: number, hoursLeft: number) => (sessions ? [win("5h", used, hoursLeft, null, SESSION)] : []);
 	return {
 		accounts: [
-			account("claude", 1, [win("5h", 20, 2, null, SESSION), win("7d", 58, 42), win("7d fable", 72, 42, "fable")], { pinned: true }),
-			account("claude", 2, [win("5h", 34, 3, null, SESSION), win("7d", 36, 126), win("7d fable", 49, 126, "fable")]),
-			account("claude", 3, [win("5h", 48, 4, null, SESSION), win("7d", 24, 84), win("7d fable", 38, 84, "fable")]),
+			account("claude", 1, [...session(20, 2), win("7d", 58, 42), win("7d fable", 72, 42, "fable")], { pinned: true }),
+			account("claude", 2, [...session(34, 3), win("7d", 36, 126), win("7d fable", 49, 126, "fable")]),
+			account("claude", 3, [...session(48, 4), win("7d", 24, 84), win("7d fable", 38, 84, "fable")]),
 			account("chatgpt", 1, [win("7d", 100, 153)]),
 			account("chatgpt", 2, [win("7d", 65, 167)]),
 		],
@@ -111,7 +112,7 @@ function columns(section: FakeEl, index: number) {
 
 export const GUARDS: readonly Guard<Modules>[] = [
 	{ name: "the answer is read at its boundary: a malformed answer is none, and a malformed account or window is left out", run: (m) => {
-		const parsed = m.usage.parseUsage(body());
+		const parsed = m.usage.parseUsage(body(true));
 		deepStrictEqual(parsed?.accounts[0], {
 			provider: "claude", number: 1, name: "default", pinned: true, state: "ok", readAt: READ, lastUsedAt: null,
 			windows: [
@@ -146,23 +147,30 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		]);
 	} },
 	{ name: "the blocks come in their order, each with a place for every account of its provider", run: (m) => {
-		const shape = (answer: unknown) => m.usage.usageLimits(m.usage.parseUsage(answer)!).map(({ provider, model, columns: places }) => [provider, model, places.map(({ account: owner, window }) => [owner.number, window?.label ?? null])]);
-		deepStrictEqual(shape(body()), [
+		const shape = (answer: unknown) => m.usage.usageLimits(m.usage.parseUsage(answer)!).map(({ provider, model, session, columns: places }) => [provider, session ? "5h" : model, places.map(({ account: owner, window }) => [owner.number, window?.label ?? null])]);
+		const weeks = [
 			["claude", null, [[1, "7d"], [2, "7d"], [3, "7d"]]],
 			["claude", "fable", [[1, "7d fable"], [2, "7d fable"], [3, "7d fable"]]],
 			["chatgpt", null, [[1, "7d"], [2, "7d"]]],
-		]);
+		];
+		deepStrictEqual(shape(body()), weeks);
+		// The five-hour limit stands above the week of its provider, and a provider whose accounts have none has no block for it.
+		deepStrictEqual(shape(body(true)), [["claude", "5h", [[1, "5h"], [2, "5h"], [3, "5h"]]], ...weeks]);
 		// The models keep the order in which the accounts name them. An account without a limit keeps its place, empty.
 		const opus = win("7d opus", 5, 84, "opus");
 		const fable = win("7d fable", 6, 84, "fable");
 		deepStrictEqual(shape({ accounts: [account("chatgpt", 1, [win("7d", 1, 84)]), account("claude", 1, [opus, win("7d", 2, 84), fable]), account("claude", 2, [fable, win("5h", 3, 2, null, SESSION)]), account("claude", 3, [], { state: "failed" })], readAt: READ }), [
+			["claude", "5h", [[1, null], [2, "5h"], [3, null]]],
 			["claude", null, [[1, "7d"], [2, null], [3, null]]],
 			["claude", "opus", [[1, "7d opus"], [2, null], [3, null]]],
 			["claude", "fable", [[1, "7d fable"], [2, "7d fable"], [3, null]]],
 			["chatgpt", null, [[1, "7d"]]],
 		]);
-		// A week is known by its length: a session of no model is not the weekly limit, and a model's limit that is no week has no block.
-		deepStrictEqual(shape({ accounts: [account("claude", 1, [win("5h", 3, 2, null, SESSION), win("month fable", 4, 84, "fable", null)])], readAt: READ }), [["claude", null, [[1, null]]]]);
+		// A limit is known by its length: a session of no model is not the weekly limit, a limit of another length is neither, and a model's limit that is no week has no block.
+		deepStrictEqual(shape({ accounts: [account("claude", 1, [win("5h", 3, 2, null, SESSION), win("month fable", 4, 84, "fable", null)])], readAt: READ }), [["claude", "5h", [[1, "5h"]]], ["claude", null, [[1, null]]]]);
+		deepStrictEqual(shape({ accounts: [account("claude", 1, [win("3h", 3, 2, null, 10_800), win("5h fable", 4, 2, "fable", SESSION)])], readAt: READ }), [["claude", null, [[1, null]]]]);
+		// Accounts that weren't read have no five-hour limit to show: the weekly block says why.
+		deepStrictEqual(shape({ accounts: [account("claude", 1, [], { state: "failed" }), account("chatgpt", 1, [], { state: "sign_in" })], readAt: READ }), [["claude", null, [[1, null]]], ["chatgpt", null, [[1, null]]]]);
 		deepStrictEqual(shape({ accounts: [], readAt: READ }), []);
 	} },
 	{ name: "how much of a window has passed runs from 0 to 1, and is unknown without its end or its length", run: (m) => {
@@ -288,6 +296,47 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(first.querySelector(".sr-only")?.textContent, [t("usage.account", { number: 1 }), t("usage.value.left", { percent: 42 }), t("usage.resets", { time: spoken(m, 42 * HOUR) })].join(", "));
 		deepStrictEqual(first.children.filter((child) => !child.classList.contains("sr-only")).map((child) => child.getAttribute("aria-hidden")), ["true", null, "true"]);
 		deepStrictEqual([first.querySelector(".usage-bar")!.textContent, first.querySelectorAll(".usage-bar .usage-mark").length], ["", 1]);
+	} },
+	{ name: "an account at its five-hour limit shows it above its week, and accounts without that limit show no word of it", run: async (m) => {
+		const t = m.i18n.t;
+		const r = rig(m, [good({ accounts: [...body().accounts.slice(0, 3), account("chatgpt", 1, [win("5h", 100, 1.5, null, SESSION), win("7d", 16, 84)])], readAt: READ })]);
+		await r.panel.refresh();
+		const names = [t("usage.weekly", { provider: "Claude" }), t("usage.model", { provider: "Claude", model: "Fable" }), t("usage.session", { provider: "ChatGPT" }), t("usage.weekly", { provider: "ChatGPT" })];
+		deepStrictEqual(texts(r.section, ".usage-limit-name"), names);
+		strictEqual(new Set(names).size, 4);
+		deepStrictEqual(columns(r.section, 2), [{ number: "1", percent: "0%", fill: "width: 0%", pace: "left: 30%", until: "1h 30m" }]);
+		deepStrictEqual(columns(r.section, 3), [{ number: "1", percent: "84%", fill: "width: 84%", pace: "left: 50%", until: "3d 12h" }]);
+		named(r.section, "side:used").click();
+		deepStrictEqual(columns(r.section, 2).map(({ percent, pace }) => [percent, pace]), [["100%", "left: 70%"]]);
+		// The details name the limits an account has, and no other.
+		const hours = t("usage.window.hours", { count: 5 });
+		named(r.section, "details:claude:").click();
+		strictEqual(texts(r.section, ".usage-window-name").includes(hours), false);
+		named(r.section, "back").click();
+		named(r.section, "details:chatgpt:5h").click();
+		deepStrictEqual(texts(r.section, ".usage-window-name"), [hours, t("usage.window.weekly")]);
+	} },
+	{ name: "in the five-hour block an account without that limit keeps its place empty, and a limit that has not started is at 0% without a time", run: async (m) => {
+		const t = m.i18n.t;
+		const accounts = [account("claude", 1, [win("5h", 0, null, null, SESSION), win("7d", 58, 42)]), account("claude", 2, [win("7d", 36, 126)]), account("claude", 3, [], { state: "failed" }), account("claude", 4, [], { state: "sign_in" })];
+		const r = rig(m, [good({ accounts, readAt: READ })]);
+		await r.panel.refresh();
+		named(r.section, "side:used").click();
+		deepStrictEqual(texts(r.section, ".usage-limit-name"), [t("usage.session", { provider: "Claude" }), t("usage.weekly", { provider: "Claude" })]);
+		deepStrictEqual(columns(r.section, 0)[0], { number: "1", percent: "0%", fill: "width: 0%", pace: null, until: "" });
+		const cells = r.section.querySelectorAll(".usage-limit")[0]!.querySelectorAll(".usage-account");
+		deepStrictEqual(cells.map((cell) => [cell.children.length, cell.getAttribute("aria-hidden")]), [[4, null], [0, "true"], [0, "true"], [0, "true"]]);
+		deepStrictEqual(texts(r.section, ".usage-limit-head .insight-link"), [`${t("usage.accounts.one")} · ${t("usage.details")}`, `${t("usage.accounts", { count: 4 })} · ${t("usage.details")}`]);
+		// The weekly block alone says why an account shows nothing, with its one button to sign in.
+		strictEqual(r.section.querySelectorAll(".usage-signin").length, 1);
+		deepStrictEqual(r.section.querySelectorAll(".usage-limit")[1]!.querySelectorAll(".usage-word").map((word) => word.textContent), [t("usage.state.failed")]);
+		// The button of each block is a control of its own; from the details the focus comes back to the weekly block, as from a model's.
+		const names = r.section.querySelectorAll("[data-focus]").map((el) => el.dataset.focus);
+		strictEqual(new Set(names).size, names.length);
+		named(r.section, "details:claude:5h").focus();
+		named(r.section, "details:claude:5h").click();
+		named(r.section, "back").click();
+		strictEqual(r.doc.activeElement, named(r.section, "details:claude:"));
 	} },
 	{ name: "the switch turns the percent, the bar and the mark and never the time, and the choice is remembered", run: async (m) => {
 		strictEqual(m.usage.SIDE_KEY, "zgw.usage.side");
@@ -492,7 +541,9 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(said(third!), `${t("usage.account", { number: 3 })}: ${t("usage.note.failed")}`);
 		strictEqual(has(third!, "signin:claude:3"), false);
 
-		const [notShared, kept, noWeek] = cells(2);
+		// The five-hour limit of the third ChatGPT account has its own block before this one.
+		deepStrictEqual(texts(r.section, ".usage-limit-name")[2], t("usage.session", { provider: "ChatGPT" }));
+		const [notShared, kept, noWeek] = cells(3);
 		deepStrictEqual(texts(notShared!, ".usage-word"), [t("usage.state.none")]);
 		strictEqual(said(notShared!), `${t("usage.account", { number: 1 })}: ${t("usage.note.not_shared")}`);
 		deepStrictEqual(texts(noWeek!, ".usage-word"), [t("usage.state.none")]);
@@ -575,7 +626,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 	} },
 	{ name: "the details of a provider open in the place of the blocks: every account with its name, its pin, every window and when it was read", run: async (m) => {
 		const t = m.i18n.t;
-		const answer = body();
+		const answer = body(true);
 		answer.accounts.push(account("chatgpt", 3, [win("2d", 30, null, null, 172_800), win("3h", 12, 1, null, 10_800), win("credits", 7, 5, null, null)], { readAt: null }));
 		const r = rig(m, [good(answer)]);
 		await r.panel.refresh();
@@ -608,7 +659,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		named(r.section, "side:left").click();
 
 		named(r.section, "back").click();
-		strictEqual(r.section.querySelectorAll(".usage-limit").length, 3);
+		strictEqual(r.section.querySelectorAll(".usage-limit").length, 4);
 		strictEqual(r.section.querySelectorAll(".usage-details").length, 0);
 
 		// A window is named by its length; one that tells no length keeps the name the gateway gave. Without a reset time it says so, and an account never read says no time.
@@ -692,8 +743,8 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		const many = { accounts: [1, 2, 3, 4, 5, 6, 7].map((number) => account("chatgpt", number, week(number * 10), number === 2 ? { name: "<img src=x onerror=1>" } : {})), readAt: READ };
 		const r = rig(m, [good(many)]);
 		await r.panel.refresh();
-		deepStrictEqual(attrs(r.section, ".usage-accounts", "data-cols"), ["5"]);
-		strictEqual(r.section.querySelectorAll(".usage-account").length, 7);
+		deepStrictEqual(attrs(r.section, ".usage-accounts", "data-cols"), ["5", "5"]);
+		deepStrictEqual(r.section.querySelectorAll(".usage-limit").map((block) => block.querySelectorAll(".usage-account").length), [7, 7]);
 		const fold = named(r.section, "fold");
 		strictEqual(fold.getAttribute("aria-label"), m.i18n.t("usage.fold.label"));
 		fold.click();
@@ -725,7 +776,8 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "web/usage.js", anchor: "function parseWindow(" },
 	{ file: "web/usage.js", anchor: "function parseAccount(" },
 	{ file: "web/usage.js", anchor: "export function parseUsage(" },
-	{ file: "web/usage.js", anchor: "function weekOf(" },
+	{ file: "web/usage.js", anchor: "function limitOf(" },
+	{ file: "web/usage.js", anchor: "function weekly(" },
 	{ file: "web/usage.js", anchor: "export function usageLimits(" },
 	{ file: "web/usage.js", anchor: "export function elapsed(" },
 	{ file: "web/usage.js", anchor: "export function barOf(" },
@@ -734,6 +786,9 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "web/usage.js", anchor: "export function usageSummary(" },
 	{ file: "web/usage.js", anchor: "export function firstSignIn(" },
 	{ file: "web/usage.js", anchor: "function gapOf(" },
+	{ file: "web/usage.js", anchor: "function limitName(" },
+	{ file: "web/usage.js", anchor: "const empty = ({ window }) =>", lines: 1 },
+	{ file: "web/usage.js", anchor: "const more = button(doc, \"insight-link\"", lines: 1 },
 	{ file: "web/usage.js", anchor: "function choose(" },
 	{ file: "web/usage.js", anchor: "function sideSwitch(" },
 	{ file: "web/usage.js", anchor: "function head(" },

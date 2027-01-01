@@ -186,6 +186,10 @@ account, the percent, the bar, the time left in words. "사용 / 남음" turns e
 pace: the share of the time that has passed. Each other state has its own words: reading, no account, a read that failed, a value
 kept from an earlier read, a sign-in that ended. The gateway gives the numbers, which are the places of the accounts in the settings.
 It keeps what it read for 10 minutes; a page nobody looks at does not ask. After `accounts.updated` a page that is looked at asks at once.
+The rows of a provider: its five-hour limit ("Claude · 5시간"), which an account reaches first, its weekly limit, then the week of each model.
+The five-hour row and those of the models stand only while an account has that limit, and an account without it keeps an empty place there.
+Nothing says that a limit does not exist (improvement 1060): it would take room and tell nothing to do. The weekly row always stands and
+says why an account shows no value. The number of the folded strip is the weekly limit alone.
 
 Detail of a work (`web/workpage.js`, `GET /api/works/<id>`): the state and since when, the title, the reason, who and which model
 does it, the start, the last activity, the id with a copy button, the newest reports, and the other works with a problem. While the

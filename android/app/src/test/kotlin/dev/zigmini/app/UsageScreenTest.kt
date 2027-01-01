@@ -5,18 +5,23 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.zigmini.app.ui.AppActions
 import dev.zigmini.app.ui.UsagePanel
@@ -30,6 +35,8 @@ import dev.zigmini.core.UsageSide
 import dev.zigmini.core.UsageState
 import dev.zigmini.core.UsageWindow
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -48,6 +55,7 @@ class UsageScreenTest {
     private val now = Instant.parse("2026-12-29T03:00:00Z").toEpochMilli()
     private fun at(hours: Double) = Instant.ofEpochMilli(now + Math.round(hours * 3_600_000)).toString()
     private fun week(used: Int, hoursLeft: Double, model: String? = null) = UsageWindow(if (model == null) "7d" else "7d $model", model, 604_800, used, at(hoursLeft))
+    private fun session(used: Int, hoursLeft: Double?) = UsageWindow("5h", null, 18_000, used, hoursLeft?.let(::at))
     private fun account(provider: UsageProvider, number: Int, windows: List<UsageWindow>, state: UsageState = UsageState.Ok) =
         UsageAccount(provider, number, if (number == 1) "default" else "login-$number", number == 1, state, windows, at(-0.05))
 
@@ -68,9 +76,9 @@ class UsageScreenTest {
     private var accountsOpened = 0
     private val actions = AppActions(readUsage = { asked += it }, setUsageSide = { sides += it; side.value = it }, openAccounts = { accountsOpened++ })
 
-    private fun show(shown: UsageView) {
+    private fun show(shown: UsageView, width: Dp = 364.dp) {
         view.value = shown
-        rule.setContent { ZigTheme { Box(Modifier.width(364.dp)) { UsagePanel(view.value, side.value, online = true, actions = actions, compact = true, clock = { now }) } } }
+        rule.setContent { ZigTheme { Box(Modifier.width(width)) { UsagePanel(view.value, side.value, online = true, actions = actions, compact = true, clock = { now }) } } }
     }
 
     @Test
@@ -89,6 +97,53 @@ class UsageScreenTest {
         claude[0].assertContentDescriptionEquals("Claude · Weekly: 2 accounts · Details")
         claude[1].assertContentDescriptionEquals("Claude · Fable: 1 account · Details")
         rule.onNodeWithTag("usage-details-chatgpt").assertContentDescriptionEquals("ChatGPT · Weekly: 1 account · Details")
+    }
+
+    @Test
+    fun theFiveHourLimitHasARowAboveTheWeekOnlyWhereAnAccountHasIt() {
+        val accounts = listOf(
+            account(UsageProvider.Claude, 1, listOf(week(95, 42.0))),
+            account(UsageProvider.ChatGpt, 1, listOf(session(100, 1.5), week(16, 120.0))),
+            account(UsageProvider.ChatGpt, 2, listOf(week(9, 120.0))),
+        )
+        show(UsageView(supported = true, usage = Usage(accounts, at(-0.05))))
+        rule.onAllNodesWithTag("usage-limit").assertCountEquals(3)
+        // The second ChatGPT account has no five-hour limit: its place in that row stays empty and is not read.
+        rule.onAllNodesWithTag("usage-cell").assertCountEquals(4)
+        rule.onNodeWithContentDescription("Account 1, 0% left, resets in 1 hour 30 minutes").assertIsDisplayed()
+        val chatGpt = rule.onAllNodesWithTag("usage-details-chatgpt")
+        chatGpt.assertCountEquals(2)
+        chatGpt[0].assertContentDescriptionEquals("ChatGPT · 5-hour: 1 account · Details")
+        chatGpt[1].assertContentDescriptionEquals("ChatGPT · Weekly: 2 accounts · Details")
+        assertTrue("it stands above the week", chatGpt[0].getUnclippedBoundsInRoot().bottom <= chatGpt[1].getUnclippedBoundsInRoot().top)
+        // Claude has no five-hour limit here, and nothing says a word of it, in the details neither.
+        rule.onNodeWithTag("usage-details-claude").assertContentDescriptionEquals("Claude · Weekly: 1 account · Details").performClick()
+        rule.onAllNodesWithTag("usage-window").assertCountEquals(1)
+        rule.onNodeWithText("5-hour").assertDoesNotExist()
+        rule.onNodeWithTag("usage-back").performClick()
+        rule.onAllNodesWithTag("usage-details-chatgpt")[0].performClick()
+        rule.onNodeWithText("5-hour").assertIsDisplayed()
+    }
+
+    @Test
+    fun aFiveHourLimitThatHasNotStartedIsAtZeroWithoutATime() {
+        side.value = UsageSide.Used
+        show(UsageView(supported = true, usage = Usage(listOf(account(UsageProvider.Claude, 1, listOf(session(0, null), week(58, 42.0)))), at(-0.05))))
+        rule.onAllNodesWithTag("usage-limit").assertCountEquals(2)
+        rule.onNodeWithContentDescription("Account 1, 0% used").assertIsDisplayed()
+        // Without a reset there is no even pace, so only the bar of the week can be pressed.
+        rule.onAllNodesWithTag("usage-bar").assertCountEquals(1)
+    }
+
+    @Test
+    fun onANarrowScreenTheNameOfALimitStaysWholeAndTheSideGivesWay() {
+        val accounts = (1..5).map { account(UsageProvider.ChatGpt, it, listOf(session(12 * it, 2.0), week(9 * it, 120.0))) }
+        show(UsageView(supported = true, usage = Usage(accounts, at(-0.05))), width = 310.dp)
+        for (name in listOf("ChatGPT · 5-hour", "ChatGPT · Weekly")) {
+            val laid = mutableListOf<TextLayoutResult>()
+            rule.onNodeWithText(name).performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(laid) }
+            assertFalse(name, laid.single().isLineEllipsized(0))
+        }
     }
 
     @Test

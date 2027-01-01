@@ -131,7 +131,7 @@ internal fun guardUsageParse(rules: UsageRules) {
 
 /** Mutation guard 2: the rows come in their order, each with a place for every account of its provider. */
 internal fun guardUsageLimits(rules: UsageRules) {
-    fun shape(usage: Usage) = rules.limits(usage).map { row -> Triple(row.provider, row.model, row.cells.map { it.account.number to it.window?.label }) }
+    fun shape(usage: Usage) = rules.limits(usage).map { row -> Triple(row.provider, if (row.session) "5h" else row.model, row.cells.map { it.account.number to it.window?.label }) }
     val opus = usageWin("7d opus", 5, 84.0, "opus")
     val fable = usageWin("7d fable", 6, 84.0, "fable")
     val session = usageWin("5h", 3, 2.0, seconds = USAGE_SESSION)
@@ -141,6 +141,7 @@ internal fun guardUsageLimits(rules: UsageRules) {
     )
     assertEquals(
         listOf(
+            Triple(UsageProvider.Claude, "5h", listOf(1 to null, 2 to "5h", 3 to null)),
             Triple(UsageProvider.Claude, null, listOf(1 to "7d", 2 to null, 3 to null)),
             Triple(UsageProvider.Claude, "opus", listOf(1 to "7d opus", 2 to null, 3 to null)),
             Triple(UsageProvider.Claude, "fable", listOf(1 to "7d fable", 2 to "7d fable", 3 to null)),
@@ -148,11 +149,16 @@ internal fun guardUsageLimits(rules: UsageRules) {
         ),
         shape(mixed),
     )
-    // The weekly row counts every account; a model's row leaves the places of the accounts without that limit empty.
-    assertEquals(listOf(3, 1, 2, 1), rules.limits(mixed).map { it.accounts })
-    // A week is known by its length: a session is not the weekly limit, and a model's limit that is no week has no row.
+    // The weekly row counts every account; every other row leaves the places of the accounts without that limit empty.
+    assertEquals(listOf(1, 3, 1, 2, 1), rules.limits(mixed).map { it.accounts })
+    // A limit is known by its length: a session is not the weekly limit, a limit of another length is neither, and a model's limit that is no week has no row.
     val noWeek = usage(usageAccount(UsageProvider.Claude, 1, listOf(session, usageWin("month fable", 4, 84.0, "fable", null))))
-    assertEquals(listOf(Triple(UsageProvider.Claude, null, listOf(1 to null))), shape(noWeek))
+    assertEquals(listOf(Triple(UsageProvider.Claude, "5h", listOf(1 to "5h")), Triple(UsageProvider.Claude, null, listOf(1 to null))), shape(noWeek))
+    val neither = usage(usageAccount(UsageProvider.Claude, 1, listOf(usageWin("3h", 3, 2.0, seconds = 10_800), usageWin("5h fable", 4, 2.0, "fable", USAGE_SESSION))))
+    assertEquals(listOf(Triple(UsageProvider.Claude, null, listOf(1 to null))), shape(neither))
+    // A five-hour limit that nobody has, or that could not be read, has no row.
+    val without = usage(usageAccount(UsageProvider.Claude, 1, listOf(usageWin("7d", 2, 84.0))), usageAccount(UsageProvider.ChatGpt, 1, emptyList(), state = UsageState.SignIn))
+    assertEquals(listOf(Triple(UsageProvider.Claude, null, listOf(1 to "7d")), Triple(UsageProvider.ChatGpt, null, listOf(1 to null))), shape(without))
     assertEquals(emptyList<Any>(), shape(usage()))
 }
 
@@ -307,7 +313,7 @@ private const val USAGE_TARGET = "dev.zigmini.core.UsageKt"
 
 /** The rules and the readers under them. The functions that only put words together are tested in core (UsageApiTest). */
 private val USAGE_TARGETS = setOf(
-    "text", "literal", "time", "usageWindowOf", "usageAccountOf", "usageOf", "usageFailureOf", "weekOf", "usageLimits", "usageAccounts", "usageGapOf",
+    "text", "literal", "time", "usageWindowOf", "usageAccountOf", "usageOf", "usageFailureOf", "limitOf", "usageLimits", "usageAccounts", "usageGapOf",
     "usageUntilReset", "usageElapsed", "usageBarOf", "usageTimeParts", "usageTimeText", "usageDue", "usageSideOf", "usageNoticeOf",
     "usageProviderOf", "usageSummaryOf", "drawsBefore", "usageSuggested",
 )

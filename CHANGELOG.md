@@ -6,6 +6,13 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 - Release evidence: the publish records of 4.2.1-beta and of its engine `0.0.7-beta` (work 45c181a2): the packs, the publish metadata, the checks before the publish (a fresh install 9/0, the setup page 11/0, the update from 4.2.0-beta 10/0) and the update of the operator's Mac. Why: they show which packages were published, and that they install and update. Docs only; no behavior change.
 - Patch notes: three open items are written down in `docs/patch-notes-next.md` (work 75ccb18d). Bug 1024: a work that waits for an answer keeps starting turns, and uses tokens, after main sends it an instruction. Bug 1025: the cleanup list of the temporary folder can offer a Git worktree with unmerged or uncommitted work. Item 1040: six code mutants survived the full mutation run; five are gaps in the tests and one is a line that isn't needed. Why: so that the causes and the places in the code are known when somebody fixes them. Docs only; no behavior change.
+- **The usage panel shows the 5-hour limit, in the web and in the app** (improvement 1060, work 52e55d9e). It had rows for the weekly limits only. Why it matters: a ChatGPT account that had used up its 5 hours looked fine, because only 16% of its week was used. You had to open **Details** or send `/usage` to see why it was stopped.
+  - A row such as "ChatGPT · 5-hour" now stands above the weekly one. It shows the percentage, the bar and the time until the reset for each account. It stands first because an account reaches this limit first.
+  - The row is there only when an account with that provider has such a limit. Without one, the panel looks exactly as before, and nothing says that the limit doesn't exist. That's the operator's decision: such a line would only take up room. Verified Claude Ultra accounts [have no 5-hour limit](https://support.claude.com/en/articles/17728952-what-is-the-ultra-plan), so they don't get the row. Their answer from Anthropic says so, too; neither the engine nor the gateway drops anything.
+  - If only some accounts have the limit, the others keep an empty place in the row, as in the row of a single model. A limit that hasn't started yet is at 0%.
+  - On a very narrow screen (320 px) with five accounts, the "%" no longer drops to the next line in the web or gets cut off in the app, and the app cuts "Left" before it cuts the name of a limit. Both happened in the weekly row before.
+  - Not changed: `GET /api/usage`, `/usage` and **Details**, which already showed every limit an account has, and the number of the folded side column, which is still the weekly limit.
+  - Compatibility: nothing to do.
 
 ## 4.2.1-beta - 2027-01-01
 
