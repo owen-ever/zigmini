@@ -1231,9 +1231,9 @@ Then you see "<name> was removed." If the account couldn't be removed, the reaso
 
 The limits are shown as help lines on the screen:
 
-- **Change the order or remove an API key on the Mac**.
-- API keys are accepted from a phone over Tailscale or your own domain. With **Home Wi-Fi only**, enter the key on the Mac.
-- Methods that need the Mac's browser show **This method needs the Mac**. Device code sign-in shows **Device code sign-in is planned**.
+- **Change the order or remove an API key on the computer**.
+- API keys are accepted from a phone over Tailscale or your own domain. With **Home Wi-Fi only**, enter the key on the computer.
+- Methods that need the computer's browser show **This method works only on the computer**. Device code sign-in shows **Device code sign-in is planned**.
 
 A gateway that's older than the app has no accounts screen; the app then hides it.
 
@@ -1241,7 +1241,7 @@ A gateway that's older than the app has no accounts screen; the app then hides i
 
 - Tap the model name at the top left to change the model. Tap the thinking level right beside it, for example **High**, to change how long it thinks. You see it only when the current model has levels to choose from. **New session** next to it starts a new session.
 - **Memo** opens and closes the memo.
-- The clip button opens a menu: photos from the phone, files on the Mac, a reference to a message, and skills and commands. You can also type `@` or `/`. The menu also says how to bookmark a message with a swipe.
+- The clip button opens a menu: photos from the phone, files of the computer, a reference to a message, and skills and commands. You can also type `@` or `/`. The menu also says how to bookmark a message with a swipe.
 - Press the arrow button, and it turns into **Plain**, with **Swarm** and **Ultra** around it. These are the radial skill buttons. Press one of the three to send. Two quick presses on the arrow button are a plain send.
 - Press anywhere else, or go back, and the buttons close without sending. Your text and the keyboard stay.
 - **Stop** shows only while the agent works, and stops the running work. It works while the radial skill buttons are open, too.

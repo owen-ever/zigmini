@@ -13,7 +13,7 @@ val ChatPageStrings: Map<String, Pair<String, String>> = mapOf(
     "chatPage.clip" to ("Attach or refer" to "첨부와 참조"),
     "chatPage.clip.photos" to ("Attach photos" to "사진 첨부"),
     "chatPage.clip.photos.limit" to ("Up to {max}" to "최대 {max}장"),
-    "chatPage.clip.file" to ("Attach a Mac file" to "Mac 파일 첨부"),
+    "chatPage.clip.file" to ("Attach a file of the computer" to "컴퓨터의 파일 첨부"),
     "chatPage.clip.file.windows" to ("Attaching files does not work on Windows yet." to "윈도우에서는 아직 파일 첨부를 지원하지 않습니다."),
     "chatPage.clip.file.waiting" to (
         "Still connecting to the gateway. Try again once it is connected." to

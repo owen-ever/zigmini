@@ -9,6 +9,7 @@ import dev.zigmini.core.strings.SettingsStrings
 import dev.zigmini.core.strings.UsageStrings
 import dev.zigmini.core.strings.WorkDetailStrings
 import dev.zigmini.core.strings.WorkStatusUiStrings
+import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -30,6 +31,21 @@ class AppDictionariesTest {
             val ko = placeholder.findAll(value.second).map { it.groupValues[1] }.toSet()
             assertEquals(en, ko, "$name $key")
         }
+    }
+
+    /**
+     * Improvement 1071: the gateway may run on a Windows PC, so a text calls its computer "the computer". Only the voice is a feature that a Mac alone
+     * has (WINDOWS_UNSUPPORTED in src/runtime/platform.ts). The dictionaries come from their package, so a new one is in here by itself.
+     */
+    @Test fun onlyTheTextsOfAMacFeatureNameTheMac() {
+        val mac = Regex("""맥(?!락)|\bMac(?![a-z])|macOS""")
+        val folder = File(javaClass.classLoader.getResource("dev/zigmini/core/strings")!!.toURI())
+        val texts = folder.list()!!.filter { it.endsWith("Kt.class") }.flatMap { file ->
+            Class.forName("dev.zigmini.core.strings.${file.removeSuffix(".class")}").methods.filter { it.returnType == Map::class.java && it.parameterCount == 0 }
+                .flatMap { (it.invoke(null) as Map<*, *>).entries }
+        }
+        val naming = texts.filter { (_, value) -> mac.containsMatchIn(value.toString()) }.map { it.key }.toSet()
+        assertEquals<Set<Any?>>(setOf("more.voice.mac", "screens.voiceStatus.hint", "screens.voiceStatus.hostOn", "screens.voiceStatus.hostOff"), naming)
     }
 
     @Test fun aKeyGivesTheChosenLanguageWithItsValues() {

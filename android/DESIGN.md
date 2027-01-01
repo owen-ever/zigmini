@@ -506,7 +506,8 @@ around a 16dp icon, memo text field filling the chat area, chat image max width 
   `composer-status`. For the left hand the row of the tools is its mirror image (section 7, The two hands).
 - **Clip menu** (`ClipMenu`): a panel that floats above the clip (`pop`, 1dp `neutral`, 14dp corners, 280dp wide). It begins at
   the left edge of the clip, or for the left hand ends at its right edge, and stays inside the window. Rows of
-  at least 44dp with an icon, a name and a short note: "Attach photos" (the photo picker; "Up to 4"), "Attach a Mac file"
+  at least 44dp with an icon, a name and a short note: "Attach photos" (the photo picker; "Up to 4"), "Attach a file of the
+  computer"
   (opens the list that typing @ opens; dimmed while no file can be attached, and a press then says why in a toast: Windows, a
   gateway that takes no files, or a connection that is still being made; nothing about it stands in the composer itself),
   "Refer to a message" (says "Swipe a message to the left."; a press only closes the menu), "Pick a skill or command" (puts the lone "/" in an empty draft, which

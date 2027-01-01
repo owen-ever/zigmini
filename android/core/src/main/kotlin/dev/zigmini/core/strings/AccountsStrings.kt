@@ -16,10 +16,10 @@ val AccountsStrings: Map<String, Pair<String, String>> = mapOf(
             "게이트웨이에 연결되어 있지 않습니다. 다시 연결되면 로그인할 수 있습니다."
         ),
     "accounts.unsupported" to (
-        "The engine on this gateway cannot sign in from the app. Sign in on the Mac." to
-            "이 게이트웨이의 엔진은 앱에서 로그인할 수 없습니다. 맥에서 로그인하세요."
+        "The engine on this gateway cannot sign in from the app. Sign in on the computer." to
+            "이 게이트웨이의 엔진은 앱에서 로그인할 수 없습니다. 컴퓨터에서 로그인하세요."
         ),
-    "accounts.help.manage" to ("Change the order or remove an API key on the Mac" to "순서 바꾸기와 API 키 제거는 맥에서 합니다"),
+    "accounts.help.manage" to ("Change the order or remove an API key on the computer" to "순서 바꾸기와 API 키 제거는 컴퓨터에서 합니다"),
     "accounts.help.pin" to (
         "The engine uses a pinned account first. Unpin it to let the engine choose again." to
             "고정한 계정을 엔진이 먼저 씁니다. 고정을 풀면 엔진이 다시 고릅니다."
@@ -99,14 +99,14 @@ val AccountsStrings: Map<String, Pair<String, String>> = mapOf(
         ),
 
     "accounts.error.key_needs_secure_link" to (
-        "API keys are accepted from a phone over Tailscale or your own domain. With Home Wi-Fi only, enter the key on the Mac." to
-            "API 키는 폰이 Tailscale이나 자기 도메인으로 연결했을 때만 받습니다. 집 Wi-Fi만을 쓰면 맥에서 입력하세요."
+        "API keys are accepted from a phone over Tailscale or your own domain. With Home Wi-Fi only, enter the key on the computer." to
+            "API 키는 폰이 Tailscale이나 자기 도메인으로 연결했을 때만 받습니다. 집 Wi-Fi만을 쓰면 컴퓨터에서 입력하세요."
         ),
-    "accounts.error.mac_only_method" to ("This method needs the Mac" to "이 방식은 맥에서 해야 합니다"),
+    "accounts.error.mac_only_method" to ("This method works only on the computer" to "이 방식은 컴퓨터에서 해야 합니다"),
     "accounts.error.device_code_unsupported" to ("Device code sign-in is planned" to "기기 코드 로그인은 지원할 예정입니다"),
     "accounts.error.login_in_progress" to (
-        "Another sign-in is running on the Mac or on another phone. Finish or cancel it first." to
-            "맥이나 다른 폰에서 로그인이 진행 중입니다. 그 로그인을 먼저 끝내거나 취소하세요."
+        "Another sign-in is running on the computer or on another phone. Finish or cancel it first." to
+            "컴퓨터나 다른 폰에서 로그인이 진행 중입니다. 그 로그인을 먼저 끝내거나 취소하세요."
         ),
     "accounts.error.accounts_busy" to (
         "The gateway is busy with maintenance or an update. Try again in a moment." to
