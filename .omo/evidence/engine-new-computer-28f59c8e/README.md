@@ -23,6 +23,7 @@ The trial itself was wrong twice before these runs. It waited for the ready mess
 - The mutation tests that watch the changed lines, with new seeds: 6 files, 47 of 47 mutants killed (`mutation/`). Before that, every mutant of the three patches and of `skill-commands.ts` ran once, not a sample: 9, 13, 28 and 57, none alive at the end. The first runs left some alive, and guards were added for them.
 - `test:mutation --base 2f336b07a` chose ten more files, only because their tests list `series.json` among the files they read (`mutation/*-mutation-select.json`). They were left to the run before the merge into dev.
 - `tsc --noEmit`, the unit tests of the build, the pack, the mirrors, the revisions and the two new modules (92), and the tests that read documents, the agent page and the security check (124): pass.
+- One of those passes was wrong. `doc-tests.test.ts` looks at tracked files, and it ran before the new files were added to Git. `skill-commands.guards.ts` has `README.md` and `git ls-files` in its examples and has to be listed there with a reason. The full test of the integration found it, and work 0c0f7d20 added the two lines (`d52d6bf40`). The engine isn't touched by that.
 - The check that stops the build ran on the engine that was already built, before the new build: 78 places in 21 files (72 in documents, 6 in scripts). After the change: 0, and nothing but the word `node` differs.
 
 ## The built engine
