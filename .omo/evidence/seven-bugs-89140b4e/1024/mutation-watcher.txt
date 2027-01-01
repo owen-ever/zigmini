@@ -1,0 +1,80 @@
+$ bun host/heavy-slot.ts run mutation --clean-env -- bash "<tmp>/bug1024-old.k3GaJY/mut3.sh"
+bun test v1.4.2 (744846f84)
+
+test/unit/work-watch-holes.test.ts:
+(pass) work watcher holes: a model call whose answer never comes breaks in time, although the engine redraws its status line every minute [85.36ms]
+(pass) work watcher holes: an optional question does not explain a run that hangs, so it breaks as any other run [64.67ms]
+(pass) work watcher holes: pair: an optional question explains a stopped work, and a required one explains a run too [68.88ms]
+(pass) work watcher holes: bug 847: a work that stopped beside a card it does not wait for is told ten minutes later and once more, whether the screen still counts that card or not [184.36ms]
+(pass) work watcher holes: bug 1024: a question that an instruction without a report released explains the rest of the work, but no run that hangs, no missing report and no other lost wait [36.41ms]
+(pass) work watcher holes: bug 847 pair: a work that waits for its card stays silent, whatever ran before, and across a gateway restart [120.52ms]
+(pass) work watcher holes: bug 847 pair: an answer on its way still holds the work, and an alert about a work without a card names none [147.72ms]
+(pass) work watcher holes: bug 847: a question report made after the wait ended says the work waits for the card; one made before it does not [167.33ms]
+(pass) work watcher holes: bug 847: whether the work still waits is unknown after a lost connection, so main is told only after the longest quiet wait [202.98ms]
+(pass) work watcher holes: bug 847: a run gets its full time from the end of its wait, however the wait ended [231.45ms]
+(pass) work watcher holes: a report on an earlier command does not answer the latest one, so the work is asked for its state [34.04ms]
+(pass) work watcher holes: bug 847: a cancel ends the wait whose state is unknown, so the stopped work is closed [22.92ms]
+(pass) work watcher holes: bug 847: a run gets its full time from the end of a long wait, then breaks beside the open card, and activity closes that breakdown [66.73ms]
+(pass) work watcher holes: a second wait that begins and ends without a word of the work does not start the ten minutes again [34.57ms]
+(pass) work watcher holes: what a waiting work ran in the background ended and the work did not go on, so main is told ten minutes after the end, and once more [80.92ms]
+(pass) work watcher holes: pair: a waiting report is left alone when only the work's own run ended, and when it finished its instruction [82.64ms]
+(pass) work watcher holes: pair: a record at the very moment the wait ends is the work going on; the next end counts again [90.60ms]
+(pass) work watcher holes: a work that reported progress while something of it runs in the background is told after the longest quiet wait, not after ten minutes [82.77ms]
+(pass) work watcher holes: a work that recovers and breaks again on the same command is told again, once per card [62.84ms]
+(pass) work watcher holes: a cancel that is not confirmed is told once and stays open, also when main was told of the same quiet period before [49.31ms]
+(pass) work watcher holes: pair: a cancel that is confirmed within ten minutes closes the work and tells main nothing [34.34ms]
+(pass) work watcher holes: each state of a cancel without proof keeps its name, is due ten minutes after the stop, and then wakes main [0.40ms]
+(pass) work watcher holes: a run that sends events but leaves no session record is told once after the longest quiet wait [177.64ms]
+(pass) work watcher holes: pair: a run that leaves records, one whose heavy command runs and one that started late are not told [569.30ms]
+(pass) work watcher holes: a work whose state is never read is told once after the longest quiet wait, and its card stays as stored [130.09ms]
+(pass) work watcher holes: a command that is never sent is told once, counted from the command and not from the older record [225.15ms]
+(pass) work watcher holes: a progress report without a readable state is told once after the longest quiet wait; a waiting one was heard already [299.09ms]
+(pass) work watcher holes: a state that is not read yet gets ten minutes on a new connection, however old the record is; an optional question hides it no longer [0.46ms]
+(pass) work watcher holes: a provider retry that did not start ten minutes after its time, or is far away, wakes main; one that is due soon does not [0.13ms]
+(pass) work watcher holes: a wait for a heavy slot that nobody holds is told once after the longest quiet wait, and blames no other command [112.99ms]
+(pass) work watcher holes: pair: a wait that began later still explains the quiet, and a slot held past its limit is still named as the cause [0.31ms]
+
+ 31 pass
+ 0 fail
+Ran 31 tests across 1 file. [3.52s]
+bun test v1.4.2 (744846f84)
+
+test/mutation/work-watch-holes.test.ts:
+MUTATION_ID_FILTER pattern=INSTRUCTION_RELEASED &&|submission_id IS NOT NULL AS answered kept=7 of=119
+MUTATION_SEED seed=289816571 sample=7 candidates=119 excluded=0
+MUTATION_CONTROL ms=3761 limit=37610 base=10000 bytes=100581376 limitBytes=2147483648
+MUTATION_RESULT seed=289816571 killed=7/7 ms=8927
+MUTATION_EVIDENCE ~/Developer/zigmini-gateway-wt/bug1024-89140b4e/.omo/evidence/seven-bugs-89140b4e/1024/mutation/2027-01-01T072559.295Z-work-watch-holes-seed289816571.json
+(pass) work 0f5a41be guards kill a fresh seeded sample of the mutants of the closed holes [9073.13ms]
+
+ 1 pass
+ 0 fail
+ 2 expect() calls
+Ran 1 test across 1 file. [9.15s]
+bun test v1.4.2 (744846f84)
+
+test/mutation/work-watch-holes.test.ts:
+MUTATION_SEED seed=289816571 sample=16 candidates=119 excluded=0
+MUTATION_CONTROL ms=3605 limit=36050 base=10000 bytes=101367808 limitBytes=2147483648
+MUTATION_RESULT seed=289816571 killed=16/16 ms=27455
+MUTATION_EVIDENCE ~/Developer/zigmini-gateway-wt/bug1024-89140b4e/.omo/evidence/seven-bugs-89140b4e/1024/mutation/2027-01-01T072626.987Z-work-watch-holes-seed289816571.json
+(pass) work 0f5a41be guards kill a fresh seeded sample of the mutants of the closed holes [27611.25ms]
+
+ 1 pass
+ 0 fail
+ 2 expect() calls
+Ran 1 test across 1 file. [27.73s]
+bun test v1.4.2 (744846f84)
+
+test/mutation/work-question-handoff.test.ts:
+MUTATION_SEED seed=289816571 sample=16 candidates=203 excluded=0
+MUTATION_CONTROL ms=1234 limit=12340 base=10000 bytes=73121792 limitBytes=2147483648
+MUTATION_RESULT seed=289816571 killed=16/16 ms=14798
+MUTATION_EVIDENCE ~/Developer/zigmini-gateway-wt/bug1024-89140b4e/.omo/evidence/seven-bugs-89140b4e/1024/mutation/2027-01-01T072642.318Z-work-question-handoff-seed289816571.json
+(pass) bug 127 guard tests kill a seeded sample of code mutants of the work question handoff [15205.93ms]
+
+ 1 pass
+ 0 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [15.33s]
+MUT3_EXIT=0
