@@ -374,6 +374,23 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		},
 	},
 	{
+		name: "1018-fix-gives-a-gateway-that-is-connecting-time-and-restarts-nothing-once-it-is-connected",
+		run: async (m) => {
+			const fix = async (readyAt: number, bridge: "running" | "ended" = "running") => {
+				const w = await installed(m);
+				if (bridge === "ended") w.services = w.services.map((service) => service.name === "bridge" ? { ...service, pid: null, state: "ended" } : service);
+				let waited: number | null = null;
+				const health = async () => ({ status: 200, omo: w.requests.length > 0 || w.deps.now() >= readyAt ? "ready" : "connecting", voice: null });
+				const sleep = async (ms: number) => { await w.deps.sleep(ms); if (w.requests.length === 0) waited = w.deps.now(); };
+				await run(m, w, ["--fix"], { doctor: { health, sleep } });
+				return [sent(w), waited];
+			};
+			deepStrictEqual(await fix(40_000), [[], 40_000]);
+			deepStrictEqual(await fix(Number.POSITIVE_INFINITY), [["restart gateway"], 60_000]);
+			deepStrictEqual(await fix(Number.POSITIVE_INFINITY, "ended"), [["restart gateway", "restart bridge"], null]);
+		},
+	},
+	{
 		name: "fix-brings-a-dead-supervisor-back-and-leaves-the-services-it-took-over-running",
 		run: async (m) => {
 			const gone = async (options: { comesUp?: boolean } = {}) => {
@@ -549,6 +566,7 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/cli/doctor-windows.ts", anchor: "async function engineItems(" },
 	{ file: "src/cli/doctor-windows.ts", anchor: "export function windowsTargets(" },
 	{ file: "src/cli/doctor-windows.ts", anchor: "export async function fixWindows(" },
+	{ file: "src/cli/doctor.ts", anchor: "const broken = report.items.some(", lines: 1 },
 	{ file: "src/supervisor/account.ts", anchor: "export function inspectAccount(" },
 	{ file: "src/supervisor/commands.ts", anchor: "export async function inspectServices(" },
 	{ file: "src/supervisor/commands.ts", anchor: "export async function reviveServices(" },

@@ -90,6 +90,18 @@ function mutating(system: System): string[] {
 	return system.calls.filter((call) => !call.startsWith("print "));
 }
 
+const CONNECT_NOTE = "게이트웨이가 엔진에 아직 연결되지 않았습니다. 연결하는 중일 수 있어 최대 60초 동안 기다립니다.\n";
+
+/** Runs doctor on an install whose bridge works while health says `omo` until the fake clock reaches `readyAt`, or until the bridge was started again. */
+async function connects(modules: Modules, argv: readonly string[], omo: string, readyAt: number, { restartConnects = false, bridgeEndsAt = Number.POSITIVE_INFINITY } = {}) {
+	const system: ReturnType<typeof doctorSystem> = doctorSystem(modules.launchd, { health: () => {
+		const restarted = restartConnects && system.fake.calls.some((call) => call.startsWith("kickstart"));
+		if (!restarted && system.fake.deps.now() >= bridgeEndsAt) system.fake.loaded.set(BRIDGE, null);
+		return restarted || system.fake.deps.now() >= readyAt ? READY : { ...READY, omo };
+	} });
+	return { system, code: await modules.doctor.doctorCommand(argv, system.deps, context()) };
+}
+
 export const GUARDS: readonly Guard<Modules>[] = [
 	{ name: "a-healthy-install-reports-every-item-ok-or-info-with-consent-version-1", run: async (modules) => {
 		const { report, system } = await collectWith(modules);
@@ -431,6 +443,42 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(healthy.fake.stderr, "");
 		strictEqual(healthy.fake.healthCalls, 1);
 	} },
+	...(["connecting", "disconnected"] as const).map((omo): Guard<Modules> => ({ name: `bug-1018-a-gateway-that-is-${omo}-gets-time-to-connect-and-the-bridge-keeps-its-pid`, run: async (modules) => {
+		// 40 seconds: longer than the longest pause between two tries of the gateway.
+		for (const argv of [["--fix"], [], ["--fix", "--json"]]) {
+			const { system, code } = await connects(modules, argv, omo, 40_000);
+			deepStrictEqual([code, mutating(system.fake), system.fake.loaded.get(BRIDGE), system.fake.deps.now()], [0, [], 1002, 40_000], argv.join(" "));
+			const json = argv.includes("--json");
+			strictEqual(json ? system.fake.stderr : system.fake.stdout.split("zigmini 상태")[0], CONNECT_NOTE);
+			if (json) strictEqual((JSON.parse(system.fake.stdout) as Report).ok, true);
+			else ok(system.fake.stdout.endsWith("모두 정상입니다.\n"), system.fake.stdout);
+		}
+	} })),
+	{ name: "bug-1018-a-gateway-that-never-connects-is-bad-after-60-seconds-and-only-then-is-the-bridge-started-again", run: async (modules) => {
+		const plain = await connects(modules, [], "connecting", Number.POSITIVE_INFINITY);
+		deepStrictEqual([plain.code, mutating(plain.system.fake), plain.system.fake.deps.now()], [1, [], 60_000]);
+		ok(plain.system.fake.stdout.includes("[이상] 엔진 연결  omo=connecting\n"), plain.system.fake.stdout);
+		const fixing = await connects(modules, ["--fix", "--json"], "disconnected", Number.POSITIVE_INFINITY, { restartConnects: true });
+		deepStrictEqual([fixing.code, mutating(fixing.system.fake), fixing.system.fake.deps.now()], [0, [`kickstart -k gui/501/${BRIDGE}`], 60_000]);
+		deepStrictEqual((JSON.parse(fixing.system.fake.stdout) as Report).fix, { targets: ["bridge"], failed: [] });
+	} },
+	{ name: "bug-1018-there-is-no-wait-for-what-time-does-not-mend", run: async (modules) => {
+		const waited = async (health: LaunchdModule.HealthSummary | null, options: DoctorOptions = {}) => {
+			const system = doctorSystem(modules.launchd, { health: () => health, ...options });
+			strictEqual(await modules.doctor.doctorCommand([], system.deps, context()), 1);
+			return [system.fake.deps.now(), system.fake.stdout.includes(CONNECT_NOTE)];
+		};
+		const connecting = { status: 200, omo: "connecting", voice: "off" };
+		deepStrictEqual(await waited(connecting), [60_000, true]);
+		deepStrictEqual(await waited(connecting, { loaded: { [GATEWAY]: 1001, [BRIDGE]: null }, deps: { portOpen: async () => true } }), [0, false], "launchd does not run the bridge");
+		deepStrictEqual(await waited(connecting, { deps: { portOpen: async () => false } }), [0, false], "the port of the bridge is closed");
+		deepStrictEqual(await waited({ ...connecting, status: 503 }), [0, false], "the gateway itself is broken");
+		for (const health of [null, { ...connecting, omo: "schema_too_new" }, { ...connecting, omo: null }]) deepStrictEqual(await waited(health), [0, false], JSON.stringify(health));
+	} },
+	{ name: "bug-1018-a-bridge-that-ends-during-the-wait-is-started-again", run: async (modules) => {
+		const { system, code } = await connects(modules, ["--fix"], "connecting", Number.POSITIVE_INFINITY, { restartConnects: true, bridgeEndsAt: 20_000 });
+		deepStrictEqual([code, mutating(system.fake)], [0, [`kickstart -k gui/501/${BRIDGE}`]]);
+	} },
 	{ name: "json-output-is-parseable-exits-by-the-report-and-keeps-fix-notes-on-stderr", run: async (modules) => {
 		const good = doctorSystem(modules.launchd);
 		strictEqual(await modules.doctor.doctorCommand(["--json"], good.deps, context()), 0);
@@ -680,6 +728,10 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/cli/doctor.ts", anchor: "async function voiceItems(" },
 	{ file: "src/cli/doctor.ts", anchor: "export async function collect(" },
 	{ file: "src/cli/doctor.ts", anchor: "export function fixTargets(" },
+	// Bug 1018: a gateway that has not connected yet gets a bounded time before anything is called broken or started again.
+	{ file: "src/cli/doctor.ts", anchor: "export const CONNECT_WAIT_MS", lines: 1 },
+	{ file: "src/cli/doctor.ts", anchor: "function notConnectedYet(" },
+	{ file: "src/cli/launchd.ts", anchor: "const deadline = started + limitMs", lines: 1 },
 	{ file: "src/cli/doctor.ts", anchor: "export function render(" },
 	{ file: "src/cli/doctor.ts", anchor: "async function fixOne(" },
 	{ file: "src/cli/doctor.ts", anchor: "export async function doctorCommand(" },

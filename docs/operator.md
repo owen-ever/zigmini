@@ -652,6 +652,7 @@ Every action and every failure adds one JSON line to `<home>/logs/housekeeping.j
   - `게이트웨이의 답을 읽지 못함`
 
 - **The last line of `zigmini doctor`:** names every warning: `이상은 없지만 경고가 있습니다: 디스크 여유, 모델 계정. 위의 설명을 확인하세요.` (nothing is broken, but these items have a warning). When something is broken, it names that first and the warnings after it: `이상: 브리지 포트. 경고: 디스크 여유`. `모두 정상입니다.` means that there is neither. A warning alone keeps the exit code 0 and `ok: true` in `--json`; scripts find it in `items`.
+- **While the gateway connects to the engine:** right after a start or a lost connection, `zigmini doctor` waits up to 60 seconds and looks again, with and without `--fix` (bug 1018). It says so in one line, which goes to stderr with `--json`. `이상: 엔진 연결` and exit code 1 then mean that the gateway didn't connect in that time either, and only then does `--fix` restart the bridge, which ends running work. It doesn't wait when the bridge isn't running, its port is closed or the gateway doesn't answer.
 
 ## Phone connection over the network (ports and identity)
 
