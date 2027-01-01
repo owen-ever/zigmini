@@ -94,6 +94,9 @@ export function sandbox(options: SandboxOptions = {}): Sandbox {
 			if (!request.engineOnly) recordEngineLicense(request.home);
 			return "9.9.9-zgw";
 		},
+		gitReady: () => true,
+		ensureGit: async () => {},
+		freeBytes: () => 10_000_000_000,
 		engineReady: (home) => existsSync(join(home, "omo", "current", "node_modules", ".bin", "omo")),
 		onboarding: startOnboarding,
 		openUrl: async (url) => { calls.opened.push(url); return true; },
@@ -103,6 +106,7 @@ export function sandbox(options: SandboxOptions = {}): Sandbox {
 		},
 		tempDir: root,
 		providerCount,
+		addShortcut: async () => null,
 		start: async () => {
 			calls.start++;
 			return options.startCode ?? 0;
@@ -664,7 +668,8 @@ export const GUARDS: readonly Guard<Modules>[] = [
 	} },
 	...borrowed(windowsSetup, ({ setup }: Modules) => ({ setup }),
 		"platform check: Windows x64 passes, Windows ARM has its own sentence, Intel Mac and Linux keep today's",
-		"a Windows PC without Git Bash is told what to install before setup changes anything",
+		"improvement 1027: a computer without a working Git gets one from setup, on Windows as on a Mac, and only the engine step of an update goes on without it",
+		"improvement 1028: too little room on the disk is told before the first download; an engine that is there needs no more",
 		"service PATH on Windows splits on ';' and compares folders without case; the Mac keeps ':' and exact names",
 		"a Windows terminal says what the engine install is doing; a Mac's output stays as it was"),
 	...borrowed(windowsPhone, ({ setup }: Modules) => ({ setup }),

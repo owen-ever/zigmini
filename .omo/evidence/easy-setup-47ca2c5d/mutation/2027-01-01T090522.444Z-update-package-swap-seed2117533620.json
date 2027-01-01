@@ -1,0 +1,71 @@
+{
+  "target": "bug 970 the update helper's files after the package changed (src/update/cli.ts)",
+  "seed": 2117533620,
+  "count": 12,
+  "candidates": 5,
+  "excluded": {},
+  "ms": 25126,
+  "results": [
+    {
+      "id": "src/update/cli.ts#supervisor-not-renewed#0#renewSupervisor: async () => await (await commands()).renewSupervisor(launchd, ctx),",
+      "file": "src/update/cli.ts",
+      "line": 214,
+      "operator": "supervisor-not-renewed",
+      "before": "\t\trenewSupervisor: async () => await (await commands()).renewSupervisor(launchd, ctx),",
+      "after": "\t\trenewSupervisor: async () => null,",
+      "killedBy": "an update to a version with other names goes to its last step: the new version's supervisor: 2.0.0 버전으로 업데이트했습니다",
+      "verdict": "killed",
+      "ms": 576,
+      "peakBytes": 64028672
+    },
+    {
+      "id": "src/update/cli.ts#platform-lost#0#const result = await runHelper(request, systemHelperDeps(launchd, ctx, platform));",
+      "file": "src/update/cli.ts",
+      "line": 284,
+      "operator": "platform-lost",
+      "before": "\tconst result = await runHelper(request, systemHelperDeps(launchd, ctx, platform));",
+      "after": "\tconst result = await runHelper(request, systemHelperDeps(launchd, ctx, \"darwin\"));",
+      "killedBy": "an update to a version with other names goes to its last step: the new version's supervisor: 2.0.0 버전으로 업데이트했습니다",
+      "verdict": "killed",
+      "ms": 569,
+      "peakBytes": 62537728
+    },
+    {
+      "id": "src/update/cli.ts#equality-flip#0#if (error !== null) throw new Error(error);",
+      "file": "src/update/cli.ts",
+      "line": 212,
+      "operator": "equality-flip",
+      "before": "\t\t\tif (error !== null) throw new Error(error);",
+      "after": "\t\t\tif (error === null) throw new Error(error);",
+      "killedBy": "an update whose new gateway does not start is rolled back to the end, on the files of the old version: 업데이트에 실패했습니다: gateway 재시작 실패: the new gateway does not start. 되돌리기도 일부 실패했습니다: 정지: null. 로그를 확인하고 `zigmini doctor`를 실행하세요.",
+      "verdict": "killed",
+      "ms": 1855,
+      "peakBytes": 66502656
+    },
+    {
+      "id": "src/update/cli.ts#nothing-loaded#0#prepare: async () => { await commands(); },",
+      "file": "src/update/cli.ts",
+      "line": 207,
+      "operator": "nothing-loaded",
+      "before": "\t\tprepare: async () => { await commands(); },",
+      "after": "\t\tprepare: async () => {  },",
+      "killedBy": "an update to a version with other names goes to its last step: the new version's supervisor: SyntaxError: Export named 'onlyInTheNewVersion' not found in module '/private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-mutant-tmp-Yc21DY/zgw-package-swap-J4ZOGV/bun/install/global/node_modules/zigmini/src/cli/launchd.ts'.",
+      "verdict": "killed",
+      "ms": 700,
+      "peakBytes": 63815680
+    },
+    {
+      "id": "src/update/cli.ts#statement-deletion#0#if (error !== null) throw new Error(error);",
+      "file": "src/update/cli.ts",
+      "line": 212,
+      "operator": "statement-deletion",
+      "before": "\t\t\tif (error !== null) throw new Error(error);",
+      "after": "",
+      "killedBy": "a way back whose gateway did not stop says so and still brings the old version up: 업데이트에 실패했습니다: gateway 재시작 실패: the new gateway does not start. 1.0.0 버전으로 되돌렸습니다. 업데이트 전 백업 뒤에 생긴 기록(대화 등)은 없어졌을 수 있습니다.",
+      "verdict": "killed",
+      "ms": 17466,
+      "peakBytes": 65257472
+    }
+  ],
+  "survivors": []
+}

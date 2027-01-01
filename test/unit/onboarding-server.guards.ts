@@ -124,7 +124,7 @@ function bare(m: Modules, box: Sandbox, overrides: Partial<ServerModule.Onboardi
 	let settled = Promise.withResolvers<void>();
 	const install = overrides.install ?? (async () => "9.9.9-zgw");
 	const page = m.server.startOnboarding({
-		home: box.home, lang: "ko", licenseNeeded: true, webUrl: "http://127.0.0.1:18200/setup",
+		home: box.home, lang: "ko", licenseNeeded: true, webUrl: "http://127.0.0.1:18200/setup", languageKnown: false, saveLanguage: () => {}, saveLicense: () => {},
 		consent: { home: box.home, kind: "npm", notice: () => NOTICE, zigminiVersion: "9.9.9-test", now: () => NOW },
 		licenseSummary: () => "license summary", licenseText: () => "license text",
 		finish: async (lang) => { finished.push(lang); return 0; },
@@ -219,12 +219,13 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			deepStrictEqual([index.status, index.headers.get("content-type"), index.headers.get("cache-control")], [200, "text/html; charset=utf-8", "no-store"]);
 			// Whatever the page names, this server has it: a link to a file it does not serve would leave the first page without its look.
 			const named = [...(await index.text()).matchAll(/<(?:link|script)\b[^>]*\b(?:href|src)="([^"]+)"|\bfrom "([^"]+)"/g)].map((match) => (match[1] ?? match[2])!);
-			deepStrictEqual(named, ["/zigmini-tab.svg", "/vendor/pretendard-1.3.9/pretendardvariable.css", "/font.css", "/theme.css", "/icons.css", "/logo.css", "/setup-steps.css", "/style.css", "/app.js", "/autocopy.js", "/logo.js"]);
+			deepStrictEqual(named, ["/zigmini-tab.svg", "/vendor/pretendard-1.3.9/pretendardvariable.css", "/font.css", "/theme.css", "/icons.css", "/logo.css", "/setup-steps.css", "/style.css", "/setup-guide.css", "/app.js",
+				"/autocopy.js", "/i18n/setup-guide.js", "/setup-guide.js", "/logo.js"]);
 			// What the modules load at once, and what that loads. The glass logo is asked for by a look the installer never has.
-			const loads = ["/autocopy.js", "/logo.js"];
+			const loads = ["/autocopy.js", "/i18n/setup-guide.js", "/setup-guide.js", "/logo.js"];
 			for (const file of loads) for (const [, next] of readFileSync(join(WEB, file), "utf8").matchAll(/^import .* from "\.(\/[^"]+)";$/gm)) if (!loads.includes(next!)) loads.push(next!);
-			deepStrictEqual(loads, ["/autocopy.js", "/logo.js", "/i18n/autocopy.js", "/logo-bi.js", "/zig.js"]);
-			named.push(...loads.slice(2));
+			deepStrictEqual(loads, ["/autocopy.js", "/i18n/setup-guide.js", "/setup-guide.js", "/logo.js", "/i18n/autocopy.js", "/spotlight.js", "/logo-bi.js", "/zig.js"]);
+			named.push(...loads.slice(4));
 			for (const path of named) {
 				const res = await request(page, path, proof);
 				deepStrictEqual([path, res.status, res.headers.get("content-type"), res.headers.get("cache-control")],
@@ -478,6 +479,127 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		ok(box.err.join("").includes(m.messages.message("ko", "pageBusy", { pid: process.pid })));
 		strictEqual(existsSync(box.home), false);
 	}) },
+	{ name: "improvement 1026: the lock of a running page holds its port and key, which give a new one-time address of the same page; the first tab goes on", run: async (m) => withBox(async (box) => {
+		let tokens = 0;
+		const lock = { dir: box.root, pid: process.pid, alive: pidAlive };
+		strictEqual(m.server.runningPage(box.root, box.home, () => true), null);
+		const { page } = bare(m, box, { lock, randomToken: () => String(++tokens).repeat(64) });
+		await closing(page, async () => {
+			const running = m.server.runningPage(box.root, box.home, pidAlive);
+			if (running === null) throw new Error("running_page_not_found");
+			deepStrictEqual([running.pid, running.port, /^[0-9a-f]{64}$/.test(running.key)], [process.pid, page.port, true]);
+			strictEqual(m.server.runningPage(box.root, box.home, () => false), null);
+			const first = await openPage(page.url);
+			const host = `127.0.0.1:${page.port}`, key = running.key;
+			for (const [headers, method] of [[{ host }, "POST"], [{ host, "x-zigmini-setup-key": "0".repeat(64) }, "POST"], [{ host, "x-zigmini-setup-key": key }, "GET"],
+				[{ host: "evil.example", "x-zigmini-setup-key": key }, "POST"], [{ host, "x-zigmini-setup-key": key, "sec-fetch-site": "cross-site" }, "POST"]] as const) {
+				for (const path of ["/reopen", "/stop"]) strictEqual((await request(page, path, headers, method)).status, 403, JSON.stringify([path, headers, method]));
+			}
+			const url = await m.server.askPage(running, "reopen");
+			strictEqual(url, `http://127.0.0.1:${page.port}/start?token=${"2".repeat(64)}`);
+			const second = await openPage(url!);
+			strictEqual(second.cookie, first.cookie);
+			strictEqual((await first.get("/api/setup/state")).status, 200);
+			const answer = await request(page, "/reopen", { host, "x-zigmini-setup-key": key }, "POST");
+			deepStrictEqual([answer.status, answer.headers.get("cache-control"), await answer.json()], [200, "no-store", { ok: true, url: `http://127.0.0.1:${page.port}/start?token=${"3".repeat(64)}` }]);
+			strictEqual(await m.server.askPage({ ...running, key: "wrong" }, "reopen"), null);
+			await m.server.askPage(running, "stop");
+			strictEqual((await page.outcome).kind, "stopped");
+			strictEqual(await m.server.askPage(running, "reopen"), null);
+		});
+		strictEqual(m.server.runningPage(box.root, box.home, () => true), null);
+		strictEqual(await m.server.askPage({ pid: 1, port: page.port, key: "k" }, "reopen"), null);
+		writeFileSync(m.server.setupLockFile(box.root, box.home), `${process.pid}\n`);
+		strictEqual(m.server.runningPage(box.root, box.home, () => true), null);
+	}) },
+	{ name: "improvement 1026: the answers are saved as they are given, so a setup that was cut off goes on at the engine and asks nothing twice", run: async (m) => withBox(async (box) => {
+		strictEqual(await withPage(m.server, box.npm, (deps) => m.setup.runSetup(PAGE, deps), async (run) => {
+			await run.client.post("/api/setup/language", { lang: "en" });
+			strictEqual(existsSync(box.home), false);
+			await run.client.post("/api/setup/consent", { answer: "동의" });
+			strictEqual(readFileSync(join(box.home, "language"), "utf8"), "en\n");
+			await run.client.post("/api/setup/license", { accept: true });
+			await run.page.stop();
+		}), 130);
+		// Without --lang, which would go before the saved choice.
+		const { lang: _flag, ...unasked } = PAGE;
+		strictEqual(await withPage(m.server, box.npm, (deps) => m.setup.runSetup(unasked, deps), async (run) => {
+			const state = await json(run.client.get("/api/setup/state"));
+			deepStrictEqual([state.step, state.lang, state.consent, state.license], ["install", "en", null, null]);
+			await run.client.post("/api/setup/language", { lang: "ko" });
+			strictEqual(readFileSync(join(box.home, "language"), "utf8"), "ko\n");
+			await completePage(run, "ko");
+		}), 0);
+	}) },
+	{ name: "improvement 1028: a failed install names the kind of problem and keeps its cause; the page lists Git only when this setup brings it", run: async (m) => withBox(async (box) => {
+		const errors = [["setup_disk_low: 1.0 GB free, 3 GB needed", "disk"], ["engine_disk_full: the disk has no room for the engine", "disk"],
+			["engine_download_failed: registry.npmjs.org: ConnectionRefused", "offline"], ["download_failed: github.com: stalled: nothing arrived for 30 s", "offline"],
+			["engine_command_timeout: Resolving dependencies", "offline"], ["engine_hash_mismatch:x", "blocked"], ["engine_smoke_exit:1", "blocked"],
+			["git_does_not_run", "blocked"], ["engine_pin_invalid:capabilities", "other"]] as const;
+		let at = 0;
+		const { page, installSettled } = bare(m, box, { consent: null, licenseNeeded: false, git: true, install: async ({ onPhase }) => {
+			onPhase("git");
+			throw new Error(errors[at]![0]);
+		} });
+		await closing(page, async () => {
+			const client = await openPage(page.url);
+			const first = await json(client.post("/api/setup/language", { lang: "en" }));
+			deepStrictEqual([first.git, first.problem], [true, null]);
+			for (const [error, problem] of errors) {
+				await client.post("/api/setup/install", {});
+				await installSettled();
+				const state = await json(client.get("/api/setup/state"));
+				deepStrictEqual([state.error, state.problem], [error, problem]);
+				at++;
+			}
+		});
+		const other = bare(m, box, { consent: null, licenseNeeded: false }).page;
+		await closing(other, async () => {
+			const client = await openPage(other.url);
+			strictEqual("git" in await json(client.get("/api/setup/state")), false);
+		});
+	}) },
+	{ name: "improvement 1028: a start that failed leaves the page for another try, and the page knows the gateway's address", run: async (m) => withBox(async (box) => {
+		const codes = [1, 0];
+		const { page, installSettled } = bare(m, box, { consent: null, licenseNeeded: false, finish: async () => codes.shift()! });
+		await closing(page, async () => {
+			const client = await openPage(page.url);
+			await client.post("/api/setup/language", { lang: "en" });
+			await client.post("/api/setup/install", {});
+			await installSettled();
+			const failed = await json(client.post("/api/setup/start", {}));
+			deepStrictEqual([failed.ok, failed.code], [false, 1]);
+			const state = await json(client.get("/api/setup/state"));
+			deepStrictEqual([state.step, state.url], ["start", "http://127.0.0.1:18200/setup"]);
+			strictEqual((await json(client.post("/api/setup/start", {}))).ok, true);
+			deepStrictEqual(await page.outcome, { kind: "finished", code: 0, lang: "en" });
+		});
+	}) },
+	{ name: "improvement 1026: a page that nobody looks at any more ends by itself, but not while the engine installs", run: async (m) => withBox(async (box) => {
+		const timers: { readonly expired: () => void; readonly ms: number; off: boolean }[] = [];
+		const gate = Promise.withResolvers<void>();
+		const { page, installSettled } = bare(m, box, { consent: null, licenseNeeded: false, install: async () => { await gate.promise; return "9.9.9-zgw"; },
+			watch: (expired, ms) => {
+				const timer = { expired, ms, off: false };
+				timers.push(timer);
+				return () => { timer.off = true; };
+			} });
+		await closing(page, async () => {
+			deepStrictEqual(timers.map(({ ms, off }) => [ms, off]), [[m.server.IDLE_MS, false]]);
+			const client = await openPage(page.url);
+			await client.post("/api/setup/language", { lang: "en" });
+			deepStrictEqual(timers.map(({ off }) => off), [true, true, false]);
+			await client.post("/api/setup/install", {});
+			timers.at(-1)!.expired();
+			strictEqual((await json(client.get("/api/setup/state"))).step, "install");
+			gate.resolve();
+			await installSettled();
+			strictEqual((await json(client.get("/api/setup/state"))).step, "start");
+			timers.at(-1)!.expired();
+			strictEqual((await page.outcome).kind, "stopped");
+		});
+		strictEqual(timers.every(({ off }) => off), true);
+	}) },
 	{ name: "the engine install reports download, license, check and ready in order and an abort stops it before current moves", run: async (m) => {
 		const f = installFixture();
 		try {
@@ -520,14 +642,15 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			strictEqual(m.install.engineLicenseAccepted(terminal.home), true);
 			const box = sandbox({});
 			try {
-				const { page, installSettled } = bare(m, box, { home: web.home, consent: null,
+				const { page, installSettled } = bare(m, box, { home: web.home, consent: null, saveLicense: () => m.install.recordEngineLicense(web.home),
 					install: async (request) => await m.install.installEngine({ home: web.home, version: "1.0.0", patchDir: web.patches, acceptLicense: request.acceptLicense,
 						smoke: { timeoutMs: 5000 }, onPhase: request.onPhase, signal: request.signal }) });
 				await closing(page, async () => {
 					const client = await openPage(page.url);
 					await client.post("/api/setup/language", { lang: "ko" });
-					await client.post("/api/setup/license", { accept: true });
 					strictEqual(existsSync(join(web.home, "omo/LICENSE-ACCEPTED.json")), false);
+					await client.post("/api/setup/license", { accept: true });
+					strictEqual(existsSync(join(web.home, "omo/LICENSE-ACCEPTED.json")), true);
 					await client.post("/api/setup/install", {});
 					await installSettled();
 					const state = await json(client.get("/api/setup/state"));
@@ -598,7 +721,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		const started = Promise.withResolvers<void>();
 		let aborted = false;
 		const deps: SetupModule.SetupDeps = { ...box.deps, installEngine: (request) => new Promise<string>((_, reject) => {
-			for (const name of [".smoke-abc", ".1.0.0-install-def", "1.0.0", "LICENSE-ACCEPTED.json"]) mkdirSync(join(request.home, "omo", name), { recursive: true });
+			for (const name of [".smoke-abc", ".1.0.0-install-def", "1.0.0"]) mkdirSync(join(request.home, "omo", name), { recursive: true });
 			request.signal!.addEventListener("abort", () => { aborted = true; reject(request.signal!.reason); }, { once: true });
 			started.resolve();
 		}) };
@@ -684,7 +807,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 
 function specOf(m: Modules, box: Sandbox): ServerModule.OnboardingSpec {
 	return {
-		home: box.home, lang: "ko", consent: null, licenseNeeded: false, webUrl: "http://127.0.0.1:18200/setup",
+		home: box.home, lang: "ko", consent: null, licenseNeeded: false, webUrl: "http://127.0.0.1:18200/setup", languageKnown: false, saveLanguage: () => {}, saveLicense: () => {},
 		licenseSummary: () => "", licenseText: () => "", install: async () => "", finish: async () => 0,
 		randomToken: () => "r".repeat(64), lock: { dir: box.root, pid: process.pid, alive: pidAlive },
 	};
@@ -692,11 +815,14 @@ function specOf(m: Modules, box: Sandbox): ServerModule.OnboardingSpec {
 
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/cli/onboarding-server.ts", anchor: "export function setupLockFile(" },
-	{ file: "src/cli/onboarding-server.ts", anchor: "function lockHolder(" },
+	{ file: "src/cli/onboarding-server.ts", anchor: "function readLock(" },
+	{ file: "src/cli/onboarding-server.ts", anchor: "export function runningPage(" },
+	{ file: "src/cli/onboarding-server.ts", anchor: "export async function askPage(" },
 	{ file: "src/cli/onboarding-server.ts", anchor: "export function acquireSetupLock(" },
 	{ file: "src/cli/onboarding-server.ts", anchor: "export async function removeInstallLeftovers(" },
 	{ file: "src/cli/onboarding-server.ts", anchor: "function cookieValue(" },
 	{ file: "src/cli/onboarding-server.ts", anchor: "export function startOnboarding(" },
+	{ file: "src/cli/setup-problem.ts", anchor: "export function problemOf(" },
 	{ file: "src/cli/setup.ts", anchor: "export function setupPageUrl(" },
 	{ file: "src/cli/setup.ts", anchor: "function accountStep(" },
 	{ file: "src/cli/setup.ts", anchor: "async function showPage(" },

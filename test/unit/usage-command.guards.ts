@@ -271,8 +271,10 @@ export const GUARDS: readonly Guard<Modules>[] = [
 	} },
 	{ name: "continue-with-chatgpt-account-is-asked-nothing", run: async ({ usage }) => {
 		const { fetch, calls } = fake();
-		const rows = await usage.collectUsage({ "chatgpt-subscription": { accounts: [{ name: "a", route: "siwc", access: "t" }, { name: "b", route: "siwc" }] } }, null, NOW, { fetch, endpoints: ENDPOINTS });
-		deepStrictEqual([rows.map((row) => row.status), calls], [["notShared", "failed"], []]);
+		const rows = await usage.collectUsage({ "chatgpt-subscription": { accounts: [{ name: "a", route: "siwc", access: "t" }, { name: "b", route: "siwc" }, { name: "c", route: "siwc", access: "t", clientId: "stays" }] } }, null, NOW,
+			{ fetch, endpoints: ENDPOINTS, staysNewer: (clientId) => clientId === "stays" });
+		// Improvement 1061: a new sign-in brings the limit of `a`; `c` needs the sign-in it has.
+		deepStrictEqual([rows.map((row) => [row.status, row.signInAgain]), calls], [[["notShared", true], ["failed", undefined], ["notShared", undefined]], []]);
 	} },
 	{ name: "timeout-abort-and-connection-errors", run: async ({ usage }) => {
 		const details: (string | undefined)[] = [];
@@ -311,6 +313,8 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			"· e (p): 기간 남음 3% · 한도 도달 (알 수 없음) · 최근 사용 10/15 09:00",
 		]);
 		deepStrictEqual(usage.formatUsageReport([]), "계정 사용량\n로그인한 모델 계정이 없습니다.");
+		const notShared = { provider: "chatgpt-subscription", slot: "a", pinned: false, status: "notShared", windows: [] } as const;
+		deepStrictEqual([{ ...notShared, signInAgain: true as const }, notShared].map((row) => usage.formatUsageReport([row]).includes("다시 로그인")), [true, false]);
 	} },
 	{ name: "report-modes-read-the-agent-folder", run: async ({ usage }) => {
 		const dir = mkdtempSync(join(tmpdir(), "zgw-usage-guard-"));

@@ -37,6 +37,16 @@ export interface LoginView {
 	 * while it waits for the browser approval, so the web shows that prompt folded instead of as the step to do.
 	 */
 	readonly method?: ClaudeLoginMethod;
+	/**
+	 * Work 47ca2c5d: the starter pressed what opens the sign-in address. The web page keeps nothing of its own, so a page that
+	 * loads again reads here that it waits for the approval, and does not tell the user to open the address a second time.
+	 */
+	readonly opened?: true;
+	/**
+	 * Work 47ca2c5d: the starter's page has shown how the login ended. A page that loads later shows an end only while this is
+	 * not set: an end that came while no page looked is told once, and an old one does not come back with every opening.
+	 */
+	readonly seen?: true;
 	/** A stable code: unsafe_url, deadline, cancelled, login_failed, engine_error, or the reason a login was interrupted. */
 	readonly error?: string;
 	readonly message?: string;
@@ -65,6 +75,8 @@ export interface AccountRow {
 	readonly store?: string;
 	readonly unused?: boolean;
 	readonly route?: string;
+	/** Improvement 1061: GPT answers this ChatGPT account only after one more sign-in (src/accounts/service.ts offersOneMore). */
+	readonly oneMoreSignIn?: boolean;
 }
 
 export type ProviderState = "ok" | "needs_attention" | "none";

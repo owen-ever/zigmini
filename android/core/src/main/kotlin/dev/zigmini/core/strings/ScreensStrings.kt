@@ -36,9 +36,26 @@ val ScreensStrings: Map<String, Pair<String, String>> = mapOf(
     "screens.pair.confirmRemove" to ("Confirm delete" to "삭제 확인"),
     "screens.pair.scan" to ("Enroll with a QR code" to "QR로 등록"),
     "screens.pair.manualHint" to (
-        "Can't scan the code? On the Mac, press Create under Settings > Phone and access > Device enrollment, then Copy the enrollment text. Send that text to this phone and paste it below. You can leave the address empty." to
-            "QR을 찍을 수 없으면 맥의 설정 > 폰과 외부 접속 > 기기 등록에서 생성을 누른 뒤 등록 글 복사를 누르세요. 복사한 글을 이 폰으로 보내 아래에 붙여 넣으세요. 주소는 비워 두어도 됩니다."
+        "Can't scan the code? On the computer, press Create under Settings > Phone and access > Device enrollment, then Copy the enrollment text. Send that text to this phone and paste it below. You can leave the address empty." to
+            "QR을 찍을 수 없으면 컴퓨터의 설정 > 폰과 외부 접속 > 기기 등록에서 생성을 누른 뒤 등록 글 복사를 누르세요. 복사한 글을 이 폰으로 보내 아래에 붙여 넣으세요. 주소는 비워 두어도 됩니다."
         ),
+    // In the place of the hint while the camera cannot be used (app/CameraHelp.kt); the hint is then its last part.
+    "screens.pair.camera.title" to ("The camera can't be used" to "카메라를 쓸 수 없습니다"),
+    "screens.pair.camera.ask" to (
+        "The QR code is scanned with this phone's camera, and the app isn't allowed to use it yet. Press the button below. When the phone asks, allow the camera." to
+            "폰의 카메라로 QR을 찍는데, 이 앱은 아직 카메라를 쓰도록 허용되지 않았습니다. 아래 버튼을 누르고, 폰이 물으면 허용하세요."
+        ),
+    "screens.pair.camera.ask.button" to ("Allow the camera" to "카메라 허용하기"),
+    "screens.pair.camera.settings" to (
+        "The QR code is scanned with this phone's camera, and the app isn't allowed to use it. You can allow it in the phone's settings. Press the button below, then Permissions, then Camera, and allow it." to
+            "폰의 카메라로 QR을 찍는데, 이 앱은 카메라를 쓰도록 허용되지 않았습니다. 폰의 설정에서 허용할 수 있습니다. 아래 버튼을 누르고 권한, 카메라를 차례로 누른 뒤 허용하세요."
+        ),
+    "screens.pair.camera.settings.button" to ("Open the phone's settings" to "폰의 설정 열기"),
+    "screens.pair.camera.none" to (
+        "No camera was found on this phone, so it can't scan the QR code. You can enroll it without one." to
+            "이 폰에서 카메라를 찾지 못해 QR을 찍을 수 없습니다. 카메라 없이도 등록할 수 있습니다."
+        ),
+    "screens.pair.camera.manual.button" to ("Enroll without the camera" to "카메라 없이 등록하기"),
     "screens.pair.address" to ("Gateway address" to "게이트웨이 주소"),
     "screens.pair.token" to ("Paste the enrollment text" to "등록 글 붙여 넣기"),
     "screens.pair.enroll" to ("Enroll" to "등록"),
@@ -66,6 +83,21 @@ val ScreensStrings: Map<String, Pair<String, String>> = mapOf(
     "screens.model.switching" to ("Switching…" to "바꾸는 중…"),
     "screens.model.pending" to ("{current} → {pending} (after compaction with the next message)" to "{current} → {pending} (다음 메시지 때 압축 뒤)"),
     "screens.model" to ("Model" to "모델"),
+    // The thinking level beside the model, in the web's words.
+    "screens.thinking" to ("Thinking level" to "추론 수준"),
+    "screens.thinking.now" to (
+        "Thinking level: {level}. A change applies from the next request." to "추론 수준: {level}. 바꾸면 다음 요청부터 적용됩니다."
+        ),
+    "screens.thinking.changed" to (
+        "The new model doesn't offer the old thinking level. It's {level} now." to "새 모델에는 쓰던 수준이 없어 추론 수준을 바꿨습니다: {level}"
+        ),
+    "screens.thinkingLevel.off" to ("Off" to "끄기"),
+    "screens.thinkingLevel.minimal" to ("Minimal" to "최소"),
+    "screens.thinkingLevel.low" to ("Low" to "낮음"),
+    "screens.thinkingLevel.medium" to ("Medium" to "보통"),
+    "screens.thinkingLevel.high" to ("High" to "높음"),
+    "screens.thinkingLevel.xhigh" to ("Very high" to "매우 높음"),
+    "screens.thinkingLevel.max" to ("Maximum" to "최대"),
     "screens.toStatus" to ("Show the work status" to "작업 상태 보기"),
 
     // The four pages of the bar and the rail (work 52664c6d), in the web's nav.* words; the inbox keeps "screens.inbox".

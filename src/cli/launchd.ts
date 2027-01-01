@@ -8,6 +8,7 @@ import { bunInstallDir, type GuardResult, guardMode, guardStart } from "../engin
 import { agentDir } from "../model-accounts.ts";
 import { keeperDir } from "../keeper/protocol.ts";
 import { type MessageKey, message, resolveLanguage } from "./messages.ts";
+import { shortcutAway } from "./desktop-shortcut.ts";
 import type { InstallKind } from "../runtime/install-kind.ts";
 import { isWindows } from "../runtime/platform.ts";
 import { childEnv } from "../runtime/windows-process.ts";
@@ -471,10 +472,10 @@ export function healthUrl(ctx: LaunchdContext): string {
 	return `http://127.0.0.1:${ctx.paths.ports.web}/api/health`;
 }
 
-export async function waitReady(deps: LaunchdDeps, ctx: LaunchdContext, platform: string = process.platform): Promise<boolean> {
+export async function waitReady(deps: LaunchdDeps, ctx: LaunchdContext, platform: string = process.platform, limitMs: number = HEALTH_WAIT_MS): Promise<boolean> {
 	const lang = resolveLanguage(ctx.paths.home, ctx.env, deps.readText);
 	const started = deps.now();
-	const deadline = started + HEALTH_WAIT_MS;
+	const deadline = started + limitMs;
 	let report = started + PROGRESS_EVERY_MS;
 	let diagnose = started + DIAGNOSTIC_EVERY_MS;
 	let disconnectedSince: number | null = null;
@@ -667,6 +668,7 @@ export async function stopCommand(deps: LaunchdDeps, ctx: LaunchdContext, uninst
 		return 1;
 	}
 	if (uninstall && deps.readText(ctx.paths.slotsFile) !== null) deps.remove(ctx.paths.slotsFile);
+	if (uninstall) shortcutAway(deps, ctx);
 	if (pids.length === 0 && !uninstall) deps.out("실행 중인 에이전트가 없습니다.\n");
 	return 0;
 }

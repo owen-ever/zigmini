@@ -1,6 +1,10 @@
 import { getLanguage, onLanguageChange, onWindows, registerStrings, subjectName, t } from "./i18n.js";
 import strings from "./i18n/tour.js";
+import { drawHole, holeBox, placeBubble, setBox, visibleBoxes, watchPage } from "./spotlight.js";
 import { TIP_QUIET_ATTR } from "./tooltip.js";
+
+// The hole, the shade and the bubble's place are the spotlight's (web/spotlight.js), which the guide of the first setup draws too.
+export { BUBBLE_GAP, BUBBLE_MARGIN, HOLE_PAD, holeBox, placeBubble, shadeRects } from "./spotlight.js";
 
 registerStrings(strings);
 
@@ -27,9 +31,6 @@ registerStrings(strings);
 
 export const TOUR_DONE_KEY = "zgw.tour.done";
 export const TOUR_ID = "zgw-tour";
-export const HOLE_PAD = 6;
-export const BUBBLE_GAP = 12;
-export const BUBBLE_MARGIN = 8;
 
 /** app.js puts this attribute on the Agents button while the gateway keeps agents locked (improvement 592). */
 export const TOUR_TEXT_ATTR = "data-tour-text";
@@ -160,51 +161,8 @@ export function cycleIndex(length, at, shift) {
 	return (at + (shift ? length - 1 : 1)) % length;
 }
 
-/** The padded union of the target boxes, clamped to the view; null when no target has a size. */
-export function holeBox(rects, view, pad = HOLE_PAD) {
-	const boxes = rects.filter((box) => box.right > box.left && box.bottom > box.top);
-	if (boxes.length === 0) return null;
-	return {
-		left: Math.max(0, Math.min(...boxes.map((box) => box.left)) - pad),
-		top: Math.max(0, Math.min(...boxes.map((box) => box.top)) - pad),
-		right: Math.min(view.width, Math.max(...boxes.map((box) => box.right)) + pad),
-		bottom: Math.min(view.height, Math.max(...boxes.map((box) => box.bottom)) + pad),
-	};
-}
-
-/** The four shade panels around the hole; clicks land only inside the hole. */
-export function shadeRects(hole, view) {
-	return {
-		top: { left: 0, top: 0, right: view.width, bottom: hole.top },
-		bottom: { left: 0, top: hole.bottom, right: view.width, bottom: view.height },
-		left: { left: 0, top: hole.top, right: hole.left, bottom: hole.bottom },
-		right: { left: hole.right, top: hole.top, right: view.width, bottom: hole.bottom },
-	};
-}
-
-/** The bubble sits below the hole, centred and clamped to the view; above when below does not fit. */
-export function placeBubble(hole, size, view) {
-	const left = Math.max(BUBBLE_MARGIN, Math.min((hole.left + hole.right) / 2 - size.width / 2, view.width - size.width - BUBBLE_MARGIN));
-	const below = hole.bottom + BUBBLE_GAP;
-	const above = hole.top - BUBBLE_GAP - size.height;
-	if (below + size.height <= view.height - BUBBLE_MARGIN) return { left, top: below, side: "below" };
-	if (above >= BUBBLE_MARGIN) return { left, top: above, side: "above" };
-	return { left, top: Math.max(BUBBLE_MARGIN, Math.min(below, view.height - size.height - BUBBLE_MARGIN)), side: "below" };
-}
-
-function setBox(el, box) {
-	el.style.left = `${Math.round(box.left)}px`;
-	el.style.top = `${Math.round(box.top)}px`;
-	el.style.width = `${Math.max(0, Math.round(box.right - box.left))}px`;
-	el.style.height = `${Math.max(0, Math.round(box.bottom - box.top))}px`;
-}
-
 function firstSelector(selector) {
 	return selector.split(",")[0].trim();
-}
-
-function visibleBoxes(doc, selector) {
-	return [...doc.querySelectorAll(selector)].map((el) => el.getBoundingClientRect()).filter((box) => box.width > 0 && box.height > 0);
 }
 
 const FOCUSABLE = "button, textarea, input, select, a[href], [tabindex]";
@@ -398,9 +356,7 @@ export function installTour(doc, win, storage, open, showModes) {
 		prepareHits();
 		const hole = holeBox(visibleBoxes(doc, framed()), view());
 		if (!hole) return;
-		const panels = shadeRects(hole, view());
-		for (const side of Object.keys(panels)) setBox(shades[side], panels[side]);
-		setBox(ring, hole);
+		drawHole(shades, ring, hole, view());
 		setBox(shield, hole);
 		shield.hidden = mode !== "next";
 		const place = placeBubble(hole, bubble.getBoundingClientRect(), view());
@@ -544,11 +500,7 @@ export function installTour(doc, win, storage, open, showModes) {
 		if (!state || mode !== "next" || !(event.target instanceof win.Element) || !event.target.closest(framed())) return;
 		next.focus({ preventScroll: true });
 	}, true);
-	win.addEventListener("resize", schedulePaint);
-	win.addEventListener("scroll", schedulePaint, true);
-	new win.MutationObserver((records) => {
-		if (records.some((record) => !root.contains(record.target))) schedulePaint();
-	}).observe(doc.body, { subtree: true, childList: true, attributes: true });
+	watchPage(doc, win, root, schedulePaint);
 	onLanguageChange(render);
 
 	return { start, skip: skipTour, active: () => state !== null, step: () => (state ? state.at : -1) };

@@ -1,0 +1,73 @@
+맥에서 찾는 시간. 두 엔진을 번갈아 세 번씩, 가운데 값. speed: /System/Library/PrivateFrameworks에서 이름 찾기. grepspeed: 엔진 원본의 packages에서 어느 파일에도 없는 낱말 찾기
+speed *.zzz                before 2648 ms   after 2479 ms
+speed ?.zzz                before 2516 ms   after 2535 ms
+speed *가.zzz               before 2482 ms   after 2513 ms
+speed sub/*.zzz            before 2635 ms   after 98 ms
+
+speed before darwin/arm64 fd 10.5.2
+   *.zzz            middle of 1: 2648 ms
+   ?.zzz            middle of 1: 2786 ms
+   *가.zzz           middle of 1: 1813 ms
+   sub/*.zzz        middle of 1: 2794 ms
+grepspeed before darwin/arm64 fd 10.5.2
+   *.ts             middle of 1: 1027 ms, native, 11030 files
+   src/**/*.ts      middle of 1: 39 ms, native, 0 files
+   ?*.ts            middle of 1: 864 ms, native, 11030 files
+   *.md             middle of 1: 70 ms, native, 311 files
+speed after darwin/arm64 fd 10.5.2
+   *.zzz            middle of 1: 3764 ms
+   ?.zzz            middle of 1: 2535 ms
+   *가.zzz           middle of 1: 2383 ms
+   sub/*.zzz        middle of 1: 89 ms
+grepspeed after darwin/arm64 fd 10.5.2
+   *.ts             middle of 1: 715 ms, native, 11030 files
+   src/**/*.ts      middle of 1: 36 ms, native, 0 files
+   ?*.ts            middle of 1: 12281 ms, rg, 11030 files
+   *.md             middle of 1: 58 ms, native, 311 files
+speed before darwin/arm64 fd 10.5.2
+   *.zzz            middle of 1: 2381 ms
+   ?.zzz            middle of 1: 2516 ms
+   *가.zzz           middle of 1: 2482 ms
+   sub/*.zzz        middle of 1: 2114 ms
+grepspeed before darwin/arm64 fd 10.5.2
+   *.ts             middle of 1: 818 ms, native, 11030 files
+   src/**/*.ts      middle of 1: 27 ms, native, 0 files
+   ?*.ts            middle of 1: 643 ms, native, 11030 files
+   *.md             middle of 1: 66 ms, native, 311 files
+speed after darwin/arm64 fd 10.5.2
+   *.zzz            middle of 1: 2377 ms
+   ?.zzz            middle of 1: 2226 ms
+   *가.zzz           middle of 1: 2513 ms
+   sub/*.zzz        middle of 1: 109 ms
+grepspeed after darwin/arm64 fd 10.5.2
+   *.ts             middle of 1: 791 ms, native, 11030 files
+   src/**/*.ts      middle of 1: 30 ms, native, 0 files
+   ?*.ts            middle of 1: 13619 ms, rg, 11030 files
+   *.md             middle of 1: 59 ms, native, 311 files
+speed before darwin/arm64 fd 10.5.2
+   *.zzz            middle of 1: 2653 ms
+   ?.zzz            middle of 1: 1828 ms
+   *가.zzz           middle of 1: 2625 ms
+   sub/*.zzz        middle of 1: 2635 ms
+grepspeed before darwin/arm64 fd 10.5.2
+   *.ts             middle of 1: 841 ms, native, 11030 files
+   src/**/*.ts      middle of 1: 36 ms, native, 0 files
+   ?*.ts            middle of 1: 563 ms, native, 11030 files
+   *.md             middle of 1: 57 ms, native, 311 files
+speed after darwin/arm64 fd 10.5.2
+   *.zzz            middle of 1: 2479 ms
+   ?.zzz            middle of 1: 2563 ms
+   *가.zzz           middle of 1: 2870 ms
+   sub/*.zzz        middle of 1: 98 ms
+grepspeed after darwin/arm64 fd 10.5.2
+   *.ts             middle of 1: 784 ms, native, 11030 files
+   src/**/*.ts      middle of 1: 25 ms, native, 0 files
+   ?*.ts            middle of 1: 11757 ms, rg, 11030 files
+   *.md             middle of 1: 60 ms, native, 311 files
+
+내용 찾기의 시간, 1021의 마지막 방법. 위의 grepspeed는 처음 방법(rg로 넘김)의 것입니다. 세 번의 가운데 값
+*.ts           before 582 ms, 11030 files   after 440 ms, 11030 files
+src/**/*.ts    before 45 ms, 0 files   after 27 ms, 0 files
+?*.ts          before 422 ms, 11030 files   after 204 ms, 11030 files
+*.ts{,x}       before 28 ms, 0 files   after 277 ms, 11046 files
+*.md           before 40 ms, 311 files   after 44 ms, 311 files

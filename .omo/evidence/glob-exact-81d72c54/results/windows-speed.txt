@@ -1,0 +1,9 @@
+C:\Windows 전체를 찾는 시간, 진짜 윈도우 10, fd 10.5.2, 2027-01-01 KST, tools/windows-speed.cmd
+두 엔진을 번갈아 일곱 번씩 돌렸습니다. 가운데 값(가장 빠름~가장 느림)입니다. <ABS>는 C:/Windows입니다.
+아무 파일도 맞지 않는 패턴이라 끝까지 훑습니다. <ABS>/*.zzz는 이제 C:\Windows 바로 아래만 봅니다.
+
+*.zzz            before  2105 ms (1988~3415, n=7)   after  2104 ms (1928~2331, n=7)
+**/*.zzz         before  2135 ms (1904~2662, n=7)   after  2092 ms (1932~2455, n=7)
+sub/*.zzz        before  2101 ms (1987~2878, n=7)   after  2098 ms (1899~2831, n=7)
+<ABS>/**/*.zzz   before  2065 ms (1892~2157, n=7)   after  2134 ms (1987~2222, n=7)
+<ABS>/*.zzz      before  2123 ms (1908~2529, n=7)   after    20 ms (18~22, n=7)

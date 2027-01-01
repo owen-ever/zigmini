@@ -13,7 +13,9 @@
 <link rel="stylesheet" href="/icons.css">
 <link rel="stylesheet" href="/logo.css">
 <link rel="stylesheet" href="/setup-steps.css">
+<link rel="stylesheet" href="/install-steps.css">
 <link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/setup-guide.css">
 <link rel="stylesheet" href="/insight.css">
 <link rel="stylesheet" href="/workchat.css">
 <link rel="stylesheet" href="/worktodo.css">
@@ -74,6 +76,9 @@
           <span class="model-dot" aria-hidden="true"></span>
           <select class="model-select" id="model-select" data-i18n-attr="title:model.select.tip;aria-label:model.select.tip" disabled><option data-i18n="model.loading">Loading models</option></select>
           <span class="model-designated" id="model-designated" hidden></span>
+        </span>
+        <span class="model-choice" id="thinking-choice" hidden>
+          <select class="model-select" id="thinking-select" data-i18n-attr="title:model.thinking.tip;aria-label:model.thinking.tip" disabled></select>
         </span>
         <span class="model-pending" id="model-pending" hidden></span>
         <button type="button" class="head-btn" id="rotate-session" data-tip-keep data-i18n="head.newSession" data-i18n-tip="head.newSession.tip">New session</button>
@@ -475,6 +480,7 @@
           <div class="enroll-actions"><button type="button" class="text-btn" id="apk-renew" data-i18n="settings.enroll.renew" hidden>Create</button></div>
           <p class="apk-version" id="apk-version" hidden></p>
           <p class="enroll-message" id="apk-message" role="status" aria-live="polite"></p>
+          <div class="apk-steps" id="apk-steps" hidden></div>
         </div>
       </section>
       <section class="settings-section" id="device-settings" data-pane="phone" aria-labelledby="devices-title">

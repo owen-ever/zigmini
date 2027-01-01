@@ -4,19 +4,19 @@
   "workspaces": {
     "": {
       "dependencies": {
-        "omo-ai": "file:packs/omo-ai-5.1.188-zigmini.0.0.7-beta-92726dbe6d68.tgz",
+        "omo-ai": "file:packs/omo-ai-5.1.188-zigmini.0.0.8-beta-85ec07dcdb64.tgz",
       },
     },
   },
   "overrides": {
-    "@code-yeongyu/senpi": "file:packs/code-yeongyu-senpi-2026.12.23-4.zigmini.0.0.7-beta-433fa5573343.tgz",
-    "@code-yeongyu/senpi-codemode": "file:packs/code-yeongyu-senpi-codemode-2026.12.23-4.zigmini.0.0.7-beta-65276174d741.tgz",
-    "@earendil-works/pi-agent-core": "file:packs/earendil-works-pi-agent-core-2026.12.23-4.zigmini.0.0.7-beta-777b8e28e54e.tgz",
-    "@earendil-works/pi-ai": "file:packs/earendil-works-pi-ai-2026.12.23-4.zigmini.0.0.7-beta-b0079efe65ae.tgz",
-    "@earendil-works/pi-pty": "file:packs/earendil-works-pi-pty-2026.12.23-4.zigmini.0.0.7-beta-ec3be2d078e3.tgz",
-    "@earendil-works/pi-realm-registry": "file:packs/earendil-works-pi-realm-registry-2026.12.23-4.zigmini.0.0.7-beta-6d84f46cdd6f.tgz",
-    "@earendil-works/pi-telemetry": "file:packs/earendil-works-pi-telemetry-2026.12.23-4.zigmini.0.0.7-beta-4adb1cd27ab8.tgz",
-    "@earendil-works/pi-tui": "file:packs/earendil-works-pi-tui-2026.12.23-4.zigmini.0.0.7-beta-d5a4cc7e9993.tgz",
+    "@code-yeongyu/senpi": "file:packs/code-yeongyu-senpi-2026.12.23-4.zigmini.0.0.8-beta-cf831e28d5d7.tgz",
+    "@code-yeongyu/senpi-codemode": "file:packs/code-yeongyu-senpi-codemode-2026.12.23-4.zigmini.0.0.8-beta-85e69a3bb3f3.tgz",
+    "@earendil-works/pi-agent-core": "file:packs/earendil-works-pi-agent-core-2026.12.23-4.zigmini.0.0.8-beta-d11cf97bd1a9.tgz",
+    "@earendil-works/pi-ai": "file:packs/earendil-works-pi-ai-2026.12.23-4.zigmini.0.0.8-beta-10051b53cdcf.tgz",
+    "@earendil-works/pi-pty": "file:packs/earendil-works-pi-pty-2026.12.23-4.zigmini.0.0.8-beta-9fd789877ce3.tgz",
+    "@earendil-works/pi-realm-registry": "file:packs/earendil-works-pi-realm-registry-2026.12.23-4.zigmini.0.0.8-beta-91e58c42c3bd.tgz",
+    "@earendil-works/pi-telemetry": "file:packs/earendil-works-pi-telemetry-2026.12.23-4.zigmini.0.0.8-beta-948b785d5ea9.tgz",
+    "@earendil-works/pi-tui": "file:packs/earendil-works-pi-tui-2026.12.23-4.zigmini.0.0.8-beta-6d81d8aac7fb.tgz",
   },
   "packages": {
     "@anthropic-ai/claude-agent-sdk": ["@anthropic-ai/claude-agent-sdk@0.3.355", "", { "optionalDependencies": { "@anthropic-ai/claude-agent-sdk-darwin-arm64": "0.3.355", "@anthropic-ai/claude-agent-sdk-darwin-x64": "0.3.355", "@anthropic-ai/claude-agent-sdk-linux-arm64": "0.3.355", "@anthropic-ai/claude-agent-sdk-linux-arm64-musl": "0.3.355", "@anthropic-ai/claude-agent-sdk-linux-x64": "0.3.355", "@anthropic-ai/claude-agent-sdk-linux-x64-musl": "0.3.355", "@anthropic-ai/claude-agent-sdk-win32-arm64": "0.3.355", "@anthropic-ai/claude-agent-sdk-win32-x64": "0.3.355" }, "peerDependencies": { "@anthropic-ai/sdk": ">=0.93.0", "@modelcontextprotocol/sdk": "^1.29.0", "zod": "^4.0.0" } }, "sha512-17eq37sz6AMnrKjmIcFA840LZX6lUFTYk2NGNtoKPH9zwTeKXs7GkROWNV7lpC8ipIfGERQ/ZhNA8YwKsyfyxQ=="],
@@ -89,9 +89,9 @@
 
     "@bufbuild/protobuf": ["@bufbuild/protobuf@2.17.0", "", {}, "sha512-hcPkSz6D7MiTU/5VBBhK+kxaYDoOdQ6yJRFJ3kS8Nydp+VZXfg1vrpABKPNod8bXMufsVCmiUJVIKFzCzta4uw=="],
 
-    "@code-yeongyu/senpi": ["@code-yeongyu/senpi@packs/code-yeongyu-senpi-2026.12.23-4.zigmini.0.0.7-beta-433fa5573343.tgz", { "dependencies": { "@anthropic-ai/claude-agent-sdk": "0.3.355", "@anthropic-ai/sdk": "0.127.0", "@code-yeongyu/senpi-codemode": "2026.12.23-4.zigmini.0.0.7-beta", "@earendil-works/chord": "0.99.1", "@earendil-works/pi-agent-core": "2026.12.23-4.zigmini.0.0.7-beta", "@earendil-works/pi-ai": "2026.12.23-4.zigmini.0.0.7-beta", "@earendil-works/pi-pty": "2026.12.23-4.zigmini.0.0.7-beta", "@earendil-works/pi-realm-registry": "2026.12.23-4.zigmini.0.0.7-beta", "@earendil-works/pi-tui": "2026.12.23-4.zigmini.0.0.7-beta", "@modelcontextprotocol/sdk": "1.32.3", "@silvia-odwyer/photon-node": "0.3.4", "ajv": "8.20.0", "ignore": "7.0.18", "jiti": "2.7.0", "proper-lockfile": "4.1.2", "signal-exit": "3.0.7", "typebox": "1.4.11", "undici": "8.14.1", "zod": "4.6.7" }, "optionalDependencies": { "@code-yeongyu/senpi-shell-win32-arm64": "1.0.0", "@code-yeongyu/senpi-shell-win32-x64": "1.0.0" }, "bin": { "pi": "dist/bundle/cli.js", "senpi": "dist/bundle/cli.js" } }, "sha512-CqJxBWiLrTZAQwgCy+QSAZvh9SpIysT6LKbmIJG0qEosXDUjbqhmKHQRPbo4nSoSl1Qorlpv1ftF5DS8iUszUQ=="],
+    "@code-yeongyu/senpi": ["@code-yeongyu/senpi@packs/code-yeongyu-senpi-2026.12.23-4.zigmini.0.0.8-beta-cf831e28d5d7.tgz", { "dependencies": { "@anthropic-ai/claude-agent-sdk": "0.3.355", "@anthropic-ai/sdk": "0.127.0", "@code-yeongyu/senpi-codemode": "2026.12.23-4.zigmini.0.0.8-beta", "@earendil-works/chord": "0.99.1", "@earendil-works/pi-agent-core": "2026.12.23-4.zigmini.0.0.8-beta", "@earendil-works/pi-ai": "2026.12.23-4.zigmini.0.0.8-beta", "@earendil-works/pi-pty": "2026.12.23-4.zigmini.0.0.8-beta", "@earendil-works/pi-realm-registry": "2026.12.23-4.zigmini.0.0.8-beta", "@earendil-works/pi-tui": "2026.12.23-4.zigmini.0.0.8-beta", "@modelcontextprotocol/sdk": "1.32.3", "@silvia-odwyer/photon-node": "0.3.4", "ajv": "8.20.0", "ignore": "7.0.18", "jiti": "2.7.0", "proper-lockfile": "4.1.2", "signal-exit": "3.0.7", "typebox": "1.4.11", "undici": "8.14.1", "zod": "4.6.7" }, "optionalDependencies": { "@code-yeongyu/senpi-shell-win32-arm64": "1.0.0", "@code-yeongyu/senpi-shell-win32-x64": "1.0.0" }, "bin": { "pi": "dist/bundle/cli.js", "senpi": "dist/bundle/cli.js" } }, "sha512-TXvnX0Il3CJIPva6x6HUg1s32hnpWkkTJsrcsygBAVtsO6npOlRJfs1R98dLZKXIYjwyAJFOckiScN6s8zXT2A=="],
 
-    "@code-yeongyu/senpi-codemode": ["@code-yeongyu/senpi-codemode@packs/code-yeongyu-senpi-codemode-2026.12.23-4.zigmini.0.0.7-beta-65276174d741.tgz", { "dependencies": { "@babel/parser": "8.1.9", "@earendil-works/pi-ai": "2026.12.23-4.zigmini.0.0.7-beta", "@earendil-works/pi-realm-registry": "2026.12.23-4.zigmini.0.0.7-beta", "quickjs-wasi": "3.6.2", "typebox": "1.4.11" }, "peerDependencies": { "@code-yeongyu/senpi": "2026.12.23-4.zigmini.0.0.7-beta" } }, "sha512-nMKslG4SeWFoZIvDAItH12MpryF9g6b3+7h8TnCgrUR6eK4nTXRnPQoc1yaVi8Ki5RYXUFmBJdl9JF70SmLQAQ=="],
+    "@code-yeongyu/senpi-codemode": ["@code-yeongyu/senpi-codemode@packs/code-yeongyu-senpi-codemode-2026.12.23-4.zigmini.0.0.8-beta-85e69a3bb3f3.tgz", { "dependencies": { "@babel/parser": "8.1.9", "@earendil-works/pi-ai": "2026.12.23-4.zigmini.0.0.8-beta", "@earendil-works/pi-realm-registry": "2026.12.23-4.zigmini.0.0.8-beta", "quickjs-wasi": "3.6.2", "typebox": "1.4.11" }, "peerDependencies": { "@code-yeongyu/senpi": "2026.12.23-4.zigmini.0.0.8-beta" } }, "sha512-qxphO+KxLuN8vZwXA7Z2mUx56eyCsQkuaB4rfZhb16ba9wzBZrqnHP/PPH32tWhhj2rEXsrrYvMN9RZPLScmSQ=="],
 
     "@code-yeongyu/senpi-shell-win32-arm64": ["@code-yeongyu/senpi-shell-win32-arm64@1.0.0", "", { "os": "win32", "cpu": "arm64" }, "sha512-2F7XLhPLPmUhJiW88BJO5qGp+Kfu9hqwbhyyOdcwPqzopGby7RB/E7Q8y1qIi689pTfojcX9W869vB3N6f+mhg=="],
 
@@ -99,17 +99,17 @@
 
     "@earendil-works/chord": ["@earendil-works/chord@0.99.1", "", { "dependencies": { "esbuild": "0.28.2" } }, "sha512-4xyn0IBzJ+Xu/iOGi2hjXJGAR61QEhEWZsIqTDqr+GmItdquYwBO5jYFnqGiBaTqlY12/EpM7QHoEKSHbyvOug=="],
 
-    "@earendil-works/pi-agent-core": ["@earendil-works/pi-agent-core@packs/earendil-works-pi-agent-core-2026.12.23-4.zigmini.0.0.7-beta-777b8e28e54e.tgz", { "dependencies": { "@earendil-works/chord": "0.99.1", "@earendil-works/pi-ai": "2026.12.23-4.zigmini.0.0.7-beta", "@earendil-works/pi-telemetry": "2026.12.23-4.zigmini.0.0.7-beta", "diff": "9.0.0", "ignore": "7.0.18", "typebox": "1.4.11", "web-tree-sitter": "0.27.0", "yaml": "2.9.1" } }, "sha512-ZqiDaWbFZn6cZXC/9kCCApSNRWKMRWmbjCZB2pdMs6f3cjDarZe64wrmYiQN/tzxOn5X/Awm6Bl6imVuwEU1cQ=="],
+    "@earendil-works/pi-agent-core": ["@earendil-works/pi-agent-core@packs/earendil-works-pi-agent-core-2026.12.23-4.zigmini.0.0.8-beta-d11cf97bd1a9.tgz", { "dependencies": { "@earendil-works/chord": "0.99.1", "@earendil-works/pi-ai": "2026.12.23-4.zigmini.0.0.8-beta", "@earendil-works/pi-telemetry": "2026.12.23-4.zigmini.0.0.8-beta", "diff": "9.0.0", "ignore": "7.0.18", "typebox": "1.4.11", "web-tree-sitter": "0.27.0", "yaml": "2.9.1" } }, "sha512-g9KhodgBYnie+0COFnqhMXBnpkCY7KCeeE7mMRUPjSn8K5Hln76o4rXH0RdHfZ+o++hh9N0fMjj1NCiocWQHYw=="],
 
-    "@earendil-works/pi-ai": ["@earendil-works/pi-ai@packs/earendil-works-pi-ai-2026.12.23-4.zigmini.0.0.7-beta-b0079efe65ae.tgz", { "dependencies": { "@anthropic-ai/sdk": "0.127.0", "@aws-sdk/client-bedrock-runtime": "3.1195.0", "@bufbuild/protobuf": "2.17.0", "@earendil-works/pi-realm-registry": "2026.12.23-4.zigmini.0.0.7-beta", "@earendil-works/pi-telemetry": "2026.12.23-4.zigmini.0.0.7-beta", "@google/genai": "2.23.0", "@smithy/node-http-handler": "4.14.2", "@smithy/types": "4.21.0", "google-auth-library": "10.9.1", "http-proxy-agent": "9.1.0", "https-proxy-agent": "9.1.0", "openai": "6.26.0", "partial-json": "0.1.7", "typebox": "1.4.11", "yaml": "2.9.1" }, "bin": { "pi-ai": "dist/cli.js" } }, "sha512-mM23GNdV09ICI6NVJ7BQxevMWrgSXLZHAJnZrSOKKMZR86P/Qip+EXram3uLOQL6sQrq52bd1S9FFk1FSt9xnQ=="],
+    "@earendil-works/pi-ai": ["@earendil-works/pi-ai@packs/earendil-works-pi-ai-2026.12.23-4.zigmini.0.0.8-beta-10051b53cdcf.tgz", { "dependencies": { "@anthropic-ai/sdk": "0.127.0", "@aws-sdk/client-bedrock-runtime": "3.1195.0", "@bufbuild/protobuf": "2.17.0", "@earendil-works/pi-realm-registry": "2026.12.23-4.zigmini.0.0.8-beta", "@earendil-works/pi-telemetry": "2026.12.23-4.zigmini.0.0.8-beta", "@google/genai": "2.23.0", "@smithy/node-http-handler": "4.14.2", "@smithy/types": "4.21.0", "google-auth-library": "10.9.1", "http-proxy-agent": "9.1.0", "https-proxy-agent": "9.1.0", "openai": "6.26.0", "partial-json": "0.1.7", "typebox": "1.4.11", "yaml": "2.9.1" }, "bin": { "pi-ai": "dist/cli.js" } }, "sha512-zQwCjmZnJko9wOF5vJm7b5dGqhoHIFJTOQ6itA12H6PODSaMyurnWm5lS+TqG9iRJ8aD0/mCf4BOO0i+OXa+NQ=="],
 
-    "@earendil-works/pi-pty": ["@earendil-works/pi-pty@packs/earendil-works-pi-pty-2026.12.23-4.zigmini.0.0.7-beta-ec3be2d078e3.tgz", { "dependencies": { "@xterm/headless": "6.0.0" } }, "sha512-8Bhfe9t38bhnX5lgUbQKgRWUWn0DdQcFv0cUbYepVXDg49HyovnuDT+aPLcmZ0nMkZ9mQlNCGtSR/mLJpZJTMg=="],
+    "@earendil-works/pi-pty": ["@earendil-works/pi-pty@packs/earendil-works-pi-pty-2026.12.23-4.zigmini.0.0.8-beta-9fd789877ce3.tgz", { "dependencies": { "@xterm/headless": "6.0.0" } }, "sha512-YQEMsKqsjGVVPGUeHz6cdSGw75BgP7lbkN7fz3+uBrTmrjjnZtDCPypZML4XYaWcjRDLywIRDqBQ3bCi10zf1g=="],
 
-    "@earendil-works/pi-realm-registry": ["@earendil-works/pi-realm-registry@packs/earendil-works-pi-realm-registry-2026.12.23-4.zigmini.0.0.7-beta-6d84f46cdd6f.tgz", {}, "sha512-jnHh3jH5oRWGj/ZRgh63dSjM6AF6DAg//xZDm3gD7P02wm4gowbPOziBppFNXQcJ6qjTh3Ok5qTxGdHlhUVn+w=="],
+    "@earendil-works/pi-realm-registry": ["@earendil-works/pi-realm-registry@packs/earendil-works-pi-realm-registry-2026.12.23-4.zigmini.0.0.8-beta-91e58c42c3bd.tgz", {}, "sha512-ltkU1Jn32EfpNjVaWOt7ZNn7bf2aAW+5kUb02Zwfr8jutZym/F/VlvSmsoSdfOKpoxzW1IzNYp2qzj+xnVoJuA=="],
 
-    "@earendil-works/pi-telemetry": ["@earendil-works/pi-telemetry@packs/earendil-works-pi-telemetry-2026.12.23-4.zigmini.0.0.7-beta-4adb1cd27ab8.tgz", {}, "sha512-SqACGDkww7alxaIgKmZe7Vjp6/dfzriYXgZ7BnvDsZtGe3OQWy/IqX/ONP/5A4AfNMEFbxgpUdtBJZi1U1xl2Q=="],
+    "@earendil-works/pi-telemetry": ["@earendil-works/pi-telemetry@packs/earendil-works-pi-telemetry-2026.12.23-4.zigmini.0.0.8-beta-948b785d5ea9.tgz", {}, "sha512-sn2viykVBkF39YffvsYKuig6hDrL8wACmPNidT4ryKP1dEC+b3yTr1RfA7NSS7Husaxz3GSXh75RX5Q/dEj7XQ=="],
 
-    "@earendil-works/pi-tui": ["@earendil-works/pi-tui@packs/earendil-works-pi-tui-2026.12.23-4.zigmini.0.0.7-beta-d5a4cc7e9993.tgz", { "dependencies": { "get-east-asian-width": "1.7.0", "marked": "18.0.13" } }, "sha512-Rk0gOxKC86T3numSc6PEyO7GRnPRUvZEDt5L1C0i4L63Ptchb1kwtFOd0nnX91U+4nx8PnbrGi1iYHEBnL7tpQ=="],
+    "@earendil-works/pi-tui": ["@earendil-works/pi-tui@packs/earendil-works-pi-tui-2026.12.23-4.zigmini.0.0.8-beta-6d81d8aac7fb.tgz", { "dependencies": { "get-east-asian-width": "1.7.0", "marked": "18.0.13" } }, "sha512-0Zt+l9jnKgGBz1aowOONWAxFR+455rYVL/g+cJuggkeOybr+LZ0pt7Wcpfn/RiTXkbvYTOpwhV4RC5Q0q4aYsQ=="],
 
     "@esbuild/aix-ppc64": ["@esbuild/aix-ppc64@0.28.2", "", { "os": "aix", "cpu": "ppc64" }, "sha512-XExcO+dvLKvVtNTibSTBej1NCAbaGhWn9Ww1ZPx80qsahhPFe/8jgWP0IchNe0F3HwkU7n8ejhH8bjonqht8mQ=="],
 
@@ -383,7 +383,7 @@
 
     "object-inspect": ["object-inspect@1.14.0", "", {}, "sha512-IVgHNlp/jwQX271+Xzoq9LZNTWXxZK+cEOrGBOBxXNbn7fapnZ+Ts6TVMgNOuAezwG2wdtnMX97tTPK6VEnuOQ=="],
 
-    "omo-ai": ["omo-ai@packs/omo-ai-5.1.188-zigmini.0.0.7-beta-92726dbe6d68.tgz", { "dependencies": { "@code-yeongyu/senpi": "2026.12.23-4.zigmini.0.0.7-beta" }, "bin": { "omo": "bin/omo.js" } }, "sha512-vkncOUb6QvoIjTm06+LiCTFS3P2b4I3VIEZBYAmD04/Wgg3lAGN1a9WV9wVTEOeSL4ioKxChP2Iq8FLIkWXRBQ=="],
+    "omo-ai": ["omo-ai@packs/omo-ai-5.1.188-zigmini.0.0.8-beta-85ec07dcdb64.tgz", { "dependencies": { "@code-yeongyu/senpi": "2026.12.23-4.zigmini.0.0.8-beta" }, "bin": { "omo": "bin/omo.js" } }, "sha512-d443dwSF+mgpK4VIwMHYRxXaKLfqpvaOcfUKykwb9yEkm7LEwUz6wEwkAx1RQ4g9OZhTQh0iW8oSyKmlyfrJXA=="],
 
     "on-finished": ["on-finished@2.4.2", "", { "dependencies": { "ee-first": "1.1.1" } }, "sha512-ATWUv387i+nLD49EiDoOft5scf32Vsdz3ktrQJG9bi7jRFmaXTssvyvj1EmeKVVgvesbqUtvQQvaS2TpTukAZQ=="],
 

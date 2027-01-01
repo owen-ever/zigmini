@@ -1,5 +1,5 @@
 import { afterAll, expect, test } from "bun:test";
-import { mkdirSync, mkdtempSync, readdirSync, rmSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import * as server from "../../src/cli/onboarding-server.ts";
@@ -39,7 +39,8 @@ async function untilLine(stream: ReadableStream<Uint8Array>, pattern: RegExp, se
 // Todo 6 (G4) on the real CLI: Ctrl+C sends SIGINT to the setup process itself, which starts with the default SIGINT disposition (spawned
 // here from Bun, not as a background job of a non-interactive shell, which would ignore SIGINT). The engine download is stalled on an
 // address that never answers, so the abort has to end it (engine-artifact-install.guards.ts holds the abort of the `bun install` after it).
-async function stalledSetup(args: readonly string[], run: (setup: { readonly proc: Bun.Subprocess<"ignore", "pipe", "pipe">; readonly root: string; readonly home: string; readonly requested: Promise<void> }) => Promise<void>): Promise<void> {
+type SetupProcess = Bun.Subprocess<"ignore", "pipe", "pipe">;
+async function stalledSetup(args: readonly string[], run: (setup: { readonly proc: SetupProcess; readonly again: () => SetupProcess; readonly root: string; readonly home: string; readonly requested: Promise<void> }) => Promise<void>): Promise<void> {
 	const root = mkdtempSync(join(tmpdir(), "zgw-setup-sigint-"));
 	const requested = Promise.withResolvers<void>();
 	const address = Bun.serve({ hostname: "127.0.0.1", port: 0, fetch: () => { requested.resolve(); return new Promise<Response>(() => {}); } });
@@ -50,22 +51,35 @@ async function stalledSetup(args: readonly string[], run: (setup: { readonly pro
 		ZIGMINI_HOME: home, ZIGMINI_LAUNCHD_PREFIX: "com.zigmini.qa-wol6.unit", ZGW_PORT: "18961", ZGW_LAN_PORT: "18962", ZGW_OMO_PORT: "18963",
 		ZGW_STT_PORT: "18964", ZGW_TTS_PORT: "18965", ZIGMINI_REGISTRY_URL: "http://127.0.0.1:9", ZIGMINI_ENGINE_ARTIFACT: `http://127.0.0.1:${address.port}/engine.tar.gz`, ZGW_HEAVY_SLOTS: "off",
 	};
-	const proc = Bun.spawn([process.execPath, "--preload", MAC_PRELOAD, join(ROOT, "src/cli/main.ts"), "setup", ...args, "--accept-license", "--lang", "en",
-		"--agent-dir", join(root, "agent")], { env, stdin: "ignore", stdout: "pipe", stderr: "pipe" });
+	const windows: SetupProcess[] = [];
+	const start = () => {
+		const proc = Bun.spawn([process.execPath, "--preload", MAC_PRELOAD, join(ROOT, "src/cli/main.ts"), "setup", ...args, "--accept-license", "--lang", "en",
+			"--agent-dir", join(root, "agent")], { env, stdin: "ignore", stdout: "pipe", stderr: "pipe" });
+		windows.push(proc);
+		return proc;
+	};
 	try {
-		await run({ proc, root, home, requested: requested.promise });
+		await run({ proc: start(), again: start, root, home, requested: requested.promise });
 	} finally {
-		if (proc.exitCode === null) proc.kill("SIGKILL");
-		await proc.exited;
+		for (const proc of windows) {
+			if (proc.exitCode === null) proc.kill("SIGKILL");
+			await proc.exited;
+		}
+		// The setup itself outlives its windows, also those of a failed test.
+		for (const name of readdirSync(join(root, "tmp"))) {
+			if (!/^zigmini-setup-.*\.json$/.test(name)) continue;
+			const { pid, code } = JSON.parse(readFileSync(join(root, "tmp", name), "utf8")) as { pid: number; code?: number };
+			if (code === undefined) process.kill(pid, "SIGKILL");
+		}
 		await address.stop(true);
 		rmSync(root, { recursive: true, force: true });
 	}
 }
 const leftovers = (home: string) => readdirSync(join(home, "omo")).filter((name) => name.startsWith(".smoke-") || name.includes("-install-"));
+const PAGE_URL = /http:\/\/127\.0\.0\.1:\d+\/start\?token=[0-9a-f]+/;
 
-test("SIGINT during a stalled engine download ends setup with 130, removes .smoke-* and *-install-*, and releases the lock", () => stalledSetup(["--no-open"], async ({ proc, root, home, requested }) => {
-	const stderr = new Response(proc.stderr).text();
-	const [url] = await untilLine(proc.stdout, /http:\/\/127\.0\.0\.1:\d+\/start\?token=[0-9a-f]+/, { text: "" });
+/** Opens the page of the address and starts the engine install; returns how to ask for the page's state. */
+async function startInstall(url: string, requested: Promise<void>): Promise<() => Promise<{ step: string; installing: boolean }>> {
 	const exchanged = await fetch(url, { redirect: "manual" });
 	const headers = { cookie: exchanged.headers.get("set-cookie")!.split(";")[0]!, "x-zigmini-setup": "1", "content-type": "application/json" };
 	const origin = new URL(url).origin;
@@ -73,12 +87,37 @@ test("SIGINT during a stalled engine download ends setup with 130, removes .smok
 	expect(((await (await post("/api/setup/language", { lang: "en" })).json()) as { step: string }).step).toBe("install");
 	expect((await post("/api/setup/install", {})).status).toBe(202);
 	await requested;
+	return async () => await (await fetch(`${origin}/api/setup/state`, { headers })).json() as { step: string; installing: boolean };
+}
+
+test("improvement 1026: closing the window during the engine download leaves setup running, and setup typed again opens the same page", () => stalledSetup(["--no-open"], async ({ proc, again, root, home, requested }) => {
+	const [url] = await untilLine(proc.stdout, PAGE_URL, { text: "" });
+	const state = await startInstall(url, requested);
+	// What a closed Terminal window sends to its program.
+	proc.kill("SIGHUP");
+	await proc.exited;
+	expect(await state()).toMatchObject({ step: "install", installing: true });
+	const second = again();
+	const [reopened] = await untilLine(second.stdout, PAGE_URL, { text: "" });
+	expect(new URL(reopened).origin).toBe(new URL(url).origin);
+	expect(reopened).not.toBe(url);
+	second.kill("SIGINT");
+	expect(await second.exited).toBe(130);
+	expect(leftovers(home)).toEqual([]);
+	expect(readdirSync(join(root, "tmp")).filter((name) => name.startsWith("zigmini-setup-"))).toEqual([]);
+}), 60_000);
+
+test("SIGINT during a stalled engine download ends setup with 130, removes .smoke-* and *-install-*, and releases the lock", () => stalledSetup(["--no-open"], async ({ proc, root, home, requested }) => {
+	const seen = { text: "" };
+	const [url] = await untilLine(proc.stdout, PAGE_URL, seen);
+	await startInstall(url, requested);
 	expect(leftovers(home).some((name) => name.includes("-install-"))).toBe(true);
 	proc.kill("SIGINT");
 	expect(await proc.exited).toBe(130);
 	expect(leftovers(home)).toEqual([]);
 	expect(readdirSync(join(root, "tmp")).filter((name) => name.startsWith("zigmini-setup-"))).toEqual([]);
-	expect(await stderr).toContain(messages.message("en", "pageStopped", { steps: messages.message("en", "stepNone") }));
+	// The setup writes both of its streams into the one that the window shows.
+	expect(seen.text).toContain(messages.message("en", "pageStopped", { steps: messages.message("en", "stepNone") }));
 	expect(await fetch(url).then(() => "open", () => "closed")).toBe("closed");
 }), 60_000);
 

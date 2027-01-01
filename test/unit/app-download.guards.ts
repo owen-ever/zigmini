@@ -1,4 +1,4 @@
-import { deepStrictEqual, ok, strictEqual } from "node:assert/strict";
+import { deepStrictEqual, notStrictEqual, ok, strictEqual } from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { mkdtempSync, rmSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -53,6 +53,19 @@ const get = (path: string, method = "GET"): [Request, URL] => {
 	const url = new URL(`http://192.0.2.10:18401${path}`);
 	return [new Request(url, { method }), url];
 };
+
+/** Work 47ca2c5d: what the page of the download QR code answers with, whatever it says. */
+const PAGE_HEADERS = {
+	"content-type": "text/html; charset=utf-8",
+	"cache-control": "no-store",
+	"referrer-policy": "no-referrer",
+	"content-security-policy": "default-src 'none'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'",
+	"x-content-type-options": "nosniff",
+};
+const PAGE_START = (lang: string) => `<!doctype html><html lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>`;
+const pageOf = async (res: Response) => ({ status: res.status, headers: Object.fromEntries(res.headers), html: await res.text() });
+/** What a page's links (`href`) or its images (`src`) point at. */
+const targets = (html: string, attr: "href" | "src"): string[] => [...html.matchAll(new RegExp(` ${attr}="([^"]*)"`, "g"))].map((match) => match[1]!);
 
 type Res = { status: number; json(): Promise<unknown> };
 const json = (status: number, body: unknown): Res => ({ status, json: async () => body });
@@ -191,14 +204,16 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			const web = await (await dl.createDownloadLink(post(), { source, links, baseUrl: () => "http://192.0.2.10:18401", requireUrl: true, release: null })).json() as Record<string, string>;
 			const token = /^\/app\/zigmini\.apk\?t=([A-Za-z0-9_-]{43})$/.exec(web.path ?? "")?.[1];
 			ok(token !== undefined, String(web.path));
+			// Work 47ca2c5d: `page` is what the QR code of the web shows a phone, under the same token; `url` stays the app itself.
 			deepStrictEqual(web, {
-				path: `/app/zigmini.apk?t=${token}`, url: `http://192.0.2.10:18401/app/zigmini.apk?t=${token}`, expiresAt: "2026-10-15T12:10:00.000Z",
-				versionCode: 7, versionName: "0.7.0-beta.15", sha256: APK_SHA,
+				path: `/app/zigmini.apk?t=${token}`, url: `http://192.0.2.10:18401/app/zigmini.apk?t=${token}`, page: `http://192.0.2.10:18401/app/install?t=${token}`,
+				expiresAt: "2026-10-15T12:10:00.000Z", versionCode: 7, versionName: "0.7.0-beta.15", sha256: APK_SHA,
 			});
 			strictEqual(links.check(token!), "ok");
 			const app = await dl.createDownloadLink(post(), { source, links, baseUrl: () => null, requireUrl: false, release: null });
 			strictEqual(app.status, 200);
-			strictEqual((await app.json() as { url: unknown }).url, null);
+			const alone = await app.json() as { url: unknown; page: unknown; path: string };
+			deepStrictEqual([alone.url, alone.page, /^\/app\/zigmini\.apk\?t=[A-Za-z0-9_-]{43}$/.test(alone.path)], [null, null, true]);
 			const noAddress = await dl.createDownloadLink(post(), { source, links, baseUrl: () => null, requireUrl: true, release: null });
 			deepStrictEqual([noAddress.status, await noAddress.json()], [503, { error: "access_url_unknown" }]);
 			const wrong = await dl.createDownloadLink(new Request("http://127.0.0.1:18400/api/app/download-link"), { source, links, baseUrl: () => "http://x", requireUrl: true, release: null });
@@ -208,6 +223,100 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			const res = await dl.createDownloadLink(new Request("http://127.0.0.1:18400/x", { method: "POST" }), { source: new dl.ApkSource(dir), links: new dl.DownloadLinks(() => T0), baseUrl: () => "http://x", requireUrl: true, release: null });
 			deepStrictEqual([res.status, await res.json()], [404, { error: "apk_unavailable", reason: "missing" }]);
 		});
+	} },
+	{ name: "the page of the download QR code asks what the app asks: 403 without a token or with an unknown one, 410 for one that is over, 404 without an app, and GET and HEAD only", run: async ({ dl }) => {
+		await withDir(apkDir(), async (dir) => {
+			const clock = new Clock();
+			const links = new dl.DownloadLinks(clock.now);
+			const deps = { source: new dl.ApkSource(dir), links };
+			const { token } = links.mint();
+			const ask = async (path: string) => {
+				const [req, url] = get(path);
+				return pageOf(await dl.serveApkPage(req, url, deps));
+			};
+			for (const path of ["/app/install", "/app/install?t=", "/app/install?t=nope", `/app/install?t=${token}x`]) {
+				const refused = await ask(path);
+				deepStrictEqual([refused.status, refused.headers], [403, PAGE_HEADERS], path);
+				// A refusal is a page for a person: nothing to press, and nothing about the app.
+				deepStrictEqual([targets(refused.html, "href"), refused.html.includes("0.7.0-beta.15"), refused.html.includes("<ol")], [[], false, false], path);
+			}
+			for (const method of ["POST", "PUT", "DELETE"]) {
+				const [req, url] = get(`/app/install?t=${token}`, method);
+				const res = await dl.serveApkPage(req, url, deps);
+				deepStrictEqual([res.status, await res.json()], [405, { error: "method_not_allowed" }], method);
+			}
+			clock.at = T0 + TTL - 1;
+			strictEqual((await ask(`/app/install?t=${token}`)).status, 200);
+			clock.at = T0 + TTL;
+			const over = await ask(`/app/install?t=${token}`);
+			deepStrictEqual([over.status, over.headers, targets(over.html, "href"), over.html.includes("<ol")], [410, PAGE_HEADERS, [], false]);
+			// Only the link that is over says that its 10 minutes have passed.
+			notStrictEqual(over.html, (await ask("/app/install?t=nope")).html);
+		});
+		await withDir(apkDir(null), async (dir) => {
+			const links = new dl.DownloadLinks(() => T0);
+			const [req, url] = get(`/app/install?t=${links.mint().token}`);
+			const none = await pageOf(await dl.serveApkPage(req, url, { source: new dl.ApkSource(dir), links }));
+			deepStrictEqual([none.status, none.headers, targets(none.html, "href")], [404, PAGE_HEADERS, []]);
+		});
+	} },
+	{ name: "a valid page is one document with nothing from another address: no script, no cookie, never kept and no referrer; its one button is the app under the same token, and HEAD has the headers alone", run: async ({ dl }) => {
+		await withDir(apkDir(), async (dir) => {
+			const links = new dl.DownloadLinks(() => T0);
+			const deps = { source: new dl.ApkSource(dir), links };
+			const { token } = links.mint();
+			const [req, url] = get(`/app/install?t=${token}`);
+			const page = await pageOf(await dl.serveApkPage(req, url, deps));
+			deepStrictEqual([page.status, page.headers], [200, PAGE_HEADERS]);
+			ok(/^<!doctype html><html lang="(en|ko)"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>/.test(page.html), page.html.slice(0, 160));
+			ok(!/<script|<link|<iframe|<form|@import|url\((?!"data:)/i.test(page.html), "a script, a sheet, a frame, a form or an outside address");
+			const images = targets(page.html, "src");
+			ok(images.length > 1 && images.every((src) => src.startsWith("data:image/svg+xml;base64,")), images.join(" ").slice(0, 200));
+			const [app, help, ...more] = targets(page.html, "href");
+			deepStrictEqual([more, new URL(help!).protocol], [[], "https:"]);
+			// The button is relative, so it leads to the app behind any address that leads here, and it carries the page's own token.
+			ok(!app!.includes("/") && !app!.includes(":"), String(app));
+			const file = new URL(app!.replaceAll("&amp;", "&"), url);
+			deepStrictEqual([file.origin, file.pathname, file.searchParams.get("t")], [url.origin, "/app/zigmini.apk", token]);
+			const apk = dl.serveApk(new Request(file), file, deps);
+			deepStrictEqual([apk.status, await sha(apk)], [200, APK_SHA]);
+			deepStrictEqual([page.html.includes("0.7.0-beta.15"), (page.html.match(/<li class="install-step /g) ?? []).length], [true, 9]);
+			// Every name of the theme that the page's sheet asks for has its value inside the page.
+			const sheet = /<style>(.*)<\/style>/s.exec(page.html)![1]!;
+			const asked = [...new Set([...sheet.matchAll(/var\((--[\w-]+)\)/g)].map((match) => match[1]!))];
+			deepStrictEqual([asked.includes("--accent"), asked.filter((name) => !sheet.includes(`${name}:`))], [true, []]);
+			const [headReq, headUrl] = get(`/app/install?t=${token}`, "HEAD");
+			const head = await dl.serveApkPage(headReq, headUrl, deps);
+			deepStrictEqual([head.status, Object.fromEntries(head.headers), head.body], [200, PAGE_HEADERS, null]);
+		});
+	} },
+	{ name: "the page is written in the phone's language: the first of its languages that is Korean or English, else the gateway's", run: async ({ dl }) => {
+		const cases: [string | null, "en" | "ko", "en" | "ko"][] = [
+			["ko-KR,ko;q=0.9,en-US;q=0.8", "en", "ko"], ["en-US,en;q=0.9,ko;q=0.8", "ko", "en"], ["KO", "en", "ko"], ["en", "ko", "en"], ["ja,en;q=0.8", "ko", "en"],
+			["fr-FR, ko ;q=0.5", "en", "ko"], ["kok-IN,ja", "en", "en"], ["ja,de", "ko", "ko"], ["ja,de", "en", "en"], ["", "ko", "ko"], [null, "en", "en"], ["*", "ko", "ko"],
+			["english", "ko", "ko"],
+		];
+		for (const [accept, fallback, want] of cases) strictEqual(dl.pageLanguage(accept, fallback), want, `${accept} with ${fallback}`);
+		await withDir(apkDir(), async (dir) => {
+			const links = new dl.DownloadLinks(() => T0);
+			const url = new URL(`http://192.0.2.10:18401/app/install?t=${links.mint().token}`);
+			const made = async (accept: string) => pageOf(await dl.serveApkPage(new Request(url, { headers: { "accept-language": accept } }), url, { source: new dl.ApkSource(dir), links }));
+			const [korean, english] = [await made("ko-KR,ko;q=0.9"), await made("en-GB")];
+			deepStrictEqual([korean.html.startsWith(PAGE_START("ko")), english.html.startsWith(PAGE_START("en"))], [true, true]);
+			notStrictEqual(korean.html, english.html);
+		});
+	} },
+	{ name: "the page's sheet gets the values of the names it uses and of the names those use: the light one, the dark one under the dark scheme, each name once with its first value, and no name it does not use", run: ({ dl }) => {
+		const sheets = [
+			"\t--page: light-dark(#fcfcfd, #313338);", "\t--card: light-dark(rgb(42 44 53 / 0.031), rgb(0 0 0 / 0.102));", "\t--shadow: 0 1px 4px light-dark(rgb(31 33 40 / 0.059), rgb(0 0 0 / 0.149));",
+			"\t--r-card: 12px;", "\t--unused: light-dark(#111111, #222222);", "\t--icon: url(\"data:image/svg+xml,%3Csvg%3E\");", ":root[data-lite] { --r-card: 1px; }", "\t--page: #000000;",
+			"\t--font-default: \"A B\", serif;", "\t--font-ui: var(--font-default);", "\t--loop: var(--loop);",
+		].join("\n");
+		const css = ".a { background: var(--page); color: var(--missing); box-shadow: var(--shadow); border-radius: var(--r-card); font-family: var(--font-ui); } "
+			+ ".b { background: var(--card); mask: var(--icon); width: var(--own, 1px); color: var(--page); margin: var(--loop); }";
+		strictEqual(dl.pageTokens(sheets, css), ":root{color-scheme:light dark;--page:#fcfcfd;--shadow:0 1px 4px rgb(31 33 40 / 0.059);--r-card:12px;--font-ui:var(--font-default);--font-default:\"A B\", serif;"
+			+ "--card:rgb(42 44 53 / 0.031);--icon:url(\"data:image/svg+xml,%3Csvg%3E\");--loop:var(--loop)}"
+			+ "@media (prefers-color-scheme:dark){:root{--page:#313338;--shadow:0 1px 4px rgb(0 0 0 / 0.149);--card:rgb(0 0 0 / 0.102)}}");
 	} },
 	{ name: "the repository of the release comes from package.json", run: ({ dl }) => {
 		strictEqual(dl.githubRepository("git+https://github.com/owner-x/repo.y.git"), "owner-x/repo.y");
@@ -361,7 +470,12 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/app-download.ts", anchor: "\tasync find(info: ApkManifest)" },
 	{ file: "src/app-download.ts", anchor: "export async function createDownloadLink(" },
 	{ file: "src/app-download.ts", anchor: "export function appVersion(" },
+	{ file: "src/app-download.ts", anchor: "function admit(" },
+	{ file: "src/app-download.ts", anchor: "function refusal(" },
 	{ file: "src/app-download.ts", anchor: "export function serveApk(" },
+	{ file: "src/app-download.ts", anchor: "export function pageLanguage(" },
+	{ file: "src/app-download.ts", anchor: "export function pageTokens(" },
+	{ file: "src/app-download.ts", anchor: "export async function serveApkPage(" },
 	{ file: "src/cli/pair.ts", anchor: "function failureReason(" },
 	{ file: "src/cli/pair.ts", anchor: "export function apkFailureLine(" },
 	{ file: "src/cli/pair.ts", anchor: "export async function mintApkLink(" },

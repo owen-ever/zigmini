@@ -28,6 +28,7 @@ import dev.zigmini.core.HostOperation
 import dev.zigmini.core.HostPreparationOperation
 import dev.zigmini.core.HostSubmission
 import dev.zigmini.core.HostDocument
+import dev.zigmini.core.GatewayLanguage
 import dev.zigmini.core.hostDocumentsSupported
 import dev.zigmini.core.SendMode
 import dev.zigmini.core.sendModesSupported
@@ -70,6 +71,7 @@ import dev.zigmini.core.WorkDetail
 import dev.zigmini.core.WorkMark
 import dev.zigmini.core.usageDue
 import dev.zigmini.core.usageFailureOf
+import dev.zigmini.core.usageRenewalOf
 import dev.zigmini.core.usageSideOf
 import dev.zigmini.core.workDetailMissing
 import dev.zigmini.core.workMarkOf
@@ -161,6 +163,7 @@ import dev.zigmini.app.ui.cancelAccountLogin
 import dev.zigmini.app.ui.pinAccount
 import dev.zigmini.app.ui.removeAccount
 import dev.zigmini.app.ui.saveAccountKey
+import dev.zigmini.app.ui.signInOnceMore
 import dev.zigmini.app.ui.startAccountLogin
 import dev.zigmini.app.ui.testAccount
 import dev.zigmini.app.ui.ENGINE_CHECK_PATH
@@ -196,7 +199,9 @@ import dev.zigmini.app.ui.saveSettingEnabled
 import dev.zigmini.app.ui.settingEnabled
 import dev.zigmini.app.ui.settingEnabledOf
 import dev.zigmini.app.ui.settingRefusalKey
+import dev.zigmini.app.ui.sl
 import dev.zigmini.app.ui.themeChoiceOf
+import dev.zigmini.app.ui.thinkingLevelLabel
 import dev.zigmini.app.ui.withEnabled
 import dev.zigmini.core.saveUiLanguage
 import dev.zigmini.core.uiLanguage
@@ -279,6 +284,8 @@ data class UiState(
     val screen: Screen = Screen.Loading,
     val gatewayFailure: GatewayFailure? = null,
     val pairingMessage: String? = null,
+    /** What was in the way of the camera when somebody wanted to scan the QR code; null while nothing is known to be. */
+    val cameraHelp: CameraHelp? = null,
     /** Shown alone while it waits; the state below it stays as it was, and so does the connection to the active gateway. */
     val enrollWait: EnrollWait? = null,
     val busy: Boolean = false,
@@ -288,8 +295,10 @@ data class UiState(
     /** The gateway's voice setting (`/api/settings/voice`, `voice.updated`); false hides the voice controls. Unknown is true. */
     val voiceAvailable: Boolean = true,
     val notificationMode: NotificationMode? = null,
-    /** The gateway-wide UI language, using the last known value until the gateway answers. */
+    /** The language of the screens: the gateway's, by its last answer, and the phone's before the first one. */
     val uiLanguage: UiLanguage = UiLanguage.EN,
+    /** The gateway runs on a Windows PC, by its last language answer. */
+    val onWindows: Boolean = false,
     /** Improvement 250: the gateway's security and verification switches, as the gateway answers and broadcasts them. */
     val securitySettings: SecuritySettingsState = SecuritySettingsState(),
     val notificationsLoading: Boolean = false,
@@ -331,6 +340,9 @@ data class UiState(
     /** omo's current model and the ones it offers; null until omo is ready and the gateway answered. */
     val models: ModelInfo? = null,
     val switchingModel: Boolean = false,
+    /** [models] is being read again, or a picked thinking level is on its way: nothing is picked from them until the answer is here. */
+    val loadingModels: Boolean = false,
+    val savingThinking: Boolean = false,
     /** The open New session dialog; null shows none. */
     val newSessionRequest: NewSessionRequest? = null,
     /** This conversation's `session.force` status on the current socket connection: live only, so a lost connection clears it. */
@@ -431,6 +443,8 @@ data class UiState(
 ) {
     val references: List<MessageReference> get() = draftReferences.takeIf { referenceConv == chat.conv }.orEmpty()
     val hostDraft: HostDraft? get() = hostDrafts[chat.conv]
+    /** A Windows PC has no file attachments yet: the row that attaches one is dimmed and says so when it is pressed. */
+    val filesRefused: Boolean get() = onWindows && !hostSupported
     /** The bookmark for the conversation that shows: only the main one has it. */
     val chatBookmark: Bookmark? get() = bookmark.takeIf { chat.conv == MAIN_CONV }
     /** Current gateways include opaque security rows in their generic counters; render each held identity only once. */
@@ -508,6 +522,9 @@ internal data class AppModelTestHooks(
     val revokeToolGrant: suspend (String, String, String, Int) -> dev.zigmini.core.ToolGrantRevokeResult = { _, _, _, _ -> error("revokeToolGrant is not configured") },
     val speak: (String) -> Unit = {},
     val commands: suspend (String) -> List<SlashCommand> = { emptyList() },
+    /** `GET /api/model` and `PUT /api/model/thinking` as [GatewayApi] answers them. */
+    val models: suspend () -> ModelInfo = { error("models are not configured") },
+    val setThinkingLevel: suspend (String) -> ModelInfo = { error("setThinkingLevel is not configured") },
     val memo: suspend () -> Memo = { Memo() },
     /** `PUT /api/memo` as the model sends it: the text or the photo list, never both in one request. */
     val saveMemo: suspend (String?, List<String>?) -> Memo = { text, images -> Memo(text = text.orEmpty(), images = images.orEmpty()) },
@@ -529,7 +546,7 @@ internal data class AppModelTestHooks(
     val notificationSettings: suspend () -> NotificationMode = { error("notification settings unavailable") },
     val saveNotificationSettings: suspend (NotificationMode) -> NotificationMode = { error("notification settings unavailable") },
     /** `GET /api/settings/language`: null when unknown; and the `PUT` that saves one. */
-    val uiLanguage: suspend () -> UiLanguage? = { null },
+    val uiLanguage: suspend () -> GatewayLanguage? = { null },
     val saveUiLanguage: suspend (UiLanguage) -> UiLanguage = { it },
     /** `GET /api/settings/fonts` as [GatewayApi.fonts] answers it; the default is an older gateway without fonts. */
     val fonts: suspend () -> GatewayFonts? = { null },
@@ -566,6 +583,7 @@ internal data class AppModelTestHooks(
     val accounts: suspend () -> AccountsListing? = { null },
     val accountsStatus: suspend () -> AccountsStatus? = { null },
     val startAccountLogin: suspend (String, String?) -> AccountLogin? = { _, _ -> error("accounts are not configured") },
+    val signInOnceMore: suspend (String, String) -> AccountLogin? = { _, _ -> error("accounts are not configured") },
     val accountLogin: suspend () -> AccountLogin? = { error("accounts are not configured") },
     val answerAccountLogin: suspend (String, String) -> AccountLogin? = { _, _ -> error("accounts are not configured") },
     val cancelAccountLogin: suspend () -> AccountLogin? = { error("accounts are not configured") },
@@ -725,7 +743,8 @@ class AppModel internal constructor(
             font = entry?.let { fonts?.current?.let { font -> keptFont(it.gatewayId, font) } },
             serverUrl = defaultServer(entry?.baseUrl),
             ttsEnabled = settings?.getBoolean(KEY_TTS, false) ?: false,
-            uiLanguage = UiLanguage.fromWire(settings?.getString(GatewayStore.KEY_UI_LANGUAGE, null)) ?: UiLanguage.EN,
+            uiLanguage = languageWith(entry?.gatewayId),
+            onWindows = settings?.getBoolean(GatewayStore.KEY_WINDOWS, false) ?: false,
             gateways = list.entries,
             activeGateway = list.active,
             // The device's own choices are read here, so the fresh state of a gateway switch has them too.
@@ -736,6 +755,11 @@ class AppModel internal constructor(
             sideFolded = prefs.getBoolean(KEY_SIDE_FOLDED, false),
         )
     }
+
+    private fun languageWith(id: String?): UiLanguage = gateways.languageWith(id)
+
+    /** The phone may have another language now: the system builds the activity anew for that, but this model stays. */
+    fun followPhoneLanguage() = _ui.update { it.copy(uiLanguage = languageWith(it.activeGateway)) }
 
     /** Bug 717: the active gateway's unconfirmed texts, from its own settings: another gateway never gets them. */
     private fun UiState.withSavedTexts() = copy(outbox = activeGateway?.let { this@AppModel.gateways.outbox(it) } ?: Outbox())
@@ -766,7 +790,7 @@ class AppModel internal constructor(
     }
 
     private fun describe(e: Exception, action: String? = null): String = when {
-        e is GatewayException -> noticeHttpText(action, e.status, e.error)
+        e is GatewayException -> noticeHttpText(action, e.status, e.error, _ui.value.uiLanguage)
         isPinMismatch(e) -> I18n.t(GatewayFailureStrings, "gateway.failure.OtherComputer", _ui.value.uiLanguage)
         e is IllegalArgumentException -> tx("app.badAddress")
         else -> (action?.let { tx("app.failed", "action" to it) } ?: "") + tx("app.unreachable", "detail" to (e.message ?: e::class.simpleName.orEmpty()))
@@ -793,6 +817,8 @@ class AppModel internal constructor(
         }
         _ui.update { it.copy(notice = notice) }
     }
+
+    fun showCameraHelp(help: CameraHelp?) = _ui.update { it.copy(cameraHelp = help) }
 
     /** A scanned (or pasted) `zigmini://enroll` text: enrolls with the gateway it names. */
     fun enrollScanned(text: String) {
@@ -1247,6 +1273,8 @@ class AppModel internal constructor(
                 if (_ui.value.allowedValues.open) reloadAllowedValues()
                 if (_ui.value.allowedValues.open) reloadSecurityBaseline()
                 syncDecisionDetails()
+                // A model.changed frame missed while offline.
+                if (_ui.value.models != null) loadModels(again = true)
                 // memo.updated frames missed while offline: the open panel shows the gateway's memo again. What was written meanwhile is saved.
                 if (_ui.value.memoOpen || memos.state.draft != null) memos.load()
                 loadProfile()
@@ -1434,7 +1462,7 @@ class AppModel internal constructor(
             // Improvement 696: live only, like session.force. A running session change holds Ultra send and Swarm send.
             "session.transition" -> _ui.update { it.copy(sessionChanges = sessionChangesAfter(it.sessionChanges, e)) }
             "model.changed" -> runCatching { GatewayJson.decodeFromJsonElement(ModelInfo.serializer(), e.data) }
-                .onSuccess { info -> _ui.update { it.copy(models = info) } }
+                .onSuccess(::showModels)
             // Every conversation's decisions: the inbox and its badge are global.
             "decision.updated" -> e.decisionUpdate()?.let { update ->
                 update.decision.security?.let { hold -> updateSecurity { it.apply(hold) } }
@@ -2033,6 +2061,8 @@ class AppModel internal constructor(
 
     fun openHostFiles(query: String = "") {
         val state = _ui.value
+        // A typed @ comes here too. On Windows it is only text: the row of the clip's menu says why no file can be attached.
+        if (state.filesRefused) return
         if (!state.hostSupported || state.connection != GatewaySocket.State.OPEN) {
             _ui.update { it.copy(notice = hostNotice()) }
             return
@@ -2813,9 +2843,10 @@ class AppModel internal constructor(
     private fun languageAuth(): Map<String, String> = api.authHeaders()
 
     private fun loadUiLanguage() = scope.launch {
+        val s = session
         val before = languageEvents
         val auth = languageAuth()
-        val lang = try {
+        val answer = try {
             if (testHooks != null) testHooks.uiLanguage() else remote { uiLanguage(auth) }
         } catch (e: CancellationException) {
             throw e
@@ -2823,13 +2854,23 @@ class AppModel internal constructor(
             Log.w("AppModel", "could not read the UI language", e)
             null
         }
-        if (lang != null && before == languageEvents) applyUiLanguage(lang)
+        // The answer describes the computer of the gateway that was asked, not of one chosen meanwhile.
+        if (answer == null || s !== session) return@launch
+        applyWindows(answer.windows)
+        if (before == languageEvents) applyUiLanguage(answer.language)
+    }
+
+    private fun applyWindows(windows: Boolean) {
+        session.entry?.let { gateways.settings(it.gatewayId).edit().putBoolean(GatewayStore.KEY_WINDOWS, windows).apply() }
+        _ui.update { it.copy(onWindows = windows) }
     }
 
     private fun applyUiLanguage(lang: UiLanguage) {
         session.entry?.let { gateways.settings(it.gatewayId).edit().putString(GatewayStore.KEY_UI_LANGUAGE, lang.wire).apply() }
         val changed = _ui.value.uiLanguage != lang
         _ui.update { it.copy(uiLanguage = lang) }
+        // The connection notification and the names of the channels have the language of the screens (bug 1063).
+        if (changed && session.credential != null) ConnectionService.start(getApplication())
         // The gateway words an update's step and failure in the saved language, so they are read again in the new one.
         if (changed && _ui.value.updateLine != null) loadUpdateState()
     }
@@ -2933,7 +2974,7 @@ class AppModel internal constructor(
         }
     }
 
-    /** A string of the app model in the UI language the gateway set. */
+    /** A string of the app model in the language of the screens. */
     private fun tx(key: String, vararg params: Pair<String, String>): String = I18n.t(AppStrings, key, _ui.value.uiLanguage, *params)
 
     /** Counts events and saves per [SettingId], so a slower `GET` never overwrites a newer value (the same rule as the language). */
@@ -3228,6 +3269,13 @@ class AppModel internal constructor(
     /** [account] names an existing account to sign in again; null adds one. */
     fun startAccountLogin(provider: String, account: String?) = accountRequest({ auth ->
         val login = if (testHooks != null) testHooks.startAccountLogin(provider, account) else remote { startAccountLogin(provider, account, auth) }
+        val change: (AccountsState) -> AccountsState = { it.copy(login = login) }
+        change
+    }) { watchAccountLogin() }
+
+    /** Improvement 1061: the one more sign-in of [account], which the gateway offers in its listing. */
+    fun signInOnceMore(provider: String, account: String) = accountRequest({ auth ->
+        val login = if (testHooks != null) testHooks.signInOnceMore(provider, account) else remote { signInOnceMore(provider, account, auth) }
         val change: (AccountsState) -> AccountsState = { it.copy(login = login) }
         change
     }) { watchAccountLogin() }
@@ -3541,7 +3589,7 @@ class AppModel internal constructor(
     fun readUsage(now: Boolean) {
         if (_ui.value.connection != GatewaySocket.State.OPEN || _ui.value.usage.supported == false || usageLoad?.isActive == true) return
         val at = System.currentTimeMillis()
-        if (!now && !usageDue(usageAskedAt, at)) return
+        if (!now && !usageDue(usageAskedAt, at, usageRenewalOf(_ui.value.usage.usage))) return
         usageAskedAt = at
         val s = session
         _ui.update { it.copy(usage = it.usage.copy(loading = true)) }
@@ -3792,21 +3840,69 @@ class AppModel internal constructor(
 
     private var modelLoad: Job? = null
 
-    private fun loadModels() {
-        if (modelLoad?.isActive == true) return
+    /** How often [showModels] ran: an answer whose request is older than the newest snapshot would put an old one back. */
+    private var modelsShown = 0
+
+    private fun showModels(info: ModelInfo) {
+        modelsShown++
+        val before = _ui.value
+        val replaced = if (before.chat.conv == MAIN_CONV) replacedThinkingLevel(before.models, info) else null
+        val notice = replaced?.let { sl(before.uiLanguage, "screens.thinking.changed", "level" to thinkingLevelLabel(it, before.uiLanguage)) }
+        _ui.update { it.copy(models = info, notice = notice ?: it.notice) }
+    }
+
+    /** [again]: what a read still under way would answer is too old already. */
+    private fun loadModels(again: Boolean = false) {
+        if (modelLoad?.isActive == true) {
+            if (!again) return
+            modelLoad?.cancel()
+        }
+        val shown = modelsShown
+        _ui.update { it.copy(loadingModels = true) }
         modelLoad = scope.launch {
-            runCatching { remote { models() } }
-                .onSuccess { info -> _ui.update { it.copy(models = info) } }
+            val info = try {
+                if (testHooks != null) testHooks.models() else remote { models() }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                null
+            }
+            _ui.update { it.copy(loadingModels = false) }
+            if (info != null && shown == modelsShown) showModels(info)
         }
     }
 
     fun setModel(choice: ModelChoice) = io {
         _ui.update { it.copy(switchingModel = true) }
         try {
+            val shown = modelsShown
             val info = remote { setModel(choice.provider, choice.id) }
-            _ui.update { it.copy(models = info) }
+            if (shown == modelsShown) showModels(info)
         } finally {
             _ui.update { it.copy(switchingModel = false) }
+        }
+    }
+
+    /**
+     * The main chat thinks at [level] from its next message on. The screen keeps the level in use until the gateway answers. A
+     * failure does not tell whether the engine took the level, so the one in use is read again.
+     */
+    fun setThinkingLevel(level: String) {
+        _ui.update { it.copy(savingThinking = true) }
+        scope.launch {
+            try {
+                val shown = modelsShown
+                val info = if (testHooks != null) testHooks.setThinkingLevel(level) else remote { setThinkingLevel(level) }
+                if (shown == modelsShown) showModels(info)
+                clearErrorNotice()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                loadModels(again = true)
+                showErrorNotice(tx("app.thinkingFailed"))
+            } finally {
+                _ui.update { it.copy(savingThinking = false) }
+            }
         }
     }
 

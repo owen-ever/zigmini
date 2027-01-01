@@ -36,6 +36,7 @@ export interface Harness {
 	waitForEvent(label: string, pred: (e: OmoEvent) => boolean, timeoutMs?: number): Promise<OmoEvent>;
 	fakeModelRequests(): {
 		at: number;
+		readonly reasoningEffort: string | null;
 		count: number;
 		roles: string[];
 		userMessages: string[];
@@ -76,6 +77,8 @@ export interface HarnessOptions {
 	readonly modelFixture?: string;
 	/** Fake model reasoning capabilities, loaded before the native host starts. */
 	readonly thinkingLevelMap?: Readonly<Record<string, string | null>>;
+	/** Levels of the second model alone: what a model change does with a level the new model lacks. */
+	readonly secondModelThinkingLevelMap?: Readonly<Record<string, string | null>>;
 	/** Bug 369: a model's own default level, the configured default level and the shared state.json, before the host starts. */
 	readonly modelDefaultThinkingLevel?: string;
 	readonly defaultThinkingLevel?: string;
@@ -238,6 +241,7 @@ export async function startHarness(options: HarnessOptions = {}): Promise<Harnes
 					...(id === SECOND_FAKE_MODEL ? options.secondModelGeometry ?? {} : {}),
 					...(options.modelInput === undefined ? {} : { input: options.modelInput }),
 					...(options.thinkingLevelMap === undefined ? {} : { thinkingLevelMap: options.thinkingLevelMap }),
+					...(id === SECOND_FAKE_MODEL && options.secondModelThinkingLevelMap ? { thinkingLevelMap: options.secondModelThinkingLevelMap } : {}),
 					...(options.modelDefaultThinkingLevel === undefined ? {} : { defaultThinkingLevel: options.modelDefaultThinkingLevel }),
 				})),
 			},

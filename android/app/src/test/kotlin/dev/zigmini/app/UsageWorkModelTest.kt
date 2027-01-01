@@ -21,6 +21,7 @@ import dev.zigmini.core.UsageFailure
 import dev.zigmini.core.UsageProvider
 import dev.zigmini.core.UsageSide
 import dev.zigmini.core.UsageState
+import dev.zigmini.core.UsageWindow
 import dev.zigmini.core.WorkDetail
 import dev.zigmini.core.parseEnvelope
 import kotlinx.coroutines.CancellationException
@@ -43,6 +44,7 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import java.io.IOException
+import java.time.Instant
 
 /** The model's side of the usage panel and of the detail of a work (work 52664c6d): when it reads, what it keeps, and what a gateway switch forgets. */
 @RunWith(RobolectricTestRunner::class)
@@ -87,6 +89,29 @@ class UsageWorkModelTest {
     private fun frame(rev: Long, vararg list: String) = parseEnvelope(
         """{"v":1,"id":"f","ts":"2026-12-29T02:00:00.000Z","conv":"*","type":"work.status","data":{"rev":$rev,"items":[${list.joinToString(",")}]}}""",
     )!!
+
+    /** Bug 1065. The provider goes on giving the value of before the reset, which is the answer that could make the app ask again and again. */
+    @Test fun aResetBringsOneMoreReadAlsoWhenTheProviderStillGivesTheOldValue() {
+        fun at(ms: Long) = Instant.ofEpochMilli(ms).toString()
+        var reads = 0
+        var due = 0L
+        val model = model(usage = {
+            val now = System.currentTimeMillis()
+            reads++
+            // The first answer is from two minutes ago, and its limit has reset since. The app asks five seconds after a reset, which is in a moment here.
+            if (reads == 1) due = now + 5
+            val readAt = at(if (reads == 1) now - 120_000 else now)
+            val window = UsageWindow("5h", null, 18_000, 100, at(due - 5_000))
+            Usage(listOf(UsageAccount(UsageProvider.Claude, 1, "default", false, UsageState.Ok, listOf(window), readAt)), readAt)
+        })
+        model.readUsage(false); drain()
+        assertEquals(1, reads)
+        while (System.currentTimeMillis() < due) Thread.onSpinWait()
+        model.readUsage(false); drain()
+        assertEquals("its time has come", 2, reads)
+        repeat(3) { model.readUsage(false); drain() }
+        assertEquals("this answer is from after the reset, whatever it says", 2, reads)
+    }
 
     @Test fun theUsageIsReadWhenItsPanelIsSeenAndNotAgainWithinTenMinutes() {
         var reads = 0

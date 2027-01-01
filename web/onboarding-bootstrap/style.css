@@ -7,7 +7,7 @@ body { display: flex; font-family: var(--font-ui); font-size: 14px; line-height:
 button, input { font: inherit; color: inherit; }
 button { cursor: pointer; }
 [hidden] { display: none !important; }
-:is(button, a, input):focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+:is(button, a, input, summary):focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 
 /* ---- The place of the steps; their look is setup-steps.css ---- */
 .setup-steps { flex: none; width: var(--side-w); }
@@ -62,6 +62,9 @@ progress::-webkit-progress-value { border-radius: calc(var(--bar) / 2); backgrou
 progress::-moz-progress-bar { border-radius: calc(var(--bar) / 2); background: var(--accent); }
 .note { margin: 0; font-size: 13px; line-height: 20px; color: var(--ink-soft); }
 .error { margin: 0; padding: 12px 14px; border-radius: var(--r-control); background: var(--danger-wash); box-shadow: inset 0 0 0 1px var(--danger-line); font-size: 13px; font-weight: 600; line-height: 20px; color: var(--danger-ink); white-space: pre-wrap; }
+.details { font-size: 13px; line-height: 20px; color: var(--ink-soft); }
+.details summary { width: fit-content; min-height: 24px; cursor: pointer; font-weight: 600; }
+.details p { margin: 8px 0 0; user-select: text; }
 
 /* ---- A narrow window: the steps become one line at the top that shows the current step ---- */
 @media (max-width: 640px) {

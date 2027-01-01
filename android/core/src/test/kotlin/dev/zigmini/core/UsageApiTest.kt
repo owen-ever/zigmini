@@ -103,9 +103,11 @@ class UsageApiTest {
     }
 
     @Test fun rowsAndWindowsAreNamedByTheirModelOrLength() {
-        assertEquals("Claude · Weekly", usageLimitName(UsageLimit(UsageProvider.Claude, null, emptyList())))
-        assertEquals("ChatGPT · 주간", usageLimitName(UsageLimit(UsageProvider.ChatGpt, null, emptyList()), UiLanguage.KO))
-        assertEquals("Claude · Fable", usageLimitName(UsageLimit(UsageProvider.Claude, "fable", emptyList())))
+        assertEquals("Claude · Weekly", usageLimitName(UsageLimit(UsageProvider.Claude, null, false, emptyList())))
+        assertEquals("ChatGPT · 주간", usageLimitName(UsageLimit(UsageProvider.ChatGpt, null, false, emptyList()), UiLanguage.KO))
+        assertEquals("Claude · 5-hour", usageLimitName(UsageLimit(UsageProvider.Claude, null, true, emptyList())))
+        assertEquals("ChatGPT · 5시간", usageLimitName(UsageLimit(UsageProvider.ChatGpt, null, true, emptyList()), UiLanguage.KO))
+        assertEquals("Claude · Fable", usageLimitName(UsageLimit(UsageProvider.Claude, "fable", false, emptyList())))
         fun name(seconds: Long?, model: String? = null, lang: UiLanguage = UiLanguage.EN) = usageWindowName(usageWin("credits", 1, null, model, seconds), lang)
         assertEquals("Fable · Weekly", name(USAGE_WEEK, "fable"))
         assertEquals("Weekly", name(USAGE_WEEK))

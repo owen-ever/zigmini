@@ -31,7 +31,7 @@ class HeaderFixtureActivity : ComponentActivity() {
                     chat = ChatState(omo = "ready"),
                     voiceAvailable = true,
                     inbox = InboxState(counters = DecisionCounters(pending = 123)),
-                    models = ModelInfo(current = model, options = listOf(model, other)),
+                    models = ModelInfo(current = model, thinkingLevel = "xhigh", thinkingLevels = listOf("low", "medium", "high", "xhigh"), options = listOf(model, other)),
                 ))
             }
             ZigTheme {
@@ -40,6 +40,7 @@ class HeaderFixtureActivity : ComponentActivity() {
                     openPage = { state = state.copy(page = it) },
                     openMore = { state = state.copy(page = AppPage.More, morePage = it) },
                     setModel = { state = state.copy(models = state.models?.copy(current = it)) },
+                    setThinkingLevel = { state = state.copy(models = state.models?.copy(thinkingLevel = it)) },
                 ))
             }
         }

@@ -1,0 +1,49 @@
+/* The guide of the first setup (web/setup-guide.js): the tour's look (style.css) on a page that must stay usable. Four panels dim
+   the page around one hole, a ring frames the hole, and the bubble beside it says whether to press, to wait or that it is done.
+   Nothing here takes a press but the bubble: the panels and the ring let every press through to the page. The installer page links
+   this file, and so does every page that draws the guide. Colours, shapes and icons are theme.css and icons.css. Above the page's
+   own layers and below the tour (9500). */
+.guide { position: fixed; inset: 0; z-index: 9400; pointer-events: none; }
+.guide-ring, .guide-bubble, .guide-close { box-sizing: border-box; }
+.guide-shade { position: fixed; background: var(--shade); }
+/* The ring is the tour's ring (style.css .tour-ring) to the pixel. It is an outline, as the line around a focused control is: it frames
+   what to look at and is no edge of a card. */
+.guide-ring { position: fixed; outline: 2px solid var(--accent-ink); outline-offset: -2px; border-radius: var(--r-chip); box-shadow: 0 0 0 4px var(--accent-wash); }
+.guide-bubble { position: fixed; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; column-gap: 8px; width: min(360px, calc(100vw - 16px)); padding: 12px; border: 1px solid var(--line); border-radius: var(--r-chip); background: var(--page); color: var(--ink); box-shadow: var(--shadow-pop); pointer-events: auto; }
+.guide-mark { --i-size: 16px; color: var(--accent-ink); }
+.guide-label { margin: 0; font-size: 12px; font-weight: 700; line-height: 18px; color: var(--accent-ink); }
+.guide-text, .guide-hint { grid-column: 1 / -1; margin: 0; }
+.guide-text { margin-top: 6px; font-size: 14px; font-weight: 600; line-height: 21px; color: var(--ink-strong); }
+.guide-hint { margin-top: 4px; font-size: 12px; line-height: 18px; color: var(--ink-soft); }
+/* The close button: 28px for a pointer, and the 4px it stands in the bubble's padding keep the first line where a bubble without it has it. */
+.guide-close { display: grid; place-items: center; width: 28px; height: 28px; margin: -4px; padding: 0; border: 0; border-radius: var(--r-chip); background: none; color: var(--icon); cursor: pointer; }
+.guide-close .i { --i: var(--i-x); --i-size: 16px; }
+.guide-close:hover { background: var(--hover); color: var(--ink-strong); }
+.guide-close:active { background: var(--press); }
+.guide-close:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+/* What kind of moment it is, by its mark and by its words, never by its colour alone. Press: a dot in a ring. */
+.guide:is([data-kind="press"], [data-kind="choose"]):not([data-ended]) .guide-mark { border-radius: 50%; background: radial-gradient(circle, currentColor 0 34%, transparent 35% 56%, currentColor 57% 70%, transparent 71%); mask: none; }
+.guide[data-kind="wait"] .guide-mark { --i: var(--i-loader); }
+.guide[data-kind="read"] .guide-mark { --i: var(--i-book-open); }
+.guide[data-ended] .guide-mark { --i: var(--i-circle-check); }
+.guide[data-ended] :is(.guide-mark, .guide-label) { color: var(--ok-ink); }
+.guide[data-kind="done"] .guide-ring { outline-color: var(--ok-ink); box-shadow: 0 0 0 4px var(--ok-wash); }
+.guide[data-slow] :is(.guide-mark, .guide-label) { color: var(--warn-ink); }
+/* The one thing that moves: the mark of a wait turns for as long as the wait lasts (web/DESIGN.md 6). It stands still in the
+   low-spec look and for a person who asked for less motion. */
+@keyframes guide-turn { to { transform: rotate(1turn); } }
+.guide-turning { animation: guide-turn 1.6s linear infinite; }
+:root[data-lite] .guide-turning { animation: none; }
+@media (prefers-reduced-motion: reduce) { .guide-turning { animation: none; } }
+/* Read out, not shown: the bubble's lines for a screen reader. */
+.guide-live { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+@media (max-width: 640px) {
+	.guide-close { width: 44px; height: 44px; margin: -12px; }
+}
+/* Forced colours drop the shade and every fill: the ring keeps its line, and the marks take the text colour. */
+@media (forced-colors: active) {
+	.guide-ring { outline-color: Highlight; }
+	.guide:is([data-kind="press"], [data-kind="choose"]):not([data-ended]) .guide-mark { background: radial-gradient(circle, CanvasText 0 34%, transparent 35% 56%, CanvasText 57% 70%, transparent 71%); }
+}

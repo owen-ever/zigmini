@@ -1,0 +1,29 @@
+# run-app.sh, the whole run, which ended at 16:17
+APP before: gradle exit 1, 48 pictures
+APP suite "dev.zigmini.app.UsageScreenTest" tests="9" skipped="0" failures="3" errors="0"
+APP suite "dev.zigmini.app.UsageSessionFoldCaptureTest" tests="4" skipped="0" failures="0" errors="0"
+APP suite "dev.zigmini.app.UsageSessionNarrowCaptureTest" tests="4" skipped="0" failures="0" errors="0"
+APP suite "dev.zigmini.app.UsageSessionPhoneCaptureTest" tests="4" skipped="0" failures="0" errors="0"
+APP UsageScreenTest > theFiveHourLimitHasARowAboveTheWeekOnlyWhereAnAccountHasIt FAILED
+APP UsageScreenTest > aFiveHourLimitThatHasNotStartedIsAtZeroWithoutATime FAILED
+APP UsageScreenTest > onANarrowScreenTheNameOfALimitStaysWholeAndTheSideGivesWay FAILED
+APP > Task :app:testDebugUnitTest FAILED
+APP after: gradle exit 0, 48 pictures
+APP suite "dev.zigmini.app.AccountsFlowTest" tests="6" skipped="0" failures="0" errors="0"
+APP suite "dev.zigmini.app.EveryScreenCopyTest" tests="9" skipped="0" failures="0" errors="0"
+APP suite "dev.zigmini.app.FrameScreenTest" tests="11" skipped="0" failures="0" errors="0"
+APP suite "dev.zigmini.app.PagesGuardTest" tests="9" skipped="0" failures="0" errors="0"
+APP suite "dev.zigmini.app.SideMotionScreenTest" tests="5" skipped="0" failures="0" errors="0"
+APP suite "dev.zigmini.app.UsageGuardTest" tests="12" skipped="0" failures="0" errors="0"
+APP suite "dev.zigmini.app.UsagePaceGuardTest" tests="3" skipped="0" failures="0" errors="0"
+APP suite "dev.zigmini.app.UsagePaceScreenTest" tests="5" skipped="0" failures="0" errors="0"
+APP suite "dev.zigmini.app.UsageScreenTest" tests="9" skipped="0" failures="0" errors="0"
+APP suite "dev.zigmini.app.UsageSessionFoldCaptureTest" tests="4" skipped="0" failures="0" errors="0"
+APP suite "dev.zigmini.app.UsageSessionNarrowCaptureTest" tests="4" skipped="0" failures="0" errors="0"
+APP suite "dev.zigmini.app.UsageSessionPhoneCaptureTest" tests="4" skipped="0" failures="0" errors="0"
+APP suite "dev.zigmini.app.UsageUnfoldScreenTest" tests="10" skipped="0" failures="0" errors="0"
+APP suite "dev.zigmini.app.UsageWorkModelTest" tests="15" skipped="0" failures="0" errors="0"
+APP suite "dev.zigmini.core.AppDictionariesTest" tests="3" skipped="0" failures="0" errors="0"
+APP suite "dev.zigmini.core.StringsCoverageTest" tests="2" skipped="0" failures="0" errors="0"
+APP suite "dev.zigmini.core.UsageApiTest" tests="8" skipped="0" failures="0" errors="0"
+APP_DONE

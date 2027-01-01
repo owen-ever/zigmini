@@ -1,4 +1,4 @@
-import { registerStrings, t } from "./i18n.js";
+import { onWindows, registerStrings, t } from "./i18n.js";
 import strings from "./i18n/attachments.js";
 registerStrings(strings);
 
@@ -183,11 +183,38 @@ function sentDocumentRow(d, actions) {
 	return row;
 }
 
+/** How long the notice of a refused file shows: long enough to read one sentence. */
+const REFUSAL_MS = 4000;
+/**
+ * The notice of the page (.copy-toast in theme.css) for a file that cannot be attached. Returns the function that shows a text
+ * right above a composer, where it covers nothing that is being typed, and takes it away again.
+ */
+export function mountRefusalNotice() {
+	const toast = node("div", undefined, "copy-toast attach-refusal");
+	toast.setAttribute("role", "status");
+	toast.popover = "manual";
+	document.body.append(toast);
+	let timer = 0;
+	return (text, composer) => {
+		const { top, left, width } = composer.getBoundingClientRect();
+		toast.style.bottom = `${window.innerHeight - top + 8}px`;
+		toast.style.left = `${left + width / 2}px`;
+		// A screen reader reads what changes in a status that is on the page, so the text comes after the notice, also the second time.
+		toast.textContent = "";
+		toast.togglePopover(true);
+		toast.textContent = text;
+		clearTimeout(timer);
+		timer = setTimeout(() => toast.togglePopover(false), REFUSAL_MS);
+	};
+}
+
 // allow: SIZE_OK - the scoped picker state machine and its DOM adapter are kept in the single authorized browser module.
 export function mountHostFiles(ui, context) {
 	const drafts = createAttachmentDrafts();
 	let supported = false, online = false, composing = false, committed = false, serial = 0, picker = null, painting = false;
 	const current = () => drafts.get(context.conv());
+	/** A Windows PC has no file attachments yet. Its composer says so only when somebody tries to attach a file. */
+	const refuses = () => onWindows() && !supported;
 	const notify = () => { render(); context.changed?.(); };
 	const error = (draft, e) => { if (!(e instanceof Error)) throw e; draft.notice = reason(e.code ?? e.message); notify(); };
 	/** A closed menu leaves no combobox popup and no textbox reference to it; the textarea stays a plain textbox. */
@@ -372,7 +399,10 @@ export function mountHostFiles(ui, context) {
 	}
 	function render() {
 		const draft = current();
-		ui.note.textContent = !online ? t("documents.offline") : !supported ? t("documents.unsupported") : draft.notice;
+		ui.note.textContent = !online ? t("documents.offline") : !supported && !refuses() ? t("documents.unsupported") : draft.notice;
+		// Not disabled: the row can still be reached and pressed, and the press says why.
+		if (refuses()) { ui.fileRow.setAttribute("aria-disabled", "true"); ui.fileRow.setAttribute("aria-description", t("documents.unsupported")); }
+		else { ui.fileRow.removeAttribute("aria-disabled"); ui.fileRow.removeAttribute("aria-description"); }
 		ui.tray.replaceChildren();
 		for (const item of draft.items) {
 			const chip = node("li", undefined, "document-chip"); chip.dataset.attachmentKey = item.key;
@@ -400,6 +430,12 @@ export function mountHostFiles(ui, context) {
 	if (typeof window === "object" && typeof window.addEventListener === "function") window.addEventListener("resize", lift);
 	const api = {
 		drafts, current, render: notify, refuseSend, close, open, choose,
+		/** Says above `composer` that no file can be attached, and answers whether it did. `files` are those that were pasted or dropped: pictures go another way, which works. */
+		refuseFiles(composer, files = null) {
+			if (!refuses() || files?.every(file => file.type.startsWith("image/"))) return false;
+			context.refuse(t("documents.unsupported"), composer);
+			return true;
+		},
 		get visible() { return !!picker; },
 		get composing() { return composing; },
 		composition(active) { composing = active; committed = !active; if (active) close(); else this.input(); },

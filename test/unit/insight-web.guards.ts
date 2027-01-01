@@ -7,10 +7,10 @@ import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
 import { FakeDocument, type FakeEl } from "../fixtures/tour-dom.ts";
 
 // Mutation guard tests for the side column's own parts (web/insight.js): which tickets show and in what order, the ticket of an
-// item that waits and of one that is done, the folded strip and the words of its usage tile, the time forms, and the way a
-// redraw keeps the keyboard focus, which web/usage.js and web/workpage.js share. They take the modules as a parameter so the
-// mutation run can execute them against a mutated copy. A text of the page is compared with what the dictionary gives for its
-// key, never with words written out here.
+// item that waits and of one that is done, the folded strip with the words of its usage tile and its mark of a used-up five-hour
+// limit, the time forms, and the way a redraw keeps the keyboard focus, which web/usage.js and web/workpage.js share. They take
+// the modules as a parameter so the mutation run can execute them against a mutated copy. A text of the page is compared with
+// what the dictionary gives for its key, never with words written out here.
 
 export interface Modules {
 	readonly insight: typeof InsightWeb;
@@ -32,6 +32,9 @@ function named(root: FakeEl, name: string): FakeEl {
 
 const names = (root: FakeEl): (string | undefined)[] => root.querySelectorAll("[data-focus]").map((el) => el.dataset.focus);
 
+/** The markup of [node] as a browser writes it: every attribute in the order it was set, then the text and the children. */
+const markup = (node: FakeEl): string => `<${node.tag}${[...node.attrs].map(([name, value]) => ` ${name}="${value}"`).join("")}>${node.text}${node.children.map(markup).join("")}</${node.tag}>`;
+
 function todo(m: Modules) {
 	const doc = new FakeDocument();
 	const section = doc.createElement("section");
@@ -46,7 +49,7 @@ function strip(m: Modules) {
 	const root = doc.createElement("div");
 	doc.body.append(root);
 	const unfolded: unknown[][] = [];
-	const part = m.insight.createStrip({ el: root as unknown as HTMLElement, unfold: (...tile: unknown[]) => { unfolded.push(tile); } });
+	const part = m.insight.createStrip({ el: root as unknown as HTMLElement, unfold: (...tile: unknown[]) => { unfolded.push(tile); }, now: () => NOW });
 	return { doc, root, unfolded, part };
 }
 
@@ -229,7 +232,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 	{ name: "the folded column has the button that unfolds it and three tiles that unfold it too, each naming what it shows", run: (m) => {
 		const t = m.i18n.t;
 		const r = strip(m);
-		r.part.render({ usage: summary(), works: 5, decisions: 2 });
+		r.part.render({ usage: summary(), reached: [], works: 5, decisions: 2 });
 		deepStrictEqual(names(r.root), ["unfold", "usage", "work", "todo"]);
 		deepStrictEqual(r.root.querySelectorAll(".strip-tile").map((tile) => [texts(tile, ".strip-label")[0], texts(tile, ".strip-value")[0]]), [[t("strip.usage"), "42%"], [t("strip.works"), "5"], [t("strip.todo"), "2"]]);
 		strictEqual(named(r.root, "unfold").getAttribute("aria-label"), t("strip.unfold"));
@@ -242,7 +245,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		const t = m.i18n.t;
 		const r = strip(m);
 		const tile = (usage: UsageSummary | null) => {
-			r.part.render({ usage, works: 1, decisions: 0 });
+			r.part.render({ usage, reached: [], works: 1, decisions: 0 });
 			return named(r.root, "usage");
 		};
 		const left = t("usage.value.left", { percent: 42 });
@@ -272,12 +275,69 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual([texts(none, ".strip-value")[0], none.getAttribute("aria-label"), none.getAttribute("title")], ["-", t("strip.usage"), t("strip.usage.none")]);
 		strictEqual(none.hasAttribute("data-tip-keep"), true);
 	} },
+	{ name: "while no account is at its five-hour limit the strip is what it was before it had a mark: not a node, an attribute or a word more", run: (m) => {
+		const t = m.i18n.t;
+		const r = strip(m);
+		r.part.render({ usage: summary(), reached: [], works: 5, decisions: 2 });
+		const picture = (name: string) => `<i class="i" aria-hidden="true" style="--i: var(--i-${name}); --i-size: 18px"></i>`;
+		const tile = (name: string, icon: string, label: string, value: string, said: string, tip = "") =>
+			`<button class="strip-tile" type="button" data-focus="${name}" aria-label="${said}"${tip}>${picture(icon)}<span class="strip-label">${label}</span><span class="strip-value">${value}</span></button>`;
+		const left = t("usage.value.left", { percent: 42 });
+		strictEqual(r.root.children.map(markup).join(""), [
+			`<div class="strip"><button class="glass strip-unfold" type="button" data-focus="unfold" aria-label="${t("strip.unfold")}">${picture("panel-right-open")}</button>`,
+			tile("usage", "usage", t("strip.usage"), "42%", `${t("strip.usage")}: ${left}`, ` data-tip-keep="" data-tip-beside="" title="${t("strip.usage.pinned", { value: left, provider: "Claude", number: 1, count: 3 })}"`),
+			tile("work", "activity", t("strip.works"), "5", t("strip.works.label", { count: 5 })), tile("todo", "inbox", t("strip.todo"), "2", t("strip.todo.label", { count: 2 })), "</div>",
+		].join(""));
+	} },
+	{ name: "an account at its five-hour limit puts one mark on the usage tile, and the tip and the name say after their own words which accounts and until when, in both languages", run: (m) => {
+		const r = strip(m);
+		const today = new Date(2026, 11, 29, 14, 5).toISOString(), tomorrow = new Date(2026, 11, 30, 0, 30).toISOString();
+		const reached = [{ provider: "chatgpt", number: 2, resetsAt: today }, { provider: "claude", number: 1, resetsAt: null }, { provider: "chatgpt", number: 1, resetsAt: tomorrow }] as const;
+		const sentences: string[][] = [];
+		const before = m.i18n.getLanguage();
+		try {
+			for (const lang of ["ko", "en"] as const) {
+				m.i18n.setLanguage(lang);
+				const t = m.i18n.t;
+				const left = t("usage.value.left", { percent: 42 });
+				// The time is the clock time of the reset, with the date on another day: it stays right while nothing is drawn again. A limit that names no reset has the sentence without one.
+				const said = [
+					t("strip.usage.reached", { provider: "ChatGPT", number: 2, time: m.insight.stamp(today, NOW) }), t("strip.usage.reached.open", { provider: "Claude", number: 1 }),
+					t("strip.usage.reached", { provider: "ChatGPT", number: 1, time: m.insight.stamp(tomorrow, NOW) }),
+				];
+				sentences.push(said);
+				const drawn = (usage: UsageSummary | null, accounts: number) => {
+					r.part.render({ usage, reached: reached.slice(0, accounts), works: 1, decisions: 0 });
+					const tile = named(r.root, "usage");
+					return { tile, name: tile.getAttribute("aria-label"), tip: tile.getAttribute("title"), marks: r.root.querySelectorAll(".strip-reached") };
+				};
+				// One account: its sentence stands after the words the tile has without it, which end without a full stop.
+				const one = drawn(summary(), 1);
+				deepStrictEqual([one.name, one.tip], [`${t("strip.usage")}: ${left}. ${said[0]}`, `${t("strip.usage.pinned", { value: left, provider: "Claude", number: 1, count: 3 })}. ${said[0]}`], lang);
+				// The mark is a picture at the end of the tile: no control of its own, and hidden from a screen reader, which hears the name.
+				deepStrictEqual(one.marks.map((mark) => [mark.tag, mark.className, mark.getAttribute("style"), mark.getAttribute("aria-hidden"), mark === one.tile.lastElementChild]), [["i", "i strip-reached", "--i: var(--i-triangle-alert); --i-size: 14px", "true", true]]);
+				deepStrictEqual([one.tile.children.length, names(r.root)], [4, ["unfold", "usage", "work", "todo"]]);
+				// Several accounts are still one mark, said in the order they came in. A tile without a number says them too.
+				const all = drawn(null, 3);
+				deepStrictEqual([all.marks.length, all.name, all.tip], [1, `${t("strip.usage")}. ${said.join(" ")}`, `${t("strip.usage.none")}. ${said.join(" ")}`], lang);
+			}
+		} finally {
+			m.i18n.setLanguage(before);
+		}
+		// Each language has sentences of its own, with every place filled.
+		const [ko, en] = sentences as [string[], string[]];
+		deepStrictEqual(ko.map((sentence, at) => sentence === en[at]), [false, false, false]);
+		deepStrictEqual([...ko, ...en].filter((sentence) => /[{}]|strip\.usage/.test(sentence)), []);
+		// With nobody at a limit any more the mark is gone.
+		r.part.render({ usage: summary(), reached: [], works: 1, decisions: 0 });
+		deepStrictEqual([r.root.querySelectorAll(".strip-reached").length, named(r.root, "usage").children.length], [0, 3]);
+	} },
 	{ name: "a redraw of the strip keeps the keyboard focus on its tile, and the parts say everything again in a new language", run: (m) => {
 		const r = strip(m);
-		r.part.render({ usage: summary(), works: 5, decisions: 2 });
+		r.part.render({ usage: summary(), reached: [], works: 5, decisions: 2 });
 		const before = named(r.root, "work");
 		before.focus();
-		r.part.render({ usage: summary(), works: 6, decisions: 2 });
+		r.part.render({ usage: summary(), reached: [], works: 6, decisions: 2 });
 		strictEqual(r.doc.activeElement, named(r.root, "work"));
 		strictEqual(r.doc.activeElement === before, false);
 		strictEqual(texts(r.root, ".strip-value")[1], "6");
@@ -310,6 +370,7 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "web/insight.js", anchor: "export function ticketsOf(" },
 	{ file: "web/insight.js", anchor: "function usageTile(" },
 	{ file: "web/insight.js", anchor: "function usageSaid(" },
+	{ file: "web/insight.js", anchor: "function reachedSaid(" },
 ];
 
 /** Imports what the guards test from a mutant tree the suite prepared (runMutant runs it in the child process). */

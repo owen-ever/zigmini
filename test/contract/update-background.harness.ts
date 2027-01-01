@@ -8,6 +8,7 @@ import type { RuntimeSlot } from "../../src/runtime/paths.ts";
 import { activeRecord, otherSlot, type SlotRecord, type SlotRegistry, writeRegistry } from "../../src/runtime/slots.ts";
 import { type BridgeGeneration, type HandoffDeps, type HandoffResult, runHandoff } from "../../src/update/handoff.ts";
 import { generationHealth } from "../../src/update/handoff-system.ts";
+import { type HeldPort, heldPort } from "../fixtures/held-port.ts";
 import { testTrashEnv } from "../fixtures/owned-temp.ts";
 import { freePort, type Harness, isolatedBridgeEnvironment, startHarness, waitForLine, within } from "./harness.ts";
 import { connectSocket, type SocketClient } from "./question-notifications.harness.ts";
@@ -64,6 +65,8 @@ export interface Update {
 	/** The old generation is gone, or the update went back. */
 	readonly done: Promise<HandoffResult>;
 	readonly signals: readonly string[];
+	/** What the gateway answered about main, in order. */
+	readonly answers: readonly (MainMove | null)[];
 }
 
 export interface Scenario {
@@ -74,8 +77,10 @@ export interface Scenario {
 	/** Sends without waiting for the turn. */
 	readonly post: (text: string) => void;
 	readonly events: () => readonly Envelope[];
-	/** `refuseMain`: the check of main on the new engine fails after main moved there. */
-	readonly update: (options?: { readonly refuseMain?: boolean }) => Update;
+	/** `refuseMain`: the check of main on the new engine fails after main moved there. `beforeAsk`: runs before the nth question about main. */
+	readonly update: (options?: { readonly refuseMain?: boolean; readonly beforeAsk?: (question: number) => Promise<void> }) => Update;
+	/** Starts the gateway again without its links to the engines; the answer lets the link to one slot come up and waits until it is there. For the last update of a scenario. */
+	readonly restartWithoutLinks: () => Promise<(slot: RuntimeSlot) => Promise<void>>;
 	/** What the helper does at the overlap deadline: ends the draining slot with the work it still holds. */
 	readonly terminate: () => Promise<void>;
 	readonly mark: (step: string) => void;
@@ -131,10 +136,14 @@ export async function scenario(options: ScenarioOptions, run: (s: Scenario) => P
 	const stops: Partial<Record<RuntimeSlot, () => Promise<void>>> = { a: h.stopBridge };
 	let bridges = 0;
 	let registry: SlotRegistry = { schema: 1, slots: [{ slot: "a", state: "active", port: ports.a, version: "contract", snapshot: null, engine: null, since: new Date().toISOString() }] };
+	/** The ports a gateway started by restartWithoutLinks finds its engines on. */
+	const fronts = new Map<RuntimeSlot, HeldPort>();
 	const setRegistry = (next: SlotRegistry) => {
 		registry = next;
-		const written = { schema: 1 as const, slots: next.slots.map((record) => ({ ...record, port: ports[record.slot] })) };
-		for (const home of [h.home, gatewayHome]) writeRegistry(join(home, "run", "runtime-slots.json"), written);
+		const write = (home: string, port: (slot: RuntimeSlot) => number) => writeRegistry(join(home, "run", "runtime-slots.json"),
+			{ schema: 1, slots: next.slots.map((record) => ({ ...record, port: port(record.slot) })) });
+		write(h.home, (slot) => ports[slot]);
+		write(gatewayHome, (slot) => fronts.get(slot)?.port ?? ports[slot]);
 	};
 	const internal = (url: string, path: string, body: unknown) => fetch(new URL(path, url), {
 		method: "POST", headers: { authorization: `Bearer ${h.token}`, "content-type": "application/json" },
@@ -145,6 +154,7 @@ export async function scenario(options: ScenarioOptions, run: (s: Scenario) => P
 		return res?.ok ? await res.json() as BridgeGeneration : null;
 	};
 	const logs: string[] = [];
+	const logged = new Set<() => void>();
 	const t0 = Date.now();
 	const mark = (step: string) => console.log(`BG704 T+${Date.now() - t0}ms ${step}`);
 	const file = (name: string) => existsSync(join(probe, name)) ? readFileSync(join(probe, name), "utf8") : undefined;
@@ -174,15 +184,34 @@ export async function scenario(options: ScenarioOptions, run: (s: Scenario) => P
 		await within(gateway.drained, "gateway output drained", 30_000);
 		gateway = null;
 	};
-	const startGateway = async () => {
+	const startGateway = async ({ linked = true } = {}) => {
 		const proc = Bun.spawn(["bun", "src/main.ts"], { cwd: ROOT, env, stdin: "ignore", stdout: "pipe", stderr: "pipe" });
-		const watched = waitForLine(proc, /zigmini-gateway listening on/, "gateway", 120_000, (text) => { logs.push(text); });
+		const watched = waitForLine(proc, /zigmini-gateway listening on/, "gateway", 120_000, (text) => {
+			logs.push(text);
+			for (const look of logged) look();
+		});
 		gateway = { proc, drained: watched.drained };
 		await watched.ready;
 		web = await connectSocket(`ws://127.0.0.1:${port}/ws`);
 		web.socket.send(JSON.stringify({ type: "hello", data: { client: "web-dev", version: "0.1.0" } }));
-		await event(web, "gateway OMO ready", (e) => (e.type === "state.snapshot" && (e.data as { omo?: string }).omo === "ready") ||
+		if (linked) await event(web, "gateway OMO ready", (e) => (e.type === "state.snapshot" && (e.data as { omo?: string }).omo === "ready") ||
 			(e.type === "omo.status" && (e.data as { status?: string }).status === "ready"));
+	};
+	const restartWithoutLinks: Scenario["restartWithoutLinks"] = async () => {
+		await stopGateway();
+		for (const { slot } of registry.slots) fronts.set(slot, await heldPort(ports[slot]));
+		setRegistry(registry);
+		const from = logs.length;
+		const links = () => logs.slice(from).join("").match(/zgw\.native_lifecycle [^\n]*"event":"ready"/g)?.length ?? 0;
+		await startGateway({ linked: false });
+		return async (slot) => {
+			const before = links();
+			const up = Promise.withResolvers<void>();
+			const look = () => { if (links() > before) up.resolve(); };
+			logged.add(look);
+			fronts.get(slot)!.open();
+			await within(up.promise, `the link to slot ${slot}`, 60_000).finally(() => logged.delete(look));
+		};
 	};
 	const post = (text: string) => web!.socket.send(JSON.stringify({ type: "input.text", conv: "main", data: { text } }));
 	const say = async (text: string) => {
@@ -195,11 +224,12 @@ export async function scenario(options: ScenarioOptions, run: (s: Scenario) => P
 		const res = await internal(base, "/internal/runtime", { action: "reload" }).catch(() => null);
 		return res?.ok ? null : String((await res?.json().catch(() => null) as { error?: unknown } | null)?.error ?? "no answer");
 	};
-	const update: Scenario["update"] = ({ refuseMain = false } = {}) => {
+	const update: Scenario["update"] = ({ refuseMain = false, beforeAsk } = {}) => {
 		const draining = Promise.withResolvers<void>();
 		draining.promise.catch(() => {});
 		const mainAsked = Promise.withResolvers<void>();
 		const signals: string[] = [];
+		const answers: (MainMove | null)[] = [];
 		let refused = !refuseMain;
 		const deps: HandoffDeps = {
 			version: "contract", legacyPort: ports.a, readRegistry: () => registry, writeRegistry: (next) => { if (next !== null) setRegistry(next); },
@@ -231,8 +261,10 @@ export async function scenario(options: ScenarioOptions, run: (s: Scenario) => P
 			gatewayReady: async () => ((await (await fetch(`${base}/api/health`)).json()) as { omo?: string }).omo === "ready",
 			reload,
 			moveMain: async () => {
+				await beforeAsk?.(answers.length + 1);
 				const res = await internal(base, "/internal/runtime", { action: "move-main" }).catch(() => null);
 				const main = res?.ok ? (await res.json() as { main: MainMove }).main : null;
+				answers.push(main);
 				if (main !== null) mainAsked.resolve();
 				if (main === null || main.state === "moving") return main;
 				mark(`main: ${JSON.stringify(main)}`);
@@ -246,7 +278,7 @@ export async function scenario(options: ScenarioOptions, run: (s: Scenario) => P
 		};
 		const done = runHandoff(deps);
 		done.then((result) => { mark(`update ${result}`); draining.reject(new Error(`the update ended without a drain: ${signals.join(" ")}`)); }, draining.reject);
-		return { mainAsked: mainAsked.promise, draining: draining.promise, done, signals };
+		return { mainAsked: mainAsked.promise, draining: draining.promise, done, signals, answers };
 	};
 	const cards = async () => ((await (await api("/api/decisions")).json()) as { decisions: Card[] }).decisions.filter((card) => card.status === "pending");
 	const nextCard = async (known: readonly string[] = []): Promise<Card> => {
@@ -272,7 +304,7 @@ export async function scenario(options: ScenarioOptions, run: (s: Scenario) => P
 		const started = say(`ZGW_TEST_TOOL ${JSON.stringify({ name: "zgw_work_start", id: "call_bg_start", args: { title: "background", goal: "bug 704", cwd: h.workDir, instructions: options.instructions(probe) } })}`);
 		if (options.permissionPreset !== undefined) expect(await allow(await nextCard())).toBe(200);
 		await started;
-		await run({ h, probe, say, post, update, mark, file, ticks, entries, said, outcome, control, api, cards, nextCard, allow,
+		await run({ h, probe, say, post, update, restartWithoutLinks, mark, file, ticks, entries, said, outcome, control, api, cards, nextCard, allow,
 			events: () => web?.events ?? [],
 			workItem: async () => ((await (await api("/api/work-status")).json()) as { items: { kind: string; id: string; state: string }[] }).items.find((item) => item.kind === "work"),
 			terminate: async () => { expect((await generation(registry.slots.find((record) => record.state === "draining")!.slot, "terminate"))).not.toBeNull(); },
@@ -287,6 +319,7 @@ export async function scenario(options: ScenarioOptions, run: (s: Scenario) => P
 	} finally {
 		for (const gate of ["bg-peer", "bg-cut"]) await control("release", gate).catch(() => undefined);
 		await stopGateway().catch(() => {});
+		for (const front of fronts.values()) front.stop();
 		await h.stop();
 	}
 }

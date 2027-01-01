@@ -274,8 +274,10 @@ export default function taskControl(pi: ExtensionApi & MainWaitsApi & CacheWarmA
 	const workId = pi.sessionContext.zgw_work;
 	const conv = pi.sessionContext.zgw_conv;
 	const isMain = role === "main" && pi.sessionKind === "interactive" && Boolean(conv);
-	// Work 0f5a41be: main's goal rests while its works run, and while the operator's main goal switch is off.
-	if (isMain) mainWaits(pi);
+	const isWork = role === "work" && pi.sessionKind === "worker" && Boolean(workId);
+	// Work 0f5a41be: main's goal rests while its works run, and while the operator's main goal switch is off. Bug 1024: a work's goal rests
+	// while a required question of it waits for the user.
+	if (isMain || isWork) mainWaits(pi);
 	if (isMain) cacheWarm(pi);
 	let runtime: SessionContext | undefined;
 	let collaboration: CollaborationControl | undefined;
@@ -290,7 +292,6 @@ export default function taskControl(pi: ExtensionApi & MainWaitsApi & CacheWarmA
 		}
 	});
 	pi.rpc.handle("zgw.work_identity", () => ({ role, workId, conv, sessionPath: runtime?.sessionManager.getSessionFile() }));
-	const isWork = role === "work" && pi.sessionKind === "worker" && Boolean(workId);
 	if (!isMain && !isWork) return; // No task tools in unrelated CLI or speech-summary workers.
 	if (isMain && conv === "main") pi.rpc.handle(CLEANUP_LOOK, () => cleanupLook(runtime?.getSystemPrompt() ?? "", process.env));
 	collaboration = isMain ? registerAgentCollaboration(pi) : undefined;

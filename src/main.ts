@@ -11,6 +11,7 @@ import type { DeviceRecord } from "./store.ts";
 import { AttachmentService } from "./attachments/service.ts";
 import { AttachmentStoreError } from "./attachments/types.ts";
 import { SendModeError } from "./message-references.ts";
+import { useOwnGit } from "./engine/own-git.ts";
 import { tmpdir } from "node:os";
 import { join, normalize } from "node:path";
 import type { Server, ServerWebSocket, WebSocketHandler } from "bun";
@@ -60,7 +61,7 @@ import {
 	SYSTEM_NETWORK,
 } from "./enroll.ts";
 import { CHAT_TOPIC, showsThinking, THINKING_TOPIC, topicOf } from "./client-topics.ts";
-import { APK_DIR, APK_PATH, APP_DOWNLOAD_LINK_PATH, APP_VERSION_PATH, ApkSource, appVersion, createDownloadLink, DownloadLinks, githubRepository, GithubRelease, serveApk } from "./app-download.ts";
+import { APK_DIR, APK_PAGE_PATH, APK_PATH, APP_DOWNLOAD_LINK_PATH, APP_VERSION_PATH, ApkSource, appVersion, createDownloadLink, DownloadLinks, githubRepository, GithubRelease, serveApk, serveApkPage } from "./app-download.ts";
 import { choseHomeWifi, encryptedUrl, enrollsEncrypted, PhoneListeners, type PhonePort, phonePorts, portNumbers, type SavedAccess } from "./phone-ports.ts";
 import { loadConfig } from "./config.ts";
 import { memoUpdatedData, parseMemoPatch } from "./memo-images.ts";
@@ -107,7 +108,8 @@ import { DEFAULT_CACHE_WARM, workRuns } from "./cache-warm.ts";
 import { recoverWorks } from "./work-recovery.ts";
 import { MaintenanceController, maintenanceAuth } from "./maintenance.ts";
 import { createVersionReport, LatestOmoLookup } from "./version.ts";
-import { createUsageReport, type EngineLook, UsageReader } from "./usage.ts";
+import { NewerWayAccounts } from "./accounts/successor.ts";
+import { createUsageReport, type EngineLook, readAuth, UsageReader } from "./usage.ts";
 import { handleUsage, USAGE_PATH } from "./usage-api.ts";
 import { handleWorkDetail } from "./work-detail.ts";
 import { agentDir, healthProviders, providerCount } from "./model-accounts.ts";
@@ -159,11 +161,12 @@ if (consentRefusal !== null) {
 
 const config = loadConfig();
 const runtime = runtimePaths();
+useOwnGit(runtime.home);
 const schemaRun = runtimePaths().run;
 const gcHome = runtimePaths();
 const gcRoots: GcRoots = { kind: installKind(), home: gcHome.home, backups: join(config.dataDir, "backups"), omo: gcHome.omo,
 	update: join(gcHome.home, "update"), tmp: process.env.TMPDIR || tmpdir(), agents: gcHome.agents };
-const systemGc = systemGcDeps(join(import.meta.dir, ".."), { ...process.env, ZIGMINI_HOME: gcHome.home });
+const systemGc = systemGcDeps(join(import.meta.dir, ".."), { ...process.env, ZIGMINI_HOME: gcHome.home }, undefined, () => workCwds(true));
 const silentDaemons = new SilentDaemons(() => performance.now(), 3 * config.daemonLookMs);
 const gcDeps = { ...systemGc, rpcUnits: async () => silentDaemons.look(await systemGc.rpcUnits()) };
 const store = new Store(config.dataDir);
@@ -331,8 +334,9 @@ attachmentService.recover().catch((error) => console.error("attachment recovery:
 const agentToolBindings = new AgentToolBindings();
 // Improvement 592: the registered-agent lock of this process (src/agent/lock.ts says how to reopen).
 const agentsLocked = agentFeatureLocked();
+const newerWay = new NewerWayAccounts({ get: (key) => store.getSetting(key), set: (key, value) => store.setSetting(key, value) });
 const usageReader = new UsageReader({
-	dir: agentDir(), inContainer: existsSync("/.dockerenv"),
+	dir: agentDir(), inContainer: existsSync("/.dockerenv"), staysNewer: (clientId) => newerWay.has(clientId),
 	engineLook: (provider) => omo.command<EngineLook>("get_subscription_limits", { look: provider }),
 });
 const hub = new Hub(
@@ -570,6 +574,7 @@ const accounts = new AccountsService({
 		return () => clearTimeout(timer);
 	},
 	savedModel: () => store.getSetting("omo.model"),
+	readAuth: () => readAuth(agentDir()), newerWay,
 });
 // Web onboarding todo 16: the re-login notice (todo 8) reads this service; attached before the engine link starts below. Its reads at
 // engine ready, on auth_accounts_changed and after a sign-in turn error are background reads: only on an open session (follow-up 20).
@@ -1242,9 +1247,10 @@ async function handle(req: Request, srv: Server<Conn>, trusted: boolean, encrypt
 			return Response.json(reminders.notify(body.title.trim(), typeof body.note === "string" ? body.note : "", Date.now()));
 		}
 	} else {
-		// The app port serves only the Android app: no web UI and no browsers. Only these four paths need no device credential;
-		// the APK download (a link token instead) is the one a browser may fetch.
+		// The app port serves only the Android app: no web UI and no browsers. Only these five paths need no device credential;
+		// the APK download and the page that leads a phone to it (a link token instead) are the ones a browser may fetch.
 		if (url.pathname === APK_PATH) return serveApk(req, url, { source: apkSource, links: downloadLinks });
+		if (url.pathname === APK_PAGE_PATH) return serveApkPage(req, url, { source: apkSource, links: downloadLinks });
 		if (url.pathname === ENROLL_PING_PATH && req.method === "GET") return Response.json({ ok: true });
 		if (url.pathname === ENROLL_EXCHANGE_PATH) {
 			return exchangeEnrollToken(req, srv.requestIP(req)?.address ?? "unknown", { store, limiter: exchangeLimiter, now: Date.now, gatewayId: GATEWAY_ID, encrypted,
@@ -1384,7 +1390,8 @@ async function handle(req: Request, srv: Server<Conn>, trusted: boolean, encrypt
 	// Reserve before parsing bodies: decisions, voice and auxiliary workers can
 	// otherwise cross native admission after a maintenance check.
 	const nativeRoute = url.pathname.startsWith("/api/decisions") || url.pathname === "/api/voice" ||
-		url.pathname === "/api/tts/summary" || url.pathname === "/api/model" || url.pathname === "/api/commands" || url.pathname === USAGE_PATH;
+		url.pathname === "/api/tts/summary" || url.pathname === "/api/model" || url.pathname === "/api/model/thinking" ||
+		url.pathname === "/api/commands" || url.pathname === USAGE_PATH;
 	return nativeRoute ? hub.admitWorkRequest(() => routeApi(req, url)) : routeApi(req, url);
 }
 
@@ -1505,6 +1512,20 @@ async function routeApi(req: Request, url: URL): Promise<Response> {
 				return Response.json({ error: missing ? code : code === "stale_model_state" ? code : "model_state_unavailable" }, { status: missing ? 404 : 503 });
 			}
 			return Response.json({ error: error instanceof Error ? error.message : String(error) }, { status: 503 });
+		}
+	}
+	if (url.pathname === "/api/model/thinking" && req.method === "PUT") {
+		const conv = url.searchParams.get("conv");
+		if (conv !== null && conv !== "main") return Response.json({ error: "model_change_scope_unsupported" }, { status: 400 });
+		const body: unknown = await req.json().catch(() => null);
+		if (!body || typeof body !== "object" || !("level" in body) || typeof body.level !== "string") {
+			return Response.json({ error: "unknown_thinking_level" }, { status: 400 });
+		}
+		try {
+			return Response.json(await hub.setThinkingLevel(body.level));
+		} catch (error) {
+			const message = error instanceof Error ? error.message : String(error);
+			return Response.json({ error: message }, { status: message === "unknown_thinking_level" ? 400 : 503 });
 		}
 	}
 	if (url.pathname === "/api/model" && req.method === "PUT") {

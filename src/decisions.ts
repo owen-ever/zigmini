@@ -302,6 +302,23 @@ export class DecisionService {
 		this.toolAnswered = listener;
 	}
 
+	private changedIn: ((scope: string) => void) | undefined;
+
+	/** Bug 1024: called with the scope of every new or changed decision, whatever changed it; the Hub tells a work's session what it waits for. */
+	onChangedIn(listener: (scope: string) => void): void {
+		this.changedIn = listener;
+	}
+
+	/**
+	 * Bug 1024: the required questions of a work that take the user's answer now, so the work has to wait for it: the engine waits on them, or an
+	 * instruction ended that wait. One that expired, is under review or got lost takes none: the work goes on and can ask again. The work never
+	 * waits for one with waitForAnswer false.
+	 */
+	waitingQuestions(scope: string): number {
+		return this.store.openDecisions(scope).filter((decision) => decision.method === "question" && !decision.permission && decision.required &&
+			decision.status === "pending" && decision.submissionId === null && (decision.bindingState === "live" || releasedWorkQuestion(decision)) && !detachedQuestion(decision)).length;
+	}
+
 	info(decision: Decision): DecisionInfo {
 		if (collaborationStageDecision(decision)) return { ...decision, work: null, allowedActions: [] };
 		if (this.store.toolPermissions.isToolPurpose(decision.id) || this.store.isScheduledRunProposal(decision.id)) {
@@ -940,6 +957,7 @@ export class DecisionService {
 						this.options.onHistory?.(event);
 					}
 					this.publish({ decision: this.info(decision), counters: this.store.decisionCounters() });
+					this.changedIn?.(decision.scope);
 				}
 				const times: number[] = [];
 				if (unresolved(decision) && decision.bindingState === "live" && decision.deadlineAt !== null) times.push(decision.deadlineAt);

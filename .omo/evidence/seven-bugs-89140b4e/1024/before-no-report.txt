@@ -1,0 +1,29 @@
+$ bun host/heavy-slot.ts run test --clean-env -- bun test --preload "./.omo/iso1024.js" ./test/contract/work-goal-question.contract.test.ts
+bun test v1.4.2 (744846f84)
+
+test/contract/work-goal-question.contract.test.ts:
+ISOLATED <tmp>/q1024-2kBXTs 9 test.q1024.42050 <tmp>/q1024-2kBXTs/bun
+CHILD <tmp>/q1024-2kBXTs 9 test.q1024.42050 <tmp>/q1024-2kBXTs/bun
+CHILD <tmp>/zgw-contract-Jim05q/gateway 61947 test.q1024.42050 <tmp>/q1024-2kBXTs/bun
+omo history read {"conv":"main","kind":"full","entries":19}
+WORK_GOAL window_s=45 goal_wakes=8
+ 95 | 				const first = events.slice(i + 1).find(next => next.type === "message_start" || next.type === "agent_end");
+ 96 | 				return (first?.message as { customType?: string } | undefined)?.customType === "goal-continuation";
+ 97 | 			}).length;
+ 98 | 		};
+ 99 | 		console.log(`WORK_GOAL window_s=45 goal_wakes=${wakes()}`);
+100 | 		expect(wakes()).toBe(0);
+                        ^
+error: expect(received).toBe(expected)
+
+Expected: 0
+Received: 8
+
+      at <anonymous> (<tmp>/bug1024-old.k3GaJY/tree/test/contract/work-goal-question.contract.test.ts:100:19)
+(fail) a work handles instructions but its goal rests until the released question is answered [53079.02ms]
+
+ 0 pass
+ 1 fail
+ 5 expect() calls
+Ran 1 test across 1 file. [53.13s]
+error: script "heavy" exited with code 1

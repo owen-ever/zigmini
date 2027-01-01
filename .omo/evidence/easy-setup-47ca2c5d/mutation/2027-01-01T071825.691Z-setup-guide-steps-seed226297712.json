@@ -1,0 +1,116 @@
+{
+  "target": "setup-guide-steps",
+  "seed": 226297712,
+  "count": 7,
+  "candidates": 7,
+  "excluded": {},
+  "control": {
+    "id": "control-web/setup-guide.js",
+    "file": "web/setup-guide.js",
+    "line": 109,
+    "operator": "equality-flip",
+    "before": "\treturn GUIDE[page].find((entry) => doc.querySelector(entry.when) !== null)?.id ?? null;",
+    "after": "\treturn GUIDE[page].find((entry) => doc.querySelector(entry.when) !== null)?.id ?? null;",
+    "killedBy": null,
+    "verdict": "survived",
+    "ms": 88,
+    "peakBytes": 71417856
+  },
+  "ms": 1511,
+  "results": [
+    {
+      "id": "web/setup-guide.js#equality-flip#0#return GUIDE[page].find((entry) => doc.querySelector(entry.when) !== null)?.id ?? null;",
+      "file": "web/setup-guide.js",
+      "line": 109,
+      "operator": "equality-flip",
+      "before": "\treturn GUIDE[page].find((entry) => doc.querySelector(entry.when) !== null)?.id ?? null;",
+      "after": "\treturn GUIDE[page].find((entry) => doc.querySelector(entry.when) === null)?.id ?? null;",
+      "killedBy": "every state of /setup is found by what stands on the page, and the list holds no state that no page can be in: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 73,
+      "peakBytes": 42270720
+    },
+    {
+      "id": "web/setup-guide.js#statement-deletion#0#return followGuide(doc, win, options);",
+      "file": "web/setup-guide.js",
+      "line": 285,
+      "operator": "statement-deletion",
+      "before": "\treturn followGuide(doc, win, options);",
+      "after": "",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 90,
+      "peakBytes": 68812800
+    },
+    {
+      "id": "web/setup-guide.js#boolean-flip#2#new win.MutationObserver(name).observe(doc.body, { subtree: true, childList: true, attributes: true });",
+      "file": "web/setup-guide.js",
+      "line": 284,
+      "operator": "boolean-flip",
+      "before": "\tnew win.MutationObserver(name).observe(doc.body, { subtree: true, childList: true, attributes: true });",
+      "after": "\tnew win.MutationObserver(name).observe(doc.body, { subtree: true, childList: true, attributes: false });",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 130,
+      "peakBytes": 71974912
+    },
+    {
+      "id": "web/setup-guide.js#boolean-flip#0#new win.MutationObserver(name).observe(doc.body, { subtree: true, childList: true, attributes: true });",
+      "file": "web/setup-guide.js",
+      "line": 284,
+      "operator": "boolean-flip",
+      "before": "\tnew win.MutationObserver(name).observe(doc.body, { subtree: true, childList: true, attributes: true });",
+      "after": "\tnew win.MutationObserver(name).observe(doc.body, { subtree: false, childList: true, attributes: true });",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 106,
+      "peakBytes": 71139328
+    },
+    {
+      "id": "web/setup-guide.js#boolean-flip#1#new win.MutationObserver(name).observe(doc.body, { subtree: true, childList: true, attributes: true });",
+      "file": "web/setup-guide.js",
+      "line": 284,
+      "operator": "boolean-flip",
+      "before": "\tnew win.MutationObserver(name).observe(doc.body, { subtree: true, childList: true, attributes: true });",
+      "after": "\tnew win.MutationObserver(name).observe(doc.body, { subtree: true, childList: false, attributes: true });",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 88,
+      "peakBytes": 70434816
+    },
+    {
+      "id": "web/setup-guide.js#statement-deletion#0#return GUIDE[page].find((entry) => doc.querySelector(entry.when) !== null)?.id ?? null;",
+      "file": "web/setup-guide.js",
+      "line": 109,
+      "operator": "statement-deletion",
+      "before": "\treturn GUIDE[page].find((entry) => doc.querySelector(entry.when) !== null)?.id ?? null;",
+      "after": "",
+      "killedBy": "every state of /setup is found by what stands on the page, and the list holds no state that no page can be in: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 79,
+      "peakBytes": 41844736
+    },
+    {
+      "id": "web/setup-guide.js#equality-flip#0#if (doc.documentElement.getAttribute(GUIDE_STATE_ATTR) !== state) doc.documentElement.setAttribute(GUIDE_STATE_ATTR, state);",
+      "file": "web/setup-guide.js",
+      "line": 281,
+      "operator": "equality-flip",
+      "before": "\t\tif (doc.documentElement.getAttribute(GUIDE_STATE_ATTR) !== state) doc.documentElement.setAttribute(GUIDE_STATE_ATTR, state);",
+      "after": "\t\tif (doc.documentElement.getAttribute(GUIDE_STATE_ATTR) === state) doc.documentElement.setAttribute(GUIDE_STATE_ATTR, state);",
+      "killedBy": "the guide follows the page: a change names the new state, the same state is not written again, and leaving the steps takes it away: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 99,
+      "peakBytes": 71499776
+    }
+  ],
+  "survivors": [
+    "web/setup-guide.js#statement-deletion#0#return followGuide(doc, win, options);",
+    "web/setup-guide.js#boolean-flip#2#new win.MutationObserver(name).observe(doc.body, { subtree: true, childList: true, attributes: true });",
+    "web/setup-guide.js#boolean-flip#0#new win.MutationObserver(name).observe(doc.body, { subtree: true, childList: true, attributes: true });",
+    "web/setup-guide.js#boolean-flip#1#new win.MutationObserver(name).observe(doc.body, { subtree: true, childList: true, attributes: true });"
+  ],
+  "watched": [
+    "every state of /setup is found by what stands on the page, and the list holds no state that no page can be in",
+    "the guide follows the page: a change names the new state, the same state is not written again, and leaving the steps takes it away"
+  ]
+}

@@ -1,0 +1,130 @@
+엔진의 검사, 2027-01-01 KST, 맥(arm64)
+
+== 바뀐 파일의 형식과 모양 (bun 1.5.0 fmt --check, lint --max-warnings 0): 종료 코드 0
+== 엔진 전체의 타입 검사 (node scripts/bun-check.mjs --all): 고치기 전과 뒤가 같은 오류 83개. 모두 시험 파일과 스크립트 하나(rpc-inbound-samples.ts)이고 바꾼 파일에는 없음
+== 원본의 관련 시험 (machine-ops 네 파일과 conformance, coding-agent의 grep, tools, find 관련 16묶음)
+machine-ops  고치기 전: 1 실패, 68 통과, 1 건너뜀   고친 뒤: 같음
+  실패는 둘 다 glob-sorted-limit의 fd 쪽("readline was closed")입니다. 작업 cd9bcdc5와 81d72c54도 같은 것을 적었습니다.
+coding-agent 고치기 전: 344 통과                   고친 뒤: 343 통과, 1 실패
+  실패는 native-engine.test.ts의 "maps every request option and passes aligned results through unchanged"입니다. 글로브 "*.ts"를 내장 모듈에 글자 그대로 넘긴다고 적은 시험이고,
+  1021의 수정은 일부러 "*.[tT][sS]"로 바꿔 넘깁니다. 원본의 시험은 엔진에 들어가지 않고, 저장소 규칙(host/omo-check/source/README.md)대로 고치지 않았습니다.
+
+== 새 시험과 이웃 시험 (bun test ./test/engine-source/<이름>.test.ts). "fails:"는 그 패치가 없는 엔진에서 실패하는 것을 확인하는 시험입니다.
+-- glob-anchored
+(pass) engine source patch glob-anchored > bug 1019: a pattern with a folder starts at the search path, with fd on every platform and without it, and fd goes no deeper [610.27ms]
+(pass) engine source patch glob-anchored > bug 1019: the empty answer of such a pattern gives the pattern for every folder [1.02ms]
+(pass) engine source patch glob-anchored > a name, and a pattern with '**/' in front, still match at every depth [55.37ms]
+(pass) engine source patch glob-anchored > the empty answer of a pattern that looked everywhere, or that names its own folder, gives no other pattern [0.24ms]
+(pass) the engine without glob-anchored > fails: bug 1019: a pattern with a folder starts at the search path, with fd on every platform and without it, and fd goes no deeper [18.79ms]
+(pass) the engine without glob-anchored > fails: bug 1019: the empty answer of such a pattern gives the pattern for every folder [0.56ms]
+(pass) the engine without glob-anchored > also holds: a name, and a pattern with '**/' in front, still match at every depth [197.04ms]
+(pass) the engine without glob-anchored > also holds: the empty answer of a pattern that looked everywhere, or that names its own folder, gives no other pattern [0.10ms]
+ 8 pass
+ 0 fail
+Ran 8 tests across 1 file. [3.07s]
+-- glob-name-forms
+(pass) engine source patch glob-name-forms > bug 1020: a pattern in either form finds a name in either form, and fd is asked for no less, on every platform [1947.13ms]
+(pass) engine source patch glob-name-forms > bug 1020: a search without fd finds the same names [365.62ms]
+(pass) engine source patch glob-name-forms > the limit counts the files that are left, and fd does not stop before there are enough [99.17ms]
+(pass) engine source patch glob-name-forms > a pattern of plain letters is left to fd alone, with its limit [227.04ms]
+(pass) the engine without glob-name-forms > fails: bug 1020: a pattern in either form finds a name in either form, and fd is asked for no less, on every platform [98.97ms]
+(pass) the engine without glob-name-forms > fails: bug 1020: a search without fd finds the same names [4.91ms]
+(pass) the engine without glob-name-forms > fails: the limit counts the files that are left, and fd does not stop before there are enough [73.86ms]
+(pass) the engine without glob-name-forms > also holds: a pattern of plain letters is left to fd alone, with its limit [127.74ms]
+ 8 pass
+ 0 fail
+Ran 8 tests across 1 file. [5.42s]
+-- grep-globs
+(pass) engine source patch grep-globs > bug 1021: a content search reads the files that the file search finds; the native engine is asked for more when it can't tell them, and without a limit [485.60ms]
+(pass) engine source patch grep-globs > the native engine is asked only for names that can fit, and for every file when the glob's last part says nothing [92.01ms]
+(pass) engine source patch grep-globs > a glob that the native engine reads the same way goes to it with the limit, for upper and lower case and from the folder that is searched [31.65ms]
+(pass) engine source patch grep-globs > without the native engine every glob chooses the same files, and ripgrep gets only what spares it whole folders [1664.82ms]
+(pass) engine source patch grep-globs > the matches of a file that a glob chose from the searched folder are read, and the next page is told [63.06ms]
+(pass) engine source patch grep-globs > a glob with an open bracket is an error without the native engine, too [5.22ms]
+(pass) engine source patch grep-globs > a glob with an open bracket goes to the native engine as it is, and a search without a glob gives it none [44.32ms]
+(pass) engine source patch grep-globs > a file that is named itself is searched whatever the globs are [11.23ms]
+(pass) the engine without grep-globs > fails: bug 1021: a content search reads the files that the file search finds; the native engine is asked for more when it can't tell them, and without a limit [27.61ms]
+(pass) the engine without grep-globs > fails: the native engine is asked only for names that can fit, and for every file when the glob's last part says nothing [7.69ms]
+(pass) the engine without grep-globs > fails: a glob that the native engine reads the same way goes to it with the limit, for upper and lower case and from the folder that is searched [7.02ms]
+(pass) the engine without grep-globs > fails: without the native engine every glob chooses the same files, and ripgrep gets only what spares it whole folders [84.48ms]
+(pass) the engine without grep-globs > fails: the matches of a file that a glob chose from the searched folder are read, and the next page is told [7.13ms]
+(pass) the engine without grep-globs > fails: a glob with an open bracket is an error without the native engine, too [110.23ms]
+(pass) the engine without grep-globs > also holds: a glob with an open bracket goes to the native engine as it is, and a search without a glob gives it none [170.37ms]
+(pass) the engine without grep-globs > also holds: a file that is named itself is searched whatever the globs are [17.15ms]
+ 16 pass
+ 0 fail
+Ran 16 tests across 1 file. [4.93s]
+-- glob-escaped-folder
+(pass) engine source patch glob-escaped-folder > bug 1022: a full path, and one with '..', finds what is in a folder whose name has protected characters [49.16ms]
+(pass) engine source patch glob-escaped-folder > a protected '..' is still the folder above, so a search that may not leave its folder refuses it [2.89ms]
+(pass) engine source patch glob-escaped-folder > the patterns that worked find the same files [23.56ms]
+(pass) engine source patch glob-escaped-folder > on Windows a full path is still cut at every '\' [20.01ms]
+(pass) engine source patch glob-escaped-folder > a search that may not leave its folder still refuses '..' there and finds its own files [4.56ms]
+(pass) the engine without glob-escaped-folder > fails: bug 1022: a full path, and one with '..', finds what is in a folder whose name has protected characters [19.58ms]
+(pass) the engine without glob-escaped-folder > fails: a protected '..' is still the folder above, so a search that may not leave its folder refuses it [4.95ms]
+(pass) the engine without glob-escaped-folder > also holds: the patterns that worked find the same files [11.15ms]
+(pass) the engine without glob-escaped-folder > also holds: on Windows a full path is still cut at every '\' [19.16ms]
+(pass) the engine without glob-escaped-folder > also holds: a search that may not leave its folder still refuses '..' there and finds its own files [4.32ms]
+ 10 pass
+ 0 fail
+Ran 10 tests across 1 file. [2.33s]
+-- glob-exact
+(pass) engine source patch glob-exact > bug 1016: a pattern with a full path or '..' finds with fd only what is right below its folder, and fd goes no deeper [438.48ms]
+(pass) engine source patch glob-exact > bug 1016: a search without fd finds the same files and reads no folder that the pattern can't reach [260.50ms]
+(pass) engine source patch glob-exact > bug 1016: a pattern at the top of a disk makes fd read that folder and not the disk [21.36ms]
+(pass) engine source patch glob-exact > bug 1016: of the folders that macOS protects, the answer names only those where the pattern can find something [11.79ms]
+(pass) engine source patch glob-exact > bug 1013: '?' and '[...]' stand for one letter of any language, and an empty branch counts, with fd on every platform [1625.10ms]
+(pass) engine source patch glob-exact > bug 1013: a search without fd reads patterns the same way [357.18ms]
+(pass) engine source patch glob-exact > bug 1013: a star still takes any byte, as a name on Linux need not be UTF-8 [7.28ms]
+(pass) engine source patch glob-exact > fd still lists hidden files, obeys .gitignore outside a repository, and stops at the limit [10.22ms]
+(pass) engine source patch glob-exact > a pattern that fd can't read goes to it as it is, so the search ends with fd's error and not with no files [15.21ms]
+(pass) engine source patch glob-exact > a folder that isn't there is an error [9.36ms]
+(pass) engine source patch glob-exact > a search without fd stops at the limit and skips .git and node_modules [9.83ms]
+(pass) engine source patch glob-exact > a caller that says nothing about the start of a pattern gets every depth [7.36ms]
+(pass) the engine without glob-exact > fails: bug 1016: a pattern with a full path or '..' finds with fd only what is right below its folder, and fd goes no deeper [21.16ms]
+(pass) the engine without glob-exact > fails: bug 1016: a search without fd finds the same files and reads no folder that the pattern can't reach [6.28ms]
+(pass) the engine without glob-exact > fails: bug 1016: a pattern at the top of a disk makes fd read that folder and not the disk [7.05ms]
+(pass) the engine without glob-exact > fails: bug 1016: of the folders that macOS protects, the answer names only those where the pattern can find something [4.35ms]
+(pass) the engine without glob-exact > fails: bug 1013: '?' and '[...]' stand for one letter of any language, and an empty branch counts, with fd on every platform [8.02ms]
+(pass) the engine without glob-exact > fails: bug 1013: a search without fd reads patterns the same way [15.65ms]
+(pass) the engine without glob-exact > fails: bug 1013: a star still takes any byte, as a name on Linux need not be UTF-8 [5.33ms]
+(pass) the engine without glob-exact > also holds: fd still lists hidden files, obeys .gitignore outside a repository, and stops at the limit [13.04ms]
+(pass) the engine without glob-exact > also holds: a pattern that fd can't read goes to it as it is, so the search ends with fd's error and not with no files [42.31ms]
+(pass) the engine without glob-exact > also holds: a folder that isn't there is an error [5.92ms]
+(pass) the engine without glob-exact > also holds: a search without fd stops at the limit and skips .git and node_modules [7.30ms]
+(pass) the engine without glob-exact > also holds: a caller that says nothing about the start of a pattern gets every depth [4.04ms]
+ 24 pass
+ 0 fail
+Ran 24 tests across 1 file. [4.79s]
+-- glob-windows-fd
+(pass) engine source patch glob-windows-fd > bug 1003: on Windows fd gets a pattern with a folder as one regular expression, and it finds what fd finds on a Mac [4299.12ms]
+(pass) engine source patch glob-windows-fd > bug 1003: on Windows a pattern with \ goes to fd as the same pattern with /, and so do both in one pattern [7934.04ms]
+(pass) engine source patch glob-windows-fd > bug 1003: on Windows a search without fd takes \ for / in a pattern, too [6.51ms]
+(pass) engine source patch glob-windows-fd > bug 1003: on Windows a pattern with an open bracket goes to fd as it is, so the search ends with fd's error and not with no files [687.26ms]
+(pass) engine source patch glob-windows-fd > bug 1003: fd comes from the pinned release, without a question for the newest one [16.81ms]
+(pass) engine source patch glob-windows-fd > bug 1003: searches that start together all get the fd that is in place first, also when it can't be replaced [9.19ms]
+(pass) engine source patch glob-windows-fd > bug 1003: an fd with another SHA-256 is not put in place, and the search says why [4.80ms]
+(pass) engine source patch glob-windows-fd > elsewhere fd gets the pattern as a glob, and so it does on Windows for a pattern without a folder [2078.38ms]
+(pass) engine source patch glob-windows-fd > the search without fd reads patterns as before [36.79ms]
+(pass) the engine without glob-windows-fd > fails: bug 1003: on Windows fd gets a pattern with a folder as one regular expression, and it finds what fd finds on a Mac [238.94ms]
+(pass) the engine without glob-windows-fd > fails: bug 1003: on Windows a pattern with \ goes to fd as the same pattern with /, and so do both in one pattern [454.22ms]
+(pass) the engine without glob-windows-fd > fails: bug 1003: on Windows a search without fd takes \ for / in a pattern, too [2.74ms]
+(pass) the engine without glob-windows-fd > fails: bug 1003: on Windows a pattern with an open bracket goes to fd as it is, so the search ends with fd's error and not with no files [226.85ms]
+(pass) the engine without glob-windows-fd > fails: bug 1003: fd comes from the pinned release, without a question for the newest one [11.04ms]
+(pass) the engine without glob-windows-fd > fails: bug 1003: searches that start together all get the fd that is in place first, also when it can't be replaced [7.26ms]
+(pass) the engine without glob-windows-fd > fails: bug 1003: an fd with another SHA-256 is not put in place, and the search says why [78.15ms]
+(pass) the engine without glob-windows-fd > also holds: elsewhere fd gets the pattern as a glob, and so it does on Windows for a pattern without a folder [1840.24ms]
+(pass) the engine without glob-windows-fd > also holds: the search without fd reads patterns as before [6.80ms]
+ 18 pass
+ 0 fail
+Ran 18 tests across 1 file. [19.63s]
+-- find-unsearched
+(pass) engine source patch find-unsearched > a search names the folders it left out, and a folder inside one of them not again [517.86ms]
+(pass) engine source patch find-unsearched > the find tool tells the model, with matches elsewhere and without any (macOS) [103.31ms]
+(pass) engine source patch find-unsearched > a search that starts inside such a folder searches it and names none [71.16ms]
+(pass) the engine without find-unsearched > fails: a search names the folders it left out, and a folder inside one of them not again [29.16ms]
+(pass) the engine without find-unsearched > fails: the find tool tells the model, with matches elsewhere and without any (macOS) [24.70ms]
+(pass) the engine without find-unsearched > also holds: a search that starts inside such a folder searches it and names none [80.81ms]
+ 6 pass
+ 0 fail
+Ran 6 tests across 1 file. [3.10s]

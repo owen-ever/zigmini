@@ -50,7 +50,7 @@ The web screen has three parts.
 
 - Menu on the left: **Chat** (the chat with the default agent), **Inbox**, **Work status** and **Settings**. One of them fills the middle of the screen at a time. Under the logo, a line shows the gateway connection. When the agent engine isn't ready, that line says so, too. Below the menu are your agents, your profile and the default agent's profile. While an agent conversation is open, the profile shows that agent's name and icon instead.
 - The screen in the middle: the chat has a header, the message list and the input box.
-- Side column on the right, next to the chat and the inbox: your AI subscription usage, the work status drawing, and **Items to check** with the questions that wait for you. **Fold** turns the column into a narrow strip with three numbers. Press one of them to open the column at that part. The usage number belongs to the account that the default agent's model uses. Point at it to see which account that is.
+- Side column on the right, next to the chat and the inbox: your AI subscription usage, the work status drawing, and **Items to check** with the questions that wait for you. **Fold** turns the column into a narrow strip with three numbers. Press one of them to open the column at that part. The usage number belongs to the account that the default agent's model uses. Point at it to see which account that is. A small warning triangle at its upper right means that an account has used all of its 5-hour limit; point at the number to see which account and when the limit resets.
 
 On a smaller window, or when you zoom in with the browser, the screen makes room by itself.
 
@@ -64,6 +64,7 @@ The header of the chat has these items.
 | Item | What it does |
 | --- | --- |
 | Model picker | Shows this conversation's model. A dedicated model has "(designated model)" beside the locked picker, so the designation stays visible even when a long name is shortened. In main, a change sets the global model. In an agent conversation without a designated model, a change applies to that conversation only, and **Follow global model** drops that conversation's own choice so it follows the global model again. A pending switch is shown separately and applies after compaction on the next message. |
+| Thinking level | Chooses how long main thinks before it answers. It's beside the model and offers only the levels the current model can use. A higher level makes answers more careful, but they take longer and can use more of your allowance. It doesn't stop an answer that is being written and applies from the next request. If a new model doesn't have the old level, the engine picks another one, and the new level is shown beside it. You don't see it in other conversations, or with a model that has fewer than two levels. |
 | New session | Starts a fresh agent session for this conversation. A confirmation comes first. The history on screen stays, and part of the recent conversation is handed to the new session. In an agent conversation whose definition changed, the button is highlighted and reads "Apply with new session". In main, when something holds the change, a "New session is held" card shows instead. It lists why it is held (for example "A turn is running" or "Subtasks are running"), when the change happens, what moves to the new session (part of the recent conversation, open works and decisions, an unfinished goal, unfinished todo items, subtasks that keep running) and what stops when the old session closes. Click Change anyway or Cancel. Change anyway schedules a forced change: a running turn finishes first, open confirmations or questions must close first, and the gateway waits up to 5 minutes for background work before it closes the old session. |
 | **…** (More) | Opens a small menu with the four items below. |
 | … > Voice | Opens the voice settings. See [2.9 Voice on the web](#29-voice-on-the-web). |
@@ -318,7 +319,7 @@ You can send up to 4 images at once: PNG, JPEG, GIF or WebP. Images upload when 
 
 Type `@` at the start of the input box or after a space. There's no separate button for files. The **Files on this Mac** picker lists files on the Mac that runs the gateway. It never lists files on your browser's computer or on your phone. There's no extra folder or device to set up. An `@` inside a word, such as an email address, stays plain text, and so do `\@` and `@@`.
 
-On a Windows PC, file attachments don't work yet. You can tell Zig in words where the file is instead.
+On a Windows PC, file attachments don't work yet. The file row of the attach menu is dimmed. It tells you so when you press it, and when you drop or paste a file. Photos do work. You can also tell Zig in words where the file is.
 
 The list works like the `/` command menu. `@` alone lists your home folder (`~`). Type a path to list a folder, for example `@Documents/`. The text after the last `/` keeps only the names that start with it. Pick a folder to add it to the path and list it. Pick a file to attach it. Names that start with `.` show only when you type the `.`. Links can't be selected.
 
@@ -470,11 +471,12 @@ Without a conversation open, the **Work status** screen shows the details of the
 The usage panel stands at the top of the side column (on a phone, at the top of **Work**). It has a row for each limit of your Claude and ChatGPT accounts, and in it a cell for each account: its number, a percentage, a bar and the time until the limit starts over.
 
 - The accounts have the same numbers and the same order as in **Settings > Model accounts**. The account at the top there is number 1. When you move one with **↑** or **↓**, the web, the app and the answer to `/usage` follow at once. The providers aren't asked again for that.
+- If an account has a 5-hour limit, a row such as "Claude · 5-hour" stands above the weekly one. You reach this limit first, so an account can be stopped while much of its week is left. If none of your accounts with that provider has such a limit, as with Claude Ultra, the row isn't there.
 - **Used** and **Left** switch every number and every bar between what you have used and what is left.
 - Point at the line across a bar to see the **suggested usage**: how much would be used by now if you used the same amount every hour until the limit starts over. On a phone's web page, press the line. In the app, press the bar. In the "Used" view, a bar that ends before the line lasts until the limit starts over.
 - Press **Details** at the end of a row to see all limits of those accounts.
 - An account that needs a new sign-in, or whose limits couldn't be read, says so in its cell. When a provider doesn't answer, the panel keeps the last values it saw and says how old they are.
-- The gateway asks the providers at most once every 10 minutes. So the panel can be a few minutes behind.
+- The gateway asks the providers at most once every 10 minutes. So the panel can be a few minutes behind. When a limit starts over, the gateway asks once more. Until the new value is there, the cell says **Reset**.
 
 ### 2.8 Settings
 
@@ -628,6 +630,8 @@ The update button is held, or asks for more, in these cases.
 
 An update restarts the gateway and the bridge. Connections and running chats may drop for a moment. Progress shows below. When it's done, reload the page.
 
+On a slow internet connection the update waits, however long the download takes. If the connection goes dead while the new version is downloading, the update ends after about 4 minutes, 8 at most. The version you use keeps running, and the line below says what happened and what to do.
+
 A newer shared data format needs a compatible engine release. Do not lower the
 stored format number or reset the agent folder. If a new generation refuses to
 start, the update reports that reason and keeps the old running generation when
@@ -643,20 +647,23 @@ The Claude row (Anthropic Subscription) and the ChatGPT row (ChatGPT Subscriptio
 **Signing in with a Claude subscription**
 
 1. Press **Sign in** in the Claude row.
-2. Press **Browser login (default)**.
-3. Click the address that shows up. Sign in on the Claude page that opens and approve.
-4. Come back to zigmini. The page moves on by itself and says "Signed in."
+2. Press **Sign in with the browser**. It says "Recommended" beside it: you approve and you're done, with no code to copy.
+3. Press **Open the sign-in page**. Sign in on the Claude page that opens in a new tab and approve.
+4. Come back to zigmini and wait. You don't have to press anything: the page changes to "Signed in" by itself.
 
-If you approved and the page doesn't move on, open **Spare field, only if the approval does not finish**. Paste the code the Claude page shows and press **Submit**. If you pick **Copy code login (headless)** in step 2, you sign in by pasting the code from the start.
+If you approved and the page doesn't change, open **If it does not work**. Paste the code the Claude page shows and press **Submit**. If you pick **Sign in with a code** in step 2, you sign in by pasting the code from the start.
 
 **Signing in with a ChatGPT subscription**
 
 1. Press **Sign in** in the ChatGPT row.
-2. Press **Continue with ChatGPT**. **Legacy sign-in (existing users)** is for people who already signed in the old way.
-3. Click the address that shows up. Sign in on the ChatGPT page that opens.
-4. When the zigmini page moves on by itself, you're done. If it doesn't, copy the last address the browser opened, paste it into the field and press **Submit**.
+2. Click the address that shows up. Sign in on the ChatGPT page that opens.
+3. When the zigmini page moves on by itself, you're done. If it doesn't, copy the last address the browser opened, paste it into the field and press **Submit**.
 
-zigmini can't show the remaining limit of an account you signed in with **Continue with ChatGPT**. When you send `/usage`, this account's line says so and gives you the address of the page where you can see the limit: [chatgpt.com/settings/usage](https://chatgpt.com/settings/usage). That doesn't mean the sign-in failed, so you don't need to sign in again.
+On the ChatGPT Free or Go plan, a note and the button **Sign in once more** show up under the account after you signed in. On these plans, GPT answers only after you sign in once more. Press the button and sign in to the same ChatGPT account. zigmini can't show how much such an account has left, so look in the ChatGPT settings, under Usage: [chatgpt.com/settings/usage](https://chatgpt.com/settings/usage). If you move to Plus or a higher plan later, sign in anew with **Add an account** and take the earlier account away with **Remove**. Then your usage shows up.
+
+An account you signed in with **Continue with ChatGPT** in an older version keeps working. But ChatGPT doesn't tell zigmini how much of its limit is left. When you send `/usage`, this account's line says so and gives you the address of the page where you can see the limit: [chatgpt.com/settings/usage](https://chatgpt.com/settings/usage).
+
+On Plus or a higher plan you can see the limit in zigmini, too. Press **Sign in again** on that account and sign in to the same ChatGPT account. The new sign-in takes the old account's place. If you cancel on the way, the old account stays as it is. If you sign in to another ChatGPT account, you get one more account and the old one stays.
 
 **Using an API key**
 
@@ -684,7 +691,7 @@ zigmini can't show the remaining limit of an account you signed in with **Contin
 - Each account has **Sign in again**, **Pin**, **↑**/**↓** to change the order, and **Remove**. ChatGPT accounts and some Claude accounts also have **Test (uses one short request)**. It sends one short request with that very account and shows whether an answer came, or why not. No other account steps in. An account set by an environment variable has no buttons.
 - **Remove** asks once more. Press **Remove** to delete the account or **Keep** to go back. OMO in the terminal that uses the same folder loses the sign-in, too.
 - Under the account's name you see its state, such as **Pinned**, **Blocked** or **Not used**. The reason for a block is in the brackets.
-- **Terminal only (planned)** marks some providers (for example GitHub Copilot) and ChatGPT's **Device code login (headless)**. Such a sign-in shows a device code, which the gateway can't show yet. Use the Terminal app on the Mac for it. Click the button with this mark to see the command for this Mac and a **Copy the command** button. Copy the command, paste it into the Terminal app and press Return. When the screen opens, type `/login` and choose the account. If it shows a code, enter that code in your browser. If the provider also takes an API key, the page says so.
+- **Terminal only (planned)** marks some providers (for example GitHub Copilot). Their sign-in shows a device code, which the gateway can't show yet. Use the Terminal app on the Mac for it. Click the button with this mark to see the command for this Mac and a **Copy the command** button. Copy the command, paste it into the Terminal app and press Return. When the screen opens, type `/login` and choose the account. If it shows a code, enter that code in your browser. If the provider also takes an API key, the page says so.
 - Sign-in, keys and account changes are accepted only in this web page on the Mac itself (http://127.0.0.1) and, with the limits in 4.11, in the phone app. A page opened through a remote address (Tailscale Serve or your own domain) shows the account state only, with **Sign in on the Mac or in the phone app**.
 
 The section's first line says whether an account is ready. When an account needs a new sign-in (for example after an engine update), it says **An account needs a new sign-in. Press Sign in again on it.** and that account shows **Needs a new sign-in**. When another account of the same provider still works, the first line stays ready and only the blocked account's own row shows its state. The chat header shows no sign-in notice. Sending is never refused; a chat error that a new sign-in fixes shows **Sign in again**.
@@ -703,7 +710,7 @@ This section has these items.
 - There's no QR at first. Click **Create** to show the phone registration QR and the time it has left. It stays for 10 minutes and works once.
 - The QR goes away after 10 minutes, or when the phone is registered. Click **Create** again for a new one.
 - If you close the settings and open them again, the same QR shows for the time it has left. If you reload the page, start with **Create** again.
-- If the phone can't scan the QR, click **Copy the enrollment text**. The steps are in 4.2.
+- If the phone can't scan the QR, click **Copy the enrollment text**. The steps are in 4.2. If the app can't use the camera, it tells you how to allow it and how to enroll without it.
 - Until you pick how the phone connects, a note asks you to pick that first, and there's no **Create**. The same goes for **Download the app**.
 - The **Registered devices** list shows each device's name, model and last connection.
 - To remove a device, click **Revoke registration**, then click again when it reads **Select again to revoke**.
@@ -770,7 +777,7 @@ While a work runs and Zig has nothing to do, the gateway may send Zig's model on
 
 #### Cleanup
 
-The gateway shows two groups. "Work state" lists unfinished works that the gateway closed on evidence or that need a decision; these rows are read only. A row that needs a decision shows the note "Main will ask you to confirm", and a row the gateway closed shows "Closed from evidence". "Reclaim" lists things that are safe to remove: DB backups, engine version folders, leftover update files (old update logs and update packages; the newest saved package of an earlier version stays), temp folders, archived agent folders, merged worktrees, old gateway Docker images, deleted agent knowledge files, agent drafts and unused attachments. Tick the ones to remove and click "Clean the selected items". Files and folders go to the macOS Trash. The gateway removes the worktree of a work that merged and finished by itself; while a rule keeps one (for example a new file or a process inside), it shows as "Worktree of a finished work" with the reason. Docker images carry the "Cannot be undone" badge. "Select all" ticks every row you can pick, or clears them all; information rows such as the Docker build cache size can't be picked. "View log" shows the last 20 cleanup records. Old RPC daemons and orphaned test processes are stopped automatically. Details: [Housekeeping](operator.md#housekeeping).
+The gateway shows two groups. "Work state" lists unfinished works that the gateway closed on evidence or that need a decision; these rows are read only. A row that needs a decision shows the note "Main will ask you to confirm", and a row the gateway closed shows "Closed from evidence". "Reclaim" lists things that are safe to remove: DB backups, engine version folders, leftover update files (old update logs and update packages; the newest saved package of an earlier version stays), temp folders, archived agent folders, merged worktrees, old gateway Docker images, deleted agent knowledge files, agent drafts and unused attachments. A temp folder with git work that exists nowhere else (unmerged or uncommitted) isn't listed. Tick the ones to remove and click "Clean the selected items". Files and folders go to the macOS Trash. The gateway removes the worktree of a work that merged and finished by itself; while a rule keeps one (for example a new file or a process inside), it shows as "Worktree of a finished work" with the reason. Docker images carry the "Cannot be undone" badge. "Select all" ticks every row you can pick, or clears them all; information rows such as the Docker build cache size can't be picked. "View log" shows the last 20 cleanup records. Old RPC daemons and orphaned test processes are stopped automatically. Details: [Housekeeping](operator.md#housekeeping).
 
 Under the list, "Clean leftover update files automatically" moves the "Leftover update files" items to the Trash on its own, once per period: every day, every 7 days (the default), every 30 days, or a custom whole number of days from 1 to 365. It is off until you turn it on. The first run comes one period after you turn it on, and each later run one period after the last one; a gateway restart keeps the count. It never runs during an update, and the same rules keep the newest saved package of an earlier version and the files of a running update. Nothing else in the list is cleaned automatically.
 
@@ -1088,7 +1095,7 @@ Open it from **Inbox** in the bottom menu. The top shows counts for "Need a chec
 - Pick an answer and send it.
 - **Delete** removes the item after a confirm step. For a question still waiting, the button reads **Cancel the question and delete**.
 - **Show the original** jumps to the question card in chat.
-- When a work waits on a required question and main sends it a new instruction, the work handles the new instruction at once. The question stays in the inbox, and the step that depends on it waits for your answer.
+- When a work waits on a required question and main sends it a new instruction, the work handles the new instruction at once. The question stays in the inbox, and the step that depends on it waits for your answer. After the instruction, the work rests until you answer, even if it has a goal (automatic continuation).
 - While disconnected, the list is the last one received. Answers can be sent after reconnecting.
 
 A message held by the security check shows at the top as a **Security check result** card. Choose **Send and remember** or **Cancel this send**.
@@ -1099,7 +1106,7 @@ Tool access requests from agents (see Tool permissions in 2.11) appear here as *
 
 Open it from **Work** in the bottom menu. The AI subscription usage is at the top, and the work status screen is below it.
 
-The usage shows a percentage, a bar and the time until the limit resets for each signed-in account. **Used** and **Left** switch what the numbers mean. The mark on a bar shows where it would stand now if you used the limit evenly. **Details** shows every limit of each account. The accounts have the same numbers as on the **Model accounts** screen. You change their order in the web settings on the computer, and the app follows at once. An older gateway doesn't send this, and then the usage isn't there.
+The usage shows a percentage, a bar and the time until the limit resets for each signed-in account. **Used** and **Left** switch what the numbers mean. The mark on a bar shows where it would stand now if you used the limit evenly. If an account has a 5-hour limit, its row stands above the weekly one. **Details** shows every limit of each account. The accounts have the same numbers as on the **Model accounts** screen. You change their order in the web settings on the computer, and the app follows at once. An older gateway doesn't send this, and then the usage isn't there.
 
 A one-line picker shows right below the usage. It names the gateway you're using and its connection: "Connected", "Connecting…" or "Disconnected". Tap it to open the list of your gateways, then tap another one to switch to it. A long list scrolls on its own. To keep the gateway you have, tap outside the list or go back. With two or more gateways, the screen that says a gateway can't be reached has the same picker.
 
@@ -1196,7 +1203,7 @@ To sign in to Claude on the phone:
 2. Tap **Open the sign-in page**. Sign in and approve in the browser.
 3. Copy the code the page shows, paste it into the field in the app and tap **Send**.
 
-ChatGPT works the same way, but you paste the last address the browser opened instead of a code. For an API key, unfold **Other providers**, tap **Enter key**, paste the key and tap **Save key**.
+ChatGPT works the same way, but you paste the last address the browser opened instead of a code. On the Free or Go plan, also tap **Sign in once more** when it shows up under the account. For an API key, unfold **Other providers**, tap **Enter key**, paste the key and tap **Save key**.
 
 Pin an account to make the engine use it first:
 
@@ -1232,7 +1239,7 @@ A gateway that's older than the app has no accounts screen; the app then hides i
 
 ### 4.12 Chat screen
 
-- Tap the model name at the top left to change the model. **New session** next to it starts a new session.
+- Tap the model name at the top left to change the model. Tap the thinking level right beside it, for example **High**, to change how long it thinks. You see it only when the current model has levels to choose from. **New session** next to it starts a new session.
 - **Memo** opens and closes the memo.
 - The clip button opens a menu: photos from the phone, files on the Mac, a reference to a message, and skills and commands. You can also type `@` or `/`. The menu also says how to bookmark a message with a swipe.
 - Press the arrow button, and it turns into **Plain**, with **Swarm** and **Ultra** around it. These are the radial skill buttons. Press one of the three to send. Two quick presses on the arrow button are a plain send.

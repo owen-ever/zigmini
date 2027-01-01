@@ -1,0 +1,47 @@
+# The same installation, but setup is killed in the middle of the engine download, as by a power cut, and the file is opened again
+# Script: ../windows-runner/interrupted.ps1. Times are UTC.
+
+05:08:53 package zigmini-4.2.1-beta.tgz, Windows build 26100
+05:09:04 window: Shell_TrayWnd|
+05:09:04 window: CASCADIA_HOSTING_WINDOW_CLASS|C:\ProgramData\GitHub\HostedComputeAgent\hosted-compute-agent
+05:09:04 window: #32770|System Properties
+05:09:04 window: Progman|Program Manager
+05:09:05 PASS the PC has no Git Bash and no Bun
+05:09:08 window: #32770|Open File - Security Warning
+05:09:08 question of Windows: Open File - Security Warning
+05:09:09 PASS the button Run is there and can be pressed
+05:09:11 2 s after Run, windows: CASCADIA_HOSTING_WINDOW_CLASS|Administrator:  zigmini
+05:09:15 6 s after Run, windows: CASCADIA_HOSTING_WINDOW_CLASS|Administrator:  zigmini ; Chrome_WidgetWin_1|Untitled - Profile 1 - Microsoft​ Edge
+05:09:15 window: CASCADIA_HOSTING_WINDOW_CLASS|Administrator:  zigmini
+05:09:15 window: Chrome_WidgetWin_1|Untitled - Profile 1 - Microsoft​ Edge
+05:09:15 setup page after 7 s, process 3032
+05:09:26 PASS nothing is in the install home before the consent, but the command
+05:09:26 PASS the page begins with the language (language)
+05:09:26 PASS after the consent and the license only the installation is left (install)
+05:09:45 the page started the installation by itself after 19 s (it looks every 30 s for an answer that was given elsewhere)
+05:09:59 setup was killed in the middle of the engine download
+05:10:00 window: #32770|Open File - Security Warning
+05:10:00 question of Windows: Open File - Security Warning
+05:10:02 PASS the button Run is there and can be pressed
+05:10:04 2 s after Run, windows: Chrome_WidgetWin_1|zigmini setup and 1 more page - Profile 1 - Microsoft​ Edge ; CASCADIA_HOSTING_WINDOW_CLASS|Administrator:  zigmini
+05:10:08 6 s after Run, windows: Chrome_WidgetWin_1|zigmini setup and 1 more page - Profile 1 - Microsoft​ Edge ; CASCADIA_HOSTING_WINDOW_CLASS|Administrator:  zigmini
+05:10:08 window: Chrome_WidgetWin_1|zigmini setup and 1 more page - Profile 1 - Microsoft​ Edge
+05:10:08 window: CASCADIA_HOSTING_WINDOW_CLASS|Administrator:  zigmini
+05:10:08 setup page after 6 s, process 4680
+05:10:18 PASS opened again, it goes on behind the answers (install, language en)
+05:10:19 window: ConsoleWindowClass|Administrator: C:\Windows\system32\conhost.exe
+05:10:34 PASS setup goes on after its window was closed
+05:10:34 phase download at 85 s
+05:10:37 phase check at 88 s
+05:10:49 phase ready at 100 s
+05:10:55 the gateway's page answers 106 s after the press on Run
+05:12:30 PASS no black window comes while zigmini is installed and starts ()
+05:12:30 PASS the engine is ready (ready)
+05:12:30 PASS Git is in the folder of zigmini and nowhere else
+05:12:30 PASS the shortcut on the desktop opens the web page
+05:12:34 doctor: zigmini 상태 |   [정상] Program that keeps zigmini running  pid 6464 |   [정상] gateway  pid 2028 |   [정상] bridge  pid 2672 |   [정상] 브리지 포트  127.0.0.1:18990 |   [정상] 게이트웨이  HTTP 200 |   [정상] 엔진 연결 |   [정상] 새 버전 확인  최신 버전 사용 중 (4.2.1-beta) |   [정보] 게이트웨이 통계  승인된 기기 0, 대화 턴 0, 제공자 0 |   [경고] 모델 계정  모델 계정은 게이트웨이 웹 화면에서 로그인하세요: http://127.0.0.1:8700/setup |   [정보] 엔진 버전  고정 0.0.7-beta (OMO 5.1.188), 전역 ?, npm 최신 5.1.164 |   [정보] 엔진 RPC 호스트 데몬  없음 |   [정상] thread gateway 스키마  저장소 22, 엔진 지원 22 |   [정상] 디스크 여유  22.3GB |   [정보] 정리 후보 (회수)  0개 |   [정보] 정리 후보 (상태 정리)  0개 |   [꺼짐(설정)] 외부 접속  고르지 않음(앱 포트 꺼짐) |   [정보] 설치 목록  파일에서 설치한 판 4.2.1-beta. 레지스트리에서 다시 설치할 대상이 없어 확인만 합니다 |   [정상] 실행 세대 슬롯  남은 슬롯 없음 |   [정상] zigmini command  ~\.zigmini\bin |   [정상] PATH entry of the zigmini command  ~\.zigmini\bin |   [정상] Start at sign-in  ~\.zigmini\bin |   [정상] Git Bash  ~\.zigmini\tools\git\bin\bash.exe |   [정상] 권한 동의  안내문 버전 1 |  | 이상은 없지만 경고가 있습니다: 모델 계정. 위의 설명을 확인하세요.
+05:12:51 PASS an update step and a start put no shortcut on the desktop again
+05:12:52 uninstall: Stopped: bridge | Stopped: gateway | Removed Zigmini from the desktop. | Removed from this Windows account: the start at sign-in, the Start menu entry, the zigmini command and its PATH entry.
+05:12:52 PASS the uninstall takes the shortcut away
+05:12:52 PASS nothing of zigmini runs any more
+05:12:52 failed checks: 0

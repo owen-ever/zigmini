@@ -60,6 +60,8 @@ export interface HostFileUI {
 	readonly menu: HTMLElement;
 	readonly tray: HTMLElement;
 	readonly note: HTMLElement;
+	/** The menu row that attaches a file of the gateway's computer. */
+	readonly fileRow: HTMLElement;
 }
 export interface HostFileContext {
 	readonly conv: () => string;
@@ -70,6 +72,8 @@ export interface HostFileContext {
 	/** Replaces the typed "@" path with a chosen folder's path, then fires the input event. */
 	readonly rewrite: (span: AttachmentSpan, text: string) => void;
 	readonly retry: (draft: AttachmentDraft) => void;
+	/** Shows a text for a short time above a composer (mountRefusalNotice). */
+	readonly refuse: (text: string, composer: HTMLElement) => void;
 	readonly changed?: () => void;
 	readonly locked?: () => boolean;
 }
@@ -80,6 +84,8 @@ export interface HostFileComposer {
 	current(): AttachmentDraft;
 	render(): void;
 	refuseSend(reason: "limit" | "pending"): void;
+	/** On a Windows gateway says above `composer` that no file can be attached, and answers whether it did. */
+	refuseFiles(composer: HTMLElement, files?: readonly Pick<File, "type">[] | null): boolean;
 	close(): void;
 	open(span?: AttachmentSpan | null): Promise<void>;
 	choose(index: number): Promise<void>;
@@ -91,4 +97,5 @@ export interface HostFileComposer {
 	event(event: { readonly conv: string; readonly data: unknown }): void;
 	ready(draft?: AttachmentDraft): boolean;
 }
+export function mountRefusalNotice(): (text: string, composer: HTMLElement) => void;
 export function mountHostFiles(ui: HostFileUI, context: HostFileContext): HostFileComposer;

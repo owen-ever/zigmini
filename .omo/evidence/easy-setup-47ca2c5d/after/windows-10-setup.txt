@@ -1,0 +1,51 @@
+Windows 10 22H2 (build 19045), a real PC over SSH, 2027-01-01, folder and environment of its own, without install-command and start (they would write the PATH of the real account). When an SSH session ends, Windows ends the programs of that session, as it does with a closed window.
+
+--- isolation and package (exit 0)
+ZIGMINI_HOME=C:\Users\<account>\zgw-easy-47ca2c5d\a user\.zigmini
+ZGW_PORT=18760
+ZIGMINI_LAUNCHD_PREFIX=dev.zgwtest.47ca2c5d
+BUN_INSTALL=C:\Users\<account>\zgw-easy-47ca2c5d\bun
+System.Management.Automation.RemoteException
+C:\Users\<account>\zgw-easy-47ca2c5d\bun\bin
+package there: True
+
+--- session 1 starts setup and ends (exit 0)
+브라우저 설치 화면에서 설치를 마치세요: http://127.0.0.1:55834/start?token=...
+이 창은 닫아도 됩니다. 설치는 브라우저에서 이어집니다. 설치를 멈추려면 이 창에서 Ctrl+C를 누르세요.
+다른 컴퓨터에서 열려면 먼저 포트를 넘기세요: ssh -L 55834:127.0.0.1:55834 <이 PC>. 그다음 그 컴퓨터에서 주소를 엽니다. 브라우저 없이 설치하려면: zigmini setup --non-interactive --accept-license (물으면 동의를 입력합니다).
+exit 0 in 0.4 s
+
+--- session 2: the page lives on after session 1 ended; the answers, then this session ends in the middle of the installation (exit 0)
+setup process runs: True, step language, brings git: 
+after the license: install
+phase download, installing True, error
+
+--- session 3: what happened while no session was open (exit 0)
+step install, phase download, installing True, error 
+own Git: False
+desktop: 0 files
+
+--- session 4 (exit 0)
+step start, phase ready, installing False, error 
+omo\0.0.7-beta
+omo\current
+omo\LICENSE-ACCEPTED.json
+
+--- a second installation, now without any Git in sight (exit 0)
+stopped: True
+step language, brings git: True
+phase git
+git took 14 s, then phase download
+
+--- setup is killed in the middle of the engine download and started again (exit 0)
+before: phase download, installing True
+started again in 0.3 s
+step install, language en, consent asked: False, license asked: False, brings git: 
+own Git: git version 2.56.1.windows.2
+its Bash: runs
+stopped: True
+
+--- cleanup
+programs of the folder: 0
+folder left: False
+PATH names it: False

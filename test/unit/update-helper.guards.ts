@@ -5,6 +5,7 @@ import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSyn
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type * as ConsentModule from "../../src/consent/consent.ts";
+import type * as CliModule from "../../src/update/cli.ts";
 import type * as HelperModule from "../../src/update/helper.ts";
 import type * as InstallListModule from "../../src/update/install-list.ts";
 import { acceptedLicenses } from "../../src/engine/install.ts";
@@ -28,6 +29,7 @@ export interface Modules {
 	readonly state: typeof StateModule;
 	readonly strategy: typeof StrategyModule;
 	readonly target: typeof TargetModule;
+	readonly cli: typeof CliModule;
 	readonly consent: typeof ConsentModule;
 	readonly text: typeof TextModule;
 }
@@ -1434,6 +1436,69 @@ const KO_GUARDS: readonly Guard<Modules>[] = [
 			strictEqual(await unfinished("stopped"), true);
 		});
 	} },
+	{ name: "bug-1038-a-line-that-died-in-an-install-is-told-with-what-to-do-and-the-old-version-comes-back", run: async (m) => {
+		const list = { lock: ["1.0.0"], spec: "1.0.0", resolved: "1.0.0" };
+		const sources = { "zigmini@1.0.1": "1.0.1", "zigmini@1.0.0": "1.0.0" };
+		const died = (what: string) => `업데이트에 실패했습니다: ${what} 중에 인터넷 연결이 끊기거나 멈췄습니다. 인터넷 연결을 확인한 뒤 다시 업데이트하세요. 실행 중인 게이트웨이와 브리지는 다시 시작하지 않았고, 설치를 1.0.0 버전으로 되돌렸습니다.`;
+		for (const [words, step, told] of [
+			["Resolving dependencies\nerror: Timeout downloading package manifest zigmini", "zigmini@1.0.1", died("새 버전 설치")],
+			["error: Timeout downloading tarball zigmini@1.0.1", "zigmini@1.0.1", died("새 버전 설치")],
+			["error: ConnectionRefused downloading package manifest zigmini", "zigmini@1.0.1", died("새 버전 설치")],
+			["error: DNSResolveFailed downloading package manifest zigmini", "zigmini@1.0.1", died("새 버전 설치")],
+			["engine_download_failed: registry.npmjs.org: stalled: nothing arrived for 30 s", "--non-interactive", died("새 엔진 설치")],
+		] as const) {
+			await withBox(m, { list, sources }, async (b) => {
+				const run: HelperModule.HelperDeps["run"] = async (args, cwd, env) => args[3] === step ? { code: 1, stdout: "", stderr: `${words}\n` } : await b.deps.run(args, cwd, env);
+				const result = await m.helper.runHelper(request({ engineChanged: true }, b.home), { ...b.deps, run });
+				deepStrictEqual([result.ok, result.rolledBack, result.message], [false, true, told]);
+				deepStrictEqual(b.calls.slice(-1), ["add -g zigmini@1.0.0"]);
+				ok(readFileSync(result.logPath, "utf8").includes(words), "the log keeps Bun's own words");
+			});
+		}
+	} },
+	{ name: "bug-1038-every-command-of-an-update-gives-up-a-connection-that-brings-nothing-for-30-seconds", run: async (m) => {
+		const out = await m.cli.runCommand([process.execPath, "-e", "console.log(process.env.BUN_CONFIG_HTTP_IDLE_TIMEOUT, process.env.BUN_INSTALL)"], tmpdir(), { BUN_INSTALL: "/b" });
+		deepStrictEqual(out, { code: 0, stdout: "30 /b\n", stderr: "" });
+	} },
+	{ name: "bug-1038-a-slow-download-of-the-new-version-has-no-limit-and-one-that-brings-nothing-for-30-seconds-ends-with-what-to-do", run: async (m) => {
+		const dir = temp();
+		const { timeout } = AbortSignal;
+		try {
+			const limits: number[] = [];
+			AbortSignal.timeout = (ms) => { limits.push(ms); return new AbortController().signal; };
+			const parts = ["tgz", "-by", "tes"];
+			const integrity = `sha512-${createHash("sha512").update(parts.join("")).digest("base64")}`;
+			const doc = { "dist-tags": { latest: "1.0.1" }, versions: { "1.0.1": { dist: { tarball: "http://r/zigmini-1.0.1.tgz", integrity } } } };
+			const readEntry = (_tgz: string, entry: string) => entry === "package/package.json" ? JSON.stringify({ name: "zigmini", version: "1.0.1", zigmini: { permissionNotice: NOTICE_2 } }) : null;
+			const waits: number[] = [];
+			let expire = () => {};
+			const watch = (expired: () => void, ms: number) => { waits.push(ms); expire = expired; return () => {}; };
+			const ask = async (tarball: () => Response, document: () => Promise<Response> = async () => Response.json(doc)) => await m.target.resolveTarget("latest", { env: { ZIGMINI_REGISTRY_URL: "http://r" },
+				fetch: (async (url: string | URL) => String(url).endsWith(".tgz") ? tarball() : await document()) as unknown as typeof fetch, readEntry, dir, watch }).then((found) => found.version, (error: Error) => error.message);
+			const body = (end: (stream: ReadableStreamDefaultController) => void) => {
+				const left = [...parts];
+				return () => new Response(new ReadableStream({ pull: (stream) => {
+					const part = left.shift();
+					if (part === undefined) end(stream);
+					else stream.enqueue(new TextEncoder().encode(part));
+				} }));
+			};
+			const file = join(dir, "target-1.0.1.tgz");
+			strictEqual(await ask(body((stream) => stream.close())), "1.0.1");
+			deepStrictEqual([waits, limits, readFileSync(file, "utf8")], [[30_000, 30_000, 30_000, 30_000], [15_000], "tgz-bytes"], "each part begins the time anew, and only the small document has a limit in all");
+			const died = "인터넷이 응답하지 않아 새 버전을 받지 못했습니다. 바뀐 것은 없습니다. 인터넷 연결을 확인한 뒤 다시 업데이트하세요.";
+			deepStrictEqual([await ask(body(() => expire())), existsSync(file)], [died, false]);
+			deepStrictEqual([await ask(body((stream) => stream.error(new Error("reset")))), existsSync(file)], ["1.0.1 패키지를 받지 못했습니다", false]);
+			const never = () => { throw new Error("no package is asked for"); };
+			const refused = async () => { throw new Error("refused"); };
+			deepStrictEqual([await ask(never, refused), await ask(never, async () => new Response("{"))], ["레지스트리에 연결하지 못했습니다: refused", "레지스트리에 latest 버전이 없습니다"]);
+			AbortSignal.timeout = () => AbortSignal.abort(new Error("timed out"));
+			deepStrictEqual([await ask(never, refused), await ask(never, async () => new Response("{"))], [died, died]);
+		} finally {
+			AbortSignal.timeout = timeout;
+			rmSync(dir, { recursive: true, force: true });
+		}
+	} },
 	{ name: "bug-800-a-request-that-resolves-for-one-gateway-home-does-not-block-another", run: async (m) => {
 		await withHome(m, (home) => withHome(m, async (otherHome) => {
 			const held = heldResolve();
@@ -1487,6 +1552,9 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/update/target.ts", anchor: "export function parseEnginePin(" },
 	{ file: "src/update/target.ts", anchor: "export function integrityMatches(" },
 	{ file: "src/update/target.ts", anchor: "export async function resolveTarget(" },
+	{ file: "src/update/cli.ts", anchor: "export async function runCommand(" },
+	{ file: "src/engine/idle-line.ts", anchor: "export const BUN_IDLE", lines: 1 },
+	{ file: "src/engine/idle-line.ts", anchor: "export function lineDied(" },
 ];
 
 /** Imports the modules the guards test from a mutant tree's src/ (runMutant runs it in the child process). */
@@ -1497,6 +1565,7 @@ export const load = async (src: string, _root: string): Promise<Modules> => ({
 	state: await import(join(src, "update/state.ts")) as Modules["state"],
 	strategy: await import(join(src, "update/strategy.ts")) as Modules["strategy"],
 	target: await import(join(src, "update/target.ts")) as Modules["target"],
+	cli: await import(join(src, "update/cli.ts")) as Modules["cli"],
 	consent: await import(join(src, "consent/consent.ts")) as Modules["consent"],
 	text: await import(join(src, "server-text.ts")) as Modules["text"],
 });

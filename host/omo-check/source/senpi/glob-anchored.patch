@@ -1,0 +1,136 @@
+diff --git a/packages/coding-agent/docs/usage.md b/packages/coding-agent/docs/usage.md
+index 1733e28..23b9b6a 100644
+--- a/packages/coding-agent/docs/usage.md
++++ b/packages/coding-agent/docs/usage.md
+@@ -269,7 +269,7 @@ Built-in tools: `read`, `bash`, `edit`, `write`, `grep`, `find`, `ls`.
+ 
+ Use `tool.grep({ pattern, path, glob, ignoreCase, literal, context, before, after, mode, limit, skip, timeoutMs, resume, hidden, gitignore })` inside eval. `pattern` is required; `path` accepts a file, directory, array, or a `<file>:L1-L2` selector. `glob` accepts positive patterns and `!` exclusions. `mode` is `content` (default), `count`, or `files`; `limit` and `skip` paginate file results. `before`/`after` override `context`.
+ 
+-Find files by name with `tool.glob({ pattern, path, limit })` inside eval, for example `tool.glob({ pattern: "**/*.ts", path: "src" })`. It returns matching paths relative to `path`, respects `.gitignore`, and is never offered as a top-level tool.
++Find files by name with `tool.glob({ pattern, path, limit })` inside eval, for example `tool.glob({ pattern: "**/*.ts", path: "src" })`. A pattern without `/`, such as `*.ts`, matches names at any depth; one with `/` starts at `path`, so `src/*.ts` needs `**/` in front to match below other folders. It returns matching paths relative to `path`, respects `.gitignore`, and is never offered as a top-level tool.
+ 
+ Content output uses `path` blocks with `N: match` and `N- context` rows, followed by a footer such as `[grep: matches=2 files=2 searched=42 elapsedMs=8 engine=native nextSkip=none]`. The footer is always present. Tool results include `details` v1 with structured matches, file counts, scan status, and pagination metadata.
+ 
+diff --git a/packages/coding-agent/src/core/tools/find.ts b/packages/coding-agent/src/core/tools/find.ts
+index 383420c..0a2751a 100644
+--- a/packages/coding-agent/src/core/tools/find.ts
++++ b/packages/coding-agent/src/core/tools/find.ts
+@@ -42,12 +42,20 @@ async function listKept(
+ 
+ const findSchema = Type.Object({
+ 	pattern: Type.String({
+-		description: "Glob pattern to match files, e.g. '*.ts', '**/*.json', or 'src/**/*.spec.ts'",
++		description:
++			"Glob pattern. Without '/', e.g. '*.ts', it matches names at any depth. With '/', it starts at path: 'src/*.ts' finds src/a.ts but not pkg/src/a.ts, and '**/src/*.ts' finds both",
+ 	}),
+ 	path: Type.Optional(Type.String({ description: "Directory to search in (default: current directory)" })),
+ 	limit: Type.Optional(Type.Number({ description: "Maximum number of results (default: 1000)" })),
+ });
+ 
++/** zigmini glob-anchored: whoever expects 'src/*.ts' to find 'pkg/src/a.ts', as it did, would take an empty answer for "there is no such file". */
++function deeperHint(pattern: string, searchPath: string): string | undefined {
++	const slashed = process.platform === "win32" ? pattern.replaceAll("\\", "/") : pattern;
++	if (!slashed.includes("/") || path.isAbsolute(pattern) || slashed.startsWith("**/") || slashed.split("/").includes("..")) return undefined;
++	return `This pattern starts at ${searchPath}. Before you say that a file does not exist, look in every folder below it with '**/${slashed.replace(/^(?:\.\/)+/, "")}'`;
++}
++
+ export const findToolSystemPromptContribution = {
+ 	snippet: "Find files by glob pattern (respects .gitignore)",
+ 	guidelines: [],
+@@ -100,7 +108,7 @@ export function createFindToolDefinition(
+ 		name: "find",
+ 		workspaceEffect: "read",
+ 		label: "find",
+-		description: `Search for files by glob pattern. Returns matching file paths relative to the search directory. Respects .gitignore. Output is truncated to ${DEFAULT_LIMIT} results or ${DEFAULT_MAX_BYTES / 1024}KB (whichever is hit first).`,
++		description: `Search for files by glob pattern. A pattern with '/' starts at the search directory; put '**/' in front to match at any depth. Returns matching file paths relative to the search directory. Respects .gitignore. Output is truncated to ${DEFAULT_LIMIT} results or ${DEFAULT_MAX_BYTES / 1024}KB (whichever is hit first).`,
+ 		promptSnippet: findToolSystemPromptContribution.snippet,
+ 		parameters: findSchema,
+ 		async execute(
+@@ -237,14 +245,15 @@ export function createFindToolDefinition(
+ 								: `Not searched, since macOS asks the user before a program reads these folders: ${unsearched.join(", ")}. A match may be in one of them: run find again with path set to that folder before you say that a file does not exist`;
+ 						const output = lines.join("\n");
+ 						if (!output) {
++							const hints = [deeperHint(pattern, searchPath), unsearchedNotice].filter((hint) => hint !== undefined);
+ 							settle(() =>
+ 								resolve({
+ 									content:
+-										unsearchedNotice === undefined
++										hints.length === 0
+ 											? [{ type: "text", text: "No files found matching pattern" }]
+ 											: [
+ 													{ type: "text", text: "No files found matching pattern\n" },
+-													modelOnlyText(`[${unsearchedNotice}]`),
++													modelOnlyText(`[${hints.join(". ")}]`),
+ 												],
+ 									details: undefined,
+ 								}),
+diff --git a/packages/coding-agent/src/core/tools/glob.ts b/packages/coding-agent/src/core/tools/glob.ts
+index 2c3c9c2..77e9d9c 100644
+--- a/packages/coding-agent/src/core/tools/glob.ts
++++ b/packages/coding-agent/src/core/tools/glob.ts
+@@ -16,7 +16,7 @@ export function createGlobToolDefinition(
+ 		label: "glob",
+ 		exposure: "eval",
+ 		description:
+-			"Find files by glob with tool.glob({ pattern, path }) inside eval. Returns matching paths relative to the search directory, respects .gitignore, and applies hooks and permissions.",
++			"Find files by glob with tool.glob({ pattern, path }) inside eval. '*.ts' matches names at any depth; a pattern with '/' starts at path, so 'src/*.ts' does not find pkg/src/a.ts and '**/src/*.ts' does. Returns matching paths relative to the search directory, respects .gitignore, and applies hooks and permissions.",
+ 		promptSnippet: undefined,
+ 	};
+ }
+diff --git a/packages/machine-ops/src/files/glob.ts b/packages/machine-ops/src/files/glob.ts
+index 76c111b..0914c45 100644
+--- a/packages/machine-ops/src/files/glob.ts
++++ b/packages/machine-ops/src/files/glob.ts
+@@ -114,8 +114,8 @@ function runFdGlob(
+ 		if (order === "walk") args.push("--max-results", String(limit));
+ 
+ 		// In --full-path mode fd matches against the absolute candidate path, so a pattern that is not anchored at the
+-		// search path, like '*.ts' or 'src/**/*.spec.ts', needs a leading '**/'.
+-		const glob = fdStars(anchored || pattern.startsWith("**/") ? pattern : `**/${pattern}`);
++		// search path, like '*.ts', needs a leading '**/'.
++		const glob = fdStars(anchored ? pattern : `**/${pattern}`);
+ 		// zigmini glob-windows-fd: full paths on Windows have '\', and versions of fd differ in what a glob's '/', '*' and '**' match there:
+ 		// up to 10.5.0 '/' matches no '\' and '*' matches it, from 10.5.1 on fd translates. A regular expression means the same to all of them.
+ 		// A pattern with an open bracket goes to fd as it is, for its error.
+@@ -293,8 +293,7 @@ async function walkGlob(
+ 	order: GlobOrder,
+ 	anchored: boolean,
+ ): Promise<GlobResult> {
+-	const matcher = globToRegExp(pattern.replace(/^\.\//, ""));
+-	const matchBasename = !anchored && !pattern.includes("/");
++	const matcher = globToRegExp(pattern);
+ 	const depth = anchored ? reach(pattern) : Number.POSITIVE_INFINITY;
+ 	const out = collector(limit, order);
+ 	const pending = [searchPath];
+@@ -315,7 +314,7 @@ async function walkGlob(
+ 			if (walk.hidden(path.resolve(walk.start, path.relative(searchPath, full)))) continue;
+ 			if (dirent.isSymbolicLink() && walk.hidden(await canonicalizeFilesystemPath(full))) continue;
+ 			const relative = path.relative(searchPath, full).split(path.sep).join("/");
+-			if (matcher.test(matchBasename ? dirent.name : relative)) {
++			if (matcher.test(anchored ? relative : dirent.name)) {
+ 				out.add(full);
+ 				if (out.full()) break;
+ 			}
+@@ -332,7 +331,10 @@ function reaches(glob: string, below: string): boolean {
+ 	return new RegExp(globToRegExp(glob).source, "vi").test(parts.join("/"));
+ }
+ 
+-/** zigmini glob-exact: an `anchored` pattern starts right below `searchPath`; any other one matches at every depth. */
++/**
++ * zigmini glob-anchored: a pattern with a '/' starts right below `searchPath`, as in a shell, in ripgrep and in pi since its #12116. With '**\/'
++ * in front it matches at every depth, like the name patterns that have no '/'. `anchored`: this one starts there too, although it has none.
++ */
+ export async function localGlob(
+ 	pattern: string,
+ 	searchPath: string,
+@@ -345,6 +347,10 @@ export async function localGlob(
+ ): Promise<GlobResult> {
+ 	// zigmini glob-windows-fd: on Windows '\' separates folders in a pattern too. No file name there has one to escape or to match.
+ 	if (process.platform === "win32") pattern = pattern.replaceAll("\\", "/");
++	// zigmini glob-anchored: before, '**/' stood in front of 'src/*.ts' too, which then also found 'pkg/src/a.ts', and every file of a project
++	// that lies in a folder named src (bug 1019).
++	anchored ||= pattern.includes("/");
++	pattern = pattern.replace(/^(?:\.\/)+/, "");
+ 	// zigmini glob-exact: without fd, too, '<folder>/**.md' names files of that folder alone.
+ 	if (anchored) pattern = fdStars(pattern);
+ 	const effectiveLimit = limit ?? DEFAULT_LIMIT;

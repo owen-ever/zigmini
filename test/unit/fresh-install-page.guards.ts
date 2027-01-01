@@ -67,7 +67,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 	{ name: "the-page-client-passes-the-real-setup-page-owner-proof-to-the-end", run: async ({ check }) => {
 		const box = mkdtempSync(join(tmpdir(), "zgw-page-client-"));
 		const page = startOnboarding({
-			home: join(box, "home"), lang: "en", consent: null, licenseNeeded: false, licenseSummary: () => "", licenseText: () => "",
+			home: join(box, "home"), lang: "en", consent: null, licenseNeeded: false, languageKnown: false, saveLanguage: () => {}, saveLicense: () => {}, licenseSummary: () => "", licenseText: () => "",
 			install: async () => "installed", finish: async () => 0, webUrl: "http://127.0.0.1:18640/setup", randomToken: () => TOKEN,
 			lock: { dir: box, pid: process.pid, alive: () => false },
 		});

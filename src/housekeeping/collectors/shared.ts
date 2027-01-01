@@ -32,6 +32,8 @@ export interface GcCandidate {
 	readonly ageMs: number;
 	readonly bytes: number | null;
 	readonly pids?: readonly number[];
+	/** Repositories elsewhere that register a worktree inside `target`; their registration is pruned once it moved. */
+	readonly repos?: readonly string[];
 }
 
 export interface GcEntry { readonly name: string; readonly type: "file" | "dir" | "link" | "other"; readonly mtimeMs: number }
@@ -50,6 +52,13 @@ export interface GcRoots {
 }
 
 export type MaybeAsync<T> = T | Promise<T>;
+export interface GitWork {
+	/** Repositories outside `path` with a worktree inside it, or null when moving `path` away could lose git work (git-work.ts). */
+	readonly registered: (path: string) => Promise<readonly string[] | null>;
+	/** `git worktree prune`; false when git failed. */
+	readonly prune: (repo: string) => Promise<boolean>;
+}
+
 export interface GcDeps {
 	readonly now: () => number;
 	/** omo version of the running package's compat.json; the next engine build starts from the stock folder omo/<version> (bug 722). */
@@ -67,6 +76,7 @@ export interface GcDeps {
 	/** Moves `path` away (throws on failure); the trash result, when returned, names the method used. */
 	readonly remove: (path: string, kind: GcKind) => MaybeAsync<TrashResult | void>;
 	readonly terminate: (pid: number) => void;
+	readonly gitWork: GitWork;
 }
 
 export interface GcContext { readonly roots: GcRoots; readonly deps: GcDeps }
@@ -157,7 +167,11 @@ export function gcCollector(rule: GcRule): GcCollector {
 				for (const pid of now.pids!) ctx.deps.terminate(pid);
 				return { ok: true, method: "sigterm" };
 			}
-			return (await ctx.deps.remove(now.target, rule.kind)) ?? { ok: true, method: "trash" };
+			const moved = (await ctx.deps.remove(now.target, rule.kind)) ?? { ok: true, method: "trash" as const };
+			for (const repo of now.repos ?? []) {
+				if (!await ctx.deps.gitWork.prune(repo)) return { ok: false, method: "git_prune", error: "git_prune_failed" };
+			}
+			return moved;
 		},
 	};
 }

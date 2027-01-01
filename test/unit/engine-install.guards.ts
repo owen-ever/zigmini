@@ -423,6 +423,63 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		const long = await versionFailure(m, write("error", `${"x".repeat(900)}END`, 1));
 		strictEqual(long, `engine_command_failed:1: ${"x".repeat(497)}END`);
 	} },
+	{ name: "note-728-every-command-of-an-installation-gives-up-a-connection-that-stands-still", async run(m) {
+		// Without the variable Bun waits for many minutes on a line that is there and brings nothing; the download of the engine file waits 30 s.
+		strictEqual(await versionFailure(m, "console.error(`waits ${process.env.BUN_CONFIG_HTTP_IDLE_TIMEOUT} s`); process.exitCode = 3;\n"), "engine_command_failed:3: waits 30 s");
+	} },
+	{ name: "note-728-the-line-counts-as-dead-only-after-nine-questions-in-a-row-without-an-answer", async run(m) {
+		const real = { fetch: globalThis.fetch, timeout: AbortSignal.timeout };
+		const asked: { url: string; method?: string; signal: AbortSignal; answer: ReturnType<typeof Promise.withResolvers<Response>> }[] = [], limits: number[] = [];
+		globalThis.fetch = ((url: string, init: RequestInit) => {
+			const answer = Promise.withResolvers<Response>();
+			asked.push({ url, method: init.method, signal: init.signal!, answer });
+			return answer.promise;
+		}) as typeof fetch;
+		AbortSignal.timeout = (ms) => { limits.push(ms); return new AbortController().signal; };
+		try {
+			let tick = () => {}, dead = 0, cancelled = 0;
+			const stop = m.watchLine("http://registry.invalid/", () => { dead++; }, (next) => { tick = next; return () => { cancelled++; }; });
+			const ticks = (count: number) => { for (let each = 0; each < count; each++) tick(); };
+			ticks(9);
+			deepStrictEqual([asked.length, dead], [9, 0]);
+			// Any answer counts, also a late one and an error of the server; a question that failed is none.
+			asked[2]!.answer.resolve(new Response(null, { status: 503 }));
+			asked[3]!.answer.reject(new Error("ConnectionRefused"));
+			await asked[2]!.answer.promise;
+			await asked[3]!.answer.promise.catch(() => {});
+			await Promise.resolve();
+			ticks(9);
+			strictEqual(dead, 0);
+			ticks(1);
+			deepStrictEqual([asked.length, dead, cancelled], [18, 1, 0]);
+			deepStrictEqual([asked[0]!.url, asked[0]!.method, new Set(limits)], ["http://registry.invalid/", "HEAD", new Set([120_000])]);
+			strictEqual(asked[17]!.signal.aborted, false);
+			stop();
+			deepStrictEqual([cancelled, asked[17]!.signal.aborted], [1, true]);
+		} finally { Object.assign(globalThis, { fetch: real.fetch }); AbortSignal.timeout = real.timeout; }
+	} },
+	{ name: "note-728-packages-on-a-line-that-brings-nothing-end-with-the-host-and-what-happened", async run(m) {
+		const real = { set: globalThis.setInterval, clear: globalThis.clearInterval };
+		const f = installFixture();
+		rmSync(f.stock, { recursive: true, force: true });
+		const every: number[] = [], cleared: unknown[] = [];
+		let tick = () => {};
+		const server = Bun.serve({ port: 0, hostname: "127.0.0.1", fetch: (req) => {
+			// Bun asks for the package and waits: from now on the line brings nothing.
+			if (req.method === "GET") for (let each = 0; each < 10; each++) tick();
+			return new Promise<Response>(() => {});
+		} });
+		Object.assign(globalThis, { setInterval: (next: () => void, ms: number) => { every.push(ms); tick = next; return "the watch"; }, clearInterval: (id: unknown) => { cleared.push(id); } });
+		try {
+			strictEqual(await m.bounded(m.installStock("1.0.0", f.omo, `http://127.0.0.1:${server.port}/`).then(() => "no error", (error: Error) => error.message), 20_000),
+				`engine_download_failed: 127.0.0.1:${server.port}: stalled: nothing arrived for 180 s`);
+			deepStrictEqual([every, cleared], [[20_000], ["the watch"]]);
+		} finally {
+			Object.assign(globalThis, { setInterval: real.set, clearInterval: real.clear });
+			await server.stop(true);
+			f.clean();
+		}
+	} },
 	{ name: "bug-723-a-command-error-shows-no-credential-and-no-home-folder", async run(m) {
 		const [password, setting, token] = [["pa", "ss", "w0rd"].join(""), ["c2V0", "dGluZw"].join(""), `npm_${"a1B2".repeat(9)}`];
 		const lines = [`GET https://someone:${password}@registry.example.com/omo-ai - 404`, `//registry.example.com/:_authToken=${setting}`,
@@ -565,6 +622,7 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/engine/install.ts", anchor: "assertStoreCompatible(options.agentDir, candidate);", lines: 1 },
 	{ file: "src/engine/install.ts", anchor: "function commandOutput(" },
 	{ file: "src/engine/install.ts", anchor: "async function command(" },
+	{ file: "src/engine/install.ts", anchor: "export function watchLine(" },
 	{ file: "src/engine/install.ts", anchor: "else ws.data.queue.push(String(message));", lines: 1 },
 	{ file: "src/engine/install.ts", anchor: "for (const frame of ws.data.queue.splice(0))", lines: 1 },
 	{ file: "src/engine/install.ts", anchor: "handshake.reject(error instanceof Error", lines: 1 },

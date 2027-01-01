@@ -17,6 +17,8 @@ const EQUIVALENT: Record<string, string> = {
 		"the catch of the global package.json read: without the line spec stays undefined (the read threw before assigning it), and the next line returns null for a spec that is no string: the same result",
 	"src/update/helper.ts#boolean-flip#0#let fromRegistry = false;":
 		"fromRegistry is read only in reinstall, which runs only after the pack step passed, and that step assigns it first; a pack step that throws returns before reinstall: the initial value is never read",
+	"src/update/cli.ts#boolean-flip#0#const child = Bun.spawn([...args], { cwd, env: { ...process.env, ...BUN_IDLE, ...env }, stdin: \"ignore\", stdout: \"pipe\", stderr: \"pipe\", windowsHide: true });":
+		"windowsHide only keeps a console window from showing on Windows; the program that runs, its output and its exit code are the same, and a Mac ignores the option (test/unit/windows-hide.test.ts requires it at every site)",
 };
 
 test("Todo 23 guard tests kill a seeded sample of code mutants of the update pre-check, helper and rollback", async () => {
@@ -29,6 +31,10 @@ test("Todo 23 guard tests kill a seeded sample of code mutants of the update pre
 		{ name: "accepted-license-asked-again", pattern: / && !input\.licenses\.includes\(license\.sha256\)/g, replace: () => "" },
 		{ name: "license-asked-although-the-engine-stays", pattern: /engineChanged && license !== undefined/g, replace: () => "license !== undefined" },
 		{ name: "app-gets-the-license-question", pattern: /input\.origin === "app" \? refuse\("license_required"/g, replace: () => 'input.origin === "cli" ? refuse("license_required"' },
+		// Bug 1038: a line that brings nothing ends an install, and no command waits for it again.
+		{ name: "idle-line-never-ends", pattern: / \.\.\.BUN_IDLE,/g, replace: () => "" },
+		{ name: "idle-line-in-milliseconds", pattern: /STALL_MS \/ 1000/g, replace: () => "STALL_MS" },
+		{ name: "dead-line-not-known", pattern: /Connection\\w\+\|/g, replace: () => "" },
 		{ name: "another-license-accepted", pattern: /target\.license\?\.sha256 !== licenseSha256/g, replace: () => "target.license === undefined" },
 	]).filter((mutant) => !(mutant.id in EQUIVALENT));
 	const sample = sampleMutants(candidates, seed, count);

@@ -1,0 +1,24 @@
+v4.2.1-beta: 418 names compared, 0 missing
+  src/supervisor/commands.ts on top of src/update/cli.ts: loaded
+  src/cli/setup.ts on top of src/update/cli.ts, src/engine/install.ts: loaded
+  src/cli/doctor-windows.ts on top of src/cli/doctor.ts: loaded
+v4.2.0-beta: 418 names compared, 0 missing
+  src/supervisor/commands.ts on top of src/update/cli.ts: loaded
+  src/cli/setup.ts on top of src/update/cli.ts, src/engine/install.ts: loaded
+  src/cli/doctor-windows.ts on top of src/cli/doctor.ts: loaded
+v4.1.0-beta: 391 names compared, 0 missing
+  src/supervisor/commands.ts on top of src/update/cli.ts: loaded
+  src/cli/setup.ts on top of src/update/cli.ts, src/engine/install.ts: loaded
+  src/cli/doctor-windows.ts on top of src/cli/doctor.ts: loaded
+v4.0.1-beta: 387 names compared, 0 missing
+  src/supervisor/commands.ts on top of src/update/cli.ts: loaded
+  src/cli/setup.ts on top of src/update/cli.ts, src/engine/install.ts: loaded
+  src/cli/doctor-windows.ts on top of src/cli/doctor.ts: loaded
+v4.0.0-beta: 387 names compared, 0 missing
+  src/supervisor/commands.ts on top of src/update/cli.ts: loaded
+  src/cli/setup.ts on top of src/update/cli.ts, src/engine/install.ts: loaded
+  src/cli/doctor-windows.ts on top of src/cli/doctor.ts: loaded
+v3.3.2-beta: 387 names compared, 0 missing
+  src/supervisor/commands.ts on top of src/update/cli.ts: loaded
+  src/cli/setup.ts on top of src/update/cli.ts, src/engine/install.ts: loaded
+  src/cli/doctor-windows.ts on top of src/cli/doctor.ts: loaded

@@ -1,0 +1,94 @@
+/* The windows a phone shows while it installs the app (web/install-steps.js): beside the download QR code of the settings and
+   on the page the phone opens from it. Every colour and shape is a name of theme.css, every icon a name of icons.css and the
+   font the name of font.css. The gateway writes the values of those names into the phone's page, which has no other sheet
+   (src/app-download.ts), so nothing here asks for a name that those three sheets do not have. */
+.install-guide { container: install / inline-size; display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.install-heading { margin: 0; font-size: 14px; font-weight: 800; line-height: 20px; letter-spacing: -0.2px; color: var(--ink-strong); word-break: keep-all; }
+/* One, two or three columns by the room the steps have. Nine steps fill three rows of three; with two columns the last step,
+   which is back at the computer, takes a row of its own. Each step has three rows, which stand level across a row of steps. */
+.install-steps { display: grid; grid-template-columns: minmax(0, 1fr); gap: 28px 20px; margin: 0; padding: 0; list-style: none; counter-reset: install-step; }
+.install-step { display: flex; flex-direction: column; gap: 8px; min-width: 0; counter-increment: install-step; }
+@supports (grid-template-rows: subgrid) { .install-step { display: grid; grid-template-rows: subgrid; grid-row: span 3; row-gap: 8px; } }
+@container install (min-width: 30rem) { .install-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@container install (min-width: 30rem) and (max-width: 41.99rem) {
+	.install-step:last-child { grid-column: 1 / -1; grid-row: auto; display: grid; grid-template: "pic title" auto "pic words" 1fr / minmax(0, 1fr) minmax(0, 1fr); gap: 8px 20px; }
+	.install-step:last-child > .install-title { grid-area: title; }
+	.install-step:last-child > .install-pic { grid-area: pic; }
+	.install-step:last-child > .install-words { grid-area: words; }
+}
+@container install (min-width: 42rem) { .install-steps { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.install-title { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 14px; font-weight: 700; line-height: 20px; color: var(--ink-strong); word-break: keep-all; }
+.install-title::before { content: counter(install-step); flex: none; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--chip); font-size: 12px; font-weight: 700; line-height: 17px; font-variant-numeric: tabular-nums; color: var(--ink); }
+.install-words { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.install-why, .install-note, .install-blocked { margin: 0; font-size: 12px; line-height: 18px; color: var(--ink-soft); }
+.install-press { margin: 0; font-size: 13px; font-weight: 600; line-height: 20px; color: var(--ink-strong); }
+.install-blocked { padding-top: 16px; border-top: 1px solid var(--line); }
+.install-blocked > strong { font-weight: 700; color: var(--ink-strong); }
+.install-blocked > a { color: var(--accent-ink); text-underline-offset: 0.2em; }
+.install-blocked > a:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 3px; }
+
+/* ---- The pictures: a window of the phone on a quiet ground. No words here are read out; the sentences say them. ---- */
+.install-pic { display: flex; align-items: center; justify-content: center; gap: 12px; min-height: 104px; padding: 16px 12px; border-radius: var(--r-row); background: var(--chip); font-size: 12px; line-height: 17px; color: var(--ink); word-break: keep-all; }
+.ph-win { display: flex; flex-direction: column; gap: 8px; width: min(100%, 15rem); padding: 12px; border-radius: var(--r-card); background: var(--pop); box-shadow: inset 0 0 0 1px var(--line), var(--shadow-low); }
+.ph-win.is-sheet { align-items: stretch; text-align: center; }
+.ph-win.is-bar { padding: 10px 12px; }
+.ph-title { font-size: 13px; font-weight: 700; line-height: 18px; color: var(--ink-strong); }
+.ph-text { display: block; height: calc(var(--rows) * 10px - 4px); border-radius: 3px; background: repeating-linear-gradient(var(--chip) 0 6px, transparent 6px 10px); }
+.ph-text.l1 { --rows: 1; width: 62%; }
+.ph-text.l2 { --rows: 2; }
+.ph-text.l3 { --rows: 3; }
+.is-sheet > .ph-text.l1 { align-self: center; }
+.ph-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 6px 12px; }
+.ph-app, .ph-brand, .ph-done { display: flex; align-items: center; gap: 8px; text-align: start; }
+.ph-app { font-weight: 600; color: var(--ink-strong); }
+.ph-icon { flex: none; width: 26px; height: 26px; border-radius: 50%; }
+.ph-brand { justify-content: center; gap: 5px; color: var(--ink-soft); }
+.ph-brand::before, .ph-done::before { content: ""; flex: none; width: 15px; height: 15px; background: currentColor; mask: var(--i-shield-check) center / contain no-repeat; -webkit-mask: var(--i-shield-check) center / contain no-repeat; }
+.ph-done { flex: 1 1 0; min-width: 0; font-weight: 600; color: var(--ink-strong); }
+.ph-done::before { mask-image: var(--i-file-check); -webkit-mask-image: var(--i-file-check); }
+.ph-done:empty::after { content: ""; flex: 1; height: 6px; border-radius: 3px; background: var(--chip); }
+/* A button of the phone. The one to press keeps its full colour; every other answer is drawn quieter. */
+.ph-btn { position: relative; padding: 3px 2px; font-weight: 700; color: var(--ink-soft); }
+.ph-btn.is-press { color: var(--accent-ink); }
+.ph-btn.is-link { align-self: center; font-weight: 500; }
+.ph-btn.is-line, .ph-btn.is-fill { min-width: 44px; min-height: 17px; padding: 6px 12px; border-radius: 999px; text-align: center; }
+.ph-btn.is-line { box-shadow: inset 0 0 0 1px var(--line-strong); }
+.ph-btn.is-fill { background: var(--accent); color: var(--on-fill); opacity: 0.5; }
+.ph-btn.is-fill.is-press { opacity: 1; }
+.ph-btn.is-blank:not(.is-fill, .is-line) { width: 40px; height: 6px; padding: 0; border-radius: 3px; background: var(--chip); }
+.ph-btn.is-blank.is-press:not(.is-fill) { background: var(--accent-ink); }
+/* Where to press: the mark of a fingertip on the lower corner of that one thing. */
+.is-press::after { content: ""; position: absolute; right: -15px; bottom: -9px; width: 12px; height: 12px; border-radius: 50%; background: var(--ink-strong); box-shadow: 0 0 0 3px var(--pop), 0 0 0 4.5px var(--ink-strong); }
+.ph-btn.is-fill.is-press::after { right: 10px; bottom: -6px; }
+/* The second QR code, the one of the device enrollment, under the app's first screen: a drawing of one, so nobody scans the picture. */
+.install-step.connect > .install-pic { flex-direction: column; }
+.ph-qr { display: flex; align-items: center; gap: 10px; width: min(100%, 15rem); padding: 0 12px; font-weight: 600; color: var(--ink-soft); }
+.ph-qr::before { content: ""; flex: none; width: 46px; height: 46px; border-radius: var(--r-chip); background:
+	linear-gradient(var(--accent), var(--accent)) 5px 5px / 12px 12px no-repeat,
+	linear-gradient(var(--accent), var(--accent)) 29px 5px / 12px 12px no-repeat,
+	linear-gradient(var(--accent), var(--accent)) 5px 29px / 12px 12px no-repeat,
+	repeating-conic-gradient(var(--accent) 0 25%, transparent 0 50%) 5px 5px / 12px 12px,
+	var(--on-fill); box-shadow: inset 0 0 0 5px var(--on-fill), inset 0 0 0 6px var(--line); }
+@media (forced-colors: active) {
+	.ph-win, .ph-btn.is-fill, .ph-btn.is-line { border: 1px solid CanvasText; }
+	.is-press::after { background: Highlight; }
+	.install-title::before { border: 1px solid CanvasText; }
+}
+
+/* ---- The page a phone opens from the download QR code. The app sizes every box by its border (style.css); so does this page. ---- */
+.install-sheet *, .install-sheet ::before, .install-sheet ::after { box-sizing: border-box; }
+.install-sheet { margin: 0; background: var(--page); color: var(--ink); font-family: var(--font-ui); -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+.install-page { display: flex; flex-direction: column; gap: 16px; max-width: 34rem; margin: 0 auto; padding: 28px 20px 48px; }
+.install-top { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 2px 14px; }
+.install-logo { grid-row: span 2; width: 56px; height: 56px; }
+.install-top > h1 { align-self: end; margin: 0; font-size: 22px; font-weight: 800; line-height: 29px; letter-spacing: -0.3px; color: var(--ink-strong); word-break: keep-all; }
+.install-top > h1:last-child { align-self: center; grid-row: span 2; }
+.install-version { align-self: start; margin: 0; font-size: 13px; line-height: 19px; font-variant-numeric: tabular-nums; color: var(--ink-soft); }
+.install-lead, .install-refusal { margin: 0; font-size: 15px; line-height: 23px; }
+.install-get { display: grid; place-items: center; min-height: 52px; padding: 0 20px; border-radius: var(--r-card); background: var(--accent); color: var(--on-fill); font-size: 16px; font-weight: 700; text-decoration: none; }
+.install-get:active { filter: brightness(0.88); }
+.install-get:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
+.install-limit { margin: -6px 0 0; font-size: 12px; line-height: 18px; color: var(--ink-soft); }
+.install-page > .install-guide { margin-top: 12px; padding-top: 24px; border-top: 1px solid var(--line); }
+.install-page .install-heading { font-size: 18px; line-height: 26px; }
+.install-sheet ::selection { background: var(--accent-wash); color: var(--ink-strong); }

@@ -38,8 +38,14 @@ test("the page has a place for requests where the QR code is, a region that says
 test("on a phone the settings take the width of the screen and no more, and the answers of a request are 44px high", () => {
 	// Seen at 390px in English before the fix: a device row that does not wrap made the card 426px wide.
 	// Every grid from the page down to the pane has one column that may not grow past the screen, and the boxes between them may shrink.
-	for (const grid of [".app", ".settings-main", '.settings[data-pane="phone"]:not(.onboarding) .settings-body']) {
+	for (const grid of [".app", ".settings-main"]) {
 		expect(cssDeclared(css, grid, "grid-template-columns", PHONE), grid).toBe("minmax(0, 1fr)");
+	}
+	// Work 47ca2c5d: the areas of the phone pane stand one under the other at every width, so the pane is no grid of its own that could grow.
+	for (const at of ["", PHONE]) {
+		for (const pane of ['.settings[data-pane="phone"]:not(.onboarding) .settings-body', ".settings.onboarding .settings-body:has(> #enroll.setup-current)"]) {
+			expect([cssDeclared(css, pane, "display", at), cssDeclared(css, pane, "grid-template-columns", at)], `${pane} ${at}`).toEqual(["", ""]);
+		}
 	}
 	for (const box of [".page", ".settings-section", ".device-row", ".device-main"]) expect(cssDeclared(css, box, "min-width"), box).toBe("0");
 	for (const answer of ["#enroll .btn", ".device-request .btn"]) expect(cssDeclared(css, answer, "min-height", PHONE), answer).toBe("44px");

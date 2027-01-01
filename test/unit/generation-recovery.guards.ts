@@ -266,8 +266,10 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		const h = await draining(router);
 		h.a().status("disconnected");
 		await rejects(h.r.command("get_state", { sessionId: "a1" }), unavailable(router, "a"));
+		strictEqual(h.r.stepHandoff, false, "this engine cannot hand over a session");
 		h.liveness[0]!.answer("exited");
 		await flush();
+		strictEqual(h.r.stepHandoff, true, "bug 1017: an engine that ended has none to hand over");
 		deepStrictEqual(h.events, [{ type: "session_closed", sessionId: "a1", reason: "generation_ended", synthetic: true, cutByUpdate: true }]);
 		deepStrictEqual(h.released, ["a"]);
 		strictEqual(h.logs.filter((line) => line.includes("slot a OMO has exited")).length, 1);

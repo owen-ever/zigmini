@@ -60,7 +60,7 @@ function values(css: string, selector: string, property: string): string[] {
 async function withSetupPage(m: Modules, body: (page: ServerModule.Onboarding) => Promise<void>): Promise<void> {
 	const home = mkdtempSync(join(tmpdir(), "zgw-font-"));
 	const page = m.server.startOnboarding({
-		home, lang: "en", consent: null, licenseNeeded: false, licenseSummary: () => "", licenseText: () => "",
+		home, lang: "en", consent: null, licenseNeeded: false, languageKnown: false, saveLanguage: () => {}, saveLicense: () => {}, licenseSummary: () => "", licenseText: () => "",
 		install: async () => "0.0.0", finish: async () => 0, webUrl: "http://127.0.0.1/setup",
 		randomToken: () => "f".repeat(64), lock: { dir: home, pid: process.pid, alive: () => false },
 	});
@@ -97,8 +97,11 @@ export const GUARDS: readonly Guard<Modules>[] = [
 	{ name: "both pages load the font files and font.css before their own style sheet", run: (m) => {
 		for (const page of PAGES) {
 			const links = [...read(m, page).matchAll(/<link rel="stylesheet" href="([^"]+)">/g)].map((match) => match[1]);
-			deepStrictEqual(links, ["/vendor/pretendard-1.3.9/pretendardvariable.css", "/font.css", "/theme.css", "/icons.css", "/logo.css", "/setup-steps.css", "/style.css",
-				...(page === "web/index.html" ? ["/insight.css", "/workchat.css", "/worktodo.css"] : [])], page);
+			// Work 47ca2c5d: the app also loads the sheet of the windows a phone shows during the installation of the app. Both pages load
+			// the sheet of the guide of the first setup after style.css.
+			const app = page === "web/index.html";
+			deepStrictEqual(links, ["/vendor/pretendard-1.3.9/pretendardvariable.css", "/font.css", "/theme.css", "/icons.css", "/logo.css", "/setup-steps.css",
+				...(app ? ["/install-steps.css"] : []), "/style.css", "/setup-guide.css", ...(app ? ["/insight.css", "/workchat.css", "/worktodo.css"] : [])], page);
 		}
 	} },
 	{ name: "every face of the vendor sheet points at a file on disk and shows text while it loads", run: (m) => {
@@ -120,7 +123,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			ok(Buffer.from(await res.arrayBuffer()).equals(readFileSync(join(m.root, "web", path))), path);
 		};
 		// The page's own sheet and the ones it shares with the web app sit beside font.css in the same list, so they are watched here too.
-		for (const sheet of ["/theme.css", "/icons.css", "/logo.css", "/setup-steps.css"]) await expectFile(sheet, "text/css; charset=utf-8");
+		for (const sheet of ["/theme.css", "/icons.css", "/logo.css", "/setup-steps.css", "/setup-guide.css"]) await expectFile(sheet, "text/css; charset=utf-8");
 		strictEqual((await client.get("/style.css")).headers.get("content-type"), "text/css; charset=utf-8");
 		await expectFile("/font.css", "text/css; charset=utf-8");
 		await expectFile("/vendor/pretendard-1.3.9/pretendardvariable.css", "text/css; charset=utf-8");

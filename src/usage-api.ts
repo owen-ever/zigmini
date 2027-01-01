@@ -15,6 +15,8 @@ export interface UsageAccountView {
 	readonly name: string;
 	readonly pinned: boolean;
 	readonly state: UsageState;
+	/** not_shared only: a new sign-in to this account brings its limits (improvement 1061). */
+	readonly signInAgain?: true;
 	readonly windows: readonly { readonly label: string; readonly model: string | null; readonly seconds: number | null; readonly usedPercent: number; readonly resetsAt: string | null }[];
 	readonly readAt: string | null;
 	/** When a session last used the account, as the engine's account pool notes it; null when it never did. */
@@ -45,7 +47,7 @@ export function usageView({ rows, at }: Pick<UsageLook, "rows" | "at">): UsageVi
 		const provider = kind === "codex" ? "chatgpt" : "claude";
 		const state = stateOf(row);
 		return [{
-			provider, number: ++counts[provider], name: row.slot, pinned: row.pinned, state,
+			provider, number: ++counts[provider], name: row.slot, pinned: row.pinned, state, ...(row.signInAgain === true ? { signInAgain: row.signInAgain } : {}),
 			windows: row.windows.map(({ label, model, seconds, remaining, resetsAt }) => ({ label, model, seconds, usedPercent: 100 - remaining, resetsAt: iso(resetsAt) })),
 			readAt: iso(state === "ok" ? at : row.readAt ?? null), lastUsedAt: iso(row.lastUsedAt ?? null),
 		}];

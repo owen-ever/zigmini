@@ -1,0 +1,135 @@
+$ bun host/heavy-slot.ts run mutation --clean-env -- bash "<tmp>/bug1024-old.k3GaJY/mut.sh"
+bun test v1.4.2 (744846f84)
+
+test/mutation/main-waits.test.ts:
+MUTATION_SEED seed=289816571 sample=23 candidates=138 excluded=0
+MUTATION_CONTROL ms=1161 limit=11610 base=10000 bytes=82706432 limitBytes=2147483648
+MUTATION_RESULT seed=289816571 killed=23/23 ms=23058
+MUTATION_EVIDENCE ~/Developer/zigmini-gateway-wt/bug1024-89140b4e/.omo/evidence/seven-bugs-89140b4e/1024/mutation/2027-01-01T053256.632Z-main-waits-seed289816571.json
+(pass) work 0f5a41be guards kill a fresh seeded sample of the main-waits mutants [23285.28ms]
+
+ 1 pass
+ 0 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [23.54s]
+bun test v1.4.2 (744846f84)
+
+test/mutation/main-waits.test.ts:
+MUTATION_SEED seed=289816571 sample=23 candidates=138 excluded=0
+MUTATION_CONTROL ms=1283 limit=12830 base=10000 bytes=80871424 limitBytes=2147483648
+MUTATION_RESULT seed=289816571 killed=23/23 ms=22263
+MUTATION_EVIDENCE ~/Developer/zigmini-gateway-wt/bug1024-89140b4e/.omo/evidence/seven-bugs-89140b4e/1024/mutation/2027-01-01T053319.387Z-main-waits-seed289816571.json
+(pass) work 0f5a41be guards kill a fresh seeded sample of the main-waits mutants [22487.25ms]
+
+ 1 pass
+ 0 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [22.77s]
+bun test v1.4.2 (744846f84)
+
+test/mutation/main-waits.test.ts:
+MUTATION_SEED seed=289816571 sample=23 candidates=138 excluded=0
+MUTATION_CONTROL ms=1166 limit=11660 base=10000 bytes=81362944 limitBytes=2147483648
+MUTATION_RESULT seed=289816571 killed=23/23 ms=24406
+MUTATION_EVIDENCE ~/Developer/zigmini-gateway-wt/bug1024-89140b4e/.omo/evidence/seven-bugs-89140b4e/1024/mutation/2027-01-01T053344.350Z-main-waits-seed289816571.json
+(pass) work 0f5a41be guards kill a fresh seeded sample of the main-waits mutants [24668.51ms]
+
+ 1 pass
+ 0 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [24.96s]
+bun test v1.4.2 (744846f84)
+
+test/mutation/main-waits.test.ts:
+MUTATION_SEED seed=289816571 sample=23 candidates=138 excluded=0
+MUTATION_CONTROL ms=1660 limit=16600 base=10000 bytes=79413248 limitBytes=2147483648
+MUTATION_RESULT seed=289816571 killed=23/23 ms=35267
+MUTATION_EVIDENCE ~/Developer/zigmini-gateway-wt/bug1024-89140b4e/.omo/evidence/seven-bugs-89140b4e/1024/mutation/2027-01-01T053420.242Z-main-waits-seed289816571.json
+(pass) work 0f5a41be guards kill a fresh seeded sample of the main-waits mutants [35583.10ms]
+
+ 1 pass
+ 0 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [35.80s]
+bun test v1.4.2 (744846f84)
+
+test/mutation/main-waits.test.ts:
+MUTATION_SEED seed=289816571 sample=23 candidates=138 excluded=0
+MUTATION_CONTROL ms=1124 limit=11240 base=10000 bytes=80248832 limitBytes=2147483648
+MUTATION_RESULT seed=289816571 killed=23/23 ms=19634
+MUTATION_EVIDENCE ~/Developer/zigmini-gateway-wt/bug1024-89140b4e/.omo/evidence/seven-bugs-89140b4e/1024/mutation/2027-01-01T053440.369Z-main-waits-seed289816571.json
+(pass) work 0f5a41be guards kill a fresh seeded sample of the main-waits mutants [19897.34ms]
+
+ 1 pass
+ 0 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [20.16s]
+bun test v1.4.2 (744846f84)
+
+test/mutation/main-waits.test.ts:
+MUTATION_SEED seed=289816571 sample=23 candidates=138 excluded=0
+MUTATION_CONTROL ms=1020 limit=10200 base=10000 bytes=80166912 limitBytes=2147483648
+MUTATION_RESULT seed=289816571 killed=23/23 ms=24135
+MUTATION_EVIDENCE ~/Developer/zigmini-gateway-wt/bug1024-89140b4e/.omo/evidence/seven-bugs-89140b4e/1024/mutation/2027-01-01T053505.044Z-main-waits-seed289816571.json
+(pass) work 0f5a41be guards kill a fresh seeded sample of the main-waits mutants [24419.59ms]
+
+ 1 pass
+ 0 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [24.89s]
+bun test v1.4.2 (744846f84)
+
+test/mutation/work-watch-holes.test.ts:
+MUTATION_ID_FILTER pattern=INSTRUCTION_RELEASED &&|submission_id IS NOT NULL AS answered kept=7 of=119
+MUTATION_SEED seed=289816571 sample=7 candidates=119 excluded=0
+534 | 	calibratedBytes.set(key, calibratedLimitBytes(Infinity));
+535 | 	const control = await run({ ...mutant, id: `control-${mutant.file}`, after: mutant.before });
+536 | 	if (control.verdict === "memory") throw new Error(`mutation_control_memory: the unchanged code used ${control.peakBytes} bytes`);
+537 | 	if (control.killedBy !== null) throw new Error(`mutation_control_killed: ${control.killedBy}`);
+538 | 	const largestMs = fixed ? baseMs : CALIBRATION_CAP * baseMs;
+539 | 	if (controlTooSlow(control.ms!, largestMs)) throw new Error(`mutation_control_slow: ${control.ms} ms is over a tenth of the ${largestMs} ms largest mutant limit (base ${baseMs} ms)`);
+                                                             ^
+error: mutation_control_slow: 5064 ms is over a tenth of the 40000 ms largest mutant limit (base 10000 ms)
+      at runControl (~/Developer/zigmini-gateway-wt/bug1024-89140b4e/test/fixtures/mutation.ts:539:56)
+      at async <anonymous> (~/Developer/zigmini-gateway-wt/bug1024-89140b4e/test/mutation/work-watch-holes.test.ts:26:8)
+(fail) work 0f5a41be guards kill a fresh seeded sample of the mutants of the closed holes [5420.43ms]
+
+ 0 pass
+ 1 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [5.46s]
+bun test v1.4.2 (744846f84)
+
+test/mutation/work-watch-holes.test.ts:
+MUTATION_SEED seed=289816571 sample=16 candidates=119 excluded=0
+534 | 	calibratedBytes.set(key, calibratedLimitBytes(Infinity));
+535 | 	const control = await run({ ...mutant, id: `control-${mutant.file}`, after: mutant.before });
+536 | 	if (control.verdict === "memory") throw new Error(`mutation_control_memory: the unchanged code used ${control.peakBytes} bytes`);
+537 | 	if (control.killedBy !== null) throw new Error(`mutation_control_killed: ${control.killedBy}`);
+538 | 	const largestMs = fixed ? baseMs : CALIBRATION_CAP * baseMs;
+539 | 	if (controlTooSlow(control.ms!, largestMs)) throw new Error(`mutation_control_slow: ${control.ms} ms is over a tenth of the ${largestMs} ms largest mutant limit (base ${baseMs} ms)`);
+                                                             ^
+error: mutation_control_slow: 5672 ms is over a tenth of the 40000 ms largest mutant limit (base 10000 ms)
+      at runControl (~/Developer/zigmini-gateway-wt/bug1024-89140b4e/test/fixtures/mutation.ts:539:56)
+      at async <anonymous> (~/Developer/zigmini-gateway-wt/bug1024-89140b4e/test/mutation/work-watch-holes.test.ts:26:8)
+(fail) work 0f5a41be guards kill a fresh seeded sample of the mutants of the closed holes [5965.89ms]
+
+ 0 pass
+ 1 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [6.01s]
+bun test v1.4.2 (744846f84)
+
+test/mutation/work-question-release.test.ts:
+MUTATION_SEED seed=289816571 sample=12 candidates=37 excluded=0
+MUTATION_CONTROL ms=314 limit=10000 base=10000 bytes=64995328 limitBytes=2147483648
+MUTATION_RESULT seed=289816571 killed=12/12 ms=4737
+MUTATION_EVIDENCE ~/Developer/zigmini-gateway-wt/bug1024-89140b4e/.omo/evidence/seven-bugs-89140b4e/1024/mutation/2027-01-01T053521.853Z-work-question-release-seed289816571.json
+(pass) work question release guards (bug 236) kill a seeded sample of code mutants of the release code [4816.93ms]
+
+ 1 pass
+ 0 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [4.91s]
+MUT_EXIT=1
+error: script "heavy" exited with code 1

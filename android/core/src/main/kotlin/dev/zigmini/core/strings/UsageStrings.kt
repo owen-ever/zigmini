@@ -14,6 +14,7 @@ val UsageStrings: Map<String, Pair<String, String>> = mapOf(
         "Suggested left {percent}%\nYou'd have this left now at an even pace to the reset." to
             "추천 남은 양 {percent}%\n초기화까지 고르게 쓸 때, 지금 남아 있을 양입니다."
         ),
+    "usage.session" to ("{provider} · 5-hour" to "{provider} · 5시간"),
     "usage.weekly" to ("{provider} · Weekly" to "{provider} · 주간"),
     "usage.model" to ("{provider} · {model}" to "{provider} · {model}"),
     "usage.accounts" to ("{count} accounts" to "계정 {count}개"),
@@ -33,11 +34,17 @@ val UsageStrings: Map<String, Pair<String, String>> = mapOf(
     "usage.pinned" to ("Pinned" to "고정됨"),
     "usage.state.failed" to ("Not read" to "읽지 못함"),
     "usage.state.none" to ("No limits" to "한도 정보 없음"),
+    "usage.state.reset" to ("Reset" to "초기화됨"),
+    "usage.note.reset" to ("This limit has reset. Its new value has not been read yet." to "이 한도는 초기화되었습니다. 새 값은 아직 읽지 못했습니다."),
     "usage.signIn" to ("Sign in" to "로그인"),
     "usage.signIn.label" to ("Sign in to account {number}" to "{number}번 계정 로그인"),
     "usage.note.failed" to ("The usage of this account could not be read." to "이 계정의 사용량을 읽지 못했습니다."),
     "usage.note.sign_in" to ("Sign in to this account again to read its usage." to "사용량을 읽으려면 이 계정에 다시 로그인해 주세요."),
     "usage.note.not_shared" to ("This sign-in does not report its limits." to "이 로그인은 한도를 알려 주지 않습니다."),
+    "usage.note.not_shared.again" to (
+        "This sign-in does not report its limits. Sign in to this account again under Model accounts to see them." to
+            "이 로그인은 한도를 알려 주지 않습니다. 모델 계정에서 이 계정에 다시 로그인하면 한도가 보입니다."
+        ),
     "usage.note.none" to ("No limit was reported for this account." to "이 계정의 한도 정보가 없습니다."),
     "usage.note.stale" to ("The provider refused this read. These are the values of {time}." to "이번 읽기는 거절되었습니다. {time}에 읽은 값입니다."),
     "usage.window.weekly" to ("Weekly" to "주간"),
@@ -79,6 +86,11 @@ val UsageStrings: Map<String, Pair<String, String>> = mapOf(
             "사용량: {value}. 기본 에이전트의 모델이 쓰는 {provider} 계정 하나의 주간 한도"
         ),
     "strip.usage.none" to ("Usage: no weekly limit to show for the default agent's model" to "사용량: 기본 에이전트의 모델이 쓰는 계정의 주간 한도가 없습니다"),
+    "strip.usage.reached" to (
+        "{provider} account {number} has used all of its 5-hour limit. It resets at {time}." to
+            "{provider} {number}번 계정이 5시간 제한을 다 썼습니다. {time}에 초기화됩니다."
+        ),
+    "strip.usage.reached.open" to ("{provider} account {number} has used all of its 5-hour limit." to "{provider} {number}번 계정이 5시간 제한을 다 썼습니다."),
     "strip.works" to ("Works" to "작업"),
     "strip.works.label" to ("Works: {count}" to "작업 {count}개"),
 )

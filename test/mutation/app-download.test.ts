@@ -1,12 +1,13 @@
 import { expect, test } from "bun:test";
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { enumerateMutants, NUMBER_SHIFT, RELATIONAL_FLIP, sampleMutants, type Mutant, type MutantResult, runControl, runGuardsInChild, type GuardSpec, overBudget } from "../fixtures/mutation.ts";
 import { MUTATION_REGIONS } from "../unit/app-download.guards.ts";
 
 // Local only (bun run test:mutation, before a dev merge); not part of test:all or CI. ZGW_MUTATION_SEED replays a run.
-// Like runMutant, but the copy also carries web/vendor/qrcode.js, which pair.ts loads on demand for `pair --apk`.
+// Like runMutant, but the copy also carries web/vendor/qrcode.js, which pair.ts loads on demand for `pair --apk`, and what the page of
+// the download QR code is made of (work 47ca2c5d): the steps with their words, their sheet, the three sheets of its names, and the app's icon.
 
 const SPEC: GuardSpec = { module: join(import.meta.dir, "../unit/app-download.guards.ts") };
 
@@ -16,13 +17,16 @@ const EQUIVALENT: Record<string, string> = {
 		"the return in the catch of find: `assets` is assigned by the last step of the try, so it is still undefined there, and the check right after the catch gives the same answer",
 };
 const ROOT = join(import.meta.dir, "../..");
+const WEB = ["vendor/qrcode.js", "install-steps.js", "i18n.js", "i18n/install-steps.js", "install-steps.css", "theme.css", "icons.css", "font.css", "zigmini-tab.svg"];
 
 async function runDownloadMutant(mutant: Mutant): Promise<MutantResult> {
 	const dir = mkdtempSync(join(tmpdir(), "zgw-mutant-app-download-"));
 	try {
 		cpSync(join(ROOT, "src"), join(dir, "src"), { recursive: true });
-		mkdirSync(join(dir, "web/vendor"), { recursive: true });
-		cpSync(join(ROOT, "web/vendor/qrcode.js"), join(dir, "web/vendor/qrcode.js"));
+		for (const file of WEB) {
+			mkdirSync(dirname(join(dir, "web", file)), { recursive: true });
+			cpSync(join(ROOT, "web", file), join(dir, "web", file));
+		}
 		const target = join(dir, mutant.file);
 		const lines = readFileSync(target, "utf8").split("\n");
 		if (lines[mutant.line - 1] !== mutant.before) throw new Error(`mutation_line_moved:${mutant.id}`);

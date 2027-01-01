@@ -65,7 +65,7 @@ const TAILSCALE = { choice: "tailscale", url: `http://gw-1.example.net:${APP_POR
 const LAN = { choice: "lan", url: `http://192.0.2.10:${APP_PORT}` } as const;
 
 type Owner = { readonly surface: "mac" | "device"; readonly deviceId: string | null };
-type View = { provider: string; phase: string; prompt?: { dialogId: string; method: string; title: string; options?: string[]; secret: boolean } };
+type View = { provider: string; phase: string; opened?: true; seen?: true; prompt?: { dialogId: string; method: string; title: string; options?: string[]; secret: boolean } };
 type Op = { readonly op: string; readonly args: readonly unknown[] };
 
 const PROVIDERS = [
@@ -104,6 +104,9 @@ function fakeService() {
 			if (svc.statusFail) throw svc.statusFail;
 			return svc.statusResult;
 		},
+		/** Improvement 1061: the accounts that the listing offers one more sign-in to. */
+		offered: [] as string[],
+		offersOneMore(provider: string, name: unknown) { return svc.offered.includes(`${provider}/${name}`); },
 		async startLogin(provider: string, options: Owner & { slotId?: string }) {
 			ops.push({ op: "startLogin", args: [provider, options] });
 			const view = { provider, phase: "starting" };
@@ -118,6 +121,14 @@ function fakeService() {
 			return view;
 		},
 		async cancelLogin(owner: Owner) { ops.push({ op: "cancelLogin", args: [owner] }); },
+		markOpened(owner: Owner) { return svc.mark("markOpened", owner, { opened: true }); },
+		markSeen(owner: Owner) { return svc.mark("markSeen", owner, { seen: true }); },
+		mark(op: string, owner: Owner, field: Pick<View, "opened" | "seen">) {
+			ops.push({ op, args: [owner] });
+			const view = views.get(key(owner));
+			if (view !== undefined) views.set(key(owner), { ...view, ...field });
+			return svc.view(owner);
+		},
 		async setApiKey(owner: Owner, provider: string, value: string, region?: string) {
 			ops.push({ op: "setApiKey", args: [owner, provider, value === SECRET_KEY ? "<the key>" : "<another value>", region] });
 			return { keyHint: "a91" };
@@ -221,6 +232,8 @@ export const ROUTES: readonly RouteCase[] = [
 	{ kind: "mac", method: "POST", path: "/api/accounts/login", body: { provider: "zgw-fake-oauth" } },
 	{ kind: "mac", method: "POST", path: "/api/accounts/login/answer", body: answer },
 	{ kind: "mac", method: "POST", path: "/api/accounts/login/cancel", body: {} },
+	{ kind: "mac", method: "POST", path: "/api/accounts/login/opened", body: {} },
+	{ kind: "mac", method: "POST", path: "/api/accounts/login/seen", body: {} },
 	{ kind: "mac", method: "POST", path: "/api/accounts/key", body: { provider: "zgw-fake-key", key: SECRET_KEY } },
 	{ kind: "mac", method: "POST", path: "/api/accounts/logout", body: { provider: "zgw-fake-key" } },
 	{ kind: "mac", method: "POST", path: "/api/accounts/pin", body: { provider: "zgw-fake-oauth", name: "default" } },
@@ -238,7 +251,7 @@ export const ROUTES: readonly RouteCase[] = [
 	{ kind: "app", method: "POST", path: "/api/app/accounts/test", body: { provider: "anthropic-subscription", name: "default" } },
 	{ kind: "app", method: "POST", path: "/api/app/accounts/remove", body: { provider: "zgw-fake-oauth", name: "default" } },
 	{ kind: "phone-missing", method: "GET", path: "/api/app/accounts/terminal" },
-	...["order", "reset", "logout"].map((name) => ({ kind: "phone-missing" as const, method: "POST", path: `/api/app/accounts/${name}`, body: { provider: "zgw-fake-oauth", name: "default" } })),
+	...["order", "reset", "logout", "login/opened", "login/seen"].map((name) => ({ kind: "phone-missing" as const, method: "POST", path: `/api/app/accounts/${name}`, body: { provider: "zgw-fake-oauth", name: "default" } })),
 ];
 
 /** The exact status each caller class gets on each route (plan todo 4, D6). */
@@ -456,6 +469,27 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		},
 	},
 	{
+		name: "login: one more sign-in starts only for an account it is offered to, and only when the page asks for it with true",
+		async run(m) {
+			const r = await rig(m);
+			const provider = m.methods.CHATGPT_PROVIDER;
+			r.svc.offered.push(`${provider}/default`);
+			for (const [caller, path, owner] of [["mac-headerless", "/api/accounts/login", MAC], ["phone-tailscale", "/api/app/accounts/login", PHONE]] as const) {
+				r.svc.ops.length = 0;
+				for (const body of [{ provider, slotId: "login-2", oneMore: true }, { provider, oneMore: true }, { provider: m.methods.CLAUDE_PROVIDER, slotId: "default", oneMore: true }]) {
+					const res = await call(r, caller, "POST", path, body);
+					deepStrictEqual([res.status, (res.body as { error: string }).error, r.svc.ops], [409, "sign_in_way_off", []], JSON.stringify(body));
+				}
+				strictEqual((await call(r, caller, "POST", path, { provider, slotId: "default", oneMore: true })).status, 200);
+				deepStrictEqual(r.svc.ops, [{ op: "startLogin", args: [provider, { ...owner, slotId: "default", oneMore: true }] }]);
+				for (const oneMore of [false, "true", 1]) {
+					strictEqual((await call(r, caller, "POST", path, { provider, slotId: "login-2", oneMore })).status, 200);
+					deepStrictEqual(r.svc.ops.at(-1), { op: "startLogin", args: [provider, { ...owner, slotId: "login-2" }] }, String(oneMore));
+				}
+			}
+		},
+	},
+	{
 		name: "phone: a phone-safe provider starts; a provider without a phone-safe method is mac_only_method; the phone never answers a select",
 		async run(m) {
 			const r = await rig(m);
@@ -485,15 +519,12 @@ export const GUARDS: readonly Guard<Modules>[] = [
 	{
 		name: "phone: the gateway answers the method select with the phone-safe option, cancels a login without one, and waits while busy",
 		async run(m) {
-			const { CLAUDE_LOGIN_METHODS, CHATGPT_ROUTES, CHATGPT_LOGIN_METHODS } = m.methods;
+			const { CLAUDE_LOGIN_METHODS, CHATGPT_LOGIN_METHODS } = m.methods;
 			const r = await rig(m);
 			r.svc.prompt(PHONE, "anthropic-subscription", "select", [CLAUDE_LOGIN_METHODS.browser.label, CLAUDE_LOGIN_METHODS.copyCode.label]);
 			const claude = await call(r, "phone-tailscale", "GET", "/api/app/accounts/login");
 			deepStrictEqual(r.svc.ops, [{ op: "answer", args: [PHONE, "d1", CLAUDE_LOGIN_METHODS.copyCode.label] }]);
 			deepStrictEqual(claude.body, { login: { provider: "anthropic-subscription", phase: "url" } });
-			r.svc.prompt(PHONE, "chatgpt-subscription", "select", [CHATGPT_ROUTES.siwc.label, CHATGPT_ROUTES.legacy.label]);
-			await call(r, "phone-tailscale", "GET", "/api/app/accounts/login");
-			deepStrictEqual(r.svc.ops.at(-1), { op: "answer", args: [PHONE, "d1", CHATGPT_ROUTES.siwc.label] });
 			r.svc.prompt(PHONE, "chatgpt-subscription", "select", [CHATGPT_LOGIN_METHODS.browser.label, CHATGPT_LOGIN_METHODS.deviceCode.label]);
 			await call(r, "phone-tailscale", "GET", "/api/app/accounts/login");
 			deepStrictEqual(r.svc.ops.at(-1), { op: "answer", args: [PHONE, "d1", CHATGPT_LOGIN_METHODS.browser.label] });
@@ -545,7 +576,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			deepStrictEqual(r.svc.ops.at(-1), { op: "answer", args: [PHONE, "d1", "Paste code login (headless)"] });
 			deepStrictEqual(m.api.PHONE_METHODS, {
 				[m.methods.CLAUDE_PROVIDER]: [m.methods.CLAUDE_LOGIN_METHODS.copyCode.label],
-				[m.methods.CHATGPT_PROVIDER]: [m.methods.CHATGPT_ROUTES.siwc.label, m.methods.CHATGPT_LOGIN_METHODS.browser.label],
+				[m.methods.CHATGPT_PROVIDER]: [m.methods.CHATGPT_LOGIN_METHODS.browser.label],
 			});
 		},
 	},
@@ -664,6 +695,28 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			strictEqual((await call(r, "mac-headerless", "POST", "/api/accounts/login/answer", { dialogId: "d1", value: "x" })).status, 200);
 			deepStrictEqual((await call(r, "mac-headerless", "POST", "/api/accounts/login/cancel")).body, { login: r.svc.view(MAC) });
 			deepStrictEqual((await call(r, "mac-headerless", "POST", "/api/accounts/key", { provider: "k", key: SECRET_KEY })).body, { ok: true, keyHint: "a91" });
+		},
+	},
+	{
+		// Work 47ca2c5d: the page keeps nothing of its own, so the gateway's login view holds what the Mac's page did with the login.
+		name: "writes: the Mac's page marks its sign-in address opened and the end seen and gets the view back; nothing else does",
+		async run(m) {
+			const r = await rig(m);
+			r.svc.prompt(MAC, "zgw-fake-oauth", "input");
+			r.svc.prompt(PHONE, "anthropic-subscription", "input");
+			const untouched = r.svc.view(PHONE);
+			const opened = await call(r, "mac-headerless", "POST", "/api/accounts/login/opened");
+			deepStrictEqual([opened.status, opened.body, r.svc.view(MAC)?.opened], [200, { login: r.svc.view(MAC) }, true]);
+			const seen = await call(r, "mac-loopback", "POST", "/api/accounts/login/seen", {});
+			deepStrictEqual([seen.status, seen.body, r.svc.view(MAC)?.seen], [200, { login: r.svc.view(MAC) }, true]);
+			deepStrictEqual(r.svc.ops, [{ op: "markOpened", args: [MAC] }, { op: "markSeen", args: [MAC] }]);
+			// A read is no mark, a front host is refused, and the phone has neither route: its own login stays as it was.
+			for (const mark of ["opened", "seen"]) {
+				strictEqual((await call(r, "mac-headerless", "GET", `/api/accounts/login/${mark}`)).status, 405, mark);
+				strictEqual((await call(r, "front-host", "POST", `/api/accounts/login/${mark}`)).status, 403, mark);
+				strictEqual((await call(r, "phone-tailscale", "POST", `/api/app/accounts/login/${mark}`)).status, 404, mark);
+			}
+			deepStrictEqual([r.svc.ops.length, r.svc.view(PHONE)], [2, untouched]);
 		},
 	},
 	{

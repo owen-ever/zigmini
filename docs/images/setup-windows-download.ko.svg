@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 290" width="720" height="290" role="img" aria-label="내려받은 파일을 두고 브라우저가 묻는 창. 누를 단추는 유지입니다.">
+<title>내려받은 파일을 두고 브라우저가 묻는 창. 누를 단추는 유지입니다.</title>
+<style>text{font-family:'Segoe UI','Malgun Gothic','Apple SD Gothic Neo',system-ui,sans-serif}.m{font-family:Menlo,Consolas,'D2Coding','Apple SD Gothic Neo','Malgun Gothic',monospace;white-space:pre}</style>
+<defs><marker id="a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="#c2260c"/></marker></defs>
+<rect x="0.5" y="0.5" width="719" height="289" rx="12" fill="#e9edf3" stroke="#aab4c2" stroke-width="1"/>
+<rect x="24" y="24" width="672" height="242" rx="8" fill="#fff" stroke="#8b95a3" stroke-width="1"/>
+<path d="M24 32a8 8 0 0 1 8-8h656a8 8 0 0 1 8 8v40H24z" fill="#dfe4ea"/>
+<rect x="84" y="36" width="500" height="26" rx="13" fill="#fff"/>
+<text x="104" y="54" font-size="13" fill="#555">github.com</text>
+<path d="M52 42l-8 7 8 7" fill="none" stroke="#555" stroke-width="2"/>
+<rect x="606" y="34" width="32" height="30" rx="5" fill="#c8d8ee"/>
+<path d="M622 40v13m-6-6l6 6 6-6M614 58h16" fill="none" stroke="#1b4f8f" stroke-width="2"/>
+<text x="662" y="54" font-size="14" font-weight="600" fill="#1b1b1b">...</text>
+<rect x="300" y="82" width="380" height="166" rx="8" fill="#fff" stroke="#9aa4b2" stroke-width="1"/>
+<text x="318" y="110" font-size="16" font-weight="600" fill="#1b1b1b">다운로드</text>
+<path d="M318 128h16l8 8v24h-24z" fill="#eef1f5" stroke="#6b7684"/>
+<text x="356" y="141" font-size="14" fill="#1b1b1b">zigmini-setup.cmd 파일이 장치를 손상시킬</text>
+<text x="356" y="161" font-size="14" fill="#1b1b1b">수 있습니다. 그래도 유지하시겠습니까?</text>
+<rect x="356" y="186" width="110" height="34" rx="5" fill="#e7ebf0" stroke="#7d8896" stroke-width="1"/>
+<text x="411" y="208" font-size="14" font-weight="600" fill="#1b1b1b" text-anchor="middle">유지</text>
+<rect x="482" y="186" width="110" height="34" rx="5" fill="#fff" stroke="#b4bcc7" stroke-width="1"/>
+<text x="537" y="208" font-size="14" fill="#1b1b1b" text-anchor="middle">삭제</text>
+<rect x="351" y="181" width="120" height="44" rx="9" fill="none" stroke="#c2260c" stroke-width="3"/>
+<rect x="60" y="187" width="170" height="32" rx="16" fill="#c2260c"/><text x="145" y="208" font-size="14" font-weight="600" fill="#fff" text-anchor="middle">유지를 누릅니다</text>
+<path d="M234 203L344 203" stroke="#c2260c" stroke-width="3" marker-end="url(#a)"/>
+</svg>

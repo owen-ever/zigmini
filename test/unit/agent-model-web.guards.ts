@@ -47,6 +47,8 @@ interface Header {
 /** Run the actual model block and actual event/conversation entry points, not a replacement implementation. */
 export function wire(app: string, current = "agent-a") {
 	const select = new Node("", "", true), pending = new Node(), designated = new Node();
+	const thinking = new Node("", "", true), choice = new Node();
+	choice.hidden = true;
 	designated.hidden = true;
 	const requests: Request[] = [];
 	const arrivals = new Map<number, ReturnType<typeof Promise.withResolvers<Request>>>();
@@ -70,7 +72,8 @@ export function wire(app: string, current = "agent-a") {
 		"tellLogo", "tellLogoTurn",
 	].map(name => [name, noop]));
 	Object.assign(context, {
-		$: (id: string) => id === "model-select" ? select : id === "model-designated" ? designated : pending,
+		$: (id: string) => id === "thinking-select" ? thinking : id === "thinking-choice" ? choice
+			: id === "model-select" ? select : id === "model-designated" ? designated : pending,
 		document: { createElement: () => new Node() }, Option: Node, state, omoStatus: "ready",
 		PROVIDER_LABELS: {}, t: (key: string, args?: unknown) => JSON.stringify({ key, args }),
 		fetch: (url: string, init?: RequestInit) => {
@@ -87,7 +90,7 @@ export function wire(app: string, current = "agent-a") {
 		activity: {}, workStatus: {}, wake: {}, micState: "idle", lastSent: { el: new Node() }, HISTORY_PAGE: 50,
 	});
 	const header = appFunctions<{ createHeader(): Header }>(wrapped, ["createHeader"], context).createHeader();
-	return { header, select, pending, designated, state, requests,
+	return { header, select, pending, designated, thinking, choice, state, requests,
 		requestAt(index: number): Promise<Request> {
 			const found = requests[index];
 			if (found) return Promise.resolve(found);

@@ -1,0 +1,29 @@
+# The app's tests of this work, 2027-01-01. Scripts: android-checks.sh (ended 15:40) and android-recheck.sh (16:41 to 16:48), one Android run at a time.
+#
+# 1. The whole Android test on the joined tree: two tests failed, both because the test was wrong and not the app.
+#    Before the change of the app the new tests fail: see the RED lines.
+# 2. The two classes again after their correction, and the mutants of what this branch changed in the app. The app itself did not change in between.
+
+## 1. android-checks.sh
+
+RED_OK dev.zigmini.app.Windows*: 5 tests completed, 4 failed
+RED_OK dev.zigmini.app.ThinkingLevel*: 15 tests completed, 15 failed
+ThinkingLevelScreenTest > aRefusedLevelSaysSoAndReadsTheOneInUseAgain FAILED
+WindowsFilesScreenTest > theKeyboardReachesTheDimmedRowAndPressesIt FAILED
+1673 tests completed, 2 failed, 10 skipped
+
+## 2. android-recheck.sh
+
+APP_TEST_OK dev.zigmini.app.ThinkingLevel*
+APP_TEST_OK dev.zigmini.app.WindowsFiles*
+MUTATION_OK ThinkingLevel
+MUTATION_OK HeaderLayout
+MUTATION_OK HostRow
+
+android-header-layout-20270101-164743-seed375847810920.txt: 9 of 9 killed, survived 0
+android-thinking-level-names-20270101-164655-seed327847032941.txt: 2 of 2 killed, survived 0
+android-thinking-level-offered-20270101-164655-seed327806932774.txt: 13 of 13 killed, survived 0
+android-thinking-level-replaced-20270101-164655-seed327595241399.txt: 11 of 11 killed, survived 0
+android-thinking-level-tight-20270101-164655-seed328148236358.txt: 12 of 12 killed, survived 0
+android-thinking-level-width-20270101-164655-seed328539969816.txt: 1 of 1 killed, survived 0
+hostRowMutants seed=422893473733 (replay: ZGW_MUTATION_SEED=422893473733) ... hostRow seed=422893473733 survivors=0 (this test writes no record of its own)

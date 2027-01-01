@@ -1,0 +1,7669 @@
+{
+	"at": "2027-01-01T08:10:38.736Z",
+	"pictures": 232,
+	"states": 28,
+	"missing": [],
+	"failures": [],
+	"seen": [
+		{
+			"name": "000-accounts.reading-1440-light-ko",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				464,
+				196,
+				1236,
+				226
+			],
+			"bubble": [
+				670,
+				238,
+				1030,
+				333
+			],
+			"wide": false,
+			"says": [
+				"기다려 주세요",
+				"지그미니가 준비하고 있습니다. 곧 로그인할 방법이 나옵니다.",
+				"아무것도 누르지 않아도 됩니다. 저절로 다음으로 넘어갑니다."
+			]
+		},
+		{
+			"name": "001-accounts.reading-1440-dark-ko",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				464,
+				196,
+				1236,
+				226
+			],
+			"bubble": [
+				670,
+				238,
+				1030,
+				333
+			],
+			"wide": false,
+			"says": [
+				"기다려 주세요",
+				"지그미니가 준비하고 있습니다. 곧 로그인할 방법이 나옵니다.",
+				"아무것도 누르지 않아도 됩니다. 저절로 다음으로 넘어갑니다."
+			]
+		},
+		{
+			"name": "002-accounts.reading-390-light-ko",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				12,
+				227,
+				378,
+				257
+			],
+			"bubble": [
+				15,
+				269,
+				375,
+				364
+			],
+			"wide": false,
+			"says": [
+				"기다려 주세요",
+				"지그미니가 준비하고 있습니다. 곧 로그인할 방법이 나옵니다.",
+				"아무것도 누르지 않아도 됩니다. 저절로 다음으로 넘어갑니다."
+			]
+		},
+		{
+			"name": "003-accounts.reading-390-dark-ko",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				12,
+				227,
+				378,
+				257
+			],
+			"bubble": [
+				15,
+				269,
+				375,
+				364
+			],
+			"wide": false,
+			"says": [
+				"기다려 주세요",
+				"지그미니가 준비하고 있습니다. 곧 로그인할 방법이 나옵니다.",
+				"아무것도 누르지 않아도 됩니다. 저절로 다음으로 넘어갑니다."
+			]
+		},
+		{
+			"name": "004-accounts.reading-320-light-ko",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				12,
+				248,
+				308,
+				278
+			],
+			"bubble": [
+				8,
+				290,
+				312,
+				424
+			],
+			"wide": false,
+			"says": [
+				"기다려 주세요",
+				"지그미니가 준비하고 있습니다. 곧 로그인할 방법이 나옵니다.",
+				"아무것도 누르지 않아도 됩니다. 저절로 다음으로 넘어갑니다."
+			]
+		},
+		{
+			"name": "005-accounts.unread-1440-light-ko",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				464,
+				226,
+				548,
+				274
+			],
+			"bubble": [
+				326,
+				286,
+				686,
+				380
+			],
+			"wide": false,
+			"says": [
+				"이 버튼을 누르세요",
+				"아직 계정을 읽지 못했습니다. 이 버튼을 누르면 다시 읽습니다."
+			]
+		},
+		{
+			"name": "006-accounts.unread-1440-dark-ko",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				464,
+				226,
+				548,
+				274
+			],
+			"bubble": [
+				326,
+				286,
+				686,
+				380
+			],
+			"wide": false,
+			"says": [
+				"이 버튼을 누르세요",
+				"아직 계정을 읽지 못했습니다. 이 버튼을 누르면 다시 읽습니다."
+			]
+		},
+		{
+			"name": "007-accounts.unread-390-light-ko",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				12,
+				257,
+				96,
+				313
+			],
+			"bubble": [
+				8,
+				325,
+				368,
+				419
+			],
+			"wide": false,
+			"says": [
+				"이 버튼을 누르세요",
+				"아직 계정을 읽지 못했습니다. 이 버튼을 누르면 다시 읽습니다."
+			]
+		},
+		{
+			"name": "008-accounts.unread-390-dark-ko",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				12,
+				257,
+				96,
+				313
+			],
+			"bubble": [
+				8,
+				325,
+				368,
+				419
+			],
+			"wide": false,
+			"says": [
+				"이 버튼을 누르세요",
+				"아직 계정을 읽지 못했습니다. 이 버튼을 누르면 다시 읽습니다."
+			]
+		},
+		{
+			"name": "009-accounts.unread-320-light-ko",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				12,
+				278,
+				96,
+				334
+			],
+			"bubble": [
+				8,
+				346,
+				312,
+				440
+			],
+			"wide": false,
+			"says": [
+				"이 버튼을 누르세요",
+				"아직 계정을 읽지 못했습니다. 이 버튼을 누르면 다시 읽습니다."
+			]
+		},
+		{
+			"name": "010-accounts.provider-1440-light-ko",
+			"drawn": true,
+			"hidden": [],
+			"lit": 2,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				1149,
+				273,
+				1220,
+				401
+			],
+			"bubble": [
+				1004,
+				167,
+				1364,
+				261
+			],
+			"wide": false,
+			"says": [
+				"하나를 고르세요",
+				"구독하고 있는 쪽을 누르세요. 브라우저에서 로그인합니다. 다른 회사는 아래 목록에 있습니다."
+			]
+		},
+		{
+			"name": "011-accounts.provider-1440-dark-ko",
+			"drawn": true,
+			"hidden": [],
+			"lit": 2,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				1149,
+				273,
+				1220,
+				401
+			],
+			"bubble": [
+				1004,
+				167,
+				1364,
+				261
+			],
+			"wide": false,
+			"says": [
+				"하나를 고르세요",
+				"구독하고 있는 쪽을 누르세요. 브라우저에서 로그인합니다. 다른 회사는 아래 목록에 있습니다."
+			]
+		},
+		{
+			"name": "012-accounts.provider-390-light-ko",
+			"drawn": true,
+			"hidden": [],
+			"lit": 2,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				291,
+				358,
+				362,
+				519
+			],
+			"bubble": [
+				22,
+				252,
+				382,
+				346
+			],
+			"wide": false,
+			"says": [
+				"하나를 고르세요",
+				"구독하고 있는 쪽을 누르세요. 브라우저에서 로그인합니다. 다른 회사는 아래 목록에 있습니다."
+			]
+		},
+		{
+			"name": "013-accounts.provider-390-dark-ko",
+			"drawn": true,
+			"hidden": [],
+			"lit": 2,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				291,
+				358,
+				362,
+				519
+			],
+			"bubble": [
+				22,
+				252,
+				382,
+				346
+			],
+			"wide": false,
+			"says": [
+				"하나를 고르세요",
+				"구독하고 있는 쪽을 누르세요. 브라우저에서 로그인합니다. 다른 회사는 아래 목록에 있습니다."
+			]
+		},
+		{
+			"name": "014-accounts.provider-320-light-ko",
+			"drawn": true,
+			"hidden": [],
+			"lit": 2,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				221,
+				378,
+				292,
+				540
+			],
+			"bubble": [
+				8,
+				272,
+				312,
+				366
+			],
+			"wide": false,
+			"says": [
+				"하나를 고르세요",
+				"구독하고 있는 쪽을 누르세요. 브라우저에서 로그인합니다. 다른 회사는 아래 목록에 있습니다."
+			]
+		},
+		{
+			"name": "015-accounts.starting-1440-light-ko",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				480,
+				338,
+				643,
+				370
+			],
+			"bubble": [
+				382,
+				231,
+				742,
+				326
+			],
+			"wide": false,
+			"says": [
+				"기다려 주세요",
+				"로그인을 준비하고 있습니다.",
+				"아무것도 누르지 않아도 됩니다. 저절로 다음으로 넘어갑니다."
+			]
+		},
+		{
+			"name": "016-accounts.starting-1440-dark-ko",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				480,
+				338,
+				643,
+				370
+			],
+			"bubble": [
+				382,
+				231,
+				742,
+				326
+			],
+			"wide": false,
+			"says": [
+				"기다려 주세요",
+				"로그인을 준비하고 있습니다.",
+				"아무것도 누르지 않아도 됩니다. 저절로 다음으로 넘어갑니다."
+			]
+		},
+		{
+			"name": "017-accounts.starting-390-light-ko",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				28,
+				447,
+				191,
+				479
+			],
+			"bubble": [
+				8,
+				340,
+				368,
+				435
+			],
+			"wide": false,
+			"says": [
+				"기다려 주세요",
+				"로그인을 준비하고 있습니다.",
+				"아무것도 누르지 않아도 됩니다. 저절로 다음으로 넘어갑니다."
+			]
+		},
+		{
+			"name": "018-accounts.starting-390-dark-ko",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				28,
+				447,
+				191,
+				479
+			],
+			"bubble": [
+				8,
+				340,
+				368,
+				435
+			],
+			"wide": false,
+			"says": [
+				"기다려 주세요",
+				"로그인을 준비하고 있습니다.",
+				"아무것도 누르지 않아도 됩니다. 저절로 다음으로 넘어갑니다."
+			]
+		},
+		{
+			"name": "019-accounts.starting-320-light-ko",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				28,
+				454,
+				191,
+				486
+			],
+			"bubble": [
+				8,
+				329,
+				312,
+				442
+			],
+			"wide": false,
+			"says": [
+				"기다려 주세요",
+				"로그인을 준비하고 있습니다.",
+				"아무것도 누르지 않아도 됩니다. 저절로 다음으로 넘어갑니다."
+			]
+		},
+		{
+			"name": "020-accounts.method-1440-light-ko",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				480,
+				370,
+				606,
+				418
+			],
+			"bubble": [
+				363,
+				264,
+				723,
+				358
+			],
+			"wide": false,
+			"says": [
+				"이 버튼을 누르세요",
+				"브라우저에서 승인만 하면 끝나고 코드를 옮겨 적지 않습니다. 가장 쉬운 방법입니다."
+			]
+		},
+		{
+			"name": "021-accounts.method-1440-dark-ko",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				480,
+				370,
+				606,
+				418
+			],
+			"bubble": [
+				363,
+				264,
+				723,
+				358
+			],
+			"wide": false,
+			"says": [
+				"이 버튼을 누르세요",
+				"브라우저에서 승인만 하면 끝나고 코드를 옮겨 적지 않습니다. 가장 쉬운 방법입니다."
+			]
+		},
+		{
+			"name": "022-accounts.method-390-light-ko",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				28,
+				454,
+				154,
+				510
+			],
+			"bubble": [
+				8,
+				348,
+				368,
+				442
+			],
+			"wide": false,
+			"says": [
+				"이 버튼을 누르세요",
+				"브라우저에서 승인만 하면 끝나고 코드를 옮겨 적지 않습니다. 가장 쉬운 방법입니다."
+			]
+		},
+		{
+			"name": "023-accounts.method-390-dark-ko",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				28,
+				454,
+				154,
+				510
+			],
+			"bubble": [
+				8,
+				348,
+				368,
+				442
+			],
+			"wide": false,
+			"says": [
+				"이 버튼을 누르세요",
+				"브라우저에서 승인만 하면 끝나고 코드를 옮겨 적지 않습니다. 가장 쉬운 방법입니다."
+			]
+		},
+		{
+			"name": "024-accounts.method-320-light-ko",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				28,
+				442,
+				154,
+				498
+			],
+			"bubble": [
+				8,
+				336,
+				312,
+				430
+			],
+			"wide": false,
+			"says": [
+				"이 버튼을 누르세요",
+				"브라우저에서 승인만 하면 끝나고 코드를 옮겨 적지 않습니다. 가장 쉬운 방법입니다."
+			]
+		},
+		{
+			"name": "025-accounts.open-1440-light-ko",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				480,
+				457,
+				652,
+				513
+			],
+			"bubble": [
+				386,
+				351,
+				746,
+				445
+			],
+			"wide": false,
+			"says": [
+				"이 버튼을 누르세요",
+				"새 탭에 로그인 페이지가 열립니다. 거기서 로그인하고 승인한 뒤 이 탭으로 돌아오세요."
+			]
+		},
+		{
+			"name": "026-accounts.open-1440-dark-ko",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				480,
+				457,
+				652,
+				513
+			],
+			"bubble": [
+				386,
+				351,
+				746,
+				445
+			],
+			"wide": false,
+			"says": [
+				"이 버튼을 누르세요",
+				"새 탭에 로그인 페이지가 열립니다. 거기서 로그인하고 승인한 뒤 이 탭으로 돌아오세요."
+			]
+		},
+		{
+			"name": "027-accounts.open-390-light-ko",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				28,
+				454,
+				200,
+				510
+			],
+			"bubble": [
+				8,
+				348,
+				368,
+				442
+			],
+			"wide": false,
+			"says": [
+				"이 버튼을 누르세요",
+				"새 탭에 로그인 페이지가 열립니다. 거기서 로그인하고 승인한 뒤 이 탭으로 돌아오세요."
+			]
+		},
+		{
+			"name": "028-accounts.open-390-dark-ko",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				28,
+				454,
+				200,
+				510
+			],
+			"bubble": [
+				8,
+				348,
+				368,
+				442
+			],
+			"wide": false,
+			"says": [
+				"이 버튼을 누르세요",
+				"새 탭에 로그인 페이지가 열립니다. 거기서 로그인하고 승인한 뒤 이 탭으로 돌아오세요."
+			]
+		},
+		{
+			"name": "029-accounts.open-320-light-ko",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				28,
+				442,
+				200,
+				498
+			],
+			"bubble": [
+				8,
+				336,
+				312,
+				430
+			],
+			"wide": false,
+			"says": [
+				"이 버튼을 누르세요",
+				"새 탭에 로그인 페이지가 열립니다. 거기서 로그인하고 승인한 뒤 이 탭으로 돌아오세요."
+			]
+		},
+		{
+			"name": "030-accounts.waiting-1440-light-ko",
+			"drawn": true,
+			"hidden": [],
+			"lit": 2,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				480,
+				338,
+				875,
+				400
+			],
+			"bubble": [
+				497,
+				210,
+				857,
+				326
+			],
+			"wide": false,
+			"says": [
+				"기다려 주세요",
+				"다른 탭에서 승인하면 여기가 저절로 “로그인됨”으로 바뀝니다.",
+				"아무것도 누르지 않아도 됩니다. 저절로 다음으로 넘어갑니다."
+			]
+		},
+		{
+			"name": "031-accounts.waiting-1440-dark-ko",
+			"drawn": true,
+			"hidden": [],
+			"lit": 2,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				480,
+				338,
+				875,
+				400
+			],
+			"bubble": [
+				497,
+				210,
+				857,
+				326
+			],
+			"wide": false,
+			"says": [
+				"기다려 주세요",
+				"다른 탭에서 승인하면 여기가 저절로 “로그인됨”으로 바뀝니다.",
+				"아무것도 누르지 않아도 됩니다. 저절로 다음으로 넘어갑니다."
+			]
+		},
+		{
+			"name": "032-accounts.waiting-390-light-ko",
+			"drawn": true,
+			"hidden": [],
+			"lit": 2,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				28,
+				447,
+				362,
+				527
+			],
+			"bubble": [
+				15,
+				319,
+				375,
+				435
+			],
+			"wide": false,
+			"says": [
+				"기다려 주세요",
+				"다른 탭에서 승인하면 여기가 저절로 “로그인됨”으로 바뀝니다.",
+				"아무것도 누르지 않아도 됩니다. 저절로 다음으로 넘어갑니다."
+			]
+		},
+		{
+			"name": "033-accounts.waiting-390-dark-ko",
+			"drawn": true,
+			"hidden": [],
+			"lit": 2,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				28,
+				447,
+				362,
+				527
+			],
+			"bubble": [
+				15,
+				319,
+				375,
+				435
+			],
+			"wide": false,
+			"says": [
+				"기다려 주세요",
+				"다른 탭에서 승인하면 여기가 저절로 “로그인됨”으로 바뀝니다.",
+				"아무것도 누르지 않아도 됩니다. 저절로 다음으로 넘어갑니다."
+			]
+		},
+		{
+			"name": "034-accounts.waiting-320-light-ko",
+			"drawn": true,
+			"hidden": [],
+			"lit": 2,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				28,
+				444,
+				292,
+				544
+			],
+			"bubble": [
+				8,
+				298,
+				312,
+				432
+			],
+			"wide": false,
+			"says": [
+				"기다려 주세요",
+				"다른 탭에서 승인하면 여기가 저절로 “로그인됨”으로 바뀝니다.",
+				"아무것도 누르지 않아도 됩니다. 저절로 다음으로 넘어갑니다."
+			]
+		},
+		{
+			"name": "035-accounts.waiting-1440-light-ko",
+			"drawn": true,
+			"hidden": [],
+			"lit": 2,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				480,
+				338,
+				875,
+				400
+			],
+			"bubble": [
+				497,
+				210,
+				857,
+				326
+			],
+			"wide": false,
+			"says": [
+				"기다려 주세요",
+				"다른 탭에서 승인하면 여기가 저절로 “로그인됨”으로 바뀝니다.",
+				"아무것도 누르지 않아도 됩니다. 저절로 다음으로 넘어갑니다."
+			]
+		},
+		{
+			"name": "036-accounts.waiting-1440-dark-ko",
+			"drawn": true,
+			"hidden": [],
+			"lit": 2,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				480,
+				338,
+				875,
+				400
+			],
+			"bubble": [
+				497,
+				210,
+				857,
+				326
+			],
+			"wide": false,
+			"says": [
+				"기다려 주세요",
+				"다른 탭에서 승인하면 여기가 저절로 “로그인됨”으로 바뀝니다.",
+				"아무것도 누르지 않아도 됩니다. 저절로 다음으로 넘어갑니다."
+			]
+		},
+		{
+			"name": "037-accounts.waiting-390-light-ko",
+			"drawn": true,
+			"hidden": [],
+			"lit": 2,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				28,
+				447,
+				362,
+				527
+			],
+			"bubble": [
+				15,
+				319,
+				375,
+				435
+			],
+			"wide": false,
+			"says": [
+				"기다려 주세요",
+				"다른 탭에서 승인하면 여기가 저절로 “로그인됨”으로 바뀝니다.",
+				"아무것도 누르지 않아도 됩니다. 저절로 다음으로 넘어갑니다."
+			]
+		},
+		{
+			"name": "038-accounts.waiting-390-dark-ko",
+			"drawn": true,
+			"hidden": [],
+			"lit": 2,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				28,
+				447,
+				362,
+				527
+			],
+			"bubble": [
+				15,
+				319,
+				375,
+				435
+			],
+			"wide": false,
+			"says": [
+				"기다려 주세요",
+				"다른 탭에서 승인하면 여기가 저절로 “로그인됨”으로 바뀝니다.",
+				"아무것도 누르지 않아도 됩니다. 저절로 다음으로 넘어갑니다."
+			]
+		},
+		{
+			"name": "039-accounts.waiting-320-light-ko",
+			"drawn": true,
+			"hidden": [],
+			"lit": 2,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				28,
+				444,
+				292,
+				544
+			],
+			"bubble": [
+				8,
+				298,
+				312,
+				432
+			],
+			"wide": false,
+			"says": [
+				"기다려 주세요",
+				"다른 탭에서 승인하면 여기가 저절로 “로그인됨”으로 바뀝니다.",
+				"아무것도 누르지 않아도 됩니다. 저절로 다음으로 넘어갑니다."
+			]
+		},
+		{
+			"name": "040-accounts.failed-1440-light-ko",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				480,
+				368,
+				575,
+				416
+			],
+			"bubble": [
+				347,
+				428,
+				707,
+				501
+			],
+			"wide": false,
+			"says": [
+				"이 버튼을 누르세요",
+				"로그인을 처음부터 다시 시작합니다."
+			]
+		},
+		{
+			"name": "041-accounts.failed-1440-dark-ko",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				480,
+				368,
+				575,
+				416
+			],
+			"bubble": [
+				347,
+				428,
+				707,
+				501
+			],
+			"wide": false,
+			"says": [
+				"이 버튼을 누르세요",
+				"로그인을 처음부터 다시 시작합니다."
+			]
+		},
+		{
+			"name": "042-accounts.failed-390-light-ko",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				28,
+				477,
+				123,
+				533
+			],
+			"bubble": [
+				8,
+				278,
+				368,
+				351
+			],
+			"wide": false,
+			"says": [
+				"이 버튼을 누르세요",
+				"로그인을 처음부터 다시 시작합니다."
+			]
+		},
+		{
+			"name": "043-accounts.failed-390-dark-ko",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				28,
+				477,
+				123,
+				533
+			],
+			"bubble": [
+				8,
+				278,
+				368,
+				351
+			],
+			"wide": false,
+			"says": [
+				"이 버튼을 누르세요",
+				"로그인을 처음부터 다시 시작합니다."
+			]
+		},
+		{
+			"name": "044-accounts.failed-320-light-ko",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				28,
+				444,
+				123,
+				500
+			],
+			"bubble": [
+				8,
+				245,
+				312,
+				318
+			],
+			"wide": false,
+			"says": [
+				"이 버튼을 누르세요",
+				"로그인을 처음부터 다시 시작합니다."
+			]
+		},
+		{
+			"name": "045-accounts.other-1440-light-ko",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				480,
+				452,
+				575,
+				500
+			],
+			"bubble": [
+				347,
+				512,
+				707,
+				606
+			],
+			"wide": false,
+			"says": [
+				"이 버튼을 누르세요",
+				"이 화면에서는 이 질문에 답할 수 없습니다. 여기서 멈추고 다른 방법으로 로그인하세요."
+			]
+		},
+		{
+			"name": "046-accounts.other-1440-dark-ko",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				480,
+				452,
+				575,
+				500
+			],
+			"bubble": [
+				347,
+				512,
+				707,
+				606
+			],
+			"wide": false,
+			"says": [
+				"이 버튼을 누르세요",
+				"이 화면에서는 이 질문에 답할 수 없습니다. 여기서 멈추고 다른 방법으로 로그인하세요."
+			]
+		},
+		{
+			"name": "047-accounts.other-390-light-ko",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				28,
+				490,
+				123,
+				546
+			],
+			"bubble": [
+				8,
+				384,
+				368,
+				478
+			],
+			"wide": false,
+			"says": [
+				"이 버튼을 누르세요",
+				"이 화면에서는 이 질문에 답할 수 없습니다. 여기서 멈추고 다른 방법으로 로그인하세요."
+			]
+		},
+		{
+			"name": "048-accounts.other-390-dark-ko",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				28,
+				490,
+				123,
+				546
+			],
+			"bubble": [
+				8,
+				384,
+				368,
+				478
+			],
+			"wide": false,
+			"says": [
+				"이 버튼을 누르세요",
+				"이 화면에서는 이 질문에 답할 수 없습니다. 여기서 멈추고 다른 방법으로 로그인하세요."
+			]
+		},
+		{
+			"name": "049-accounts.other-320-light-ko",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				28,
+				444,
+				123,
+				500
+			],
+			"bubble": [
+				8,
+				338,
+				312,
+				432
+			],
+			"wide": false,
+			"says": [
+				"이 버튼을 누르세요",
+				"이 화면에서는 이 질문에 답할 수 없습니다. 여기서 멈추고 다른 방법으로 로그인하세요."
+			]
+		},
+		{
+			"name": "050-accounts.ask-1440-light-ko",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				480,
+				478,
+				806,
+				526
+			],
+			"bubble": [
+				463,
+				290,
+				823,
+				363
+			],
+			"wide": false,
+			"says": [
+				"여기에 답하세요",
+				"답을 입력하거나 붙여 넣고 옆의 버튼을 누르세요."
+			]
+		},
+		{
+			"name": "051-accounts.ask-1440-dark-ko",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				480,
+				478,
+				806,
+				526
+			],
+			"bubble": [
+				463,
+				290,
+				823,
+				363
+			],
+			"wide": false,
+			"says": [
+				"여기에 답하세요",
+				"답을 입력하거나 붙여 넣고 옆의 버튼을 누르세요."
+			]
+		},
+		{
+			"name": "052-accounts.ask-390-light-ko",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				28,
+				454,
+				354,
+				510
+			],
+			"bubble": [
+				11,
+				266,
+				371,
+				339
+			],
+			"wide": false,
+			"says": [
+				"여기에 답하세요",
+				"답을 입력하거나 붙여 넣고 옆의 버튼을 누르세요."
+			]
+		},
+		{
+			"name": "053-accounts.ask-390-dark-ko",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				28,
+				454,
+				354,
+				510
+			],
+			"bubble": [
+				11,
+				266,
+				371,
+				339
+			],
+			"wide": false,
+			"says": [
+				"여기에 답하세요",
+				"답을 입력하거나 붙여 넣고 옆의 버튼을 누르세요."
+			]
+		},
+		{
+			"name": "054-accounts.ask-320-light-ko",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				28,
+				442,
+				292,
+				498
+			],
+			"bubble": [
+				8,
+				357,
+				312,
+				430
+			],
+			"wide": false,
+			"says": [
+				"여기에 답하세요",
+				"답을 입력하거나 붙여 넣고 옆의 버튼을 누르세요."
+			]
+		},
+		{
+			"name": "055-accounts.methods-1440-light-ko",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				480,
+				397,
+				675,
+				445
+			],
+			"bubble": [
+				397,
+				312,
+				757,
+				385
+			],
+			"wide": false,
+			"says": [
+				"하나를 고르세요",
+				"로그인할 방법을 고르세요."
+			]
+		},
+		{
+			"name": "056-accounts.methods-1440-dark-ko",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				480,
+				397,
+				675,
+				445
+			],
+			"bubble": [
+				397,
+				312,
+				757,
+				385
+			],
+			"wide": false,
+			"says": [
+				"하나를 고르세요",
+				"로그인할 방법을 고르세요."
+			]
+		},
+		{
+			"name": "057-accounts.methods-390-light-ko",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				28,
+				454,
+				223,
+				510
+			],
+			"bubble": [
+				8,
+				369,
+				368,
+				442
+			],
+			"wide": false,
+			"says": [
+				"하나를 고르세요",
+				"로그인할 방법을 고르세요."
+			]
+		},
+		{
+			"name": "058-accounts.methods-390-dark-ko",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				28,
+				454,
+				223,
+				510
+			],
+			"bubble": [
+				8,
+				369,
+				368,
+				442
+			],
+			"wide": false,
+			"says": [
+				"하나를 고르세요",
+				"로그인할 방법을 고르세요."
+			]
+		},
+		{
+			"name": "059-accounts.methods-320-light-ko",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				28,
+				442,
+				223,
+				498
+			],
+			"bubble": [
+				8,
+				357,
+				312,
+				430
+			],
+			"wide": false,
+			"says": [
+				"하나를 고르세요",
+				"로그인할 방법을 고르세요."
+			]
+		},
+		{
+			"name": "060-accounts.ready-1440-light-ko",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				1168,
+				801,
+				1236,
+				857
+			],
+			"bubble": [
+				1022,
+				716,
+				1382,
+				789
+			],
+			"wide": false,
+			"says": [
+				"로그인됐습니다",
+				"이제 지그미니가 답할 수 있습니다. “다음”을 누르세요."
+			]
+		},
+		{
+			"name": "061-accounts.ready-1440-dark-ko",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				1168,
+				801,
+				1236,
+				857
+			],
+			"bubble": [
+				1022,
+				716,
+				1382,
+				789
+			],
+			"wide": false,
+			"says": [
+				"로그인됐습니다",
+				"이제 지그미니가 답할 수 있습니다. “다음”을 누르세요."
+			]
+		},
+		{
+			"name": "062-accounts.ready-390-light-ko",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				12,
+				775,
+				378,
+				831
+			],
+			"bubble": [
+				15,
+				571,
+				375,
+				644
+			],
+			"wide": false,
+			"says": [
+				"로그인됐습니다",
+				"이제 지그미니가 답할 수 있습니다. “다음”을 누르세요."
+			]
+		},
+		{
+			"name": "063-accounts.ready-390-dark-ko",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				12,
+				775,
+				378,
+				831
+			],
+			"bubble": [
+				15,
+				571,
+				375,
+				644
+			],
+			"wide": false,
+			"says": [
+				"로그인됐습니다",
+				"이제 지그미니가 답할 수 있습니다. “다음”을 누르세요."
+			]
+		},
+		{
+			"name": "064-accounts.ready-320-light-ko",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				12,
+				731,
+				308,
+				787
+			],
+			"bubble": [
+				8,
+				328,
+				312,
+				422
+			],
+			"wide": false,
+			"says": [
+				"로그인됐습니다",
+				"이제 지그미니가 답할 수 있습니다. “다음”을 누르세요."
+			]
+		},
+		{
+			"name": "065-phone.access-1440-light-ko",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				480,
+				277,
+				1220,
+				325
+			],
+			"bubble": [
+				670,
+				337,
+				1030,
+				474
+			],
+			"wide": false,
+			"says": [
+				"하나를 고르세요",
+				"대부분은 “집 Wi-Fi만”이 맞습니다. 다른 프로그램이 필요 없습니다. 밖에서도 쓰려면 “Tailscale”을 고르세요. 그다음 “바꾸기”를 누르세요.",
+				"폰은 나중에 연결해도 됩니다. 그러면 지금 “다음”을 누르세요."
+			]
+		},
+		{
+			"name": "066-phone.access-1440-dark-ko",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				480,
+				277,
+				1220,
+				325
+			],
+			"bubble": [
+				670,
+				337,
+				1030,
+				474
+			],
+			"wide": false,
+			"says": [
+				"하나를 고르세요",
+				"대부분은 “집 Wi-Fi만”이 맞습니다. 다른 프로그램이 필요 없습니다. 밖에서도 쓰려면 “Tailscale”을 고르세요. 그다음 “바꾸기”를 누르세요.",
+				"폰은 나중에 연결해도 됩니다. 그러면 지금 “다음”을 누르세요."
+			]
+		},
+		{
+			"name": "067-phone.access-390-light-ko",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				28,
+				347,
+				362,
+				403
+			],
+			"bubble": [
+				15,
+				415,
+				375,
+				552
+			],
+			"wide": false,
+			"says": [
+				"하나를 고르세요",
+				"대부분은 “집 Wi-Fi만”이 맞습니다. 다른 프로그램이 필요 없습니다. 밖에서도 쓰려면 “Tailscale”을 고르세요. 그다음 “바꾸기”를 누르세요.",
+				"폰은 나중에 연결해도 됩니다. 그러면 지금 “다음”을 누르세요."
+			]
+		},
+		{
+			"name": "068-phone.access-390-dark-ko",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				28,
+				347,
+				362,
+				403
+			],
+			"bubble": [
+				15,
+				415,
+				375,
+				552
+			],
+			"wide": false,
+			"says": [
+				"하나를 고르세요",
+				"대부분은 “집 Wi-Fi만”이 맞습니다. 다른 프로그램이 필요 없습니다. 밖에서도 쓰려면 “Tailscale”을 고르세요. 그다음 “바꾸기”를 누르세요.",
+				"폰은 나중에 연결해도 됩니다. 그러면 지금 “다음”을 누르세요."
+			]
+		},
+		{
+			"name": "069-phone.access-320-light-ko",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				28,
+				364,
+				292,
+				472
+			],
+			"bubble": [
+				8,
+				484,
+				312,
+				660
+			],
+			"wide": false,
+			"says": [
+				"하나를 고르세요",
+				"대부분은 “집 Wi-Fi만”이 맞습니다. 다른 프로그램이 필요 없습니다. 밖에서도 쓰려면 “Tailscale”을 고르세요. 그다음 “바꾸기”를 누르세요.",
+				"폰은 나중에 연결해도 됩니다. 그러면 지금 “다음”을 누르세요."
+			]
+		},
+		{
+			"name": "070-phone.saving-1440-light-ko",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				480,
+				359,
+				1220,
+				389
+			],
+			"bubble": [
+				670,
+				401,
+				1030,
+				496
+			],
+			"wide": false,
+			"says": [
+				"기다려 주세요",
+				"폰이 접속할 길을 열고 있습니다.",
+				"아무것도 누르지 않아도 됩니다. 저절로 다음으로 넘어갑니다."
+			]
+		},
+		{
+			"name": "071-phone.saving-1440-dark-ko",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				480,
+				359,
+				1220,
+				389
+			],
+			"bubble": [
+				670,
+				401,
+				1030,
+				496
+			],
+			"wide": false,
+			"says": [
+				"기다려 주세요",
+				"폰이 접속할 길을 열고 있습니다.",
+				"아무것도 누르지 않아도 됩니다. 저절로 다음으로 넘어갑니다."
+			]
+		},
+		{
+			"name": "072-phone.saving-390-light-ko",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				28,
+				472,
+				362,
+				502
+			],
+			"bubble": [
+				15,
+				514,
+				375,
+				609
+			],
+			"wide": false,
+			"says": [
+				"기다려 주세요",
+				"폰이 접속할 길을 열고 있습니다.",
+				"아무것도 누르지 않아도 됩니다. 저절로 다음으로 넘어갑니다."
+			]
+		},
+		{
+			"name": "073-phone.saving-390-dark-ko",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				28,
+				472,
+				362,
+				502
+			],
+			"bubble": [
+				15,
+				514,
+				375,
+				609
+			],
+			"wide": false,
+			"says": [
+				"기다려 주세요",
+				"폰이 접속할 길을 열고 있습니다.",
+				"아무것도 누르지 않아도 됩니다. 저절로 다음으로 넘어갑니다."
+			]
+		},
+		{
+			"name": "074-phone.saving-320-light-ko",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				28,
+				455,
+				292,
+				485
+			],
+			"bubble": [
+				8,
+				497,
+				312,
+				610
+			],
+			"wide": false,
+			"says": [
+				"기다려 주세요",
+				"폰이 접속할 길을 열고 있습니다.",
+				"아무것도 누르지 않아도 됩니다. 저절로 다음으로 넘어갑니다."
+			]
+		},
+		{
+			"name": "075-phone.reading-1440-light-ko",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				464,
+				196,
+				530,
+				229
+			],
+			"bubble": [
+				317,
+				89,
+				677,
+				184
+			],
+			"wide": false,
+			"says": [
+				"기다려 주세요",
+				"폰이 어떻게 접속할 수 있는지 확인하고 있습니다.",
+				"아무것도 누르지 않아도 됩니다. 저절로 다음으로 넘어갑니다."
+			]
+		},
+		{
+			"name": "076-phone.reading-1440-dark-ko",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				464,
+				196,
+				530,
+				229
+			],
+			"bubble": [
+				317,
+				89,
+				677,
+				184
+			],
+			"wide": false,
+			"says": [
+				"기다려 주세요",
+				"폰이 어떻게 접속할 수 있는지 확인하고 있습니다.",
+				"아무것도 누르지 않아도 됩니다. 저절로 다음으로 넘어갑니다."
+			]
+		},
+		{
+			"name": "077-phone.reading-390-light-ko",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				12,
+				248,
+				78,
+				281
+			],
+			"bubble": [
+				8,
+				141,
+				368,
+				236
+			],
+			"wide": false,
+			"says": [
+				"기다려 주세요",
+				"폰이 어떻게 접속할 수 있는지 확인하고 있습니다.",
+				"아무것도 누르지 않아도 됩니다. 저절로 다음으로 넘어갑니다."
+			]
+		},
+		{
+			"name": "078-phone.reading-390-dark-ko",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				12,
+				248,
+				78,
+				281
+			],
+			"bubble": [
+				8,
+				141,
+				368,
+				236
+			],
+			"wide": false,
+			"says": [
+				"기다려 주세요",
+				"폰이 어떻게 접속할 수 있는지 확인하고 있습니다.",
+				"아무것도 누르지 않아도 됩니다. 저절로 다음으로 넘어갑니다."
+			]
+		},
+		{
+			"name": "079-phone.reading-320-light-ko",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				12,
+				248,
+				78,
+				281
+			],
+			"bubble": [
+				8,
+				123,
+				312,
+				236
+			],
+			"wide": false,
+			"says": [
+				"기다려 주세요",
+				"폰이 어떻게 접속할 수 있는지 확인하고 있습니다.",
+				"아무것도 누르지 않아도 됩니다. 저절로 다음으로 넘어갑니다."
+			]
+		},
+		{
+			"name": "080-phone.unread-1440-light-ko",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				480,
+				245,
+				1220,
+				275
+			],
+			"bubble": [
+				670,
+				160,
+				1030,
+				233
+			],
+			"wide": false,
+			"says": [
+				"되지 않은 것이 있습니다",
+				"지그미니가 답하지 않았습니다. 이 화면을 새로 고치세요."
+			]
+		},
+		{
+			"name": "081-phone.unread-1440-dark-ko",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				480,
+				245,
+				1220,
+				275
+			],
+			"bubble": [
+				670,
+				160,
+				1030,
+				233
+			],
+			"wide": false,
+			"says": [
+				"되지 않은 것이 있습니다",
+				"지그미니가 답하지 않았습니다. 이 화면을 새로 고치세요."
+			]
+		},
+		{
+			"name": "082-phone.unread-390-light-ko",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				28,
+				297,
+				362,
+				327
+			],
+			"bubble": [
+				15,
+				212,
+				375,
+				285
+			],
+			"wide": false,
+			"says": [
+				"되지 않은 것이 있습니다",
+				"지그미니가 답하지 않았습니다. 이 화면을 새로 고치세요."
+			]
+		},
+		{
+			"name": "083-phone.unread-390-dark-ko",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				28,
+				297,
+				362,
+				327
+			],
+			"bubble": [
+				15,
+				212,
+				375,
+				285
+			],
+			"wide": false,
+			"says": [
+				"되지 않은 것이 있습니다",
+				"지그미니가 답하지 않았습니다. 이 화면을 새로 고치세요."
+			]
+		},
+		{
+			"name": "084-phone.unread-320-light-ko",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				28,
+				297,
+				292,
+				327
+			],
+			"bubble": [
+				8,
+				191,
+				312,
+				285
+			],
+			"wide": false,
+			"says": [
+				"되지 않은 것이 있습니다",
+				"지그미니가 답하지 않았습니다. 이 화면을 새로 고치세요."
+			]
+		},
+		{
+			"name": "085-phone.problem-1440-light-ko",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				718,
+				277,
+				789,
+				325
+			],
+			"bubble": [
+				574,
+				192,
+				934,
+				265
+			],
+			"wide": false,
+			"says": [
+				"이 버튼을 누르세요",
+				"되지 않았습니다. 빨간 글을 읽고 이 버튼으로 다시 해 보세요."
+			]
+		},
+		{
+			"name": "086-phone.problem-1440-dark-ko",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				718,
+				277,
+				789,
+				325
+			],
+			"bubble": [
+				574,
+				192,
+				934,
+				265
+			],
+			"wide": false,
+			"says": [
+				"이 버튼을 누르세요",
+				"되지 않았습니다. 빨간 글을 읽고 이 버튼으로 다시 해 보세요."
+			]
+		},
+		{
+			"name": "087-phone.problem-390-light-ko",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				266,
+				347,
+				337,
+				403
+			],
+			"bubble": [
+				22,
+				262,
+				382,
+				335
+			],
+			"wide": false,
+			"says": [
+				"이 버튼을 누르세요",
+				"되지 않았습니다. 빨간 글을 읽고 이 버튼으로 다시 해 보세요."
+			]
+		},
+		{
+			"name": "088-phone.problem-390-dark-ko",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				266,
+				347,
+				337,
+				403
+			],
+			"bubble": [
+				22,
+				262,
+				382,
+				335
+			],
+			"wide": false,
+			"says": [
+				"이 버튼을 누르세요",
+				"되지 않았습니다. 빨간 글을 읽고 이 버튼으로 다시 해 보세요."
+			]
+		},
+		{
+			"name": "089-phone.problem-320-light-ko",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				28,
+				416,
+				99,
+				472
+			],
+			"bubble": [
+				8,
+				578,
+				312,
+				672
+			],
+			"wide": false,
+			"says": [
+				"이 버튼을 누르세요",
+				"되지 않았습니다. 빨간 글을 읽고 이 버튼으로 다시 해 보세요."
+			]
+		},
+		{
+			"name": "090-phone.approval-1440-light-ko",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				480,
+				359,
+				1220,
+				389
+			],
+			"bubble": [
+				670,
+				401,
+				1030,
+				517
+			],
+			"wide": false,
+			"says": [
+				"윈도우가 띄운 창에 답하세요",
+				"폰이 이 컴퓨터에 접속해도 되는지 윈도우가 묻습니다. 그 창에서 “예”를 누르세요.",
+				"창이 안 보이면 화면 맨 아래 줄에서 깜박이는 방패 그림을 누르세요."
+			]
+		},
+		{
+			"name": "091-phone.approval-1440-dark-ko",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				480,
+				359,
+				1220,
+				389
+			],
+			"bubble": [
+				670,
+				401,
+				1030,
+				517
+			],
+			"wide": false,
+			"says": [
+				"윈도우가 띄운 창에 답하세요",
+				"폰이 이 컴퓨터에 접속해도 되는지 윈도우가 묻습니다. 그 창에서 “예”를 누르세요.",
+				"창이 안 보이면 화면 맨 아래 줄에서 깜박이는 방패 그림을 누르세요."
+			]
+		},
+		{
+			"name": "092-phone.approval-390-light-ko",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				28,
+				454,
+				362,
+				484
+			],
+			"bubble": [
+				15,
+				496,
+				375,
+				612
+			],
+			"wide": false,
+			"says": [
+				"윈도우가 띄운 창에 답하세요",
+				"폰이 이 컴퓨터에 접속해도 되는지 윈도우가 묻습니다. 그 창에서 “예”를 누르세요.",
+				"창이 안 보이면 화면 맨 아래 줄에서 깜박이는 방패 그림을 누르세요."
+			]
+		},
+		{
+			"name": "093-phone.approval-390-dark-ko",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				28,
+				454,
+				362,
+				484
+			],
+			"bubble": [
+				15,
+				496,
+				375,
+				612
+			],
+			"wide": false,
+			"says": [
+				"윈도우가 띄운 창에 답하세요",
+				"폰이 이 컴퓨터에 접속해도 되는지 윈도우가 묻습니다. 그 창에서 “예”를 누르세요.",
+				"창이 안 보이면 화면 맨 아래 줄에서 깜박이는 방패 그림을 누르세요."
+			]
+		},
+		{
+			"name": "094-phone.approval-320-light-ko",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				28,
+				455,
+				292,
+				485
+			],
+			"bubble": [
+				8,
+				497,
+				312,
+				631
+			],
+			"wide": false,
+			"says": [
+				"윈도우가 띄운 창에 답하세요",
+				"폰이 이 컴퓨터에 접속해도 되는지 윈도우가 묻습니다. 그 창에서 “예”를 누르세요.",
+				"창이 안 보이면 화면 맨 아래 줄에서 깜박이는 방패 그림을 누르세요."
+			]
+		},
+		{
+			"name": "095-phone.denied-1440-light-ko",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				480,
+				391,
+				1220,
+				439
+			],
+			"bubble": [
+				670,
+				451,
+				1030,
+				545
+			],
+			"wide": false,
+			"says": [
+				"이 버튼을 누르세요",
+				"아직 폰이 접속할 수 없습니다. 이 버튼을 누르고, 윈도우가 띄우는 창에서 “예”를 누르세요."
+			]
+		},
+		{
+			"name": "096-phone.denied-1440-dark-ko",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				480,
+				391,
+				1220,
+				439
+			],
+			"bubble": [
+				670,
+				451,
+				1030,
+				545
+			],
+			"wide": false,
+			"says": [
+				"이 버튼을 누르세요",
+				"아직 폰이 접속할 수 없습니다. 이 버튼을 누르고, 윈도우가 띄우는 창에서 “예”를 누르세요."
+			]
+		},
+		{
+			"name": "097-phone.denied-390-light-ko",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				28,
+				464,
+				362,
+				520
+			],
+			"bubble": [
+				15,
+				532,
+				375,
+				626
+			],
+			"wide": false,
+			"says": [
+				"이 버튼을 누르세요",
+				"아직 폰이 접속할 수 없습니다. 이 버튼을 누르고, 윈도우가 띄우는 창에서 “예”를 누르세요."
+			]
+		},
+		{
+			"name": "098-phone.denied-390-dark-ko",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				28,
+				464,
+				362,
+				520
+			],
+			"bubble": [
+				15,
+				532,
+				375,
+				626
+			],
+			"wide": false,
+			"says": [
+				"이 버튼을 누르세요",
+				"아직 폰이 접속할 수 없습니다. 이 버튼을 누르고, 윈도우가 띄우는 창에서 “예”를 누르세요."
+			]
+		},
+		{
+			"name": "099-phone.denied-320-light-ko",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				28,
+				442,
+				292,
+				498
+			],
+			"bubble": [
+				8,
+				510,
+				312,
+				604
+			],
+			"wide": false,
+			"says": [
+				"이 버튼을 누르세요",
+				"아직 폰이 접속할 수 없습니다. 이 버튼을 누르고, 윈도우가 띄우는 창에서 “예”를 누르세요."
+			]
+		},
+		{
+			"name": "100-phone.app-1440-light-ko",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				480,
+				427,
+				541,
+				475
+			],
+			"bubble": [
+				330,
+				632,
+				690,
+				745
+			],
+			"wide": false,
+			"says": [
+				"이 버튼을 누르세요",
+				"폰에 앱을 내려받는 QR을 만듭니다.",
+				"앱이 이미 폰에 있으면 “기기 등록”의 “생성”을 누르세요. 폰을 나중에 연결하려면 “다음”을 누르세요."
+			]
+		},
+		{
+			"name": "101-phone.app-1440-dark-ko",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				480,
+				427,
+				541,
+				475
+			],
+			"bubble": [
+				330,
+				632,
+				690,
+				745
+			],
+			"wide": false,
+			"says": [
+				"이 버튼을 누르세요",
+				"폰에 앱을 내려받는 QR을 만듭니다.",
+				"앱이 이미 폰에 있으면 “기기 등록”의 “생성”을 누르세요. 폰을 나중에 연결하려면 “다음”을 누르세요."
+			]
+		},
+		{
+			"name": "102-phone.app-390-light-ko",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				28,
+				464,
+				89,
+				520
+			],
+			"bubble": [
+				8,
+				532,
+				368,
+				645
+			],
+			"wide": false,
+			"says": [
+				"이 버튼을 누르세요",
+				"폰에 앱을 내려받는 QR을 만듭니다.",
+				"앱이 이미 폰에 있으면 “기기 등록”의 “생성”을 누르세요. 폰을 나중에 연결하려면 “다음”을 누르세요."
+			]
+		},
+		{
+			"name": "103-phone.app-390-dark-ko",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				28,
+				464,
+				89,
+				520
+			],
+			"bubble": [
+				8,
+				532,
+				368,
+				645
+			],
+			"wide": false,
+			"says": [
+				"이 버튼을 누르세요",
+				"폰에 앱을 내려받는 QR을 만듭니다.",
+				"앱이 이미 폰에 있으면 “기기 등록”의 “생성”을 누르세요. 폰을 나중에 연결하려면 “다음”을 누르세요."
+			]
+		},
+		{
+			"name": "104-phone.app-320-light-ko",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				28,
+				442,
+				89,
+				498
+			],
+			"bubble": [
+				8,
+				510,
+				312,
+				623
+			],
+			"wide": false,
+			"says": [
+				"이 버튼을 누르세요",
+				"폰에 앱을 내려받는 QR을 만듭니다.",
+				"앱이 이미 폰에 있으면 “기기 등록”의 “생성”을 누르세요. 폰을 나중에 연결하려면 “다음”을 누르세요."
+			]
+		},
+		{
+			"name": "105-phone.scan-1440-light-ko",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				480,
+				399,
+				640,
+				559
+			],
+			"bubble": [
+				380,
+				571,
+				740,
+				687
+			],
+			"wide": false,
+			"says": [
+				"폰의 카메라로 이 QR을 찍으세요",
+				"그다음 폰이 여러 번 묻습니다. 이 화면의 그림이 창마다 무엇을 누를지 보여 줍니다.",
+				"폰에서 앱이 열리면 “기기 등록”의 “생성”을 누르세요."
+			]
+		},
+		{
+			"name": "106-phone.scan-1440-dark-ko",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				480,
+				399,
+				640,
+				559
+			],
+			"bubble": [
+				380,
+				571,
+				740,
+				687
+			],
+			"wide": false,
+			"says": [
+				"폰의 카메라로 이 QR을 찍으세요",
+				"그다음 폰이 여러 번 묻습니다. 이 화면의 그림이 창마다 무엇을 누를지 보여 줍니다.",
+				"폰에서 앱이 열리면 “기기 등록”의 “생성”을 누르세요."
+			]
+		},
+		{
+			"name": "107-phone.scan-390-light-ko",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				61,
+				358,
+				329,
+				626
+			],
+			"bubble": [
+				15,
+				638,
+				375,
+				754
+			],
+			"wide": false,
+			"says": [
+				"폰의 카메라로 이 QR을 찍으세요",
+				"그다음 폰이 여러 번 묻습니다. 이 화면의 그림이 창마다 무엇을 누를지 보여 줍니다.",
+				"폰에서 앱이 열리면 “기기 등록”의 “생성”을 누르세요."
+			]
+		},
+		{
+			"name": "108-phone.scan-390-dark-ko",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				61,
+				358,
+				329,
+				626
+			],
+			"bubble": [
+				15,
+				638,
+				375,
+				754
+			],
+			"wide": false,
+			"says": [
+				"폰의 카메라로 이 QR을 찍으세요",
+				"그다음 폰이 여러 번 묻습니다. 이 화면의 그림이 창마다 무엇을 누를지 보여 줍니다.",
+				"폰에서 앱이 열리면 “기기 등록”의 “생성”을 누르세요."
+			]
+		},
+		{
+			"name": "109-phone.scan-320-light-ko",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				28,
+				338,
+				292,
+				602
+			],
+			"bubble": [
+				8,
+				614,
+				312,
+				730
+			],
+			"wide": false,
+			"says": [
+				"폰의 카메라로 이 QR을 찍으세요",
+				"그다음 폰이 여러 번 묻습니다. 이 화면의 그림이 창마다 무엇을 누를지 보여 줍니다.",
+				"폰에서 앱이 열리면 “기기 등록”의 “생성”을 누르세요."
+			]
+		},
+		{
+			"name": "110-phone.enroll-1440-light-ko",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				480,
+				588,
+				640,
+				748
+			],
+			"bubble": [
+				380,
+				460,
+				740,
+				576
+			],
+			"wide": false,
+			"says": [
+				"지그미니 앱으로 이 QR을 찍으세요",
+				"폰의 앱에서 “Enroll with a QR code”(QR로 등록)를 누르고 카메라로 이 QR을 비추세요.",
+				"폰이 연결되면 이 화면이 저절로 바뀝니다."
+			]
+		},
+		{
+			"name": "111-phone.enroll-1440-dark-ko",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				480,
+				588,
+				640,
+				748
+			],
+			"bubble": [
+				380,
+				460,
+				740,
+				576
+			],
+			"wide": false,
+			"says": [
+				"지그미니 앱으로 이 QR을 찍으세요",
+				"폰의 앱에서 “Enroll with a QR code”(QR로 등록)를 누르고 카메라로 이 QR을 비추세요.",
+				"폰이 연결되면 이 화면이 저절로 바뀝니다."
+			]
+		},
+		{
+			"name": "112-phone.enroll-390-light-ko",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				61,
+				359,
+				329,
+				627
+			],
+			"bubble": [
+				15,
+				120,
+				375,
+				236
+			],
+			"wide": false,
+			"says": [
+				"지그미니 앱으로 이 QR을 찍으세요",
+				"폰의 앱에서 “Enroll with a QR code”(QR로 등록)를 누르고 카메라로 이 QR을 비추세요.",
+				"폰이 연결되면 이 화면이 저절로 바뀝니다."
+			]
+		},
+		{
+			"name": "113-phone.enroll-390-dark-ko",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				61,
+				359,
+				329,
+				627
+			],
+			"bubble": [
+				15,
+				120,
+				375,
+				236
+			],
+			"wide": false,
+			"says": [
+				"지그미니 앱으로 이 QR을 찍으세요",
+				"폰의 앱에서 “Enroll with a QR code”(QR로 등록)를 누르고 카메라로 이 QR을 비추세요.",
+				"폰이 연결되면 이 화면이 저절로 바뀝니다."
+			]
+		},
+		{
+			"name": "114-phone.enroll-320-light-ko",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				28,
+				339,
+				292,
+				603
+			],
+			"bubble": [
+				8,
+				100,
+				312,
+				216
+			],
+			"wide": false,
+			"says": [
+				"지그미니 앱으로 이 QR을 찍으세요",
+				"폰의 앱에서 “Enroll with a QR code”(QR로 등록)를 누르고 카메라로 이 QR을 비추세요.",
+				"폰이 연결되면 이 화면이 저절로 바뀝니다."
+			]
+		},
+		{
+			"name": "115-phone.request-1440-light-ko",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				480,
+				524,
+				1220,
+				734
+			],
+			"bubble": [
+				670,
+				746,
+				1030,
+				840
+			],
+			"wide": false,
+			"says": [
+				"폰이 연결하려고 합니다",
+				"여기 번호와 폰의 번호를 견주세요. 같으면 “허용”을, 다르면 “거절”을 누르세요."
+			]
+		},
+		{
+			"name": "116-phone.request-1440-dark-ko",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				480,
+				524,
+				1220,
+				734
+			],
+			"bubble": [
+				670,
+				746,
+				1030,
+				840
+			],
+			"wide": false,
+			"says": [
+				"폰이 연결하려고 합니다",
+				"여기 번호와 폰의 번호를 견주세요. 같으면 “허용”을, 다르면 “거절”을 누르세요."
+			]
+		},
+		{
+			"name": "117-phone.request-390-light-ko",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				28,
+				490,
+				362,
+				708
+			],
+			"bubble": [
+				15,
+				384,
+				375,
+				478
+			],
+			"wide": false,
+			"says": [
+				"폰이 연결하려고 합니다",
+				"여기 번호와 폰의 번호를 견주세요. 같으면 “허용”을, 다르면 “거절”을 누르세요."
+			]
+		},
+		{
+			"name": "118-phone.request-390-dark-ko",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				28,
+				490,
+				362,
+				708
+			],
+			"bubble": [
+				15,
+				384,
+				375,
+				478
+			],
+			"wide": false,
+			"says": [
+				"폰이 연결하려고 합니다",
+				"여기 번호와 폰의 번호를 견주세요. 같으면 “허용”을, 다르면 “거절”을 누르세요."
+			]
+		},
+		{
+			"name": "119-phone.request-320-light-ko",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				28,
+				428,
+				292,
+				664
+			],
+			"bubble": [
+				8,
+				322,
+				312,
+				416
+			],
+			"wide": false,
+			"says": [
+				"폰이 연결하려고 합니다",
+				"여기 번호와 폰의 번호를 견주세요. 같으면 “허용”을, 다르면 “거절”을 누르세요."
+			]
+		},
+		{
+			"name": "120-phone.allowed-1440-light-ko",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				480,
+				570,
+				1220,
+				734
+			],
+			"bubble": [
+				670,
+				746,
+				1030,
+				841
+			],
+			"wide": false,
+			"says": [
+				"기다려 주세요",
+				"폰을 허용했습니다. 지금 연결하고 있습니다.",
+				"아무것도 누르지 않아도 됩니다. 저절로 다음으로 넘어갑니다."
+			]
+		},
+		{
+			"name": "121-phone.allowed-1440-dark-ko",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				480,
+				570,
+				1220,
+				734
+			],
+			"bubble": [
+				670,
+				746,
+				1030,
+				841
+			],
+			"wide": false,
+			"says": [
+				"기다려 주세요",
+				"폰을 허용했습니다. 지금 연결하고 있습니다.",
+				"아무것도 누르지 않아도 됩니다. 저절로 다음으로 넘어갑니다."
+			]
+		},
+		{
+			"name": "122-phone.allowed-390-light-ko",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				28,
+				544,
+				362,
+				708
+			],
+			"bubble": [
+				15,
+				437,
+				375,
+				532
+			],
+			"wide": false,
+			"says": [
+				"기다려 주세요",
+				"폰을 허용했습니다. 지금 연결하고 있습니다.",
+				"아무것도 누르지 않아도 됩니다. 저절로 다음으로 넘어갑니다."
+			]
+		},
+		{
+			"name": "123-phone.allowed-390-dark-ko",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				28,
+				544,
+				362,
+				708
+			],
+			"bubble": [
+				15,
+				437,
+				375,
+				532
+			],
+			"wide": false,
+			"says": [
+				"기다려 주세요",
+				"폰을 허용했습니다. 지금 연결하고 있습니다.",
+				"아무것도 누르지 않아도 됩니다. 저절로 다음으로 넘어갑니다."
+			]
+		},
+		{
+			"name": "124-phone.allowed-320-light-ko",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				28,
+				482,
+				292,
+				664
+			],
+			"bubble": [
+				8,
+				357,
+				312,
+				470
+			],
+			"wide": false,
+			"says": [
+				"기다려 주세요",
+				"폰을 허용했습니다. 지금 연결하고 있습니다.",
+				"아무것도 누르지 않아도 됩니다. 저절로 다음으로 넘어갑니다."
+			]
+		},
+		{
+			"name": "125-phone.code-1440-light-ko",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				480,
+				542,
+				541,
+				590
+			],
+			"bubble": [
+				330,
+				602,
+				690,
+				675
+			],
+			"wide": false,
+			"says": [
+				"이 버튼을 누르세요",
+				"앱을 이 컴퓨터와 연결하는 QR을 만듭니다."
+			]
+		},
+		{
+			"name": "126-phone.code-1440-dark-ko",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				480,
+				542,
+				541,
+				590
+			],
+			"bubble": [
+				330,
+				602,
+				690,
+				675
+			],
+			"wide": false,
+			"says": [
+				"이 버튼을 누르세요",
+				"앱을 이 컴퓨터와 연결하는 QR을 만듭니다."
+			]
+		},
+		{
+			"name": "127-phone.code-390-light-ko",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				28,
+				616,
+				89,
+				672
+			],
+			"bubble": [
+				8,
+				684,
+				368,
+				757
+			],
+			"wide": false,
+			"says": [
+				"이 버튼을 누르세요",
+				"앱을 이 컴퓨터와 연결하는 QR을 만듭니다."
+			]
+		},
+		{
+			"name": "128-phone.code-390-dark-ko",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				28,
+				616,
+				89,
+				672
+			],
+			"bubble": [
+				8,
+				684,
+				368,
+				757
+			],
+			"wide": false,
+			"says": [
+				"이 버튼을 누르세요",
+				"앱을 이 컴퓨터와 연결하는 QR을 만듭니다."
+			]
+		},
+		{
+			"name": "129-phone.code-320-light-ko",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				28,
+				572,
+				89,
+				628
+			],
+			"bubble": [
+				8,
+				640,
+				312,
+				713
+			],
+			"wide": false,
+			"says": [
+				"이 버튼을 누르세요",
+				"앱을 이 컴퓨터와 연결하는 QR을 만듭니다."
+			]
+		},
+		{
+			"name": "130-phone.ready-1440-light-ko",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				1168,
+				801,
+				1236,
+				857
+			],
+			"bubble": [
+				1022,
+				716,
+				1382,
+				789
+			],
+			"wide": false,
+			"says": [
+				"폰이 연결됐습니다",
+				"“다음”을 눌러 계속하세요."
+			]
+		},
+		{
+			"name": "131-phone.ready-1440-dark-ko",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				1168,
+				801,
+				1236,
+				857
+			],
+			"bubble": [
+				1022,
+				716,
+				1382,
+				789
+			],
+			"wide": false,
+			"says": [
+				"폰이 연결됐습니다",
+				"“다음”을 눌러 계속하세요."
+			]
+		},
+		{
+			"name": "132-phone.ready-390-light-ko",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				194,
+				775,
+				378,
+				831
+			],
+			"bubble": [
+				22,
+				621,
+				382,
+				694
+			],
+			"wide": false,
+			"says": [
+				"폰이 연결됐습니다",
+				"“다음”을 눌러 계속하세요."
+			]
+		},
+		{
+			"name": "133-phone.ready-390-dark-ko",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				194,
+				775,
+				378,
+				831
+			],
+			"bubble": [
+				22,
+				621,
+				382,
+				694
+			],
+			"wide": false,
+			"says": [
+				"폰이 연결됐습니다",
+				"“다음”을 눌러 계속하세요."
+			]
+		},
+		{
+			"name": "134-phone.ready-320-light-ko",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				159,
+				731,
+				308,
+				787
+			],
+			"bubble": [
+				8,
+				646,
+				312,
+				719
+			],
+			"wide": false,
+			"says": [
+				"폰이 연결됐습니다",
+				"“다음”을 눌러 계속하세요."
+			]
+		},
+		{
+			"name": "135-done.ready-1440-light-ko",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				1118,
+				801,
+				1236,
+				857
+			],
+			"bubble": [
+				997,
+				695,
+				1357,
+				789
+			],
+			"wide": false,
+			"says": [
+				"끝났습니다",
+				"준비가 끝났습니다. 이 버튼을 누르면 대화가 열립니다. 하고 싶은 말을 그대로 쓰면 됩니다."
+			]
+		},
+		{
+			"name": "136-done.ready-1440-dark-ko",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				1118,
+				801,
+				1236,
+				857
+			],
+			"bubble": [
+				997,
+				695,
+				1357,
+				789
+			],
+			"wide": false,
+			"says": [
+				"끝났습니다",
+				"준비가 끝났습니다. 이 버튼을 누르면 대화가 열립니다. 하고 싶은 말을 그대로 쓰면 됩니다."
+			]
+		},
+		{
+			"name": "137-done.ready-390-light-ko",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				194,
+				775,
+				378,
+				831
+			],
+			"bubble": [
+				22,
+				669,
+				382,
+				763
+			],
+			"wide": false,
+			"says": [
+				"끝났습니다",
+				"준비가 끝났습니다. 이 버튼을 누르면 대화가 열립니다. 하고 싶은 말을 그대로 쓰면 됩니다."
+			]
+		},
+		{
+			"name": "138-done.ready-390-dark-ko",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				194,
+				775,
+				378,
+				831
+			],
+			"bubble": [
+				22,
+				669,
+				382,
+				763
+			],
+			"wide": false,
+			"says": [
+				"끝났습니다",
+				"준비가 끝났습니다. 이 버튼을 누르면 대화가 열립니다. 하고 싶은 말을 그대로 쓰면 됩니다."
+			]
+		},
+		{
+			"name": "139-done.ready-320-light-ko",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				159,
+				731,
+				308,
+				787
+			],
+			"bubble": [
+				8,
+				625,
+				312,
+				719
+			],
+			"wide": false,
+			"says": [
+				"끝났습니다",
+				"준비가 끝났습니다. 이 버튼을 누르면 대화가 열립니다. 하고 싶은 말을 그대로 쓰면 됩니다."
+			]
+		},
+		{
+			"name": "140-done.skipped-1440-light-ko",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				464,
+				126,
+				1236,
+				184
+			],
+			"bubble": [
+				670,
+				196,
+				1030,
+				290
+			],
+			"wide": false,
+			"says": [
+				"한 가지가 남았습니다",
+				"로그인한 계정이 없어서 지그미니가 아직 답하지 못합니다. “이전”을 눌러 로그인하거나, 나중에 설정에서 하세요."
+			]
+		},
+		{
+			"name": "141-done.skipped-1440-dark-ko",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				464,
+				126,
+				1236,
+				184
+			],
+			"bubble": [
+				670,
+				196,
+				1030,
+				290
+			],
+			"wide": false,
+			"says": [
+				"한 가지가 남았습니다",
+				"로그인한 계정이 없어서 지그미니가 아직 답하지 못합니다. “이전”을 눌러 로그인하거나, 나중에 설정에서 하세요."
+			]
+		},
+		{
+			"name": "142-done.skipped-390-light-ko",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				12,
+				136,
+				378,
+				215
+			],
+			"bubble": [
+				15,
+				227,
+				375,
+				321
+			],
+			"wide": false,
+			"says": [
+				"한 가지가 남았습니다",
+				"로그인한 계정이 없어서 지그미니가 아직 답하지 못합니다. “이전”을 눌러 로그인하거나, 나중에 설정에서 하세요."
+			]
+		},
+		{
+			"name": "143-done.skipped-390-dark-ko",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				12,
+				136,
+				378,
+				215
+			],
+			"bubble": [
+				15,
+				227,
+				375,
+				321
+			],
+			"wide": false,
+			"says": [
+				"한 가지가 남았습니다",
+				"로그인한 계정이 없어서 지그미니가 아직 답하지 못합니다. “이전”을 눌러 로그인하거나, 나중에 설정에서 하세요."
+			]
+		},
+		{
+			"name": "144-done.skipped-320-light-ko",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				12,
+				136,
+				308,
+				215
+			],
+			"bubble": [
+				8,
+				227,
+				312,
+				342
+			],
+			"wide": false,
+			"says": [
+				"한 가지가 남았습니다",
+				"로그인한 계정이 없어서 지그미니가 아직 답하지 못합니다. “이전”을 눌러 로그인하거나, 나중에 설정에서 하세요."
+			]
+		},
+		{
+			"name": "145-accounts.reading-1440-light-en",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				464,
+				196,
+				1236,
+				226
+			],
+			"bubble": [
+				670,
+				238,
+				1030,
+				354
+			],
+			"wide": false,
+			"says": [
+				"Please wait",
+				"zigmini is getting ready. The ways to sign in come next.",
+				"You don't have to press anything. It goes on by itself."
+			]
+		},
+		{
+			"name": "146-accounts.reading-1440-dark-en",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				464,
+				196,
+				1236,
+				226
+			],
+			"bubble": [
+				670,
+				238,
+				1030,
+				354
+			],
+			"wide": false,
+			"says": [
+				"Please wait",
+				"zigmini is getting ready. The ways to sign in come next.",
+				"You don't have to press anything. It goes on by itself."
+			]
+		},
+		{
+			"name": "147-accounts.reading-390-light-en",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				12,
+				227,
+				378,
+				257
+			],
+			"bubble": [
+				15,
+				269,
+				375,
+				385
+			],
+			"wide": false,
+			"says": [
+				"Please wait",
+				"zigmini is getting ready. The ways to sign in come next.",
+				"You don't have to press anything. It goes on by itself."
+			]
+		},
+		{
+			"name": "148-accounts.reading-390-dark-en",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				12,
+				227,
+				378,
+				257
+			],
+			"bubble": [
+				15,
+				269,
+				375,
+				385
+			],
+			"wide": false,
+			"says": [
+				"Please wait",
+				"zigmini is getting ready. The ways to sign in come next.",
+				"You don't have to press anything. It goes on by itself."
+			]
+		},
+		{
+			"name": "149-accounts.reading-320-light-en",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				12,
+				248,
+				308,
+				278
+			],
+			"bubble": [
+				8,
+				290,
+				312,
+				424
+			],
+			"wide": false,
+			"says": [
+				"Please wait",
+				"zigmini is getting ready. The ways to sign in come next.",
+				"You don't have to press anything. It goes on by itself."
+			]
+		},
+		{
+			"name": "150-accounts.unread-1440-light-en",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				464,
+				226,
+				534,
+				274
+			],
+			"bubble": [
+				319,
+				286,
+				679,
+				380
+			],
+			"wide": false,
+			"says": [
+				"Press this button",
+				"zigmini couldn't read the accounts yet. This button tries again."
+			]
+		},
+		{
+			"name": "151-accounts.unread-1440-dark-en",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				464,
+				226,
+				534,
+				274
+			],
+			"bubble": [
+				319,
+				286,
+				679,
+				380
+			],
+			"wide": false,
+			"says": [
+				"Press this button",
+				"zigmini couldn't read the accounts yet. This button tries again."
+			]
+		},
+		{
+			"name": "152-accounts.unread-390-light-en",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				12,
+				257,
+				82,
+				313
+			],
+			"bubble": [
+				8,
+				325,
+				368,
+				419
+			],
+			"wide": false,
+			"says": [
+				"Press this button",
+				"zigmini couldn't read the accounts yet. This button tries again."
+			]
+		},
+		{
+			"name": "153-accounts.unread-390-dark-en",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				12,
+				257,
+				82,
+				313
+			],
+			"bubble": [
+				8,
+				325,
+				368,
+				419
+			],
+			"wide": false,
+			"says": [
+				"Press this button",
+				"zigmini couldn't read the accounts yet. This button tries again."
+			]
+		},
+		{
+			"name": "154-accounts.unread-320-light-en",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				12,
+				278,
+				82,
+				334
+			],
+			"bubble": [
+				8,
+				346,
+				312,
+				440
+			],
+			"wide": false,
+			"says": [
+				"Press this button",
+				"zigmini couldn't read the accounts yet. This button tries again."
+			]
+		},
+		{
+			"name": "155-accounts.provider-1440-light-en",
+			"drawn": true,
+			"hidden": [],
+			"lit": 2,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				1143,
+				273,
+				1220,
+				401
+			],
+			"bubble": [
+				1001,
+				146,
+				1361,
+				261
+			],
+			"wide": false,
+			"says": [
+				"Choose one",
+				"Press the one you have a subscription for. You sign in to it in your browser. Other companies are in the list below."
+			]
+		},
+		{
+			"name": "156-accounts.provider-1440-dark-en",
+			"drawn": true,
+			"hidden": [],
+			"lit": 2,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				1143,
+				273,
+				1220,
+				401
+			],
+			"bubble": [
+				1001,
+				146,
+				1361,
+				261
+			],
+			"wide": false,
+			"says": [
+				"Choose one",
+				"Press the one you have a subscription for. You sign in to it in your browser. Other companies are in the list below."
+			]
+		},
+		{
+			"name": "157-accounts.provider-390-light-en",
+			"drawn": true,
+			"hidden": [],
+			"lit": 2,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				285,
+				358,
+				362,
+				520
+			],
+			"bubble": [
+				22,
+				231,
+				382,
+				346
+			],
+			"wide": false,
+			"says": [
+				"Choose one",
+				"Press the one you have a subscription for. You sign in to it in your browser. Other companies are in the list below."
+			]
+		},
+		{
+			"name": "158-accounts.provider-390-dark-en",
+			"drawn": true,
+			"hidden": [],
+			"lit": 2,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				285,
+				358,
+				362,
+				520
+			],
+			"bubble": [
+				22,
+				231,
+				382,
+				346
+			],
+			"wide": false,
+			"says": [
+				"Choose one",
+				"Press the one you have a subscription for. You sign in to it in your browser. Other companies are in the list below."
+			]
+		},
+		{
+			"name": "159-accounts.provider-320-light-en",
+			"drawn": true,
+			"hidden": [],
+			"lit": 2,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				28,
+				442,
+				105,
+				640
+			],
+			"bubble": [
+				8,
+				315,
+				312,
+				430
+			],
+			"wide": false,
+			"says": [
+				"Choose one",
+				"Press the one you have a subscription for. You sign in to it in your browser. Other companies are in the list below."
+			]
+		},
+		{
+			"name": "160-accounts.starting-1440-light-en",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				480,
+				338,
+				653,
+				370
+			],
+			"bubble": [
+				386,
+				231,
+				746,
+				326
+			],
+			"wide": false,
+			"says": [
+				"Please wait",
+				"The sign-in is getting ready.",
+				"You don't have to press anything. It goes on by itself."
+			]
+		},
+		{
+			"name": "161-accounts.starting-1440-dark-en",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				480,
+				338,
+				653,
+				370
+			],
+			"bubble": [
+				386,
+				231,
+				746,
+				326
+			],
+			"wide": false,
+			"says": [
+				"Please wait",
+				"The sign-in is getting ready.",
+				"You don't have to press anything. It goes on by itself."
+			]
+		},
+		{
+			"name": "162-accounts.starting-390-light-en",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				28,
+				447,
+				201,
+				479
+			],
+			"bubble": [
+				8,
+				340,
+				368,
+				435
+			],
+			"wide": false,
+			"says": [
+				"Please wait",
+				"The sign-in is getting ready.",
+				"You don't have to press anything. It goes on by itself."
+			]
+		},
+		{
+			"name": "163-accounts.starting-390-dark-en",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				28,
+				447,
+				201,
+				479
+			],
+			"bubble": [
+				8,
+				340,
+				368,
+				435
+			],
+			"wide": false,
+			"says": [
+				"Please wait",
+				"The sign-in is getting ready.",
+				"You don't have to press anything. It goes on by itself."
+			]
+		},
+		{
+			"name": "164-accounts.starting-320-light-en",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				28,
+				454,
+				201,
+				486
+			],
+			"bubble": [
+				8,
+				329,
+				312,
+				442
+			],
+			"wide": false,
+			"says": [
+				"Please wait",
+				"The sign-in is getting ready.",
+				"You don't have to press anything. It goes on by itself."
+			]
+		},
+		{
+			"name": "165-accounts.method-1440-light-en",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				480,
+				370,
+				656,
+				418
+			],
+			"bubble": [
+				388,
+				264,
+				748,
+				358
+			],
+			"wide": false,
+			"says": [
+				"Press this button",
+				"You only approve in your browser, and there is no code to copy. That is the easiest way."
+			]
+		},
+		{
+			"name": "166-accounts.method-1440-dark-en",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				480,
+				370,
+				656,
+				418
+			],
+			"bubble": [
+				388,
+				264,
+				748,
+				358
+			],
+			"wide": false,
+			"says": [
+				"Press this button",
+				"You only approve in your browser, and there is no code to copy. That is the easiest way."
+			]
+		},
+		{
+			"name": "167-accounts.method-390-light-en",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				28,
+				454,
+				204,
+				510
+			],
+			"bubble": [
+				8,
+				348,
+				368,
+				442
+			],
+			"wide": false,
+			"says": [
+				"Press this button",
+				"You only approve in your browser, and there is no code to copy. That is the easiest way."
+			]
+		},
+		{
+			"name": "168-accounts.method-390-dark-en",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				28,
+				454,
+				204,
+				510
+			],
+			"bubble": [
+				8,
+				348,
+				368,
+				442
+			],
+			"wide": false,
+			"says": [
+				"Press this button",
+				"You only approve in your browser, and there is no code to copy. That is the easiest way."
+			]
+		},
+		{
+			"name": "169-accounts.method-320-light-en",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				28,
+				442,
+				204,
+				498
+			],
+			"bubble": [
+				8,
+				315,
+				312,
+				430
+			],
+			"wide": false,
+			"says": [
+				"Press this button",
+				"You only approve in your browser, and there is no code to copy. That is the easiest way."
+			]
+		},
+		{
+			"name": "170-accounts.open-1440-light-en",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				480,
+				457,
+				695,
+				513
+			],
+			"bubble": [
+				408,
+				351,
+				768,
+				445
+			],
+			"wide": false,
+			"says": [
+				"Press this button",
+				"The sign-in page opens in a new tab. Sign in and approve there, then come back to this tab."
+			]
+		},
+		{
+			"name": "171-accounts.open-1440-dark-en",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				480,
+				457,
+				695,
+				513
+			],
+			"bubble": [
+				408,
+				351,
+				768,
+				445
+			],
+			"wide": false,
+			"says": [
+				"Press this button",
+				"The sign-in page opens in a new tab. Sign in and approve there, then come back to this tab."
+			]
+		},
+		{
+			"name": "172-accounts.open-390-light-en",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				28,
+				454,
+				243,
+				510
+			],
+			"bubble": [
+				8,
+				348,
+				368,
+				442
+			],
+			"wide": false,
+			"says": [
+				"Press this button",
+				"The sign-in page opens in a new tab. Sign in and approve there, then come back to this tab."
+			]
+		},
+		{
+			"name": "173-accounts.open-390-dark-en",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				28,
+				454,
+				243,
+				510
+			],
+			"bubble": [
+				8,
+				348,
+				368,
+				442
+			],
+			"wide": false,
+			"says": [
+				"Press this button",
+				"The sign-in page opens in a new tab. Sign in and approve there, then come back to this tab."
+			]
+		},
+		{
+			"name": "174-accounts.open-320-light-en",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				28,
+				442,
+				243,
+				498
+			],
+			"bubble": [
+				8,
+				315,
+				312,
+				430
+			],
+			"wide": false,
+			"says": [
+				"Press this button",
+				"The sign-in page opens in a new tab. Sign in and approve there, then come back to this tab."
+			]
+		},
+		{
+			"name": "175-accounts.waiting-1440-light-en",
+			"drawn": true,
+			"hidden": [],
+			"lit": 2,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				480,
+				338,
+				904,
+				400
+			],
+			"bubble": [
+				512,
+				210,
+				872,
+				326
+			],
+			"wide": false,
+			"says": [
+				"Please wait",
+				"When you have approved in the other tab, this changes to “Signed in” by itself.",
+				"You don't have to press anything. It goes on by itself."
+			]
+		},
+		{
+			"name": "176-accounts.waiting-1440-dark-en",
+			"drawn": true,
+			"hidden": [],
+			"lit": 2,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				480,
+				338,
+				904,
+				400
+			],
+			"bubble": [
+				512,
+				210,
+				872,
+				326
+			],
+			"wide": false,
+			"says": [
+				"Please wait",
+				"When you have approved in the other tab, this changes to “Signed in” by itself.",
+				"You don't have to press anything. It goes on by itself."
+			]
+		},
+		{
+			"name": "177-accounts.waiting-390-light-en",
+			"drawn": true,
+			"hidden": [],
+			"lit": 2,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				28,
+				447,
+				362,
+				527
+			],
+			"bubble": [
+				15,
+				319,
+				375,
+				435
+			],
+			"wide": false,
+			"says": [
+				"Please wait",
+				"When you have approved in the other tab, this changes to “Signed in” by itself.",
+				"You don't have to press anything. It goes on by itself."
+			]
+		},
+		{
+			"name": "178-accounts.waiting-390-dark-en",
+			"drawn": true,
+			"hidden": [],
+			"lit": 2,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				28,
+				447,
+				362,
+				527
+			],
+			"bubble": [
+				15,
+				319,
+				375,
+				435
+			],
+			"wide": false,
+			"says": [
+				"Please wait",
+				"When you have approved in the other tab, this changes to “Signed in” by itself.",
+				"You don't have to press anything. It goes on by itself."
+			]
+		},
+		{
+			"name": "179-accounts.waiting-320-light-en",
+			"drawn": true,
+			"hidden": [],
+			"lit": 2,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				28,
+				444,
+				292,
+				544
+			],
+			"bubble": [
+				8,
+				298,
+				312,
+				432
+			],
+			"wide": false,
+			"says": [
+				"Please wait",
+				"When you have approved in the other tab, this changes to “Signed in” by itself.",
+				"You don't have to press anything. It goes on by itself."
+			]
+		},
+		{
+			"name": "180-accounts.waiting-1440-light-en",
+			"drawn": true,
+			"hidden": [],
+			"lit": 2,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				480,
+				338,
+				904,
+				400
+			],
+			"bubble": [
+				512,
+				210,
+				872,
+				326
+			],
+			"wide": false,
+			"says": [
+				"Please wait",
+				"When you have approved in the other tab, this changes to “Signed in” by itself.",
+				"You don't have to press anything. It goes on by itself."
+			]
+		},
+		{
+			"name": "181-accounts.waiting-1440-dark-en",
+			"drawn": true,
+			"hidden": [],
+			"lit": 2,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				480,
+				338,
+				904,
+				400
+			],
+			"bubble": [
+				512,
+				210,
+				872,
+				326
+			],
+			"wide": false,
+			"says": [
+				"Please wait",
+				"When you have approved in the other tab, this changes to “Signed in” by itself.",
+				"You don't have to press anything. It goes on by itself."
+			]
+		},
+		{
+			"name": "182-accounts.waiting-390-light-en",
+			"drawn": true,
+			"hidden": [],
+			"lit": 2,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				28,
+				447,
+				362,
+				527
+			],
+			"bubble": [
+				15,
+				319,
+				375,
+				435
+			],
+			"wide": false,
+			"says": [
+				"Please wait",
+				"When you have approved in the other tab, this changes to “Signed in” by itself.",
+				"You don't have to press anything. It goes on by itself."
+			]
+		},
+		{
+			"name": "183-accounts.waiting-390-dark-en",
+			"drawn": true,
+			"hidden": [],
+			"lit": 2,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				28,
+				447,
+				362,
+				527
+			],
+			"bubble": [
+				15,
+				319,
+				375,
+				435
+			],
+			"wide": false,
+			"says": [
+				"Please wait",
+				"When you have approved in the other tab, this changes to “Signed in” by itself.",
+				"You don't have to press anything. It goes on by itself."
+			]
+		},
+		{
+			"name": "184-accounts.waiting-320-light-en",
+			"drawn": true,
+			"hidden": [],
+			"lit": 2,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				28,
+				444,
+				292,
+				544
+			],
+			"bubble": [
+				8,
+				298,
+				312,
+				432
+			],
+			"wide": false,
+			"says": [
+				"Please wait",
+				"When you have approved in the other tab, this changes to “Signed in” by itself.",
+				"You don't have to press anything. It goes on by itself."
+			]
+		},
+		{
+			"name": "185-accounts.failed-1440-light-en",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				480,
+				368,
+				591,
+				416
+			],
+			"bubble": [
+				355,
+				428,
+				715,
+				501
+			],
+			"wide": false,
+			"says": [
+				"Press this button",
+				"It starts the sign-in again from the beginning."
+			]
+		},
+		{
+			"name": "186-accounts.failed-1440-dark-en",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				480,
+				368,
+				591,
+				416
+			],
+			"bubble": [
+				355,
+				428,
+				715,
+				501
+			],
+			"wide": false,
+			"says": [
+				"Press this button",
+				"It starts the sign-in again from the beginning."
+			]
+		},
+		{
+			"name": "187-accounts.failed-390-light-en",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				28,
+				477,
+				139,
+				533
+			],
+			"bubble": [
+				8,
+				278,
+				368,
+				351
+			],
+			"wide": false,
+			"says": [
+				"Press this button",
+				"It starts the sign-in again from the beginning."
+			]
+		},
+		{
+			"name": "188-accounts.failed-390-dark-en",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				28,
+				477,
+				139,
+				533
+			],
+			"bubble": [
+				8,
+				278,
+				368,
+				351
+			],
+			"wide": false,
+			"says": [
+				"Press this button",
+				"It starts the sign-in again from the beginning."
+			]
+		},
+		{
+			"name": "189-accounts.failed-320-light-en",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				28,
+				442,
+				139,
+				498
+			],
+			"bubble": [
+				8,
+				239,
+				312,
+				333
+			],
+			"wide": false,
+			"says": [
+				"Press this button",
+				"It starts the sign-in again from the beginning."
+			]
+		},
+		{
+			"name": "190-accounts.other-1440-light-en",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				480,
+				452,
+				600,
+				500
+			],
+			"bubble": [
+				360,
+				512,
+				720,
+				606
+			],
+			"wide": false,
+			"says": [
+				"Press this button",
+				"This page can't answer that question. Stop here, then sign in another way."
+			]
+		},
+		{
+			"name": "191-accounts.other-1440-dark-en",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				480,
+				452,
+				600,
+				500
+			],
+			"bubble": [
+				360,
+				512,
+				720,
+				606
+			],
+			"wide": false,
+			"says": [
+				"Press this button",
+				"This page can't answer that question. Stop here, then sign in another way."
+			]
+		},
+		{
+			"name": "192-accounts.other-390-light-en",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				28,
+				488,
+				148,
+				544
+			],
+			"bubble": [
+				8,
+				382,
+				368,
+				476
+			],
+			"wide": false,
+			"says": [
+				"Press this button",
+				"This page can't answer that question. Stop here, then sign in another way."
+			]
+		},
+		{
+			"name": "193-accounts.other-390-dark-en",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				28,
+				488,
+				148,
+				544
+			],
+			"bubble": [
+				8,
+				382,
+				368,
+				476
+			],
+			"wide": false,
+			"says": [
+				"Press this button",
+				"This page can't answer that question. Stop here, then sign in another way."
+			]
+		},
+		{
+			"name": "194-accounts.other-320-light-en",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				28,
+				442,
+				148,
+				498
+			],
+			"bubble": [
+				8,
+				336,
+				312,
+				430
+			],
+			"wide": false,
+			"says": [
+				"Press this button",
+				"This page can't answer that question. Stop here, then sign in another way."
+			]
+		},
+		{
+			"name": "195-accounts.ask-1440-light-en",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				480,
+				478,
+				800,
+				526
+			],
+			"bubble": [
+				460,
+				269,
+				820,
+				363
+			],
+			"wide": false,
+			"says": [
+				"Answer here",
+				"Type or paste the answer, then press the button beside it."
+			]
+		},
+		{
+			"name": "196-accounts.ask-1440-dark-en",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				480,
+				478,
+				800,
+				526
+			],
+			"bubble": [
+				460,
+				269,
+				820,
+				363
+			],
+			"wide": false,
+			"says": [
+				"Answer here",
+				"Type or paste the answer, then press the button beside it."
+			]
+		},
+		{
+			"name": "197-accounts.ask-390-light-en",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				28,
+				454,
+				348,
+				510
+			],
+			"bubble": [
+				8,
+				245,
+				368,
+				339
+			],
+			"wide": false,
+			"says": [
+				"Answer here",
+				"Type or paste the answer, then press the button beside it."
+			]
+		},
+		{
+			"name": "198-accounts.ask-390-dark-en",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				28,
+				454,
+				348,
+				510
+			],
+			"bubble": [
+				8,
+				245,
+				368,
+				339
+			],
+			"wide": false,
+			"says": [
+				"Answer here",
+				"Type or paste the answer, then press the button beside it."
+			]
+		},
+		{
+			"name": "199-accounts.ask-320-light-en",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				28,
+				416,
+				292,
+				524
+			],
+			"bubble": [
+				8,
+				170,
+				312,
+				264
+			],
+			"wide": false,
+			"says": [
+				"Answer here",
+				"Type or paste the answer, then press the button beside it."
+			]
+		},
+		{
+			"name": "200-accounts.methods-1440-light-en",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				480,
+				397,
+				675,
+				445
+			],
+			"bubble": [
+				397,
+				312,
+				757,
+				385
+			],
+			"wide": false,
+			"says": [
+				"Choose one",
+				"Choose how you want to sign in."
+			]
+		},
+		{
+			"name": "201-accounts.methods-1440-dark-en",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				480,
+				397,
+				675,
+				445
+			],
+			"bubble": [
+				397,
+				312,
+				757,
+				385
+			],
+			"wide": false,
+			"says": [
+				"Choose one",
+				"Choose how you want to sign in."
+			]
+		},
+		{
+			"name": "202-accounts.methods-390-light-en",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				28,
+				454,
+				223,
+				510
+			],
+			"bubble": [
+				8,
+				369,
+				368,
+				442
+			],
+			"wide": false,
+			"says": [
+				"Choose one",
+				"Choose how you want to sign in."
+			]
+		},
+		{
+			"name": "203-accounts.methods-390-dark-en",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				28,
+				454,
+				223,
+				510
+			],
+			"bubble": [
+				8,
+				369,
+				368,
+				442
+			],
+			"wide": false,
+			"says": [
+				"Choose one",
+				"Choose how you want to sign in."
+			]
+		},
+		{
+			"name": "204-accounts.methods-320-light-en",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				28,
+				442,
+				223,
+				498
+			],
+			"bubble": [
+				8,
+				357,
+				312,
+				430
+			],
+			"wide": false,
+			"says": [
+				"Choose one",
+				"Choose how you want to sign in."
+			]
+		},
+		{
+			"name": "205-accounts.ready-1440-light-en",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				1161,
+				801,
+				1236,
+				857
+			],
+			"bubble": [
+				1019,
+				716,
+				1379,
+				789
+			],
+			"wide": false,
+			"says": [
+				"You are signed in",
+				"zigmini can answer now. Press “Next”."
+			]
+		},
+		{
+			"name": "206-accounts.ready-1440-dark-en",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				1161,
+				801,
+				1236,
+				857
+			],
+			"bubble": [
+				1019,
+				716,
+				1379,
+				789
+			],
+			"wide": false,
+			"says": [
+				"You are signed in",
+				"zigmini can answer now. Press “Next”."
+			]
+		},
+		{
+			"name": "207-accounts.ready-390-light-en",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				12,
+				775,
+				378,
+				831
+			],
+			"bubble": [
+				15,
+				572,
+				375,
+				645
+			],
+			"wide": false,
+			"says": [
+				"You are signed in",
+				"zigmini can answer now. Press “Next”."
+			]
+		},
+		{
+			"name": "208-accounts.ready-390-dark-en",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				12,
+				775,
+				378,
+				831
+			],
+			"bubble": [
+				15,
+				572,
+				375,
+				645
+			],
+			"wide": false,
+			"says": [
+				"You are signed in",
+				"zigmini can answer now. Press “Next”."
+			]
+		},
+		{
+			"name": "209-accounts.ready-320-light-en",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				12,
+				731,
+				308,
+				787
+			],
+			"bubble": [
+				8,
+				349,
+				312,
+				422
+			],
+			"wide": false,
+			"says": [
+				"You are signed in",
+				"zigmini can answer now. Press “Next”."
+			]
+		},
+		{
+			"name": "210-phone.access-1440-light-en",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				480,
+				298,
+				1220,
+				346
+			],
+			"bubble": [
+				670,
+				358,
+				1030,
+				516
+			],
+			"wide": false,
+			"says": [
+				"Choose one",
+				"“Home Wi-Fi only” fits most people, because it needs no other program. Choose “Tailscale” to use the phone away from home, too. Then press “Change”.",
+				"You can connect a phone later, too. Then press “Next” now."
+			]
+		},
+		{
+			"name": "211-phone.access-1440-dark-en",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				480,
+				298,
+				1220,
+				346
+			],
+			"bubble": [
+				670,
+				358,
+				1030,
+				516
+			],
+			"wide": false,
+			"says": [
+				"Choose one",
+				"“Home Wi-Fi only” fits most people, because it needs no other program. Choose “Tailscale” to use the phone away from home, too. Then press “Change”.",
+				"You can connect a phone later, too. Then press “Next” now."
+			]
+		},
+		{
+			"name": "212-phone.access-390-light-en",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				28,
+				347,
+				362,
+				403
+			],
+			"bubble": [
+				15,
+				415,
+				375,
+				573
+			],
+			"wide": false,
+			"says": [
+				"Choose one",
+				"“Home Wi-Fi only” fits most people, because it needs no other program. Choose “Tailscale” to use the phone away from home, too. Then press “Change”.",
+				"You can connect a phone later, too. Then press “Next” now."
+			]
+		},
+		{
+			"name": "213-phone.access-390-dark-en",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				28,
+				347,
+				362,
+				403
+			],
+			"bubble": [
+				15,
+				415,
+				375,
+				573
+			],
+			"wide": false,
+			"says": [
+				"Choose one",
+				"“Home Wi-Fi only” fits most people, because it needs no other program. Choose “Tailscale” to use the phone away from home, too. Then press “Change”.",
+				"You can connect a phone later, too. Then press “Next” now."
+			]
+		},
+		{
+			"name": "214-phone.access-320-light-en",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				28,
+				385,
+				292,
+				493
+			],
+			"bubble": [
+				8,
+				505,
+				312,
+				681
+			],
+			"wide": false,
+			"says": [
+				"Choose one",
+				"“Home Wi-Fi only” fits most people, because it needs no other program. Choose “Tailscale” to use the phone away from home, too. Then press “Change”.",
+				"You can connect a phone later, too. Then press “Next” now."
+			]
+		},
+		{
+			"name": "215-phone.saving-1440-light-en",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				480,
+				398,
+				1220,
+				428
+			],
+			"bubble": [
+				670,
+				440,
+				1030,
+				535
+			],
+			"wide": false,
+			"says": [
+				"Please wait",
+				"zigmini is opening the way for your phone.",
+				"You don't have to press anything. It goes on by itself."
+			]
+		},
+		{
+			"name": "216-phone.saving-1440-dark-en",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				480,
+				398,
+				1220,
+				428
+			],
+			"bubble": [
+				670,
+				440,
+				1030,
+				535
+			],
+			"wide": false,
+			"says": [
+				"Please wait",
+				"zigmini is opening the way for your phone.",
+				"You don't have to press anything. It goes on by itself."
+			]
+		},
+		{
+			"name": "217-phone.saving-390-light-en",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				28,
+				477,
+				362,
+				507
+			],
+			"bubble": [
+				15,
+				519,
+				375,
+				614
+			],
+			"wide": false,
+			"says": [
+				"Please wait",
+				"zigmini is opening the way for your phone.",
+				"You don't have to press anything. It goes on by itself."
+			]
+		},
+		{
+			"name": "218-phone.saving-390-dark-en",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				28,
+				477,
+				362,
+				507
+			],
+			"bubble": [
+				15,
+				519,
+				375,
+				614
+			],
+			"wide": false,
+			"says": [
+				"Please wait",
+				"zigmini is opening the way for your phone.",
+				"You don't have to press anything. It goes on by itself."
+			]
+		},
+		{
+			"name": "219-phone.saving-320-light-en",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				28,
+				466,
+				292,
+				496
+			],
+			"bubble": [
+				8,
+				508,
+				312,
+				621
+			],
+			"wide": false,
+			"says": [
+				"Please wait",
+				"zigmini is opening the way for your phone.",
+				"You don't have to press anything. It goes on by itself."
+			]
+		},
+		{
+			"name": "220-phone.reading-1440-light-en",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				464,
+				217,
+				585,
+				250
+			],
+			"bubble": [
+				345,
+				110,
+				705,
+				205
+			],
+			"wide": false,
+			"says": [
+				"Please wait",
+				"zigmini is looking at how your phone can connect.",
+				"You don't have to press anything. It goes on by itself."
+			]
+		},
+		{
+			"name": "221-phone.reading-1440-dark-en",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				464,
+				217,
+				585,
+				250
+			],
+			"bubble": [
+				345,
+				110,
+				705,
+				205
+			],
+			"wide": false,
+			"says": [
+				"Please wait",
+				"zigmini is looking at how your phone can connect.",
+				"You don't have to press anything. It goes on by itself."
+			]
+		},
+		{
+			"name": "222-phone.reading-390-light-en",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				12,
+				248,
+				133,
+				281
+			],
+			"bubble": [
+				8,
+				141,
+				368,
+				236
+			],
+			"wide": false,
+			"says": [
+				"Please wait",
+				"zigmini is looking at how your phone can connect.",
+				"You don't have to press anything. It goes on by itself."
+			]
+		},
+		{
+			"name": "223-phone.reading-390-dark-en",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				12,
+				248,
+				133,
+				281
+			],
+			"bubble": [
+				8,
+				141,
+				368,
+				236
+			],
+			"wide": false,
+			"says": [
+				"Please wait",
+				"zigmini is looking at how your phone can connect.",
+				"You don't have to press anything. It goes on by itself."
+			]
+		},
+		{
+			"name": "224-phone.reading-320-light-en",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				12,
+				269,
+				133,
+				302
+			],
+			"bubble": [
+				8,
+				123,
+				312,
+				257
+			],
+			"wide": false,
+			"says": [
+				"Please wait",
+				"zigmini is looking at how your phone can connect.",
+				"You don't have to press anything. It goes on by itself."
+			]
+		},
+		{
+			"name": "225-phone.unread-1440-light-en",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				480,
+				266,
+				1220,
+				296
+			],
+			"bubble": [
+				670,
+				181,
+				1030,
+				254
+			],
+			"wide": false,
+			"says": [
+				"Something didn't work",
+				"zigmini didn't answer. Load this page again."
+			]
+		},
+		{
+			"name": "226-phone.unread-1440-dark-en",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				480,
+				266,
+				1220,
+				296
+			],
+			"bubble": [
+				670,
+				181,
+				1030,
+				254
+			],
+			"wide": false,
+			"says": [
+				"Something didn't work",
+				"zigmini didn't answer. Load this page again."
+			]
+		},
+		{
+			"name": "227-phone.unread-390-light-en",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				28,
+				297,
+				362,
+				327
+			],
+			"bubble": [
+				15,
+				212,
+				375,
+				285
+			],
+			"wide": false,
+			"says": [
+				"Something didn't work",
+				"zigmini didn't answer. Load this page again."
+			]
+		},
+		{
+			"name": "228-phone.unread-390-dark-en",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				28,
+				297,
+				362,
+				327
+			],
+			"bubble": [
+				15,
+				212,
+				375,
+				285
+			],
+			"wide": false,
+			"says": [
+				"Something didn't work",
+				"zigmini didn't answer. Load this page again."
+			]
+		},
+		{
+			"name": "229-phone.unread-320-light-en",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				28,
+				318,
+				292,
+				366
+			],
+			"bubble": [
+				8,
+				212,
+				312,
+				306
+			],
+			"wide": false,
+			"says": [
+				"Something didn't work",
+				"zigmini didn't answer. Load this page again."
+			]
+		},
+		{
+			"name": "230-phone.problem-1440-light-en",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				718,
+				298,
+				801,
+				346
+			],
+			"bubble": [
+				580,
+				192,
+				940,
+				286
+			],
+			"wide": false,
+			"says": [
+				"Press this button",
+				"It didn't work. Read the red line, then try again with this button."
+			]
+		},
+		{
+			"name": "231-phone.problem-1440-dark-en",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				718,
+				298,
+				801,
+				346
+			],
+			"bubble": [
+				580,
+				192,
+				940,
+				286
+			],
+			"wide": false,
+			"says": [
+				"Press this button",
+				"It didn't work. Read the red line, then try again with this button."
+			]
+		},
+		{
+			"name": "232-phone.problem-390-light-en",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				266,
+				347,
+				349,
+				403
+			],
+			"bubble": [
+				22,
+				241,
+				382,
+				335
+			],
+			"wide": false,
+			"says": [
+				"Press this button",
+				"It didn't work. Read the red line, then try again with this button."
+			]
+		},
+		{
+			"name": "233-phone.problem-390-dark-en",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				266,
+				347,
+				349,
+				403
+			],
+			"bubble": [
+				22,
+				241,
+				382,
+				335
+			],
+			"wide": false,
+			"says": [
+				"Press this button",
+				"It didn't work. Read the red line, then try again with this button."
+			]
+		},
+		{
+			"name": "234-phone.problem-320-light-en",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				28,
+				437,
+				111,
+				493
+			],
+			"bubble": [
+				8,
+				505,
+				312,
+				599
+			],
+			"wide": false,
+			"says": [
+				"Press this button",
+				"It didn't work. Read the red line, then try again with this button."
+			]
+		},
+		{
+			"name": "235-phone.approval-1440-light-en",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				480,
+				398,
+				1220,
+				428
+			],
+			"bubble": [
+				670,
+				440,
+				1030,
+				574
+			],
+			"wide": false,
+			"says": [
+				"Answer the window of Windows",
+				"Windows asks whether your phone may connect to this computer. Press “Yes” in that window.",
+				"If you don't see the window, press the flashing shield in the bar at the bottom of the screen."
+			]
+		},
+		{
+			"name": "236-phone.approval-1440-dark-en",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				480,
+				398,
+				1220,
+				428
+			],
+			"bubble": [
+				670,
+				440,
+				1030,
+				574
+			],
+			"wide": false,
+			"says": [
+				"Answer the window of Windows",
+				"Windows asks whether your phone may connect to this computer. Press “Yes” in that window.",
+				"If you don't see the window, press the flashing shield in the bar at the bottom of the screen."
+			]
+		},
+		{
+			"name": "237-phone.approval-390-light-en",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				28,
+				477,
+				362,
+				507
+			],
+			"bubble": [
+				15,
+				519,
+				375,
+				653
+			],
+			"wide": false,
+			"says": [
+				"Answer the window of Windows",
+				"Windows asks whether your phone may connect to this computer. Press “Yes” in that window.",
+				"If you don't see the window, press the flashing shield in the bar at the bottom of the screen."
+			]
+		},
+		{
+			"name": "238-phone.approval-390-dark-en",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				28,
+				477,
+				362,
+				507
+			],
+			"bubble": [
+				15,
+				519,
+				375,
+				653
+			],
+			"wide": false,
+			"says": [
+				"Answer the window of Windows",
+				"Windows asks whether your phone may connect to this computer. Press “Yes” in that window.",
+				"If you don't see the window, press the flashing shield in the bar at the bottom of the screen."
+			]
+		},
+		{
+			"name": "239-phone.approval-320-light-en",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				28,
+				466,
+				292,
+				496
+			],
+			"bubble": [
+				8,
+				508,
+				312,
+				663
+			],
+			"wide": false,
+			"says": [
+				"Answer the window of Windows",
+				"Windows asks whether your phone may connect to this computer. Press “Yes” in that window.",
+				"If you don't see the window, press the flashing shield in the bar at the bottom of the screen."
+			]
+		},
+		{
+			"name": "240-phone.denied-1440-light-en",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				480,
+				429,
+				1220,
+				477
+			],
+			"bubble": [
+				670,
+				489,
+				1030,
+				583
+			],
+			"wide": false,
+			"says": [
+				"Press this button",
+				"Your phone can't connect yet. Press this, then press “Yes” in the window that Windows shows."
+			]
+		},
+		{
+			"name": "241-phone.denied-1440-dark-en",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				480,
+				429,
+				1220,
+				477
+			],
+			"bubble": [
+				670,
+				489,
+				1030,
+				583
+			],
+			"wide": false,
+			"says": [
+				"Press this button",
+				"Your phone can't connect yet. Press this, then press “Yes” in the window that Windows shows."
+			]
+		},
+		{
+			"name": "242-phone.denied-390-light-en",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				28,
+				464,
+				362,
+				520
+			],
+			"bubble": [
+				15,
+				532,
+				375,
+				626
+			],
+			"wide": false,
+			"says": [
+				"Press this button",
+				"Your phone can't connect yet. Press this, then press “Yes” in the window that Windows shows."
+			]
+		},
+		{
+			"name": "243-phone.denied-390-dark-en",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				28,
+				464,
+				362,
+				520
+			],
+			"bubble": [
+				15,
+				532,
+				375,
+				626
+			],
+			"wide": false,
+			"says": [
+				"Press this button",
+				"Your phone can't connect yet. Press this, then press “Yes” in the window that Windows shows."
+			]
+		},
+		{
+			"name": "244-phone.denied-320-light-en",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				28,
+				453,
+				292,
+				509
+			],
+			"bubble": [
+				8,
+				521,
+				312,
+				636
+			],
+			"wide": false,
+			"says": [
+				"Press this button",
+				"Your phone can't connect yet. Press this, then press “Yes” in the window that Windows shows."
+			]
+		},
+		{
+			"name": "245-phone.app-1440-light-en",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				480,
+				466,
+				557,
+				514
+			],
+			"bubble": [
+				339,
+				671,
+				699,
+				805
+			],
+			"wide": false,
+			"says": [
+				"Press this button",
+				"It makes a QR code that brings the app to your phone.",
+				"If the app is already on your phone, press “Create” under “Device enrollment”. To connect a phone later, press “Next”."
+			]
+		},
+		{
+			"name": "246-phone.app-1440-dark-en",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				480,
+				466,
+				557,
+				514
+			],
+			"bubble": [
+				339,
+				671,
+				699,
+				805
+			],
+			"wide": false,
+			"says": [
+				"Press this button",
+				"It makes a QR code that brings the app to your phone.",
+				"If the app is already on your phone, press “Create” under “Device enrollment”. To connect a phone later, press “Next”."
+			]
+		},
+		{
+			"name": "247-phone.app-390-light-en",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				28,
+				464,
+				105,
+				520
+			],
+			"bubble": [
+				8,
+				318,
+				368,
+				452
+			],
+			"wide": false,
+			"says": [
+				"Press this button",
+				"It makes a QR code that brings the app to your phone.",
+				"If the app is already on your phone, press “Create” under “Device enrollment”. To connect a phone later, press “Next”."
+			]
+		},
+		{
+			"name": "248-phone.app-390-dark-en",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				28,
+				464,
+				105,
+				520
+			],
+			"bubble": [
+				8,
+				318,
+				368,
+				452
+			],
+			"wide": false,
+			"says": [
+				"Press this button",
+				"It makes a QR code that brings the app to your phone.",
+				"If the app is already on your phone, press “Create” under “Device enrollment”. To connect a phone later, press “Next”."
+			]
+		},
+		{
+			"name": "249-phone.app-320-light-en",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				28,
+				453,
+				105,
+				509
+			],
+			"bubble": [
+				8,
+				289,
+				312,
+				441
+			],
+			"wide": false,
+			"says": [
+				"Press this button",
+				"It makes a QR code that brings the app to your phone.",
+				"If the app is already on your phone, press “Create” under “Device enrollment”. To connect a phone later, press “Next”."
+			]
+		},
+		{
+			"name": "250-phone.scan-1440-light-en",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				480,
+				410,
+				640,
+				570
+			],
+			"bubble": [
+				380,
+				582,
+				740,
+				716
+			],
+			"wide": false,
+			"says": [
+				"Scan this with your phone's camera",
+				"Your phone then asks several things. The pictures on this page show each window and what to press.",
+				"When the app is open on your phone, press “Create” under “Device enrollment”."
+			]
+		},
+		{
+			"name": "251-phone.scan-1440-dark-en",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				480,
+				410,
+				640,
+				570
+			],
+			"bubble": [
+				380,
+				582,
+				740,
+				716
+			],
+			"wide": false,
+			"says": [
+				"Scan this with your phone's camera",
+				"Your phone then asks several things. The pictures on this page show each window and what to press.",
+				"When the app is open on your phone, press “Create” under “Device enrollment”."
+			]
+		},
+		{
+			"name": "252-phone.scan-390-light-en",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				61,
+				358,
+				329,
+				626
+			],
+			"bubble": [
+				15,
+				638,
+				375,
+				772
+			],
+			"wide": false,
+			"says": [
+				"Scan this with your phone's camera",
+				"Your phone then asks several things. The pictures on this page show each window and what to press.",
+				"When the app is open on your phone, press “Create” under “Device enrollment”."
+			]
+		},
+		{
+			"name": "253-phone.scan-390-dark-en",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				61,
+				358,
+				329,
+				626
+			],
+			"bubble": [
+				15,
+				638,
+				375,
+				772
+			],
+			"wide": false,
+			"says": [
+				"Scan this with your phone's camera",
+				"Your phone then asks several things. The pictures on this page show each window and what to press.",
+				"When the app is open on your phone, press “Create” under “Device enrollment”."
+			]
+		},
+		{
+			"name": "254-phone.scan-320-light-en",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				28,
+				349,
+				292,
+				613
+			],
+			"bubble": [
+				8,
+				182,
+				312,
+				337
+			],
+			"wide": false,
+			"says": [
+				"Scan this with your phone's camera",
+				"Your phone then asks several things. The pictures on this page show each window and what to press.",
+				"When the app is open on your phone, press “Create” under “Device enrollment”."
+			]
+		},
+		{
+			"name": "255-phone.enroll-1440-light-en",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				480,
+				588,
+				640,
+				748
+			],
+			"bubble": [
+				380,
+				349,
+				740,
+				465
+			],
+			"wide": false,
+			"says": [
+				"Scan this with the zigmini app",
+				"In the app on your phone, press “Enroll with a QR code” and point the camera at this code.",
+				"This page changes by itself when the phone is connected."
+			]
+		},
+		{
+			"name": "256-phone.enroll-1440-dark-en",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				480,
+				588,
+				640,
+				748
+			],
+			"bubble": [
+				380,
+				349,
+				740,
+				465
+			],
+			"wide": false,
+			"says": [
+				"Scan this with the zigmini app",
+				"In the app on your phone, press “Enroll with a QR code” and point the camera at this code.",
+				"This page changes by itself when the phone is connected."
+			]
+		},
+		{
+			"name": "257-phone.enroll-390-light-en",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				61,
+				359,
+				329,
+				627
+			],
+			"bubble": [
+				15,
+				120,
+				375,
+				236
+			],
+			"wide": false,
+			"says": [
+				"Scan this with the zigmini app",
+				"In the app on your phone, press “Enroll with a QR code” and point the camera at this code.",
+				"This page changes by itself when the phone is connected."
+			]
+		},
+		{
+			"name": "258-phone.enroll-390-dark-en",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				61,
+				359,
+				329,
+				627
+			],
+			"bubble": [
+				15,
+				120,
+				375,
+				236
+			],
+			"wide": false,
+			"says": [
+				"Scan this with the zigmini app",
+				"In the app on your phone, press “Enroll with a QR code” and point the camera at this code.",
+				"This page changes by itself when the phone is connected."
+			]
+		},
+		{
+			"name": "259-phone.enroll-320-light-en",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				28,
+				349,
+				292,
+				613
+			],
+			"bubble": [
+				8,
+				53,
+				312,
+				208
+			],
+			"wide": false,
+			"says": [
+				"Scan this with the zigmini app",
+				"In the app on your phone, press “Enroll with a QR code” and point the camera at this code.",
+				"This page changes by itself when the phone is connected."
+			]
+		},
+		{
+			"name": "260-phone.request-1440-light-en",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				480,
+				524,
+				1220,
+				734
+			],
+			"bubble": [
+				670,
+				746,
+				1030,
+				861
+			],
+			"wide": false,
+			"says": [
+				"A phone wants to connect",
+				"Compare the number here with the one on your phone. If they are the same, press “Allow”. If not, press “Deny”."
+			]
+		},
+		{
+			"name": "261-phone.request-1440-dark-en",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				480,
+				524,
+				1220,
+				734
+			],
+			"bubble": [
+				670,
+				746,
+				1030,
+				861
+			],
+			"wide": false,
+			"says": [
+				"A phone wants to connect",
+				"Compare the number here with the one on your phone. If they are the same, press “Allow”. If not, press “Deny”."
+			]
+		},
+		{
+			"name": "262-phone.request-390-light-en",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				28,
+				472,
+				362,
+				708
+			],
+			"bubble": [
+				15,
+				345,
+				375,
+				460
+			],
+			"wide": false,
+			"says": [
+				"A phone wants to connect",
+				"Compare the number here with the one on your phone. If they are the same, press “Allow”. If not, press “Deny”."
+			]
+		},
+		{
+			"name": "263-phone.request-390-dark-en",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				28,
+				472,
+				362,
+				708
+			],
+			"bubble": [
+				15,
+				345,
+				375,
+				460
+			],
+			"wide": false,
+			"says": [
+				"A phone wants to connect",
+				"Compare the number here with the one on your phone. If they are the same, press “Allow”. If not, press “Deny”."
+			]
+		},
+		{
+			"name": "264-phone.request-320-light-en",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				28,
+				428,
+				292,
+				664
+			],
+			"bubble": [
+				8,
+				301,
+				312,
+				416
+			],
+			"wide": false,
+			"says": [
+				"A phone wants to connect",
+				"Compare the number here with the one on your phone. If they are the same, press “Allow”. If not, press “Deny”."
+			]
+		},
+		{
+			"name": "265-phone.allowed-1440-light-en",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				480,
+				570,
+				1220,
+				734
+			],
+			"bubble": [
+				670,
+				746,
+				1030,
+				841
+			],
+			"wide": false,
+			"says": [
+				"Please wait",
+				"You allowed the phone. It is connecting now.",
+				"You don't have to press anything. It goes on by itself."
+			]
+		},
+		{
+			"name": "266-phone.allowed-1440-dark-en",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				480,
+				570,
+				1220,
+				734
+			],
+			"bubble": [
+				670,
+				746,
+				1030,
+				841
+			],
+			"wide": false,
+			"says": [
+				"Please wait",
+				"You allowed the phone. It is connecting now.",
+				"You don't have to press anything. It goes on by itself."
+			]
+		},
+		{
+			"name": "267-phone.allowed-390-light-en",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				28,
+				544,
+				362,
+				708
+			],
+			"bubble": [
+				15,
+				437,
+				375,
+				532
+			],
+			"wide": false,
+			"says": [
+				"Please wait",
+				"You allowed the phone. It is connecting now.",
+				"You don't have to press anything. It goes on by itself."
+			]
+		},
+		{
+			"name": "268-phone.allowed-390-dark-en",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				28,
+				544,
+				362,
+				708
+			],
+			"bubble": [
+				15,
+				437,
+				375,
+				532
+			],
+			"wide": false,
+			"says": [
+				"Please wait",
+				"You allowed the phone. It is connecting now.",
+				"You don't have to press anything. It goes on by itself."
+			]
+		},
+		{
+			"name": "269-phone.allowed-320-light-en",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				28,
+				482,
+				292,
+				664
+			],
+			"bubble": [
+				8,
+				165,
+				312,
+				299
+			],
+			"wide": false,
+			"says": [
+				"Please wait",
+				"You allowed the phone. It is connecting now.",
+				"You don't have to press anything. It goes on by itself."
+			]
+		},
+		{
+			"name": "270-phone.code-1440-light-en",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				480,
+				581,
+				557,
+				629
+			],
+			"bubble": [
+				339,
+				641,
+				699,
+				735
+			],
+			"wide": false,
+			"says": [
+				"Press this button",
+				"It makes the QR code that connects the app to this computer."
+			]
+		},
+		{
+			"name": "271-phone.code-1440-dark-en",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				480,
+				581,
+				557,
+				629
+			],
+			"bubble": [
+				339,
+				641,
+				699,
+				735
+			],
+			"wide": false,
+			"says": [
+				"Press this button",
+				"It makes the QR code that connects the app to this computer."
+			]
+		},
+		{
+			"name": "272-phone.code-390-light-en",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				28,
+				616,
+				105,
+				672
+			],
+			"bubble": [
+				8,
+				684,
+				368,
+				778
+			],
+			"wide": false,
+			"says": [
+				"Press this button",
+				"It makes the QR code that connects the app to this computer."
+			]
+		},
+		{
+			"name": "273-phone.code-390-dark-en",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				28,
+				616,
+				105,
+				672
+			],
+			"bubble": [
+				8,
+				684,
+				368,
+				778
+			],
+			"wide": false,
+			"says": [
+				"Press this button",
+				"It makes the QR code that connects the app to this computer."
+			]
+		},
+		{
+			"name": "274-phone.code-320-light-en",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				28,
+				572,
+				105,
+				628
+			],
+			"bubble": [
+				8,
+				640,
+				312,
+				734
+			],
+			"wide": false,
+			"says": [
+				"Press this button",
+				"It makes the QR code that connects the app to this computer."
+			]
+		},
+		{
+			"name": "275-phone.ready-1440-light-en",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				1161,
+				801,
+				1236,
+				857
+			],
+			"bubble": [
+				1019,
+				716,
+				1379,
+				789
+			],
+			"wide": false,
+			"says": [
+				"Your phone is connected",
+				"Press “Next” to go on."
+			]
+		},
+		{
+			"name": "276-phone.ready-1440-dark-en",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				1161,
+				801,
+				1236,
+				857
+			],
+			"bubble": [
+				1019,
+				716,
+				1379,
+				789
+			],
+			"wide": false,
+			"says": [
+				"Your phone is connected",
+				"Press “Next” to go on."
+			]
+		},
+		{
+			"name": "277-phone.ready-390-light-en",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				194,
+				775,
+				378,
+				831
+			],
+			"bubble": [
+				22,
+				639,
+				382,
+				712
+			],
+			"wide": false,
+			"says": [
+				"Your phone is connected",
+				"Press “Next” to go on."
+			]
+		},
+		{
+			"name": "278-phone.ready-390-dark-en",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				194,
+				775,
+				378,
+				831
+			],
+			"bubble": [
+				22,
+				639,
+				382,
+				712
+			],
+			"wide": false,
+			"says": [
+				"Your phone is connected",
+				"Press “Next” to go on."
+			]
+		},
+		{
+			"name": "279-phone.ready-320-light-en",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				159,
+				731,
+				308,
+				787
+			],
+			"bubble": [
+				8,
+				553,
+				312,
+				626
+			],
+			"wide": false,
+			"says": [
+				"Your phone is connected",
+				"Press “Next” to go on."
+			]
+		},
+		{
+			"name": "280-done.ready-1440-light-en",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				1079,
+				801,
+				1236,
+				857
+			],
+			"bubble": [
+				978,
+				674,
+				1338,
+				789
+			],
+			"wide": false,
+			"says": [
+				"Done",
+				"Everything is ready. This button opens the conversation. Write what you want in your own words."
+			]
+		},
+		{
+			"name": "281-done.ready-1440-dark-en",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				1079,
+				801,
+				1236,
+				857
+			],
+			"bubble": [
+				978,
+				674,
+				1338,
+				789
+			],
+			"wide": false,
+			"says": [
+				"Done",
+				"Everything is ready. This button opens the conversation. Write what you want in your own words."
+			]
+		},
+		{
+			"name": "282-done.ready-390-light-en",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				194,
+				775,
+				378,
+				831
+			],
+			"bubble": [
+				22,
+				648,
+				382,
+				763
+			],
+			"wide": false,
+			"says": [
+				"Done",
+				"Everything is ready. This button opens the conversation. Write what you want in your own words."
+			]
+		},
+		{
+			"name": "283-done.ready-390-dark-en",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				194,
+				775,
+				378,
+				831
+			],
+			"bubble": [
+				22,
+				648,
+				382,
+				763
+			],
+			"wide": false,
+			"says": [
+				"Done",
+				"Everything is ready. This button opens the conversation. Write what you want in your own words."
+			]
+		},
+		{
+			"name": "284-done.ready-320-light-en",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				159,
+				731,
+				308,
+				787
+			],
+			"bubble": [
+				8,
+				604,
+				312,
+				719
+			],
+			"wide": false,
+			"says": [
+				"Done",
+				"Everything is ready. This button opens the conversation. Write what you want in your own words."
+			]
+		},
+		{
+			"name": "285-done.skipped-1440-light-en",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				464,
+				126,
+				1236,
+				184
+			],
+			"bubble": [
+				670,
+				196,
+				1030,
+				311
+			],
+			"wide": false,
+			"says": [
+				"One thing is left",
+				"No account is signed in, so zigmini can't answer yet. Press “Back” to sign in, or do it later in the settings."
+			]
+		},
+		{
+			"name": "286-done.skipped-1440-dark-en",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				464,
+				126,
+				1236,
+				184
+			],
+			"bubble": [
+				670,
+				196,
+				1030,
+				311
+			],
+			"wide": false,
+			"says": [
+				"One thing is left",
+				"No account is signed in, so zigmini can't answer yet. Press “Back” to sign in, or do it later in the settings."
+			]
+		},
+		{
+			"name": "287-done.skipped-390-light-en",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				12,
+				136,
+				378,
+				215
+			],
+			"bubble": [
+				15,
+				227,
+				375,
+				342
+			],
+			"wide": false,
+			"says": [
+				"One thing is left",
+				"No account is signed in, so zigmini can't answer yet. Press “Back” to sign in, or do it later in the settings."
+			]
+		},
+		{
+			"name": "288-done.skipped-390-dark-en",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				12,
+				136,
+				378,
+				215
+			],
+			"bubble": [
+				15,
+				227,
+				375,
+				342
+			],
+			"wide": false,
+			"says": [
+				"One thing is left",
+				"No account is signed in, so zigmini can't answer yet. Press “Back” to sign in, or do it later in the settings."
+			]
+		},
+		{
+			"name": "289-done.skipped-320-light-en",
+			"drawn": true,
+			"hidden": [],
+			"lit": 1,
+			"on": true,
+			"apart": true,
+			"inside": true,
+			"ring": [
+				12,
+				136,
+				308,
+				236
+			],
+			"bubble": [
+				8,
+				248,
+				312,
+				363
+			],
+			"wide": false,
+			"says": [
+				"One thing is left",
+				"No account is signed in, so zigmini can't answer yet. Press “Back” to sign in, or do it later in the settings."
+			]
+		}
+	]
+}

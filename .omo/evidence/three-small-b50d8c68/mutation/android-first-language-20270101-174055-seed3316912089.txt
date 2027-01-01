@@ -1,0 +1,4 @@
+seed=3316912089 excluded=0 candidates=3 chosen=3
+screenLanguage@IFNONNULL#0:negate killed: AssertionError: en on a phone in ko expected:<EN> but was:<KO>
+screenLanguage@IFNONNULL#1:negate killed: AssertionError: saved: null expected:<KO> but was:<EN>
+screenLanguage@ARETURN#0:returnNull killed: AssertionError: en on a phone in ko expected:<EN> but was:<null>

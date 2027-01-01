@@ -51,14 +51,14 @@ class HeaderLayoutTest {
     private val choice = ModelChoice("fixture", "long", "Very long model name for header overflow regression")
     private val other = ModelChoice("fixture", "other", "Other model")
 
-    private fun show(scale: Float, voice: Boolean = true, models: Boolean = true, offline: Boolean = false, actions: AppActions = AppActions()) {
+    private fun show(scale: Float, voice: Boolean = true, models: Boolean = true, offline: Boolean = false, actions: AppActions = AppActions(), level: String? = null) {
         val state = UiState(
             screen = Screen.Chat,
             connection = if (offline) GatewaySocket.State.CLOSED else GatewaySocket.State.OPEN,
             chat = ChatState(omo = "ready"),
             voiceAvailable = voice,
             inbox = InboxState(counters = DecisionCounters(pending = 123)),
-            models = if (models) ModelInfo(current = choice, options = listOf(choice, other)) else null,
+            models = if (models) ModelInfo(current = choice, thinkingLevel = level, thinkingLevels = listOfNotNull(level, "low".takeIf { level != null }), options = listOf(choice, other)) else null,
         )
         rule.setContent {
             val density = LocalDensity.current
@@ -74,9 +74,9 @@ class HeaderLayoutTest {
     }
 
     /** The head (work 52664c6d): the model, New session and the connection in one row. The inbox and the work status are in the bar under the page. */
-    private fun assertHeader(models: Boolean = true) {
+    private fun assertHeader(models: Boolean = true, level: Boolean = false) {
         // Unclipped layout coordinates catch controls hidden by clipping and minimum touch-target overflow.
-        val tags = (if (models) listOf("model-picker") else emptyList()) + listOf("new-session", "connection-status")
+        val tags = (if (models) listOf("model-picker") else emptyList()) + (if (level) listOf("thinking-picker") else emptyList()) + listOf("new-session", "connection-status")
         val rectangles = tags.map { it to bounds(it) }
         val width = rule.activity.resources.displayMetrics.widthPixels.toFloat()
         val press = 44 * rule.density.density
@@ -102,6 +102,24 @@ class HeaderLayoutTest {
     @Test fun largeFontKeepsEveryControlInOneRow() {
         show(1.5f)
         assertHeader()
+    }
+
+    /** The longest level stays whole beside a long model; New session and the good connection leave their words to a screen reader. */
+    @Test fun largeFontKeepsTheThinkingLevelWholeInTheSameRow() {
+        show(1.5f, level = "xhigh")
+        assertHeader(level = true)
+        assertFalse("the level is whole", ellipsized("Very high"))
+        assertTrue("the model keeps its minimum", bounds("model-picker").width >= 64 * rule.density.density)
+        rule.onNodeWithTag("new-session").assertContentDescriptionEquals(newSessionLabel(UiLanguage.EN))
+        rule.onNodeWithTag("connection-status").assertContentDescriptionEquals("Checking the work state")
+    }
+
+    @Test
+    @Config(qualifiers = "w320dp-h640dp-xxhdpi")
+    fun theSmallestPhoneWithTheLargestFontKeepsOneRowWhileReconnecting() {
+        show(2f, offline = true, level = "xhigh")
+        assertHeader(level = true)
+        rule.onNodeWithTag("connection-status").assertTextEquals("Reconnecting to the gateway")
     }
 
     @Test fun absentVoiceAndModelKeepRemainingControlsVisible() {

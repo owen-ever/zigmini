@@ -1,0 +1,51 @@
+$ bun host/heavy-slot.ts run test --clean-env --limit "20" -- bash ".omo/evidence/three-small-b50d8c68/update-stall/check.sh"
+== bug 1038 on the code before the fix
+(fail) update-helper guard: bug-1038-a-line-that-died-in-an-install-is-told-with-what-to-do-and-the-old-version-comes-back [7.44ms]
+(fail) update-helper guard: bug-1038-every-command-of-an-update-gives-up-a-connection-that-brings-nothing-for-30-seconds [9.53ms]
+(fail) update-helper guard: bug-1038-a-slow-download-of-the-new-version-has-no-limit-and-one-that-brings-nothing-for-30-seconds-ends-with-what-to-do [1.24ms]
+error: expect(received).toBe(expected)
+(fail) zigmini update asks for the new notice in the terminal, records it, retries and follows the helper to the result [0.52ms]
+ 0 pass
+ 4 fail
+== the guards of the usage and the strip on the page before the change
+(fail) usage-web guard: an account has used up its five-hour limit while that limit of no single model shows 100% and its reset has not come, whatever its provider [0.20ms]
+error: app_function_missing:watchReset
+(fail) usage-web guard: the strip's mark of a used-up five-hour limit goes away at the reset by the page's one timer, without a new answer, and the page waits for no reset it does not know [1.28ms]
+(fail) insight-web guard: an account at its five-hour limit puts one mark on the usage tile, and the tip and the name say after their own words which accounts and until when, in both languages [20.55ms]
+(fail) usage-web guard: an account has used up its five-hour limit while that limit of no single model shows 100% and its reset has not come, whatever its provider [0.20ms]
+(fail) usage-web guard: the strip's mark of a used-up five-hour limit goes away at the reset by the page's one timer, without a new answer, and the page waits for no reset it does not know [1.28ms]
+(fail) insight-web guard: an account at its five-hour limit puts one mark on the usage tile, and the tip and the name say after their own words which accounts and until when, in both languages [20.55ms]
+ 46 pass
+ 3 fail
+== types
+$ tsc --noEmit
+TYPECHECK_EXIT=0
+bun test v1.4.2 (744846f84)
+test/unit/update-helper.test.ts:
+test/unit/update-text.test.ts:
+test/unit/updater-rerun.test.ts:
+test/unit/update-package-swap.test.ts:
+test/unit/windows-update.test.ts:
+test/unit/service-watch.test.ts:
+test/unit/port-follow.test.ts:
+test/unit/cli-ports.test.ts:
+test/unit/cli-doctor.test.ts:
+test/unit/engine-revision.test.ts:
+test/unit/engine-artifact-install.test.ts:
+test/unit/engine-install.test.ts:
+test/unit/engine-boundary.test.ts:
+test/unit/windows-process.test.ts:
+test/unit/manual.test.ts:
+test/unit/windows-hide.test.ts:
+test/unit/local-request-callers.test.ts:
+test/unit/usage-web.test.ts:
+test/unit/insight-web.test.ts:
+test/unit/motion-web.test.ts:
+test/unit/default-font-web.test.ts:
+test/unit/settings-i18n-web.test.ts:
+test/unit/usage-api.test.ts:
+ 491 pass
+ 0 fail
+ 1835 expect() calls
+Ran 491 tests across 23 files. [15.19s]
+CHECK_EXIT=0

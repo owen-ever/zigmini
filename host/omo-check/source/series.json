@@ -109,6 +109,11 @@
     { "repo": "omo", "name": "comment-checker-source" },
     { "repo": "omo", "name": "ast-grep-first-use" },
     { "repo": "senpi", "name": "python-offered-usable" },
-    { "repo": "omo", "name": "data-prep-python" }
+    { "repo": "omo", "name": "data-prep-python" },
+    { "repo": "senpi", "name": "glob-exact" },
+    { "repo": "senpi", "name": "glob-anchored" },
+    { "repo": "senpi", "name": "glob-name-forms" },
+    { "repo": "senpi", "name": "grep-globs" },
+    { "repo": "senpi", "name": "glob-escaped-folder" }
   ]
 }

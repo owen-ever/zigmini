@@ -1,0 +1,23 @@
+== the old web/setup-guide.js: the new guards fail
+(fail) old code, setup-guide-steps: every state of /setup is found by what stands on the page, and the list holds no state that no page can be in [3.12ms]
+(fail) old code, setup-guide-steps: where something went wrong, the bubble keeps off the line that says what, which is there to be read before the button is pressed [0.09ms]
+(fail) old code, setup-guide-steps: an account that GPT answers only after one more sign-in has that button as its next step: not while a sign-in runs, again after a cancel, and then the way on [0.70ms]
+(fail) old code, setup-guide-steps: the sentence for the phone names the button of the app as a phone in that language shows it, and in Korean also as a phone in another language does [0.20ms]
+(fail) old code, setup-guide-steps: a press shines on one control that is there, a wait on none, and each other state on something of the page [0.32ms]
+(fail) old code, setup-guide-web: press: where two accounts have the same button the guide shines on the first alone, keeps its bubble off both notes and buttons, and goes to the other when the first is gone [0.65ms]
+(fail) old code, setup-guide-steps: every state of /setup is found by what stands on the page, and the list holds no state that no page can be in [3.12ms]
+(fail) old code, setup-guide-steps: where something went wrong, the bubble keeps off the line that says what, which is there to be read before the button is pressed [0.09ms]
+(fail) old code, setup-guide-steps: an account that GPT answers only after one more sign-in has that button as its next step: not while a sign-in runs, again after a cancel, and then the way on [0.70ms]
+(fail) old code, setup-guide-steps: the sentence for the phone names the button of the app as a phone in that language shows it, and in Korean also as a phone in another language does [0.20ms]
+(fail) old code, setup-guide-steps: a press shines on one control that is there, a wait on none, and each other state on something of the page [0.32ms]
+(fail) old code, setup-guide-web: press: where two accounts have the same button the guide shines on the first alone, keeps its bubble off both notes and buttons, and goes to the other when the first is gone [0.65ms]
+ 28 pass
+ 6 fail
+== the new one
+ 514 pass
+ 0 fail
+Ran 514 tests across 21 files. [7.34s]
+== texts and picture of improvement 1036
+ 389 pass
+ 0 fail
+Ran 389 tests across 18 files. [4.99s]

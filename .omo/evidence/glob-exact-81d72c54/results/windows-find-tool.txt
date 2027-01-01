@@ -1,0 +1,179 @@
+엔진의 find와 glob 도구를 진짜 윈도우 10(19045, x64)에서 부른 결과, 2027-01-01 KST, tools/windows-all.cmd
+before: 고치기 전 엔진. after: glob-exact를 올린 엔진. 두 엔진의 원본에서 도구가 읽는 파일만 보내 윈도우에서 묶었습니다.
+kept에서 두 엔진의 답은 keep/[a의 오류 한 줄만 다릅니다. args는 fd 대신 인자만 적는 프로그램을 쓴 것이라 디스크를 훑지 않았습니다.
+speed는 두 번째 after가 흔들려 windows-speed.txt에서 번갈아 다시 쟀습니다.
+
+table before win32/x64 fd 10.5.2
+   WRONG plain find <ABS>/sub/*.md want 3 got 5: sub/a.md sub/b.md sub/bb.md sub/deep/c.md sub/deep/er/d.md
+   WRONG plain find <ABSBACK>\sub\*.md want 3 got 5: sub/a.md sub/b.md sub/bb.md sub/deep/c.md sub/deep/er/d.md
+RESULT table before right 232/240
+exact before win32/x64 fd 10.5.2
+   WRONG exact find <ABS>/sub/*.md want 1 got 3: sub/a.md sub/deep/a.md sub/deep/b.md
+   WRONG exact find <ABS>/sub/a.md want 1 got 2: sub/a.md sub/deep/a.md
+   WRONG exact find <ABS>/s*/*.md want 1 got 2: other/sub/e.md sub/a.md
+   WRONG exact find <ABS>/s[!x]b/*.md want 1 got 3: other/sub/e.md s/b/x.md sub/a.md
+   WRONG exact find <ABS>/*.md want 2 got 13: .hid/h.md Cap/F.MD br[1]/x.md other/n.md other/sub/e.md s/b/x.md sub/a.md sub/deep/a.md sub/deep/b.md top.md 메
+   WRONG exact find <ABS>/sub/ want 2 got 4: sub/a.md sub/deep sub/deep/a.md sub/deep/b.md
+   WRONG exact find <ABS>/{sub,other}/*.md want 2 got 3: other/n.md other/sub/e.md sub/a.md
+   WRONG exact find <ABS>/한글/메?.md want 1 got 0: 
+   WRONG exact find ../sub/*.md want 1 got 3: ../sub/a.md ../sub/deep/a.md ../sub/deep/b.md
+   WRONG exact find ../s*/*.md want 1 got 2: ../sub/a.md sub/e.md
+   WRONG exact find <ABS>\sub\*.md want 1 got 3: sub/a.md sub/deep/a.md sub/deep/b.md
+   WRONG exact find <ABS>\s*\*.md want 1 got 2: other/sub/e.md sub/a.md
+   WRONG exact find ..\sub\*.md want 1 got 3: ../sub/a.md ../sub/deep/a.md ../sub/deep/b.md
+   WRONG exact find 메?.md want 3 got 0: 
+   WRONG exact find [메]모.md want 2 got 0: 
+   WRONG exact find [!a]모.md want 2 got 0: 
+   WRONG exact find [가-힣]모.md want 2 got 0: 
+   WRONG exact find 메???.md want 0 got 3: 메모.md 한글/메모.md 한글/안/메일.md
+   WRONG exact find *.ts{,x} want 3 got 1: 코드/a.tsx
+RESULT exact before right 66/160
+kept before win32/x64 fd 10.5.2
+   *.md [".dot/e.md","keep/a.md","keep/b.md","keep/c.md","keep/deep/g.md","keep/node_modules/f.md"]
+   **/*.md [".dot/e.md","keep/a.md","keep/b.md","keep/c.md","keep/deep/g.md","keep/node_modules/f.md"]
+   keep/*.md ["keep/a.md","keep/b.md","keep/c.md"]
+   keep/**/*.md ["keep/a.md","keep/b.md","keep/c.md","keep/deep/g.md","keep/node_modules/f.md"]
+   <ABS>/**/*.md [".dot/e.md","keep/a.md","keep/b.md","keep/c.md","keep/deep/g.md","keep/node_modules/f.md"]
+   <ABS>/keep/**/*.md ["keep/a.md","keep/b.md","keep/c.md","keep/deep/g.md","keep/node_modules/f.md"]
+   [a ["ERROR [fd error]: error parsing glob '[a': unclosed character class; missing ']'"]
+   {a,b ["ERROR [fd error]: error parsing glob '{a,b': unclosed alternate group; missing '}' (maybe escape '{' with '[{]'?)"]
+   a}.md ["ERROR [fd error]: error parsing glob 'a}.md': unopened alternate group; missing '{' (maybe escape '}' with '[}]'?)"]
+   keep/[a ["ERROR [fd error]: error parsing glob '**/keep/[a': unclosed character class; missing ']'"]
+   nothing.md []
+   limit 2 **/*.md ["<file>\n<file>\n","[2 results limit reached. Use limit=4 for more, or refine pattern]"]
+   limit 2 <ABS>/**/*.md ["<file>\n<file>\n","[2 results limit reached. Use limit=4 for more, or refine pattern]"]
+   no folder ["ERROR ENOENT: no such file or directory, stat '<folder>/kept/none'"]
+table after win32/x64 fd 10.5.2
+RESULT table after right 240/240
+exact after win32/x64 fd 10.5.2
+RESULT exact after right 160/160
+kept after win32/x64 fd 10.5.2
+   *.md [".dot/e.md","keep/a.md","keep/b.md","keep/c.md","keep/deep/g.md","keep/node_modules/f.md"]
+   **/*.md [".dot/e.md","keep/a.md","keep/b.md","keep/c.md","keep/deep/g.md","keep/node_modules/f.md"]
+   keep/*.md ["keep/a.md","keep/b.md","keep/c.md"]
+   keep/**/*.md ["keep/a.md","keep/b.md","keep/c.md","keep/deep/g.md","keep/node_modules/f.md"]
+   <ABS>/**/*.md [".dot/e.md","keep/a.md","keep/b.md","keep/c.md","keep/deep/g.md","keep/node_modules/f.md"]
+   <ABS>/keep/**/*.md ["keep/a.md","keep/b.md","keep/c.md","keep/deep/g.md","keep/node_modules/f.md"]
+   [a ["ERROR [fd error]: error parsing glob '[a': unclosed character class; missing ']'"]
+   {a,b ["ERROR [fd error]: error parsing glob '{a,b': unclosed alternate group; missing '}' (maybe escape '{' with '[{]'?)"]
+   a}.md ["ERROR [fd error]: error parsing glob 'a}.md': unopened alternate group; missing '{' (maybe escape '}' with '[}]'?)"]
+   keep/[a ["ERROR [fd error]: error parsing glob 'keep/[a': unclosed character class; missing ']'"]
+   nothing.md []
+   limit 2 **/*.md ["<file>\n<file>\n","[2 results limit reached. Use limit=4 for more, or refine pattern]"]
+   limit 2 <ABS>/**/*.md ["<file>\n<file>\n","[2 results limit reached. Use limit=4 for more, or refine pattern]"]
+   no folder ["ERROR ENOENT: no such file or directory, stat '<folder>/kept/none'"]
+table before win32/x64 fd 10.5.0
+   WRONG plain find <ABS>/sub/*.md want 3 got 5: sub/a.md sub/b.md sub/bb.md sub/deep/c.md sub/deep/er/d.md
+   WRONG plain find <ABSBACK>\sub\*.md want 3 got 5: sub/a.md sub/b.md sub/bb.md sub/deep/c.md sub/deep/er/d.md
+RESULT table before right 232/240
+exact before win32/x64 fd 10.5.0
+   WRONG exact find <ABS>/sub/*.md want 1 got 3: sub/a.md sub/deep/a.md sub/deep/b.md
+   WRONG exact find <ABS>/sub/a.md want 1 got 2: sub/a.md sub/deep/a.md
+   WRONG exact find <ABS>/s*/*.md want 1 got 2: other/sub/e.md sub/a.md
+   WRONG exact find <ABS>/s[!x]b/*.md want 1 got 3: other/sub/e.md s/b/x.md sub/a.md
+   WRONG exact find <ABS>/*.md want 2 got 13: .hid/h.md Cap/F.MD br[1]/x.md other/n.md other/sub/e.md s/b/x.md sub/a.md sub/deep/a.md sub/deep/b.md top.md 메
+   WRONG exact find <ABS>/sub/ want 2 got 4: sub/a.md sub/deep sub/deep/a.md sub/deep/b.md
+   WRONG exact find <ABS>/{sub,other}/*.md want 2 got 3: other/n.md other/sub/e.md sub/a.md
+   WRONG exact find <ABS>/한글/메?.md want 1 got 0: 
+   WRONG exact find ../sub/*.md want 1 got 3: ../sub/a.md ../sub/deep/a.md ../sub/deep/b.md
+   WRONG exact find ../s*/*.md want 1 got 2: ../sub/a.md sub/e.md
+   WRONG exact find <ABS>\sub\*.md want 1 got 3: sub/a.md sub/deep/a.md sub/deep/b.md
+   WRONG exact find <ABS>\s*\*.md want 1 got 2: other/sub/e.md sub/a.md
+   WRONG exact find ..\sub\*.md want 1 got 3: ../sub/a.md ../sub/deep/a.md ../sub/deep/b.md
+   WRONG exact find 메?.md want 3 got 0: 
+   WRONG exact find [메]모.md want 2 got 0: 
+   WRONG exact find [!a]모.md want 2 got 0: 
+   WRONG exact find [가-힣]모.md want 2 got 0: 
+   WRONG exact find 메???.md want 0 got 3: 메모.md 한글/메모.md 한글/안/메일.md
+   WRONG exact find *.ts{,x} want 3 got 1: 코드/a.tsx
+RESULT exact before right 66/160
+kept before win32/x64 fd 10.5.0
+   *.md [".dot/e.md","keep/a.md","keep/b.md","keep/c.md","keep/deep/g.md","keep/node_modules/f.md"]
+   **/*.md [".dot/e.md","keep/a.md","keep/b.md","keep/c.md","keep/deep/g.md","keep/node_modules/f.md"]
+   keep/*.md ["keep/a.md","keep/b.md","keep/c.md"]
+   keep/**/*.md ["keep/a.md","keep/b.md","keep/c.md","keep/deep/g.md","keep/node_modules/f.md"]
+   <ABS>/**/*.md [".dot/e.md","keep/a.md","keep/b.md","keep/c.md","keep/deep/g.md","keep/node_modules/f.md"]
+   <ABS>/keep/**/*.md ["keep/a.md","keep/b.md","keep/c.md","keep/deep/g.md","keep/node_modules/f.md"]
+   [a ["ERROR [fd error]: error parsing glob '[a': unclosed character class; missing ']'"]
+   {a,b ["ERROR [fd error]: error parsing glob '{a,b': unclosed alternate group; missing '}' (maybe escape '{' with '[{]'?)"]
+   a}.md ["ERROR [fd error]: error parsing glob 'a}.md': unopened alternate group; missing '{' (maybe escape '}' with '[}]'?)"]
+   keep/[a ["ERROR [fd error]: error parsing glob '**/keep/[a': unclosed character class; missing ']'"]
+   nothing.md []
+   limit 2 **/*.md ["<file>\n<file>\n","[2 results limit reached. Use limit=4 for more, or refine pattern]"]
+   limit 2 <ABS>/**/*.md ["<file>\n<file>\n","[2 results limit reached. Use limit=4 for more, or refine pattern]"]
+   no folder ["ERROR ENOENT: no such file or directory, stat '<folder>/kept/none'"]
+table after win32/x64 fd 10.5.0
+RESULT table after right 240/240
+exact after win32/x64 fd 10.5.0
+RESULT exact after right 160/160
+kept after win32/x64 fd 10.5.0
+   *.md [".dot/e.md","keep/a.md","keep/b.md","keep/c.md","keep/deep/g.md","keep/node_modules/f.md"]
+   **/*.md [".dot/e.md","keep/a.md","keep/b.md","keep/c.md","keep/deep/g.md","keep/node_modules/f.md"]
+   keep/*.md ["keep/a.md","keep/b.md","keep/c.md"]
+   keep/**/*.md ["keep/a.md","keep/b.md","keep/c.md","keep/deep/g.md","keep/node_modules/f.md"]
+   <ABS>/**/*.md [".dot/e.md","keep/a.md","keep/b.md","keep/c.md","keep/deep/g.md","keep/node_modules/f.md"]
+   <ABS>/keep/**/*.md ["keep/a.md","keep/b.md","keep/c.md","keep/deep/g.md","keep/node_modules/f.md"]
+   [a ["ERROR [fd error]: error parsing glob '[a': unclosed character class; missing ']'"]
+   {a,b ["ERROR [fd error]: error parsing glob '{a,b': unclosed alternate group; missing '}' (maybe escape '{' with '[{]'?)"]
+   a}.md ["ERROR [fd error]: error parsing glob 'a}.md': unopened alternate group; missing '{' (maybe escape '}' with '[}]'?)"]
+   keep/[a ["ERROR [fd error]: error parsing glob 'keep/[a': unclosed character class; missing ']'"]
+   nothing.md []
+   limit 2 **/*.md ["<file>\n<file>\n","[2 results limit reached. Use limit=4 for more, or refine pattern]"]
+   limit 2 <ABS>/**/*.md ["<file>\n<file>\n","[2 results limit reached. Use limit=4 for more, or refine pattern]"]
+   no folder ["ERROR ENOENT: no such file or directory, stat '<folder>/kept/none'"]
+walk before win32/x64 fd 10.5.0
+   WRONG exact <ABS>/sub/*.md want 1 got 3: sub/a.md sub/deep/a.md sub/deep/b.md
+   WRONG exact <ABS>/sub/a.md want 1 got 2: sub/a.md sub/deep/a.md
+   WRONG exact <ABS>/s[!x]b/*.md want 1 got 2: s/b/x.md sub/a.md
+   WRONG exact <ABS>/*.md want 2 got 12: .hid/h.md br[1]/x.md other/n.md other/sub/e.md s/b/x.md sub/a.md sub/deep/a.md sub/deep/b.md top.md 메모.md 한글/메
+   WRONG exact <ABS>/sub/ want 2 got 4: sub/a.md sub/deep sub/deep/a.md sub/deep/b.md
+   WRONG exact <ABS>/한글/메?.md want 1 got 2: 한글/메모.md 한글/안/메일.md
+   WRONG exact ../sub/*.md want 1 got 3: ../sub/a.md ../sub/deep/a.md ../sub/deep/b.md
+   WRONG exact <ABS>\sub\*.md want 1 got 3: sub/a.md sub/deep/a.md sub/deep/b.md
+   WRONG exact ..\sub\*.md want 1 got 3: ../sub/a.md ../sub/deep/a.md ../sub/deep/b.md
+RESULT walk before right 60/80
+walk after win32/x64 fd 10.5.0
+RESULT walk after right 80/80
+args before win32/x64 fd 10.5.0
+   /*.md      start C:\  depth no end  pattern *.md
+   /          start C:\  depth no end  pattern *
+   /*/*.md    start C:\  depth no end  pattern ^(?:.*[\\/])?[^\\/]*[\\/][^\\/]*\.md$
+   /**/*.md   start C:\  depth no end  pattern ^(?:.*[\\/])?[^\\/]*\.md$
+   \*.md      start C:\  depth no end  pattern *.md
+   C:\*.md    start C:\  depth no end  pattern *.md
+   C:/*.md    start C:\  depth no end  pattern *.md
+   C:\*\*.md  start C:\  depth no end  pattern ^(?:.*[\\/])?[^\\/]*[\\/][^\\/]*\.md$
+args after win32/x64 fd 10.5.0
+   /*.md      start C:\  depth 1  pattern ^(?-u:.){3}(?-u:[^\x2f\x5c])*\.md$
+   /          start C:\  depth 1  pattern ^(?-u:.){3}(?-u:[^\x2f\x5c])*$
+   /*/*.md    start C:\  depth 2  pattern ^(?-u:.){3}(?-u:[^\x2f\x5c])*[\x2f\x5c](?-u:[^\x2f\x5c])*\.md$
+   /**/*.md   start C:\  depth no end  pattern ^(?-u:.){3}(?:(?-u:.)*[\x2f\x5c])?(?-u:[^\x2f\x5c])*\.md$
+   \*.md      start C:\  depth 1  pattern ^(?-u:.){3}(?-u:[^\x2f\x5c])*\.md$
+   C:\*.md    start C:\  depth 1  pattern ^(?-u:.){3}(?-u:[^\x2f\x5c])*\.md$
+   C:/*.md    start C:\  depth 1  pattern ^(?-u:.){3}(?-u:[^\x2f\x5c])*\.md$
+   C:\*\*.md  start C:\  depth 2  pattern ^(?-u:.){3}(?-u:[^\x2f\x5c])*[\x2f\x5c](?-u:[^\x2f\x5c])*\.md$
+speed before win32/x64 fd 10.5.2
+   *.zzz            middle of 5: 1975 ms
+   **/*.zzz         middle of 5: 1964 ms
+   sub/*.zzz        middle of 5: 1943 ms
+   <ABS>/**/*.zzz   middle of 5: 1897 ms
+   <ABS>/*.zzz      middle of 5: 1900 ms
+speed after win32/x64 fd 10.5.2
+   *.zzz            middle of 5: 1852 ms
+   **/*.zzz         middle of 5: 1883 ms
+   sub/*.zzz        middle of 5: 1904 ms
+   <ABS>/**/*.zzz   middle of 5: 1915 ms
+   <ABS>/*.zzz      middle of 5: 16 ms
+speed before win32/x64 fd 10.5.2
+   *.zzz            middle of 5: 1969 ms
+   **/*.zzz         middle of 5: 1902 ms
+   sub/*.zzz        middle of 5: 1927 ms
+   <ABS>/**/*.zzz   middle of 5: 1874 ms
+   <ABS>/*.zzz      middle of 5: 1934 ms
+speed after win32/x64 fd 10.5.2
+   *.zzz            middle of 5: 2356 ms
+   **/*.zzz         middle of 5: 2212 ms
+   sub/*.zzz        middle of 5: 2097 ms
+   <ABS>/**/*.zzz   middle of 5: 2175 ms
+   <ABS>/*.zzz      middle of 5: 16 ms
+ALL_DONE

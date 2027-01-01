@@ -1,6 +1,7 @@
 package dev.zigmini.app.ui
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -10,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.DisableSelection
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.LinearProgressIndicator
@@ -24,8 +26,11 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -34,6 +39,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.zigmini.app.AppPage
 import dev.zigmini.app.BuildConfig
+import dev.zigmini.app.CameraHelp
 import dev.zigmini.app.EnrollWait
 import dev.zigmini.app.UiState
 import dev.zigmini.core.GatewayEntry
@@ -142,6 +148,39 @@ internal fun GatewayPage(state: UiState, actions: AppActions) {
 }
 
 /**
+ * Why the QR code cannot be scanned, how to change that and how to enroll without it, with the button that leads there under each (improvement 1064).
+ * The hint about the enrollment by hand gives it its place, so its words are the last part here. TalkBack reads it when it comes.
+ */
+@Composable
+private fun CameraHelpBox(help: CameraHelp, busy: Boolean, actions: AppActions, byHand: () -> Unit) {
+    Column(
+        Modifier.fillMaxWidth().background(Zig.deep, RoundedCornerShape(12.dp)).padding(14.dp).semantics { liveRegion = LiveRegionMode.Polite }.testTag("camera-help"),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Text(
+            sx("screens.pair.camera.title"), color = Zig.strong, fontSize = 15.sp, lineHeight = 21.sp, fontWeight = FontWeight.SemiBold,
+            modifier = Modifier.semantics { heading() },
+        )
+        when (help) {
+            CameraHelp.Ask -> {
+                CameraHelpText(sx("screens.pair.camera.ask"))
+                PillButton(sx("screens.pair.camera.ask.button"), ButtonKind.Plain, enabled = !busy, modifier = Modifier.testTag("camera-ask"), onClick = actions.scanQr)
+            }
+            CameraHelp.Settings -> {
+                CameraHelpText(sx("screens.pair.camera.settings"))
+                PillButton(sx("screens.pair.camera.settings.button"), ButtonKind.Plain, modifier = Modifier.testTag("camera-settings"), onClick = actions.openCameraSettings)
+            }
+            CameraHelp.NoCamera -> CameraHelpText(sx("screens.pair.camera.none"))
+        }
+        CameraHelpText(sx("screens.pair.manualHint"))
+        PillButton(sx("screens.pair.camera.manual.button"), ButtonKind.Plain, modifier = Modifier.testTag("camera-manual"), onClick = byHand)
+    }
+}
+
+@Composable
+private fun CameraHelpText(text: String) = Text(text, color = Zig.text, fontSize = 13.sp, lineHeight = 20.sp)
+
+/**
  * The enrolled gateways (switch, remove), QR enrollment and enrollment by hand (address and a pasted token). It stands in
  * the column of the first screen and in that of the gateway screen of More.
  */
@@ -150,6 +189,7 @@ private fun GatewayEnrollment(state: UiState, actions: AppActions) {
     var server by rememberSaveable(state.serverUrl) { mutableStateOf(state.serverUrl) }
     var token by rememberSaveable { mutableStateOf("") }
     var removing by rememberSaveable { mutableStateOf<String?>(null) }
+    val tokenField = remember { FocusRequester() }
     if (state.gateways.isNotEmpty()) {
         MoreGroup(tr(MorePageStrings, "more.gateway.list")) {
             for (entry in state.gateways) row {
@@ -168,7 +208,9 @@ private fun GatewayEnrollment(state: UiState, actions: AppActions) {
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         MoreGroupTitle(tr(MorePageStrings, "more.gateway.enroll"))
         MoreLabelButton(sx("screens.pair.scan"), ButtonKind.Main, Modifier.fillMaxWidth().testTag("scan"), ZigIcons.QrCode, enabled = !state.busy, large = true) { actions.scanQr() }
-        MoreHint(sx("screens.pair.manualHint"))
+        Swapping(state.cameraHelp, opens = state.cameraHelp != null) { help ->
+            if (help == null) MoreHint(sx("screens.pair.manualHint")) else CameraHelpBox(help, state.busy, actions) { tokenField.requestFocus() }
+        }
         DisableSelection {
             OutlinedTextField(
                 value = server,
@@ -188,7 +230,7 @@ private fun GatewayEnrollment(state: UiState, actions: AppActions) {
                 singleLine = true,
                 colors = fieldColors(),
                 shape = MoreFieldShape,
-                modifier = Modifier.fillMaxWidth().testTag("token"),
+                modifier = Modifier.fillMaxWidth().focusRequester(tokenField).testTag("token"),
             )
         }
         MoreLabelButton(

@@ -1,6 +1,7 @@
 import { join, win32 } from "node:path";
 import { askAnswered, askOpen, deleteRule, type FirewallDeps, firewallRules, removeFirewallRules, systemFirewallDeps } from "../cli/windows-firewall.ts";
 import { type AgentSpec, bridgePlan, followBridgePort, type LaunchdContext, type LaunchdDeps, readConfigEnv, RUN_SERVICES, serviceEnvironment, slotBridgeSpec } from "../cli/launchd.ts";
+import { shortcutAway } from "../cli/desktop-shortcut.ts";
 import { type MessageKey, message, resolveLanguage } from "../cli/messages.ts";
 import { engineExecutable } from "../engine/index.ts";
 import { connectEngineSocket, type EngineSocketOptions } from "../engine/rpc-socket.ts";
@@ -250,6 +251,7 @@ export async function stopServices(deps: Deps, ctx: LaunchdContext, uninstall: b
 	}
 	for (const file of [STORE_FILE, CONTROL_FILE, LOCK_FILE]) deps.remove(join(ctx.paths.run, file));
 	deps.remove(ctx.paths.slotsFile);
+	shortcutAway(deps, ctx);
 	const failed = removeAccount(win.account, ctx.paths.home, ctx.paths.launchdPrefix, appData(ctx));
 	if (failed.length > 0) {
 		deps.err(text("accountLeft", { detail: failed.join("; ") }));

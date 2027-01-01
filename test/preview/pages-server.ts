@@ -1,15 +1,22 @@
 // Design preview of every web page without a gateway, OMO or bridge: serves web/ as it is and answers the page's requests with
 // invented data in English or Korean. Nothing here is a real name, account, path or conversation.
 // Run: bun test/preview/pages-server.ts [port]   (127.0.0.1 only; default port 5192)
-// Address: /?lang=ko|en &theme=light|dark|system &lite=1 &high=1 &work=normal|trouble|empty|heavy|heavy-memory &usage=ok|empty|failed|signin|mixed|many|held|down|slow
+// Address: /?lang=ko|en &theme=light|dark|system &lite=1 &high=1 &work=normal|trouble|empty|heavy|heavy-memory &usage=ok|ultra|unlimited|empty|failed|signin|mixed|many|held|down|slow
+//   (ultra: no Claude account has a five-hour limit and the first ChatGPT account has reached its own, which resets in 84 minutes or in
+//   &reset=<seconds>; unlimited: nobody has one)
 //   (heavy: the slots went from four to one while two commands ran; heavy-memory: too little memory for the last ones to come back)
 //   &detail=fail (the detail of a work cannot be read)
 //   &days=1 (a chat over three days with an older page, the conversation of a work over two with its to-do list, and a text that is sent keeps waiting)
 //   &days=latest (the same without the older page)
 //   &mine=1 (my own messages have Markdown in them, in the chat and in the conversation of a work)
+//   &windows=1 (the gateway runs on a Windows PC, which has no file attachments)
 //   &decisions=0 &draft=<text> &answering=1 &update=1 &accounts=none   The choices are read from the page's address, so two tabs can differ.
+//   &link=release (the download QR code of Home Wi-Fi only: the app comes from GitHub)
+// /app/install?t=preview is the page a phone opens from the download QR code, made by the gateway's own code in the language the browser
+//   asks for; ?t=over is a link whose 10 minutes are over, any other token an unknown link.
 import { join, normalize } from "node:path";
 import type { ServerWebSocket } from "bun";
+import { APK_PAGE_PATH, serveApkPage } from "../../src/app-download.ts";
 import { settingsAnswer } from "./settings-data.ts";
 
 const webDir = normalize(join(import.meta.dir, "..", "..", "web"));
@@ -81,13 +88,15 @@ function workDetail(lang: Lang, id: string, kind: string) {
 /** A whole usage read that is refused: for a moment while the gateway holds requests, or because the engine cannot be asked. */
 const USAGE_REFUSALS: Readonly<Record<string, string>> = { held: "maintenance_held", down: "usage_unavailable" };
 
-function usage(kind: string) {
+function usage(kind: string, resetSeconds: number) {
 	const hour = 3_600_000, week = 604_800;
 	const window = (label: string, used: number, hoursLeft: number, model: string | null = null, seconds = week) => ({ label, model, seconds, usedPercent: used, resetsAt: new Date(Date.now() + hoursLeft * hour).toISOString() });
 	const account = (provider: string, number: number, windows: object[], extra: object = {}) => ({ provider, number, name: number === 1 ? "default" : `login-${number}`, pinned: provider === "claude" && number === 1, state: "ok", windows, readAt: iso(2), lastUsedAt: iso(provider === "chatgpt" && number === 1 ? 900 : number * 40), ...extra });
 	const claude = [[58, 115, 72], [36, 131, 49], [24, 143, 38]].map(([used, hours, model], i) => account("claude", i + 1, [window("5h", 20 + i * 14, 2 + i, null, 18_000), window("7d", used!, hours!), window("7d fable", model!, hours!, "fable")]));
 	const chatgpt = [[100, 153], [65, 167], [42, 148], [28, 160], [9, 163]].map(([used, hours], i) => account("chatgpt", i + 1, [window("5h", 12 + i * 9, 1 + i, null, 18_000), window("7d", used!, hours!)]));
 	const accounts = kind === "empty" ? [] : [...claude, ...chatgpt];
+	if (kind === "ultra" || kind === "unlimited") for (const entry of kind === "ultra" ? claude : accounts) entry.windows.shift();
+	if (kind === "ultra") accounts.splice(claude.length, chatgpt.length, account("chatgpt", 1, [window("5h", 100, resetSeconds / 3_600, null, 18_000), window("7d", 16, 163)]));
 	if (kind === "signin") Object.assign(accounts[1]!, { state: "sign_in", windows: [], readAt: null });
 	if (kind === "failed") for (const entry of accounts.slice(0, 2)) Object.assign(entry, { state: "failed", windows: [], readAt: null });
 	// One of each state the panel tells apart: a sign-in, a failed read, a value kept from an earlier read, a sign-in that reports no limits.
@@ -234,7 +243,7 @@ const on = { enabled: true };
 
 function api(path: string, choices: URLSearchParams, lang: Lang): unknown {
 	switch (path) {
-		case "/api/settings/language": return { language: lang };
+		case "/api/settings/language": return { language: lang, ...(choices.has("windows") ? { windows: true } : {}) };
 		case "/api/health": return { ok: true, omo: "ready", version: "0.0.0-preview" };
 		case "/api/profile": return { nickname: say(lang, "User", "사용자"), agentName: say(lang, "Default agent", "메인 에이전트"), agentIcon: null };
 		case "/api/model": return { current: { provider: "chatgpt-subscription", id: "gpt-6-astra", name: "GPT-6 Astra" }, thinkingLevel: "high", options: [{ provider: "chatgpt-subscription", id: "gpt-6-astra", name: "GPT-6 Astra" }, { provider: "anthropic-subscription", id: "claude-opus-5-5", name: "Claude Opus 5.5" }] };
@@ -242,7 +251,7 @@ function api(path: string, choices: URLSearchParams, lang: Lang): unknown {
 		case "/api/memo": return { text: "", images: [] };
 		case "/api/decisions": { const list = [...decisions(lang, Number(choices.get("decisions") ?? 2)), ...(choices.get("work") === "trouble" ? [brokenCard(lang)] : [])]; return { decisions: list, counters: { pending: list.length, submitted: 0, needsReview: 0, unresolved: list.length, required: list.length }, nextCursor: null }; }
 		case "/api/work-status": return workStatus(lang, choices.get("work") ?? "normal");
-		case "/api/usage": return usage(choices.get("usage") ?? "ok");
+		case "/api/usage": return usage(choices.get("usage") ?? "ok", Number(choices.get("reset") ?? 5_040));
 		case "/api/accounts/status": return choices.get("accounts") === "none" ? { ...accountsStatus, ready: false, providers: accountsStatus.providers.map((provider) => ({ ...provider, state: "none" })) } : accountsStatus;
 		case "/api/settings/voice": case "/api/settings/security-check": case "/api/settings/repo-security-check": case "/api/settings/main-goal": case "/api/settings/heavy-slots": return on;
 		case "/api/settings/notifications": return { mode: "inbox-only" };
@@ -278,6 +287,12 @@ const server = Bun.serve<Socket>({
 		const choices = url.pathname === "/" || url.pathname === "/setup" ? url.searchParams : choicesOf(req);
 		const lang: Lang = choices.get("lang") === "en" ? "en" : "ko";
 		if (url.pathname === "/" || url.pathname === "/setup") return page();
+		if (url.pathname === APK_PAGE_PATH) {
+			return serveApkPage(req, url, {
+				links: { check: (token) => token === "preview" ? "ok" : token === "over" ? "expired" : token ? "unknown" : "missing" },
+				source: { info: () => ({ versionCode: 1, versionName: "3.3.1-beta", sha256: "0".repeat(64), file: "", size: 0 }) },
+			});
+		}
 		// A socket request carries no Referer, so the page's script puts the choices on its address.
 		if (url.pathname === "/ws") return srv.upgrade(req, { data: { choices: url.searchParams } }) ? undefined : new Response("upgrade failed", { status: 500 });
 		if (url.pathname.startsWith("/api/")) {
@@ -306,7 +321,7 @@ const server = Bun.serve<Socket>({
 			if (message.type === "hello") {
 				socket.send(frame("state.snapshot", {
 					conversations: [{ id: "main", title: "main", threadId: "preview", createdAt: iso(4000) }], approvals: [], sessionTransitions: [], omo: "ready", stt: "off",
-					capabilities: { sendModes: 1, hostFileAttachments: 1 }, ...(choices.has("days") ? { workChat: true, workTodo: true, capabilities: { sendModes: 1, textReceipts: 1 } } : {}), workStatus: workStatus(lang, choices.get("work") ?? "normal"), activity: { main: { main: choices.get("answering") === "1", works: 0, state: choices.get("answering") === "1" ? "busy" : "idle", rev: 1 } },
+					capabilities: { sendModes: 1, ...(choices.has("windows") ? {} : { hostFileAttachments: 1 }) }, ...(choices.has("days") ? { workChat: true, workTodo: true, capabilities: { sendModes: 1, textReceipts: 1 } } : {}), workStatus: workStatus(lang, choices.get("work") ?? "normal"), activity: { main: { main: choices.get("answering") === "1", works: 0, state: choices.get("answering") === "1" ? "busy" : "idle", rev: 1 } },
 				}, "*"));
 			} else if (message.type === "work.chat.open") {
 				socket.send(frame("work.chat.page", workChatPage(lang, message.data!.workId!, choices.has("mine")), `work:${message.data!.workId}`));

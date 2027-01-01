@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 366" width="400" height="366" role="img" aria-label="앱의 첫 화면. 누를 단추는 QR로 등록입니다.">
+<title>앱의 첫 화면. 누를 단추는 QR로 등록입니다.</title>
+<style>text{font-family:Roboto,'Noto Sans KR','Apple SD Gothic Neo','Malgun Gothic','Segoe UI',system-ui,sans-serif}</style>
+<defs><marker id="a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="#c2260c"/></marker></defs>
+<rect x="0.5" y="0.5" width="399" height="365" rx="14" fill="#cfd5df" stroke="#98a2b1" stroke-width="1"/>
+<rect x="16" y="16" width="368" height="334" rx="26" fill="#f1f0f8" stroke="#8d93a5" stroke-width="1"/>
+<text x="36" y="58" font-size="21" font-weight="600" fill="#2b2d36">이 기기를 등록해야 합니다</text>
+<path d="M16 76h368" stroke="#c9ccd8"/>
+<text x="36" y="106" font-size="15" font-weight="600" fill="#2b2d36">새로 등록</text>
+<rect x="36" y="120" width="328" height="46" rx="13" fill="#cfc4ff" stroke="#8f7fe0" stroke-width="1"/>
+<path d="M92 134h7v7h-7zM103 134h7v7h-7zM92 145h7v7h-7zM104 146h2v2h-2zM108 150h2v2h-2z" fill="none" stroke="#2c1a78" stroke-width="2"/>
+<text x="120" y="149" font-size="16" font-weight="600" fill="#2c1a78">QR로 등록</text>
+<rect x="31" y="115" width="338" height="56" rx="28" fill="none" stroke="#c2260c" stroke-width="3"/>
+<path d="M200 186V175" stroke="#c2260c" stroke-width="3" marker-end="url(#a)"/><rect x="130" y="185" width="140" height="30" rx="15" fill="#c2260c"/><text x="200" y="205" font-size="14" font-weight="600" fill="#fff" text-anchor="middle">여기를 누릅니다</text>
+<text x="36" y="244" font-size="13.5" fill="#555866">QR을 찍을 수 없으면 컴퓨터의 설정 &gt;</text>
+<text x="36" y="264" font-size="13.5" fill="#555866">폰과 외부 접속 &gt; …</text>
+<rect x="36" y="282" width="328" height="46" rx="11" fill="none" stroke="#a4a8b6" stroke-width="1"/>
+<text x="52" y="311" font-size="15" fill="#555866">게이트웨이 주소</text>
+</svg>

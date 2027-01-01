@@ -101,6 +101,9 @@ export const GUARDS: readonly Guard<Modules>[] = [
 				"· unsupported (unknown): Usage API unavailable",
 			].join("\n"));
 			strictEqual(usage.formatUsageReport([]), "Account usage\nNo signed-in model accounts.");
+			// Improvement 1061: only a row that says so promises the limit after a new sign-in.
+			const notShared = { provider: "chatgpt-subscription", slot: "default", pinned: false, status: "notShared", windows: [] } as const;
+			strictEqual([{ ...notShared, signInAgain: true as const }, notShared].map((row) => usage.formatUsageReport([row]).includes("Sign in to this account again")).join(), "true,false");
 			strictEqual(usage.formatUsageReport([{ provider: "xai", slot: "default", pinned: false, status: "ok", windows: [{ label: "기간", remaining: 100, resetsAt: null, seconds: null, model: null }] }]), "Account usage\n· default (xai): Period remaining 100%");
 			strictEqual(usage.USAGE_COMMAND.description, "View usage for signed-in model accounts (answered by the gateway)");
 			strictEqual((await usage.collectUsage({ "anthropic-subscription": {} }, null, 0))[0]?.detail, "No token");

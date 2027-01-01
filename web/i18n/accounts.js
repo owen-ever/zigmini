@@ -1,19 +1,21 @@
 // The strings of the "Model accounts" settings section and the setup steps of /setup (web onboarding
 // todo 7; web/accounts.js, web/onboarding.js and the parts of web/index.html and web/app.js that name
 // these keys). One row per key, [key, English, Korean], so the two languages can never drift apart.
-// The engine's own sign-in prompts are shown as the engine writes them (English); the accounts.helper.* rows explain them
-// for the two primary providers only.
+// The engine's own sign-in prompts are shown as the engine writes them (English); the accounts.helper.* rows explain what to
+// type for the two primary providers only, and the accounts.method.* rows name the methods the page knows (work 47ca2c5d).
 
 const STRINGS = [
 	// The settings section
 	["accounts.title", "Model accounts", "모델 계정"],
-	["accounts.intro", "Sign in so zigmini can answer. Accounts are stored in the engine's agent folder on this Mac.", "zigmini가 답하려면 모델 계정에 로그인해야 합니다. 계정은 이 맥의 엔진 에이전트 폴더에 저장됩니다."],
-	["accounts.intro@windows", "Sign in so zigmini can answer. Accounts are stored in the engine's agent folder on this PC.", "zigmini가 답하려면 모델 계정에 로그인해야 합니다. 계정은 이 PC의 엔진 에이전트 폴더에 저장됩니다."],
+	// Work 47ca2c5d: in plain words. A first-time reader knows neither an engine nor an agent folder; the sentence says no more than where.
+	["accounts.intro", "Sign in so zigmini can answer. The account details are stored on this Mac.", "zigmini가 답하려면 모델 계정에 로그인해야 합니다. 계정 정보는 이 맥에 저장됩니다."],
+	["accounts.intro@windows", "Sign in so zigmini can answer. The account details are stored on this PC.", "zigmini가 답하려면 모델 계정에 로그인해야 합니다. 계정 정보는 이 PC에 저장됩니다."],
 	["accounts.loading", "Reading the accounts…", "계정을 읽는 중…"],
 	["accounts.retry", "Retry", "다시 시도"],
 	["accounts.details", "Details", "자세히"],
 	["accounts.summary.ready", "A model account is ready.", "쓸 수 있는 모델 계정이 있습니다."],
 	["accounts.summary.attention", "An account needs a new sign-in. Press Sign in again on it.", "다시 로그인해야 하는 계정이 있습니다. 그 계정의 다시 로그인을 누르세요."],
+	["accounts.summary.oneMore", "Sign in once more below. Then GPT can answer.", "아래에서 한 번 더 로그인하면 GPT가 답할 수 있습니다."],
 	["accounts.summary.none", "No model account yet. Sign in to Claude or ChatGPT, or pick another provider under Other providers.", "아직 모델 계정이 없습니다. Claude나 ChatGPT에 로그인하거나, 기타 제공자에서 다른 제공자를 고르세요."],
 	["accounts.other", "Other providers ({count})", "기타 제공자 ({count})"],
 	["accounts.state.ok", "Signed in", "로그인됨"],
@@ -64,35 +66,50 @@ const STRINGS = [
 	["accounts.remove.last", "This is the last usable account. zigmini cannot answer until you sign in again.", "쓸 수 있는 마지막 계정입니다. 다시 로그인할 때까지 zigmini가 답하지 못합니다."],
 	["accounts.remove.confirm", "Remove", "제거"],
 	["accounts.keep", "Keep", "그대로 두기"],
+	// Improvement 1061: a ChatGPT account on the Free or Go plan
+	["accounts.oneMore.note", "On the ChatGPT Free and Go plans, GPT answers only after you sign in once more. Press the button below and sign in to the same ChatGPT account. You can see how much you have left in the ChatGPT settings, under Usage.",
+		"ChatGPT 무료와 Go 요금제에서는 한 번 더 로그인해야 GPT가 답합니다. 아래 버튼을 누르고 같은 ChatGPT 계정으로 로그인하세요. 남은 사용량은 ChatGPT 설정의 사용량에서 볼 수 있습니다."],
+	["accounts.oneMore.button", "Sign in once more", "한 번 더 로그인"],
 	["accounts.removed", "{name} was removed.", "{name} 계정을 제거했습니다."],
-	// A running sign-in
+	// A running sign-in (work 47ca2c5d): one line for each of its states, so a first-time user knows which method to take, what
+	// to press, that the page then waits by itself, and when it is over
 	["accounts.login.starting", "Starting the sign-in…", "로그인을 시작하는 중…"],
-	["accounts.login.url", "Open the address below and sign in. This page follows along.", "아래 주소를 열어 로그인하세요. 이 화면이 진행 상황을 따라갑니다."],
+	["accounts.login.choose", "Choose how to sign in", "로그인 방법을 고르세요"],
+	["accounts.login.recommended", "Recommended", "권장"],
+	["accounts.method.browser", "Sign in with the browser", "브라우저로 로그인"],
+	["accounts.method.browser.reason", "Press a button, approve, and you are done. There is no code to copy.", "버튼을 누르고 승인하면 끝납니다. 복사할 코드가 없습니다."],
+	["accounts.method.code", "Sign in with a code", "코드로 로그인"],
+	["accounts.method.code.reason", "The Claude page shows a code. You copy it and paste it here.", "Claude 페이지에 나오는 코드를 복사해 여기에 붙여 넣습니다."],
 	["accounts.login.prompt", "The sign-in asks:", "로그인 과정에서 묻습니다:"],
-	// Bug 620: a Claude Browser login, with the engine's code prompt folded under accounts.login.spare
-	["accounts.login.browser", "Open the address below and approve. That finishes the sign-in, and this page moves on by itself.",
-		"아래 주소를 눌러 승인하면 끝납니다. 이 화면은 저절로 넘어갑니다."],
-	["accounts.login.spare", "Spare field, only if the approval does not finish", "승인이 끝나지 않을 때만 쓰는 예비 칸"],
-	["accounts.login.done", "Signed in.", "로그인했습니다."],
-	["accounts.login.failed.unsafe_url", "The sign-in was stopped: its address was not an https address.", "로그인을 멈췄습니다. 로그인 주소가 https 주소가 아니었습니다."],
-	["accounts.login.failed.deadline", "The sign-in took longer than 15 minutes and was stopped. Start it again.", "로그인이 15분을 넘겨 멈췄습니다. 다시 시작하세요."],
+	["accounts.login.open", "How to sign in", "로그인하는 방법"],
+	["accounts.login.step.press", "Press the button below.", "아래 버튼을 누르세요."],
+	["accounts.login.step.approve", "Sign in and approve in the new tab.", "새 탭에서 로그인하고 승인하세요."],
+	["accounts.login.step.wait", "Come back to this page and wait. There is nothing else to press.", "이 화면으로 돌아와 기다리세요. 더 누를 것은 없습니다."],
+	["accounts.login.step.signIn", "Sign in in the new tab.", "새 탭에서 로그인하세요."],
+	["accounts.login.step.answer", "Come back to this page and answer the question below.", "이 화면으로 돌아와 아래 질문에 답하세요."],
+	["accounts.login.openPage", "Open the sign-in page", "로그인 페이지 열기"],
+	["accounts.login.waiting", "Waiting for you to finish in the other tab…", "다른 탭에서 로그인이 끝나기를 기다리는 중…"],
+	// The quoted word is the text of accounts.login.done, which the page shows when the sign-in is over (the guards hold them equal).
+	["accounts.login.waiting.note", "You do not need to press anything here. This changes to “Signed in” by itself.", "여기서는 아무것도 누르지 않아도 됩니다. 끝나면 저절로 “로그인됨”으로 바뀝니다."],
+	["accounts.login.openAgain", "Open the page again", "페이지 다시 열기"],
+	["accounts.login.more", "If it does not work", "잘 안 될 때"],
+	["accounts.login.address", "If the button opens nothing, open this address yourself:", "버튼을 눌러도 아무것도 열리지 않으면 이 주소를 직접 여세요:"],
+	// Bug 620: the engine's typed prompt of a sign-in that ends in the browser, kept as the spare way
+	["accounts.login.spare", "If you approved and this page does not change, use this field:", "승인했는데 이 화면이 바뀌지 않으면 이 칸을 쓰세요:"],
+	["accounts.login.done", "Signed in", "로그인됨"],
+	["accounts.login.failed.unsafe_url", "The sign-in was stopped because its address was not a secure one.", "로그인 주소가 안전한 주소가 아니어서 로그인을 멈췄습니다."],
+	["accounts.login.failed.deadline", "The sign-in took longer than 15 minutes and was stopped.", "로그인이 15분을 넘겨 멈췄습니다."],
 	["accounts.login.failed.cancelled", "The sign-in was cancelled.", "로그인을 취소했습니다."],
 	["accounts.login.failed.login_failed", "The sign-in failed.", "로그인에 실패했습니다."],
 	["accounts.login.failed.engine_error", "The engine could not run the sign-in.", "엔진이 로그인을 진행하지 못했습니다."],
 	["accounts.login.failed.other", "The sign-in failed ({code}).", "로그인에 실패했습니다 ({code})."],
-	["accounts.login.interrupted", "The sign-in was interrupted because the gateway or the engine restarted. Start it again.", "게이트웨이나 엔진이 다시 시작되어 로그인이 중단됐습니다. 다시 시작하세요."],
+	["accounts.login.interrupted", "The sign-in stopped because zigmini restarted or updated.", "zigmini가 다시 시작되거나 업데이트되어 로그인이 멈췄습니다."],
 	["accounts.login.cancel", "Cancel sign-in", "로그인 취소"],
 	["accounts.login.submit", "Submit", "보내기"],
 	["accounts.login.unsupportedPrompt", "This page cannot answer this kind of question. Cancel, then sign in in the terminal.", "이 화면에서는 이런 질문에 답할 수 없습니다. 취소한 뒤 터미널에서 로그인하세요."],
-	// Helper lines under the engine's prompts, for Claude and ChatGPT only
-	["accounts.helper.claude.select", "Browser login finishes in this Mac's browser. Copy code login shows a code on the Claude page, which you paste here.",
-		"Browser login은 이 맥의 브라우저에서 끝납니다. Copy code login은 Claude 페이지에 나오는 코드를 여기에 붙여 넣는 방식입니다."],
-	["accounts.helper.claude.select@windows", "Browser login finishes in this PC's browser. Copy code login shows a code on the Claude page, which you paste here.",
-		"Browser login은 이 PC의 브라우저에서 끝납니다. Copy code login은 Claude 페이지에 나오는 코드를 여기에 붙여 넣는 방식입니다."],
+	// Helper lines under the engine's typed prompts, for Claude and ChatGPT only
 	["accounts.helper.claude.paste", "Sign in on the Claude page, then paste the code it shows.", "Claude 페이지에서 로그인한 뒤 화면에 나온 코드를 붙여 넣으세요."],
 	["accounts.helper.claude.name", "Type a name for the new account, or leave it empty to take the suggested name.", "새 계정의 이름을 입력하세요. 비워 두면 제안된 이름을 씁니다."],
-	["accounts.helper.chatgpt.select", "Continue with ChatGPT signs in through the browser. Device code login only works in the terminal for now.",
-		"Continue with ChatGPT를 고르면 브라우저에서 로그인합니다. Device code login은 지금은 터미널에서만 됩니다."],
 	["accounts.helper.chatgpt.paste", "Sign in on the ChatGPT page. If this page does not move on by itself, paste the address the browser ends on.",
 		"ChatGPT 페이지에서 로그인하세요. 이 화면이 저절로 넘어가지 않으면 브라우저가 마지막에 연 주소를 붙여 넣으세요."],
 	// Refusals and failures
@@ -148,8 +165,8 @@ const STRINGS = [
 		"선택 사항입니다. 폰에서 zigmini를 쓰려면 폰이 접속할 방법을 고르고, 내려받기 QR로 앱을 설치한 뒤, 앱에서 등록 QR을 찍으세요."],
 	["setup.done.title", "Done", "완료"],
 	["setup.done.ready", "zigmini is ready. Press Start chatting.", "zigmini를 쓸 준비가 됐습니다. 대화 시작을 누르세요."],
-	["setup.done.skipped", "No model account is signed in yet, so zigmini cannot answer. Sign in to one in Settings > Model accounts.",
-		"아직 로그인한 모델 계정이 없어서 zigmini가 답하지 못합니다. 설정 > 모델 계정에서 로그인하세요."],
+	["setup.done.skipped", "No model account can answer yet. Sign in to one in Settings > Model accounts.",
+		"아직 답할 수 있는 모델 계정이 없습니다. 설정 > 모델 계정에서 로그인하세요."],
 	// The last step says what was set up from what the page read alone, never an example.
 	["setup.done.accounts.named", "Model accounts · {names} signed in", "모델 계정 · {names} 로그인됨"],
 	["setup.done.accounts.ready", "Model accounts · signed in", "모델 계정 · 로그인됨"],

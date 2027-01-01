@@ -104,6 +104,7 @@ class El {
 	textContent = "";
 	value = "";
 	disabled = false;
+	readonly dataset: Record<string, string> = {};
 	onsubmit: ((ev: { preventDefault(): void }) => Promise<void>) | null = null;
 	readonly classList = { toggle: () => true };
 }
@@ -131,7 +132,7 @@ function webPage(app: string, answer: Answer) {
 		interpretClientIssue, ownerHeaders, clientExpired, agentToolClient: null, agentToolClientPromise: null, agentToolClientRefused: false,
 		accessEls, showAccessMessage: (text: string, error: boolean) => { messages.push([text, error]); }, loadAccess: async () => {}, firewallView: () => null,
 	};
-	const names = ["ensureAgentToolClient", "macOwnerFetch", "askUpdate", "showUpdateProgress", "requestUpdate", "submitAccess"];
+	const names = ["ensureAgentToolClient", "macOwnerFetch", "askUpdate", "showUpdateProgress", "requestUpdate", "markAccess", "submitAccess"];
 	const start = app.indexOf("accessEls.form.onsubmit = (ev) => {");
 	if (start < 0) throw new Error("access_submit_missing");
 	const submit = app.slice(start, app.indexOf("\n};", start) + 3);
@@ -250,10 +251,11 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		const sent = page.calls.find((call) => call.path === "/api/access");
 		deepStrictEqual(ownerOf(sent), ["1", "n1", "application/json"]);
 		deepStrictEqual([sent?.method, sent?.body], ["POST", { choice: "lan" }]);
-		deepStrictEqual(page.messages.at(-1), ["settings.access.changed", false]);
+		// The guide of the first setup reads the state by name: it waits until the page has read the new one, and a refusal is a problem.
+		deepStrictEqual([page.messages.at(-1), page.$("access-settings").dataset["access"]], [["settings.access.changed", false], "saving"]);
 		const refused = webPage(m.app, gateway(() => false));
 		await refused.accessEls.form.onsubmit!({ preventDefault: () => {} });
-		deepStrictEqual(refused.messages.at(-1), ["refused", true]);
+		deepStrictEqual([refused.messages.at(-1), refused.$("access-settings").dataset["access"]], [["refused", true], "problem"]);
 	} },
 ];
 

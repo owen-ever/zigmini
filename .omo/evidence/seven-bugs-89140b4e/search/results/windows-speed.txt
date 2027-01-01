@@ -1,0 +1,111 @@
+진짜 윈도우 10에서 C:\Windows를 찾은 시간. 두 엔진을 번갈아 다섯 번씩, 패턴마다 한 번. tools/windows-all.cmd speed
+speed before win32/x64 fd 10.5.2
+   *.zzz            middle of 1: 4793 ms
+   **/*.zzz         middle of 1: 1989 ms
+   sub/*.zzz        middle of 1: 2079 ms
+   ?.zzz            middle of 1: 2057 ms
+   *가.zzz           middle of 1: 1942 ms
+   **/?*.zzz        middle of 1: 1957 ms
+   <ABS>/**/*.zzz   middle of 1: 1940 ms
+   <ABS>/*.zzz      middle of 1: 21 ms
+speed after win32/x64 fd 10.5.2
+   *.zzz            middle of 1: 1962 ms
+   **/*.zzz         middle of 1: 1908 ms
+   sub/*.zzz        middle of 1: 906 ms
+   ?.zzz            middle of 1: 1957 ms
+   *가.zzz           middle of 1: 1956 ms
+   **/?*.zzz        middle of 1: 1948 ms
+   <ABS>/**/*.zzz   middle of 1: 2013 ms
+   <ABS>/*.zzz      middle of 1: 20 ms
+speed before win32/x64 fd 10.5.2
+   *.zzz            middle of 1: 1943 ms
+   **/*.zzz         middle of 1: 2015 ms
+   sub/*.zzz        middle of 1: 2029 ms
+   ?.zzz            middle of 1: 1957 ms
+   *가.zzz           middle of 1: 2056 ms
+   **/?*.zzz        middle of 1: 1993 ms
+   <ABS>/**/*.zzz   middle of 1: 1989 ms
+   <ABS>/*.zzz      middle of 1: 22 ms
+speed after win32/x64 fd 10.5.2
+   *.zzz            middle of 1: 2028 ms
+   **/*.zzz         middle of 1: 1961 ms
+   sub/*.zzz        middle of 1: 922 ms
+   ?.zzz            middle of 1: 1942 ms
+   *가.zzz           middle of 1: 1999 ms
+   **/?*.zzz        middle of 1: 1974 ms
+   <ABS>/**/*.zzz   middle of 1: 2014 ms
+   <ABS>/*.zzz      middle of 1: 20 ms
+speed before win32/x64 fd 10.5.2
+   *.zzz            middle of 1: 1990 ms
+   **/*.zzz         middle of 1: 1986 ms
+   sub/*.zzz        middle of 1: 1956 ms
+   ?.zzz            middle of 1: 1984 ms
+   *가.zzz           middle of 1: 1958 ms
+   **/?*.zzz        middle of 1: 2038 ms
+   <ABS>/**/*.zzz   middle of 1: 1967 ms
+   <ABS>/*.zzz      middle of 1: 19 ms
+speed after win32/x64 fd 10.5.2
+   *.zzz            middle of 1: 1996 ms
+   **/*.zzz         middle of 1: 1981 ms
+   sub/*.zzz        middle of 1: 915 ms
+   ?.zzz            middle of 1: 1914 ms
+   *가.zzz           middle of 1: 2013 ms
+   **/?*.zzz        middle of 1: 1954 ms
+   <ABS>/**/*.zzz   middle of 1: 1975 ms
+   <ABS>/*.zzz      middle of 1: 23 ms
+speed before win32/x64 fd 10.5.2
+   *.zzz            middle of 1: 2101 ms
+   **/*.zzz         middle of 1: 1938 ms
+   sub/*.zzz        middle of 1: 1996 ms
+   ?.zzz            middle of 1: 2027 ms
+   *가.zzz           middle of 1: 1955 ms
+   **/?*.zzz        middle of 1: 1986 ms
+   <ABS>/**/*.zzz   middle of 1: 1961 ms
+   <ABS>/*.zzz      middle of 1: 22 ms
+speed after win32/x64 fd 10.5.2
+   *.zzz            middle of 1: 1956 ms
+   **/*.zzz         middle of 1: 2012 ms
+   sub/*.zzz        middle of 1: 908 ms
+   ?.zzz            middle of 1: 1896 ms
+   *가.zzz           middle of 1: 1918 ms
+   **/?*.zzz        middle of 1: 2020 ms
+   <ABS>/**/*.zzz   middle of 1: 1936 ms
+   <ABS>/*.zzz      middle of 1: 19 ms
+speed before win32/x64 fd 10.5.2
+   *.zzz            middle of 1: 1942 ms
+   **/*.zzz         middle of 1: 1915 ms
+   sub/*.zzz        middle of 1: 1942 ms
+   ?.zzz            middle of 1: 1963 ms
+   *가.zzz           middle of 1: 2009 ms
+   **/?*.zzz        middle of 1: 1901 ms
+   <ABS>/**/*.zzz   middle of 1: 1963 ms
+   <ABS>/*.zzz      middle of 1: 18 ms
+speed after win32/x64 fd 10.5.2
+   *.zzz            middle of 1: 1930 ms
+   **/*.zzz         middle of 1: 1924 ms
+   sub/*.zzz        middle of 1: 916 ms
+   ?.zzz            middle of 1: 1983 ms
+   *가.zzz           middle of 1: 1968 ms
+   **/?*.zzz        middle of 1: 1963 ms
+   <ABS>/**/*.zzz   middle of 1: 1987 ms
+   <ABS>/*.zzz      middle of 1: 19 ms
+
+가운데 값(ms)
+*.zzz              before 1990 after 1962
+**/*.zzz           before 1986 after 1961
+sub/*.zzz          before 1996 after 915
+?.zzz              before 1984 after 1942
+*가.zzz             before 1958 after 1968
+**/?*.zzz          before 1986 after 1963
+<ABS>/**/*.zzz     before 1963 after 1987
+<ABS>/*.zzz        before 21 after 20
+
+내용 찾기의 시간, C:\Program Files, 어느 파일에도 없는 낱말, 세 번의 가운데 값. 1021의 마지막 방법
+grepspeed before win32/x64 fd 10.5.2
+   *.js             middle of 3: 36 ms, native, 9 files
+   ?*.js            middle of 3: 36 ms, native, 9 files
+   *.ini            middle of 3: 32 ms, native, 5 files
+grepspeed after win32/x64 fd 10.5.2
+   *.js             middle of 3: 35 ms, native, 9 files
+   ?*.js            middle of 3: 34 ms, native, 9 files
+   *.ini            middle of 3: 33 ms, native, 5 files

@@ -1,0 +1,81 @@
+# mutation.log of work 47ca2c5d, lane "login", cleaned: the home folder is written as ~, the 353 lines of the wait for a heavy slot are
+# cut to the first and the last, the 36 lines of single passing tests are left out (their counts stay), and 577 other lines without a result are left out.
+# wait, first: 헤비슬롯 대기: mutation 23번째 (사용 중 2/3, 빈 메모리가 적어 최대 4개까지 아직 늘리지 못함, 예상 없음)
+# wait, last:  헤비슬롯 대기: mutation 1번째 (사용 중 1/4, 정상, 빈 메모리 7.8 GiB 필요, 예상 없음)
+
+START 14:58:09
+$ bun host/heavy-slot.ts run mutation --clean-env --limit "70" -- bun run test:mutation
+$ bun scripts/mutation-run.ts
+MUTATION_SELECT base=8de3a14ff4c31dae272c37118b60ec16d9ab71b6 changed=30 files=594 selected=7 outside=4 unwatched=583 unknown=0 pathOnly=10
+MUTATION_SELECTED accounts-api.test.ts <- lines src/accounts/api.ts:192-210; test code test/unit/accounts-api.guards.ts
+MUTATION_SELECTED accounts-change-notice.test.ts <- lines src/accounts/service.ts:772-785,346-350,353-357; test code test/unit/accounts-service.guards.ts
+MUTATION_SELECTED accounts-service.test.ts <- lines src/accounts/service.ts:772-785,346-350,353-357; test code test/unit/accounts-service.guards.ts
+MUTATION_SELECTED accounts-sign-in-language.test.ts <- target web/accounts.js; test code test/mutation/accounts-sign-in-language.test.ts
+MUTATION_SELECTED accounts-web.test.ts <- lines web/accounts.js:168-172,180-183,190-192,195-201,203-217,223-229,235-239,241-247,253-265,281-979; lines web/onboarding.js:74-183; test code test/unit/accounts-web.guards.ts; test code test/unit/onboarding-web.guards.ts
+MUTATION_SELECTED chat-overflow-web.test.ts <- target web/style.css
+MUTATION_SELECTED zig-picture-web.test.ts <- target web/style.css
+MUTATION_NOT_SELECTED attach-preview-web.test.ts <- no change in web/style.css:606-613
+MUTATION_NOT_SELECTED conn-lost-web.test.ts <- no change in web/style.css:532-538,14,1077,1831
+MUTATION_NOT_SELECTED default-font-web.test.ts <- no change in web/style.css:4,5,577,1211
+MUTATION_NOT_SELECTED manual-layout.test.ts <- no change in web/style.css:1077
+MUTATION_NOT_SELECTED_OTHER count=583 <- no file they watch changed
+MUTATION_TARGETS_UNKNOWN count=0 files=
+MUTATION_TARGETS_BY_PATH count=10 files=agent-android.test.ts,android-release-signing.test.ts,attachment-engine.test.ts,attachment-pdf-budget.test.ts,host-selector.test.ts,private-dex.test.ts,private-image.test.ts,test-server-address.test.ts,version-particle.test.ts,zig-picture-web.test.ts
+MUTATION_ANCHORS checked=5828 missing=0 asked=73 unread=0
+MUTATION_ANCHORS_ASKED agent-android.test.ts=1,agent-collaboration-artifacts.test.ts=12,agent-collaboration-baseline.test.ts=8,agent-collaboration-copy.test.ts=9,agent-collaboration-f3.test.ts=15,agent-collaboration-f4.test.ts=9,agent-collaboration-final-reply.test.ts=12,agent-collaboration-gaps-restart.test.ts=8,agent-collaboration-lineage.test.ts=4,agent-collaboration-mutable-core.test.ts=3,agent-collaboration-store.test.ts=18,agent-collaboration-terminal.test.ts=10,agent-collaboration-tool-permission.test.ts=15,android-build-lock-cleanup.test.ts=6,android-build-lock.test.ts=23,android-docker-preflight.test.ts=17,android-mutation-evidence.test.ts=16,android-release-signing.test.ts=79,attachment-admission.test.ts=4,attachment-api-b.test.ts=17,attachment-api.test.ts=17,attachment-candidate.test.ts=8,attachment-contract.test.ts=2,attachment-engine.test.ts=13,attachment-lifecycle.test.ts=19,attachment-pdf-budget.test.ts=10,attachment-protocol.test.ts=9,attachment-read-ocr.test.ts=14,chat-overflow-web.test.ts=34,ci-workflow.test.ts=47,deploy-script.test.ts=22,diagram-web.test.ts=2,docker-image-check.test.ts=41,docker-timeout.test.ts=7,document-package.test.ts=7,document-prepare.test.ts=6,document-reader.test.ts=15,engine-5151-memory-receipts.test.ts=11,engine-source-agent-isolation-t17.test.ts=73,engine-source-agent-isolation-t19.test.ts=26,engine-source-command-keeper.test.ts=50,engine-source-evidence-keep-records.test.ts=2,engine-source-monitor-handover.test.ts=60,engine-source-omo-agent-isolation-t19.test.ts=8,engine-source-omo-task-send-lane.test.ts=39,engine-source-one-binding.test.ts=5,engine-source-parked-transcript.test.ts=19,engine-source-person-stop-kept.test.ts=7,engine-source-question-idle-sweep.test.ts=4,engine-source-required-question-safe-point.test.ts=1,engine-source-restart-contract.test.ts=1,engine-source-rpc-login.test.ts=1,engine-source-session-held-reopen.test.ts=3,engine-source-update-background.test.ts=80,harness-mcp-isolation.test.ts=4,harness-stop.test.ts=6,heavy-use.test.ts=240,host-selector.test.ts=10,hub-collaboration-closed.test.ts=5,mutation-select.test.ts=520,onboarding-bootstrap.test.ts=15,private-dex.test.ts=24,private-git-scope.test.ts=13,private-image.test.ts=23,scan-cache.test.ts=18,scan-memory.test.ts=21,security-baseline.test.ts=165,security-scan-cli.test.ts=289,test-server-address.test.ts=398,version-particle.test.ts=231,voice-host.test.ts=35,work-chat.test.ts=101,zig-picture-web.test.ts=39
+MUTATION_EVIDENCE ~/Developer/zigmini-gateway-wt/easy-setup-login-47ca2c5d/.omo/evidence/mutation/2027-01-01T065825.687Z-mutation-select.json
+MUTATION_RUN contract engine <user temp>/C/zgw-contract-engine/5.1.188-2c85f4fde85bf6d1/omo/0.0.7-beta/node_modules/.bin/omo
+MUTATION_SEED seed=2123223789
+MUTATION_RESULT seed=2123223789 mutants=141 survived=0
+ 9 pass
+ 0 fail
+ 9 expect() calls
+Ran 9 tests across 1 file. [24.27s]
+MUTATION_SEED seed=1594082305 sample=17 candidates=17 excluded=0
+MUTATION_RESULT seed=1594082305 killed=17/17
+ 1 pass
+ 0 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [2.25s]
+MUTATION_SEED seed=1394398109
+MUTANT start timeout line=298 negation-removal: if (sameOwner(running.owner, owner)) throw new AccountsError("login_in_progress", 409);
+MUTANT start timeout line=298 statement-deletion: <deleted>
+MUTATION_RESULT seed=1394398109 mutants=252 survived=0
+ 20 pass
+ 0 fail
+ 20 expect() calls
+Ran 20 tests across 1 file. [96.06s]
+MUTATION_SEED seed=2009525451 sample=15 candidates=30 excluded=0
+MUTATION_RESULT seed=2009525451 killed=15/15 ms=1567
+MUTATION_EVIDENCE ./.omo/evidence/mutation/2027-01-01T070030.684Z-accounts-sign-in-language-seed2009525451.json
+ 1 pass
+ 0 fail
+ 16 expect() calls
+Ran 1 test across 1 file. [1.62s]
+MUTATION_SEED seed=1669807295
+MUTATION_BUNDLE accounts seed=1669807295 sample=30 candidates=355 excluded=1
+MUTATION_BUNDLE setup seed=1669807295 sample=24 candidates=49 excluded=1
+MUTATION_BUNDLE route seed=1669807295 sample=10 candidates=14 excluded=1
+MUTATION_EVIDENCE ./.omo/evidence/mutation/web-onboarding-login-task-7-seed1669807295.json
+MUTATION_RESULT seed=1669807295 mutants=64 killed=64 survived=0
+ 3 pass
+ 0 fail
+ 3 expect() calls
+Ran 3 tests across 1 file. [8.85s]
+MUTATION_SEED seed=1002780354 sample=10 candidates=34 excluded=0
+MUTATION_RESULT seed=1002780354 killed=10/10 ms=117
+MUTATION_EVIDENCE ~/Developer/zigmini-gateway-wt/easy-setup-login-47ca2c5d/.omo/evidence/mutation/2027-01-01T070040.068Z-chat-overflow-web-seed1002780354.json
+ 1 pass
+ 0 fail
+ 2 expect() calls
+Ran 1 test across 1 file. [179.00ms]
+MUTATION_SEED seed=2098335610 sample=16 candidates=39
+MUTATION_RESULT seed=2098335610 killed=16/16 ms=3021
+MUTATION_EVIDENCE ./.omo/evidence/mutation/2027-01-01T070043.176Z-zig-picture-web-seed2098335610.json
+ 1 pass
+ 0 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [3.05s]
+MUTATION_RUN files=7 passed=7 failed=0 timedOut=0 notRun=0 seconds=137
+EXIT=0
+END 16:00:43

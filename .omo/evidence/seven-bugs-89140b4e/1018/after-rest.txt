@@ -1,0 +1,19 @@
+$ bun host/heavy-slot.ts run test --clean-env -- bash "/tmp/zgw1018-after.sh"
+헤비슬롯 대기: test 9번째 (사용 중 1/2, 빈 메모리가 적어 최대 4개까지 아직 늘리지 못함, 기록 없는 명령을 재는 중, 예상 없음)
+헤비슬롯 대기: test 9번째 (사용 중 0/2, 최대 4개까지 다시 늘릴 수 있음, 예상 없음)
+헤비슬롯 대기: test 7번째 (사용 중 1/2, 최대 4개까지 다시 늘릴 수 있음, 기록 없는 명령을 재는 중, 예상 없음)
+헤비슬롯 대기: test 7번째 (사용 중 1/2, 빈 메모리가 적어 최대 4개까지 아직 늘리지 못함, 기록 없는 명령을 재는 중, 예상 없음)
+헤비슬롯 대기: test 7번째 (사용 중 1/2, 최대 4개까지 다시 늘릴 수 있음, 기록 없는 명령을 재는 중, 예상 없음)
+헤비슬롯 대기: test 7번째 (사용 중 1/2, 최대 4개까지 다시 늘릴 수 있음, 기록 없는 명령을 재는 중, 예상 없음)
+헤비슬롯 대기: test 6번째 (사용 중 1/2, 최대 4개까지 다시 늘릴 수 있음, 기록 없는 명령을 재는 중, 예상 없음)
+헤비슬롯 대기: test 4번째 (사용 중 1/2, 최대 4개까지 다시 늘릴 수 있음, 기록 없는 명령을 재는 중, 예상 없음)
+헤비슬롯 대기: test 2번째 (사용 중 2/2, 최대 4개까지 다시 늘릴 수 있음, 예상 시작 13:33)
+헤비슬롯 대기: test 1번째 (사용 중 1/3, 최대 4개까지 다시 늘릴 수 있음, 기록 없는 명령을 재는 중, 예상 없음)
+    assistant stop=stop error=- [{"type":"text","text":"ZGW_TOOL_RESULT \"RUN_FINISHED\"\nWorkspace files written during this cell (2), sent t
+T+13.8s RESULT {"mode":"disconnected","args":["--fix"],"exit":1,"bridgePid":"the same","gatewayHealth":"ready","run":"finished"}
+T+15.2s CLEANUP jobs left: 0; processes left: 0; com.zigmini.* jobs unchanged: true; conversation or usage files: 13
+KEPT /private/tmp/zgwt-1018-T7X2PI
+    assistant stop=stop error=- [{"type":"text","text":"ZGW_TOOL_RESULT Tool output unavailable (context compacted)"}]
+T+74.2s RESULT {"mode":"dead","args":["--fix"],"exit":1,"bridgePid":"changed","gatewayHealth":"ready","run":"cut"}
+T+75.5s CLEANUP jobs left: 0; processes left: 0; com.zigmini.* jobs unchanged: true; conversation or usage files: 13
+KEPT /private/tmp/zgwt-1018-VQ1GKN
