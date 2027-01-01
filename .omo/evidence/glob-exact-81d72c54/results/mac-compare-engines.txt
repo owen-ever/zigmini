@@ -1,0 +1,22 @@
+무작위 패턴으로 견준 답, 2027-01-01 KST, 맥(arm64), 도구는 tools/compare-engines.ts
+relative: 상대경로, 고치기 전 엔진과 고친 엔진. anchored: 전체 경로, fd에 글로브로 직접 준 답과 고친 엔진. without fd: 전체 경로, 고친 엔진이 fd로 찾은 답과 fd 없이 찾은 답.
+"with files"는 파일을 하나라도 찾은 패턴의 수(상대경로, 전체 경로).
+다른 하나(a[!z]*d)는 fd가 [!z]를 폴더의 구분자로도 읽어 a 폴더 안의 a/b.md를 낸 것입니다. 고친 엔진의 답이 맞습니다.
+
+fd 10.5.2
+COMPARED seed=410072913 patterns=214 same: relative 214, anchored 214, without fd 214; with files: 102 and 96
+
+fd 10.5.2
+DIFF anchored a[!z]*d (cut 0) 
+  fd     ["a+b.md","a-b.md","a.md","a/b.md","ab.md"] 
+  engine ["a+b.md","a-b.md","a.md","ab.md"]
+COMPARED seed=905512377 patterns=218 same: relative 218, anchored 217, without fd 218; with files: 110 and 101
+
+fd 10.5.0
+COMPARED seed=1620358817 patterns=220 same: relative 220, anchored 220, without fd 220; with files: 113 and 105
+
+fd 10.5.2
+COMPARED seed=1377204466 patterns=225 same: relative 225, anchored 225, without fd 225; with files: 118 and 110
+
+fd 10.5.0
+COMPARED seed=88120417 patterns=228 same: relative 228, anchored 228, without fd 228; with files: 119 and 114

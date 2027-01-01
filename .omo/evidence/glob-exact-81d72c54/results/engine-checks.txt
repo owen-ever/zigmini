@@ -1,0 +1,42 @@
+엔진의 검사와 게이트웨이의 검사, 2027-01-01 KST, 맥(arm64)
+before: 고치기 전 엔진. senpi: glob-exact를 올린 엔진.
+
+== 원본의 관련 시험 (machine-ops 다섯 파일, coding-agent의 find 두 파일)
+machine-ops before exit 1
+find before exit 0
+      Tests  1 failed | 128 passed | 1 skipped (130)
+      Tests  6 passed (6)
+ FAIL  test/glob-sorted-limit.test.ts > order "sorted" on the fd backend > a 2,001-file tree over 41 directories answers the same two smallest paths on every run
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+machine-ops senpi exit 1
+find senpi exit 0
+      Tests  1 failed | 128 passed | 1 skipped (130)
+      Tests  6 passed (6)
+ FAIL  test/glob-sorted-limit.test.ts > order "sorted" on the fd backend > a 2,001-file tree over 41 directories answers the same two smallest paths on every run
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+== 엔진 전체의 타입 검사 (node scripts/bun-check.mjs --all). 다른 줄은 걸린 시간 하나뿐
+types before exit 1
+types senpi exit 1
+TYPES DIFFERENT
+87c87
+< Found 83 errors in 40 files, checked 10,907 files [1367.14ms]
+---
+> Found 83 errors in 40 files, checked 10,907 files [1329.40ms]
+84
+
+== 바뀐 두 파일의 형식과 모양 (bun 1.5.0 fmt --check, lint --max-warnings 0): 두 엔진 모두 종료 코드 0
+
+== dev 8de3a14ff를 합친 트리
+새 시험과 1003의 시험:
+ 42 pass
+ 0 fail
+Ran 42 tests across 2 files. [20.80s]
+뮤테이션 표본:
+MUTATION_SEED seed=529005588 sample=4 candidates=73
+MUTATION_RESULT seed=529005588 killed=4/4
+게이트웨이의 타입 검사(bun run typecheck): 종료 코드 0
+문서와 엔진 목록을 보는 시험(doc-links, doc-tests, engine-build, engine-artifact, engine-revision, test-split, mutation-select):
+ 0 fail
+ 219 expect() calls
+Ran 111 tests across 7 files. [8.57s]

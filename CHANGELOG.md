@@ -4,6 +4,15 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- **When the agents look for files, they get exactly the ones the pattern names** (bugs 1016 and 1013, work 81d72c54, engine patch `glob-exact`, on every platform). Two things were wrong, and neither showed an error.
+  - A full path such as `/work/sub/*.md`, or a pattern with `..`, also listed files of deeper folders, and `/work/s*/*.md` even listed files of another folder, such as `other/sub`. So an agent could read or change the wrong file. Why: the engine splits such a pattern into a folder and a rest, and then forgot that the rest belongs right below that folder. It came with the engine of 3.2.0-beta.
+  - A search at the top of a disk, such as `/*.md` or `\*.md` on Windows, read the whole disk. Now it reads only the top folder. Every full path without `**` stops at the depth its pattern can reach, so these searches are faster, too.
+  - `?` and `[ ]` didn't fit a Korean letter: `메?.md` didn't find `메모.md`. And `*.ts{,x}` found `.tsx` but left out `.ts`. Why: the small search program `fd` counts bytes there, and a Korean letter has three. It also drops the empty part of `{,x}`. The engine now gives `fd` the regular expression that bug 1003 brought for Windows, on a Mac and on Linux as well.
+  - Two answers change along with it. `[!x]` no longer stands for the `/` between two folders. And a pattern in lower case now also finds accented capitals, such as `Ä` with `ä`, as it always did for English letters.
+  - What stays: a relative pattern such as `sub/*.md` still finds every folder named `sub` (bug 1019, waiting for a decision). Hidden files, `.gitignore` and the limit on results work as before.
+  - Compatibility: there's nothing to do. The fix comes with the engine after 4.2.1-beta.
+- Patch notes: recorded bugs 1019 to 1022 (work 81d72c54, found while fixing 1016 and 1013, docs only). Relative patterns also find files of other folders with the same name (1019). A file whose Korean name is stored in separate letters isn't found by its name (1020). The file filter of the content search misses Korean letters like `fd` did (1021). On a Mac, a full path with `\[` in it ends with an error (1022). None of them is new, and none is fixed yet.
+
 ## 4.2.1-beta - 2027-01-01
 
 Regular release, Android versionCode 71, new engine `0.0.7-beta` (before: `0.0.6-beta`, still based on OMO 5.1.188). The last number goes up, because this version brings fixes only. The one new button, **Close the port**, belongs to the fix of 825. Fixed in the engine: 1002 (computer use gets its program again, and the comment checker is checked before it starts), 1003 (finding files in folders on Windows) and 1004 to 1007 (four things that didn't work on a computer without programs for developers). Fixed in the gateway: 1001 (main shows as answering until its answer is there when you update while it uses a tool) and 825 (an old phone port in the Windows firewall is shown and can be closed). Development only: 990 and 1015. The release notes are in `docs/releases/4.2.1-beta.md` and `docs/releases/4.2.1-beta.ko.md`.

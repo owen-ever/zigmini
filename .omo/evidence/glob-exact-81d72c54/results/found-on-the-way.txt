@@ -1,0 +1,72 @@
+작업 81d72c54가 1016과 1013을 고치며 확인한 것, 2027-01-01 KST, 맥(arm64), fd 10.5.2
+"before"는 고치기 전 엔진, "after"는 glob-exact를 올린 엔진입니다. 1019~1022는 고치지 않았습니다. 두 답이 다른 줄은 셋입니다: 1020 절의 nfc 파일(1013의 수정), <base>/br[[]1]/*.md(1016의 수정), ä.md(함께 바뀐 답).
+
+== before
+1019와 1022: 파일은 src/app/src/a.ts, src/app/lib/b.ts, src/app/test/c.ts, br[1]/x.md, q/br[1]/y.md
+   src/**/*.ts                  from <base>/src/app   src/app/lib/b.ts src/app/src/a.ts src/app/test/c.ts
+   br\[1\]/*.md                 from <base>           br[1]/x.md q/br[1]/y.md
+   <base>/br\[1\]/*.md          from <base>           ERROR ENOENT: no such file or directory, stat '<base>/br'
+   <base>/br[[]1]/*.md          from <base>           br[1]/x.md q/br[1]/y.md
+1020: nfc/메모.md는 한 글자씩, nfd/메모.md는 자모로 나뉘어 저장됨(readdir로 확인: 5와 7 코드 단위)
+  pattern in NFC 메모.md     nfc/메모.md
+  pattern in NFC 메?.md     -
+  pattern in NFC 메*.md     nfc/메모.md
+  pattern in NFC [메]모.md   -
+  pattern in NFC ??.md     -
+  pattern in NFC ????.md   -
+  pattern in NFC *.md      nfc/메모.md nfd/a.md nfd/메모.md
+  pattern in NFC *모.md     nfc/메모.md
+  pattern in NFD 메모.md     nfd/메모.md
+  pattern in NFD 메?.md     -
+  pattern in NFD 메*.md     nfd/메모.md
+  pattern in NFD [메]모.md   -
+  pattern in NFD ??.md     -
+  pattern in NFD ????.md   -
+  pattern in NFD *.md      nfc/메모.md nfd/a.md nfd/메모.md
+  pattern in NFD *모.md     nfd/메모.md
+1021: 내용 찾기 도구 grep의 glob. 메모.md 안에 needle이 있음
+   메?.md => No matches found | 
+   [메]모.md => No matches found | 
+   메*.md => 메모.md | 1: needle | 
+   메???.md => 메모.md | 1: needle | 
+   *.md{,x} => No matches found | 
+   *.md => 메모.md | 1: needle |
+함께 바뀐 답: 파일은 Ä.md와 B.md
+   ä.md => -
+   b.md => B.md
+   Ä.md => Ä.md
+
+== after
+1019와 1022: 파일은 src/app/src/a.ts, src/app/lib/b.ts, src/app/test/c.ts, br[1]/x.md, q/br[1]/y.md
+   src/**/*.ts                  from <base>/src/app   src/app/lib/b.ts src/app/src/a.ts src/app/test/c.ts
+   br\[1\]/*.md                 from <base>           br[1]/x.md q/br[1]/y.md
+   <base>/br\[1\]/*.md          from <base>           ERROR ENOENT: no such file or directory, stat '<base>/br'
+   <base>/br[[]1]/*.md          from <base>           br[1]/x.md
+1020: nfc/메모.md는 한 글자씩, nfd/메모.md는 자모로 나뉘어 저장됨(readdir로 확인: 5와 7 코드 단위)
+  pattern in NFC 메모.md     nfc/메모.md
+  pattern in NFC 메?.md     nfc/메모.md
+  pattern in NFC 메*.md     nfc/메모.md
+  pattern in NFC [메]모.md   nfc/메모.md
+  pattern in NFC ??.md     nfc/메모.md
+  pattern in NFC ????.md   nfd/메모.md
+  pattern in NFC *.md      nfc/메모.md nfd/a.md nfd/메모.md
+  pattern in NFC *모.md     nfc/메모.md
+  pattern in NFD 메모.md     nfd/메모.md
+  pattern in NFD 메?.md     -
+  pattern in NFD 메*.md     nfd/메모.md
+  pattern in NFD [메]모.md   -
+  pattern in NFD ??.md     nfc/메모.md
+  pattern in NFD ????.md   nfd/메모.md
+  pattern in NFD *.md      nfc/메모.md nfd/a.md nfd/메모.md
+  pattern in NFD *모.md     nfd/메모.md
+1021: 내용 찾기 도구 grep의 glob. 메모.md 안에 needle이 있음
+   메?.md => No matches found | 
+   [메]모.md => No matches found | 
+   메*.md => 메모.md | 1: needle | 
+   메???.md => 메모.md | 1: needle | 
+   *.md{,x} => No matches found | 
+   *.md => 메모.md | 1: needle |
+함께 바뀐 답: 파일은 Ä.md와 B.md
+   ä.md => Ä.md
+   b.md => B.md
+   Ä.md => Ä.md

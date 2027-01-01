@@ -1,0 +1,9 @@
+// The same large folder twice in turn with one fd: '*.zzz' as the engine gave it before, and as it gives it now. Wall time and processor time.
+const [fd, folder, turns] = process.argv.slice(2); const common = ["--color=never", "--hidden", "--no-require-git", "--max-results", "1000"];
+const arms = { before: ["--glob", "--", "*.zzz", folder], after: ["--full-path", "--", "^(?:(?-u:.)*/)?(?-u:[^\\x2f])*\\.zzz$", folder] }; const got = { before: [], after: [] };
+const once = async (name) => { const from = performance.now(); const p = Bun.spawn([fd, ...common, ...arms[name]], { stdout: "pipe", stderr: "pipe" }); const e = await new Response(p.stderr).text(); await p.exited; const u = p.resourceUsage(); return { wall: performance.now() - from, cpu: Number(u.cpuTime.total) / 1000, e: e.length, code: p.exitCode }; };
+await once("before"); await once("after");
+for (let i = 0; i < Number(turns); i++) for (const name of i % 2 ? ["after", "before"] : ["before", "after"]) got[name].push(await once(name));
+const mid = (a) => { const s = [...a].sort((x, y) => x - y), h = s.length >> 1; return s.length % 2 ? s[h] : (s[h - 1] + s[h]) / 2; };
+for (const key of ["wall", "cpu"]) { const b = got.before.map((r) => r[key]), a = got.after.map((r) => r[key]); console.log(key.padEnd(5), "before", mid(b).toFixed(0), "ms (" + Math.min(...b).toFixed(0) + "~" + Math.max(...b).toFixed(0) + ")", "after", mid(a).toFixed(0), "ms (" + Math.min(...a).toFixed(0) + "~" + Math.max(...a).toFixed(0) + ")", "pairs after-before, middle", mid(b.map((x, i) => a[i] - x)).toFixed(0), "ms", "after slower in", b.filter((x, i) => a[i] > x).length + "/" + b.length); }
+console.log("codes", new Set([...got.before, ...got.after].map((r) => r.code)).size === 1, got.after[0].code, "FDCOST_DONE"); process.exit(0);
