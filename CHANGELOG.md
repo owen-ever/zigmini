@@ -4,6 +4,16 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+## 4.2.1-beta - 2027-01-01
+
+Regular release, Android versionCode 71, new engine `0.0.7-beta` (before: `0.0.6-beta`, still based on OMO 5.1.188). The last number goes up, because this version brings fixes only. The one new button, **Close the port**, belongs to the fix of 825. Fixed in the engine: 1002 (computer use gets its program again, and the comment checker is checked before it starts), 1003 (finding files in folders on Windows) and 1004 to 1007 (four things that didn't work on a computer without programs for developers). Fixed in the gateway: 1001 (main shows as answering until its answer is there when you update while it uses a tool) and 825 (an old phone port in the Windows firewall is shown and can be closed). Development only: 990 and 1015. The release notes are in `docs/releases/4.2.1-beta.md` and `docs/releases/4.2.1-beta.ko.md`.
+
+**Operator changes:** none. The update downloads the new engine once, about 39 MB. You don't need a new app: its code is the one of 4.2.0-beta. If you come from 4.1.0-beta or older, the operator changes of 4.2.0-beta apply.
+
+**Known issues:** a search for files with a full path also gives files from deeper folders (bug 1016), and one with a question mark or brackets can miss names in Korean (bug 1013). An update can be undone when the gateway starts again by itself while main is being moved (bug 1017). Without Git, the agent can't save its memory: on a Mac without Apple's developer tools (seen in an imitation only) and on a Windows PC without Git for Windows (bug 1014). Three scripts of the skills still need Node.js (bug 1012), and the engine still names a skill that we left out (bug 1008). Computer use wasn't tried on a real screen, and nobody has pressed **Close the port** on a real Windows PC yet.
+
+**Not in this release:** fixes for bugs 1008, 1009, 1010, 1012, 1013, 1014, 1016 and 1017, and improvement 1011.
+
 - **Computer use can get its program again** (bug 1002, work 5b3fa4a5, engine `0.0.7-beta`). Computer use is what lets the agent look at the screen and use the mouse and the keyboard. The first time, the engine downloads a small program for it, `senpi-desktop-engine`. Since 3.2.0-beta that ended with `native-unavailable` and `HTTP 404` on every new installation, on Windows, Mac and Linux.
   - Why it happened: the engine asked the original OMO's releases for its own version name. Ours has zigmini's name in it, and no release there is called that.
   - Now the engine takes the program from our own repository, [zigmini-desktop-engine](https://github.com/owen-ever/zigmini-desktop-engine), under the number of the OMO release it's built from. The files are the original ones, unchanged. The engine still checks the SHA-256, and on a Mac the signature, before it starts the program.
