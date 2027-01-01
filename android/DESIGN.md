@@ -820,7 +820,7 @@ around a 16dp icon, memo text field filling the chat area, chat image max width 
   Bot identity comes only from `message.final`, never a delta or `turn.completed`.
 - Swipe a message from RIGHT to LEFT by at least 48dp, before the long-press timeout. The observer never consumes
   pointer input. Child-consumed gestures, long presses and vertical drags cancel reference recognition, so selection,
-  auto-copy, table horizontal scroll and the chat's vertical scroll retain ownership.
+  auto-copy, table horizontal scroll and the chat's vertical scroll retain ownership. The one exception is the bookmark's (see there).
 - There is no visible reference button (improvement 33). TalkBack has the action `참조` on the line with the name of the
   message, and the clip's menu says how to swipe. Gesture and action do the same; both work offline and are off during an upload.
   The same gesture to the right is the bookmark (see Bookmark), and each side works without the other.
@@ -846,15 +846,20 @@ around a 16dp icon, memo text field filling the chat area, chat image max width 
 
 ### Bookmark
 
-- The main chat has one bookmark, which the gateway keeps for the web page and every app. A message that can be referred to can have it,
-  and nothing else can. What shows comes only from `state.snapshot` and `bookmark.updated`; a request that fails says so in the notice
+- The main chat has one bookmark, which the gateway keeps for the web page and every app. Everything the user and main say there can
+  have it: what can be referred to, and main's notice before longer work (bug 1105), which takes no reference (`bookmarkSeq`). Nothing
+  else can. A gateway from before 1105 refuses a notice and sends no `bookmarkNotice`, and then none is offered on one
+  (`offeredOn`). What shows comes only from `state.snapshot` and `bookmark.updated`; a request that fails says so in the notice
   line. A gateway that sends no `bookmark` offers none of this, and neither does the conversation of a work.
 - Swipe a message from LEFT to RIGHT: the mirror of the swipe for a reference, with its distance, its 64dp of travel and its rules
   (`messageSwipeEnd`, `messageSwipeOffset`). It marks the message and takes the mark from the one before; on the marked message it
-  removes it. It works during an upload too. TalkBack has the action `북마크`, and `북마크 지우기` on the marked message, beside `참조`.
+  removes it. What scrolls sideways in a message (a table, a diagram, the code in my bubble: `scrollsSideways`) leaves it that pull while it
+  stands at its start, where the pull would show nothing more (`messageSwipeKeeps`, bug 1105). Once moved, it takes the pull to come back,
+  and to the left it always does. It works during an upload too. TalkBack has the action `북마크`, and `북마크 지우기` on the marked message, beside `참조`.
   The clip's menu has a row of its own that says how to swipe, under the one for a reference.
 - The mark (`BookmarkMark`) is a filled 14dp bookmark in `accentInk` in a 44dp press that removes it: beside the time under my message,
-  at the right end of the head of a reply, and at the right end of the gap above a later row without a head. It never lies on words, and
+  at the right end of the head of a reply, and at the right end of the gap above a later row without a head. Of a notice in such a row
+  it hangs over the top edge of its own box, 9dp of it inside, so that it isn't taken for that of the box above. It never lies on words, and
   no word moves when a message is marked: the press lies over the room around it and goes before what it covers (`zIndex`).
 - The button to it stands above ▲, with the look of the scroll buttons and the same filled 14dp bookmark in `accentInk`, only while
   there is a bookmark. Its ground is that of ▲ and ▼, so the words behind it show through, and the colour keeps the picture from looking

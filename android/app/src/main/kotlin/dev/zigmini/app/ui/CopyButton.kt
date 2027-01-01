@@ -4,7 +4,6 @@ import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -75,7 +74,7 @@ internal fun CopyButton(
  */
 @Composable
 internal fun AnswerCode(text: String, ready: Boolean, inBubble: Boolean = false) {
-    val lines = if (inBubble) Modifier.horizontalScroll(rememberScrollState()) else Modifier.fillMaxWidth()
+    val lines = if (inBubble) Modifier.scrollsSideways(rememberScrollState()) else Modifier.fillMaxWidth()
     Column((if (inBubble) Modifier else Modifier.fillMaxWidth()).padding(vertical = 6.dp).clip(CODE_SHAPE).background(Zig.deep).padding(8.dp)) {
         CopyableBlock(text, tr(AppStrings, "app.copyCode"), "md-copy-code", ready) {
             LinkedText(

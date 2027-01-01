@@ -1,4 +1,4 @@
-import { ok, strictEqual } from "node:assert/strict";
+import { deepStrictEqual, ok, strictEqual } from "node:assert/strict";
 import { cssDeclared, PHONE } from "../fixtures/web-page.ts";
 
 // Mutation guard tests for bug 54 (the web chat column scrolled sideways because a markdown image kept its natural width).
@@ -8,6 +8,9 @@ export interface Guard {
 	name: string;
 	run(css: string): void;
 }
+
+/** Where no pointer can rest on a message, or too little room is left to wait for one. */
+const UNPOINTED = "@media (hover: none), (max-width: 640px)";
 
 /** The messages while the button to the bookmark shows. */
 const BOOKMARKED = ".chat:has(.nav-mark:not([hidden])) .messages";
@@ -65,6 +68,17 @@ export const GUARDS: readonly Guard[] = [
 			ok(px(room) >= three, `${page}: ${room} below the last row, the three buttons take ${three}px`);
 		}
 	} },
+	// A later row of an answer hides its heading until somebody points at the row, and the button to bookmark it stands in there (bug 1105).
+	{ name: "the-bookmark-button-of-every-message-shows-without-a-pointer", run: (css) => {
+		const heading = ".app:not(.picking-ref) .msg.follow:not(:hover, :has(:focus-visible)) .msg-head";
+		for (const part of [".msg-mark-btn", ".msg.follow .msg-head"]) strictEqual(`${cssDeclared(css, part, "opacity")} ${cssDeclared(css, part, "opacity", UNPOINTED)}`, "0 1", part);
+		// The rest of that heading would lie over the words.
+		strictEqual(cssDeclared(css, heading, "background", UNPOINTED), "none");
+		strictEqual(cssDeclared(css, `${heading} > :not(.msg-mark-btn)`, "visibility", UNPOINTED), "hidden");
+		// Nor does it come when a finger presses the button, which then counts as pointing at the row.
+		const touched = ".app:not(.picking-ref) .msg.follow:has(.msg-mark-btn:hover) .msg-head", finger = "@media (hover: none)";
+		deepStrictEqual([cssDeclared(css, touched, "background", finger), cssDeclared(css, `${touched} > :not(.msg-mark-btn)`, "visibility", finger)], ["none", "hidden"]);
+	} },
 	{ name: "message-viewport-retains-bounded-vertical-scroll", run: (css) => {
 		const messages = declarations(css, ".messages");
 		strictEqual(messages["overflow-y"], "auto");
@@ -83,6 +97,8 @@ export const MUTATION_TARGETS: Record<string, readonly string[]> = {
 	".msg-text table": ["display", "overflow-x"],
 	".messages": ["padding", "padding-bottom", "overflow-y", "min-height"],
 	[BOOKMARKED]: ["padding-bottom"],
+	".msg-mark-btn": ["opacity"],
+	".msg.follow .msg-head": ["opacity"],
 	".msg:not(.mine) .msg-text": ["margin-right"],
 	".messages-wrap": ["min-height"],
 };

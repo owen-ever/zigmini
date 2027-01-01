@@ -1660,7 +1660,7 @@ function renderEvent(e, fromHistory = false) {
 			} : null);
 			if (source) {
 				markReferenceable(body.parentElement, source);
-				bookmark.offer(body.parentElement);
+				bookmark.offer(body.parentElement, e.seq);
 			}
 			setLastSent(nextLastSent(lastSent.rec, e));
 			rememberSent(e);
@@ -1673,6 +1673,7 @@ function renderEvent(e, fromHistory = false) {
 			const body = botRow({ ts: e.ts, tag: "chat.tag.notice" });
 			body.parentElement.classList.add("precomment");
 			textBlock(body, e.data.text ?? "");
+			bookmark.offer(body.parentElement, e.seq);
 			break;
 		}
 		case "message.delta": {
@@ -1709,7 +1710,7 @@ function renderEvent(e, fromHistory = false) {
 			const source = referenceSource(e);
 			if (source) {
 				markReferenceable(body.parentElement, source);
-				bookmark.offer(body.parentElement);
+				bookmark.offer(body.parentElement, e.seq);
 			}
 			body.parentElement.dataset.answered = "";
 			if (!sink) arrangeRows();
@@ -2049,11 +2050,11 @@ function onServerEvent(e, generation, statusGeneration) {
 			setOmo(e.data.omo);
 			void syncInbox({ reset: true });
 			void loadAgents();
-			bookmark.receive(e.data.bookmark ?? null);
+			bookmark.receive(e.data.bookmark ?? e.data.bookmarkNotice ?? null);
 			selectConversation(state.current, true);
 			return;
 		case "bookmark.updated":
-			bookmark.receive(e.data.seq);
+			bookmark.receive(e.data.seq ?? e.data.notice ?? null);
 			return;
 		case "attachment.updated":
 			documents.event(e);
@@ -5899,7 +5900,7 @@ function showCard(card) {
 function seekBookmarked(seq) {
 	sought = {
 		conv: "main", page: HISTORY_SEEK_PAGE, missing: "bookmark.missing",
-		find: () => els.messages.querySelector(`.msg[data-ref-seq="${seq}"]`), show: (row) => scroll.jumpTo(rowTop(row)),
+		find: () => els.messages.querySelector(`.msg[data-mark-seq="${seq}"]`), show: (row) => scroll.jumpTo(rowTop(row)),
 	};
 	locate();
 }

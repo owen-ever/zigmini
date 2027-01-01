@@ -27,7 +27,7 @@ data class MessageReference(val seq: Long, val role: String, val text: String, v
 
 fun ChatItem.reference(): MessageReference? = when (this) {
     is ChatItem.User -> sourceSeq?.takeIf { text.isNotBlank() || images.isNotEmpty() || documents.isNotEmpty() }?.let { MessageReference(it, "user", text, images, documents) }
-    is ChatItem.Bot -> sourceSeq?.takeIf { !streaming && text.isNotBlank() }?.let { MessageReference(it, "assistant", text) }
+    is ChatItem.Bot -> sourceSeq?.takeIf { !streaming && !precomment && text.isNotBlank() }?.let { MessageReference(it, "assistant", text) }
     else -> null
 }
 
@@ -201,7 +201,7 @@ data class ChatState(
                 if (index >= 0) replace(index) { (it as ChatItem.Bot).copy(stats = stats.stats) }
                 else copy(pendingStats = pendingStats + (stats.itemId to stats))
             }
-            "message.precomment" -> add(ChatItem.Bot(key("p"), e.ts, d.str("text").orEmpty(), streaming = false, precomment = true), e.seq)
+            "message.precomment" -> add(ChatItem.Bot(key("p"), e.ts, d.str("text").orEmpty(), streaming = false, sourceSeq = e.seq, precomment = true), e.seq)
             "action.request" -> {
                 val request = runCatching { GatewayJson.decodeFromJsonElement(ActionRequest.serializer(), d) }.getOrNull() ?: return this
                 if (items.any { it is ChatItem.Action && it.key == request.actionId }) this

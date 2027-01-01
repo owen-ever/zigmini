@@ -1,5 +1,14 @@
 package dev.zigmini.app.ui
 
+import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import dev.zigmini.core.I18n
 import dev.zigmini.core.UiLanguage
@@ -56,6 +65,37 @@ internal fun messageSwipeOffset(dx: Float, cancelled: Boolean, density: Float, l
     val toLeft = if (left) referenceSwipeOffset(dx, cancelled, density) else 0f
     val toRight = if (right) referenceSwipeOffset(-dx, cancelled, density) else 0f
     return toLeft - toRight
+}
+
+/**
+ * Bug 1105: a table takes every sideways pull on it, also where it has nothing more to show. One that stands at its start ([atStart]) has
+ * nothing to show for a pull to the right, so that pull stays the bookmark's ([right]: one is offered). To the left it is the table's, as before.
+ */
+internal fun messageSwipeKeeps(dx: Float, atStart: Boolean, right: Boolean): Boolean = right && atStart && dx > 0f
+
+/** What scrolls sideways inside a message tells the swipe of that message here that the finger went down on it. */
+internal class SideScroll {
+    private var touched: ScrollState? = null
+
+    fun touch(state: ScrollState) { touched = state }
+
+    /** Whether the finger that went down just now is on one that stands at its start. Asked once for each finger. */
+    fun atStart(): Boolean = (touched?.value == 0).also { touched = null }
+}
+
+internal val LocalSideScroll = staticCompositionLocalOf<SideScroll?> { null }
+
+/** [horizontalScroll] for what can stand inside a message of the chat. */
+@Composable
+internal fun Modifier.scrollsSideways(state: ScrollState): Modifier {
+    val message = LocalSideScroll.current ?: return horizontalScroll(state)
+    return pointerInput(message, state) {
+        awaitEachGesture {
+            // Before the message looks at the same finger, which it does in the last pass.
+            awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+            message.touch(state)
+        }
+    }.horizontalScroll(state)
 }
 
 /** The right swipe for TalkBack: it marks message [seq], and on the [marked] one it removes the mark. [marked] is null where no bookmark is offered. */
