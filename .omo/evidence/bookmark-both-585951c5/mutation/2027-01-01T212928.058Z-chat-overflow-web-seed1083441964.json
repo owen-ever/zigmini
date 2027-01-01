@@ -1,0 +1,101 @@
+{
+  "target": "bug 54 chat overflow rules (web/style.css)",
+  "seed": 1083441964,
+  "count": 10,
+  "candidates": 40,
+  "excluded": {},
+  "ms": 98,
+  "results": [
+    {
+      "file": "web/style.css",
+      "line": 430,
+      "before": ".msg-text pre { background: var(--bar); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; overflow-x: auto; }",
+      "id": "web/style.css:430:delete:overflow-x",
+      "operator": "delete-declaration",
+      "after": ".msg-text pre { background: var(--bar); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px;  }",
+      "killedBy": "code-block-scrolls-inside-itself: Expected values to be strictly equal:"
+    },
+    {
+      "file": "web/style.css",
+      "line": 428,
+      "before": ".msg-text img { max-width: 100%; height: auto; }",
+      "id": "web/style.css:428:delete:height",
+      "operator": "delete-declaration",
+      "after": ".msg-text img { max-width: 100%;  }",
+      "killedBy": "markdown-image-shrinks-to-bubble: Expected values to be strictly equal:"
+    },
+    {
+      "file": "web/style.css",
+      "line": 1791,
+      "before": "\t.chat:has(.nav-mark:not([hidden])) .messages { padding-bottom: 168px; }",
+      "id": "web/style.css:1791:swap:padding-bottom",
+      "operator": "swap-value",
+      "after": "\t.chat:has(.nav-mark:not([hidden])) .messages { padding-bottom: 68px; }",
+      "killedBy": "nothing-to-read-lies-under-navigation-controls: a phone: 68px below the last row, the three buttons take 156px"
+    },
+    {
+      "file": "web/style.css",
+      "line": 665,
+      "before": "\t.msg-mark-btn, .msg.follow .msg-head { opacity: 1; }",
+      "id": "web/style.css:665:delete:opacity",
+      "operator": "delete-declaration",
+      "after": "\t.msg-mark-btn, .msg.follow .msg-head {  }",
+      "killedBy": "the-bookmark-button-of-every-message-shows-without-a-pointer: .msg-mark-btn"
+    },
+    {
+      "file": "web/style.css",
+      "line": 1790,
+      "before": "\t.messages { padding-inline: 18px; padding-bottom: 118px; }",
+      "id": "web/style.css:1790:delete:padding-bottom",
+      "operator": "delete-declaration",
+      "after": "\t.messages { padding-inline: 18px;  }",
+      "killedBy": "nothing-to-read-lies-under-navigation-controls: a phone:  below the last row, the buttons take 106px"
+    },
+    {
+      "file": "web/style.css",
+      "line": 653,
+      "before": ".msg-mark-btn { --i: var(--i-bookmark); --i-size: 13px; flex: none; display: inline-grid; place-items: center; min-height: 19px; padding: 0 6px; border: 1px solid var(--line-strong); border-radius: 8px; background: none; color: var(--ink-soft); opacity: 0; }",
+      "id": "web/style.css:653:swap:opacity",
+      "operator": "swap-value",
+      "after": ".msg-mark-btn { --i: var(--i-bookmark); --i-size: 13px; flex: none; display: inline-grid; place-items: center; min-height: 19px; padding: 0 6px; border: 1px solid var(--line-strong); border-radius: 8px; background: none; color: var(--ink-soft); opacity: auto; }",
+      "killedBy": "the-bookmark-button-of-every-message-shows-without-a-pointer: .msg-mark-btn"
+    },
+    {
+      "file": "web/style.css",
+      "line": 487,
+      "before": ".msg-text table { border-collapse: collapse; display: block; overflow-x: auto; }",
+      "id": "web/style.css:487:swap:overflow-x",
+      "operator": "swap-value",
+      "after": ".msg-text table { border-collapse: collapse; display: block; overflow-x: visible; }",
+      "killedBy": "table-scrolls-inside-itself: Expected values to be strictly equal:"
+    },
+    {
+      "file": "web/style.css",
+      "line": 428,
+      "before": ".msg-text img { max-width: 100%; height: auto; }",
+      "id": "web/style.css:428:swap:max-width",
+      "operator": "swap-value",
+      "after": ".msg-text img { max-width: none; height: auto; }",
+      "killedBy": "markdown-image-shrinks-to-bubble: Expected values to be strictly equal:"
+    },
+    {
+      "file": "web/style.css",
+      "line": 191,
+      "before": ".messages { position: relative; flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 6px 28px 98px; }",
+      "id": "web/style.css:191:delete:min-height",
+      "operator": "delete-declaration",
+      "after": ".messages { position: relative; flex: 1;  overflow-y: auto; overscroll-behavior: contain; padding: 6px 28px 98px; }",
+      "killedBy": "message-viewport-retains-bounded-vertical-scroll: Expected values to be strictly equal:"
+    },
+    {
+      "file": "web/style.css",
+      "line": 430,
+      "before": ".msg-text pre { background: var(--bar); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; overflow-x: auto; }",
+      "id": "web/style.css:430:swap:overflow-x",
+      "operator": "swap-value",
+      "after": ".msg-text pre { background: var(--bar); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; overflow-x: visible; }",
+      "killedBy": "code-block-scrolls-inside-itself: Expected values to be strictly equal:"
+    }
+  ],
+  "survivors": []
+}
