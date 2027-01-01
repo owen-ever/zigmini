@@ -146,7 +146,6 @@ function waitsForOneMore(row) {
 /** The status as the page goes by it: a provider that waits for one more sign-in does not make zigmini ready, so /setup does not go on as if it answered. */
 export function answeringStatus(status, rows) {
 	const waiting = rows.filter(waitsForOneMore).map((row) => row.id);
-	if (waiting.length === 0) return status;
 	const providers = status.providers.map((entry) => waiting.includes(entry.id) ? { ...entry, state: "needs_attention" } : entry);
 	return { ...status, providers, ready: providers.some((entry) => entry.state === "ok") };
 }
