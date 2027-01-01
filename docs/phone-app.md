@@ -124,7 +124,7 @@ The chat opens. Your phone is connected.
 
 ## Change the language of the app
 
-The first screen is in English on every phone. Once connected, the app uses the language of the web page on your computer.
+The first screen is in Korean on a Korean phone and in English on every other phone. Once connected, the app uses the language of the web page on your computer.
 
 To change it, press **More** in the app, then **Language and notifications**, and choose **English** or **한국어** under **Language**. This changes the web page on the computer, too.
 

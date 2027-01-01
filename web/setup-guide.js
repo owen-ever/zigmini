@@ -26,7 +26,7 @@ const WORK = "#phases, #install-progress, #install-wait";
 
 /**
  * The list: every state of every page, by the name the page gives it.
- * `kind`: "press" (one control, which `target` must name alone), "choose" (several ways that are all right; the sentence says which one
+ * `kind`: "press" (one control, which `target` must name alone; where the page repeats it for several accounts, the first is lit), "choose" (several ways that are all right; the sentence says which one
  * fits most people and why), "wait" (no button: the place that shows the work), "done",
  * "read" (a text to read first; nothing urges and nothing is chosen for the person) or "none" (no guide, with the reason in `why`).
  * `target`: the selector the guide shines on. `clear`: what the bubble must not cover besides the controls (the title of a step to read and the words around its field and answers, the sentence of a failure).
@@ -70,6 +70,8 @@ export const GUIDE = Object.freeze({
 		Object.freeze({ id: "accounts.waiting", when: signIn("waiting"), kind: "wait", target: `${LOGIN_LINE}, [data-part="login-wait"]`, slow: 3 * MINUTE }),
 		Object.freeze({ id: "accounts.ask", when: signIn("ask"), kind: "choose", target: '[data-part="login"] [data-part="prompt-form"]', label: "guide.setup.accounts.ask.label" }),
 		Object.freeze({ id: "accounts.other", when: signIn("other"), kind: "press", target: '[data-action="cancel-login"]' }),
+		// Improvement 1061: before the failure, whose button signs in the usual way again and leaves GPT silent on this plan; before the end, because GPT does not answer yet.
+		Object.freeze({ id: "accounts.oneMore", when: '[data-step="accounts"] [data-action="one-more"]', kind: "press", target: '[data-action="one-more"]', clear: '[data-part="one-more"] p, [data-part="login-end-line"]' }),
 		Object.freeze({ id: "accounts.failed", when: '[data-step="accounts"] [data-part="login-end"][data-stage="failed"]', kind: "press", target: '[data-action="sign-in-again"]', clear: '[data-part="login-end-line"]' }),
 		Object.freeze({ id: "accounts.ready", when: '[data-step="accounts"][data-ready="true"]', kind: "press", target: NEXT, label: "guide.setup.accounts.ready.label", ended: true }),
 		Object.freeze({ id: "accounts.unread", when: '[data-step="accounts"] [data-action="retry"]', kind: "press", target: '#accounts-body [data-action="retry"]', clear: '#accounts-body [data-part="failure"]' }),
@@ -181,7 +183,8 @@ export function installGuide(doc, win, { page, say, storage, now }) {
 		frame = 0;
 		if (!open()) return;
 		const view = { width: win.innerWidth, height: win.innerHeight };
-		const hole = holeBox(visibleBoxes(doc, entry.target), view);
+		const lit = visibleBoxes(doc, entry.target);
+		const hole = holeBox(entry.kind === "press" ? lit.slice(0, 1) : lit, view);
 		// A place that is not on the page has no guide; the page's next change draws it.
 		root.hidden = hole === null;
 		if (hole === null) return;

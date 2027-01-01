@@ -81,7 +81,7 @@ export default {
 		"installSteps.notify.press": "\"허용\"을 누르세요. 지그미니가 답하거나 물을 때 알림을 받습니다.",
 		"installSteps.connect.title": "컴퓨터와 연결",
 		"installSteps.connect.why": "앱은 어느 컴퓨터와 이어질지 아직 모릅니다.",
-		"installSteps.connect.press": "앱에서 \"Enroll with a QR code\"(QR로 등록)를 누르세요. 그다음 컴퓨터 화면의 기기 등록에서 생성을 눌러 나온 QR 코드를 찍습니다.",
+		"installSteps.connect.press": "앱에서 \"QR로 등록\"(Enroll with a QR code)을 누르세요. 그다음 컴퓨터 화면의 기기 등록에서 생성을 눌러 나온 QR 코드를 찍습니다.",
 		"installSteps.blocked.title": "설치가 멈추면",
 		"installSteps.blocked.text": "갤럭시의 \"보안 위험 자동 차단\"이 켜져 있으면 공식 스토어 밖에서 받은 앱은 설치되지 않습니다. 할 수 있는 방법은 {link}에 있습니다. 그 설정을 바꿨다면 설치한 뒤에 다시 켜세요.",
 		"installSteps.blocked.link": "삼성의 안내",
@@ -99,7 +99,7 @@ export default {
 
 /**
  * What the pictures show, by language: the words the phone writes on its windows and buttons, the first screen of the app (which
- * is in English on every phone until somebody chooses a language in it) and, for the last step, the area on the computer's screen.
+ * is in Korean on a Korean phone and in English on every other one) and, for the last step, the area on the computer's screen.
  * A name is `<step>.<part>`. A name nobody confirmed is left out, never left blank, and its picture shows a button without words.
  */
 export const PICTURE_WORDS = {
@@ -148,8 +148,8 @@ export const PICTURE_WORDS = {
 		"notify.window": "지그미니에서 알림을 보내도록 허용하시겠습니까?",
 		"notify.button": "허용",
 		"notify.deny": "허용 안함",
-		"connect.window": "Enroll this device",
-		"connect.button": "Enroll with a QR code",
+		"connect.window": "이 기기를 등록해야 합니다",
+		"connect.button": "QR로 등록",
 		"connect.box": "기기 등록",
 	},
 };

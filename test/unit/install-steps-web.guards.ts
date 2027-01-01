@@ -190,19 +190,21 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		i18n.setLanguage("ko");
 	} },
 	{ name: "the sentences name the computer's areas and the app's first screen with the words those write themselves", run: ({ steps }) => {
-		// The app starts in English on every phone until somebody chooses a language in it (android AppModel), so both languages name its English words.
+		// Before enrollment the app's first screen is in the phone's language (improvement 1036): Korean on a Korean phone, English on every other one.
 		const app = readFileSync(join(ROOT, "android/core/src/main/kotlin/dev/zigmini/core/strings/ScreensStrings.kt"), "utf8");
 		const pair = (key: string) => new RegExp(`"screens\\.pair\\.${key}" to \\("([^"]+)" to "([^"]+)"\\)`).exec(app)!;
 		for (const lang of LANGS) {
 			const { say, shown } = steps.wordsIn(lang);
-			deepStrictEqual([shown("connect.window"), shown("connect.button")], [pair("title")[1], pair("scan")[1]]);
+			const column = lang === "ko" ? 2 : 1;
+			deepStrictEqual([shown("connect.window"), shown("connect.button")], [pair("title")[column], pair("scan")[column]]);
 			strictEqual(shown("connect.box"), main[lang]["settings.enroll.title"]);
 			for (const label of [main[lang]["settings.enroll.title"]!, main[lang]["settings.enroll.renew"]!]) ok(say("installSteps.connect.press").includes(label), `${lang}: ${label}`);
 			strictEqual(say("installPage.download"), main[lang]["settings.apk.title"]);
 			ok(download[lang]["appDownload.installHint"]!.includes(say("installPage.download")), "the line under the QR code names the page's button");
 			for (const reason of ["expired", "invalid"]) for (const label of [main[lang]["settings.apk.title"]!, main[lang]["settings.enroll.renew"]!]) ok(say(`installPage.${reason}`).includes(label), `${lang} ${reason}: ${label}`);
 		}
-		ok(steps.wordsIn("ko").say("installSteps.connect.press").includes(pair("scan")[2]!), "the Korean sentence also gives the Korean name the button has after a language is chosen");
+		ok(steps.wordsIn("en").say("installSteps.connect.press").includes(`"${pair("scan")[1]}"`), "the English sentence names the button");
+		ok(steps.wordsIn("ko").say("installSteps.connect.press").includes(`"${pair("scan")[2]}"(${pair("scan")[1]})`), "the Korean sentence names the button, with its English name for a phone in another language");
 	} },
 	{ name: "the pictures use every name that has words, no name is left blank, and the Korean phone has words for every name the pictures use", run: ({ steps }) => {
 		for (const lang of LANGS) {

@@ -346,6 +346,36 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			strictEqual(side(), "below", tag);
 		}
 	} },
+	{ name: "press: where two accounts have the same button the guide shines on the first alone, keeps its bubble off both notes and buttons, and goes to the other when the first is gone", run: (m) => {
+		const doc = new FakeDocument();
+		const win = new GuideWindow(VIEW.width, VIEW.height);
+		Object.assign(doc, { fonts: { ready: Promise.resolve() } });
+		const [first, second] = [200, 400].map((top) => {
+			const block = doc.createElement("div");
+			block.setAttribute("data-part", "one-more");
+			const note = doc.createElement("p");
+			note.rect = box(300, top, 700, top + 40);
+			const button = doc.createElement("button");
+			button.setAttribute("data-action", "one-more");
+			button.rect = box(300, top + 50, 420, top + 90);
+			block.append(note, button);
+			doc.body.append(block);
+			return { block, note, button };
+		}) as [{ block: FakeEl; note: FakeEl; button: FakeEl }, { block: FakeEl; note: FakeEl; button: FakeEl }];
+		const guide = m.guide.installGuide(doc as unknown as Document, win as unknown as Window & typeof globalThis, { page: "setup", storage: new FakeStorage(), now: () => 0, say: (key) => m.words.en[key] ?? `missing:${key}` });
+		const part = (name: string) => doc.querySelector(`.guide-${name}`)!;
+		part("bubble").rect = box(0, 0, BUBBLE.width, BUBBLE.height);
+		const px = (name: string, side: string) => Number.parseInt(part(name).style[side] ?? "", 10);
+		const ring = () => box(px("ring", "left"), px("ring", "top"), px("ring", "left") + px("ring", "width"), px("ring", "top") + px("ring", "height"));
+		guide.show("accounts.oneMore");
+		deepStrictEqual([guide.shown(), ring(), part("label").textContent, part("text").textContent], [true, padded(m, first.button.rect!), m.words.en["guide.label.press"], m.words.en["guide.setup.accounts.oneMore"]]);
+		const bubble = box(px("bubble", "left"), px("bubble", "top"), px("bubble", "left") + BUBBLE.width, px("bubble", "top") + BUBBLE.height);
+		deepStrictEqual([first.note, first.button, second.note, second.button].map((el) => apart(bubble, el.rect!)), [true, true, true, true]);
+		first.block.remove();
+		win.changed(doc.body);
+		win.flush();
+		deepStrictEqual(ring(), padded(m, second.button.rect!));
+	} },
 	{ name: "read: the guide shines on the text, keeps its bubble off the field and both answers, and types, chooses and presses nothing", run: (m) => {
 		const p = guidePage(m);
 		p.stage("consent");

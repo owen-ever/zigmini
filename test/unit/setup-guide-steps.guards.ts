@@ -58,13 +58,20 @@ const STAGES = {
 	done: { state: "accounts.ready", parts: [] },
 } as const satisfies Record<LoginStage, { readonly state: string; readonly parts: readonly Part[] }>;
 
-function signInPage(stage: LoginStage, ready = stage === "done"): FakeDocument {
+function signInBox(stage: LoginStage): Part {
 	const { parts } = STAGES[stage];
 	const over = stage === "done" || stage === "failed";
-	const box: Part = over ? [`div[data-part=login-end][data-stage=${stage}]`, ["p[data-part=login-end-line]"], ...parts]
+	return over ? [`div[data-part=login-end][data-stage=${stage}]`, ["p[data-part=login-end-line]"], ...parts]
 		: [`div[data-part=login][data-stage=${stage}]`, ["p[data-part=login-line]"], ...parts, ["button[data-action=cancel-login]"]];
-	return page(settings("accounts", ready, ...providers, box));
 }
+const signInPage = (stage: LoginStage, ready = stage === "done") => page(settings("accounts", ready, ...providers, signInBox(stage)));
+
+/**
+ * A page with a ChatGPT account, which has the block of one more sign-in where `needs` says so (web/accounts.js oneMoreBox), and the sign-in
+ * that runs or ended under the provider `under`. While ChatGPT itself signs in, the page has no such block.
+ */
+const oneMorePage = (needs: boolean, stage?: LoginStage, under = "chatgpt-subscription") => page(settings("accounts", true, ...["anthropic-subscription", "chatgpt-subscription"].map((id): Part => [`li[data-provider=${id}]`, ["button[data-action=sign-in]"],
+	...(needs && id === "chatgpt-subscription" ? [["div[data-part=one-more]", ["p"], ["button[data-action=one-more]"]] as Part] : []), ...(stage !== undefined && id === under ? [signInBox(stage)] : [])])));
 
 interface Phone { readonly access?: string | null; readonly apk?: "qr" | "renew"; readonly enroll?: "qr" | "renew"; readonly request?: "asks" | "allowed"; readonly device?: boolean }
 const shownIf = (on: boolean) => on ? "" : "[hidden]";
@@ -88,6 +95,7 @@ const PHONE: readonly (readonly [string, Phone])[] = [
 const PAGES: readonly (readonly [string, FakeDocument])[] = [
 	...(Object.keys(STAGES) as LoginStage[]).map((stage) => [STAGES[stage].state, signInPage(stage)] as const),
 	["accounts.methods", page(settings("accounts", false, ["div[data-part=login][data-stage=choose]", ["ul[data-part=methods]", ["button[data-option=one]"]]]))],
+	["accounts.oneMore", oneMorePage(true, "failed")],
 	["accounts.provider", page(settings("accounts", false, ...providers))], ["accounts.away", page(settings("accounts", false))],
 	["accounts.reading", page(settings("accounts", false, ["div#accounts-body", ["p[data-part=loading]"]]))],
 	["accounts.unread", page(settings("accounts", false, ["div#accounts-body", ["p[data-part=failure]"], ["button[data-action=retry]"]]))],
@@ -112,10 +120,27 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(m.guide.stateOf(page(settings("accounts", true, ...providers)) as unknown as Document, "setup"), "accounts.ready");
 	} },
 	{ name: "where something went wrong, the bubble keeps off the line that says what, which is there to be read before the button is pressed", run: (m) => {
-		for (const [state, line] of [["accounts.failed", '[data-part="login-end-line"]'], ["accounts.unread", '[data-part="failure"]'], ["phone.denied", "#access-message"], ["phone.problem", "#access-message"]] as const) {
+		for (const [state, line] of [["accounts.oneMore", '[data-part="one-more"] p'], ["accounts.oneMore", '[data-part="login-end-line"]'], ["accounts.failed", '[data-part="login-end-line"]'], ["accounts.unread", '[data-part="failure"]'], ["phone.denied", "#access-message"], ["phone.problem", "#access-message"]] as const) {
 			const doc = PAGES.find(([name]) => name === state)![1], { clear } = m.guide.guideEntry("setup", state)!;
 			ok(clear !== undefined && doc.querySelectorAll(clear).includes(doc.querySelector(line)!), state);
 		}
+	} },
+	{ name: "an account that GPT answers only after one more sign-in has that button as its next step: not while a sign-in runs, again after a cancel, and then the way on", run: (m) => {
+		const state = (...at: Parameters<typeof oneMorePage>) => m.guide.stateOf(oneMorePage(...at) as unknown as Document, "setup");
+		// The page as it is opened, after the first sign-in, and after one more that was cancelled or failed: its "Sign in again" would leave GPT silent.
+		deepStrictEqual([state(true), state(true, "done"), state(true, "failed")], ["accounts.oneMore", "accounts.oneMore", "accounts.oneMore"]);
+		for (const stage of ["starting", "choose", "open", "waiting", "ask", "other"] as const) {
+			strictEqual(state(false, stage), STAGES[stage].state, stage);
+			// A sign-in of the other provider leaves the block on the page and still comes first.
+			strictEqual(state(true, stage, "anthropic-subscription"), STAGES[stage].state, stage);
+		}
+		// One more sign-in that ended well, and an account that never needed one.
+		deepStrictEqual([state(false, "done"), state(false), state(false, "failed")], ["accounts.ready", "accounts.ready", "accounts.failed"]);
+	} },
+	{ name: "the sentence for the phone names the button of the app as a phone in that language shows it, and in Korean also as a phone in another language does", run: (m) => {
+		const [, en, ko] = /"screens\.pair\.scan" to \("([^"]+)" to "([^"]+)"\)/.exec(readFileSync(join(ROOT, "android/core/src/main/kotlin/dev/zigmini/core/strings/ScreensStrings.kt"), "utf8"))!;
+		ok(m.words.en["guide.setup.phone.enroll"]!.includes(`\u201c${en}\u201d`));
+		ok(m.words.ko["guide.setup.phone.enroll"]!.includes(`\u201c${ko}\u201d(${en})`));
 	} },
 	{ name: "the states in which something ended well say so: a sign-in, a phone that connected, the whole setup", run: (m) => {
 		deepStrictEqual(entries(m).filter((entry) => entry.ended === true).map((entry) => [entry.id, entry.kind]), [["accounts.ready", "press"], ["phone.ready", "press"], ["done.ready", "press"]]);
