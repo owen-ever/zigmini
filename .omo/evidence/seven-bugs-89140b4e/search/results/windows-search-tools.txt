@@ -1,0 +1,283 @@
+진짜 윈도우 10(x64)에서 엔진의 find, glob, grep 도구를 불렀습니다. 2027-01-01 KST. tools/windows-all.cmd checks
+before: 네 패치가 없는 엔진(glob-exact까지). after: 네 패치를 올린 엔진. WRONG은 맞는 답과 다른 줄입니다. 윈도우의 내장 찾기 모듈(senpi_grep.win32-x64.node)은 배포판 엔진 0.0.7-beta의 것입니다.
+grep before와 grep after는 처음에 시험 묶음에서 멈췄습니다(곁에 있어야 할 package.json이 없음, 엔진의 오류가 아님). 그 파일을 두고 다시 돌린 결과를 아래에 이었습니다.
+
+table before win32/x64 fd 10.5.2
+   WRONG plain find sub/*.md want 3 got 4: other/sub/e.md sub/a.md sub/b.md sub/bb.md
+   WRONG plain find sub/**/*.md want 5 got 6: other/sub/e.md sub/a.md sub/b.md sub/bb.md sub/deep/c.md sub/deep/er/d.md
+   WRONG plain find sub/** want 8 got 9: other/sub/e.md sub/a.md sub/b.md sub/b.txt sub/bb.md sub/deep sub/deep/c.md sub/deep/er sub/deep/er/d.md
+   WRONG plain find ./sub/*.md want 3 got 0: 
+   WRONG plain find {sub,other}/*.md want 4 got 5: other/a.md other/sub/e.md sub/a.md sub/b.md sub/bb.md
+   WRONG plain find sub/?.md want 2 got 3: other/sub/e.md sub/a.md sub/b.md
+   WRONG plain find s?b/*.md want 3 got 4: other/sub/e.md sub/a.md sub/b.md sub/bb.md
+   WRONG plain find [so]*/*.md want 4 got 5: other/a.md other/sub/e.md sub/a.md sub/b.md sub/bb.md
+   WRONG plain find sub/[!a].md want 1 got 2: other/sub/e.md sub/b.md
+   WRONG plain find sub\*.md want 3 got 4: other/sub/e.md sub/a.md sub/b.md sub/bb.md
+RESULT table before right 180/240
+exact before win32/x64 fd 10.5.2
+   WRONG exact find sub/*.md want 1 got 2: other/sub/e.md sub/a.md
+   WRONG exact find ./sub/*.md want 1 got 0: 
+   WRONG exact find ./*.md want 2 got 0: 
+   WRONG exact find sub\*.md want 1 got 2: other/sub/e.md sub/a.md
+   WRONG exact find deep/*.md want 0 got 2: sub/deep/a.md sub/deep/b.md
+   WRONG exact find sub/**/*.md want 3 got 4: other/sub/e.md sub/a.md sub/deep/a.md sub/deep/b.md
+RESULT exact before right 166/202
+forms before win32/x64 fd 10.5.2
+   stored in several characters: true
+   WRONG find NFC 메모.md want 2 got 1: nfc/메모.md
+   WRONG glob NFC 메모.md want 2 got 1: nfc/메모.md
+   WRONG find NFD 메모.md want 2 got 1: nfd/메모.md
+   WRONG glob NFD 메모.md want 2 got 1: nfd/메모.md
+   WRONG find NFC 메?.md want 2 got 1: nfc/메모.md
+   WRONG glob NFC 메?.md want 2 got 1: nfc/메모.md
+   WRONG find NFD 메?.md want 2 got 0: 
+   WRONG glob NFD 메?.md want 2 got 0: 
+   WRONG find NFC 메*.md want 2 got 1: nfc/메모.md
+   WRONG glob NFC 메*.md want 2 got 1: nfc/메모.md
+   WRONG find NFD 메*.md want 2 got 1: nfd/메모.md
+   WRONG glob NFD 메*.md want 2 got 1: nfd/메모.md
+   WRONG find NFC *모.md want 2 got 1: nfc/메모.md
+   WRONG glob NFC *모.md want 2 got 1: nfc/메모.md
+   WRONG find NFD *모.md want 2 got 1: nfd/메모.md
+   WRONG glob NFD *모.md want 2 got 1: nfd/메모.md
+   WRONG find NFC [메]모.md want 2 got 1: nfc/메모.md
+   WRONG glob NFC [메]모.md want 2 got 1: nfc/메모.md
+   WRONG find NFD [메]모.md want 2 got 0: 
+   WRONG glob NFD [메]모.md want 2 got 0: 
+   WRONG find NFC [가-힣]모.md want 2 got 1: nfc/메모.md
+   WRONG glob NFC [가-힣]모.md want 2 got 1: nfc/메모.md
+   WRONG find NFD [가-힣]모.md want 2 got 1: ERROR [fd error]: regex parse error:
+   WRONG find opens [가-힣]모.md want 1 got 0: 
+   WRONG glob NFD [가-힣]모.md want 2 got 1: ERROR [fd error]: regex parse error:
+   WRONG glob opens [가-힣]모.md want 1 got 0: 
+   WRONG find NFC {메모,x}.md want 2 got 1: nfc/메모.md
+   WRONG glob NFC {메모,x}.md want 2 got 1: nfc/메모.md
+   WRONG find NFD {메모,x}.md want 2 got 1: nfd/메모.md
+   WRONG glob NFD {메모,x}.md want 2 got 1: nfd/메모.md
+   WRONG find NFC nfd/메?.md want 1 got 0: 
+   WRONG glob NFC nfd/메?.md want 1 got 0: 
+   WRONG find NFD nfd/메?.md want 1 got 0: 
+   WRONG glob NFD nfd/메?.md want 1 got 0: 
+   WRONG find NFC **/메모.md want 2 got 1: nfc/메모.md
+   WRONG glob NFC **/메모.md want 2 got 1: nfc/메모.md
+   WRONG find NFD **/메모.md want 2 got 1: nfd/메모.md
+   WRONG glob NFD **/메모.md want 2 got 1: nfd/메모.md
+   WRONG find NFC ?.md want 4 got 3: nfc/😀.md nfd/a.md 폴더/b.md
+   WRONG glob NFC ?.md want 4 got 3: nfc/😀.md nfd/a.md 폴더/b.md
+   WRONG find NFC ??.md want 2 got 1: nfc/메모.md
+   WRONG glob NFC ??.md want 2 got 1: nfc/메모.md
+   WRONG find NFC ????.md want 1 got 1: nfd/메모.md
+   WRONG glob NFC ????.md want 1 got 1: nfd/메모.md
+   WRONG find NFC 각.md want 1 got 0: 
+   WRONG glob NFC 각.md want 1 got 0: 
+   WRONG find NFD 가*.md want 0 got 1: nfd/각.md
+   WRONG glob NFD 가*.md want 0 got 1: nfd/각.md
+   WRONG find NFC é*.md want 1 got 0: 
+   WRONG glob NFC é*.md want 1 got 0: 
+   WRONG find NFC 폴더/*.md want 1 got 0: 
+   WRONG glob NFC 폴더/*.md want 1 got 0: 
+   WRONG find NFC *더/?.md want 1 got 0: 
+   WRONG glob NFC *더/?.md want 1 got 0: 
+   WRONG find NFC <ABS>/nfd/메모.md want 1 got 0: 
+   WRONG glob NFC <ABS>/nfd/메모.md want 1 got 0: 
+   WRONG find NFC <ABS>/nfd/메?.md want 1 got 0: 
+   WRONG glob NFC <ABS>/nfd/메?.md want 1 got 0: 
+   WRONG find NFD <ABS>/nfd/메?.md want 1 got 0: 
+   WRONG glob NFD <ABS>/nfd/메?.md want 1 got 0: 
+RESULT forms before right 88/148
+kept before win32/x64 fd 10.5.2
+   *.md [".dot/e.md","keep/a.md","keep/b.md","keep/c.md","keep/deep/g.md","keep/node_modules/f.md"]
+   **/*.md [".dot/e.md","keep/a.md","keep/b.md","keep/c.md","keep/deep/g.md","keep/node_modules/f.md"]
+   keep/*.md ["keep/a.md","keep/b.md","keep/c.md"]
+   keep/**/*.md ["keep/a.md","keep/b.md","keep/c.md","keep/deep/g.md","keep/node_modules/f.md"]
+   <ABS>/**/*.md [".dot/e.md","keep/a.md","keep/b.md","keep/c.md","keep/deep/g.md","keep/node_modules/f.md"]
+   <ABS>/keep/**/*.md ["keep/a.md","keep/b.md","keep/c.md","keep/deep/g.md","keep/node_modules/f.md"]
+   [a ["ERROR [fd error]: error parsing glob '[a': unclosed character class; missing ']'"]
+   {a,b ["ERROR [fd error]: error parsing glob '{a,b': unclosed alternate group; missing '}' (maybe escape '{' with '[{]'?)"]
+   a}.md ["ERROR [fd error]: error parsing glob 'a}.md': unopened alternate group; missing '{' (maybe escape '}' with '[}]'?)"]
+   keep/[a ["ERROR [fd error]: error parsing glob 'keep/[a': unclosed character class; missing ']'"]
+   nothing.md []
+   limit 2 **/*.md ["<file>\n<file>\n","[2 results limit reached. Use limit=4 for more, or refine pattern]"]
+   limit 2 <ABS>/**/*.md ["<file>\n<file>\n","[2 results limit reached. Use limit=4 for more, or refine pattern]"]
+   no folder ["ERROR ENOENT: no such file or directory, stat '<folder>/kept/none'"]
+table after win32/x64 fd 10.5.2
+RESULT table after right 240/240
+exact after win32/x64 fd 10.5.2
+RESULT exact after right 202/202
+forms after win32/x64 fd 10.5.2
+   stored in several characters: true
+RESULT forms after right 148/148
+kept after win32/x64 fd 10.5.2
+   *.md [".dot/e.md","keep/a.md","keep/b.md","keep/c.md","keep/deep/g.md","keep/node_modules/f.md"]
+   **/*.md [".dot/e.md","keep/a.md","keep/b.md","keep/c.md","keep/deep/g.md","keep/node_modules/f.md"]
+   keep/*.md ["keep/a.md","keep/b.md","keep/c.md"]
+   keep/**/*.md ["keep/a.md","keep/b.md","keep/c.md","keep/deep/g.md","keep/node_modules/f.md"]
+   <ABS>/**/*.md [".dot/e.md","keep/a.md","keep/b.md","keep/c.md","keep/deep/g.md","keep/node_modules/f.md"]
+   <ABS>/keep/**/*.md ["keep/a.md","keep/b.md","keep/c.md","keep/deep/g.md","keep/node_modules/f.md"]
+   [a ["ERROR [fd error]: error parsing glob '[a': unclosed character class; missing ']'"]
+   {a,b ["ERROR [fd error]: error parsing glob '{a,b': unclosed alternate group; missing '}' (maybe escape '{' with '[{]'?)"]
+   a}.md ["ERROR [fd error]: error parsing glob 'a}.md': unopened alternate group; missing '{' (maybe escape '}' with '[}]'?)"]
+   keep/[a ["ERROR [fd error]: error parsing glob 'keep/[a': unclosed character class; missing ']'"]
+   nothing.md []
+   limit 2 **/*.md ["<file>\n<file>\n","[2 results limit reached. Use limit=4 for more, or refine pattern]"]
+   limit 2 <ABS>/**/*.md ["<file>\n<file>\n","[2 results limit reached. Use limit=4 for more, or refine pattern]"]
+   no folder ["ERROR ENOENT: no such file or directory, stat '<folder>/kept/none'"]
+table before win32/x64 fd 10.5.0
+   WRONG plain find sub/*.md want 3 got 4: other/sub/e.md sub/a.md sub/b.md sub/bb.md
+   WRONG plain find sub/**/*.md want 5 got 6: other/sub/e.md sub/a.md sub/b.md sub/bb.md sub/deep/c.md sub/deep/er/d.md
+   WRONG plain find sub/** want 8 got 9: other/sub/e.md sub/a.md sub/b.md sub/b.txt sub/bb.md sub/deep sub/deep/c.md sub/deep/er sub/deep/er/d.md
+   WRONG plain find ./sub/*.md want 3 got 0: 
+   WRONG plain find {sub,other}/*.md want 4 got 5: other/a.md other/sub/e.md sub/a.md sub/b.md sub/bb.md
+   WRONG plain find sub/?.md want 2 got 3: other/sub/e.md sub/a.md sub/b.md
+   WRONG plain find s?b/*.md want 3 got 4: other/sub/e.md sub/a.md sub/b.md sub/bb.md
+   WRONG plain find [so]*/*.md want 4 got 5: other/a.md other/sub/e.md sub/a.md sub/b.md sub/bb.md
+   WRONG plain find sub/[!a].md want 1 got 2: other/sub/e.md sub/b.md
+   WRONG plain find sub\*.md want 3 got 4: other/sub/e.md sub/a.md sub/b.md sub/bb.md
+RESULT table before right 180/240
+exact before win32/x64 fd 10.5.0
+   WRONG exact find sub/*.md want 1 got 2: other/sub/e.md sub/a.md
+   WRONG exact find ./sub/*.md want 1 got 0: 
+   WRONG exact find ./*.md want 2 got 0: 
+   WRONG exact find sub\*.md want 1 got 2: other/sub/e.md sub/a.md
+   WRONG exact find deep/*.md want 0 got 2: sub/deep/a.md sub/deep/b.md
+   WRONG exact find sub/**/*.md want 3 got 4: other/sub/e.md sub/a.md sub/deep/a.md sub/deep/b.md
+RESULT exact before right 166/202
+forms before win32/x64 fd 10.5.0
+   stored in several characters: true
+   WRONG find NFC 메모.md want 2 got 1: nfc/메모.md
+   WRONG glob NFC 메모.md want 2 got 1: nfc/메모.md
+   WRONG find NFD 메모.md want 2 got 1: nfd/메모.md
+   WRONG glob NFD 메모.md want 2 got 1: nfd/메모.md
+   WRONG find NFC 메?.md want 2 got 1: nfc/메모.md
+   WRONG glob NFC 메?.md want 2 got 1: nfc/메모.md
+   WRONG find NFD 메?.md want 2 got 0: 
+   WRONG glob NFD 메?.md want 2 got 0: 
+   WRONG find NFC 메*.md want 2 got 1: nfc/메모.md
+   WRONG glob NFC 메*.md want 2 got 1: nfc/메모.md
+   WRONG find NFD 메*.md want 2 got 1: nfd/메모.md
+   WRONG glob NFD 메*.md want 2 got 1: nfd/메모.md
+   WRONG find NFC *모.md want 2 got 1: nfc/메모.md
+   WRONG glob NFC *모.md want 2 got 1: nfc/메모.md
+   WRONG find NFD *모.md want 2 got 1: nfd/메모.md
+   WRONG glob NFD *모.md want 2 got 1: nfd/메모.md
+   WRONG find NFC [메]모.md want 2 got 1: nfc/메모.md
+   WRONG glob NFC [메]모.md want 2 got 1: nfc/메모.md
+   WRONG find NFD [메]모.md want 2 got 0: 
+   WRONG glob NFD [메]모.md want 2 got 0: 
+   WRONG find NFC [가-힣]모.md want 2 got 1: nfc/메모.md
+   WRONG glob NFC [가-힣]모.md want 2 got 1: nfc/메모.md
+   WRONG find NFD [가-힣]모.md want 2 got 1: ERROR [fd error]: regex parse error:
+   WRONG find opens [가-힣]모.md want 1 got 0: 
+   WRONG glob NFD [가-힣]모.md want 2 got 1: ERROR [fd error]: regex parse error:
+   WRONG glob opens [가-힣]모.md want 1 got 0: 
+   WRONG find NFC {메모,x}.md want 2 got 1: nfc/메모.md
+   WRONG glob NFC {메모,x}.md want 2 got 1: nfc/메모.md
+   WRONG find NFD {메모,x}.md want 2 got 1: nfd/메모.md
+   WRONG glob NFD {메모,x}.md want 2 got 1: nfd/메모.md
+   WRONG find NFC nfd/메?.md want 1 got 0: 
+   WRONG glob NFC nfd/메?.md want 1 got 0: 
+   WRONG find NFD nfd/메?.md want 1 got 0: 
+   WRONG glob NFD nfd/메?.md want 1 got 0: 
+   WRONG find NFC **/메모.md want 2 got 1: nfc/메모.md
+   WRONG glob NFC **/메모.md want 2 got 1: nfc/메모.md
+   WRONG find NFD **/메모.md want 2 got 1: nfd/메모.md
+   WRONG glob NFD **/메모.md want 2 got 1: nfd/메모.md
+   WRONG find NFC ?.md want 4 got 3: nfc/😀.md nfd/a.md 폴더/b.md
+   WRONG glob NFC ?.md want 4 got 3: nfc/😀.md nfd/a.md 폴더/b.md
+   WRONG find NFC ??.md want 2 got 1: nfc/메모.md
+   WRONG glob NFC ??.md want 2 got 1: nfc/메모.md
+   WRONG find NFC ????.md want 1 got 1: nfd/메모.md
+   WRONG glob NFC ????.md want 1 got 1: nfd/메모.md
+   WRONG find NFC 각.md want 1 got 0: 
+   WRONG glob NFC 각.md want 1 got 0: 
+   WRONG find NFD 가*.md want 0 got 1: nfd/각.md
+   WRONG glob NFD 가*.md want 0 got 1: nfd/각.md
+   WRONG find NFC é*.md want 1 got 0: 
+   WRONG glob NFC é*.md want 1 got 0: 
+   WRONG find NFC 폴더/*.md want 1 got 0: 
+   WRONG glob NFC 폴더/*.md want 1 got 0: 
+   WRONG find NFC *더/?.md want 1 got 0: 
+   WRONG glob NFC *더/?.md want 1 got 0: 
+   WRONG find NFC <ABS>/nfd/메모.md want 1 got 0: 
+   WRONG glob NFC <ABS>/nfd/메모.md want 1 got 0: 
+   WRONG find NFC <ABS>/nfd/메?.md want 1 got 0: 
+   WRONG glob NFC <ABS>/nfd/메?.md want 1 got 0: 
+   WRONG find NFD <ABS>/nfd/메?.md want 1 got 0: 
+   WRONG glob NFD <ABS>/nfd/메?.md want 1 got 0: 
+RESULT forms before right 88/148
+kept before win32/x64 fd 10.5.0
+   *.md [".dot/e.md","keep/a.md","keep/b.md","keep/c.md","keep/deep/g.md","keep/node_modules/f.md"]
+   **/*.md [".dot/e.md","keep/a.md","keep/b.md","keep/c.md","keep/deep/g.md","keep/node_modules/f.md"]
+   keep/*.md ["keep/a.md","keep/b.md","keep/c.md"]
+   keep/**/*.md ["keep/a.md","keep/b.md","keep/c.md","keep/deep/g.md","keep/node_modules/f.md"]
+   <ABS>/**/*.md [".dot/e.md","keep/a.md","keep/b.md","keep/c.md","keep/deep/g.md","keep/node_modules/f.md"]
+   <ABS>/keep/**/*.md ["keep/a.md","keep/b.md","keep/c.md","keep/deep/g.md","keep/node_modules/f.md"]
+   [a ["ERROR [fd error]: error parsing glob '[a': unclosed character class; missing ']'"]
+   {a,b ["ERROR [fd error]: error parsing glob '{a,b': unclosed alternate group; missing '}' (maybe escape '{' with '[{]'?)"]
+   a}.md ["ERROR [fd error]: error parsing glob 'a}.md': unopened alternate group; missing '{' (maybe escape '}' with '[}]'?)"]
+   keep/[a ["ERROR [fd error]: error parsing glob 'keep/[a': unclosed character class; missing ']'"]
+   nothing.md []
+   limit 2 **/*.md ["<file>\n<file>\n","[2 results limit reached. Use limit=4 for more, or refine pattern]"]
+   limit 2 <ABS>/**/*.md ["<file>\n<file>\n","[2 results limit reached. Use limit=4 for more, or refine pattern]"]
+   no folder ["ERROR ENOENT: no such file or directory, stat '<folder>/kept/none'"]
+table after win32/x64 fd 10.5.0
+RESULT table after right 240/240
+exact after win32/x64 fd 10.5.0
+RESULT exact after right 202/202
+forms after win32/x64 fd 10.5.0
+   stored in several characters: true
+RESULT forms after right 148/148
+kept after win32/x64 fd 10.5.0
+   *.md [".dot/e.md","keep/a.md","keep/b.md","keep/c.md","keep/deep/g.md","keep/node_modules/f.md"]
+   **/*.md [".dot/e.md","keep/a.md","keep/b.md","keep/c.md","keep/deep/g.md","keep/node_modules/f.md"]
+   keep/*.md ["keep/a.md","keep/b.md","keep/c.md"]
+   keep/**/*.md ["keep/a.md","keep/b.md","keep/c.md","keep/deep/g.md","keep/node_modules/f.md"]
+   <ABS>/**/*.md [".dot/e.md","keep/a.md","keep/b.md","keep/c.md","keep/deep/g.md","keep/node_modules/f.md"]
+   <ABS>/keep/**/*.md ["keep/a.md","keep/b.md","keep/c.md","keep/deep/g.md","keep/node_modules/f.md"]
+   [a ["ERROR [fd error]: error parsing glob '[a': unclosed character class; missing ']'"]
+   {a,b ["ERROR [fd error]: error parsing glob '{a,b': unclosed alternate group; missing '}' (maybe escape '{' with '[{]'?)"]
+   a}.md ["ERROR [fd error]: error parsing glob 'a}.md': unopened alternate group; missing '{' (maybe escape '}' with '[}]'?)"]
+   keep/[a ["ERROR [fd error]: error parsing glob 'keep/[a': unclosed character class; missing ']'"]
+   nothing.md []
+   limit 2 **/*.md ["<file>\n<file>\n","[2 results limit reached. Use limit=4 for more, or refine pattern]"]
+   limit 2 <ABS>/**/*.md ["<file>\n<file>\n","[2 results limit reached. Use limit=4 for more, or refine pattern]"]
+   no folder ["ERROR ENOENT: no such file or directory, stat '<folder>/kept/none'"]
+walk before win32/x64 fd 10.5.0
+RESULT walk before right 101/101
+walk after win32/x64 fd 10.5.0
+RESULT walk after right 101/101
+grep after-rg win32/x64 fd 10.5.0
+   engines {"rg":32}
+RESULT grep after-rg right 32/32
+
+grep before win32/x64 fd 10.5.0
+   WRONG grep and find 메?.md  want 1 got 0: 
+   WRONG grep and find [메]모.md  want 1 got 0: 
+   WRONG grep and find 메???.md  want 0 got 1: 메모.md
+   WRONG grep and find *.md  want 9 got 8: .hid/h.md a.md br[1]/z.md build/x.md nfd/메모.md pkg/build/y.md 메모.md 문서/한글.md
+   WRONG grep and find *.md{,x}  want 9 got 0: 
+   WRONG grep and find ?.md  want 6 got 5: .hid/h.md a.md br[1]/z.md build/x.md pkg/build/y.md
+   WRONG grep and find [!a]*.md  want 8 got 7: .hid/h.md br[1]/z.md build/x.md nfd/메모.md pkg/build/y.md 메모.md 문서/한글.md
+   WRONG grep and find *.ts{,x}  want 5 got 1: src/a.tsx
+   WRONG grep and find src/*.ts  want 2 got 1: src/a.ts
+   WRONG grep and find src/**/*.ts  want 4 got 2: src/a.ts src/gen/g.ts
+   WRONG grep and find src/*.ts pkg want 1 got 0: 
+   WRONG grep and find <ABS>/src/*.ts  want 1 got 0: 
+   WRONG grep and find **/메?.md  want 1 got 0: 
+   WRONG grep ["*.md","!build"] want 7 got 6: .hid/h.md a.md br[1]/z.md nfd/메모.md 메모.md 문서/한글.md
+   WRONG grep ["!메?.md","*.md"] want 7 got 8: .hid/h.md a.md br[1]/z.md build/x.md nfd/메모.md pkg/build/y.md 메모.md 문서/한글.md
+   WRONG grep ["*.ts","!src/gen/**"] want 1 got 2: pkg/src/d.ts pkg/src/gen/h.ts
+   engines {"native":32}
+RESULT grep before right 16/32
+
+1021의 고친 방법을 바꾼 뒤(내장 모듈이 찾고 도구가 거름), 고친 엔진을 다시 묶어 확인한 결과
+table after win32/x64 fd 10.5.2
+RESULT table after right 240/240
+exact after win32/x64 fd 10.5.2
+RESULT exact after right 202/202
+forms after win32/x64 fd 10.5.2
+   stored in several characters: true
+RESULT forms after right 148/148
+grep after win32/x64 fd 10.5.2
+   engines {"native":32}
+RESULT grep after right 32/32

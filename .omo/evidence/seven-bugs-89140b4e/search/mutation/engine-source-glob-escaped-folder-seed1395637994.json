@@ -1,0 +1,107 @@
+{
+  "seed": 1395637994,
+  "candidates": [
+    "host/omo-check/source/senpi/glob-escaped-folder.patch#logical-flip#0#+\t\t\tif (isAbsolute(pattern) || segmentsOf(pattern).map(withoutEscapes).includes(\"..\")) {",
+    "host/omo-check/source/senpi/glob-escaped-folder.patch#escapes-kept#0#+\t\t\tif (isAbsolute(pattern) || segmentsOf(pattern).map(withoutEscapes).includes(\"..\")) {",
+    "host/omo-check/source/senpi/glob-escaped-folder.patch#equality-flip#0#+const segmentsOf = (pattern: string): string[] => pattern.split(process.platform === \"win32\" ? /[\\\\/]/ : \"/\");",
+    "host/omo-check/source/senpi/glob-escaped-folder.patch#platform-swap#0#+const segmentsOf = (pattern: string): string[] => pattern.split(process.platform === \"win32\" ? /[\\\\/]/ : \"/\");",
+    "host/omo-check/source/senpi/glob-escaped-folder.patch#first-escape-only#0#+const withoutEscapes = (segment: string): string => segment.replace(/\\\\(.?)/gs, \"$1\");",
+    "host/omo-check/source/senpi/glob-escaped-folder.patch#character-dropped#0#+const withoutEscapes = (segment: string): string => segment.replace(/\\\\(.?)/gs, \"$1\");",
+    "host/omo-check/source/senpi/glob-escaped-folder.patch#protected-read-as-syntax#0#+\tconst firstGlob = segments.findIndex((segment) => GLOB_SYNTAX.test(segment.replace(/\\\\./gs, \"\")));",
+    "host/omo-check/source/senpi/glob-escaped-folder.patch#escapes-kept#0#+\tconst fixed = segments.slice(0, cut).map(withoutEscapes);",
+    "host/omo-check/source/senpi/glob-escaped-folder.patch#escapes-kept#0#+\tif (rest.map(withoutEscapes).includes(\"..\")) return undefined;"
+  ],
+  "results": [
+    {
+      "id": "host/omo-check/source/senpi/glob-escaped-folder.patch#protected-read-as-syntax#0#+\tconst firstGlob = segments.findIndex((segment) => GLOB_SYNTAX.test(segment.replace(/\\\\./gs, \"\")));",
+      "file": "host/omo-check/source/senpi/glob-escaped-folder.patch",
+      "line": 31,
+      "operator": "protected-read-as-syntax",
+      "killedBy": "bug 1022: a full path, and one with '..', finds what is in a folder whose name has protected characters: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 853,
+      "peakBytes": 111542272
+    },
+    {
+      "id": "host/omo-check/source/senpi/glob-escaped-folder.patch#escapes-kept#0#+\tconst fixed = segments.slice(0, cut).map(withoutEscapes);",
+      "file": "host/omo-check/source/senpi/glob-escaped-folder.patch",
+      "line": 34,
+      "operator": "escapes-kept",
+      "killedBy": "bug 1022: a full path, and one with '..', finds what is in a folder whose name has protected characters: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 871,
+      "peakBytes": 108642304
+    },
+    {
+      "id": "host/omo-check/source/senpi/glob-escaped-folder.patch#first-escape-only#0#+const withoutEscapes = (segment: string): string => segment.replace(/\\\\(.?)/gs, \"$1\");",
+      "file": "host/omo-check/source/senpi/glob-escaped-folder.patch",
+      "line": 20,
+      "operator": "first-escape-only",
+      "killedBy": "bug 1022: a full path, and one with '..', finds what is in a folder whose name has protected characters: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 896,
+      "peakBytes": 110936064
+    },
+    {
+      "id": "host/omo-check/source/senpi/glob-escaped-folder.patch#character-dropped#0#+const withoutEscapes = (segment: string): string => segment.replace(/\\\\(.?)/gs, \"$1\");",
+      "file": "host/omo-check/source/senpi/glob-escaped-folder.patch",
+      "line": 20,
+      "operator": "character-dropped",
+      "killedBy": "bug 1022: a full path, and one with '..', finds what is in a folder whose name has protected characters: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 958,
+      "peakBytes": 111116288
+    },
+    {
+      "id": "host/omo-check/source/senpi/glob-escaped-folder.patch#escapes-kept#0#+\tif (rest.map(withoutEscapes).includes(\"..\")) return undefined;",
+      "file": "host/omo-check/source/senpi/glob-escaped-folder.patch",
+      "line": 37,
+      "operator": "escapes-kept",
+      "killedBy": "a protected '..' is still the folder above, so a search that may not leave its folder refuses it: Missing expected rejection: */\\.\\./\\.\\./*.md",
+      "verdict": "killed",
+      "ms": 1272,
+      "peakBytes": 114278400
+    },
+    {
+      "id": "host/omo-check/source/senpi/glob-escaped-folder.patch#equality-flip#0#+const segmentsOf = (pattern: string): string[] => pattern.split(process.platform === \"win32\" ? /[\\\\/]/ : \"/\");",
+      "file": "host/omo-check/source/senpi/glob-escaped-folder.patch",
+      "line": 19,
+      "operator": "equality-flip",
+      "killedBy": "bug 1022: a full path, and one with '..', finds what is in a folder whose name has protected characters: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 1254,
+      "peakBytes": 106201088
+    },
+    {
+      "id": "host/omo-check/source/senpi/glob-escaped-folder.patch#escapes-kept#0#+\t\t\tif (isAbsolute(pattern) || segmentsOf(pattern).map(withoutEscapes).includes(\"..\")) {",
+      "file": "host/omo-check/source/senpi/glob-escaped-folder.patch",
+      "line": 10,
+      "operator": "escapes-kept",
+      "killedBy": "bug 1022: a full path, and one with '..', finds what is in a folder whose name has protected characters: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 1299,
+      "peakBytes": 97910784
+    },
+    {
+      "id": "host/omo-check/source/senpi/glob-escaped-folder.patch#platform-swap#0#+const segmentsOf = (pattern: string): string[] => pattern.split(process.platform === \"win32\" ? /[\\\\/]/ : \"/\");",
+      "file": "host/omo-check/source/senpi/glob-escaped-folder.patch",
+      "line": 19,
+      "operator": "platform-swap",
+      "killedBy": "bug 1022: a full path, and one with '..', finds what is in a folder whose name has protected characters: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 1287,
+      "peakBytes": 97173504
+    },
+    {
+      "id": "host/omo-check/source/senpi/glob-escaped-folder.patch#logical-flip#0#+\t\t\tif (isAbsolute(pattern) || segmentsOf(pattern).map(withoutEscapes).includes(\"..\")) {",
+      "file": "host/omo-check/source/senpi/glob-escaped-folder.patch",
+      "line": 10,
+      "operator": "logical-flip",
+      "killedBy": "bug 1022: a full path, and one with '..', finds what is in a folder whose name has protected characters: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 1070,
+      "peakBytes": 97288192
+    }
+  ],
+  "survivors": []
+}

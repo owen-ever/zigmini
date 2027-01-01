@@ -1,0 +1,217 @@
+{
+  "seed": 1296474414,
+  "candidates": [
+    "host/omo-check/source/senpi/glob-anchored.patch#every-depth-again#0#+\t\tconst glob = fdStars(anchored ? pattern : `**/${pattern}`);",
+    "host/omo-check/source/senpi/glob-anchored.patch#every-depth-again#0#+\t\t\tif (matcher.test(anchored ? relative : dirent.name)) {",
+    "host/omo-check/source/senpi/glob-anchored.patch#logical-flip#0#+\tanchored ||= pattern.includes(\"/\");",
+    "host/omo-check/source/senpi/glob-anchored.patch#start-not-seen#0#+\tanchored ||= pattern.includes(\"/\");",
+    "host/omo-check/source/senpi/glob-anchored.patch#statement-dropped#0#+\tanchored ||= pattern.includes(\"/\");",
+    "host/omo-check/source/senpi/glob-anchored.patch#dot-kept#0#+\tpattern = pattern.replace(/^(?:\\.\\/)+/, \"\");",
+    "host/omo-check/source/senpi/glob-anchored.patch#one-dot-only#0#+\tpattern = pattern.replace(/^(?:\\.\\/)+/, \"\");",
+    "host/omo-check/source/senpi/glob-anchored.patch#equality-flip#0#+\tconst slashed = process.platform === \"win32\" ? pattern.replaceAll(\"\\\\\", \"/\") : pattern;",
+    "host/omo-check/source/senpi/glob-anchored.patch#platform-swap#0#+\tconst slashed = process.platform === \"win32\" ? pattern.replaceAll(\"\\\\\", \"/\") : pattern;",
+    "host/omo-check/source/senpi/glob-anchored.patch#logical-flip#0#+\tif (!slashed.includes(\"/\") || path.isAbsolute(pattern) || slashed.startsWith(\"**/\") || slashed.split(\"/\").includes(\"..\")) return undefined;",
+    "host/omo-check/source/senpi/glob-anchored.patch#logical-flip#1#+\tif (!slashed.includes(\"/\") || path.isAbsolute(pattern) || slashed.startsWith(\"**/\") || slashed.split(\"/\").includes(\"..\")) return undefined;",
+    "host/omo-check/source/senpi/glob-anchored.patch#logical-flip#2#+\tif (!slashed.includes(\"/\") || path.isAbsolute(pattern) || slashed.startsWith(\"**/\") || slashed.split(\"/\").includes(\"..\")) return undefined;",
+    "host/omo-check/source/senpi/glob-anchored.patch#negation-removal#0#+\tif (!slashed.includes(\"/\") || path.isAbsolute(pattern) || slashed.startsWith(\"**/\") || slashed.split(\"/\").includes(\"..\")) return undefined;",
+    "host/omo-check/source/senpi/glob-anchored.patch#dot-kept#0#+\treturn `This pattern starts at ${searchPath}. Before you say that a file does not exist, look in every folder below it with '**/${slashed.replace(/^(?:\\.\\/)+/, \"\")}'`;",
+    "host/omo-check/source/senpi/glob-anchored.patch#one-dot-only#0#+\treturn `This pattern starts at ${searchPath}. Before you say that a file does not exist, look in every folder below it with '**/${slashed.replace(/^(?:\\.\\/)+/, \"\")}'`;",
+    "host/omo-check/source/senpi/glob-anchored.patch#equality-flip#0#+\t\t\t\t\t\t\tconst hints = [deeperHint(pattern, searchPath), unsearchedNotice].filter((hint) => hint !== undefined);",
+    "host/omo-check/source/senpi/glob-anchored.patch#hint-dropped#0#+\t\t\t\t\t\t\tconst hints = [deeperHint(pattern, searchPath), unsearchedNotice].filter((hint) => hint !== undefined);",
+    "host/omo-check/source/senpi/glob-anchored.patch#equality-flip#0#+\t\t\t\t\t\t\t\t\t\thints.length === 0"
+  ],
+  "results": [
+    {
+      "id": "host/omo-check/source/senpi/glob-anchored.patch#statement-dropped#0#+\tanchored ||= pattern.includes(\"/\");",
+      "file": "host/omo-check/source/senpi/glob-anchored.patch",
+      "line": 132,
+      "operator": "statement-dropped",
+      "killedBy": "bug 1019: a pattern with a folder starts at the search path, with fd on every platform and without it, and fd goes no deeper: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 1365,
+      "peakBytes": 189530112
+    },
+    {
+      "id": "host/omo-check/source/senpi/glob-anchored.patch#logical-flip#1#+\tif (!slashed.includes(\"/\") || path.isAbsolute(pattern) || slashed.startsWith(\"**/\") || slashed.split(\"/\").includes(\"..\")) return undefined;",
+      "file": "host/omo-check/source/senpi/glob-anchored.patch",
+      "line": 33,
+      "operator": "logical-flip",
+      "killedBy": "the empty answer of a pattern that looked everywhere, or that names its own folder, gives no other pattern: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 1592,
+      "peakBytes": 203997184
+    },
+    {
+      "id": "host/omo-check/source/senpi/glob-anchored.patch#equality-flip#0#+\t\t\t\t\t\t\tconst hints = [deeperHint(pattern, searchPath), unsearchedNotice].filter((hint) => hint !== undefined);",
+      "file": "host/omo-check/source/senpi/glob-anchored.patch",
+      "line": 53,
+      "operator": "equality-flip",
+      "killedBy": "bug 1019: the empty answer of such a pattern gives the pattern for every folder: The input did not match the regular expression /^\\[.*\\/work\\b.*'\\*\\*\\/src\\/d\\.ts'\\]$/. Input:",
+      "verdict": "killed",
+      "ms": 1565,
+      "peakBytes": 195067904
+    },
+    {
+      "id": "host/omo-check/source/senpi/glob-anchored.patch#one-dot-only#0#+\tpattern = pattern.replace(/^(?:\\.\\/)+/, \"\");",
+      "file": "host/omo-check/source/senpi/glob-anchored.patch",
+      "line": 133,
+      "operator": "one-dot-only",
+      "killedBy": "bug 1019: a pattern with a folder starts at the search path, with fd on every platform and without it, and fd goes no deeper: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 1711,
+      "peakBytes": 188448768
+    },
+    {
+      "id": "host/omo-check/source/senpi/glob-anchored.patch#logical-flip#0#+\tanchored ||= pattern.includes(\"/\");",
+      "file": "host/omo-check/source/senpi/glob-anchored.patch",
+      "line": 132,
+      "operator": "logical-flip",
+      "killedBy": "bug 1019: a pattern with a folder starts at the search path, with fd on every platform and without it, and fd goes no deeper: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 1526,
+      "peakBytes": 180092928
+    },
+    {
+      "id": "host/omo-check/source/senpi/glob-anchored.patch#logical-flip#0#+\tif (!slashed.includes(\"/\") || path.isAbsolute(pattern) || slashed.startsWith(\"**/\") || slashed.split(\"/\").includes(\"..\")) return undefined;",
+      "file": "host/omo-check/source/senpi/glob-anchored.patch",
+      "line": 33,
+      "operator": "logical-flip",
+      "killedBy": "the empty answer of a pattern that looked everywhere, or that names its own folder, gives no other pattern: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 1463,
+      "peakBytes": 201228288
+    },
+    {
+      "id": "host/omo-check/source/senpi/glob-anchored.patch#platform-swap#0#+\tconst slashed = process.platform === \"win32\" ? pattern.replaceAll(\"\\\\\", \"/\") : pattern;",
+      "file": "host/omo-check/source/senpi/glob-anchored.patch",
+      "line": 32,
+      "operator": "platform-swap",
+      "killedBy": "bug 1019: the empty answer of such a pattern gives the pattern for every folder: The \"string\" argument must be of type string. Received type undefined (undefined)",
+      "verdict": "killed",
+      "ms": 1420,
+      "peakBytes": 202113024
+    },
+    {
+      "id": "host/omo-check/source/senpi/glob-anchored.patch#start-not-seen#0#+\tanchored ||= pattern.includes(\"/\");",
+      "file": "host/omo-check/source/senpi/glob-anchored.patch",
+      "line": 132,
+      "operator": "start-not-seen",
+      "killedBy": "bug 1019: a pattern with a folder starts at the search path, with fd on every platform and without it, and fd goes no deeper: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 1249,
+      "peakBytes": 191250432
+    },
+    {
+      "id": "host/omo-check/source/senpi/glob-anchored.patch#every-depth-again#0#+\t\tconst glob = fdStars(anchored ? pattern : `**/${pattern}`);",
+      "file": "host/omo-check/source/senpi/glob-anchored.patch",
+      "line": 91,
+      "operator": "every-depth-again",
+      "killedBy": "bug 1019: a pattern with a folder starts at the search path, with fd on every platform and without it, and fd goes no deeper: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 1240,
+      "peakBytes": 192462848
+    },
+    {
+      "id": "host/omo-check/source/senpi/glob-anchored.patch#hint-dropped#0#+\t\t\t\t\t\t\tconst hints = [deeperHint(pattern, searchPath), unsearchedNotice].filter((hint) => hint !== undefined);",
+      "file": "host/omo-check/source/senpi/glob-anchored.patch",
+      "line": 53,
+      "operator": "hint-dropped",
+      "killedBy": "bug 1019: the empty answer of such a pattern gives the pattern for every folder: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 1460,
+      "peakBytes": 197967872
+    },
+    {
+      "id": "host/omo-check/source/senpi/glob-anchored.patch#dot-kept#0#+\treturn `This pattern starts at ${searchPath}. Before you say that a file does not exist, look in every folder below it with '**/${slashed.replace(/^(?:\\.\\/)+/, \"\")}'`;",
+      "file": "host/omo-check/source/senpi/glob-anchored.patch",
+      "line": 34,
+      "operator": "dot-kept",
+      "killedBy": "bug 1019: the empty answer of such a pattern gives the pattern for every folder: The input did not match the regular expression /^\\[.*\\/work\\b.*'\\*\\*\\/src\\/d\\.ts'\\]$/. Input:",
+      "verdict": "killed",
+      "ms": 1421,
+      "peakBytes": 198754304
+    },
+    {
+      "id": "host/omo-check/source/senpi/glob-anchored.patch#dot-kept#0#+\tpattern = pattern.replace(/^(?:\\.\\/)+/, \"\");",
+      "file": "host/omo-check/source/senpi/glob-anchored.patch",
+      "line": 133,
+      "operator": "dot-kept",
+      "killedBy": "bug 1019: a pattern with a folder starts at the search path, with fd on every platform and without it, and fd goes no deeper: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 1321,
+      "peakBytes": 193658880
+    },
+    {
+      "id": "host/omo-check/source/senpi/glob-anchored.patch#equality-flip#0#+\t\t\t\t\t\t\t\t\t\thints.length === 0",
+      "file": "host/omo-check/source/senpi/glob-anchored.patch",
+      "line": 58,
+      "operator": "equality-flip",
+      "killedBy": "bug 1019: the empty answer of such a pattern gives the pattern for every folder: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 1561,
+      "peakBytes": 182534144
+    },
+    {
+      "id": "host/omo-check/source/senpi/glob-anchored.patch#logical-flip#2#+\tif (!slashed.includes(\"/\") || path.isAbsolute(pattern) || slashed.startsWith(\"**/\") || slashed.split(\"/\").includes(\"..\")) return undefined;",
+      "file": "host/omo-check/source/senpi/glob-anchored.patch",
+      "line": 33,
+      "operator": "logical-flip",
+      "killedBy": "the empty answer of a pattern that looked everywhere, or that names its own folder, gives no other pattern: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 1368,
+      "peakBytes": 203816960
+    },
+    {
+      "id": "host/omo-check/source/senpi/glob-anchored.patch#every-depth-again#0#+\t\t\tif (matcher.test(anchored ? relative : dirent.name)) {",
+      "file": "host/omo-check/source/senpi/glob-anchored.patch",
+      "line": 110,
+      "operator": "every-depth-again",
+      "killedBy": "bug 1019: a pattern with a folder starts at the search path, with fd on every platform and without it, and fd goes no deeper: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 1282,
+      "peakBytes": 187170816
+    },
+    {
+      "id": "host/omo-check/source/senpi/glob-anchored.patch#negation-removal#0#+\tif (!slashed.includes(\"/\") || path.isAbsolute(pattern) || slashed.startsWith(\"**/\") || slashed.split(\"/\").includes(\"..\")) return undefined;",
+      "file": "host/omo-check/source/senpi/glob-anchored.patch",
+      "line": 33,
+      "operator": "negation-removal",
+      "killedBy": "bug 1019: the empty answer of such a pattern gives the pattern for every folder: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 1828,
+      "peakBytes": 198492160
+    },
+    {
+      "id": "host/omo-check/source/senpi/glob-anchored.patch#equality-flip#0#+\tconst slashed = process.platform === \"win32\" ? pattern.replaceAll(\"\\\\\", \"/\") : pattern;",
+      "file": "host/omo-check/source/senpi/glob-anchored.patch",
+      "line": 32,
+      "operator": "equality-flip",
+      "killedBy": "bug 1019: the empty answer of such a pattern gives the pattern for every folder: The \"string\" argument must be of type string. Received type undefined (undefined)",
+      "verdict": "killed",
+      "ms": 2264,
+      "peakBytes": 200146944
+    },
+    {
+      "id": "host/omo-check/source/senpi/glob-anchored.patch#one-dot-only#0#+\treturn `This pattern starts at ${searchPath}. Before you say that a file does not exist, look in every folder below it with '**/${slashed.replace(/^(?:\\.\\/)+/, \"\")}'`;",
+      "file": "host/omo-check/source/senpi/glob-anchored.patch",
+      "line": 34,
+      "operator": "one-dot-only",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 1706,
+      "peakBytes": 182779904
+    }
+  ],
+  "survivors": [
+    {
+      "id": "host/omo-check/source/senpi/glob-anchored.patch#one-dot-only#0#+\treturn `This pattern starts at ${searchPath}. Before you say that a file does not exist, look in every folder below it with '**/${slashed.replace(/^(?:\\.\\/)+/, \"\")}'`;",
+      "file": "host/omo-check/source/senpi/glob-anchored.patch",
+      "line": 34,
+      "operator": "one-dot-only",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 1706,
+      "peakBytes": 182779904
+    }
+  ]
+}
