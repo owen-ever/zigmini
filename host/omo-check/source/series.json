@@ -113,6 +113,7 @@
     { "repo": "senpi", "name": "glob-exact" },
     { "repo": "senpi", "name": "glob-anchored" },
     { "repo": "senpi", "name": "glob-name-forms" },
-    { "repo": "senpi", "name": "grep-globs" }
+    { "repo": "senpi", "name": "grep-globs" },
+    { "repo": "senpi", "name": "glob-escaped-folder" }
   ]
 }
