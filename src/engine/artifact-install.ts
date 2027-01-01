@@ -83,7 +83,7 @@ function causeOf(error: unknown): string {
 	return String(code ?? name);
 }
 
-function timer(expired: () => void, ms: number): () => void {
+export function timer(expired: () => void, ms: number): () => void {
 	const id = setTimeout(expired, ms);
 	return () => clearTimeout(id);
 }
@@ -95,7 +95,7 @@ function packageUrl(address: string, registry: string = NPM_REGISTRY): URL | nul
 }
 
 /** Downloads at most `limit` bytes to `file`. */
-async function fetchTo(url: URL, file: string, limit: number, watch: NonNullable<ArtifactTools["watch"]>, abort?: AbortSignal): Promise<void> {
+export async function fetchTo(url: URL, file: string, limit: number, watch: NonNullable<ArtifactTools["watch"]>, abort?: AbortSignal, get: typeof fetch = fetch): Promise<void> {
 	const stall = new AbortController();
 	const signal = abort === undefined ? stall.signal : AbortSignal.any([abort, stall.signal]);
 	const stopped = Promise.withResolvers<never>();
@@ -105,7 +105,7 @@ async function fetchTo(url: URL, file: string, limit: number, watch: NonNullable
 	let cancel = watch(expired, STALL_MS);
 	try {
 		// identity: a server that marks the file as gzip-encoded would have it unpacked on the way, and the hash would differ.
-		const response = await Promise.race([fetch(url, { signal, headers: { "accept-encoding": "identity" } }), stopped.promise]);
+		const response = await Promise.race([get(url, { signal, headers: { "accept-encoding": "identity" } }), stopped.promise]);
 		if (!response.ok) throw new SourceError(`http_${response.status}`);
 		const body: ReadableStream<Uint8Array> = response.body ?? new Blob([]).stream();
 		const reader = body.getReader();

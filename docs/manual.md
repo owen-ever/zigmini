@@ -629,6 +629,8 @@ The update button is held, or asks for more, in these cases.
 
 An update restarts the gateway and the bridge. Connections and running chats may drop for a moment. Progress shows below. When it's done, reload the page.
 
+On a slow internet connection the update waits, however long the download takes. If the connection goes dead while the new version is downloading, the update ends after about 4 minutes, 8 at most. The version you use keeps running, and the line below says what happened and what to do.
+
 A newer shared data format needs a compatible engine release. Do not lower the
 stored format number or reset the agent folder. If a new generation refuses to
 start, the update reports that reason and keeps the old running generation when

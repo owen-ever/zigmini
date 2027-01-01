@@ -4,6 +4,7 @@ import { PREV_FILE, promotePending, restorePrev } from "../consent/consent.ts";
 import { type Phase, PREV_ENGINE_FILE, readState, STALE_MS, type UpdateRequest, type UpdateResult, updateDir, writeState } from "./state.ts";
 import { say, setServerLanguage, textIn, type Text } from "../server-text.ts";
 import { readUiLanguage } from "../ui-language.ts";
+import { lineDied } from "../engine/idle-line.ts";
 import { HANDOFF_STRATEGY, type RestartTarget, type ServedFailure, type UntouchedFailure, type UpdateStrategy } from "./strategy.ts";
 import { keepRecords, replaceDatabase } from "./keep-records.ts";
 import { judgeInstallList, PROBLEM_TEXT, problemValues, readInstallList, registrySpec, repairInstallList } from "./install-list.ts";
@@ -46,6 +47,10 @@ const LIST_TANGLED: Text = {
 	},
 };
 const STEP_FAILED: Text = { en: "{what} failed: {detail}", ko: "{what} 실패: {detail}" };
+const LINE_DIED: Text = {
+	en: "{what} stopped because the internet connection broke or brought nothing. Check the internet connection, then update again",
+	ko: "{what} 중에 인터넷 연결이 끊기거나 멈췄습니다. 인터넷 연결을 확인한 뒤 다시 업데이트하세요",
+};
 const SAVE_FAILED: Text = { en: "Saving the current version failed: {detail}", ko: "지금 버전 저장 실패: {detail}" };
 const LOAD_FAILED: Text = { en: "Could not read the files this update needs: {detail}", ko: "업데이트에 필요한 파일을 읽지 못했습니다: {detail}" };
 const NOT_STARTED: Text = { en: "Could not start the update (nothing changed): {error}", ko: "업데이트를 시작하지 못했습니다(바뀐 것 없음): {error}" };
@@ -166,7 +171,10 @@ export async function runHelper(request: UpdateRequest, deps: HelperDeps): Promi
 	const bun = async (args: readonly string[], what: Text) => {
 		const out = await deps.run([deps.bunPath, ...args], dir, env);
 		log(`$ bun ${args.join(" ")} -> ${out.code}`);
-		if (out.code !== 0) throw new StepError(say(STEP_FAILED, { what: say(what), detail: tail(out.stderr || out.stdout) }));
+		if (out.code === 0) return;
+		const output = out.stderr || out.stdout;
+		log(output.trim());
+		throw new StepError(lineDied(output) ? say(LINE_DIED, { what: say(what) }) : say(STEP_FAILED, { what: say(what), detail: tail(output) }));
 	};
 	const prevTgz = join(dir, `prev-${request.from}.tgz`);
 	const registryArgs = deps.registry === null ? [] : ["--registry", deps.registry];
@@ -218,6 +226,7 @@ export async function runHelper(request: UpdateRequest, deps: HelperDeps): Promi
 	/**
 	 * Bug 513: `bun add -g <prev.tgz>` after a registry install leaves the tangled list (install-list.ts), so a package
 	 * that came from the registry comes back from it; the tarball stays the fallback (offline, a development build).
+	 * On a dead line both come back at once: Bun takes an exact version that it has in its cache without asking the registry.
 	 */
 	const reinstall = async () => {
 		if (fromRegistry) {

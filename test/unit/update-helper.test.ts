@@ -19,7 +19,7 @@ import { GUARDS } from "./update-helper.guards.ts";
 
 setLanguage("ko");
 
-const modules = { request, helper, installList, state, strategy, target, consent, text };
+const modules = { request, helper, installList, state, strategy, target, cli, consent, text };
 const ROOT = join(import.meta.dir, "../..");
 
 for (const guard of GUARDS) test(`update-helper guard: ${guard.name}`, () => guard.run(modules));
@@ -89,10 +89,10 @@ test("launchUpdater boots out a previous run, writes the plist and bootstraps it
 });
 
 function fakeGateway(answers: { path: string; status: number; body: unknown }[]) {
-	const sent: { path: string; body: unknown }[] = [];
-	const fetcher = async (url: string, init?: RequestInit) => {
+	const sent: { path: string; body: unknown; timeout: number | boolean | undefined }[] = [];
+	const fetcher = async (url: string, init?: BunFetchRequestInit) => {
 		const path = new URL(url).pathname;
-		sent.push({ path, body: init?.body ? JSON.parse(String(init.body)) : null });
+		sent.push({ path, body: init?.body ? JSON.parse(String(init.body)) : null, timeout: init?.timeout });
 		const index = answers.findIndex((answer) => answer.path === path);
 		if (index < 0) throw new Error("connection refused");
 		const [answer] = answers.splice(index, 1);
@@ -121,6 +121,8 @@ test("zigmini update asks for the new notice in the terminal, records it, retrie
 	const { out, deps } = cliDeps(gw.fetcher, ["동의", "y"]);
 	expect(await cli.updateCommand(["1.0.1"], deps)).toBe(0);
 	expect(gw.sent.map((s) => s.path)).toEqual(["/api/update", "/api/update/consent", "/api/update", "/api/update", "/api/update/state", "/api/update/state"]);
+	// Bug 1038: the gateway answers once it has the whole new package, which a slow line brings after more than Bun's six minutes.
+	expect(gw.sent[0]!.timeout).toBe(false);
 	expect(gw.sent[1]!.body).toEqual({ version: "1.0.1", noticeVersion: 2, answer: "동의" });
 	expect(gw.sent[3]!.body).toEqual({ version: "1.0.1", force: false, confirmSchema: true, origin: "cli" });
 	expect(out.join("")).toContain("새 안내문");

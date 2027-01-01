@@ -19,6 +19,13 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
   - A phone that's already enrolled keeps its language. One thing changes there: errors such as "Gateway error 500" were always in English, even in a Korean app, and are now in the app's language.
   - Not changed: the questions of Android itself (camera, notifications) were in the phone's language already.
   - Compatibility: nothing to do. You need the new app.
+- **An update ends when the internet connection goes dead, and tells you what to do** (bug 1038, work b50d8c68). If nothing arrived any more while the new version was downloading, the update stayed at "Installing the new version" for 36 minutes and didn't say why. In the terminal, `zigmini update` stopped waiting after 15 minutes without a result.
+  - Why: the update downloads with Bun. Bun waits six minutes on a connection that brings nothing, and it tries six times.
+  - Now each try ends after 30 seconds without a single byte, the same limit as for the engine's download. We measured it: the update now ends after 3 minutes and 36 seconds. If the computer can't connect at all, it's 7 and a half minutes, as before, because macOS sets that time.
+  - The page and the terminal then say that the connection broke or brought nothing, and that you should check it and update again. Before, they showed Bun's own error. The version you use keeps running, and the update log keeps Bun's words.
+  - The same goes for the way back to the previous version and for the install list that `zigmini doctor --fix` repairs.
+  - A slow connection isn't cut off: with 28 seconds of silence between the parts, the update still worked. Before it starts, the gateway downloads the package once to read its permission notice, and that download had two minutes in all. So on a line under 1.6 Mbit/s you couldn't update at all. That limit is gone.
+  - Compatibility: nothing to do. The version you have runs the update, not the new one. So this helps from the update after this one.
 
 ## 4.2.1-beta - 2027-01-01
 
