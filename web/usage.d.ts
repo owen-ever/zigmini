@@ -53,6 +53,13 @@ export interface UsageSummary {
 	readonly accounts: number;
 }
 
+/** An account that has used all of its five-hour limit, for the mark of the folded strip. `resetsAt`: an ISO time, or null when the answer names no reset. */
+export interface UsageReached {
+	readonly provider: UsageProvider;
+	readonly number: number;
+	readonly resetsAt: string | null;
+}
+
 export interface UsageAccountRef {
 	readonly provider: UsageProvider;
 	readonly number: number;
@@ -80,6 +87,8 @@ export interface UsagePanel {
 	redraw(): void;
 	/** The number of the folded strip for the provider of the default agent's model; null without a provider or a weekly limit. */
 	summary(provider: UsageProvider | null): UsageSummary | null;
+	/** The accounts at their five-hour limit by the panel's clock, of every provider; none before the first answer. */
+	reached(): UsageReached[];
 }
 
 export const SIDE_KEY: string;
@@ -91,5 +100,6 @@ export function suggested(pace: number, side: UsageSide): number;
 export function untilParts(ms: number): [number, UntilUnit][];
 export function untilText(ms: number): string;
 export function usageSummary(data: UsageData | null, side: UsageSide, provider: UsageProvider | null): UsageSummary | null;
+export function usageReached(data: UsageData | null, now: number): UsageReached[];
 export function firstSignIn(data: UsageData): UsageAccountRef | null;
 export function createUsagePanel(deps: UsagePanelDeps): UsagePanel;

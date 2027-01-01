@@ -2,6 +2,7 @@ package dev.zigmini.app
 
 import dev.zigmini.core.GatewayException
 import dev.zigmini.core.GatewayJson
+import dev.zigmini.core.UiLanguage
 import dev.zigmini.core.Usage
 import dev.zigmini.core.UsageAccount
 import dev.zigmini.core.UsageBar
@@ -11,6 +12,7 @@ import dev.zigmini.core.UsageGap
 import dev.zigmini.core.UsageLimit
 import dev.zigmini.core.UsageNotice
 import dev.zigmini.core.UsageProvider
+import dev.zigmini.core.UsageReached
 import dev.zigmini.core.UsageSide
 import dev.zigmini.core.UsageState
 import dev.zigmini.core.UsageSummary
@@ -24,6 +26,8 @@ import dev.zigmini.core.usageLimits
 import dev.zigmini.core.usageNoticeOf
 import dev.zigmini.core.usageOf
 import dev.zigmini.core.usageProviderOf
+import dev.zigmini.core.usageReachedOf
+import dev.zigmini.core.usageReachedSaid
 import dev.zigmini.core.usageSideOf
 import dev.zigmini.core.usageSuggested
 import dev.zigmini.core.usageSummaryOf
@@ -31,6 +35,7 @@ import dev.zigmini.core.usageTimeText
 import java.io.IOException
 import java.lang.reflect.InvocationTargetException
 import java.time.Instant
+import java.time.ZoneId
 import kotlinx.serialization.json.JsonElement
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -62,11 +67,13 @@ internal class UsageRules(
     val provider: (String?) -> UsageProvider?,
     val summary: (Usage?, UsageProvider?, UsageSide) -> UsageSummary?,
     val suggested: (Double, UsageSide) -> Int,
+    val reached: (Usage?, Long) -> List<UsageReached>,
+    val reachedSaid: (List<UsageReached>, Long, UiLanguage, ZoneId) -> String,
 )
 
 internal val shippedUsage = UsageRules(
     ::usageOf, ::usageLimits, ::usageGapOf, ::usageElapsed, ::usageBarOf, ::usageTimeText, ::usageFailureOf, ::usageDue, ::usageSideOf, ::usageNoticeOf,
-    ::usageProviderOf, ::usageSummaryOf, ::usageSuggested,
+    ::usageProviderOf, ::usageSummaryOf, ::usageSuggested, ::usageReachedOf, ::usageReachedSaid,
 )
 
 private val USAGE_NOW: Long = Instant.parse("2026-12-29T03:00:00Z").toEpochMilli()
@@ -295,6 +302,55 @@ internal fun guardUsageSuggested(rules: UsageRules) {
     }
 }
 
+/**
+ * Mutation guard 12: an account of any provider is at its 5-hour limit while its session of no single model is used up, its values are shown and the reset
+ * is still to come.
+ */
+internal fun guardUsageReached(rules: UsageRules) {
+    val claude = UsageProvider.Claude
+    val chatGpt = UsageProvider.ChatGpt
+    fun session(used: Int, hoursLeft: Double? = 2.0, model: String? = null, seconds: Long = USAGE_SESSION) = usageWin("5h", used, hoursLeft, model, seconds)
+    fun of(vararg windows: UsageWindow, state: UsageState = UsageState.Ok, now: Long = USAGE_NOW) = rules.reached(usage(usageAccount(claude, 1, windows.toList(), state)), now)
+    val one = listOf(UsageReached(claude, 1, usageAt(2.0)))
+
+    assertEquals("nothing was read", emptyList<UsageReached>(), rules.reached(null, USAGE_NOW))
+    assertEquals("no account", emptyList<UsageReached>(), rules.reached(usage(), USAGE_NOW))
+    assertEquals(one, of(session(100)))
+    assertEquals("a little is left", emptyList<UsageReached>(), of(session(99)))
+    assertEquals("the week is another limit", emptyList<UsageReached>(), of(session(100, seconds = USAGE_WEEK)))
+    assertEquals("a limit of one model", emptyList<UsageReached>(), of(session(100, model = "fable")))
+    assertEquals("behind a limit of one model", one, of(session(3, model = "fable"), session(100)))
+
+    assertEquals("old values are shown, so they count", one, of(session(100), state = UsageState.Stale))
+    for (state in listOf(UsageState.Failed, UsageState.SignIn, UsageState.NotShared)) assertEquals("$state", emptyList<UsageReached>(), of(session(100), state = state))
+
+    val reset = USAGE_NOW + 7_200_000
+    assertEquals("a moment before the reset", one, of(session(100), now = reset - 1))
+    for (late in listOf(0L, 1L)) assertEquals("$late ms after the reset", emptyList<UsageReached>(), of(session(100), now = reset + late))
+    assertEquals("no reset is known", listOf(UsageReached(claude, 1, null)), of(session(100, null)))
+
+    val several = usage(
+        usageAccount(claude, 1, listOf(usageWin("7d", 100, 40.0))), usageAccount(claude, 2, listOf(session(100), usageWin("7d", 9, 40.0))),
+        usageAccount(claude, 3, listOf(session(100, -1.0))), usageAccount(chatGpt, 1, listOf(session(100, 1.0))),
+    )
+    assertEquals("of every provider, in the order of the answer", listOf(UsageReached(claude, 2, usageAt(2.0)), UsageReached(chatGpt, 1, usageAt(1.0))), rules.reached(several, USAGE_NOW))
+}
+
+/** Mutation guard 13: the words about the accounts at their 5-hour limit, a sentence pair for each. They are the web page's (web/i18n/insight.js). */
+internal fun guardUsageReachedSaid(rules: UsageRules) {
+    val two = listOf(UsageReached(UsageProvider.ChatGpt, 1, usageAt(2.5)), UsageReached(UsageProvider.Claude, 3, null))
+    fun said(reached: List<UsageReached>, lang: UiLanguage) = rules.reachedSaid(reached, USAGE_NOW, lang, ZoneId.of("UTC"))
+    assertEquals("", said(emptyList(), UiLanguage.EN))
+    assertEquals(
+        "ChatGPT account 1 has used all of its 5-hour limit. It resets at 05:30. Claude account 3 has used all of its 5-hour limit.", said(two, UiLanguage.EN),
+    )
+    assertEquals("ChatGPT 1번 계정이 5시간 제한을 다 썼습니다. 05:30에 초기화됩니다. Claude 3번 계정이 5시간 제한을 다 썼습니다.", said(two, UiLanguage.KO))
+    // A reset after midnight has its date.
+    val tomorrow = listOf(UsageReached(UsageProvider.Claude, 2, usageAt(22.0)))
+    assertEquals("Claude account 2 has used all of its 5-hour limit. It resets at Dec 30, 01:00.", said(tomorrow, UiLanguage.EN))
+    assertEquals("Claude 2번 계정이 5시간 제한을 다 썼습니다. 12월 30일 01:00에 초기화됩니다.", said(tomorrow, UiLanguage.KO))
+}
+
 internal fun usageGuards(rules: UsageRules) {
     guardUsageParse(rules)
     guardUsageLimits(rules)
@@ -307,15 +363,17 @@ internal fun usageGuards(rules: UsageRules) {
     guardUsageNotice(rules)
     guardUsageSummary(rules)
     guardUsageSuggested(rules)
+    guardUsageReached(rules)
+    guardUsageReachedSaid(rules)
 }
 
 private const val USAGE_TARGET = "dev.zigmini.core.UsageKt"
 
-/** The rules and the readers under them. The functions that only put words together are tested in core (UsageApiTest). */
+/** The rules and the readers under them. The functions that only put words together are tested in core (UsageApiTest), but for the words of the strip's mark. */
 private val USAGE_TARGETS = setOf(
     "text", "literal", "time", "usageWindowOf", "usageAccountOf", "usageOf", "usageFailureOf", "limitOf", "usageLimits", "usageAccounts", "usageGapOf",
     "usageUntilReset", "usageElapsed", "usageBarOf", "usageTimeParts", "usageTimeText", "usageDue", "usageSideOf", "usageNoticeOf",
-    "usageProviderOf", "usageSummaryOf", "drawsBefore", "usageSuggested",
+    "usageProviderOf", "usageSummaryOf", "drawsBefore", "usageSuggested", "usageReachedOf", "usageReachedSaid",
 )
 
 private fun isUsageTarget(name: String) = name.substringBefore('$') in USAGE_TARGETS
@@ -395,6 +453,8 @@ internal object UsageMutator : CodeMutator(
             { call("usageProviderOf", it) as UsageProvider? },
             { usage, provider, side -> call("usageSummaryOf", usage, provider, side) as UsageSummary? },
             { pace, side -> call("usageSuggested", pace, side) as Int },
+            { usage, now -> call("usageReachedOf", usage, now) as List<UsageReached> },
+            { reached, now, lang, zone -> call("usageReachedSaid", reached, now, lang, zone) as String },
         )
     }
 }
@@ -421,6 +481,10 @@ class UsageGuardTest {
     @Test fun theNumberOfTheFoldedColumnIsTheWeekTheDefaultAgentsModelDrawsOn() = guardUsageSummary(shippedUsage)
 
     @Test fun theSuggestedUseIsWhereTheMarkStandsInWholePercent() = guardUsageSuggested(shippedUsage)
+
+    @Test fun anAccountIsAtItsFiveHourLimitUntilTheReset() = guardUsageReached(shippedUsage)
+
+    @Test fun theMarkOfTheFoldedColumnNamesTheAccountsAndTheirResets() = guardUsageReachedSaid(shippedUsage)
 
     @Test fun theUnmutatedClassLoadedApartPassesEveryGuard() = usageGuards(UsageMutator.rulesOf(UsageMutator.original))
 }

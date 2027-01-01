@@ -208,6 +208,27 @@ fun usageSummaryOf(usage: Usage?, provider: UsageProvider?, side: UsageSide): Us
     return UsageSummary(if (side == UsageSide.Used) used else 100 - used, basis, provider, one?.number, accounts)
 }
 
+/** An account that has used all of its five-hour limit, and when that resets; null when the provider does not say it. */
+data class UsageReached(val provider: UsageProvider, val number: Int, val resetsAt: String?)
+
+/**
+ * The accounts at their five-hour limit at [nowMs], of every provider and in the order of the answer (web/usage.js usageReached): the folded side column
+ * marks its number while there is one (improvement 1062). An account without values to show does not count, nor does a limit whose reset has passed.
+ */
+fun usageReachedOf(usage: Usage?, nowMs: Long): List<UsageReached> {
+    val reached = ArrayList<UsageReached>()
+    if (usage == null) return reached
+    for (account in usage.accounts) {
+        val session = limitOf(account, null, SESSION_SECONDS) ?: continue
+        if (usageGapOf(account, session) != null) continue
+        if (session.usedPercent < 100) continue
+        val left = usageUntilReset(session, nowMs)
+        if (left != null && left <= 0) continue
+        reached.add(UsageReached(account.provider, account.number, session.resetsAt))
+    }
+    return reached
+}
+
 /** Why an account shows no value for a limit; [None]: it answered without that limit. [note] is the key of its sentence. */
 enum class UsageGap(val note: String) {
     Failed("usage.note.failed"), SignIn("usage.note.sign_in"), NotShared("usage.note.not_shared"), None("usage.note.none")
@@ -334,6 +355,22 @@ fun usageSummarySaid(summary: UsageSummary?, side: UsageSide, lang: UiLanguage =
         UsageStrings, "strip.usage.$basis", lang, "value" to usageValueText(summary.percent, side, lang), "provider" to summary.provider.title,
         "number" to summary.number?.toString().orEmpty(), "count" to summary.accounts.toString(),
     )
+}
+
+/**
+ * What TalkBack reads for the mark of the folded side column, after [usageSummarySaid]: who is at the five-hour limit, and the clock time of the reset, which
+ * stays right while nothing is drawn again. Every argument is given: a default one would be a constant that UsageMutationTest changes and nobody sees.
+ */
+fun usageReachedSaid(reached: List<UsageReached>, nowMs: Long, lang: UiLanguage, zone: ZoneId): String {
+    val said = StringBuilder()
+    for (one in reached) {
+        if (said.length > 0) said.append(' ')
+        val provider = "provider" to one.provider.title
+        val number = "number" to one.number.toString()
+        if (one.resetsAt == null) said.append(I18n.t(UsageStrings, "strip.usage.reached.open", lang, provider, number))
+        else said.append(I18n.t(UsageStrings, "strip.usage.reached", lang, provider, number, "time" to stampOf(one.resetsAt, nowMs, lang, zone)))
+    }
+    return said.toString()
 }
 
 /** The one sentence TalkBack reads for a cell instead of its picture. A place that [UsageLimit.isEmpty] tells is empty is not read at all. */

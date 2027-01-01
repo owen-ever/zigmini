@@ -1039,7 +1039,11 @@ line while they fit; else the switch goes to the left end of the next line (`swi
 sides, 8dp above, 12dp between its parts) has the button that unfolds it (`panel-right-open`, tag `side-unfold`) and two numbers,
 each a 52dp tile on `deep` with 12dp corners: an 18dp icon, a 12sp SemiBold `muted` name and a 12sp Bold `strong` value. 사용량 (`side-usage`) is the
 weekly limit that the default agent's model draws on (core `usageSummaryOf`: the pinned account, else the one used last, else the
-average; "-" without one; no tile on a gateway without the usage) on the side that the usage shows. 작업 (`side-works`) is the number
+average; "-" without one; no tile on a gateway without the usage) on the side that the usage shows. While an account of any
+provider has used all of its 5-hour limit, one 14dp `triangle-alert` in `warn` stands in the upper right corner of that tile, 3dp from
+its edges (core `usageReachedOf`, improvement 1062). It is painted over the tile, so nothing moves when it comes or goes, it goes by
+itself at the reset, and it has no motion. TalkBack hears after the sentence of the number which accounts they are and when they
+reset. 작업 (`side-works`) is the number
 of works on the board. A number unfolds the column with its part on screen. The web's third number, the items to check, is left
 out: the column has no such part and the rail shows that count at the inbox. While the column is folded the drawing does not exist,
 so nothing of it moves, and the chat has 652dp at a width of 800dp. The choice belongs to the device (`UiState.sideFolded`) and

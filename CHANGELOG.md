@@ -26,6 +26,13 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
   - The same goes for the way back to the previous version and for the install list that `zigmini doctor --fix` repairs.
   - A slow connection isn't cut off: with 28 seconds of silence between the parts, the update still worked. Before it starts, the gateway downloads the package once to read its permission notice, and that download had two minutes in all. So on a line under 1.6 Mbit/s you couldn't update at all. That limit is gone.
   - Compatibility: nothing to do. The version you have runs the update, not the new one. So this helps from the update after this one.
+- **The folded usage shows when an account has used up its 5-hour limit** (improvement 1062, work b50d8c68). When you fold the side column, only the weekly number is left. So an account that was stopped by its 5-hour limit could look fine, for example "84%".
+  - While an account of any provider has used 100% of its 5-hour limit, a small warning sign stands in the corner of the usage tile. It's one sign, however many accounts there are. The number and its meaning stay as they are.
+  - Hold the pointer over the tile to read which account it is and when the limit resets. Screen readers say it, too, in the web and in the app.
+  - The sign goes away at the reset by itself, also when no new answer comes.
+  - If no account is at that limit, the column looks exactly as before, without an empty place. That's the operator's wish.
+  - In the app, the folded column is there on an unfolded phone and on a tablet (800 dp and wider).
+  - Compatibility: nothing to do. You need the new app for the sign in the app.
 
 ## 4.2.1-beta - 2027-01-01
 

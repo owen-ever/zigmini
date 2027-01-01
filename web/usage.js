@@ -1,5 +1,5 @@
 // The AI subscription usage of the side column: one block for each limit with a column for each account, the details of one
-// provider's accounts in the place of the blocks, and the number of the folded strip. The values are the answer of
+// provider's accounts in the place of the blocks, and the number and the mark of the folded strip. The values are the answer of
 // GET /api/usage (src/usage-api.ts). The panel asks only when the page calls refresh(): it has no timer of its own.
 import { onLanguageChange, t } from "./i18n.js";
 import { button, el, heading, icon, keepFocus, locale, mute, PROVIDER_NAMES, record, stamp } from "./insight.js";
@@ -131,6 +131,23 @@ export function usageSummary(data, side, provider) {
 	const used = one === null ? Math.round(weeks.reduce((sum, week) => sum + week.used, 0) / weeks.length) : one.used;
 	const basis = pinned !== null ? "pinned" : recent !== null ? "recent" : "average";
 	return { side, percent: side === "used" ? used : 100 - used, basis, provider, number: one === null ? null : one.account.number, accounts: weeks.length };
+}
+
+/**
+ * The accounts that have used all of their five-hour limit at [now], of every provider and in the order of the answer. The number of the folded
+ * strip is about the week of one provider, so an account that its five hours have stopped could not be seen there: the strip marks its usage tile
+ * while this list has an entry (improvement 1062). An account counts as the panel shows it: with a value for that limit, also one of an earlier
+ * read, that leaves 0%. A limit whose reset has come is reached no more, so the mark goes at that moment without a new answer; one that names no
+ * reset counts until the next answer.
+ */
+export function usageReached(data, now) {
+	if (data === null) return [];
+	return data.accounts.flatMap((account) => {
+		const session = limitOf(account, null, SESSION_SECONDS);
+		if (gapOf(account, session) !== null || session.used < 100) return [];
+		if (session.resetsAt !== null && Date.parse(session.resetsAt) <= now) return [];
+		return [{ provider: account.provider, number: account.number, resetsAt: session.resetsAt }];
+	});
 }
 
 export function firstSignIn(data) {
@@ -433,5 +450,5 @@ export function createUsagePanel({ section, storage, now, fetchUsage, openAccoun
 
 	onLanguageChange(() => redraw());
 	draw();
-	return { refresh, redraw: () => redraw(), summary: (provider) => usageSummary(data, side, provider) };
+	return { refresh, redraw: () => redraw(), summary: (provider) => usageSummary(data, side, provider), reached: () => usageReached(data, now()) };
 }

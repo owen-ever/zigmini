@@ -10,10 +10,10 @@ import { FakeDocument, type FakeEl, FakeStorage, press } from "../fixtures/tour-
 import { appFunctions } from "./settings-i18n-web.guards.ts";
 
 // Mutation guard tests for the AI subscription usage of the side column (web/usage.js): the answer at its boundary, the blocks
-// and their order, the bar and its even-pace mark, the time to a reset, the number of the folded strip, and the panel with its
-// switch, its states, its details and its keyboard focus. They take the modules as a parameter so the mutation run can execute
-// them against a mutated copy. A text of the page is compared with what the dictionary gives for its key, never with words
-// written out here; every time is counted from NOW.
+// and their order, the bar and its even-pace mark, the time to a reset, the number of the folded strip and the accounts its mark
+// is for, and the panel with its switch, its states, its details and its keyboard focus. They take the modules as a parameter so
+// the mutation run can execute them against a mutated copy. A text of the page is compared with what the dictionary gives for
+// its key, never with words written out here; every time is counted from NOW.
 
 export interface Modules {
 	readonly usage: typeof UsageWeb;
@@ -58,8 +58,8 @@ type Answer = { readonly status: number; readonly body: unknown } | "down" | "no
 const good = (answer: unknown): Answer => ({ status: 200, body: answer });
 const refused = (status: number, error?: string): Answer => ({ status, body: error === undefined ? {} : { error } });
 
-/** The panel on a page of its own. Every read takes the next answer; the last one repeats. [gate] holds a read until it resolves. */
-function rig(m: Modules, answers: readonly Answer[], options: { storage?: FakeStorage; gate?: Promise<void> } = {}) {
+/** The panel on a page of its own. Every read takes the next answer; the last one repeats. [gate] holds a read until it resolves; [now] is the page's clock where a test moves it. */
+function rig(m: Modules, answers: readonly Answer[], options: { storage?: FakeStorage; gate?: Promise<void>; now?: () => number } = {}) {
 	const doc = new FakeDocument();
 	const section = doc.createElement("section");
 	doc.body.append(section);
@@ -67,7 +67,7 @@ function rig(m: Modules, answers: readonly Answer[], options: { storage?: FakeSt
 	const calls = { fetch: 0, fold: 0, accounts: [] as unknown[], signIn: [] as unknown[] };
 	const queue = [...answers];
 	const panel = m.usage.createUsagePanel({
-		section: section as unknown as HTMLElement, storage, now: () => NOW,
+		section: section as unknown as HTMLElement, storage, now: options.now ?? (() => NOW),
 		fetchUsage: async () => {
 			calls.fetch += 1;
 			if (options.gate) await options.gate;
@@ -79,6 +79,23 @@ function rig(m: Modules, answers: readonly Answer[], options: { storage?: FakeSt
 		openAccounts: (target) => { calls.accounts.push(target); }, fold: () => { calls.fold += 1; }, onSignIn: (target) => { calls.signIn.push(target); },
 	});
 	return { doc, section, storage, calls, panel };
+}
+
+/** A clock and the timers of a page, which nothing waits for: `to` moves the time and runs what is due by then, as a browser does. `page` stands in for the page's own. */
+function clock() {
+	let now = NOW, last = 0;
+	const timers = new Map<number, { readonly delay: number; readonly due: number; readonly run: () => void }>();
+	return {
+		now: () => now, timers,
+		page: {
+			Date: { now: () => now, parse: Date.parse }, clearTimeout: (id: number | null) => void timers.delete(id!),
+			setTimeout: (run: () => void, delay: number) => { timers.set(++last, { delay, due: now + delay, run }); return last; },
+		},
+		to(time: number) {
+			now = time;
+			for (const [id, timer] of [...timers]) if (timer.due <= now && timers.delete(id)) timer.run();
+		},
+	};
 }
 
 const texts = (root: FakeEl, selector: string): string[] => root.querySelectorAll(selector).map((el) => el.textContent);
@@ -255,6 +272,77 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		const data = m.usage.parseUsage({ accounts: [account("claude", 1, week(10)), account("claude", 2, [], { state: "sign_in" }), account("chatgpt", 1, [], { state: "sign_in" })], readAt: READ })!;
 		deepStrictEqual(m.usage.firstSignIn(data), { provider: "claude", number: 2 });
 		strictEqual(m.usage.firstSignIn(m.usage.parseUsage(body())!), null);
+	} },
+	{ name: "an account has used up its five-hour limit while that limit of no single model shows 100% and its reset has not come, whatever its provider", run: (m) => {
+		const session = (used: number, hoursLeft: number | null = 2, model: string | null = null) => win("5h", used, hoursLeft, model, SESSION);
+		const found = (accounts: readonly unknown[], now = NOW) => m.usage.usageReached(m.usage.parseUsage({ accounts, readAt: READ }), now);
+		// Every provider counts, in the order of the answer, each with the time of its reset. The week, and whose number the strip shows, have no say.
+		deepStrictEqual(found([
+			account("chatgpt", 2, [session(100, 1.5), win("7d", 16, 84)]), account("claude", 1, [session(40), win("7d", 100, 84)], { pinned: true }),
+			account("claude", 3, [session(100, 4)]), account("chatgpt", 1, [session(100, null)]),
+		]), [{ provider: "chatgpt", number: 2, resetsAt: at(1.5) }, { provider: "claude", number: 3, resetsAt: at(4) }, { provider: "chatgpt", number: 1, resetsAt: null }]);
+		// 100% is the whole percent that the panel shows as nothing left.
+		deepStrictEqual(found([99.5, 99.4, 99, 130].map((used, index) => account("claude", index + 1, [session(used)]))).map((one) => one.number), [1, 4]);
+		// Not a limit of one model or of another length, not a week at 100%, and not an account without that limit or without a value to show. A value of an earlier read counts, as it is shown.
+		const none = [
+			account("claude", 1, [session(100, 2, "fable"), win("3h", 100, 2, null, 10_800), win("7d", 100, 84), win("7d fable", 100, 84, "fable")]), account("claude", 2, []),
+			...["failed", "sign_in", "not_shared"].map((state, index) => account("chatgpt", index + 1, [session(100)], { state })),
+		];
+		deepStrictEqual(found(none), []);
+		deepStrictEqual(found([...none, account("chatgpt", 4, [session(100)], { state: "stale" })]).map((one) => one.number), [4]);
+		// The limit is over at its reset and not a moment before, whatever the last answer says.
+		const soon = [account("chatgpt", 1, [session(100, 1)])];
+		deepStrictEqual([-1, 0, 1].map((ms) => found(soon, NOW + HOUR + ms).length), [1, 0, 0]);
+		deepStrictEqual(found([account("chatgpt", 1, [session(100, -3)])]), []);
+		deepStrictEqual(m.usage.usageReached(null, NOW), []);
+	} },
+	{ name: "the strip's mark of a used-up five-hour limit goes away at the reset by the page's one timer, without a new answer, and the page waits for no reset it does not know", run: async (m) => {
+		const t = m.i18n.t;
+		const time = clock();
+		const limit = (number: number, hoursLeft: number | null) => account("chatgpt", number, [win("5h", 100, hoursLeft, null, SESSION), win("7d", 16, 84)]);
+		const answer = (...reached: unknown[]) => good({ accounts: [account("claude", 1, week(58), { pinned: true }), ...reached], readAt: READ });
+		const r = rig(m, [answer(limit(1, 1.5), limit(2, 3)), answer(limit(1, null)), answer(limit(1, 30 * 24)), answer()], { now: time.now });
+		const root = r.doc.createElement("div");
+		r.doc.body.append(root);
+		const strip = m.insight.createStrip({ el: root as unknown as HTMLElement, unfold: () => {}, now: time.now });
+		// The page's own function draws the side, with the real panel and the real strip; the default agent's model is Claude's, so the number is not about the accounts at their limit.
+		const { renderSide } = appFunctions<{ renderSide: () => void }>(m.app, ["renderSide", "watchReset"], {
+			side: { usage: r.panel, strip, todo: { render: () => {} }, work: { update: () => {} } }, boardView: () => ({ slots: [] }), sortedDecisions: () => [],
+			inbox: { state: { details: new Map(), counters: {} } }, badgeCount: () => 0, modelConv: "main", modelInfo: null, mainProvider: "claude", connState: "open", lostAt: null,
+			resetTimer: null, ...time.page,
+		});
+		const weekly = t("strip.usage.pinned", { value: t("usage.value.left", { percent: 42 }), provider: "Claude", number: 1, count: 1 });
+		const said = (number: number, hours: number) => t("strip.usage.reached", { provider: "ChatGPT", number, time: m.insight.stamp(at(hours), time.now()) });
+		const seen = () => [root.querySelectorAll(".strip-reached").length, [...time.timers.values()].map((timer) => timer.delay), named(root, "usage").getAttribute("title")];
+
+		// Before the first answer nobody is known to be at a limit: no mark, and no timer.
+		renderSide();
+		deepStrictEqual(seen(), [0, [], t("strip.usage.none")]);
+		await r.panel.refresh();
+		// Two accounts at their limit are one mark and one timer, to the reset that comes first. A side that is drawn again still has one timer.
+		for (const draws of [1, 2]) {
+			renderSide();
+			deepStrictEqual(seen(), [1, [1.5 * HOUR], `${weekly}. ${said(1, 1.5)} ${said(2, 3)}`], String(draws));
+		}
+		// A moment before the reset nothing is due. At the reset the first account is at no limit any more, and the other one keeps the mark with a timer to its own reset.
+		time.to(NOW + 1.5 * HOUR - 1);
+		strictEqual(time.timers.size, 1);
+		time.to(NOW + 1.5 * HOUR);
+		deepStrictEqual(seen(), [1, [1.5 * HOUR], `${weekly}. ${said(2, 3)}`]);
+		time.to(NOW + 3 * HOUR);
+		deepStrictEqual([...seen(), r.calls.fetch], [0, [], weekly, 1]);
+		// A limit that names no reset keeps its mark until the next answer: there is nothing to wait for.
+		await r.panel.refresh();
+		renderSide();
+		deepStrictEqual(seen().slice(0, 2), [1, []]);
+		// A reset further away than a timer can wait, as on a device whose clock is far behind, is waited for in the longest step a timer has and never at once.
+		await r.panel.refresh();
+		renderSide();
+		deepStrictEqual(seen().slice(0, 2), [1, [2_147_483_647]]);
+		// The next answer without the limit takes the mark and the timer away.
+		await r.panel.refresh();
+		renderSide();
+		deepStrictEqual(seen(), [0, [], weekly]);
 	} },
 	{ name: "before the first answer the panel keeps the room of its blocks, says that it reads, and asks nothing by itself", run: async (m) => {
 		const r = rig(m, [good(body())]);
@@ -784,6 +872,7 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "web/usage.js", anchor: "export function suggested(" },
 	{ file: "web/usage.js", anchor: "export function untilParts(" },
 	{ file: "web/usage.js", anchor: "export function usageSummary(" },
+	{ file: "web/usage.js", anchor: "export function usageReached(" },
 	{ file: "web/usage.js", anchor: "export function firstSignIn(" },
 	{ file: "web/usage.js", anchor: "function gapOf(" },
 	{ file: "web/usage.js", anchor: "function limitName(" },
@@ -797,6 +886,7 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "web/usage.js", anchor: "async function read(" },
 	{ file: "web/usage.js", anchor: "function refresh(" },
 	{ file: "web/app.js", anchor: "function refreshUsage(" },
+	{ file: "web/app.js", anchor: "function watchReset(" },
 ];
 
 /** Imports what the guards test from a mutant tree the suite prepared (runMutant runs it in the child process). */

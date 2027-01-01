@@ -52,8 +52,10 @@ time: the chat (menu name 딸깍 / Chat), the inbox, the work status and the set
   the default agent's under it.
 - Side column, beside the chat and the inbox: the subscription usage, the work status drawing, and the tickets of what waits in
   the inbox. It folds to a strip of 72px with the three numbers. The usage number there is about the account that the default
-  agent's model uses, and its tooltip names that account. The chat takes its new width at once and the column glides to its
-  place (6): what the column holds stands still and only its left edge moves.
+  agent's model uses, and its tooltip names that account. While an account of any provider has used all of its five-hour limit,
+  a 14px `triangle-alert` in `--warn` stands in the upper right corner of that tile, 3px from its two edges, and the tooltip and
+  the tile's name say after their own words which accounts they are and when each resets (improvement 1062). The chat takes its
+  new width at once and the column glides to its place (6): what the column holds stands still and only its left edge moves.
 - The work screen has the one drawing and the one usage panel moved into it, never a copy. The detail of the chosen work takes the
   place of the side column, and the event log takes it beside the chat.
 - The first line of the usage always ends with the fold button, in every language. The title and the switch stand before it; the switch
@@ -189,7 +191,11 @@ It keeps what it read for 10 minutes; a page nobody looks at does not ask. After
 The rows of a provider: its five-hour limit ("Claude · 5시간"), which an account reaches first, its weekly limit, then the week of each model.
 The five-hour row and those of the models stand only while an account has that limit, and an account without it keeps an empty place there.
 Nothing says that a limit does not exist (improvement 1060): it would take room and tell nothing to do. The weekly row always stands and
-says why an account shows no value. The number of the folded strip is the weekly limit alone.
+says why an account shows no value. The number of the folded strip is the weekly limit alone. An account at 100% of its five-hour limit
+is one mark on the tile of that number instead (`usageReached`, improvement 1062): every provider counts, an account without a value to
+show does not, and a limit counts until its reset. The mark is out of the tile's flow and does not move, so nothing in the tile moves when
+it comes or goes. One timer of the page (`watchReset`) draws the strip again at the reset that comes first, so the mark goes at that
+moment without a new read; a strip without such an account is the markup it was before the mark.
 
 Detail of a work (`web/workpage.js`, `GET /api/works/<id>`): the state and since when, the title, the reason, who and which model
 does it, the start, the last activity, the id with a copy button, the newest reports, and the other works with a problem. While the

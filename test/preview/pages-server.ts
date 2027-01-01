@@ -2,7 +2,8 @@
 // invented data in English or Korean. Nothing here is a real name, account, path or conversation.
 // Run: bun test/preview/pages-server.ts [port]   (127.0.0.1 only; default port 5192)
 // Address: /?lang=ko|en &theme=light|dark|system &lite=1 &high=1 &work=normal|trouble|empty|heavy|heavy-memory &usage=ok|ultra|unlimited|empty|failed|signin|mixed|many|held|down|slow
-//   (ultra: no Claude account has a five-hour limit and the first ChatGPT account has reached its own; unlimited: nobody has one)
+//   (ultra: no Claude account has a five-hour limit and the first ChatGPT account has reached its own, which resets in 84 minutes or in
+//   &reset=<seconds>; unlimited: nobody has one)
 //   (heavy: the slots went from four to one while two commands ran; heavy-memory: too little memory for the last ones to come back)
 //   &detail=fail (the detail of a work cannot be read)
 //   &days=1 (a chat over three days with an older page, the conversation of a work over two with its to-do list, and a text that is sent keeps waiting)
@@ -82,7 +83,7 @@ function workDetail(lang: Lang, id: string, kind: string) {
 /** A whole usage read that is refused: for a moment while the gateway holds requests, or because the engine cannot be asked. */
 const USAGE_REFUSALS: Readonly<Record<string, string>> = { held: "maintenance_held", down: "usage_unavailable" };
 
-function usage(kind: string) {
+function usage(kind: string, resetSeconds: number) {
 	const hour = 3_600_000, week = 604_800;
 	const window = (label: string, used: number, hoursLeft: number, model: string | null = null, seconds = week) => ({ label, model, seconds, usedPercent: used, resetsAt: new Date(Date.now() + hoursLeft * hour).toISOString() });
 	const account = (provider: string, number: number, windows: object[], extra: object = {}) => ({ provider, number, name: number === 1 ? "default" : `login-${number}`, pinned: provider === "claude" && number === 1, state: "ok", windows, readAt: iso(2), lastUsedAt: iso(provider === "chatgpt" && number === 1 ? 900 : number * 40), ...extra });
@@ -90,7 +91,7 @@ function usage(kind: string) {
 	const chatgpt = [[100, 153], [65, 167], [42, 148], [28, 160], [9, 163]].map(([used, hours], i) => account("chatgpt", i + 1, [window("5h", 12 + i * 9, 1 + i, null, 18_000), window("7d", used!, hours!)]));
 	const accounts = kind === "empty" ? [] : [...claude, ...chatgpt];
 	if (kind === "ultra" || kind === "unlimited") for (const entry of kind === "ultra" ? claude : accounts) entry.windows.shift();
-	if (kind === "ultra") accounts.splice(claude.length, chatgpt.length, account("chatgpt", 1, [window("5h", 100, 1.4, null, 18_000), window("7d", 16, 163)]));
+	if (kind === "ultra") accounts.splice(claude.length, chatgpt.length, account("chatgpt", 1, [window("5h", 100, resetSeconds / 3_600, null, 18_000), window("7d", 16, 163)]));
 	if (kind === "signin") Object.assign(accounts[1]!, { state: "sign_in", windows: [], readAt: null });
 	if (kind === "failed") for (const entry of accounts.slice(0, 2)) Object.assign(entry, { state: "failed", windows: [], readAt: null });
 	// One of each state the panel tells apart: a sign-in, a failed read, a value kept from an earlier read, a sign-in that reports no limits.
@@ -245,7 +246,7 @@ function api(path: string, choices: URLSearchParams, lang: Lang): unknown {
 		case "/api/memo": return { text: "", images: [] };
 		case "/api/decisions": { const list = [...decisions(lang, Number(choices.get("decisions") ?? 2)), ...(choices.get("work") === "trouble" ? [brokenCard(lang)] : [])]; return { decisions: list, counters: { pending: list.length, submitted: 0, needsReview: 0, unresolved: list.length, required: list.length }, nextCursor: null }; }
 		case "/api/work-status": return workStatus(lang, choices.get("work") ?? "normal");
-		case "/api/usage": return usage(choices.get("usage") ?? "ok");
+		case "/api/usage": return usage(choices.get("usage") ?? "ok", Number(choices.get("reset") ?? 5_040));
 		case "/api/accounts/status": return choices.get("accounts") === "none" ? { ...accountsStatus, ready: false, providers: accountsStatus.providers.map((provider) => ({ ...provider, state: "none" })) } : accountsStatus;
 		case "/api/settings/voice": case "/api/settings/security-check": case "/api/settings/repo-security-check": case "/api/settings/main-goal": case "/api/settings/heavy-slots": return on;
 		case "/api/settings/notifications": return { mode: "inbox-only" };
