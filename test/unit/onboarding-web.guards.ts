@@ -142,8 +142,8 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		p.setup.phones(2);
 		p.setup.closed();
 		await press(p.next);
-		deepStrictEqual([p.settings.className, p.title.getAttribute("data-i18n"), p.title.textContent, p.steps.hidden, p.intro.hidden, p.foot.hidden, p.current(), p.opened(), p.visits, p.next.getAttribute("data-i18n"), p.list(), p.said()],
-			["", "settings.title", "Settings", true, true, true, [], 0, [], null, [], []]);
+		deepStrictEqual([p.settings.className, p.title.getAttribute("data-i18n"), p.title.textContent, p.steps.hidden, p.intro.hidden, p.foot.hidden, p.current(), p.opened(), p.visits, p.next.getAttribute("data-i18n"), p.next.getAttribute("data-action"), p.list(), p.said()],
+			["", "settings.title", "Settings", true, true, true, [], 0, [], null, null, [], []]);
 		deepStrictEqual(p.layout(), before);
 	} },
 	{ name: "mount-setup-opens-the-settings-on-the-accounts-step-with-its-title-and-puts-the-enrollment-behind-the-app", run: async (m) => {
@@ -163,6 +163,11 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual([p.current(), p.count.textContent, p.intro.getAttribute("data-i18n"), p.intro.textContent], [["accounts"], t("setup.count", { n: 1, total: 3 }), "setup.intro.accounts", t("setup.intro.accounts")]);
 		// Without a usable account: Next is off and the explicit "Skip for now" is the way on.
 		deepStrictEqual(p.buttons(), { back: false, skip: true, next: false, nextKey: "setup.next", nextText: t("setup.next") });
+		// Work 47ca2c5d: the next step of setup carries a hook a guide can find; it is the way on whenever it is not disabled.
+		strictEqual(p.next.getAttribute("data-action"), "setup-next");
+		p.setup.status({ ready: true });
+		deepStrictEqual([p.next.getAttribute("data-action"), p.next.disabled], ["setup-next", false]);
+		p.setup.status({ ready: false });
 		// Bug 759: the enrollment stands behind the app it is done with, for the keyboard and a screen reader too; no part moves.
 		const { settings, parts } = before, from = settings.indexOf("enroll");
 		deepStrictEqual(p.layout(), { settings: [...settings.slice(0, from), "app-download", "enroll", ...settings.slice(from + 2)], parts });

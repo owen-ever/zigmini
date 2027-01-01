@@ -593,6 +593,26 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(await modules.doctor.doctorCommand(["--fix"], clean2.deps, context()), 0);
 		strictEqual(clean2.fake.stdout.includes("설치 목록 정리"), false);
 	} },
+	{ name: "improvement-1027-a-mac-without-a-working-git-is-warned-and-fix-brings-one", run: async (modules) => {
+		let ready = false, brought = 0;
+		const without = doctorSystem(modules.launchd, { deps: { gitReady: () => ready, bringGit: async () => { brought++; ready = true; } } });
+		const report = await modules.doctor.collect(without.deps, context());
+		deepStrictEqual([status(report, "git"), report.ok], ["warn", true]);
+		ok(detail(report, "git").includes("`zigmini doctor --fix`"));
+		strictEqual(await modules.doctor.doctorCommand([], without.deps, context()), 0);
+		strictEqual(brought, 0);
+		strictEqual(await modules.doctor.doctorCommand(["--fix"], without.deps, context()), 0);
+		strictEqual(brought, 1);
+		ok(without.fake.stdout.includes("Git을 설치했습니다"), without.fake.stdout);
+		strictEqual(status(await modules.doctor.collect(without.deps, context()), "git"), undefined);
+		const offline = doctorSystem(modules.launchd, { deps: { gitReady: () => false, bringGit: async () => { throw new Error("download_failed: github.com: http_503"); } } });
+		await modules.doctor.doctorCommand(["--fix"], offline.deps, context());
+		ok(offline.fake.stderr.includes("Git을 설치하지 못했습니다: download_failed: github.com: http_503"), offline.fake.stderr);
+		strictEqual(offline.fake.stdout.includes("Git을 설치했습니다"), false);
+		const fine = doctorSystem(modules.launchd, { deps: { gitReady: () => true, bringGit: async () => { throw new Error("must_not_bring"); } } });
+		strictEqual(await modules.doctor.doctorCommand(["--fix"], fine.deps, context()), 0);
+		strictEqual(fine.fake.stderr.includes("must_not_bring"), false);
+	} },
 	{ name: "bug-513-stale-slots-warn-and-fix-clears-them-unless-an-update-runs", run: async (modules) => {
 		const cleared: string[] = [];
 		const stale = doctorSystem(modules.launchd, { deps: { staleSlots: async () => cleared.length === 0 ? ["a(starting)"] : [], clearStaleSlots: async () => { cleared.push("a"); return ["a"]; } } });
@@ -743,6 +763,8 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/cli/doctor.ts", anchor: "export function installListItem(" },
 	{ file: "src/cli/doctor.ts", anchor: "async function tidy(" },
 	{ file: "src/cli/doctor.ts", anchor: "clearStaleSlots: async () => {" },
+	{ file: "src/cli/doctor.ts", anchor: "if (deps.gitReady?.() === false)", lines: 1 },
+	{ file: "src/cli/doctor.ts", anchor: "if ((status(\"git\") === \"warn\"", lines: 5 },
 	// Improvement 514 todo 16: the reason words moved to the list the CLI wait line shares.
 	{ file: "src/heavy-words.ts", anchor: "function isReason" },
 	{ file: "src/heavy-words.ts", anchor: "export function reasonWord" },

@@ -101,6 +101,7 @@ class GatewayStore(
         internal const val KEY_SERVER = "server"
         internal const val KEY_TTS = "tts"
         internal const val KEY_UI_LANGUAGE = "ui_language"
+        internal const val KEY_WINDOWS = "windows"
         internal const val KEY_OUTBOX = "outbox"
         internal const val KEY_MEMO = "memo"
         internal const val KEY_FONTS = "fonts"

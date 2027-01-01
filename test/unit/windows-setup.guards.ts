@@ -55,17 +55,41 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			ok(arm.includes("x64") && arm.includes("Windows 10 (22H2)") && arm.includes("Windows 11") && arm.includes("win32 arm64"), arm);
 		}
 	} },
-	{ name: "a Windows PC without Git Bash is told what to install before setup changes anything", run: async ({ setup }) => {
-		for (const lang of ["en", "ko"] as const) {
-			const problem = setup.platformProblem({ ...WIN, gitBash: null }, lang);
-			ok(problem?.includes("Git for Windows") && problem.includes("https://git-scm.com/download/win") && problem.includes("zigmini setup"), problem ?? "null");
+	{ name: "improvement 1027: a computer without a working Git gets one from setup, on Windows as on a Mac, and only the engine step of an update goes on without it", run: async ({ setup, messages }) => {
+		const error = "download_failed: github.com: http_503";
+		const failing = async () => { throw new Error(error); };
+		for (const platform of [WIN, MAC]) {
+			await withSandbox({ platform }, async (box) => {
+				const order: string[] = [];
+				const deps = { ...box.deps, ensureGit: async ({ home, onStart }: { readonly home: string; readonly onStart: () => void }) => { order.push(home); onStart(); },
+					installEngine: async (request: Parameters<typeof box.deps.installEngine>[0]) => { order.push("engine"); return await box.deps.installEngine(request); } };
+				strictEqual(await setup.runSetup(BASE, deps), 0);
+				// The engine's own check calls git, so Git has to be there first.
+				deepStrictEqual(order, [box.home, "engine"]);
+				ok(box.out.includes(messages.message("ko", "gitDownloading")));
+			});
+			await withSandbox({ platform }, async (box) => {
+				strictEqual(await setup.runSetup(BASE, { ...box.deps, ensureGit: failing }), 1);
+				strictEqual(box.calls.start, 0);
+				ok(box.err.includes(messages.message("ko", "engineFailed", { error })), box.err.join(""));
+			});
+			await withSandbox({ platform }, async (box) => {
+				strictEqual(await setup.runSetup({ ...BASE, engineOnly: true }, { ...box.deps, ensureGit: failing }), 0);
+				deepStrictEqual(box.err, [messages.message("ko", "gitLater", { error })]);
+			});
 		}
-		strictEqual(setup.platformProblem({ ...WIN, gitBash: "C:\\Git\\bin\\bash.exe" }), null);
-		strictEqual(setup.platformProblem({ ...MAC, gitBash: null }), null);
-		await withSandbox({ platform: { ...WIN, gitBash: null } }, async (box) => {
-			strictEqual(await setup.runSetup(BASE, box.deps), 2);
-			strictEqual(box.calls.start, 0);
-			ok(box.err.join("").includes("Git for Windows"));
+	} },
+	{ name: "improvement 1028: too little room on the disk is told before the first download; an engine that is there needs no more", run: async ({ setup }) => {
+		for (const [free, code] of [[setup.NEEDED_BYTES, 0], [setup.NEEDED_BYTES - 1, 1]] as const) {
+			await withSandbox({ platform: WIN }, async (box) => {
+				strictEqual(await setup.runSetup(BASE, { ...box.deps, freeBytes: (path) => path === box.home ? free : 0 }), code);
+				strictEqual(box.calls.engine.length, code === 0 ? 1 : 0);
+				strictEqual(box.err.join("").includes("setup_disk_low"), code === 1);
+			});
+		}
+		await withSandbox({ platform: WIN }, async (box) => {
+			strictEqual(await setup.runSetup(BASE, { ...box.deps, freeBytes: () => 0, engineReady: () => true }), 0);
+			strictEqual(await setup.runSetup({ ...BASE, engineOnly: true }, { ...box.deps, freeBytes: () => 0, engineReady: () => false }), 0);
 		});
 	} },
 	{ name: "the pinned engine is ready through a Windows junction and its script, on a Mac through the raw link and .bin/omo", run: ({ setup }) => {
@@ -166,6 +190,7 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/consent/consent.ts", anchor: "export function loadNotice(" },
 	{ file: "src/consent/consent.ts", anchor: "export function gateMessage(" },
 	{ file: "src/cli/setup.ts", anchor: "export function platformProblem(" },
+	{ file: "src/cli/setup.ts", anchor: "function checkRoom(" },
 	{ file: "src/cli/setup.ts", anchor: "export function servicePath(" },
 	{ file: "src/cli/setup.ts", anchor: "export function pinnedEngineReady(" },
 	{ file: "src/cli/setup.ts", anchor: "export function openCommand(" },

@@ -1,0 +1,140 @@
+# The windows of a real installation of the app on an emulator (Android 17), as text: what each window says and what can be pressed.
+# Made from the accessibility dumps of the capture run. [x,y][x,y] is the place on a screen of the emulator; * can be pressed.
+
+== 01-chrome-first
+  [0,873][1080,964] TextView: 나만의 Chrome 만들기
+  [0,964][1080,1103] TextView: 모든 기기에서 내 북마크, 비밀번호 등을 사용하려면 로그인하세요
+* [63,1847][1017,1973] Button: 기기에 계정 추가
+* [63,1973][1017,2099] Button: 로그아웃 상태 유지
+  [63,2131][1017,2277] TextView: 계속하면 서비스 약관에 동의하는 것으로 간주됩니다. 앱 개선을 위해 Chrome에서 사용 및 비정상 종료 데이터를 Google에 전송합니다. 관리하기
+
+== 02-chrome-notifications
+  [70,1312][982,1486] TextView: Chrome 알림으로 더 간편하게 작업하세요
+  [70,1518][982,1630] TextView: 미디어 제어, 시크릿 세션, 다운로드 등을 간편하게 관리할 수 있습니다.
+* [499,1672][730,1798] Button: 나중에
+* [751,1672][982,1798] Button: 계속
+
+== 03-download-warning
+  [0,63][1080,2340] FrameLayout: 웹 보기
+* [0,63][126,210] ImageButton: 홈페이지 열기
+* [126,63][211,210] LinearLayout: (no text)
+  [137,105][200,168] ImageView: 이 사이트는 보안 연결(HTTPS)이 사용되지 않았습니다.
+* [211,63][691,210] EditText: github.com/owen-ever/zigmini/releases/download/v4.2.1-beta/zigmini.apk
+* [691,63][828,210] ImageButton: 새 탭
+* [828,63][954,210] ImageButton: 2개 탭 보기
+* [954,63][1080,210] ImageButton: Chrome 맞춤설정 및 제어
+* [0,210][1080,2340] FrameLayout: (no text)
+  [206,1065][990,1156] TextView: 유해한 파일일 수도 있음
+  [27,1158][1053,1323] TextView: 그래도 release-assets.githubusercontent.com에서 "zigmini.apk"(17.09MB) 파일을 다운로드하시겠습니까?
+* [436,1365][667,1491] Button: 취소
+* [688,1365][1011,1491] Button: 무시하고 다운로드
+
+== 05-chrome-menu
+* [409,99][535,225] CompoundButton: 앞으로
+* [536,99][662,225] CompoundButton: 북마크
+* [663,99][789,225] CompoundButton: 다운로드
+* [790,99][916,225] CompoundButton: 페이지 정보
+* [917,99][1043,225] CompoundButton: 새로고침
+* [388,246][1065,372] LinearLayout: (no text)
+  [493,246][614,372] TextView: 새 탭
+* [388,372][1065,498] LinearLayout: (no text)
+  [430,372][1023,498] TextView: 새 시크릿 탭
+* [388,498][1065,624] LinearLayout: (no text)
+  [493,498][831,624] TextView: 새 그룹에 탭 추가
+* [388,653][1065,779] LinearLayout: (no text)
+  [493,653][692,779] TextView: 방문 기록
+* [388,779][1065,905] LinearLayout: (no text)
+  [493,779][909,905] TextView: 인터넷 사용 기록 삭제
+* [388,934][1065,1060] LinearLayout: (no text)
+  [493,934][681,1060] TextView: 다운로드
+* [388,1060][1065,1186] LinearLayout: (no text)
+  [493,1060][642,1186] TextView: 북마크
+* [388,1186][1065,1312] LinearLayout: (no text)
+  [493,1186][653,1312] TextView: 최근 탭
+* [388,1341][1065,1467] LinearLayout: (no text)
+  [493,1341][634,1467] TextView: 공유…
+* [388,1467][1065,1593] LinearLayout: (no text)
+  [493,1467][809,1593] TextView: 페이지에서 찾기
+* [388,1593][1065,1719] LinearLayout: (no text)
+  [493,1593][634,1719] TextView: 번역…
+* [388,1719][1065,1845] LinearLayout: (no text)
+  [493,1719][781,1845] TextView: 읽기 모드 표시
+* [388,1845][1065,1971] LinearLayout: (no text)
+  [493,1845][781,1971] TextView: 홈 화면에 추가
+* [388,1971][1065,2097] RelativeLayout: (no text)
+  [493,1971][809,2097] TextView: 데스크톱 사이트
+* [928,1971][1054,2097] ImageView: (no text)
+* [388,2126][1065,2252] LinearLayout: (no text)
+  [493,2126][603,2252] TextView: 설정
+* [388,2252][1065,2315] LinearLayout: (no text)
+  [493,2252][681,2315] TextView: 고객센터
+
+== 06-downloads-list
+  [42,91][254,182] TextView: 다운로드
+* [677,73][804,199] Button: 설정
+* [804,73][931,199] Button: 검색
+* [931,73][1058,199] Button: 닫기
+  [0,210][1080,303] TextView: 8.30GB 중 17.09MB 사용 중
+  [0,387][120,453] TextView: 방금
+* [0,474][1080,642] ViewGroup: (no text)
+  [179,503][954,567] TextView: zigmini.apk
+  [179,567][954,623] TextView: 17.09MB
+* [954,495][1080,621] ImageButton: zigmini.apk 옵션
+
+== 07-allow-source
+  [145,782][934,975] TextView: Chrome에서 앱을 설치하도록 허용하시겠습니까?
+  [145,1017][934,1263] TextView: 현재 기기가 이 출처의 앱을 설치하도록 구성되어 있지 않습니다. 이 출처의 앱을 설치하도록 허용하면 기기와 데이터가 위험에 노출될 수 있습니다. 설정에서 이 권한을 제어할 수 있습니다.
+* [145,1326][934,1452] Button: 이번만 허용
+* [145,1473][934,1599] Button: 항상 허용
+* [145,1620][934,1746] Button: 허용 안함
+
+== 08-install-question
+  [145,957][934,1045] TextView: 앱을 설치하시겠습니까?
+  [282,1140][934,1202] TextView: 지그미니
+* [451,1330][682,1456] Button: 취소
+* [703,1330][934,1456] Button: 설치
+
+== 10-play-protect
+  [385,728][694,773] TextView: Google Play 프로텍트
+  [352,815][728,906] TextView: 앱 검사 권장됨
+  [263,1001][953,1064] TextView: 지그미니
+  [126,1159][953,1318] TextView: Play 프로텍트에서 검사한 적이 없는 앱입니다. 기기와 데이터를 보호하려면, 보안 검사를 위해 이 앱을 Google에 보내 주세요.
+* [383,1324][697,1450] View: (no text)
+  [383,1360][623,1413] TextView: 세부정보 더보기
+* [126,1498][953,1624] View: (no text)
+  [486,1534][594,1587] TextView: 앱 검사
+* [126,1645][953,1771] View: (no text)
+  [448,1681][631,1734] TextView: 앱 설치 안함
+
+== 11-play-protect-details
+  [385,622][694,667] TextView: Google Play 프로텍트
+  [352,709][728,800] TextView: 앱 검사 권장됨
+  [263,895][953,958] TextView: 지그미니
+  [126,1053][953,1212] TextView: Play 프로텍트에서 검사한 적이 없는 앱입니다. 기기와 데이터를 보호하려면, 보안 검사를 위해 이 앱을 Google에 보내 주세요.
+  [126,1254][953,1519] TextView: 검사를 완료하는 데 약간의 시간이 소요될 수 있습니다. 이 화면에서 결과를 확인할 수 있습니다. Play 프로텍트 작동 방식  검사 없이 설치
+* [126,1604][953,1730] View: (no text)
+  [486,1640][594,1693] TextView: 앱 검사
+* [126,1751][953,1877] View: (no text)
+  [448,1787][631,1840] TextView: 앱 설치 안함
+
+== 13-scan-result
+  [265,821][815,912] TextView: 안전한 앱으로 판단됨
+  [263,1007][953,1070] TextView: 지그미니
+  [323,1354][756,1407] TextView: 계속해서 설치할 수 있습니다.
+* [126,1492][953,1618] View: (no text)
+  [507,1528][573,1581] TextView: 설치
+* [126,1639][953,1765] View: (no text)
+  [469,1675][610,1728] TextView: 설치 안함
+
+== 14-installed
+  [145,957][934,1045] TextView: 앱이 설치됨
+  [282,1140][934,1202] TextView: 지그미니
+* [451,1330][682,1456] Button: 완료
+* [703,1330][934,1456] Button: 열기
+
+== 15-app-first
+* [28,779][1052,1624] LinearLayout: (no text)
+* [28,779][1052,1624] LinearLayout: (no text)
+  [133,1000][947,1193] TextView: 지그미니에서 알림을 보내도록 허용하시겠습니까?
+* [133,1256][947,1382] Button: 허용
+* [133,1403][947,1529] Button: 허용 안함

@@ -768,7 +768,10 @@ export const GUARDS: readonly Guard<Modules>[] = [
 ];
 
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
-	{ file: "web/tour.js", anchor: "export const TOUR_DONE_KEY", lines: 5 },
+	{ file: "web/tour.js", anchor: "export const TOUR_DONE_KEY", lines: 2 },
+	// The hole, the shade and the bubble's place moved to the spotlight that the tour draws (work 47ca2c5d); the tour's guards watch them there.
+	{ file: "web/spotlight.js", anchor: "export const HOLE_PAD", lines: 3 },
+	{ file: "web/spotlight.js", anchor: "export function drawHole(" },
 	{ file: "web/tour.js", anchor: "export const TOUR_STEPS", lines: 17 },
 	{ file: "web/tour.js", anchor: "export const COVERS", lines: 4 },
 	{ file: "web/tour.js", anchor: "export function readTourDone(" },
@@ -796,9 +799,9 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "web/tour.js", anchor: 'doc.addEventListener("keydown", (event) => {' },
 	{ file: "web/tour.js", anchor: 'doc.addEventListener("keyup", (event) => {' },
 	{ file: "web/tour.js", anchor: 'doc.addEventListener("focusin", (event) => {' },
-	{ file: "web/tour.js", anchor: "export function holeBox(" },
-	{ file: "web/tour.js", anchor: "export function shadeRects(" },
-	{ file: "web/tour.js", anchor: "export function placeBubble(" },
+	{ file: "web/spotlight.js", anchor: "export function holeBox(" },
+	{ file: "web/spotlight.js", anchor: "export function shadeRects(" },
+	{ file: "web/spotlight.js", anchor: "export function placeBubble(" },
 	{ file: "web/tour.js", anchor: "export function lineKeys(" },
 	{ file: "web/tour.js", anchor: "export function linkAnchor(" },
 	{ file: "web/tour.js", anchor: "const sentence = () =>", lines: 2 },

@@ -51,8 +51,8 @@ export interface ArtifactRequest {
 
 /** What install.ts lends, and tests replace. */
 export interface ArtifactTools {
-	/** `env` goes on top of the environment of this process. */
-	readonly run: (args: string[], cwd: string, signal?: AbortSignal, env?: Readonly<Record<string, string>>) => Promise<string>;
+	/** `env` goes on top of the environment of this process. `registry`: where the command loads packages from, which may take long. */
+	readonly run: (args: string[], cwd: string, signal?: AbortSignal, env?: Readonly<Record<string, string>>, registry?: string) => Promise<string>;
 	readonly relocate: (candidate: string, stock: string) => void;
 	readonly executable: (candidate: string) => string;
 	/** Calls `expired` after `ms` unless the returned function is called before. */
@@ -131,10 +131,24 @@ export async function fetchTo(url: URL, file: string, limit: number, watch: NonN
 }
 
 /** The size first: a wrong file is not read whole. */
-function check(path: string, source: ArtifactSource): void {
+function check(path: string, source: Pick<ArtifactSource, "size" | "sha256">): void {
 	const { size } = statSync(path);
 	if (size !== source.size) throw new SourceError(`wrong_size: ${size} of ${source.size} bytes`);
 	if (sha256(readFileSync(path)) !== source.sha256) throw new SourceError("wrong_sha256");
+}
+
+export interface PinnedFile { readonly url: string; readonly size: number; readonly sha256: string }
+
+/** Downloads one file that is not the engine (own-git.ts) in the same way: no total limit, and only exactly the pinned bytes count. */
+export async function fetchPinned(pinned: PinnedFile, file: string, signal?: AbortSignal): Promise<void> {
+	const url = new URL(pinned.url);
+	try {
+		await fetchTo(url, file, pinned.size, timer, signal);
+		check(file, pinned);
+	} catch (error) {
+		signal?.throwIfAborted();
+		throw new Error(`download_failed: ${url.host}: ${causeOf(error)}`, { cause: error });
+	}
 }
 
 /** Takes the engine file out of a downloaded npm package. The package's own bytes are not pinned: only the file in it counts. */
@@ -299,7 +313,7 @@ async function installNew(target: string, id: string, request: ArtifactRequest, 
 		signal?.throwIfAborted();
 		// hoisted: a user's bunfig.toml may ask for the isolated layout, which has no node_modules/<package> to start from.
 		const packages = (env?: Readonly<Record<string, string>>) => tools.run([process.execPath, "install", "--cwd", folder, "--frozen-lockfile",
-			"--ignore-scripts", "--linker", "hoisted", ...(registry === undefined ? [] : ["--registry", registry])], folder, signal, env);
+			"--ignore-scripts", "--linker", "hoisted", ...(registry === undefined ? [] : ["--registry", registry])], folder, signal, env, registry ?? NPM_REGISTRY);
 		const whole = async () => {
 			signal?.throwIfAborted();
 			await assertWhole(folder, info, request);

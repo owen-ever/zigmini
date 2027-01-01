@@ -1,28 +1,33 @@
 import { expect, test } from "bun:test";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { basename, join } from "node:path";
 import { enumerateMutants, NUMBER_SHIFT, RELATIONAL_FLIP, sampleMutants, type Mutant, type MutantResult, runControl, runGuardsInChild, type GuardSpec, overBudget } from "../fixtures/mutation.ts";
 import { MUTATION_REGIONS } from "../unit/tour-web.guards.ts";
 
 // Local only (bun run test:mutation, before a dev merge); not part of test:all or CI. ZGW_MUTATION_SEED replays a run.
-// This run materializes the module, its i18n runtime, its dictionary and web/tooltip.js (the tour marks the page quiet
-// through TIP_QUIET_ATTR, F3 V2) in a temporary tree.
+// This run materializes the module, the spotlight it draws (web/spotlight.js), its i18n runtime, its dictionary and
+// web/tooltip.js (the tour marks the page quiet through TIP_QUIET_ATTR, F3 V2) in a temporary tree.
 
 const SPEC: GuardSpec = { module: join(import.meta.dir, "../unit/tour-web.guards.ts") };
 
 // Empty on purpose: the Hangul particle check moved to web/i18n.js (bug 334 work), outside the regions mutated here.
 const EQUIVALENT: Record<string, string> = {};
 const ROOT = join(import.meta.dir, "../..");
+/** The two files whose lines are mutated: one holds the mutant, the other is copied as it is. */
+const MUTATED = ["web/tour.js", "web/spotlight.js"];
 
 async function runWebMutant(mutant: Mutant): Promise<MutantResult> {
 	const dir = mkdtempSync(join(tmpdir(), "zgw-mutant-tour-web-"));
 	try {
-		const lines = readFileSync(join(ROOT, mutant.file), "utf8").split("\n");
-		if (lines[mutant.line - 1] !== mutant.before) throw new Error(`mutation_line_moved:${mutant.id}`);
-		lines[mutant.line - 1] = mutant.after;
-		const target = join(dir, "tour.js");
-		writeFileSync(target, lines.join("\n"));
+		for (const file of MUTATED) {
+			const lines = readFileSync(join(ROOT, file), "utf8").split("\n");
+			if (file === mutant.file) {
+				if (lines[mutant.line - 1] !== mutant.before) throw new Error(`mutation_line_moved:${mutant.id}`);
+				lines[mutant.line - 1] = mutant.after;
+			}
+			writeFileSync(join(dir, basename(file)), lines.join("\n"));
+		}
 		mkdirSync(join(dir, "i18n"), { recursive: true });
 		writeFileSync(join(dir, "i18n.js"), readFileSync(join(ROOT, "web/i18n.js")));
 		writeFileSync(join(dir, "i18n/tour.js"), readFileSync(join(ROOT, "web/i18n/tour.js")));

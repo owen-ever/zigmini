@@ -355,11 +355,14 @@ fun commandInsertText(command: SlashCommand): String = "/${command.name} "
 @Serializable
 data class ModelChoice(val provider: String, val id: String, val name: String)
 
-/** `GET/PUT /api/model` and the `model.changed` event: the model omo is on and the ones it offers. */
+/** `GET/PUT /api/model`, `PUT /api/model/thinking` and the `model.changed` event: the model omo is on and the ones it offers. */
 @Serializable
 data class ModelInfo(
     val current: ModelChoice? = null,
+    /** The thinking level in use, in the engine's word (`high`); null when it has none. */
     val thinkingLevel: String? = null,
+    /** The levels [current] can use, in the engine's order; empty from a gateway that is older than the choice, and when they are not known. */
+    val thinkingLevels: List<String> = emptyList(),
     val options: List<ModelChoice> = emptyList(),
     /** A chosen model held until the next message compacts the context for it; null when nothing waits. */
     val pending: ModelChoice? = null,

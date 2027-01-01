@@ -1,0 +1,48 @@
+GitHub Actions run 53087846033, windows-2025, 2027-01-01, commit 63d5ce0b6 of a temporary branch. windows-runner/baseline.ps1
+
+04:22:13 Windows build 26100, PowerShell 5.1.26100.34029, administrator True
+04:22:25 clean: git bash False, bun False, winget True
+04:22:25 guide step 1 (Windows version): 0 s -> 26100
+04:22:25 guide step 2 (processor): 0 s -> AMD64
+04:22:25 guide step 3 (free space): 0 s -> 28
+04:22:25 guide step 4 (bun version): 0.2 s -> ERROR The term 'bun' is not recognized as the name of a cmdlet, function, script file, or operable program. Check the spelling of the name, or if a path was included, verify that the path is correct and try again.
+04:22:31 guide step 6 (install Bun): 5.5 s -> The binary is located at ~\.bun\bin\bun.exe | To get started, restart your terminal/editor, then type "bun"
+04:22:31 guide step 7 (Bun on PATH): 0 s -> 1.5.0
+04:22:31 guide step 8 (Git there): 0 s -> False
+04:23:29 guide step 9 (winget installs Git): 58.4 s ->    /  | Successfully installed
+04:23:29 guide step 8 again (Git there): 0 s -> True
+04:23:29 Git Bash in Program Files True, for this user False
+04:23:31 guide step 11 (bun add -g zigmini): 2 s ->  - zigmini | 1 package installed [2.01s]
+04:23:32 guide step 12 (zigmini command): 0.9 s -> The zigmini command is ready in ~\.zigmini\bin. Open a new PowerShell window to use it.
+04:23:32 guide step 13 (zigmini version): 0.1 s -> 4.2.1-beta
+04:23:40 window 1: visible True, first step language
+04:23:40 window 1: after language, consent and license the step is install
+04:23:41 screenshot window-1-open.png 1024x768
+04:23:46 window 1 closed during the download: setup still runs False after 5.15 s
+04:23:50 page after the close: Unable to connect to the remote server
+04:23:50 left in the engine folder: .0.0.7-beta-install-8472-AwvgIW
+04:23:51 window 2, setup started again: first step language
+04:23:51 window 2: after the language the step is license (before the close it was install)
+04:23:51 engine phase download at 0 s
+04:24:31 engine phase check at 39.1 s
+04:24:49 engine phase ready at 57.4 s
+04:25:08 start: ok True, 77 s after the install began
+04:25:08 gateway setup page: HTTP 200
+04:25:09 screenshot finished.png 1024x768
+04:25:09 from step 1 to the setup page of the gateway: 164 s, without the time a person needs to read, copy and paste
+04:25:09 commands typed by a person without an AI that runs them: 13
+with:
+  name: easy-setup-baseline
+  path: D:\a\_temp/easy-setup/*.png
+  retention-days: 3
+  if-no-files-found: warn
+  compression-level: 6
+  overwrite: false
+  include-hidden-files: false
+(node:5108) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+With the provided path, there will be 2 files uploaded
+Artifact name is valid!
+Root directory input is valid!
+Beginning upload of artifact content to blob storage
+(node:5108) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.

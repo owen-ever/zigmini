@@ -1,16 +1,18 @@
-import { chmodSync, existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, readFileSync, statfsSync, statSync, writeFileSync } from "node:fs";
 import { randomBytes } from "node:crypto";
 import { homedir, tmpdir } from "node:os";
 import { isatty } from "node:tty";
 import { dirname, join, resolve } from "node:path";
 import { engine, engineExecutable } from "../engine/index.ts";
 import { engineBuildId } from "../engine/build-id.ts";
-import { findGitBash } from "../engine/git-bash.ts";
+import { ensureGit, gitWorks, ownGitPath, useOwnGit } from "../engine/own-git.ts";
 import { ENGINE_LICENSE_PATH, engineLicenseAccepted, type EnginePhase, installEngine, manifestOf, readEngineLicense } from "../engine/install.ts";
+// As a whole: a gateway of 4.0.1-beta or older that is being updated has an install.ts in memory without recordEngineLicense.
+import * as engineInstall from "../engine/install.ts";
 import { hasLicenseReceipt } from "../engine/license-receipt.ts";
 import { ensureInstallRules, INSTALL_RULES_FILE } from "../agent-rules.ts";
 import { ensureConsent, EXIT_DECLINED, loadNotice, type PermissionNotice, startRefusal } from "../consent/consent.ts";
-import { type DoneStep, type Onboarding, type OnboardingSpec, startOnboarding } from "./onboarding-server.ts";
+import { type DoneStep, type Onboarding, type OnboardingSpec, type SetupPhase, startOnboarding } from "./onboarding-server.ts";
 import { type InstallKind, installKind } from "../runtime/install-kind.ts";
 import { readEngineLink } from "../runtime/engine-link.ts";
 import { pidAlive } from "../runtime/pid-alive.ts";
@@ -19,7 +21,7 @@ import { agentDir as defaultAgentDir, providerCount } from "../model-accounts.ts
 import type { Env, RuntimePaths } from "../runtime/paths.ts";
 import { writeVoiceSetting } from "../voice-setting.ts";
 import { badPort, parseConfigEnv, startCommand, systemContext, systemDeps } from "./launchd.ts";
-import { isLanguage, LANGUAGE_QUESTION, type Language, localize, message, resolveLanguage, saveLanguage } from "./messages.ts";
+import { isLanguage, LANGUAGE_FILE, LANGUAGE_QUESTION, type Language, localize, message, resolveLanguage, saveLanguage } from "./messages.ts";
 import { engineInUse } from "./engine-in-use.ts";
 import { SYSTEM_NETWORK, type Network } from "../enroll.ts";
 import { choseHomeWifi, phonePorts, phoneUrl, portNumbers } from "../phone-ports.ts";
@@ -28,6 +30,7 @@ import {
 	resolveAccess, systemTailscale, type TailscaleRun, writeAccess,
 } from "./access.ts";
 import { firewallAskStep, type FirewallDeps, systemFirewallDeps } from "./windows-firewall.ts";
+import { addShortcut, desktopFolder } from "./desktop-shortcut.ts";
 
 export { ACCESS_CHOICES, type AccessChoice };
 
@@ -41,6 +44,8 @@ export { ACCESS_CHOICES, type AccessChoice };
 
 export const MIN_BUN = [1, 4] as const;
 export const PERMISSION_PRESET = "full-access";
+/** What the guides ask for. The installed files take about half of it; the rest is for the downloads and for what zigmini writes later. */
+export const NEEDED_BYTES = 3_000_000_000;
 export const EXIT_FAILED = 1;
 export const EXIT_USAGE = 2;
 export const EXIT_INTERRUPTED = 130;
@@ -54,14 +59,14 @@ export interface SetupOptions {
 	readonly agentDir?: string;
 	readonly lang?: Language;
 	readonly noOpen?: boolean;
+	/** The command ends once the page is open (setup-window.ts), for an AI that runs it and would wait for its end. */
+	readonly detach?: boolean;
 }
 
 export interface Platform {
 	readonly platform: string;
 	readonly arch: string;
 	readonly bunVersion: string;
-	/** Windows only: the Git Bash that runs the agent's commands (src/engine/git-bash.ts), or null when none is installed. */
-	readonly gitBash?: string | null;
 }
 
 export interface SetupDeps {
@@ -74,6 +79,12 @@ export interface SetupDeps {
 		home: string; agentDir: string; acceptLicense: boolean; engineOnly: boolean; confirmLicense?: (summary: string, path: string) => Promise<boolean>;
 		onPhase?: (phase: EnginePhase) => void; signal?: AbortSignal;
 	}) => Promise<string>;
+	/** Whether a Git that the engine can use is there already: one of this computer, or the one an earlier setup brought. */
+	readonly gitReady: (home: string) => boolean;
+	/** Brings Git when none is ready (src/engine/own-git.ts). Before the engine, whose check calls git: a Mac without one answers with a window. */
+	readonly ensureGit: (request: { home: string; signal?: AbortSignal; onStart: () => void }) => Promise<void>;
+	/** The free space where the install home is or will be. */
+	readonly freeBytes: (path: string) => number;
 	/** Whether <home>/omo/current is the pinned engine build, so an interactive setup can skip its page. */
 	readonly engineReady: (home: string) => boolean;
 	readonly onboarding: (spec: OnboardingSpec) => Onboarding | { readonly busy: number };
@@ -84,6 +95,8 @@ export interface SetupDeps {
 	/** Where the setup page's lock lives: never the install home, which is off limits before consent (G1). */
 	readonly tempDir: string;
 	readonly providerCount: (agent: string) => number;
+	/** Puts the web page on the desktop (src/cli/desktop-shortcut.ts). Null when there was nothing to do. */
+	readonly addShortcut: () => Promise<string | null>;
 	readonly start: () => Promise<number>;
 	readonly prompt: (question: string) => Promise<string | null>;
 	readonly network: Network;
@@ -102,7 +115,7 @@ export interface SetupDeps {
 }
 
 const VALUE_FLAGS = { "--access": "access", "--domain": "domain", "--agent-dir": "agentDir", "--lang": "lang" } as const;
-const BOOLEAN_FLAGS = { "--non-interactive": "nonInteractive", "--accept-license": "acceptLicense", "--engine-only": "engineOnly", "--no-open": "noOpen" } as const;
+const BOOLEAN_FLAGS = { "--non-interactive": "nonInteractive", "--accept-license": "acceptLicense", "--engine-only": "engineOnly", "--no-open": "noOpen", "--detach": "detach" } as const;
 
 export function parseSetupArgs(argv: readonly string[], lang: Language = "en"): SetupOptions | string {
 	const options: Record<string, string | boolean> = { nonInteractive: false, acceptLicense: false, engineOnly: false };
@@ -145,8 +158,14 @@ export function platformProblem(platform: Platform, lang: Language = "en"): stri
 		return message(lang, isWindows(platform.platform) ? "platformWindows" : "platform", { platform: platform.platform, arch: platform.arch });
 	}
 	if (!bunAtLeast(platform.bunVersion)) return message(lang, "bunVersion", { min: MIN_BUN.join("."), version: platform.bunVersion });
-	if (isWindows(platform.platform) && platform.gitBash === null) return message(lang, "gitBashMissing");
 	return null;
+}
+
+/** Asked before the first download, which would otherwise run for minutes and then fail. An engine that is there needs no more room. */
+function checkRoom(deps: SetupDeps): void {
+	if (deps.engineReady(deps.paths.home)) return;
+	const free = deps.freeBytes(deps.paths.home);
+	if (free < NEEDED_BYTES) throw new Error(`setup_disk_low: ${(free / 1e9).toFixed(1)} GB free, ${NEEDED_BYTES / 1e9} GB needed`);
 }
 
 /** launchd does not see the shell PATH: Bun's folder first, then the shell's folders minus package and personal OMO folders (host/launchd/install.sh). */
@@ -264,7 +283,14 @@ async function engineStep(options: SetupOptions, deps: SetupDeps): Promise<numbe
 		if (key !== undefined) deps.out(message(lang, key));
 	};
 	try {
+		if (!options.engineOnly) checkRoom(deps);
 		const agentDir = engineAgentDir(options, deps);
+		await deps.ensureGit({ home: deps.paths.home, signal: stop.signal, onStart: () => deps.out(message(lang, "gitDownloading")) }).catch((error: unknown) => {
+			stop.signal.throwIfAborted();
+			// An update installs its engine with this step, and it must not go back to the old version for want of Git (note 1014).
+			if (!options.engineOnly) throw error;
+			deps.err(message(lang, "gitLater", { error: error instanceof Error ? error.message : String(error) }));
+		});
 		const target = await deps.installEngine({ home: deps.paths.home, agentDir, acceptLicense: options.acceptLicense, engineOnly: options.engineOnly, confirmLicense, onPhase, signal: stop.signal });
 		deps.out(message(lang, "engineDone", { target }));
 		return 0;
@@ -372,11 +398,21 @@ function prepareHome(deps: SetupDeps): void {
 }
 
 /** Prints the page address and opens it; over SSH, or when `open` failed, also how to reach it another way (G5). */
-async function showPage(options: SetupOptions, deps: SetupDeps, url: string, port: number, line: string): Promise<void> {
+export async function showPage(options: SetupOptions, deps: SetupDeps, url: string, port: number, line: string): Promise<void> {
 	const lang = deps.lang ?? "en";
 	deps.out(line);
 	const opened = options.noOpen === true ? true : await deps.openUrl(url);
 	if (!opened || Boolean(deps.env.SSH_CONNECTION)) deps.out(message(lang, isWindows(deps.platform.platform) ? "pageRemoteWindows" : "pageRemote", { port }));
+}
+
+/** Setup has done its work by now, so a desktop that takes no file is only told. */
+async function shortcutStep(deps: SetupDeps): Promise<void> {
+	const lang = deps.lang ?? "en";
+	try {
+		if (await deps.addShortcut() !== null) deps.out(message(lang, "shortcutMade"));
+	} catch (error) {
+		deps.err(message(lang, "shortcutFailed", { error: error instanceof Error ? error.message : String(error) }));
+	}
 }
 
 const DONE_LABEL = { consent: "stepConsent", license: "stepLicense", engine: "stepEngine" } as const satisfies Record<DoneStep, string>;
@@ -408,13 +444,28 @@ async function browserSetup(options: SetupOptions, deps: SetupDeps): Promise<num
 		lang,
 		consent: consentNeeded ? { home: paths.home, kind: deps.installKind, notice: deps.notice, zigminiVersion: deps.zigminiVersion, now: deps.now } : null,
 		licenseNeeded,
+		languageKnown: !consentNeeded && existsSync(join(paths.home, LANGUAGE_FILE)),
+		saveLanguage: (chosen) => {
+			ensureDir(paths.home);
+			saveLanguage(paths.home, chosen);
+		},
+		saveLicense: () => engineInstall.recordEngineLicense(paths.home),
 		licenseSummary: (chosen) => localize(message("ko", "engineSummary", { path: ENGINE_LICENSE_PATH }), chosen),
 		licenseText: () => readEngineLicense(),
-		install: async (request) => await deps.installEngine({ home: paths.home, agentDir: engineAgentDir(options, deps), acceptLicense: options.acceptLicense || request.acceptLicense,
-			engineOnly: false, onPhase: request.onPhase, signal: request.signal }),
-		finish,
+		install: async (request) => {
+			checkRoom(deps);
+			await deps.ensureGit({ home: paths.home, signal: request.signal, onStart: () => request.onPhase("git" satisfies SetupPhase) });
+			return await deps.installEngine({ home: paths.home, agentDir: engineAgentDir(options, deps), acceptLicense: options.acceptLicense || request.acceptLicense,
+				engineOnly: false, onPhase: request.onPhase, signal: request.signal });
+		},
+		finish: async (chosen) => {
+			const code = await finish(chosen);
+			if (code === 0) await shortcutStep(deps);
+			return code;
+		},
 		webUrl,
 		windows: isWindows(deps.platform.platform),
+		git: !deps.gitReady(paths.home),
 		randomToken: deps.randomToken,
 		lock: { dir: deps.tempDir, pid: process.pid, alive: pidAlive },
 	});
@@ -570,14 +621,29 @@ export function pinnedEngineReady(home: string, version = engine.pinnedVersion()
 	}
 }
 
+function freeBytes(path: string): number {
+	if (!existsSync(path) && dirname(path) !== path) return freeBytes(dirname(path));
+	const { bavail, bsize } = statfsSync(path);
+	return bavail * bsize;
+}
+
+/** PowerShell tells where the desktop is; its first start on a new PC can take this long while the antivirus program looks at it. */
+const DESKTOP_MS = 30_000;
+
 export function systemSetupDeps(zigminiVersion: string, env: Env = process.env): SetupDeps {
 	const ctx = systemContext(env);
 	return {
-		platform: { platform: process.platform, arch: process.arch, bunVersion: Bun.version, ...(isWindows() ? { gitBash: findGitBash(env, existsSync) ?? null } : {}) },
+		platform: { platform: process.platform, arch: process.arch, bunVersion: Bun.version },
 		env: ctx.env,
 		paths: ctx.paths,
 		bunPath: ctx.bunPath,
 		installEngine: (options) => installEngine({ ...options, inUse: (id) => engineInUse(ctx, options.agentDir, id) }),
+		gitReady: (home) => ownGitPath(home) !== null || gitWorks(ctx.env),
+		ensureGit: async (request) => {
+			await ensureGit({ ...request, env: ctx.env });
+			useOwnGit(request.home);
+		},
+		freeBytes,
 		engineReady: (home) => pinnedEngineReady(home),
 		onboarding: startOnboarding,
 		openUrl: async (url) => {
@@ -597,6 +663,7 @@ export function systemSetupDeps(zigminiVersion: string, env: Env = process.env):
 		},
 		tempDir: tmpdir(),
 		providerCount,
+		addShortcut: () => addShortcut(ctx.paths.home, `http://127.0.0.1:${ctx.paths.ports.web}/`, () => desktopFolder(ctx.env, ctx.userHome, (command) => systemFirewallDeps("").run(command, DESKTOP_MS))),
 		start: () => {
 			const deps = systemDeps();
 			// Read again: setup has written config.env since.

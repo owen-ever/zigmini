@@ -1,0 +1,157 @@
+{
+  "target": "files refused on a Windows gateway (web/attachments.js, web/app.js, web/workchat.js, web/style.css)",
+  "seed": 342660068,
+  "count": 12,
+  "candidates": 42,
+  "excluded": {},
+  "ms": 3273,
+  "results": [
+    {
+      "id": "web/app.js#negation-removal#0#if (others.length > 0 && !documents.refuseFiles(els.composer, others)) systemLine(t(\"attach.types\"), true);",
+      "file": "web/app.js",
+      "line": 3054,
+      "operator": "negation-removal",
+      "before": "\tif (others.length > 0 && !documents.refuseFiles(els.composer, others)) systemLine(t(\"attach.types\"), true);",
+      "after": "\tif (others.length > 0 && documents.refuseFiles(els.composer, others)) systemLine(t(\"attach.types\"), true);",
+      "killedBy": "A04 in the chat a press types nothing and a file is refused once on Windows, while its pictures are attached; a Mac types @ and names the kinds: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 103,
+      "peakBytes": 49168384
+    },
+    {
+      "id": "web/attachments.js#boolean-flip#0#if (!refuses() || files?.every(file => file.type.startsWith(\"image/\"))) return false;",
+      "file": "web/attachments.js",
+      "line": 435,
+      "operator": "boolean-flip",
+      "before": "\t\t\tif (!refuses() || files?.every(file => file.type.startsWith(\"image/\"))) return false;",
+      "after": "\t\t\tif (!refuses() || files?.every(file => file.type.startsWith(\"image/\"))) return true;",
+      "killedBy": "A02 a press and every file that is no picture are refused on Windows, above the composer they were meant for: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 102,
+      "peakBytes": 48185344
+    },
+    {
+      "id": "web/attachments.js#answer-flip#0#if (!refuses() || files?.every(file => file.type.startsWith(\"image/\"))) return false;",
+      "file": "web/attachments.js",
+      "line": 435,
+      "operator": "answer-flip",
+      "before": "\t\t\tif (!refuses() || files?.every(file => file.type.startsWith(\"image/\"))) return false;",
+      "after": "\t\t\tif (!refuses() || files?.every(file => file.type.startsWith(\"image/\"))) return true;",
+      "killedBy": "A02 a press and every file that is no picture are refused on Windows, above the composer they were meant for: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 145,
+      "peakBytes": 47267840
+    },
+    {
+      "id": "web/app.js#boolean-flip#0#if (others.length > 0 && !documents.refuseFiles(els.composer, others)) systemLine(t(\"attach.types\"), true);",
+      "file": "web/app.js",
+      "line": 3054,
+      "operator": "boolean-flip",
+      "before": "\tif (others.length > 0 && !documents.refuseFiles(els.composer, others)) systemLine(t(\"attach.types\"), true);",
+      "after": "\tif (others.length > 0 && !documents.refuseFiles(els.composer, others)) systemLine(t(\"attach.types\"), false);",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 157,
+      "peakBytes": 54820864
+    },
+    {
+      "id": "web/style.css#width-drop#0#.attach-refusal { box-sizing: border-box; width: max-content; max-width: calc(100vw - 24px); border-color: var(--line-strong); text-align: center; }",
+      "file": "web/style.css",
+      "line": 159,
+      "operator": "width-drop",
+      "before": ".attach-refusal { box-sizing: border-box; width: max-content; max-width: calc(100vw - 24px); border-color: var(--line-strong); text-align: center; }",
+      "after": ".attach-refusal { box-sizing: border-box; max-width: calc(100vw - 24px); border-color: var(--line-strong); text-align: center; }",
+      "killedBy": "A06 the row looks dimmed but can be read, and the notice is as wide as its sentence and never wider than the page: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 138,
+      "peakBytes": 55279616
+    },
+    {
+      "id": "web/attachments.js#reason-drop#0#if (refuses()) { ui.fileRow.setAttribute(\"aria-disabled\", \"true\"); ui.fileRow.setAttribute(\"aria-description\", t(\"documents.unsupported\")); }",
+      "file": "web/attachments.js",
+      "line": 404,
+      "operator": "reason-drop",
+      "before": "\t\tif (refuses()) { ui.fileRow.setAttribute(\"aria-disabled\", \"true\"); ui.fileRow.setAttribute(\"aria-description\", t(\"documents.unsupported\")); }",
+      "after": "\t\tif (refuses()) { ui.fileRow.setAttribute(\"aria-disabled\", \"true\");  }",
+      "killedBy": "A01 the composer on Windows keeps no sentence and dims the row, which gives its reason; a Mac is as before: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 134,
+      "peakBytes": 47218688
+    },
+    {
+      "id": "web/attachments.js#popover-flip#0#toast.togglePopover(true);",
+      "file": "web/attachments.js",
+      "line": 204,
+      "operator": "popover-flip",
+      "before": "\t\ttoast.togglePopover(true);",
+      "after": "\t\ttoast.togglePopover(false);",
+      "killedBy": "A03 the notice stands over its composer, is read out politely, and goes by itself after the last press: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 126,
+      "peakBytes": 48971776
+    },
+    {
+      "id": "web/attachments.js#answer-flip#0#return true;",
+      "file": "web/attachments.js",
+      "line": 437,
+      "operator": "answer-flip",
+      "before": "\t\t\treturn true;",
+      "after": "\t\t\treturn false;",
+      "killedBy": "A02 a press and every file that is no picture are refused on Windows, above the composer they were meant for: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 156,
+      "peakBytes": 48414720
+    },
+    {
+      "id": "web/attachments.js#every-computer#0#const refuses = () => onWindows() && !supported;",
+      "file": "web/attachments.js",
+      "line": 217,
+      "operator": "every-computer",
+      "before": "\tconst refuses = () => onWindows() && !supported;",
+      "after": "\tconst refuses = () => !supported;",
+      "killedBy": "A01 the composer on Windows keeps no sentence and dims the row, which gives its reason; a Mac is as before: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 98,
+      "peakBytes": 47857664
+    },
+    {
+      "id": "web/attachments.js#boolean-flip#0#return true;",
+      "file": "web/attachments.js",
+      "line": 437,
+      "operator": "boolean-flip",
+      "before": "\t\t\treturn true;",
+      "after": "\t\t\treturn false;",
+      "killedBy": "A02 a press and every file that is no picture are refused on Windows, above the composer they were meant for: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 91,
+      "peakBytes": 47710208
+    },
+    {
+      "id": "web/workchat.js#include-flip#0#const others = [...files].filter((other) => !pictures.includes(other));",
+      "file": "web/workchat.js",
+      "line": 432,
+      "operator": "include-flip",
+      "before": "\t\tconst others = [...files].filter((other) => !pictures.includes(other));",
+      "after": "\t\tconst others = [...files].filter((other) => pictures.includes(other));",
+      "killedBy": "A05 in the conversation of a work the page refuses the files, and the view names the kinds only when it did not: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 94,
+      "peakBytes": 53739520
+    },
+    {
+      "id": "web/attachments.js#logical-flip#0#const refuses = () => onWindows() && !supported;",
+      "file": "web/attachments.js",
+      "line": 217,
+      "operator": "logical-flip",
+      "before": "\tconst refuses = () => onWindows() && !supported;",
+      "after": "\tconst refuses = () => onWindows() || !supported;",
+      "killedBy": "A01 the composer on Windows keeps no sentence and dims the row, which gives its reason; a Mac is as before: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 88,
+      "peakBytes": 47267840
+    }
+  ],
+  "survivors": [
+    "web/app.js#boolean-flip#0#if (others.length > 0 && !documents.refuseFiles(els.composer, others)) systemLine(t(\"attach.types\"), true);"
+  ]
+}

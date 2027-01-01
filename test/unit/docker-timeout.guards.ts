@@ -53,6 +53,19 @@ export const GUARDS: readonly { name: string; run: (module: Module) => Promise<v
 			expect(await dockerUsable({ installKind: "npm", run: dockerRunner(bin, 300), now: Date.now })).toBe(false);
 		});
 	} },
+	{ name: "windows_docker_keeps_the_hidden_console_and_its_limit", run: async ({ dockerRunner, DOCKER_TIMEOUT_CODE }) => {
+		await withFakeDocker("ps -o pgid= -p $$", async (bin) => {
+			const own = Bun.spawnSync(["ps", "-o", "pgid=", "-p", String(process.pid)]).stdout.toString().trim();
+			const groupOn = async (platform: string) => (await dockerRunner(bin, 5_000, platform)([]))?.stdout.trim();
+			expect(await groupOn("win32")).toBe(own);
+			expect(await groupOn("darwin")).not.toBe(own);
+		});
+		await withFakeDocker("exec sleep 6", async (bin) => {
+			const started = performance.now();
+			expect((await dockerRunner(bin, 300, "win32")(["info"]))?.code).toBe(DOCKER_TIMEOUT_CODE);
+			expect(performance.now() - started).toBeLessThan(5_000);
+		});
+	} },
 	{ name: "default_limit_is_short", run: async ({ DOCKER_TIMEOUT_MS }) => {
 		expect(DOCKER_TIMEOUT_MS).toBe(5_000);
 	} },

@@ -1,0 +1,605 @@
+{
+	"phase": "after",
+	"page": "this checkout",
+	"browser": "Chrome/159.0.8154.113",
+	"at": "2027-01-01T08:11:28.133Z",
+	"failures": [],
+	"captures": [
+		{
+			"name": "settings-idle-1440-light-ko-after",
+			"lang": "ko",
+			"stage": null,
+			"text": null,
+			"mains": [
+				"로그인",
+				"로그인"
+			],
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": [],
+			"next": null,
+			"sent": [],
+			"tabs": []
+		},
+		{
+			"name": "settings-idle-1440-dark-ko-after",
+			"lang": "ko",
+			"stage": null,
+			"text": null,
+			"mains": [
+				"로그인",
+				"로그인"
+			],
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": [],
+			"next": null,
+			"sent": [],
+			"tabs": []
+		},
+		{
+			"name": "settings-idle-390-light-ko-after",
+			"lang": "ko",
+			"stage": null,
+			"text": null,
+			"mains": [
+				"로그인",
+				"로그인"
+			],
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": [],
+			"next": null,
+			"sent": [],
+			"tabs": []
+		},
+		{
+			"name": "settings-idle-390-dark-ko-after",
+			"lang": "ko",
+			"stage": null,
+			"text": null,
+			"mains": [
+				"로그인",
+				"로그인"
+			],
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": [],
+			"next": null,
+			"sent": [],
+			"tabs": []
+		},
+		{
+			"name": "settings-choose-claude-1440-light-ko-after",
+			"lang": "ko",
+			"stage": "choose",
+			"text": "로그인 방법을 고르세요 브라우저로 로그인 권장 버튼을 누르고 승인하면 끝납니다. 복사할 코드가 없습니다. 코드로 로그인 Claude 페이지에 나오는 코드를 복사해 여기에 붙여 넣습니다. 로그인 취소",
+			"mains": [
+				"브라우저로 로그인"
+			],
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": [],
+			"next": null,
+			"sent": [
+				"POST /api/accounts/login"
+			],
+			"tabs": []
+		},
+		{
+			"name": "settings-choose-claude-1440-dark-ko-after",
+			"lang": "ko",
+			"stage": "choose",
+			"text": "로그인 방법을 고르세요 브라우저로 로그인 권장 버튼을 누르고 승인하면 끝납니다. 복사할 코드가 없습니다. 코드로 로그인 Claude 페이지에 나오는 코드를 복사해 여기에 붙여 넣습니다. 로그인 취소",
+			"mains": [
+				"브라우저로 로그인"
+			],
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": [],
+			"next": null,
+			"sent": [
+				"POST /api/accounts/login"
+			],
+			"tabs": []
+		},
+		{
+			"name": "settings-choose-claude-390-light-ko-after",
+			"lang": "ko",
+			"stage": "choose",
+			"text": "로그인 방법을 고르세요 브라우저로 로그인 권장 버튼을 누르고 승인하면 끝납니다. 복사할 코드가 없습니다. 코드로 로그인 Claude 페이지에 나오는 코드를 복사해 여기에 붙여 넣습니다. 로그인 취소",
+			"mains": [
+				"브라우저로 로그인"
+			],
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": [],
+			"next": null,
+			"sent": [
+				"POST /api/accounts/login"
+			],
+			"tabs": []
+		},
+		{
+			"name": "settings-choose-claude-390-dark-ko-after",
+			"lang": "ko",
+			"stage": "choose",
+			"text": "로그인 방법을 고르세요 브라우저로 로그인 권장 버튼을 누르고 승인하면 끝납니다. 복사할 코드가 없습니다. 코드로 로그인 Claude 페이지에 나오는 코드를 복사해 여기에 붙여 넣습니다. 로그인 취소",
+			"mains": [
+				"브라우저로 로그인"
+			],
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": [],
+			"next": null,
+			"sent": [
+				"POST /api/accounts/login"
+			],
+			"tabs": []
+		},
+		{
+			"name": "settings-open-claude-1440-light-ko-after",
+			"lang": "ko",
+			"stage": "open",
+			"text": "로그인하는 방법 아래 버튼을 누르세요. 새 탭에서 로그인하고 승인하세요. 이 화면으로 돌아와 기다리세요. 더 누를 것은 없습니다. 로그인 페이지 열기 잘 안 될 때 로그인 취소",
+			"mains": [
+				"로그인 페이지 열기"
+			],
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": [],
+			"next": null,
+			"sent": [
+				"POST /api/accounts/login",
+				"POST /api/accounts/login/answer"
+			],
+			"tabs": []
+		},
+		{
+			"name": "settings-open-claude-1440-dark-ko-after",
+			"lang": "ko",
+			"stage": "open",
+			"text": "로그인하는 방법 아래 버튼을 누르세요. 새 탭에서 로그인하고 승인하세요. 이 화면으로 돌아와 기다리세요. 더 누를 것은 없습니다. 로그인 페이지 열기 잘 안 될 때 로그인 취소",
+			"mains": [
+				"로그인 페이지 열기"
+			],
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": [],
+			"next": null,
+			"sent": [
+				"POST /api/accounts/login",
+				"POST /api/accounts/login/answer"
+			],
+			"tabs": []
+		},
+		{
+			"name": "settings-open-claude-390-light-ko-after",
+			"lang": "ko",
+			"stage": "open",
+			"text": "로그인하는 방법 아래 버튼을 누르세요. 새 탭에서 로그인하고 승인하세요. 이 화면으로 돌아와 기다리세요. 더 누를 것은 없습니다. 로그인 페이지 열기 잘 안 될 때 로그인 취소",
+			"mains": [
+				"로그인 페이지 열기"
+			],
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": [],
+			"next": null,
+			"sent": [
+				"POST /api/accounts/login",
+				"POST /api/accounts/login/answer"
+			],
+			"tabs": []
+		},
+		{
+			"name": "settings-open-claude-390-dark-ko-after",
+			"lang": "ko",
+			"stage": "open",
+			"text": "로그인하는 방법 아래 버튼을 누르세요. 새 탭에서 로그인하고 승인하세요. 이 화면으로 돌아와 기다리세요. 더 누를 것은 없습니다. 로그인 페이지 열기 잘 안 될 때 로그인 취소",
+			"mains": [
+				"로그인 페이지 열기"
+			],
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": [],
+			"next": null,
+			"sent": [
+				"POST /api/accounts/login",
+				"POST /api/accounts/login/answer"
+			],
+			"tabs": []
+		},
+		{
+			"name": "settings-waiting-claude-1440-light-ko-after",
+			"lang": "ko",
+			"stage": "waiting",
+			"text": "다른 탭에서 로그인이 끝나기를 기다리는 중… 여기서는 아무것도 누르지 않아도 됩니다. 끝나면 저절로 “로그인됨”으로 바뀝니다. 페이지 다시 열기 잘 안 될 때 로그인 취소",
+			"mains": [],
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": [],
+			"next": null,
+			"sent": [
+				"POST /api/accounts/login",
+				"POST /api/accounts/login/answer",
+				"POST /api/accounts/login/opened"
+			],
+			"tabs": [
+				"about:blank",
+				"https://example.com/oauth/authorize?response_type=code&client_id=capture-client&redirect_uri=http%3A%2F%2Flocalhost%3A1455%2Fauth%2Fcallback&scope=profile+offline_access&code_challenge_method=S256&code_challenge=capture-challenge-capture-challenge-capture&state=capture-state-capture-state"
+			]
+		},
+		{
+			"name": "settings-waiting-claude-1440-dark-ko-after",
+			"lang": "ko",
+			"stage": "waiting",
+			"text": "다른 탭에서 로그인이 끝나기를 기다리는 중… 여기서는 아무것도 누르지 않아도 됩니다. 끝나면 저절로 “로그인됨”으로 바뀝니다. 페이지 다시 열기 잘 안 될 때 로그인 취소",
+			"mains": [],
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": [],
+			"next": null,
+			"sent": [
+				"POST /api/accounts/login",
+				"POST /api/accounts/login/answer",
+				"POST /api/accounts/login/opened"
+			],
+			"tabs": [
+				"about:blank",
+				"https://example.com/oauth/authorize?response_type=code&client_id=capture-client&redirect_uri=http%3A%2F%2Flocalhost%3A1455%2Fauth%2Fcallback&scope=profile+offline_access&code_challenge_method=S256&code_challenge=capture-challenge-capture-challenge-capture&state=capture-state-capture-state"
+			]
+		},
+		{
+			"name": "settings-waiting-claude-390-light-ko-after",
+			"lang": "ko",
+			"stage": "waiting",
+			"text": "다른 탭에서 로그인이 끝나기를 기다리는 중… 여기서는 아무것도 누르지 않아도 됩니다. 끝나면 저절로 “로그인됨”으로 바뀝니다. 페이지 다시 열기 잘 안 될 때 로그인 취소",
+			"mains": [],
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": [],
+			"next": null,
+			"sent": [
+				"POST /api/accounts/login",
+				"POST /api/accounts/login/answer",
+				"POST /api/accounts/login/opened"
+			],
+			"tabs": [
+				"https://example.com/oauth/authorize?response_type=code&client_id=capture-client&redirect_uri=http%3A%2F%2Flocalhost%3A1455%2Fauth%2Fcallback&scope=profile+offline_access&code_challenge_method=S256&code_challenge=capture-challenge-capture-challenge-capture&state=capture-state-capture-state"
+			]
+		},
+		{
+			"name": "settings-waiting-claude-390-dark-ko-after",
+			"lang": "ko",
+			"stage": "waiting",
+			"text": "다른 탭에서 로그인이 끝나기를 기다리는 중… 여기서는 아무것도 누르지 않아도 됩니다. 끝나면 저절로 “로그인됨”으로 바뀝니다. 페이지 다시 열기 잘 안 될 때 로그인 취소",
+			"mains": [],
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": [],
+			"next": null,
+			"sent": [
+				"POST /api/accounts/login",
+				"POST /api/accounts/login/answer",
+				"POST /api/accounts/login/opened"
+			],
+			"tabs": [
+				"https://example.com/oauth/authorize?response_type=code&client_id=capture-client&redirect_uri=http%3A%2F%2Flocalhost%3A1455%2Fauth%2Fcallback&scope=profile+offline_access&code_challenge_method=S256&code_challenge=capture-challenge-capture-challenge-capture&state=capture-state-capture-state"
+			]
+		},
+		{
+			"name": "settings-done-1440-light-ko-after",
+			"lang": "ko",
+			"stage": "done",
+			"text": "로그인됨",
+			"mains": [],
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": [],
+			"next": null,
+			"sent": [
+				"POST /api/accounts/login",
+				"POST /api/accounts/login/answer",
+				"POST /api/accounts/login/opened",
+				"POST /api/accounts/login/seen"
+			],
+			"tabs": [
+				"https://example.com/oauth/authorize?response_type=code&client_id=capture-client&redirect_uri=http%3A%2F%2Flocalhost%3A1455%2Fauth%2Fcallback&scope=profile+offline_access&code_challenge_method=S256&code_challenge=capture-challenge-capture-challenge-capture&state=capture-state-capture-state"
+			]
+		},
+		{
+			"name": "settings-done-1440-dark-ko-after",
+			"lang": "ko",
+			"stage": "done",
+			"text": "로그인됨",
+			"mains": [],
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": [],
+			"next": null,
+			"sent": [
+				"POST /api/accounts/login",
+				"POST /api/accounts/login/answer",
+				"POST /api/accounts/login/opened",
+				"POST /api/accounts/login/seen"
+			],
+			"tabs": [
+				"https://example.com/oauth/authorize?response_type=code&client_id=capture-client&redirect_uri=http%3A%2F%2Flocalhost%3A1455%2Fauth%2Fcallback&scope=profile+offline_access&code_challenge_method=S256&code_challenge=capture-challenge-capture-challenge-capture&state=capture-state-capture-state"
+			]
+		},
+		{
+			"name": "settings-done-390-light-ko-after",
+			"lang": "ko",
+			"stage": "done",
+			"text": "로그인됨",
+			"mains": [],
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": [],
+			"next": null,
+			"sent": [
+				"POST /api/accounts/login",
+				"POST /api/accounts/login/answer",
+				"POST /api/accounts/login/opened",
+				"POST /api/accounts/login/seen"
+			],
+			"tabs": [
+				"https://example.com/oauth/authorize?response_type=code&client_id=capture-client&redirect_uri=http%3A%2F%2Flocalhost%3A1455%2Fauth%2Fcallback&scope=profile+offline_access&code_challenge_method=S256&code_challenge=capture-challenge-capture-challenge-capture&state=capture-state-capture-state"
+			]
+		},
+		{
+			"name": "settings-done-390-dark-ko-after",
+			"lang": "ko",
+			"stage": "done",
+			"text": "로그인됨",
+			"mains": [],
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": [],
+			"next": null,
+			"sent": [
+				"POST /api/accounts/login",
+				"POST /api/accounts/login/answer",
+				"POST /api/accounts/login/opened",
+				"POST /api/accounts/login/seen"
+			],
+			"tabs": [
+				"https://example.com/oauth/authorize?response_type=code&client_id=capture-client&redirect_uri=http%3A%2F%2Flocalhost%3A1455%2Fauth%2Fcallback&scope=profile+offline_access&code_challenge_method=S256&code_challenge=capture-challenge-capture-challenge-capture&state=capture-state-capture-state"
+			]
+		},
+		{
+			"name": "settings-failed-cancelled-1440-light-ko-after",
+			"lang": "ko",
+			"stage": "failed",
+			"text": "로그인을 취소했습니다. 다시 로그인",
+			"mains": [
+				"다시 로그인"
+			],
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": [],
+			"next": null,
+			"sent": [
+				"POST /api/accounts/login",
+				"POST /api/accounts/login/answer",
+				"POST /api/accounts/login/opened",
+				"POST /api/accounts/login/cancel",
+				"POST /api/accounts/login/seen"
+			],
+			"tabs": [
+				"https://example.com/oauth/authorize?response_type=code&client_id=capture-client&redirect_uri=http%3A%2F%2Flocalhost%3A1455%2Fauth%2Fcallback&scope=profile+offline_access&code_challenge_method=S256&code_challenge=capture-challenge-capture-challenge-capture&state=capture-state-capture-state"
+			]
+		},
+		{
+			"name": "settings-failed-cancelled-1440-dark-ko-after",
+			"lang": "ko",
+			"stage": "failed",
+			"text": "로그인을 취소했습니다. 다시 로그인",
+			"mains": [
+				"다시 로그인"
+			],
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": [],
+			"next": null,
+			"sent": [
+				"POST /api/accounts/login",
+				"POST /api/accounts/login/answer",
+				"POST /api/accounts/login/opened",
+				"POST /api/accounts/login/cancel",
+				"POST /api/accounts/login/seen"
+			],
+			"tabs": [
+				"https://example.com/oauth/authorize?response_type=code&client_id=capture-client&redirect_uri=http%3A%2F%2Flocalhost%3A1455%2Fauth%2Fcallback&scope=profile+offline_access&code_challenge_method=S256&code_challenge=capture-challenge-capture-challenge-capture&state=capture-state-capture-state"
+			]
+		},
+		{
+			"name": "settings-failed-cancelled-390-light-ko-after",
+			"lang": "ko",
+			"stage": "failed",
+			"text": "로그인을 취소했습니다. 다시 로그인",
+			"mains": [
+				"다시 로그인"
+			],
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": [],
+			"next": null,
+			"sent": [
+				"POST /api/accounts/login",
+				"POST /api/accounts/login/answer",
+				"POST /api/accounts/login/opened",
+				"POST /api/accounts/login/cancel",
+				"POST /api/accounts/login/seen"
+			],
+			"tabs": [
+				"https://example.com/oauth/authorize?response_type=code&client_id=capture-client&redirect_uri=http%3A%2F%2Flocalhost%3A1455%2Fauth%2Fcallback&scope=profile+offline_access&code_challenge_method=S256&code_challenge=capture-challenge-capture-challenge-capture&state=capture-state-capture-state"
+			]
+		},
+		{
+			"name": "settings-failed-cancelled-390-dark-ko-after",
+			"lang": "ko",
+			"stage": "failed",
+			"text": "로그인을 취소했습니다. 다시 로그인",
+			"mains": [
+				"다시 로그인"
+			],
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": [],
+			"next": null,
+			"sent": [
+				"POST /api/accounts/login",
+				"POST /api/accounts/login/answer",
+				"POST /api/accounts/login/opened",
+				"POST /api/accounts/login/cancel",
+				"POST /api/accounts/login/seen"
+			],
+			"tabs": [
+				"https://example.com/oauth/authorize?response_type=code&client_id=capture-client&redirect_uri=http%3A%2F%2Flocalhost%3A1455%2Fauth%2Fcallback&scope=profile+offline_access&code_challenge_method=S256&code_challenge=capture-challenge-capture-challenge-capture&state=capture-state-capture-state"
+			]
+		}
+	],
+	"measures": [],
+	"real": {
+		"pass": true,
+		"checks": [
+			{
+				"name": "a provider the page does not know asks the engine's own question with the engine's labels, recommends none, and shows no way to the address yet",
+				"pass": true,
+				"detail": {
+					"stage": "choose",
+					"title": "Select ZGW fake login method:",
+					"options": [
+						[
+							"Browser login (default)",
+							"text-btn",
+							null
+						],
+						[
+							"Paste code login (headless)",
+							"text-btn",
+							null
+						]
+					],
+					"linkShown": false
+				}
+			},
+			{
+				"name": "a code to paste beside an address: three steps, the link as the one main button, Submit plain",
+				"pass": true,
+				"detail": {
+					"stage": "ask",
+					"link": "update-run account-open",
+					"href": "https://example.com/fake-login?state=1",
+					"steps": 3,
+					"submit": "text-btn"
+				}
+			},
+			{
+				"name": "the press opens the address in one new tab, the gateway's own view says opened, and Submit becomes the way on",
+				"pass": true,
+				"detail": {
+					"tabs": [
+						"https://example.com/fake-login?state=1"
+					],
+					"pressed": {
+						"stage": "ask",
+						"link": "text-btn account-open",
+						"stepsHidden": true,
+						"submit": "text-btn primary"
+					}
+				}
+			},
+			{
+				"name": "after a reload the running sign-in is there again with its list open, and it still knows that the address was opened",
+				"pass": true,
+				"detail": {
+					"stage": "ask",
+					"listOpen": true,
+					"link": "text-btn account-open",
+					"label": "accounts.login.openAgain",
+					"stepsHidden": true
+				}
+			},
+			{
+				"name": "a wrong code ends the sign-in while no page is open, and no page has shown that end",
+				"pass": true,
+				"detail": {
+					"answer": 200,
+					"phase": "failed",
+					"error": "login_failed",
+					"message": "The pasted code was not accepted",
+					"seen": null
+				}
+			},
+			{
+				"name": "the page that comes back tells the failure in one sentence with the engine's message and one button, and the gateway marks it seen",
+				"pass": true,
+				"detail": {
+					"line": "로그인에 실패했습니다. The pasted code was not accepted",
+					"buttons": [
+						[
+							"sign-in-again",
+							"text-btn primary"
+						]
+					],
+					"listOpen": true,
+					"panels": 0
+				}
+			},
+			{
+				"name": "a second reload does not tell the same end again",
+				"pass": true,
+				"detail": {
+					"ends": 0,
+					"panels": 0
+				}
+			},
+			{
+				"name": "the right code ends as Signed in with nothing to press, the account is listed, Next is the way on, and the code is nowhere in the page",
+				"pass": true,
+				"detail": {
+					"line": "로그인됨",
+					"buttons": 0,
+					"accounts": [
+						"default"
+					],
+					"next": true,
+					"skipHidden": true,
+					"leaked": false,
+					"view": {
+						"phase": "done",
+						"seen": true
+					}
+				}
+			},
+			{
+				"name": "after a reload the end is not told again, the account stays listed and Next stays on",
+				"pass": true,
+				"detail": {
+					"ends": 0,
+					"accounts": 1,
+					"next": true
+				}
+			},
+			{
+				"name": "Cancel ends the sign-in with one sentence and the one button to sign in again",
+				"pass": true,
+				"detail": {
+					"line": "로그인을 취소했습니다.",
+					"buttons": [
+						"다시 로그인"
+					]
+				}
+			},
+			{
+				"name": "Sign in again starts the sign-in anew",
+				"pass": true
+			}
+		],
+		"openedTabs": [
+			"https://example.com/fake-login?state=1"
+		]
+	}
+}

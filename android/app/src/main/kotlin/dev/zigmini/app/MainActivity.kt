@@ -144,6 +144,7 @@ class MainActivity : ComponentActivity() {
             setLowSpec = model::setLowSpec,
             setHand = model::setHand,
             setModel = { model.setModel(it) },
+            setThinkingLevel = model::setThinkingLevel,
             setNotificationMode = model::setNotificationMode,
             reloadNotifications = { model.loadNotificationSettings() },
             pttStart = {

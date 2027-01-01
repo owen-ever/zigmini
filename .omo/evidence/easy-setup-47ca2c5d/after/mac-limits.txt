@@ -1,0 +1,78 @@
+# An installation on a bad line and on a full disk, on a throwaway GitHub Mac (macOS 26.7.3, Bun 1.5.0). Scripts: ../mac-runner/limits.sh, throttle.ts.
+# 2027-01-01, times are UTC. An installation loads 225 MB. The texts are those a person reads on the page, in English and Korean.
+#
+#   slow, 6 Mbit/s     4.2.1-beta FAILED after 176 s (note 728); this work finished in 326 s
+#   slow, 2 Mbit/s     finished in about a quarter of an hour; the watch of the line does not take a slow line for a dead one
+#   breaks             ends 9 s later, says to check the connection; Try again finishes it
+#   stands still       ends 182 s later, says the same; Try again finishes it. Before the watch of the line it did not end within 900 s (two runs)
+#   no room            does not begin to load, says to free 3 GB
+
+## Slow: 6 Mbit/s, the published version and this work side by side (run 53099569225)
+
+06:19:23 == a slow line: the same bytes in about five minutes
+06:19:23 6007 kbit/s
+06:24:51 4.2.1-beta: exit 1 after 176 s with 129 MB
+06:24:51   slow-old: You ran setup with --accept-license, so your acceptance of this license is recorded.
+06:24:51   slow-old: Engine installation failed: engine_command_timeout: bun install v1.5.0 (9749a871a)
+06:24:51 PASS the published version fails on this line, and not because of the line itself
+06:24:51 this work: exit 0 after 326 s with 225 MB
+06:24:52   slow-new: You ran setup with --accept-license, so your acceptance of this license is recorded.
+06:24:52   slow-new: Engine: 0.0.7-beta installed and smoke-tested.
+06:24:52 PASS this work finishes on the same line, after more than two minutes
+
+## Slow: 2 Mbit/s, with the watch of the line (run 53105867239)
+
+07:18:47 == a slow line: the same bytes in about 900 s
+07:18:47 2002 kbit/s
+07:34:08 this work: exit 0 after 920 s with 225 MB
+07:34:08   slow-new: You ran setup with --accept-license, so your acceptance of this license is recorded.
+07:34:08   slow-new: Engine: 0.0.7-beta installed and smoke-tested.
+07:34:08 PASS this work finishes on the same line, after more than two minutes
+07:34:08 failed checks: 0
+
+## Breaks, and stands still (run 53105867239)
+
+07:19:07 == a line that breaks in the middle
+07:19:09 PASS the page waits for the installation (install)
+07:19:40 cut at 112 MB, phase download
+07:19:49 PASS the installation ends by itself 9 s later and asks for the connection (problem offline)
+07:19:49   error: 깨진 엔진 파일이 있어 새로 내려받아야 하는데 받지 못했습니다. 있던 엔진은 바꾸지 않았습니다. 인터넷 연결을 확인하고 같은 명령을 다시 실행하세요. 까닭: engine_command_failed:1: error: ConnectionClosed downloading tarball @aws-sdk/credential-provider-login@3.973.2 | error: ConnectionClosed downloading tarball long@5.3.2 | error: ConnectionClosed downloading tarba
+07:19:49   the page says: The download stopped. Check that this computer is connected to the internet, then press Try again.
+07:19:49   the page says: 내려받다가 멈췄습니다. 컴퓨터가 인터넷에 연결되어 있는지 확인한 뒤 다시 시도를 누르세요.
+07:21:01 PASS with the line back, Try again finishes it (step start)
+07:21:03 == a line that stands still in the middle
+07:21:05 PASS the page waits for the installation (install)
+07:21:37 stall at 113 MB, phase download
+07:24:40 PASS the installation ends by itself 182 s later and asks for the connection (problem offline)
+07:24:40   error: engine_download_failed: registry.npmjs.org: stalled: nothing arrived for 180 s
+07:24:40   the page says: The download stopped. Check that this computer is connected to the internet, then press Try again.
+07:24:40   the page says: 내려받다가 멈췄습니다. 컴퓨터가 인터넷에 연결되어 있는지 확인한 뒤 다시 시도를 누르세요.
+07:25:56 PASS with the line back, Try again finishes it (step start)
+07:25:58 failed checks: 0
+
+## Stands still, before the watch of the line: with the limit of 60 minutes alone (run 53100482131), and with Bun's own limit of 30 s for a connection (run 53103050873)
+
+06:29:47 == a line that stands still in the middle
+06:29:48 PASS the page waits for the installation (install)
+06:30:20 stall at 112 MB, phase download
+06:45:20 FAIL the installation ends by itself 900 s later and asks for the connection (problem null)
+06:45:20   error: null
+06:46:39 PASS with the line back, Try again finishes it (step start)
+
+06:54:05 == a line that stands still in the middle
+06:54:07 PASS the page waits for the installation (install)
+06:54:38 stall at 113 MB, phase download
+07:09:38 FAIL the installation ends by itself 900 s later and asks for the connection (problem null)
+07:09:38   error: null
+07:10:50 PASS with the line back, Try again finishes it (step start)
+07:10:52 failed checks: 1
+
+## A disk without room (run 53100482131)
+
+06:46:41 == a disk without room
+06:46:45 PASS the page waits for the installation (install)
+06:46:45 PASS the installation does not start to load and asks for room (problem disk)
+06:46:45   error: setup_disk_low: 1.1 GB free
+06:46:45   the page says: There is not enough free space on the disk. Free at least 3 GB, for example by emptying the trash, then press Try again.
+06:46:45   the page says: 디스크에 빈 공간이 모자랍니다. 휴지통을 비우는 등 3GB 이상 비운 뒤 다시 시도를 누르세요.
+06:46:57 failed checks: 1

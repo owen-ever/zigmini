@@ -91,6 +91,15 @@ afterAll(async () => {
 
 const at = (base: string, path: string, init: RequestInit = {}) => fetch(`${base}${path}`, { ...init, signal: AbortSignal.timeout(10_000) });
 
+/** A request of a phone's browser under another Host name, which fetch cannot send. */
+async function underHost(host: string, address: string): Promise<{ readonly status: number; readonly body: string }> {
+	const proc = Bun.spawn(["curl", "-sS", "--max-time", "20", "-H", `Host: ${host}`, "-H", `user-agent: ${BROWSER_UA}`, "-w", "\n%{http_code}", address], { stdin: "ignore", stdout: "pipe", stderr: "pipe", env: process.env });
+	const [out, err, code] = await Promise.all([new Response(proc.stdout).text(), new Response(proc.stderr).text(), proc.exited]);
+	if (code !== 0) throw new Error(`curl failed (${code}): ${err}`);
+	const cut = out.lastIndexOf("\n");
+	return { status: Number(out.slice(cut + 1)), body: out.slice(0, cut) };
+}
+
 test("the web port mints a link on the setup address; a phone browser downloads the APK from the app port with no credential", async () => {
 	const res = await at(web, "/api/app/download-link", { method: "POST" });
 	expect(res.status).toBe(200);
@@ -103,6 +112,33 @@ test("the web port mints a link on the setup address; a phone browser downloads 
 		expect(apk.headers.get("content-type")).toBe("application/vnd.android.package-archive");
 		expect(apk.headers.get("content-disposition")).toBe("attachment; filename=\"zigmini-0.7.0-beta.15.apk\"");
 		expect(createHash("sha256").update(new Uint8Array(await apk.arrayBuffer())).digest("hex")).toBe(APK_SHA);
+	}
+});
+
+test("work 47ca2c5d: the download QR code of the web opens a page on the app port that leads a phone's browser to the APK under the same token; it opens for nobody under a foreign name, without its token or on the web port", async () => {
+	const link = await (await at(web, "/api/app/download-link", { method: "POST" })).json() as { url: string; page: string };
+	const token = new URL(link.page).searchParams.get("t");
+	expect([link.page, token]).toEqual([`${app}/app/install?t=${token}`, new URL(link.url).searchParams.get("t")]);
+	const page = await fetch(link.page, { headers: { "user-agent": BROWSER_UA, "accept-language": "ko-KR,ko;q=0.9" }, signal: AbortSignal.timeout(10_000) });
+	expect([page.status, page.headers.get("content-type"), page.headers.get("set-cookie"), page.headers.get("referrer-policy"), page.headers.get("cache-control")])
+		.toEqual([200, "text/html; charset=utf-8", null, "no-referrer", "no-store"]);
+	// The rule of the entry holds for the page too: no other site shows it inside its own page.
+	expect(page.headers.get("content-security-policy")).toBe("default-src 'none'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none', frame-ancestors 'self'");
+	const html = await page.text();
+	expect(html.startsWith("<!doctype html><html lang=\"ko\">")).toBe(true);
+	const button = / class="install-get" href="([^"]+)"/.exec(html)![1]!;
+	const apk = await fetch(new URL(button.replaceAll("&amp;", "&"), link.page), { headers: { "user-agent": BROWSER_UA }, signal: AbortSignal.timeout(10_000) });
+	expect([apk.status, createHash("sha256").update(new Uint8Array(await apk.arrayBuffer())).digest("hex")]).toEqual([200, APK_SHA]);
+	for (const path of ["/app/install", "/app/install?t=", "/app/install?t=forged"]) expect((await at(app, path, { headers: { "user-agent": BROWSER_UA } })).status).toBe(403);
+	expect((await at(app, `/app/install?t=${token}`, { method: "POST", headers: { "user-agent": BROWSER_UA } })).status).toBe(405);
+	// A name that only leads to this computer gets nothing, with the right token too; the gateway's own name is the control.
+	const foreign = await underHost("evil.example", link.page);
+	expect([foreign.status, JSON.parse(foreign.body)]).toEqual([403, { error: "forbidden_host" }]);
+	expect((await underHost(new URL(app).host, link.page)).status).toBe(200);
+	// The token opens the page and the app, and nothing else: not on the web port, and no other path of the app port.
+	expect((await at(web, `/app/install?t=${token}`)).status).toBe(404);
+	for (const path of [`/?t=${token}`, `/api/gateway?t=${token}`, `/app/?t=${token}`, `/app/install/x?t=${token}`]) {
+		expect([401, 403, 404], path).toContain((await at(app, path, { headers: { "user-agent": BROWSER_UA } })).status);
 	}
 });
 

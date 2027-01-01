@@ -9,9 +9,14 @@
 //   &days=1 (a chat over three days with an older page, the conversation of a work over two with its to-do list, and a text that is sent keeps waiting)
 //   &days=latest (the same without the older page)
 //   &mine=1 (my own messages have Markdown in them, in the chat and in the conversation of a work)
+//   &windows=1 (the gateway runs on a Windows PC, which has no file attachments)
 //   &decisions=0 &draft=<text> &answering=1 &update=1 &accounts=none   The choices are read from the page's address, so two tabs can differ.
+//   &link=release (the download QR code of Home Wi-Fi only: the app comes from GitHub)
+// /app/install?t=preview is the page a phone opens from the download QR code, made by the gateway's own code in the language the browser
+//   asks for; ?t=over is a link whose 10 minutes are over, any other token an unknown link.
 import { join, normalize } from "node:path";
 import type { ServerWebSocket } from "bun";
+import { APK_PAGE_PATH, serveApkPage } from "../../src/app-download.ts";
 import { settingsAnswer } from "./settings-data.ts";
 
 const webDir = normalize(join(import.meta.dir, "..", "..", "web"));
@@ -238,7 +243,7 @@ const on = { enabled: true };
 
 function api(path: string, choices: URLSearchParams, lang: Lang): unknown {
 	switch (path) {
-		case "/api/settings/language": return { language: lang };
+		case "/api/settings/language": return { language: lang, ...(choices.has("windows") ? { windows: true } : {}) };
 		case "/api/health": return { ok: true, omo: "ready", version: "0.0.0-preview" };
 		case "/api/profile": return { nickname: say(lang, "User", "사용자"), agentName: say(lang, "Default agent", "메인 에이전트"), agentIcon: null };
 		case "/api/model": return { current: { provider: "chatgpt-subscription", id: "gpt-6-astra", name: "GPT-6 Astra" }, thinkingLevel: "high", options: [{ provider: "chatgpt-subscription", id: "gpt-6-astra", name: "GPT-6 Astra" }, { provider: "anthropic-subscription", id: "claude-opus-5-5", name: "Claude Opus 5.5" }] };
@@ -282,6 +287,12 @@ const server = Bun.serve<Socket>({
 		const choices = url.pathname === "/" || url.pathname === "/setup" ? url.searchParams : choicesOf(req);
 		const lang: Lang = choices.get("lang") === "en" ? "en" : "ko";
 		if (url.pathname === "/" || url.pathname === "/setup") return page();
+		if (url.pathname === APK_PAGE_PATH) {
+			return serveApkPage(req, url, {
+				links: { check: (token) => token === "preview" ? "ok" : token === "over" ? "expired" : token ? "unknown" : "missing" },
+				source: { info: () => ({ versionCode: 1, versionName: "3.3.1-beta", sha256: "0".repeat(64), file: "", size: 0 }) },
+			});
+		}
 		// A socket request carries no Referer, so the page's script puts the choices on its address.
 		if (url.pathname === "/ws") return srv.upgrade(req, { data: { choices: url.searchParams } }) ? undefined : new Response("upgrade failed", { status: 500 });
 		if (url.pathname.startsWith("/api/")) {
@@ -310,7 +321,7 @@ const server = Bun.serve<Socket>({
 			if (message.type === "hello") {
 				socket.send(frame("state.snapshot", {
 					conversations: [{ id: "main", title: "main", threadId: "preview", createdAt: iso(4000) }], approvals: [], sessionTransitions: [], omo: "ready", stt: "off",
-					capabilities: { sendModes: 1, hostFileAttachments: 1 }, ...(choices.has("days") ? { workChat: true, workTodo: true, capabilities: { sendModes: 1, textReceipts: 1 } } : {}), workStatus: workStatus(lang, choices.get("work") ?? "normal"), activity: { main: { main: choices.get("answering") === "1", works: 0, state: choices.get("answering") === "1" ? "busy" : "idle", rev: 1 } },
+					capabilities: { sendModes: 1, ...(choices.has("windows") ? {} : { hostFileAttachments: 1 }) }, ...(choices.has("days") ? { workChat: true, workTodo: true, capabilities: { sendModes: 1, textReceipts: 1 } } : {}), workStatus: workStatus(lang, choices.get("work") ?? "normal"), activity: { main: { main: choices.get("answering") === "1", works: 0, state: choices.get("answering") === "1" ? "busy" : "idle", rev: 1 } },
 				}, "*"));
 			} else if (message.type === "work.chat.open") {
 				socket.send(frame("work.chat.page", workChatPage(lang, message.data!.workId!, choices.has("mine")), `work:${message.data!.workId}`));

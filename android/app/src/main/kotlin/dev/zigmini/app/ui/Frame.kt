@@ -184,6 +184,7 @@ class AppActions(
     /** The hand that holds this device (ui/Hand.kt). */
     val setHand: (Hand) -> Unit = {},
     val setModel: (ModelChoice) -> Unit = {},
+    val setThinkingLevel: (String) -> Unit = {},
     val setNotificationMode: (dev.zigmini.core.NotificationMode) -> Unit = {},
     val reloadNotifications: () -> Unit = {},
     val pttStart: () -> Unit = {},

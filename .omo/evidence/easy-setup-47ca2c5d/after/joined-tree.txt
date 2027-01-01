@@ -1,0 +1,123 @@
+# The new installation on the tree that gets committed: three checks, no check failed.
+# GitHub Actions run 53109657671, 2027-01-01, commit 95251e313 of the temporary branch. Times are UTC.
+# After this run a sentence of the phone guide (web/i18n/install-steps.js) changed, and src/app-download.ts loads the page of the phone guide
+# when it is asked for and not at the start. The start of the gateway with that change was tested on a Mac only (../joined-checks.txt, part 2).
+# Earlier runs of the same checks passed too: 53097590563 (108 s, 112 s with the kill, 85 s on the Mac) and 53098718589 (97 s, 105 s, 84 s).
+# They are not the proof of the committed start files: these got a limit for a line that brings nothing after them.
+
+## A clean Windows, from the double click to the uninstall (../windows-runner/after.ps1)
+
+07:56:02 package zigmini-4.2.1-beta.tgz, Windows build 26100
+07:56:12 window: Shell_TrayWnd|
+07:56:12 window: CASCADIA_HOSTING_WINDOW_CLASS|C:\ProgramData\GitHub\HostedComputeAgent\hosted-compute-agent
+07:56:12 window: Progman|Program Manager
+07:56:13 PASS the PC has no Git Bash and no Bun
+07:56:16 window: #32770|Open File - Security Warning
+07:56:16 question of Windows: Open File - Security Warning
+07:56:17 PASS the button Run is there and can be pressed
+07:56:19 2 s after Run, windows: CASCADIA_HOSTING_WINDOW_CLASS|Administrator:  zigmini
+07:56:24 6 s after Run, windows: Chrome_WidgetWin_1|zigmini setup - Profile 1 - Microsoft​ Edge ; CASCADIA_HOSTING_WINDOW_CLASS|Administrator:  zigmini
+07:56:24 window: Chrome_WidgetWin_1|zigmini setup - Profile 1 - Microsoft​ Edge
+07:56:24 window: CASCADIA_HOSTING_WINDOW_CLASS|Administrator:  zigmini
+07:56:24 setup page after 7 s, process 10068
+07:56:34 PASS nothing is in the install home before the consent, but the command
+07:56:35 PASS the page begins with the language (language)
+07:56:35 PASS after the consent and the license only the installation is left (install)
+07:56:53 the page started the installation by itself after 19 s (it looks every 30 s for an answer that was given elsewhere)
+07:56:54 window: ConsoleWindowClass|Administrator: C:\Windows\system32\conhost.exe
+07:57:03 PASS setup goes on after its window was closed
+07:57:03 phase git at 46 s
+07:57:12 phase download at 55 s
+07:57:49 phase check at 92 s
+07:58:04 phase ready at 107 s
+07:58:09 the gateway's page answers 112 s after the press on Run
+07:59:44 PASS no black window comes while zigmini is installed and starts ()
+07:59:44 PASS the engine is ready (ready)
+07:59:44 PASS Git is in the folder of zigmini and nowhere else
+07:59:44 PASS the shortcut on the desktop opens the web page
+07:59:48 doctor: zigmini 상태 |   [정상] Program that keeps zigmini running  pid 9388 |   [정상] gateway  pid 9328 |   [정상] bridge  pid 4936 |   [정상] 브리지 포트  127.0.0.1:18990 |   [정상] 게이트웨이  HTTP 200 |   [정상] 엔진 연결 |   [정상] 새 버전 확인  최신 버전 사용 중 (4.2.1-beta) |   [정보] 게이트웨이 통계  승인된 기기 0, 대화 턴 0, 제공자 0 |   [경고] 모델 계정  모델 계정은 게이트웨이 웹 화면에서 로그인하세요: http://127.0.0.1:8700/setup |   [정보] 엔진 버전  고정 0.0.7-beta (OMO 5.1.188), 전역 ?, npm 최신 5.1.164 |   [정보] 엔진 RPC 호스트 데몬  없음 |   [정상] thread gateway 스키마  저장소 22, 엔진 지원 22 |   [정상] 디스크 여유  25.1GB |   [정보] 정리 후보 (회수)  0개 |   [정보] 정리 후보 (상태 정리)  0개 |   [꺼짐(설정)] 외부 접속  고르지 않음(앱 포트 꺼짐) |   [정보] 설치 목록  파일에서 설치한 판 4.2.1-beta. 레지스트리에서 다시 설치할 대상이 없어 확인만 합니다 |   [정상] 실행 세대 슬롯  남은 슬롯 없음 |   [정상] zigmini command  ~\.zigmini\bin |   [정상] PATH entry of the zigmini command  ~\.zigmini\bin |   [정상] Start at sign-in  ~\.zigmini\bin |   [정상] Git Bash  ~\.zigmini\tools\git\bin\ba
+08:00:10 PASS an update step and a start put no shortcut on the desktop again
+08:00:12 uninstall: Stopped: bridge | Stopped: gateway | Removed Zigmini from the desktop. | Removed from this Windows account: the start at sign-in, the Start menu entry, the zigmini command and its PATH entry.
+08:00:12 PASS the uninstall takes the shortcut away
+08:00:12 PASS nothing of zigmini runs any more
+08:00:12 failed checks: 0
+
+## A clean Windows, setup killed in the middle of the download and opened again (../windows-runner/interrupted.ps1)
+
+07:55:56 package zigmini-4.2.1-beta.tgz, Windows build 26100
+07:56:04 window: Shell_TrayWnd|
+07:56:04 window: CASCADIA_HOSTING_WINDOW_CLASS|C:\ProgramData\GitHub\HostedComputeAgent\hosted-compute-agent
+07:56:04 window: Progman|Program Manager
+07:56:05 PASS the PC has no Git Bash and no Bun
+07:56:08 window: #32770|Open File - Security Warning
+07:56:08 question of Windows: Open File - Security Warning
+07:56:09 PASS the button Run is there and can be pressed
+07:56:11 2 s after Run, windows: CASCADIA_HOSTING_WINDOW_CLASS|Administrator:  zigmini
+07:56:16 6 s after Run, windows: Chrome_WidgetWin_1|zigmini setup - Profile 1 - Microsoft​ Edge ; CASCADIA_HOSTING_WINDOW_CLASS|Administrator:  zigmini
+07:56:16 window: Chrome_WidgetWin_1|zigmini setup - Profile 1 - Microsoft​ Edge
+07:56:16 window: CASCADIA_HOSTING_WINDOW_CLASS|Administrator:  zigmini
+07:56:16 setup page after 6 s, process 4236
+07:56:27 PASS nothing is in the install home before the consent, but the command
+07:56:27 PASS the page begins with the language (language)
+07:56:27 PASS after the consent and the license only the installation is left (install)
+07:56:46 the page started the installation by itself after 19 s (it looks every 30 s for an answer that was given elsewhere)
+07:57:00 setup was killed in the middle of the engine download
+07:57:01 window: #32770|Open File - Security Warning
+07:57:01 question of Windows: Open File - Security Warning
+07:57:03 PASS the button Run is there and can be pressed
+07:57:05 2 s after Run, windows: Chrome_WidgetWin_1|zigmini setup and 1 more page - Profile 1 - Microsoft​ Edge ; CASCADIA_HOSTING_WINDOW_CLASS|Administrator:  zigmini
+07:57:09 6 s after Run, windows: Chrome_WidgetWin_1|zigmini setup and 1 more page - Profile 1 - Microsoft​ Edge ; CASCADIA_HOSTING_WINDOW_CLASS|Administrator:  zigmini
+07:57:09 window: Chrome_WidgetWin_1|zigmini setup and 1 more page - Profile 1 - Microsoft​ Edge
+07:57:09 window: CASCADIA_HOSTING_WINDOW_CLASS|Administrator:  zigmini
+07:57:10 setup page after 7 s, process 10068
+07:57:20 PASS opened again, it goes on behind the answers (install, language en)
+07:57:20 window: ConsoleWindowClass|Administrator: C:\Windows\system32\conhost.exe
+07:57:30 PASS setup goes on after its window was closed
+07:57:30 phase download at 81 s
+07:57:36 phase check at 87 s
+07:57:51 phase ready at 102 s
+07:57:56 the gateway's page answers 106 s after the press on Run
+07:59:31 PASS no black window comes while zigmini is installed and starts ()
+07:59:31 PASS the engine is ready (ready)
+07:59:31 PASS Git is in the folder of zigmini and nowhere else
+07:59:31 PASS the shortcut on the desktop opens the web page
+07:59:35 doctor: zigmini 상태 |   [정상] Program that keeps zigmini running  pid 9816 |   [정상] gateway  pid 1276 |   [정상] bridge  pid 7552 |   [정상] 브리지 포트  127.0.0.1:18990 |   [정상] 게이트웨이  HTTP 200 |   [정상] 엔진 연결 |   [정상] 새 버전 확인  최신 버전 사용 중 (4.2.1-beta) |   [정보] 게이트웨이 통계  승인된 기기 0, 대화 턴 0, 제공자 0 |   [경고] 모델 계정  모델 계정은 게이트웨이 웹 화면에서 로그인하세요: http://127.0.0.1:8700/setup |   [정보] 엔진 버전  고정 0.0.7-beta (OMO 5.1.188), 전역 ?, npm 최신 5.1.164 |   [정보] 엔진 RPC 호스트 데몬  없음 |   [정상] thread gateway 스키마  저장소 22, 엔진 지원 22 |   [정상] 디스크 여유  25.0GB |   [정보] 정리 후보 (회수)  0개 |   [정보] 정리 후보 (상태 정리)  0개 |   [꺼짐(설정)] 외부 접속  고르지 않음(앱 포트 꺼짐) |   [정보] 설치 목록  파일에서 설치한 판 4.2.1-beta. 레지스트리에서 다시 설치할 대상이 없어 확인만 합니다 |   [정상] 실행 세대 슬롯  남은 슬롯 없음 |   [정상] zigmini command  ~\.zigmini\bin |   [정상] PATH entry of the zigmini command  ~\.zigmini\bin |   [정상] Start at sign-in  ~\.zigmini\bin |   [정상] Git Bash  ~\.zigmini\tools\git\bin\ba
+07:59:55 PASS an update step and a start put no shortcut on the desktop again
+07:59:56 uninstall: Stopped: bridge | Stopped: gateway | Removed Zigmini from the desktop. | Removed from this Windows account: the start at sign-in, the Start menu entry, the zigmini command and its PATH entry.
+07:59:56 PASS the uninstall takes the shortcut away
+07:59:56 PASS nothing of zigmini runs any more
+07:59:56 failed checks: 0
+
+## A Mac without developer tools, from the line in Terminal to the uninstall (../mac-runner/after.sh)
+
+07:54:59 macOS 26.7.3 arm64, SIP disabled.
+07:55:25 package zigmini-4.2.1-beta.tgz
+07:55:25 PASS the Mac has no developer tools and no Bun
+07:55:33 PASS the setup page came after 7 s
+07:55:44 mac-terminal: new windows: Safari #41;Terminal #34;
+07:55:44 PASS the page begins with the language
+07:55:44 PASS after the consent and the license only the installation is left
+07:56:13 the page started the installation by itself after 29 s
+07:56:16 PASS setup goes on after the Terminal window was closed
+07:56:16 phase download at 50 s
+07:56:28 phase check at 62 s
+07:56:36 phase ready at 70 s
+07:56:40 PASS the gateway's page answers 74 s after the line in Terminal
+07:56:49 mac-gateway: new windows: Safari #41;
+07:56:49 health: "omo":"ready"
+07:56:49 PASS the Git of zigmini works, https included (git version 2.56.1)
+07:56:49 PASS the shortcut is on the desktop
+07:56:54 macOS on the desktop during setup: 
+07:56:58 calls of missing developer tools: 2027-01-01 07:53:53.396 Df liveactivitiesd[456:a8e] [com.apple.launchservices:db] Updating xcode-select version from  to 2416.|2027-01-01 07:54:22.780 Df TrialArchivingService[588:10d2] [com.apple.launchservices:db] Updating xcode-select version from  to 2416.|2027-01-01 07:54:50.979 Df wifip2pd[527:e56] [com.apple.launchservices:db] Updating xcode-select version from  to 2416.|2027-01-01 07:56:54.312 Df log[3624:386b] [com.apple.log:] log run noninteractively, parent: 3623 (bash), args: 'log' 'show' '--last' '10m' '--style' 'compact' '--predicate' 'eventMessage CONTAINS "re|
+07:56:58 PASS Apple's window for the developer tools did not come
+07:57:07 mac-shortcut-opened: new windows: 
+07:57:09 == what macOS asks: reading the desktop, and putting a file there
+07:57:19 mac-desktop-write: new windows: 
+07:57:22 a program of launchd, write: written; macOS: 
+07:57:34 mac-desktop-read: new windows: 
+07:57:35 a program of launchd, read: read 4; macOS: 
+07:57:37 == a downloaded script, opened with a double click
+07:57:53 mac-double-click: new windows: CoreServicesUIAgent #56;
+07:57:58 uninstall: 중지됨: com.zigmini.gateway|삭제됨: ~/Library/LaunchAgents/com.zigmini.gateway.plist|중지됨: com.zigmini.watch|삭제됨: ~/Library/LaunchAgents/com.zigmini.watch.plist|중지됨: com.zigmini.bridge|삭제됨: ~/Library/LaunchAgents/com.zigmini.bridge.plist|Removed Zigmini from the desktop.|
+07:57:58 PASS the uninstall takes the shortcut away
+07:57:58 failed checks: 0

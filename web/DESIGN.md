@@ -131,7 +131,9 @@ without a mouth on the deep violet of the BI (`#4F3AA0` to `#322566`). A tab may
 a light one. The body is wider than in the BI's icon and the pupils stand on the middle of a pixel at 16px, else both eyes blur. It is always Zig,
 also with a picture of the user's own, and it does not change with the state.
 
-Head of the chat: the agent's icon and name, then the model, New session and "…" without boxes, divided by thin lines. "…" holds
+Head of the chat: the agent's icon and name, then the model, its thinking level, New session and "…" without boxes, divided by thin lines.
+The level stands right after the model and only where the model has at least two. What a change of the model means is one line under the
+controls, never beside them. Up to 900px New session shows only its icon while the level stands there; its name stays for a screen reader. "…" holds
 voice, the subscription usage, the event log and the agents. The composer shows Send alone; while an answer is written Stop stands
 beside it. The clip opens a menu: images, a file of this computer, a message to refer to, a skill or command. The menu starts where the clip
 starts (`--button-left`, `web/menu.js`), on a phone at the edge of the composer. The replies to one
@@ -830,3 +832,42 @@ The gateway keeps the bookmark (src/bookmark.ts), so the app shows the same one.
 before that. No new tokens. Texts: `bookmark.*` (web/i18n/bookmark.js).
 Verification: test/unit/bookmark.test.ts and F32 to F34 of follow-web.test.ts (guards doubling as mutation watchers in test/mutation),
 test/contract/bookmark.contract.test.ts.
+
+## 19. Sign-in of a model account (improvement 1032, work 47ca2c5d)
+Brief. A person who never signed in to another company through a program has to see at each moment what to press, that there is nothing to
+press, or that it is over. The same panel stands in step 1 of `/setup` and in Settings > Model accounts (`web/accounts.js`).
+
+- One main button for each state (`loginStage`): the recommended method, "Open the sign-in page", "Submit", "Sign in again". While the page
+  waits it has none: the mark turns, and the words say that nothing has to be pressed. "Signed in" has a check and no button; in `/setup` Next
+  is the main button then.
+- The recommended method comes first with the word Recommended and one reason. The others keep their own reason and a plain button. A method
+  the page does not know keeps the words of the engine.
+- The address itself and the spare field for a code stand in the fold "If it does not work", never in the main flow.
+- What the page did (opened the address, showed the end) is kept by the gateway, so a page that loads again shows the same state.
+- Left out on purpose: a progress bar (the page cannot know how far the person is on the other page), and words about which of two ChatGPT
+  routes to take (work 60a70beb decides that).
+
+## 20. Guide of the first setup (improvement 1033, work 47ca2c5d)
+Brief. It shines on the one thing that matters now and says which kind of moment it is. It draws the spotlight of the tour
+(`web/spotlight.js`, `web/setup-guide.css`) and differs from the tour in what it must never do: it takes no press and no key from the page.
+
+- What just ended well and has a way on (signed in, a phone connected, the setup) has the green check and words of done, with the light on the
+  button. A wait and an end must not look alike: people pressed on while they had to wait.
+- Kinds: press (one control), choose (several that are all right; the sentence says which fits most people and why), wait (no control; the
+  mark turns; a wait over its limit says so and what to do), read (a text first; nothing urges), done (green), none (with the reason).
+- A state is one entry in `GUIDE` (`web/setup-guide.js`) and its words in `web/i18n/setup-guide.js`, never code of its own. A new stage of a
+  sign-in, state of the access method or step without an entry fails `test/unit/setup-guide-steps.test.ts`.
+- The bubble never covers what it shines on, and keeps off everything that can be pressed or filled in; with no free place it takes the one
+  that covers the fewest. A guide that hides Cancel leaves a stuck person without a way out.
+- The consent and the license are read states: the light is on the text, both answers stay in sight, nothing is typed or passed.
+- A time stands nowhere as a promise. The limits of `slow` are several times what was measured.
+- It comes only in the first setup, can be closed with its button or Escape, and comes back with the next kind of thing to do.
+
+## 21. Windows a phone shows while the app is installed (improvement 1035, work 47ca2c5d)
+Brief. People stop at windows this page cannot point at, so it shows them beforehand (`web/install-steps.js`), in the settings, in `/setup`
+and on the page the QR code opens on the phone (`GET /app/install`).
+
+- Each window is a drawing of its own shape with the real words of its buttons, the button to press marked with a dot, one sentence why it
+  comes and one what to press. No picture of a real phone: it would hold somebody's status bar and grow old with each Android.
+- Play Protect: "Scan app" is the marked one. The page never tells anyone to turn a protection off, and says how to take back what was allowed.
+- The page on the phone has one main button, its sheet and its icon inside itself, no script and no cookie.

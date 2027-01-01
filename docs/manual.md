@@ -64,6 +64,7 @@ The header of the chat has these items.
 | Item | What it does |
 | --- | --- |
 | Model picker | Shows this conversation's model. A dedicated model has "(designated model)" beside the locked picker, so the designation stays visible even when a long name is shortened. In main, a change sets the global model. In an agent conversation without a designated model, a change applies to that conversation only, and **Follow global model** drops that conversation's own choice so it follows the global model again. A pending switch is shown separately and applies after compaction on the next message. |
+| Thinking level | Chooses how long main thinks before it answers. It's beside the model and offers only the levels the current model can use. A higher level makes answers more careful, but they take longer and can use more of your allowance. It doesn't stop an answer that is being written and applies from the next request. If a new model doesn't have the old level, the engine picks another one, and the new level is shown beside it. You don't see it in other conversations, or with a model that has fewer than two levels. |
 | New session | Starts a fresh agent session for this conversation. A confirmation comes first. The history on screen stays, and part of the recent conversation is handed to the new session. In an agent conversation whose definition changed, the button is highlighted and reads "Apply with new session". In main, when something holds the change, a "New session is held" card shows instead. It lists why it is held (for example "A turn is running" or "Subtasks are running"), when the change happens, what moves to the new session (part of the recent conversation, open works and decisions, an unfinished goal, unfinished todo items, subtasks that keep running) and what stops when the old session closes. Click Change anyway or Cancel. Change anyway schedules a forced change: a running turn finishes first, open confirmations or questions must close first, and the gateway waits up to 5 minutes for background work before it closes the old session. |
 | **…** (More) | Opens a small menu with the four items below. |
 | … > Voice | Opens the voice settings. See [2.9 Voice on the web](#29-voice-on-the-web). |
@@ -318,7 +319,7 @@ You can send up to 4 images at once: PNG, JPEG, GIF or WebP. Images upload when 
 
 Type `@` at the start of the input box or after a space. There's no separate button for files. The **Files on this Mac** picker lists files on the Mac that runs the gateway. It never lists files on your browser's computer or on your phone. There's no extra folder or device to set up. An `@` inside a word, such as an email address, stays plain text, and so do `\@` and `@@`.
 
-On a Windows PC, file attachments don't work yet. You can tell Zig in words where the file is instead.
+On a Windows PC, file attachments don't work yet. The file row of the attach menu is dimmed. It tells you so when you press it, and when you drop or paste a file. Photos do work. You can also tell Zig in words where the file is.
 
 The list works like the `/` command menu. `@` alone lists your home folder (`~`). Type a path to list a folder, for example `@Documents/`. The text after the last `/` keeps only the names that start with it. Pick a folder to add it to the path and list it. Pick a file to attach it. Names that start with `.` show only when you type the `.`. Links can't be selected.
 
@@ -646,11 +647,11 @@ The Claude row (Anthropic Subscription) and the ChatGPT row (ChatGPT Subscriptio
 **Signing in with a Claude subscription**
 
 1. Press **Sign in** in the Claude row.
-2. Press **Browser login (default)**.
-3. Click the address that shows up. Sign in on the Claude page that opens and approve.
-4. Come back to zigmini. The page moves on by itself and says "Signed in."
+2. Press **Sign in with the browser**. It says "Recommended" beside it: you approve and you're done, with no code to copy.
+3. Press **Open the sign-in page**. Sign in on the Claude page that opens in a new tab and approve.
+4. Come back to zigmini and wait. You don't have to press anything: the page changes to "Signed in" by itself.
 
-If you approved and the page doesn't move on, open **Spare field, only if the approval does not finish**. Paste the code the Claude page shows and press **Submit**. If you pick **Copy code login (headless)** in step 2, you sign in by pasting the code from the start.
+If you approved and the page doesn't change, open **If it does not work**. Paste the code the Claude page shows and press **Submit**. If you pick **Sign in with a code** in step 2, you sign in by pasting the code from the start.
 
 **Signing in with a ChatGPT subscription**
 
@@ -1238,7 +1239,7 @@ A gateway that's older than the app has no accounts screen; the app then hides i
 
 ### 4.12 Chat screen
 
-- Tap the model name at the top left to change the model. **New session** next to it starts a new session.
+- Tap the model name at the top left to change the model. Tap the thinking level right beside it, for example **High**, to change how long it thinks. You see it only when the current model has levels to choose from. **New session** next to it starts a new session.
 - **Memo** opens and closes the memo.
 - The clip button opens a menu: photos from the phone, files on the Mac, a reference to a message, and skills and commands. You can also type `@` or `/`. The menu also says how to bookmark a message with a swipe.
 - Press the arrow button, and it turns into **Plain**, with **Swarm** and **Ultra** around it. These are the radial skill buttons. Press one of the three to send. Two quick presses on the arrow button are a plain send.

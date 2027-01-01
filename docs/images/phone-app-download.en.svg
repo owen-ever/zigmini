@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 260" width="400" height="260" role="img" aria-label="The question before the download. Download anyway is the one to press.">
+<title>The question before the download. Download anyway is the one to press.</title>
+<style>text{font-family:Roboto,'Noto Sans KR','Apple SD Gothic Neo','Malgun Gothic','Segoe UI',system-ui,sans-serif}</style>
+<defs><marker id="a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="#c2260c"/></marker></defs>
+<rect x="0.5" y="0.5" width="399" height="259" rx="14" fill="#cfd5df" stroke="#98a2b1" stroke-width="1"/>
+<rect x="16" y="16" width="368" height="228" rx="26" fill="#f1f0f8" stroke="#8d93a5" stroke-width="1"/>
+<path d="M52 42l13 23H39z" fill="#5b5d6b"/>
+<text x="52" y="62" font-size="14" font-weight="600" fill="#fff" text-anchor="middle">!</text>
+<text x="78" y="61" font-size="20" fill="#2b2d36">File might be harmful</text>
+<text x="40" y="98" font-size="14.5" font-style="italic" fill="#555866">(The phone asks if you want to download</text>
+<text x="40" y="119" font-size="14.5" font-style="italic" fill="#555866">"zigmini.apk" anyway.)</text>
+<text x="138" y="168" font-size="15" font-weight="600" font-style="italic" fill="#4f5e8b" text-anchor="middle">(Cancel)</text>
+<text x="270" y="168" font-size="15" font-weight="600" fill="#4f5e8b" text-anchor="middle">Download anyway</text>
+<rect x="189" y="141" width="162" height="44" rx="22" fill="none" stroke="#c2260c" stroke-width="3"/>
+<path d="M270 201V190" stroke="#c2260c" stroke-width="3" marker-end="url(#a)"/><rect x="200" y="200" width="140" height="30" rx="15" fill="#c2260c"/><text x="270" y="220" font-size="14" font-weight="600" fill="#fff" text-anchor="middle">Press here</text>
+</svg>

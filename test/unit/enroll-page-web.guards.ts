@@ -112,10 +112,11 @@ function accessPage(m: Modules) {
 	const accessEls = { body: null as unknown, current: document.createElement("p"), problem: document.createElement("p"), choice: document.createElement("select"), domain: document.createElement("input"), note: document.createElement("p"), message: document.createElement("p"), ask: document.createElement("button") };
 	accessEls.choice.value = "lan";
 	const told: [string, string | null | undefined][] = [];
+	const section = document.createElement("section");
 	const area = (name: string) => ({ setAddress: (address: string | null | undefined) => { told.push([name, address]); } });
 	const choices = JSON.parse(m.app.match(/^const ACCESS_CHOICES = (\[[^\]]*\]);/m)?.[1] ?? "null") as string[];
-	const fns = appFunctions<{ showAccessMessage: (text: string, error: boolean) => void; renderAccess: (body: unknown) => void; renderAccessChoice: () => void }>(m.app, ["showAccessMessage", "setPhoneAddress", "renderAccessChoice", "renderAccess"], {
-		accessEls, firewallView, publicNetwork: { render: () => {} }, unusedPorts: { render: () => {} }, ACCESS_CHOICES: choices, t, enrollment: area("enroll"), appDownload: area("download"),
+	const fns = appFunctions<{ showAccessMessage: (text: string, error: boolean) => void; renderAccess: (body: unknown) => void; renderAccessChoice: () => void }>(m.app, ["showAccessMessage", "setPhoneAddress", "markAccess", "renderAccessChoice", "renderAccess"], {
+		$: () => section, accessEls, firewallView, publicNetwork: { render: () => {} }, unusedPorts: { render: () => {} }, ACCESS_CHOICES: choices, t, enrollment: area("enroll"), appDownload: area("download"),
 	});
 	/** What the block shows after one answer of GET /api/access. */
 	const read = (body: unknown) => {
@@ -126,7 +127,7 @@ function accessPage(m: Modules) {
 			problem: accessEls.problem.hidden ? null : accessEls.problem.textContent, kept: accessEls.body === body,
 		};
 	};
-	return { ...fns, accessEls, read };
+	return { state: () => section.dataset["access"], ...fns, accessEls, read };
 }
 
 const both = (address: string | null) => [["enroll", address], ["download", address]];
@@ -287,6 +288,8 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual(page.read(body(null)), { current: "settings.access.unset", told: both(""), choice: "lan", domain: false, note: true, problem: null, kept: true });
 		deepStrictEqual(page.read(body(null, { invalid: true })), { current: "settings.access.invalid", told: both(null), choice: "lan", domain: false, note: true, problem: null, kept: true });
 		// The app port is off: no phone connects, whatever is saved. A port number of 1 is a port that is on.
+		const state = (access: unknown, patch: Record<string, unknown> = {}) => { page.read(body(access, patch)); return page.state(); };
+		deepStrictEqual([state(null), state(null, { invalid: true }), state({ choice: "lan", url: lan }, { appPort: 0 }), state({ choice: "lan", url: lan }, { appPort: 1 })], ["unset", "problem", "unset", "set"]);
 		for (const appPort of [0, undefined]) deepStrictEqual([page.read(body({ choice: "lan", url: lan }, { appPort })).current, page.read(body({ choice: "lan", url: lan }, { appPort })).told], ["settings.access.portOff", both(null)], String(appPort));
 		strictEqual(page.read(body({ choice: "lan", url: lan }, { appPort: 1 })).current, now("settings.access.homeWifi", lan));
 		// The box for a domain takes the domain in use while it is empty: never what the user typed there, never the address of another method.
@@ -299,8 +302,8 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		const body = (problem?: string | null) => ({ access: { choice: "lan", url: "https://192.0.2.10:18302" }, invalid: false, appPort: 18301, ...(problem === undefined ? {} : { problem }) });
 		const busy = "Cannot open port 18302 for the encrypted phone connection: address already in use. Close the program that uses the port, then try again.";
 		const broken = "Cannot use secrets/app-tls.json, which phones know this computer by: it is not JSON.";
-		strictEqual(page.read(body(busy)).problem, busy);
-		strictEqual(page.read(body(null)).problem, null);
+		deepStrictEqual([page.read(body(busy)).problem, page.state()], [busy, "problem"]);
+		deepStrictEqual([page.read(body(null)).problem, page.state()], [null, "set"]);
 		strictEqual(page.accessEls.problem.textContent, "");
 		strictEqual(page.read(body(broken)).problem, broken);
 		// An answer without the key (an older gateway) has no problem either.
@@ -312,15 +315,15 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		const after = (firewall?: { state: string; held: boolean; text: string }) => {
 			const { current, told } = page.read({ access: { choice: "lan", url }, invalid: false, appPort: 18301, problem: null, ...(firewall === undefined ? {} : { firewall }) });
 			const { message, ask } = page.accessEls;
-			return { current, told, message: [message.textContent, message.classList.contains("error")], ask: !ask.hidden };
+			return { current, told, message: [message.textContent, message.classList.contains("error")], ask: !ask.hidden, state: page.state() };
 		};
 		const method = JSON.stringify({ choice: "settings.access.homeWifi", url });
 		const held = { current: `settings.access.held ${method}`, told: both(null) };
 		const open = { current: `settings.access.current ${method}`, told: both(url) };
-		deepStrictEqual(after({ state: "needed", held: true, text: "an administrator has to allow it" }), { ...held, message: ["an administrator has to allow it", true], ask: true });
-		deepStrictEqual(after({ state: "asking", held: true, text: "Windows asks" }), { ...held, message: ["Windows asks", false], ask: false });
-		deepStrictEqual(after({ state: "public", held: false, text: "a public network" }), { ...open, message: ["a public network", true], ask: false });
-		deepStrictEqual(after(), { ...open, message: ["", false], ask: false });
+		deepStrictEqual(after({ state: "needed", held: true, text: "an administrator has to allow it" }), { ...held, message: ["an administrator has to allow it", true], ask: true, state: "denied" });
+		deepStrictEqual(after({ state: "asking", held: true, text: "Windows asks" }), { ...held, message: ["Windows asks", false], ask: false, state: "approval" });
+		deepStrictEqual(after({ state: "public", held: false, text: "a public network" }), { ...open, message: ["a public network", true], ask: false, state: "set" });
+		deepStrictEqual(after(), { ...open, message: ["", false], ask: false, state: "set" });
 		page.showAccessMessage("not saved", true);
 		deepStrictEqual(after().message, ["not saved", true]);
 	} },

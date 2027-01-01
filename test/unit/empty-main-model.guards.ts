@@ -3,27 +3,32 @@ import { appendFileSync, mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { OmoRpc } from "../../src/omo/generations.ts";
+import type { Envelope } from "../../src/protocol.ts";
 import type { Guard } from "../fixtures/mutation.ts";
 import { removeOwnedTemp } from "../fixtures/owned-temp.ts";
 import { within } from "../contract/question-notifications.harness.ts";
 
-type Modules = {
+export type Modules = {
 	hub: typeof import("../../src/hub.ts");
 	approvals: typeof import("../../src/approvals.ts");
 	store: typeof import("../../src/store.ts");
 };
 type OpenState = { messageCount: number; isStreaming: boolean; pendingModelSwitch?: { provider: string; id: string } };
-const initial = { provider: "fixture-a", id: "shared", name: "A" };
-const saved = { provider: "fixture-b", id: "shared", name: "B" };
-const next = { provider: "fixture-b", id: "next", name: "C" };
+export const initial = { provider: "fixture-a", id: "shared", name: "A" };
+export const saved = { provider: "fixture-b", id: "shared", name: "B" };
+export const next = { provider: "fixture-b", id: "next", name: "C" };
 const source = { channel: "web", adapter: "fixture" } as const;
 
-async function fixture(modules: Modules, callback: (folder: {
+export async function fixture(modules: Modules, callback: (folder: {
 	hub: InstanceType<Modules["hub"]["Hub"]>;
 	select(model: typeof saved): void;
 	pause(type: "switch" | "thinking"): { entered: Promise<void>; release(): void };
 	calls: string[];
+	/** What the gateway told its clients. */
+	events: Envelope[];
 }) => Promise<void>, options: {
+	/** What the engine answers for the levels of a model; a throw is an engine without that command. */
+	levels?: (modelId: string) => unknown;
 	attached?: boolean; model?: typeof initial; state?: Partial<OpenState>;
 	/** The level the session file recorded before this open; the engine's own level at open is `level` (default "high"). */
 	fileLevel?: string; level?: string;
@@ -31,6 +36,7 @@ async function fixture(modules: Modules, callback: (folder: {
 	const root = mkdtempSync(join(tmpdir(), "zgw-empty-main-"));
 	const store = new modules.store.Store(root);
 	const calls: string[] = [];
+	const events: Envelope[] = [];
 	const select = (model: typeof saved) => store.setSetting("omo.model", JSON.stringify({ provider: model.provider, modelId: model.id }));
 	let model = options.model ?? initial;
 	let level = options.level ?? "high";
@@ -66,6 +72,7 @@ async function fixture(modules: Modules, callback: (folder: {
 				level = requested;
 			}
 			if (type === "get_state") response = state;
+			if (type === "get_available_thinking_levels") response = { levels: options.levels?.(model.id) };
 			if (type === "get_available_models") response = { models: [initial, saved, next] };
 			if (type === "prompt") {
 				calls.push(`prompt:${model.provider}/${model.id}`);
@@ -89,11 +96,11 @@ async function fixture(modules: Modules, callback: (folder: {
 	};
 	const hub = new modules.hub.Hub(store, new modules.approvals.DialogGate(10_000),
 		{ name: "fixture", transcribe: async () => "" },
-		{ cwd: root, sessionDir: join(root, "sessions"), permissionPreset: "read-only", sttLanguage: "en" }, () => {});
+		{ cwd: root, sessionDir: join(root, "sessions"), permissionPreset: "read-only", sttLanguage: "en" }, event => { events.push(event); });
 	try {
 		hub.attachOmo(rpc);
 		await hub.onOmoStatus("ready");
-		await callback({ hub, select, calls, pause(type) {
+		await callback({ hub, select, calls, events, pause(type) {
 			const gate = { entered: Promise.withResolvers<void>(), permit: Promise.withResolvers<void>() };
 			gates.set(type, gate);
 			return { entered: gate.entered.promise, release: () => gate.permit.resolve() };

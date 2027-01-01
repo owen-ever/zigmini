@@ -51,8 +51,8 @@ test("bug 761: each read of the external access tells both phone QR codes the ad
 	const area = (name: string) => ({ setAddress: (address: string | null | undefined) => { told.push([name, address]); }, renew: () => { throw new Error(`${name}: only the Create button makes a QR code`); } });
 	let answer: () => unknown = () => ({});
 	const accessEls = { body: null, current: { textContent: "" }, problem: { textContent: "", hidden: true }, choice: { value: "lan" }, domain: { hidden: true }, note: { hidden: true }, ask: { hidden: true } };
-	const { loadAccess } = appFunctions<{ loadAccess: () => Promise<void> }>(app, ["setPhoneAddress", "renderAccessChoice", "renderAccess", "loadAccess"], {
-		accessEls, firewallView, publicNetwork: { render: () => {} }, unusedPorts: { render: () => {} }, ACCESS_CHOICES: access.ACCESS_CHOICES, t: (key: string) => key, enrollment: area("enroll"), appDownload: area("download"), fetch: async () => ({ json: async () => answer() }),
+	const { loadAccess } = appFunctions<{ loadAccess: () => Promise<void> }>(app, ["setPhoneAddress", "markAccess", "renderAccessChoice", "renderAccess", "loadAccess"], {
+		$: () => ({ dataset: {} }), accessEls, firewallView, publicNetwork: { render: () => {} }, unusedPorts: { render: () => {} }, ACCESS_CHOICES: access.ACCESS_CHOICES, t: (key: string) => key, enrollment: area("enroll"), appDownload: area("download"), fetch: async () => ({ json: async () => answer() }),
 	});
 	const after = async (body: () => unknown) => {
 		answer = body;

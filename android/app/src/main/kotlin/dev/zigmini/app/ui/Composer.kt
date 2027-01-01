@@ -1,6 +1,7 @@
 package dev.zigmini.app.ui
 
 import android.content.ClipData
+import android.widget.Toast
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
@@ -68,12 +69,15 @@ import androidx.compose.ui.layout.Placeable
 import androidx.compose.ui.layout.layoutId
 import androidx.compose.ui.platform.ClipEntry
 import androidx.compose.ui.platform.LocalClipboard
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -486,7 +490,7 @@ internal fun Composer(
                 enabled = sendReady(state), onClick = onSend,
             )
         }
-        if (!state.hostSupported) Text(hostLabel("Mac documents are not supported by this gateway. Phone images are available.",
+        if (!state.hostSupported && !state.filesRefused) Text(hostLabel("Mac documents are not supported by this gateway. Phone images are available.",
             "이 게이트웨이는 Mac 문서 첨부를 지원하지 않습니다. 폰 이미지는 첨부할 수 있습니다."),
             color = Zig.muted, fontSize = 12.sp, lineHeight = 17.sp, modifier = Modifier.padding(top = 8.dp).testTag("host-unsupported"))
     }
@@ -632,9 +636,11 @@ private fun ClipMenu(open: Boolean, state: UiState, actions: AppActions, draft: 
                 close()
                 actions.pickImages()
             }
-            ClipRow(ZigIcons.File, tr(ChatPageStrings, "chatPage.clip.file"), "@", "attach-file", enabled = state.hostSupported) {
+            val refusal = if (state.filesRefused) tr(ChatPageStrings, "chatPage.clip.file.windows") else null
+            val context = LocalContext.current
+            ClipRow(ZigIcons.File, tr(ChatPageStrings, "chatPage.clip.file"), "@", "attach-file", enabled = state.hostSupported, refusal = refusal) {
                 close()
-                actions.openHostFiles("")
+                if (refusal == null) actions.openHostFiles("") else Toast.makeText(context, refusal, Toast.LENGTH_LONG).show()
             }
             // A phone has no pointer to pick a message with: this row and the next say how to swipe it, and a press only closes the menu.
             ClipRow(
@@ -653,12 +659,18 @@ private fun ClipMenu(open: Boolean, state: UiState, actions: AppActions, draft: 
     }
 }
 
-/** A row of the clip's menu: its icon, its name with an optional line that says [how], and a short [note] at the end. */
+/**
+ * A row of the clip's menu: its icon, its name with an optional line that says [how], and a short [note] at the end. A row with a
+ * [refusal] is dimmed and named as switched off, with the refusal as its state, but it takes the focus and a press, which tells why.
+ */
 @Composable
-private fun ClipRow(icon: ImageVector, name: String, note: String, tag: String, enabled: Boolean = true, how: String? = null, onClick: () -> Unit) {
+private fun ClipRow(
+    icon: ImageVector, name: String, note: String, tag: String, enabled: Boolean = true, how: String? = null, refusal: String? = null, onClick: () -> Unit,
+) {
+    val told = if (refusal == null) Modifier else Modifier.semantics { disabled(); stateDescription = refusal }
     DisableSelection {
         Row(
-            Modifier.fillMaxWidth().heightIn(min = TOOL_SIZE).pressable(8.dp, enabled, onClick).alpha(if (enabled) 1f else 0.42f)
+            Modifier.fillMaxWidth().heightIn(min = TOOL_SIZE).then(told).pressable(8.dp, enabled || refusal != null, onClick).alpha(if (enabled) 1f else 0.42f)
                 .padding(horizontal = 11.dp, vertical = 6.dp).testTag(tag),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(11.dp),

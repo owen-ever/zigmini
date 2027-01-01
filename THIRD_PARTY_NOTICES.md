@@ -9,6 +9,12 @@ below keep their own licenses.
 - **omo-ai** (oh-my-openagent) - Sustainable Use License 1.0. `zigmini setup` downloads a pinned build and
   checks its hash. zigmini makes that build from the changed source. It is a modified version of omo-ai,
   carries a prominent notice that it has been modified, and holds the licenses of omo-ai and Senpi. Source: https://github.com/code-yeongyu/oh-my-openagent
+- **Bun** - MIT License, with parts under other licenses (https://bun.com/docs/project/license). The two installation files
+  in `installer/` download it from its GitHub releases when the computer has none that is new enough, unmodified, and check its hash.
+- **Git** - GNU General Public License 2.0. Only when the computer has no Git that works, `zigmini setup` downloads one into zigmini's
+  own folder, unmodified, and checks its size and hash. zigmini starts it as a program of its own.
+  - Windows: PortableGit of **Git for Windows**. It also holds Bash and other programs under their own licenses. Source: https://github.com/git-for-windows/git
+  - Mac: **dugite-native** of GitHub Desktop, which also holds Git LFS and the Git Credential Manager (MIT License). Source: https://github.com/desktop/dugite-native
 
 ## Runtime dependencies of the engine
 

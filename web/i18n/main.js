@@ -138,6 +138,18 @@ const STRINGS = [
 	["model.pendingSuffix", " · {name}: applied after compaction at the next message", " · {name}: 다음 메시지 때 압축 뒤 적용"],
 	["model.loadFailed", "Could not load the model list: {error}", "모델 목록을 불러오지 못했습니다: {error}"],
 	["model.changeFailed", "Could not change the model: {error}", "모델을 바꾸지 못했습니다: {error}"],
+	// The thinking level of main, beside its model. The names follow the values of THINKING_LEVELS (web/agents.js).
+	["model.thinking.tip", "Thinking level", "추론 수준"],
+	["model.thinking.current", "Thinking level: {level}. A change applies from the next request.", "추론 수준: {level}. 바꾸면 다음 요청부터 적용됩니다."],
+	["model.thinking.off", "Off", "끄기"],
+	["model.thinking.minimal", "Minimal", "최소"],
+	["model.thinking.low", "Low", "낮음"],
+	["model.thinking.medium", "Medium", "보통"],
+	["model.thinking.high", "High", "높음"],
+	["model.thinking.xhigh", "Very high", "매우 높음"],
+	["model.thinking.max", "Maximum", "최대"],
+	["model.thinkingChanged", "The new model doesn't offer the old thinking level. It's {level} now.", "새 모델에는 쓰던 수준이 없어 추론 수준을 바꿨습니다: {level}"],
+	["model.thinkingFailed", "Could not change the thinking level. Please try again.", "추론 수준을 바꾸지 못했습니다. 다시 시도해 주세요."],
 
 	// New session of main while its session is held, the card (work 6f7ef2d9): web/force-session.js composes these rows. The
 	// force.held rows name the gateway's kinds of what holds a plain new session. A count row gets up to three names appended
@@ -514,7 +526,7 @@ const STRINGS = [
 	["settings.access.domain.placeholder", "https://your-domain", "https://도메인"],
 	["settings.access.domain.label", "Your domain address", "자기 도메인 주소"],
 	["settings.access.readFailed", "Could not read the external access state: {error}", "외부 접속 상태를 읽지 못했습니다: {error}"],
-	["settings.access.portOff", "The app port is off. Choose how the phone connects to turn it on; the gateway restarts for a few seconds.", "앱 포트가 꺼져 있습니다. 폰이 접속할 방법을 고르면 켜집니다. 게이트웨이가 몇 초 동안 다시 시작합니다."],
+	["settings.access.portOff", "Your phone can't connect yet. Choose how it connects. zigmini then restarts for a few seconds.", "아직 폰이 접속할 수 없습니다. 폰이 접속할 방법을 고르세요. 그러면 지그미니가 몇 초 동안 다시 시작합니다."],
 	["settings.access.current", "Now: {choice} · {url}", "지금: {choice} · {url}"],
 	["settings.access.held", "Chosen: {choice} · {url} (not on yet)", "고름: {choice} · {url} (아직 켜지지 않음)"],
 	["settings.access.askAgain", "Ask again", "다시 묻기"],
@@ -533,8 +545,8 @@ const STRINGS = [
 	["settings.access.failedHttp", "Failed (HTTP {status})", "실패 (HTTP {status})"],
 	["settings.access.failed", "Failed: {error}", "실패: {error}"],
 	["settings.access.changed", "Changed. For a QR code with the new address, press Create.", "바꿨습니다. 새 주소의 QR이 필요하면 생성을 누르세요."],
-	["settings.access.restarting", "Restarting the gateway to turn on the app port…", "앱 포트를 켜려고 게이트웨이를 다시 시작하는 중…"],
-	["settings.access.restartSlow", "The app port did not open within {seconds} seconds. Reload this page in a moment and check again.", "{seconds}초 안에 앱 포트가 열리지 않았습니다. 잠시 뒤 이 페이지를 다시 열어 확인하세요."],
+	["settings.access.restarting", "Turning on the connection for your phone. zigmini restarts for a few seconds…", "폰이 접속할 수 있게 켜는 중입니다. 지그미니가 몇 초 동안 다시 시작합니다…"],
+	["settings.access.restartSlow", "The connection for your phone did not come on within {seconds} seconds. Reload this page in a moment and check again.", "{seconds}초 안에 폰 접속이 켜지지 않았습니다. 잠시 뒤 이 페이지를 다시 열어 확인하세요."],
 	["settings.apk.title", "Download the app", "앱 내려받기"],
 	["settings.apk.qrLabel", "App download QR", "앱 내려받기 QR"],
 	["settings.formal.title", "Formal verification", "형식 검증"],

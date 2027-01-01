@@ -1,0 +1,11 @@
+seed=375847810920 mutants=9 excluded=0 chosen=9
+headerConnectionMaxWidth@ICONST_0#1:0to-1 killed: width=296 session=132 gap=21 model=96 divider=57 expected:<0> but was:<-1>
+headerConnectionMaxWidth@IFEQ#0:negate killed: width=296 session=60 gap=0 model=48 divider=0 expected:<188> but was:<236>
+headerConnectionMaxWidth@ISUB#0:toIADD killed: width=296 session=60 gap=0 model=48 divider=0 expected:<188> but was:<308>
+headerConnectionMaxWidth@ISUB#2:toIADD killed: width=296 session=60 gap=0 model=48 divider=0 expected:<188> but was:<284>
+headerConnectionMaxWidth@ISUB#1:toIADD killed: width=296 session=60 gap=8 model=48 divider=0 expected:<180> but was:<196>
+headerConnectionMaxWidth@ICONST_0#0:0to1 killed: absent model reserves neither its minimum nor its line expected:<48> but was:<47>
+headerConnectionMaxWidth@IADD#0:toISUB killed: width=296 session=60 gap=0 model=48 divider=29 expected:<159> but was:<217>
+headerConnectionMaxWidth@ICONST_0#0:0to-1 killed: absent model reserves neither its minimum nor its line expected:<48> but was:<49>
+headerConnectionMaxWidth@ICONST_0#1:0to1 killed: width=296 session=132 gap=21 model=96 divider=57 expected:<0> but was:<1>
+survivors=0

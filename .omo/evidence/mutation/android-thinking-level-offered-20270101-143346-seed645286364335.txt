@@ -1,0 +1,18 @@
+seed=645286364335 mutants=16 excluded=3 chosen=13
+excluded offeredThinkingLevels@ICONST_0#0:0to1: dead store to the inline marker $i$a$-takeIf-ThinkingLevelKt$offeredThinkingLevels$1, never read
+excluded offeredThinkingLevels@ICONST_0#0:0to-1: dead store to the inline marker $i$a$-takeIf-ThinkingLevelKt$offeredThinkingLevels$1, never read
+excluded offeredThinkingLevels@ICONST_1#0:1to2: non-zero 1 and 2 take the same IFEQ branch
+offeredThinkingLevels@IF_ICMPLT#0:boundary killed: two are a choice expected:<[off, high]> but was:<[]>
+offeredThinkingLevels@ICONST_2#0:2to3 killed: two are a choice expected:<[off, high]> but was:<[]>
+offeredThinkingLevels@IFNONNULL#0:negate killed: the engine's order expected:<[high, off, low]> but was:<[]>
+offeredThinkingLevels@IFEQ#0:negate killed: the engine's order expected:<[high, off, low]> but was:<[]>
+offeredThinkingLevels@ICONST_0#1:0to-1 killed: one is no choice expected:<[]> but was:<[off]>
+offeredThinkingLevels@ICONST_2#0:2to1 killed: one is no choice expected:<[]> but was:<[off]>
+offeredThinkingLevels@ICONST_0#1:0to1 killed: one is no choice expected:<[]> but was:<[off]>
+offeredThinkingLevels@IFNULL#0:negate killed: the engine's order expected:<[high, off, low]> but was:<[]>
+offeredThinkingLevels@IFEQ#1:negate killed: the engine's order expected:<[high, off, low]> but was:<[]>
+offeredThinkingLevels@IF_ICMPLT#0:negate killed: the engine's order expected:<[high, off, low]> but was:<[]>
+offeredThinkingLevels@ARETURN#0:returnNull killed: NullPointerException: null cannot be cast to non-null type kotlin.collections.List<kotlin.String>
+offeredThinkingLevels@IFNULL#1:negate killed: the engine's order expected:<[high, off, low]> but was:<[]>
+offeredThinkingLevels@ICONST_1#0:1to0 killed: the engine's order expected:<[high, off, low]> but was:<[]>
+survivors=0

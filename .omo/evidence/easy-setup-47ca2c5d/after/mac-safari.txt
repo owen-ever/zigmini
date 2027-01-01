@@ -1,0 +1,12 @@
+# Are the pages of zigmini empty in Safari? No: the screen of the throwaway Mac does not draw words, whatever page it is.
+# GitHub Actions run 53099569225, 2027-01-01, macOS 26.7.3, Safari 27.2. Script: ../mac-runner/safari.sh. Served as files, without a gateway.
+#
+# The pictures of every run on this kind of Mac showed the pages without a word or a button. A page with one heading and one button of its own
+# and nothing of zigmini is just as empty there, on the screen and in the picture Safari gives through WebDriver. Asked for its text, Safari has
+# the words of every page, and its styles show them. So these pictures say nothing about how the pages look; Chrome's pictures do that.
+
+PAGE plain {"fonts":"loaded ","count":20,"html":"visible 1","guide":null,"size":"1024x674","words":"Plain words A button","body":"visible 1 rgb(0, 0, 0)","ready":"complete"}
+PAGE old-first {"fonts":"loaded Pretendard Variable:loaded","count":7,"html":"visible 1","guide":null,"size":"1024x674","words":"zigmini","body":"visible 1 rgb(58, 61, 71)","ready":"complete"}
+PAGE old-setup {"fonts":"loaded Pretendard Variable:loaded","count":313,"html":"visible 1","guide":null,"size":"1024x674","words":"zigmini Installation Language Permission License Engine Start zigmini setup Model accounts Phone Done Step 1 of 3 Model accounts First, sign in to a model account. zigmini answers with it. You can add","body":"visible 1 rgb(58, 61, 71)","ready":"complete"}
+PAGE new-first {"fonts":"loaded Pretendard Variable:loaded","count":7,"html":"visible 1","guide":null,"size":"1024x674","words":"zigmini","body":"visible 1 rgb(58, 61, 71)","ready":"complete"}
+PAGE new-setup {"fonts":"loaded Pretendard Variable:loaded","count":482,"html":"visible 1","guide":"accounts.unread","size":"1024x674","words":"zigmini Installation Language Permission License Engine Start zigmini setup Model accounts Phone Done Step 1 of 3 Model accounts First, sign in to a model account. zigmini answers with it. You can add","body":"visible 1 rgb(58, 61, 71)","ready":"complete"}

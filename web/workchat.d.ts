@@ -46,6 +46,8 @@ export type WorkChatHost<E = HTMLElement> = {
 	question(id: string): E;
 	/** Uploads a picture and resolves its name, or rejects with a sentence for the user. */
 	upload(file: File): Promise<string>;
+	/** Says above the composer that the gateway's computer takes no files yet, and answers whether it did. `files` are those that are no pictures the chat takes. */
+	refuseFiles(composer: E, files: readonly File[]): boolean;
 	/** The security check kept a text: the page shows the card on which the user decides. */
 	held(card: unknown): void;
 	/** Empties the slot of a completed or cancelled work; false when that failed. */

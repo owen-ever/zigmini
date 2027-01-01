@@ -12,6 +12,7 @@
 <link rel="stylesheet" href="/logo.css">
 <link rel="stylesheet" href="/setup-steps.css">
 <link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/setup-guide.css">
 </head>
 <body>
 <!-- The steps stand at the left (one line at the top of a narrow window) and one step fills the middle. The setup steps of
@@ -92,9 +93,10 @@
 			<progress id="install-progress" value="0" aria-labelledby="install-title"></progress>
 			<p class="note" id="install-wait" hidden></p>
 			<p class="error" id="install-error" role="alert" hidden></p>
+			<details class="details" id="install-details" hidden><summary data-t="details"></summary><p id="install-cause"></p></details>
 		</div>
-		<footer class="foot">
-			<button type="button" id="install-go" class="update-run" data-t="install.go"></button>
+		<footer class="foot" id="install-foot" hidden>
+			<button type="button" id="install-go" class="update-run" data-t="install.retry"></button>
 		</footer>
 	</section>
 
@@ -108,7 +110,7 @@
 			<p class="note" id="start-wait" role="status" hidden data-t="start.wait"></p>
 			<p class="error" id="start-error" role="alert" hidden></p>
 		</div>
-		<footer class="foot">
+		<footer class="foot" id="start-foot" hidden>
 			<button type="button" id="start-go" class="update-run" data-t="start.go"></button>
 		</footer>
 	</section>
@@ -123,9 +125,13 @@
 <script src="/app.js"></script>
 <script type="module">
 import { setupAutoCopy } from "/autocopy.js";
+import words from "/i18n/setup-guide.js";
+import { followGuide } from "/setup-guide.js";
 import { mountLogo } from "/logo.js";
 mountLogo(document.querySelector(".setup-brand"), { win: window });
 setupAutoCopy();
+// The guide says at every state whether to press, to wait, or that it is done. app.js names the state on the root element.
+followGuide(document, window, { page: "installer", say: (key) => words[document.documentElement.lang][key], storage: sessionStorage, now: () => Date.now() });
 </script>
 </body>
 </html>
