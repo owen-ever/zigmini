@@ -51,6 +51,7 @@ What a person is told, and what happens next. Every sentence is in both language
 | After, a clean Windows from the double click to the uninstall, and with a kill | `after/windows-runner.txt`, `after/windows-runner-interrupted.txt` |
 | After, a real Windows 10: session ended, no internet, wrong file, ARM, old Bun | `after/windows-10-setup.txt`, `after/windows-10-entry-file.txt` |
 | After, a clean Mac, and the messages of the line | `after/mac-runner.txt`, `after/mac-entry-file.txt` |
+| After, setup killed in the middle on a Mac and started again | `after/mac-kill.txt` |
 | All three clean computers once more, with everything of this work joined | `after/joined-tree.txt` |
 | A slow, a broken and a dead line, and a full disk | `after/mac-limits.txt` |
 | The line of the Mac against a downloaded file | `after/mac-paste-and-file.txt` |
