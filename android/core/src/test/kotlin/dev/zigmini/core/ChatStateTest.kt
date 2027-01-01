@@ -41,6 +41,29 @@ class ChatStateTest {
         assertEquals(3L, page.events.single().seq)
     }
 
+    // Bug 880: only a page that the gateway made while an answer was being written has one.
+    @Test
+    fun aHistoryPageCarriesTheAnswerThatIsBeingWritten() {
+        fun page(live: String) = parseEnvelope("""{"type":"history","conv":"main","ts":"t9","data":{"conv":"main","mode":"latest","events":[]$live}}""")!!.historyPage()
+        assertEquals(LiveAnswer("m1", "앞부분", "t9"), page(""","live":{"itemId":"m1","text":"앞부분"}""").live)
+        assertNull(page("").live)
+    }
+
+    /** Bug 880: the row stands under everything stored, grows with the next piece, outlives an older page and ends with its final. */
+    @Test
+    fun theAnswerOfAPageGrowsAtTheEndUntilItsFinal() {
+        val page = listOf(stored(5, "message.user", """{"text":"둘"}"""))
+        val older = listOf(stored(3, "message.user", """{"text":"하나"}"""))
+        val opened = ChatState().withHistory(page).writing(LiveAnswer("m1", "앞부분", "t"), ChatState())
+            .apply(stored(6, "notice", """{"message":"n"}""")).apply(env("message.delta", """{"itemId":"m1","delta":" 뒷부분"}"""))
+        assertEquals(listOf("u5", "n6", "m1"), opened.items.map { it.key })
+        assertEquals(ChatItem.Bot("m1", "t", "앞부분 뒷부분", streaming = true), opened.items.last())
+        assertEquals(opened.items.last(), opened.rebuiltFrom(older + page).items.last())
+        val done = opened.apply(stored(7, "message.final", """{"itemId":"m1","text":"다 쓴 답"}"""))
+        assertEquals(ChatItem.Bot("m1", "t", "다 쓴 답", streaming = false, sourceSeq = 7), done.items.last())
+        assertEquals(3, done.items.size)
+    }
+
     /** Improvement 936: an answer that began at 18:40:58 and ended at 18:41:20 keeps its first time when it ends and when an older page comes in above it. */
     @Test
     fun anAnswerKeepsTheTimeItBeganWith() {

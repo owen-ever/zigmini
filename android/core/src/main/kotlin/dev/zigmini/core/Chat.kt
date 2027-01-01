@@ -149,6 +149,17 @@ data class ChatState(
         )
     }
 
+    /**
+     * Bug 880: [live] is all the gateway has sent of the answer that is being written, so it takes the place of the pieces this screen
+     * has and never follows them. [before] is the chat as it was before the page: a row seen there keeps the time it began with.
+     */
+    fun writing(live: LiveAnswer?, before: ChatState): ChatState {
+        if (live == null) return this
+        val seen = before.items.firstOrNull { it.key == live.itemId } as? ChatItem.Bot
+        val row = ChatItem.Bot(live.itemId, seen?.ts ?: live.at, live.text, streaming = true)
+        return copy(items = items.filterNot { it.key == live.itemId } + row)
+    }
+
     fun apply(e: Envelope, fromHistory: Boolean = false): ChatState {
         if (e.type == "omo.status") return copy(omo = e.str("status") ?: omo)
         if (e.type == "state.snapshot") return copy(omo = e.str("omo") ?: omo)
