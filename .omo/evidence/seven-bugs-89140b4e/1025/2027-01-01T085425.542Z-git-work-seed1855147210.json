@@ -1,0 +1,157 @@
+{
+  "target": "temp folder git check (src/housekeeping/collectors/git-work.ts)",
+  "seed": 1855147210,
+  "count": 20,
+  "candidates": 119,
+  "excluded": {
+    "src/housekeeping/collectors/git-work.ts#number-shift#0#const local = await git([...at(repo), \"rev-list\", \"-n\", \"1\", \"--all\", \"--not\", ...names.map((name) => `--remotes=${name}`)]);": "ownRepository: only whether rev-list's output is empty is read, and it lists at least one commit with a limit of 2 exactly when it lists one with a limit of 1"
+  },
+  "ms": 56755,
+  "results": [
+    {
+      "id": "src/housekeeping/collectors/git-work.ts#equality-flip#0#if (names.length === 0) return { clone: false };",
+      "file": "src/housekeeping/collectors/git-work.ts",
+      "line": 84,
+      "operator": "equality-flip",
+      "before": "\tif (names.length === 0) return { clone: false };",
+      "after": "\tif (names.length !== 0) return { clone: false };",
+      "killedBy": "bug1025-a-clone-somebody-works-in-is-offered-only-when-its-remote-has-everything: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 3425,
+      "peakBytes": 39010304
+    },
+    {
+      "id": "src/housekeeping/collectors/git-work.ts#statement-deletion#0#if (own === false) return false;",
+      "file": "src/housekeeping/collectors/git-work.ts",
+      "line": 98,
+      "operator": "statement-deletion",
+      "before": "\t\tif (own === false) return false;",
+      "after": "",
+      "killedBy": "bug1025-a-clone-somebody-works-in-is-offered-only-when-its-remote-has-everything: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 3450,
+      "peakBytes": 38895616
+    },
+    {
+      "id": "src/housekeeping/collectors/git-work.ts#equality-flip#1#if (top.code !== 0 || real(top.stdout.trim()) !== real(repo.path)) return false;",
+      "file": "src/housekeeping/collectors/git-work.ts",
+      "line": 58,
+      "operator": "equality-flip",
+      "before": "\t\tif (top.code !== 0 || real(top.stdout.trim()) !== real(repo.path)) return false;",
+      "after": "\t\tif (top.code !== 0 || real(top.stdout.trim()) === real(repo.path)) return false;",
+      "killedBy": "bug1025-a-worktree-with-unmerged-or-uncommitted-work-is-not-offered: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 746,
+      "peakBytes": 39059456
+    },
+    {
+      "id": "src/housekeeping/collectors/git-work.ts#boolean-flip#0#if (own !== false && !own.clone) return null;",
+      "file": "src/housekeeping/collectors/git-work.ts",
+      "line": 107,
+      "operator": "boolean-flip",
+      "before": "\t\tif (own !== false && !own.clone) return null;",
+      "after": "\t\tif (own !== true && !own.clone) return null;",
+      "killedBy": "bug1025-a-worktree-of-a-clone-among-installed-packages-follows-the-worktree-rules: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 7774,
+      "peakBytes": 41238528
+    },
+    {
+      "id": "src/housekeeping/collectors/git-work.ts#logical-flip#2#const bare = !names.has(\".git\") && names.has(\"HEAD\") && names.has(\"objects\") && names.has(\"refs\");",
+      "file": "src/housekeeping/collectors/git-work.ts",
+      "line": 39,
+      "operator": "logical-flip",
+      "before": "\t\tconst bare = !names.has(\".git\") && names.has(\"HEAD\") && names.has(\"objects\") && names.has(\"refs\");",
+      "after": "\t\tconst bare = !names.has(\".git\") && names.has(\"HEAD\") && names.has(\"objects\") || names.has(\"refs\");",
+      "killedBy": "bug1025-worktrees-further-down-are-found: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 1909,
+      "peakBytes": 40255488
+    },
+    {
+      "id": "src/housekeeping/collectors/git-work.ts#boolean-flip#0#if (names.length === 0) return { clone: false };",
+      "file": "src/housekeeping/collectors/git-work.ts",
+      "line": 84,
+      "operator": "boolean-flip",
+      "before": "\tif (names.length === 0) return { clone: false };",
+      "after": "\tif (names.length === 0) return { clone: true };",
+      "killedBy": "bug1025-a-repository-no-remote-outside-knows-is-a-fixture: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 7115,
+      "peakBytes": 42008576
+    },
+    {
+      "id": "src/housekeeping/collectors/git-work.ts#boolean-flip#0#if (await merged(list.main, rev, \"dev\", \"not_merged_into_dev\", { git }) !== null) return false;",
+      "file": "src/housekeeping/collectors/git-work.ts",
+      "line": 111,
+      "operator": "boolean-flip",
+      "before": "\tif (await merged(list.main, rev, \"dev\", \"not_merged_into_dev\", { git }) !== null) return false;",
+      "after": "\tif (await merged(list.main, rev, \"dev\", \"not_merged_into_dev\", { git }) !== null) return true;",
+      "killedBy": "bug1025-a-worktree-with-unmerged-or-uncommitted-work-is-not-offered: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 1173,
+      "peakBytes": 39927808
+    },
+    {
+      "id": "src/housekeeping/collectors/git-work.ts#logical-flip#0#if (own !== false && !own.clone) return null;",
+      "file": "src/housekeeping/collectors/git-work.ts",
+      "line": 107,
+      "operator": "logical-flip",
+      "before": "\t\tif (own !== false && !own.clone) return null;",
+      "after": "\t\tif (own !== false || !own.clone) return null;",
+      "killedBy": "bug1025-a-clone-somebody-works-in-is-offered-only-when-its-remote-has-everything: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 3529,
+      "peakBytes": 39862272
+    },
+    {
+      "id": "src/housekeeping/collectors/git-work.ts#boolean-flip#0#if (own === false) return false;",
+      "file": "src/housekeeping/collectors/git-work.ts",
+      "line": 98,
+      "operator": "boolean-flip",
+      "before": "\t\tif (own === false) return false;",
+      "after": "\t\tif (own === true) return false;",
+      "killedBy": "bug1025-a-clone-somebody-works-in-is-offered-only-when-its-remote-has-everything: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 3995,
+      "peakBytes": 39616512
+    },
+    {
+      "id": "src/housekeeping/collectors/git-work.ts#equality-flip#0#if (entry === undefined) return false;",
+      "file": "src/housekeeping/collectors/git-work.ts",
+      "line": 102,
+      "operator": "equality-flip",
+      "before": "\tif (entry === undefined) return false;",
+      "after": "\tif (entry !== undefined) return false;",
+      "killedBy": "bug1025-a-worktree-with-unmerged-or-uncommitted-work-is-not-offered: undefined is not an object (evaluating 'entry.branch')",
+      "verdict": "killed",
+      "ms": 912,
+      "peakBytes": 40288256
+    },
+    {
+      "id": "src/housekeeping/collectors/git-work.ts#boolean-flip#1#return local.code === 0 && local.stdout.trim() === \"\" ? { clone: true } : false;",
+      "file": "src/housekeeping/collectors/git-work.ts",
+      "line": 86,
+      "operator": "boolean-flip",
+      "before": "\treturn local.code === 0 && local.stdout.trim() === \"\" ? { clone: true } : false;",
+      "after": "\treturn local.code === 0 && local.stdout.trim() === \"\" ? { clone: true } : true;",
+      "killedBy": "bug1025-a-clone-somebody-works-in-is-offered-only-when-its-remote-has-everything: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 4065,
+      "peakBytes": 39272448
+    },
+    {
+      "id": "src/housekeeping/collectors/git-work.ts#boolean-flip#0#if (list === null) return false;",
+      "file": "src/housekeeping/collectors/git-work.ts",
+      "line": 92,
+      "operator": "boolean-flip",
+      "before": "\tif (list === null) return false;",
+      "after": "\tif (list === null) return true;",
+      "killedBy": "bug1025-git-that-cannot-tell-keeps-the-folder: worktree",
+      "verdict": "killed",
+      "ms": 7743,
+      "peakBytes": 42614784
+    }
+  ],
+  "survivors": []
+}
