@@ -4,6 +4,9 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- Release guide: the start file for Windows goes into the GitHub release `setup` only once npm gives out the package file, not as soon as npm names the new version (work 10cc5f92, `docs/operator.md` and its Korean version). Why: npm names a version a few minutes before it gives out the file. With 4.3.0-beta that was about 3 minutes, and an installation with the start file could fail in that time. Docs only; no behavior change.
+- Release evidence: the publish records of 4.3.0-beta and of its engine `0.0.8-beta` (work 10cc5f92): the packs, the publish metadata, the checks before the publish (a fresh install 9/0, the setup page 11/0, the update from 4.2.1-beta 10/0) and the update of the operator's Mac. Why: they show which packages were published, and that they install and update. Docs only; no behavior change.
+
 ## 4.3.0-beta - 2027-01-01
 
 Regular release, Android versionCode 72, new engine `0.0.8-beta` (before: `0.0.7-beta`, still based on OMO 5.1.188). The middle number goes up, because this version brings new features: an installation without commands on Windows and with one line on a Mac (1026 to 1029), a first setup that shows what to do now (1033), pictures for every window of the phone app's installation (1035), the thinking level beside the model (1031), and the 5-hour limit in the usage panel (1060, 1062). Fixed in the engine: 1013, 1016 and 1019 to 1022, all about finding files and searching in them. Fixed in the gateway, the web page and the app: 728, 1014, 1017, 1018, 1024, 1025, 1030, 1038, 1063 and 1065. Improved: 1032, 1034, 1036, 1061 and 1064. The release notes are in `docs/releases/4.3.0-beta.md` and `docs/releases/4.3.0-beta.ko.md`.

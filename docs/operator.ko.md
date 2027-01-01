@@ -408,7 +408,7 @@ zigmini rotate-main --force [--wait <초>] [--foreground]
         - "발행은 끝났습니다" 뒤의 종료 코드 1도 발행은 끝났다는 뜻입니다. 이때도 다시 발행하지 않습니다.
       - 발행 없이 검사만 하려면 인자 없이 `bun scripts/release-publish.ts`를 실행합니다.
    5. `npm view zigmini@<버전> version`이 새 버전을 출력하는지 확인합니다.
-   6. 윈도우 시작 파일을 GitHub 릴리스 `setup`에 올립니다. 안내서의 내려받기 링크가 이 파일을 가리킵니다. 저장소의 원본 주소는 브라우저에 글로 보여서 쓸 수 없습니다. 5가 끝난 뒤에 합니다. 시작 파일은 npm의 `latest`를 설치하므로, 먼저 올리면 옛 버전을 설치합니다.
+   6. 윈도우 시작 파일을 GitHub 릴리스 `setup`에 올립니다. 안내서의 내려받기 링크가 이 파일을 가리킵니다. 저장소의 원본 주소는 브라우저에 글로 보여서 쓸 수 없습니다. 5가 끝나고, npm이 꾸러미 파일까지 내주는 것을 확인한 뒤에 합니다. `curl -sI https://registry.npmjs.org/zigmini/-/zigmini-<버전>.tgz`의 답이 200이어야 합니다. 시작 파일은 npm의 `latest`를 설치하므로, 5보다 먼저 올리면 옛 버전을 설치합니다. 또 npm은 새 버전을 목록에 먼저 보이고 파일은 몇 분 늦게 내줍니다. 그 사이에는 설치가 실패합니다. 4.3.0-beta에서는 이 빈틈이 약 3분이었습니다.
       - 처음 한 번: `gh release create setup installer/windows/zigmini-setup.cmd --target main --prerelease --title "zigmini setup" --notes "The file that installs zigmini on Windows. See docs/setup-windows.md."`
       - 그 뒤에는 `installer/windows/zigmini-setup.cmd`가 바뀐 배포에서만: `gh release upload setup installer/windows/zigmini-setup.cmd --clobber`. 태그 `setup`은 옮기지 않습니다.
       - 확인: `curl -fsSL https://github.com/owen-ever/zigmini/releases/download/setup/zigmini-setup.cmd | cmp - installer/windows/zigmini-setup.cmd`가 아무것도 출력하지 않고 종료 코드 0으로 끝나야 합니다.

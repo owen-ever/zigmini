@@ -1,0 +1,28 @@
+The update of the operator's Mac from 4.2.1-beta to the published 4.3.0-beta (January 1, 2027, KST).
+The package on npm is the checked one: sha256 8674ef7b74bf1bc4299a0b8dcec3b1f009a91fec3f28eea178565fa8242c477b.
+
+How long npm took:
+engine 0.0.8-beta: sent 21:48:33, file served 22:15:31, so 26 minutes 58 seconds. release-publish.ts gave up waiting for the listing after 20 minutes
+         (exit code 3, registry_pending) and was not run again. --verify-published passed at 22:15:41, both addresses passed engine-pack.ts
+         --check-addresses at 22:15:46, and only then the pull request was merged (22:16:03) and the tag set.
+gateway: the publish command ended 22:24:12 with the version listed, the file was served at 22:27:14.
+
+Checks of a new installation, the setup page and the update from 4.2.1-beta, each in an isolated home, all without a failure (9, 11 and 10 steps):
+before the merge, on a package of the same tree that was never published; before the publish; and with the package from npm (22:29:05).
+
+The start file for Windows went into the new GitHub release `setup` at 22:24:25, right after npm named 4.3.0-beta as latest. npm didn't give out the
+package file until 22:27:14 at the latest, so an installation in these 3 minutes could fail at the download. The operator guide now says to wait for the
+file. The downloaded start file is the one of the tag: sha256 fbc5ac185fd75962c10a4bea6b93ff542963ae8fc480fc5b0ed8d47d710dd169, 9,246 bytes.
+
+The update: 22:30:14 no inbox card was open, 22:31:14 the program calls zigmini update 4.3.0-beta, 22:31:51 it ends with exit code 0: ok=true,
+rolledBack=false. The engine went from 0.0.7-beta to 0.0.8-beta (revision 10) in 12 seconds. The installed build is 4eca4aaa6, the commit of the tag.
+22:31:56 the engine of 4.2.1-beta ended by itself after it had handed over its sessions. Slot a is the only one.
+
+Checked after it: /api/health says omo=ready and accounts.ready=true, and no process of the old engine or bridge is left. The work that ran during the
+update (14269fdd) was left alone. Nobody looked at the page in a browser for this record.
+
+Seen in the log after the restart, and not again until 22:36:06:
+session_history_unavailable, 10 times while the gateway connected. It's in the log of 14 earlier restarts, too.
+main waits send failed (Unknown extension RPC request: zgw.main_waits), once for each of three works, between 22:31:47 and 22:31:49. In 4.2.1-beta only
+         main's session knows this request (bug 1024 brought it to the works), and the old engine still ran then. The gateway tries again, and a session
+         that is opened with the new version asks for the number itself. That the works have it now was not checked.
