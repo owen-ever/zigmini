@@ -1,0 +1,44 @@
+APP before: gradle exit 1, 14 pictures
+APP suite "dev.zigmini.app.FirstLanguageTest" tests="7" skipped="0" failures="4" errors="0"
+APP suite "dev.zigmini.app.FirstScreenCaptureTest" tests="6" skipped="0" failures="0" errors="0"
+APP suite "dev.zigmini.app.StripCaptureTest" tests="4" skipped="0" failures="0" errors="0"
+APP suite "dev.zigmini.app.UsageReachedScreenTest" tests="3" skipped="0" failures="2" errors="0"
+APP FirstLanguageTest > aKoreanPhoneShowsTheFirstScreenInKorean FAILED
+APP FirstLanguageTest > theEnrollmentEndsInThePhonesLanguageUntilTheGatewayHasToldItsOwn FAILED
+APP FirstLanguageTest > theFirstScreenFollowsThePhoneWhenItsLanguageChanges FAILED
+APP FirstLanguageTest > theScanPromptAndEveryErrorOfTheEnrollmentAreInThePhonesLanguage FAILED
+APP UsageReachedScreenTest > theMarkGoesAwayAtTheResetByTheClockAlone FAILED
+APP UsageReachedScreenTest > anAccountOfAnyProviderAtTheLimitPutsOneMarkInTheCornerAndIsNamed FAILED
+APP > Task :app:testDebugUnitTest FAILED
+APP after: gradle exit 0, 14 pictures
+APP suite "dev.zigmini.app.AccountsFlowTest" tests="6" skipped="0" failures="0" errors="0"
+APP suite "dev.zigmini.app.EnrollAgainButtonTest" tests="12" skipped="0" failures="0" errors="0"
+APP suite "dev.zigmini.app.EnrollApprovalTest" tests="10" skipped="0" failures="0" errors="0"
+APP suite "dev.zigmini.app.ErrorNoticeGuardTest" tests="3" skipped="0" failures="0" errors="0"
+APP suite "dev.zigmini.app.ErrorNoticeTest" tests="5" skipped="0" failures="0" errors="0"
+APP suite "dev.zigmini.app.EveryScreenCopyTest" tests="9" skipped="0" failures="0" errors="0"
+APP suite "dev.zigmini.app.FirstLanguageGuardTest" tests="3" skipped="0" failures="0" errors="0"
+APP suite "dev.zigmini.app.FirstLanguageTest" tests="7" skipped="0" failures="0" errors="0"
+APP suite "dev.zigmini.app.FirstScreenCaptureTest" tests="6" skipped="0" failures="0" errors="0"
+APP suite "dev.zigmini.app.FrameScreenTest" tests="11" skipped="0" failures="0" errors="0"
+APP suite "dev.zigmini.app.GatewayIsolationTest" tests="9" skipped="0" failures="0" errors="0"
+APP suite "dev.zigmini.app.InboxNotificationTest" tests="7" skipped="0" failures="0" errors="0"
+APP suite "dev.zigmini.app.LookContrastTest" tests="9" skipped="0" failures="0" errors="0"
+APP suite "dev.zigmini.app.MainActivityTest" tests="2" skipped="0" failures="0" errors="0"
+APP suite "dev.zigmini.app.MoreFirstScreenTest" tests="5" skipped="0" failures="0" errors="0"
+APP suite "dev.zigmini.app.SideMotionScreenTest" tests="5" skipped="0" failures="0" errors="0"
+APP suite "dev.zigmini.app.StripCaptureTest" tests="4" skipped="0" failures="0" errors="0"
+APP suite "dev.zigmini.app.UprightTest" tests="8" skipped="0" failures="0" errors="0"
+APP suite "dev.zigmini.app.UsageGuardTest" tests="14" skipped="0" failures="0" errors="0"
+APP suite "dev.zigmini.app.UsageReachedScreenTest" tests="3" skipped="0" failures="0" errors="0"
+APP suite "dev.zigmini.app.UsageScreenTest" tests="9" skipped="0" failures="0" errors="0"
+APP suite "dev.zigmini.app.UsageUnfoldScreenTest" tests="10" skipped="0" failures="0" errors="0"
+APP suite "dev.zigmini.core.AppDictionariesTest" tests="3" skipped="0" failures="0" errors="0"
+APP suite "dev.zigmini.core.I18nTest" tests="6" skipped="0" failures="0" errors="0"
+APP suite "dev.zigmini.core.StringsCoverageTest" tests="2" skipped="0" failures="0" errors="0"
+APP suite "dev.zigmini.core.UsageApiTest" tests="8" skipped="0" failures="0" errors="0"
+APP same picture: en-dark-none.png
+APP same picture: en-light-none.png
+APP same picture: ko-dark-none.png
+APP same picture: ko-light-none.png
+APP_DONE

@@ -79,6 +79,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        model.followPhoneLanguage()
         val plainPhone = onPlainPhone()
         turning = waitsForTurn(plainPhone, resources.configuration.orientation, isInMultiWindowMode)
         requestedOrientation = orientationOf(plainPhone)

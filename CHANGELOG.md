@@ -13,6 +13,12 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
   - On a very narrow screen (320 px) with five accounts, the "%" no longer drops to the next line in the web or gets cut off in the app, and the app cuts "Left" before it cuts the name of a limit. Both happened in the weekly row before.
   - Not changed: `GET /api/usage`, `/usage` and **Details**, which already showed every limit an account has, and the number of the folded side column, which is still the weekly limit.
   - Compatibility: nothing to do.
+- **The app's first screen is in your phone's language** (improvement 1036, work b50d8c68). The app used to start in English on every phone, because it only knew the language of a gateway, and before you enroll the phone there isn't one. So somebody who had just installed it on a Korean phone had to read the enrollment in English.
+  - On a Korean phone, the enrollment screen, the number to compare, the scanner's prompt and the errors are now in Korean. On every other phone they're in English, because zigmini has only these two languages.
+  - Once the phone is enrolled, the app takes the gateway's language, as before. Until the gateway has told it, the app keeps the phone's language, so no English flashes by. If you change the phone's language while the first screen is open, the screen follows.
+  - A phone that's already enrolled keeps its language. One thing changes there: errors such as "Gateway error 500" were always in English, even in a Korean app, and are now in the app's language.
+  - Not changed: the questions of Android itself (camera, notifications) were in the phone's language already.
+  - Compatibility: nothing to do. You need the new app.
 
 ## 4.2.1-beta - 2027-01-01
 

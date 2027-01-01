@@ -199,6 +199,7 @@ import dev.zigmini.app.ui.settingRefusalKey
 import dev.zigmini.app.ui.themeChoiceOf
 import dev.zigmini.app.ui.withEnabled
 import dev.zigmini.core.saveUiLanguage
+import dev.zigmini.core.screenLanguage
 import dev.zigmini.core.uiLanguage
 import dev.zigmini.core.uiLanguageOf
 import dev.zigmini.core.UpdateAnswer
@@ -288,7 +289,7 @@ data class UiState(
     /** The gateway's voice setting (`/api/settings/voice`, `voice.updated`); false hides the voice controls. Unknown is true. */
     val voiceAvailable: Boolean = true,
     val notificationMode: NotificationMode? = null,
-    /** The gateway-wide UI language, using the last known value until the gateway answers. */
+    /** The language of the screens: the gateway's, by its last answer, and the phone's before the first one. */
     val uiLanguage: UiLanguage = UiLanguage.EN,
     /** Improvement 250: the gateway's security and verification switches, as the gateway answers and broadcasts them. */
     val securitySettings: SecuritySettingsState = SecuritySettingsState(),
@@ -725,7 +726,7 @@ class AppModel internal constructor(
             font = entry?.let { fonts?.current?.let { font -> keptFont(it.gatewayId, font) } },
             serverUrl = defaultServer(entry?.baseUrl),
             ttsEnabled = settings?.getBoolean(KEY_TTS, false) ?: false,
-            uiLanguage = UiLanguage.fromWire(settings?.getString(GatewayStore.KEY_UI_LANGUAGE, null)) ?: UiLanguage.EN,
+            uiLanguage = languageWith(entry?.gatewayId),
             gateways = list.entries,
             activeGateway = list.active,
             // The device's own choices are read here, so the fresh state of a gateway switch has them too.
@@ -736,6 +737,18 @@ class AppModel internal constructor(
             sideFolded = prefs.getBoolean(KEY_SIDE_FOLDED, false),
         )
     }
+
+    /**
+     * The language of the screens with gateway [id] in use, or with none. The app's own resources have the phone's language, and the one
+     * that somebody picked for this app alone in the phone's settings where there is one.
+     */
+    private fun languageWith(id: String?): UiLanguage = screenLanguage(
+        id?.let { gateways.settings(it).getString(GatewayStore.KEY_UI_LANGUAGE, null) },
+        getApplication<Application>().resources.configuration.locales[0].language,
+    )
+
+    /** The phone may have another language now: the system builds the activity anew for that, but this model stays. */
+    fun followPhoneLanguage() = _ui.update { it.copy(uiLanguage = languageWith(it.activeGateway)) }
 
     /** Bug 717: the active gateway's unconfirmed texts, from its own settings: another gateway never gets them. */
     private fun UiState.withSavedTexts() = copy(outbox = activeGateway?.let { this@AppModel.gateways.outbox(it) } ?: Outbox())
@@ -766,7 +779,7 @@ class AppModel internal constructor(
     }
 
     private fun describe(e: Exception, action: String? = null): String = when {
-        e is GatewayException -> noticeHttpText(action, e.status, e.error)
+        e is GatewayException -> noticeHttpText(action, e.status, e.error, _ui.value.uiLanguage)
         isPinMismatch(e) -> I18n.t(GatewayFailureStrings, "gateway.failure.OtherComputer", _ui.value.uiLanguage)
         e is IllegalArgumentException -> tx("app.badAddress")
         else -> (action?.let { tx("app.failed", "action" to it) } ?: "") + tx("app.unreachable", "detail" to (e.message ?: e::class.simpleName.orEmpty()))
@@ -2933,7 +2946,7 @@ class AppModel internal constructor(
         }
     }
 
-    /** A string of the app model in the UI language the gateway set. */
+    /** A string of the app model in the language of the screens. */
     private fun tx(key: String, vararg params: Pair<String, String>): String = I18n.t(AppStrings, key, _ui.value.uiLanguage, *params)
 
     /** Counts events and saves per [SettingId], so a slower `GET` never overwrites a newer value (the same rule as the language). */
