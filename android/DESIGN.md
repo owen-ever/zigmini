@@ -753,7 +753,8 @@ around a 16dp icon, memo text field filling the chat area, chat image max width 
   over it where the screen ends, at least 8dp from the sides, with a 6dp point at the mark. A press on it or beside it, a
   swipe and Back close it. TalkBack finds the bar as a button with the same words. An account without a value says why
   ("읽지 못함", "한도 정보 없음") or has a 로그인 button that opens the model accounts; a value kept from an earlier
-  read says its time. "상세 보기" shows the accounts of that provider in the place of the rows, divided by lines, each
+  read says its time. From the moment a limit resets its old value is gone and "초기화됨" stands there, with an empty bar, until a new one
+  is read (`usageHasReset`, bug 1065). "상세 보기" shows the accounts of that provider in the place of the rows, divided by lines, each
   with every limit, when it resets and when it was read, under a 돌아가기 button. Words above the rows tell the other
   states: no account (with 모델 계정 열기), a failed read (with 다시 시도), reading again after that, and values kept from an
   earlier read. The first read of a gateway shows nothing: the panel unfolds once, when that read has ended (improvement 999),
@@ -761,7 +762,7 @@ around a 16dp icon, memo text field filling the chat area, chat image max width 
   or refused read keep the height of a button (44dp), so reading again moves nothing until the answer unfolds. The panel folds away
   when another gateway is chosen. New values, and the page that opens again, stand there at once. The side is a choice of this
   device. The panel asks only while the screen is started and the panel is composed: when it shows, on a new connection, and then
-  at most every ten minutes.
+  at most every ten minutes, and once more five seconds after a limit has reset (`usageRenewalOf`).
   Tags: `usage-panel`, `usage-title`, `usage-side-used`, `usage-side-left`, `usage-limit`, `usage-cell`,
   `usage-details-<provider>`, `usage-details`, `usage-account`, `usage-window`, `usage-back`, `usage-signin`,
   `usage-notice`, `usage-retry`, `usage-accounts`, `usage-bar`, `usage-pace-bubble`.

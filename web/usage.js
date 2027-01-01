@@ -16,6 +16,10 @@ const ACCOUNTS_IN_ROW = 5;
 const GHOSTS = 3;
 /** Refusals that pass by themselves: the gateway holds requests during an update (503) and while a session changes (409). */
 const TEMPORARY = { 503: "maintenance_held", 409: "session_rotating" };
+/** The gateway looks again for a reset when its last look is this old (src/usage.ts RESET_LOOK_MS), so asking it sooner gives nothing new. */
+const RESET_LOOK_MS = 60_000;
+/** The clocks of the page, the gateway and the provider differ a little: a page that asks this much after a reset finds it has come for all. */
+const CLOCKS_DIFFER_MS = 5_000;
 const UNIT_LETTERS = { day: "d", hour: "h", minute: "m" };
 
 function timeOf(value) {
@@ -133,6 +137,28 @@ export function usageSummary(data, side, provider) {
 	return { side, percent: side === "used" ? used : 100 - used, basis, provider, number: one === null ? null : one.account.number, accounts: weeks.length };
 }
 
+/** Whether the limit of [window] has reset by [now]: what was read of it before then is no fact any more. */
+function hasReset(window, now) {
+	return window.resetsAt !== null && Date.parse(window.resetsAt) <= now;
+}
+
+/** The first reset after [time] of any limit in [data], in ms; null when there is none. */
+function resetAfter(data, time) {
+	const resets = data.accounts.flatMap((account) => account.windows.flatMap(({ resetsAt }) => (resetsAt === null ? [] : [Date.parse(resetsAt)]))).filter((at) => at > time);
+	return resets.length === 0 ? null : Math.min(...resets);
+}
+
+/**
+ * When [data] is worth reading again before its ten minutes are over, in ms: a little after the first reset since it was read (bug 1065). Null when no
+ * limit resets after that read, so an answer that the reset did not change gives no second time to ask.
+ */
+export function usageAgainAt(data) {
+	if (data === null || data.readAt === null) return null;
+	const read = Date.parse(data.readAt);
+	const reset = resetAfter(data, read);
+	return reset === null ? null : Math.max(reset, read + RESET_LOOK_MS) + CLOCKS_DIFFER_MS;
+}
+
 /**
  * The accounts that have used all of their five-hour limit at [now], of every provider and in the order of the answer. The number of the folded
  * strip is about the week of one provider, so an account that its five hours have stopped could not be seen there: the strip marks its usage tile
@@ -145,7 +171,7 @@ export function usageReached(data, now) {
 	return data.accounts.flatMap((account) => {
 		const session = limitOf(account, null, SESSION_SECONDS);
 		if (gapOf(account, session) !== null || session.used < 100) return [];
-		if (session.resetsAt !== null && Date.parse(session.resetsAt) <= now) return [];
+		if (hasReset(session, now)) return [];
 		return [{ provider: account.provider, number: account.number, resetsAt: session.resetsAt }];
 	});
 }
@@ -287,9 +313,9 @@ export function createUsagePanel({ section, storage, now, fetchUsage, openAccoun
 		const top = mute(el(doc, "div", "usage-account-top"));
 		top.append(el(doc, "span", "usage-number", String(account.number)));
 		const name = t("usage.account", { number: account.number });
-		const gap = gapOf(account, window);
+		const gap = gapOf(account, window) ?? (hasReset(window, now()) ? "reset" : null);
 		if (gap !== null) {
-			const words = gap === "sign_in" ? signIn(account) : mute(el(doc, "span", "usage-word", t(gap === "failed" ? "usage.state.failed" : "usage.state.none")));
+			const words = gap === "sign_in" ? signIn(account) : mute(el(doc, "span", "usage-word", t(gap === "failed" || gap === "reset" ? `usage.state.${gap}` : "usage.state.none")));
 			item.append(el(doc, "span", "sr-only", `${name}: ${t(`usage.note.${gap}`)}`), top, el(doc, "div", "usage-bar"), words);
 			return item;
 		}
@@ -325,12 +351,17 @@ export function createUsagePanel({ section, storage, now, fetchUsage, openAccoun
 	}
 
 	function windowRow(account, window) {
-		const shown = barOf(window, side, now());
 		const name = windowName(window);
 		const top = el(doc, "div", "usage-window-top");
+		const row = el(doc, "li", "usage-window");
+		if (hasReset(window, now())) {
+			top.append(el(doc, "span", "usage-window-name", name), el(doc, "span", "usage-word", t("usage.state.reset")));
+			row.append(top, el(doc, "div", "usage-bar"), el(doc, "span", "usage-window-reset", t("usage.note.reset")));
+			return row;
+		}
+		const shown = barOf(window, side, now());
 		top.append(el(doc, "span", "usage-window-name", name), el(doc, "span", "usage-window-value", t(`usage.value.${side}`, { percent: shown.percent })));
 		const reset = window.resetsAt === null ? t("usage.noReset") : t("usage.resetLine", { time: untilSaid(Date.parse(window.resetsAt) - now()), date: stamp(window.resetsAt, now()) });
-		const row = el(doc, "li", "usage-window");
 		row.append(top, bar(shown, account, window, name), el(doc, "span", "usage-window-reset", reset));
 		return row;
 	}
@@ -450,5 +481,8 @@ export function createUsagePanel({ section, storage, now, fetchUsage, openAccoun
 
 	onLanguageChange(() => redraw());
 	draw();
-	return { refresh, redraw: () => redraw(), summary: (provider) => usageSummary(data, side, provider), reached: () => usageReached(data, now()) };
+	return {
+		refresh, redraw: () => redraw(), summary: (provider) => usageSummary(data, side, provider), reached: () => usageReached(data, now()),
+		nextReset: () => (data === null ? null : resetAfter(data, now())), againAt: () => usageAgainAt(data),
+	};
 }

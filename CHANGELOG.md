@@ -46,6 +46,11 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
   - A phone without a camera isn't asked for one. It gets the way without the camera at once.
   - The hint about enrolling by hand, and the error for a wrong enrollment text, now say "On the computer" and not "On the Mac", because the computer can also be a Windows PC.
   - Compatibility: nothing to do. You need the new app.
+- **A usage limit that has reset no longer stays at "0% left"** (bug 1065, work fda6c2bd). The web page and the app read the usage every ten minutes, and the gateway keeps what it has read for ten minutes. So after a reset, the open usage panel could go on showing the old percentage and "0m" for that long.
+  - At the reset, the cell now says **Reset** with an empty bar. Five seconds later, the page or the app asks again and shows the new value. That's true for the 5-hour limit, the weekly limit and the weekly limit of a model, and in **Details**, too.
+  - The gateway reads the providers once for a reset, however many pages and phones are open, and never more than once a minute for that reason. If a provider still gives the old value or refuses, the next read comes after the usual ten minutes.
+  - Not changed: `GET /api/usage`, `/usage` and the weekly number of the folded side column, which waits for the new value.
+  - Compatibility: nothing to do. You need the new app for the change in the app. With an older gateway, a new app shows **Reset** until the next read.
 
 ## 4.2.1-beta - 2027-01-01
 

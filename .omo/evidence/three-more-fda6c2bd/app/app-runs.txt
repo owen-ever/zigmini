@@ -1,0 +1,102 @@
+== 1. every suite, the code after the change and then the code before it
+APP after: gradle exit 1, 18 pictures
+APP suite "dev.zigmini.app.CameraCaptureTest" tests="9" skipped="0" failures="0" errors="0"
+APP suite "dev.zigmini.app.CameraHelpGuardTest" tests="3" skipped="0" failures="0" errors="0"
+APP suite "dev.zigmini.app.CameraHelpTest" tests="7" skipped="0" failures="4" errors="0"
+APP suite "dev.zigmini.app.EnrollAgainButtonTest" tests="12" skipped="0" failures="0" errors="0"
+APP suite "dev.zigmini.app.EnrollApprovalTest" tests="10" skipped="0" failures="0" errors="0"
+APP suite "dev.zigmini.app.EveryScreenCopyTest" tests="9" skipped="0" failures="0" errors="0"
+APP suite "dev.zigmini.app.FirstLanguageGuardTest" tests="3" skipped="0" failures="0" errors="0"
+APP suite "dev.zigmini.app.FirstLanguageTest" tests="7" skipped="0" failures="0" errors="0"
+APP suite "dev.zigmini.app.GatewayIsolationTest" tests="9" skipped="0" failures="0" errors="0"
+APP suite "dev.zigmini.app.GatewayStoreTest" tests="6" skipped="0" failures="0" errors="0"
+APP suite "dev.zigmini.app.GatewayUnreachableScreenTest" tests="5" skipped="0" failures="0" errors="0"
+APP suite "dev.zigmini.app.GatewayUpdateRowTest" tests="8" skipped="0" failures="0" errors="0"
+APP suite "dev.zigmini.app.GatewayUpdateTest" tests="18" skipped="0" failures="0" errors="0"
+APP suite "dev.zigmini.app.InboxNotificationTest" tests="7" skipped="0" failures="0" errors="0"
+APP suite "dev.zigmini.app.LookContrastTest" tests="9" skipped="0" failures="0" errors="0"
+APP suite "dev.zigmini.app.MainActivityTest" tests="2" skipped="0" failures="0" errors="0"
+APP suite "dev.zigmini.app.MoreFirstScreenTest" tests="5" skipped="0" failures="0" errors="0"
+APP suite "dev.zigmini.app.MoreScreenTest" tests="11" skipped="0" failures="0" errors="0"
+APP suite "dev.zigmini.app.NotificationCaptureTest" tests="1" skipped="0" failures="0" errors="0"
+APP suite "dev.zigmini.app.NotificationLanguageGuardTest" tests="3" skipped="0" failures="0" errors="0"
+APP suite "dev.zigmini.app.NotificationLanguageTest" tests="8" skipped="0" failures="0" errors="0"
+APP suite "dev.zigmini.app.NotifyConnectionsTest" tests="6" skipped="0" failures="0" errors="0"
+APP suite "dev.zigmini.app.NotifyRoutingGuardTest" tests="8" skipped="0" failures="0" errors="0"
+APP suite "dev.zigmini.app.OutboxModelTest" tests="18" skipped="0" failures="0" errors="0"
+APP suite "dev.zigmini.app.ReminderNotifierTest" tests="19" skipped="0" failures="0" errors="0"
+APP suite "dev.zigmini.app.ScreensTest" tests="62" skipped="0" failures="0" errors="0"
+APP suite "dev.zigmini.app.SideMotionScreenTest" tests="5" skipped="0" failures="0" errors="0"
+APP suite "dev.zigmini.app.UprightGuardTest" tests="5" skipped="0" failures="0" errors="0"
+APP suite "dev.zigmini.app.UprightTest" tests="8" skipped="0" failures="0" errors="0"
+APP suite "dev.zigmini.app.UsageGuardTest" tests="18" skipped="0" failures="0" errors="0"
+APP suite "dev.zigmini.app.UsageReachedScreenTest" tests="3" skipped="0" failures="0" errors="0"
+APP suite "dev.zigmini.app.UsageResetCaptureTest" tests="5" skipped="0" failures="0" errors="0"
+APP suite "dev.zigmini.app.UsageResetScreenTest" tests="3" skipped="0" failures="0" errors="0"
+APP suite "dev.zigmini.app.UsageScreenTest" tests="9" skipped="0" failures="0" errors="0"
+APP suite "dev.zigmini.app.UsageUnfoldScreenTest" tests="10" skipped="0" failures="0" errors="0"
+APP suite "dev.zigmini.app.UsageWorkModelTest" tests="16" skipped="0" failures="1" errors="0"
+APP suite "dev.zigmini.core.AppDictionariesTest" tests="3" skipped="0" failures="0" errors="0"
+APP suite "dev.zigmini.core.I18nTest" tests="6" skipped="0" failures="0" errors="0"
+APP suite "dev.zigmini.core.StringsCoverageTest" tests="2" skipped="0" failures="0" errors="0"
+APP suite "dev.zigmini.core.UsageApiTest" tests="8" skipped="0" failures="0" errors="0"
+APP CameraHelpTest > whenThePhoneAsksNoMoreTheButtonOpensItsSettingsAndTheScannerComesAfterThem FAILED
+APP CameraHelpTest > afterAFirstNoTheAppSaysWhyAndTheButtonHasThePhoneAskAgain FAILED
+APP CameraHelpTest > theScannerOpensOnlyAfterTheCameraIsAllowed FAILED
+APP CameraHelpTest > theHelpGoesWhenTheCameraWasAllowedOnAnotherWay FAILED
+APP UsageWorkModelTest > aResetBringsOneMoreReadAlsoWhenTheProviderStillGivesTheOldValue FAILED
+APP > Task :app:testDebugUnitTest FAILED
+APP before: gradle exit 1, 18 pictures
+APP suite "dev.zigmini.app.CameraCaptureTest" tests="9" skipped="0" failures="0" errors="0"
+APP suite "dev.zigmini.app.CameraHelpTest" tests="7" skipped="0" failures="7" errors="0"
+APP suite "dev.zigmini.app.NotificationCaptureTest" tests="1" skipped="0" failures="0" errors="0"
+APP suite "dev.zigmini.app.NotificationLanguageTest" tests="8" skipped="0" failures="6" errors="0"
+APP suite "dev.zigmini.app.UsageResetCaptureTest" tests="5" skipped="0" failures="0" errors="0"
+APP suite "dev.zigmini.app.UsageResetScreenTest" tests="3" skipped="0" failures="3" errors="0"
+APP suite "dev.zigmini.app.UsageWorkModelTest" tests="16" skipped="0" failures="1" errors="0"
+APP CameraHelpTest > whenThePhoneAsksNoMoreTheButtonOpensItsSettingsAndTheScannerComesAfterThem FAILED
+APP CameraHelpTest > theWayByHandLeadsToTheFieldForTheEnrollmentText FAILED
+APP CameraHelpTest > aPhoneWithoutACameraIsAskedNothingAndHasTheWayByHand FAILED
+APP CameraHelpTest > afterAFirstNoTheAppSaysWhyAndTheButtonHasThePhoneAskAgain FAILED
+APP CameraHelpTest > theScannerOpensOnlyAfterTheCameraIsAllowed FAILED
+APP CameraHelpTest > theHelpGoesWhenTheCameraWasAllowedOnAnotherWay FAILED
+APP CameraHelpTest > onAnEnglishPhoneTheHelpIsInEnglish FAILED
+APP NotificationLanguageTest > aKoreanGatewayGivesEveryTextOfTheAppInKorean FAILED
+APP NotificationLanguageTest > channelsWithEnglishNamesGetKoreanOnesAndKeepEverythingElse FAILED
+APP NotificationLanguageTest > anotherGatewayInUseBringsItsLanguageToTheNotificationsOfAll FAILED
+APP NotificationLanguageTest > withoutASavedLanguageTheNotificationsFollowThePhones FAILED
+APP NotificationLanguageTest > aDeletedChannelStaysAwayWhenTheOthersGetTheirNames FAILED
+APP NotificationLanguageTest > theRunningServiceFollowsTheLanguageThatIsPickedInTheAppOrOnTheComputer FAILED
+APP UsageResetScreenTest > theWeekIsTreatedTheSame FAILED
+APP UsageResetScreenTest > theDetailsSayThatALimitHasResetInThePlaceOfItsOldValue FAILED
+APP UsageResetScreenTest > atTheResetTheOldValueGoesAndAReadIsLookedForOnceAfterIt FAILED
+APP UsageWorkModelTest > aResetBringsOneMoreReadAlsoWhenTheProviderStillGivesTheOldValue FAILED
+APP > Task :app:testDebugUnitTest FAILED
+APP_DONE
+
+== 2. the two corrected suites, both
+APP after: gradle exit 1, 0 pictures
+APP suite "dev.zigmini.app.CameraHelpTest" tests="7" skipped="0" failures="1" errors="0"
+APP suite "dev.zigmini.app.UsageWorkModelTest" tests="16" skipped="0" failures="0" errors="0"
+APP suite "dev.zigmini.core.I18nTest" tests="6" skipped="0" failures="0" errors="0"
+APP CameraHelpTest > afterAFirstNoTheAppSaysWhyAndTheButtonHasThePhoneAskAgain FAILED
+APP > Task :app:testDebugUnitTest FAILED
+APP before: gradle exit 1, 0 pictures
+APP suite "dev.zigmini.app.CameraHelpTest" tests="7" skipped="0" failures="7" errors="0"
+APP suite "dev.zigmini.app.UsageWorkModelTest" tests="16" skipped="0" failures="1" errors="0"
+APP CameraHelpTest > whenThePhoneAsksNoMoreTheButtonOpensItsSettingsAndTheScannerComesAfterThem FAILED
+APP CameraHelpTest > theWayByHandLeadsToTheFieldForTheEnrollmentText FAILED
+APP CameraHelpTest > aPhoneWithoutACameraIsAskedNothingAndHasTheWayByHand FAILED
+APP CameraHelpTest > afterAFirstNoTheAppSaysWhyAndTheButtonHasThePhoneAskAgain FAILED
+APP CameraHelpTest > theScannerOpensOnlyAfterTheCameraIsAllowed FAILED
+APP CameraHelpTest > theHelpGoesWhenTheCameraWasAllowedOnAnotherWay FAILED
+APP CameraHelpTest > onAnEnglishPhoneTheHelpIsInEnglish FAILED
+APP UsageWorkModelTest > aResetBringsOneMoreReadAlsoWhenTheProviderStillGivesTheOldValue FAILED
+APP > Task :app:testDebugUnitTest FAILED
+APP_DONE
+
+== 3. the corrected camera suite, after
+APP after: gradle exit 0, 0 pictures
+APP suite "dev.zigmini.app.CameraHelpTest" tests="7" skipped="0" failures="0" errors="0"
+APP suite "dev.zigmini.core.I18nTest" tests="6" skipped="0" failures="0" errors="0"
+APP_DONE

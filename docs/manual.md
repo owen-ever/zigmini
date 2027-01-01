@@ -475,7 +475,7 @@ The usage panel stands at the top of the side column (on a phone, at the top of 
 - Point at the line across a bar to see the **suggested usage**: how much would be used by now if you used the same amount every hour until the limit starts over. On a phone's web page, press the line. In the app, press the bar. In the "Used" view, a bar that ends before the line lasts until the limit starts over.
 - Press **Details** at the end of a row to see all limits of those accounts.
 - An account that needs a new sign-in, or whose limits couldn't be read, says so in its cell. When a provider doesn't answer, the panel keeps the last values it saw and says how old they are.
-- The gateway asks the providers at most once every 10 minutes. So the panel can be a few minutes behind.
+- The gateway asks the providers at most once every 10 minutes. So the panel can be a few minutes behind. When a limit starts over, the gateway asks once more. Until the new value is there, the cell says **Reset**.
 
 ### 2.8 Settings
 

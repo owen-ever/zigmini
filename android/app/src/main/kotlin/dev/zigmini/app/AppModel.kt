@@ -70,6 +70,7 @@ import dev.zigmini.core.WorkDetail
 import dev.zigmini.core.WorkMark
 import dev.zigmini.core.usageDue
 import dev.zigmini.core.usageFailureOf
+import dev.zigmini.core.usageRenewalOf
 import dev.zigmini.core.usageSideOf
 import dev.zigmini.core.workDetailMissing
 import dev.zigmini.core.workMarkOf
@@ -3552,7 +3553,7 @@ class AppModel internal constructor(
     fun readUsage(now: Boolean) {
         if (_ui.value.connection != GatewaySocket.State.OPEN || _ui.value.usage.supported == false || usageLoad?.isActive == true) return
         val at = System.currentTimeMillis()
-        if (!now && !usageDue(usageAskedAt, at)) return
+        if (!now && !usageDue(usageAskedAt, at, usageRenewalOf(_ui.value.usage.usage))) return
         usageAskedAt = at
         val s = session
         _ui.update { it.copy(usage = it.usage.copy(loading = true)) }

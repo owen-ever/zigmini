@@ -22,12 +22,15 @@ import dev.zigmini.core.usageDue
 import dev.zigmini.core.usageElapsed
 import dev.zigmini.core.usageFailureOf
 import dev.zigmini.core.usageGapOf
+import dev.zigmini.core.usageHasReset
 import dev.zigmini.core.usageLimits
+import dev.zigmini.core.usageNextLook
 import dev.zigmini.core.usageNoticeOf
 import dev.zigmini.core.usageOf
 import dev.zigmini.core.usageProviderOf
 import dev.zigmini.core.usageReachedOf
 import dev.zigmini.core.usageReachedSaid
+import dev.zigmini.core.usageRenewalOf
 import dev.zigmini.core.usageSideOf
 import dev.zigmini.core.usageSuggested
 import dev.zigmini.core.usageSummaryOf
@@ -61,7 +64,7 @@ internal class UsageRules(
     val bar: (UsageWindow, UsageSide, Long) -> UsageBar,
     val time: (Long) -> String,
     val failure: (Throwable) -> UsageFailure,
-    val due: (Long?, Long) -> Boolean,
+    val due: (Long?, Long, Long?) -> Boolean,
     val side: (String?) -> UsageSide,
     val notice: (Usage?, Boolean, UsageFailure?) -> UsageNotice?,
     val provider: (String?) -> UsageProvider?,
@@ -69,11 +72,14 @@ internal class UsageRules(
     val suggested: (Double, UsageSide) -> Int,
     val reached: (Usage?, Long) -> List<UsageReached>,
     val reachedSaid: (List<UsageReached>, Long, UiLanguage, ZoneId) -> String,
+    val hasReset: (UsageWindow, Long) -> Boolean,
+    val renewal: (Usage?) -> Long?,
+    val nextLook: (Usage?, Long) -> Long?,
 )
 
 internal val shippedUsage = UsageRules(
     ::usageOf, ::usageLimits, ::usageGapOf, ::usageElapsed, ::usageBarOf, ::usageTimeText, ::usageFailureOf, ::usageDue, ::usageSideOf, ::usageNoticeOf,
-    ::usageProviderOf, ::usageSummaryOf, ::usageSuggested, ::usageReachedOf, ::usageReachedSaid,
+    ::usageProviderOf, ::usageSummaryOf, ::usageSuggested, ::usageReachedOf, ::usageReachedSaid, ::usageHasReset, ::usageRenewalOf, ::usageNextLook,
 )
 
 private val USAGE_NOW: Long = Instant.parse("2026-12-29T03:00:00Z").toEpochMilli()
@@ -218,12 +224,68 @@ internal fun guardUsageFailure(rules: UsageRules) {
 
 /** Mutation guard 7: the usage is asked for when it never was, and again ten minutes after the last time, never before. */
 internal fun guardUsageDue(rules: UsageRules) {
-    assertTrue(rules.due(null, 0L))
-    assertTrue(rules.due(null, USAGE_NOW))
+    assertTrue(rules.due(null, 0L, null))
+    assertTrue(rules.due(null, USAGE_NOW, null))
     for ((later, due) in listOf(0L to false, 1L to false, 599_999L to false, 600_000L to true, 600_001L to true, 3_600_000L to true)) {
-        assertEquals("$later ms after the last time", due, rules.due(USAGE_NOW, USAGE_NOW + later))
+        assertEquals("$later ms after the last time", due, rules.due(USAGE_NOW, USAGE_NOW + later, null))
     }
-    assertFalse("a clock that went back", rules.due(USAGE_NOW, USAGE_NOW - 5))
+    assertFalse("a clock that went back", rules.due(USAGE_NOW, USAGE_NOW - 5, null))
+}
+
+/** Mutation guard 14: a reset asks once more, when its time has come and the last time was before it, and the ten minutes go on counting. */
+internal fun guardUsageDueAfterReset(rules: UsageRules) {
+    for ((renewal, later, due) in listOf(
+        Triple(60_000L, 59_999L, false), Triple(60_000L, 60_000L, true), Triple(60_000L, 60_001L, true), Triple(1L, 1L, true),
+        Triple(0L, 60_000L, false), Triple(-1L, 60_000L, false), Triple(-1L, 600_000L, true), Triple(700_000L, 600_000L, true),
+    )) assertEquals("$later ms after the last time, the reset at $renewal", due, rules.due(USAGE_NOW, USAGE_NOW + later, USAGE_NOW + renewal))
+    assertTrue("never asked", rules.due(null, USAGE_NOW, USAGE_NOW + 5))
+}
+
+/** A limit that resets [ms] after the gateway's look at [USAGE_READ], which is three minutes before [USAGE_NOW]. */
+private fun usageResets(ms: Long?, model: String? = null, seconds: Long = USAGE_SESSION) =
+    UsageWindow("limit", model, seconds, 100, ms?.let { Instant.parse(USAGE_READ).plusMillis(it).toString() })
+
+private fun usageLooked(vararg windows: UsageWindow) = usage(usageAccount(UsageProvider.Claude, 1, windows.toList()))
+
+/** Mutation guard 15: a limit has reset from the very moment of its reset on; one that names no reset never has. */
+internal fun guardUsageHasReset(rules: UsageRules) {
+    val read = USAGE_NOW - 180_000
+    for ((now, reset) in listOf(999L to false, 1_000L to true, 1_001L to true)) assertEquals("$now", reset, rules.hasReset(usageResets(1_000), read + now))
+    assertFalse(rules.hasReset(usageResets(null), USAGE_NOW))
+}
+
+/**
+ * Mutation guard 16: the values are worth one more read five seconds after the first reset since the gateway's look, but not within a minute of that look.
+ * A reset that the look came after does not count, whatever its value says: that is what keeps a provider with an old value from being asked again and again.
+ */
+internal fun guardUsageRenewal(rules: UsageRules) {
+    val read = USAGE_NOW - 180_000
+    assertNull("nothing was read", rules.renewal(null))
+    assertNull("no account", rules.renewal(usage()))
+    assertNull("it is not known when it was read", rules.renewal(Usage(usageLooked(usageResets(120_000)).accounts, null)))
+    for (ms in listOf(null, -5_000L, -1L, 0L)) assertNull("a reset $ms ms after the look", rules.renewal(usageLooked(usageResets(ms))))
+    for ((reset, renewal) in listOf(1L to 65_000L, 30_000L to 65_000L, 60_000L to 65_000L, 60_001L to 65_001L, 120_000L to 125_000L)) {
+        assertEquals("a reset $reset ms after the look", read + renewal, rules.renewal(usageLooked(usageResets(reset))))
+    }
+    val week = usageResets(300_000, seconds = USAGE_WEEK)
+    val model = usageResets(200_000, "fable", USAGE_WEEK)
+    assertEquals("every limit counts, and of several the first", read + 205_000, rules.renewal(usageLooked(usageResets(-1), week, model, usageResets(400_000))))
+    val two = usage(usageAccount(UsageProvider.Claude, 1, listOf(week)), usageAccount(UsageProvider.ChatGpt, 1, listOf(model)))
+    assertEquals("of every account", read + 205_000, rules.renewal(two))
+}
+
+/** Mutation guard 17: a screen looks again at the next reset and for the read after it, and never for a moment that has passed, or it would look without an end. */
+internal fun guardUsageNextLook(rules: UsageRules) {
+    val read = USAGE_NOW - 180_000
+    fun next(now: Long, vararg windows: UsageWindow) = rules.nextLook(usageLooked(*windows), read + now)?.minus(read)
+    assertNull(rules.nextLook(null, USAGE_NOW))
+    assertNull(next(0, usageResets(null)))
+    for ((now, look) in listOf(0L to 120_000L, 119_999L to 120_000L, 120_000L to 125_000L, 124_999L to 125_000L, 125_000L to null, 125_001L to null)) {
+        assertEquals("$now ms after the look", look, next(now, usageResets(120_000)))
+    }
+    assertEquals("another limit is next", 300_000L, next(125_000, usageResets(120_000), usageResets(300_000), usageResets(400_000)))
+    assertEquals("in whatever order they stand", 300_000L, next(125_000, usageResets(400_000), usageResets(300_000), usageResets(120_000)))
+    assertEquals("another limit resets before the read for the first", 122_000L, next(120_000, usageResets(120_000), usageResets(122_000)))
 }
 
 /** Mutation guard 8: the remembered side is what is used only for its own word; no word and any other word is what is left. */
@@ -365,6 +427,10 @@ internal fun usageGuards(rules: UsageRules) {
     guardUsageSuggested(rules)
     guardUsageReached(rules)
     guardUsageReachedSaid(rules)
+    guardUsageDueAfterReset(rules)
+    guardUsageHasReset(rules)
+    guardUsageRenewal(rules)
+    guardUsageNextLook(rules)
 }
 
 private const val USAGE_TARGET = "dev.zigmini.core.UsageKt"
@@ -373,7 +439,7 @@ private const val USAGE_TARGET = "dev.zigmini.core.UsageKt"
 private val USAGE_TARGETS = setOf(
     "text", "literal", "time", "usageWindowOf", "usageAccountOf", "usageOf", "usageFailureOf", "limitOf", "usageLimits", "usageAccounts", "usageGapOf",
     "usageUntilReset", "usageElapsed", "usageBarOf", "usageTimeParts", "usageTimeText", "usageDue", "usageSideOf", "usageNoticeOf",
-    "usageProviderOf", "usageSummaryOf", "drawsBefore", "usageSuggested", "usageReachedOf", "usageReachedSaid",
+    "usageProviderOf", "usageSummaryOf", "drawsBefore", "usageSuggested", "usageReachedOf", "usageReachedSaid", "usageHasReset", "usageRenewalOf", "usageNextLook",
 )
 
 private fun isUsageTarget(name: String) = name.substringBefore('$') in USAGE_TARGETS
@@ -447,7 +513,7 @@ internal object UsageMutator : CodeMutator(
             { window, side, now -> call("usageBarOf", window, side, now) as UsageBar },
             { call("usageTimeText", it) as String },
             { call("usageFailureOf", it) as UsageFailure },
-            { asked, now -> call("usageDue", asked, now) as Boolean },
+            { asked, now, renewal -> call("usageDue", asked, now, renewal) as Boolean },
             { call("usageSideOf", it) as UsageSide },
             { usage, loading, failure -> call("usageNoticeOf", usage, loading, failure) as UsageNotice? },
             { call("usageProviderOf", it) as UsageProvider? },
@@ -455,6 +521,9 @@ internal object UsageMutator : CodeMutator(
             { pace, side -> call("usageSuggested", pace, side) as Int },
             { usage, now -> call("usageReachedOf", usage, now) as List<UsageReached> },
             { reached, now, lang, zone -> call("usageReachedSaid", reached, now, lang, zone) as String },
+            { window, now -> call("usageHasReset", window, now) as Boolean },
+            { call("usageRenewalOf", it) as Long? },
+            { usage, now -> call("usageNextLook", usage, now) as Long? },
         )
     }
 }
@@ -485,6 +554,14 @@ class UsageGuardTest {
     @Test fun anAccountIsAtItsFiveHourLimitUntilTheReset() = guardUsageReached(shippedUsage)
 
     @Test fun theMarkOfTheFoldedColumnNamesTheAccountsAndTheirResets() = guardUsageReachedSaid(shippedUsage)
+
+    @Test fun aResetAsksOnceMoreBeforeTheTenMinutesAreOver() = guardUsageDueAfterReset(shippedUsage)
+
+    @Test fun aLimitHasResetFromTheMomentOfItsReset() = guardUsageHasReset(shippedUsage)
+
+    @Test fun theValuesAreReadOnceMoreAfterTheFirstResetSinceTheLook() = guardUsageRenewal(shippedUsage)
+
+    @Test fun aScreenLooksAgainAtTheNextResetAndNeverForAPastOne() = guardUsageNextLook(shippedUsage)
 
     @Test fun theUnmutatedClassLoadedApartPassesEveryGuard() = usageGuards(UsageMutator.rulesOf(UsageMutator.original))
 }
