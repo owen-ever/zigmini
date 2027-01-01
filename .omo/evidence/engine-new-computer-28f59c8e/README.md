@@ -31,6 +31,25 @@ The trial itself was wrong twice before these runs. It waited for the ready mess
 - Against that file: three more patches (`ast-grep-first-use`, `python-offered-usable`, `data-prep-python`) and the changed words in the skills. The sources, the tools, the store schema and every package from npm are the same.
 - The trial at the end of the build: 27 of 27, and the model is offered `js` only (`trial-mac-after.json`).
 
+## Passes after
+
+All on the pinned file, each in an empty home with caches of its own.
+
+| Check | Mac (Apple chip) | Real Windows 10 PC |
+| --- | --- | --- |
+| The trial, no usable Python | 27 of 27, `js` only | 27 of 27, `js` only (`trial-windows-after.json`) |
+| The trial, only the launcher `py.exe` | | 27 of 27, `js` only (`trial-windows-launcher-after.json`) |
+| The trial with Python 3.14.3 | 28 of 28, `js` and `py`, and a `py` cell answers (`trial-mac-python-after.json`) | not checked, the PC has no Python |
+| 1004: four servers search for the first time at the same moment, three rounds | 12 of 12 right, one program left | 12 of 12 right, one program left |
+| 1005: the first script of `browser`, `ulw-plan`, `ulw-research` and `visual-qa`, started with the command of the document | start | start |
+| Computer use: download, SHA-256, start, state, self test with the made-up screen | pass | pass |
+| Comment checker: a program that was swapped is not started and is replaced | pass | pass |
+| File search | 108 of 108 | 207 of 207, the first four at once too |
+
+The update from the engine before: `engine-handoff-chain` from the published 0.0.6-beta (sha256 `0fad267f…`) to this file: 2 passed, 0 skipped. Work that runs during the update goes on in the new engine.
+
+Not checked: a real Mac without the developer tools (the order of the checks is guarded with a made-up file system), a usable Python on Windows, the real screen, Windows arm64, an Intel Mac, and the scripts of the skills beyond their first answer. On the Windows PC without Git the memory isn't saved: "Git is required for memory storage". That was so before this work.
+
 ## Found on the way
 
 - The documents weren't all of bug 1005. `browser-doctor.mjs` prints the next command for the agent, and that text said `node`, too. So the build also changes the messages in the scripts of the skills.
