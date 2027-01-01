@@ -344,6 +344,11 @@ around a 16dp icon, memo text field filling the chat area, chat image max width 
     12dp corners, 등록 (large Plain button, usable by `enrollReady`). The first screen of a phone without a gateway
     (`PairingScreen`) shows the same two groups under a `TitleHead`, without the page bar and without a way back; its notice
     stands under the scroll.
+  - QR로 등록 has the phone ask for the camera and opens the scanner only once it is allowed, so the scanner's own words for a broken camera are left
+    for one. What is in the way otherwise (`cameraHelpOf`, improvement 1064) stands in the place of the hint, in a box on `deep` with 12dp corners and 14dp
+    inside: 카메라를 쓸 수 없습니다 (15sp SemiBold), why, and under it 카메라 허용하기 while the phone still asks or 폰의 설정 열기 when it does not;
+    a phone without a camera has neither. The words of the hint come last, over 카메라 없이 등록하기, which goes to the field for the enrollment text. The
+    box goes when the camera is allowed, and the scanner opens when that happened on the way of one of its buttons.
   - 버전: 게이트웨이 버전 over `current`, or "`current` · 새 버전 `latest`" while the gateway names a newer one, with 업데이트 at the end of
     the row (`gatewayUpdateOffer`: none for an install the gateway cannot update; 업데이트 중 and switched off while one runs;
     switched off with the line of the waiting questions and 확인함 열기 while inbox questions wait). The button opens the same
@@ -352,7 +357,7 @@ around a 16dp icon, memo text field filling the chat area, chat image max width 
   - 음성: the read-only row of the language screen, and here also the bar and the step of a running install and the reason of
     the last failure.
   Tags: `gateway-page`, `gateway-<id>`, `gateway-avatar-<id>`, `select-<id>`, `remove-<id>`, `confirm-remove-<id>`, `scan`,
-  `server`, `token`, `enroll`, `pairing-message`, `gateways-version`, `gateways-gateway-version`, `gateways-app-version`,
+  `camera-help`, `camera-ask`, `camera-settings`, `camera-manual`, `server`, `token`, `enroll`, `pairing-message`, `gateways-version`, `gateways-gateway-version`, `gateways-app-version`,
   `gateway-update`, `gateway-update-confirm-text`, `gateway-update-confirm`, `gateway-update-cancel`,
   `gateway-update-questions`, `gateway-update-open-inbox`, `gateway-update-line`, `voice-status`, `voice-status-state`,
   `voice-install-progress`, `voice-status-stage`, `voice-status-failure`, `voice-status-hint`, `close-gateways` (the back
@@ -868,7 +873,7 @@ screen. What is open when it first shows stands there without a glide.
 | Sideways, like a curtain: only the left edge moves; column and strip stay where they are and fade into each other only in the last third before the strip | `PageSide` | The side column of the unfolded phone |
 | Floats: fades in while it rises 12dp to its place | `Floating`, `Modifier.floats` | Memo panel, slash menu, Mac file sheet, the clip's menu, the bubble of a usage bar, the conversation and the detail of a work, the button to the bookmark |
 | Unfolds in place: its height grows and what stands under it moves along | `Unfolding`, `Modifier.unfolds` | Other providers, key field, the conversation before a question, a long detail, the source of a diagram, the revoke confirmation of a document, the question before an account is removed, the subscription usage with the words above its rows, its number in the strip |
-| Takes the place of another: the height goes from the old one's to its own | `Swapping` | The accounts of one provider, the delete confirmation of an inbox item, a tool grant |
+| Takes the place of another: the height goes from the old one's to its own | `Swapping` | The accounts of one provider, the delete confirmation of an inbox item, a tool grant, the hint of the enrollment and what is in the way of the camera |
 | Goes to its new place, in 240 ms either way | `glidingMark` | The mark of the chosen page, sideways in the bar of a phone and up or down in the rail of a wide screen, the knob of a switch (`ZigSwitch`), the ground of the chosen word (`WordSwitch`) |
 | Goes down below the screen in 180 ms and comes up in 240 ms | `Modifier.makesWay` | The page bar of a phone, for the keyboard |
 

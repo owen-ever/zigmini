@@ -706,7 +706,7 @@ This section has these items.
 - There's no QR at first. Click **Create** to show the phone registration QR and the time it has left. It stays for 10 minutes and works once.
 - The QR goes away after 10 minutes, or when the phone is registered. Click **Create** again for a new one.
 - If you close the settings and open them again, the same QR shows for the time it has left. If you reload the page, start with **Create** again.
-- If the phone can't scan the QR, click **Copy the enrollment text**. The steps are in 4.2.
+- If the phone can't scan the QR, click **Copy the enrollment text**. The steps are in 4.2. If the app can't use the camera, it tells you how to allow it and how to enroll without it.
 - Until you pick how the phone connects, a note asks you to pick that first, and there's no **Create**. The same goes for **Download the app**.
 - The **Registered devices** list shows each device's name, model and last connection.
 - To remove a device, click **Revoke registration**, then click again when it reads **Select again to revoke**.

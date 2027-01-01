@@ -279,6 +279,8 @@ data class UiState(
     val screen: Screen = Screen.Loading,
     val gatewayFailure: GatewayFailure? = null,
     val pairingMessage: String? = null,
+    /** What was in the way of the camera when somebody wanted to scan the QR code; null while nothing is known to be. */
+    val cameraHelp: CameraHelp? = null,
     /** Shown alone while it waits; the state below it stays as it was, and so does the connection to the active gateway. */
     val enrollWait: EnrollWait? = null,
     val busy: Boolean = false,
@@ -798,6 +800,8 @@ class AppModel internal constructor(
         }
         _ui.update { it.copy(notice = notice) }
     }
+
+    fun showCameraHelp(help: CameraHelp?) = _ui.update { it.copy(cameraHelp = help) }
 
     /** A scanned (or pasted) `zigmini://enroll` text: enrolls with the gateway it names. */
     fun enrollScanned(text: String) {

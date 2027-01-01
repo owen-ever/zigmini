@@ -40,6 +40,12 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
   - If you change the language on the web page while the app is closed, the notifications follow when you next open the app.
   - Not changed: what a gateway writes itself, such as a question or a reply, and reminders that are already on the screen.
   - Compatibility: nothing to do. You need the new app.
+- **If the app can't use the camera, it tells you what to do** (improvement 1064, work fda6c2bd). When you enrolled a phone and didn't allow the camera, the app said that the camera had a problem and that you might need to restart the phone. Why: those words come from the part that scans the QR code, which says the same for a missing permission and for a broken camera.
+  - The app now asks for the camera itself and opens the scanner only once it's allowed. So the words about a broken camera are left for a camera that really is broken.
+  - If you say no, the app tells you why it needs the camera, how to allow it and how to enroll without it. **Allow the camera** makes the phone ask again. If the phone doesn't ask any more, **Open the phone's settings** takes you there, and the scanner opens when you come back. **Enroll without the camera** goes to the field where you paste the enrollment text.
+  - A phone without a camera isn't asked for one. It gets the way without the camera at once.
+  - The hint about enrolling by hand, and the error for a wrong enrollment text, now say "On the computer" and not "On the Mac", because the computer can also be a Windows PC.
+  - Compatibility: nothing to do. You need the new app.
 
 ## 4.2.1-beta - 2027-01-01
 

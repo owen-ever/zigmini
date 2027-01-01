@@ -92,6 +92,7 @@ class UprightTest {
         shadowOf(RuntimeEnvironment.getApplication().packageManager).setSystemFeature(PackageManager.FEATURE_SENSOR_HINGE_ANGLE, true)
 
     private fun scanScreen(activity: MainActivity): String {
+        RuntimeEnvironment.getApplication().haveCamera(allowed = true)
         rule.onNodeWithTag("scan").performScrollTo().performClick()
         settle()
         return shadowOf(activity).nextStartedActivity.component!!.className

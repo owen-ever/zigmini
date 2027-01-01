@@ -53,9 +53,48 @@ class MainActivity : ComponentActivity() {
     private val pickTalkPhotos = registerForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(MAX_ATTACHMENTS)) { model.addTalkPhotos(it) }
     private val prefs by lazy { getSharedPreferences(PREFS, MODE_PRIVATE) }
     private val scanQr = registerForActivityResult(ScanContract()) { result -> result.contents?.let(model::enrollScanned) }
+    private val askCamera = registerForActivityResult(ActivityResultContracts.RequestPermission()) { scanOrHelp() }
+    private val cameraSettings = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { scanOrHelp() }
 
     /** The system is about to start this activity again, upright. A screen drawn until then would lie on its side, so only the page's colour shows. */
     private var turning by mutableStateOf(false)
+
+    private fun cameraHelp(): CameraHelp? = cameraHelpOf(
+        packageManager.hasSystemFeature(PackageManager.FEATURE_CAMERA_ANY),
+        checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED,
+        shouldShowRequestPermissionRationale(Manifest.permission.CAMERA),
+    )
+
+    /** Asks for the camera where there is one to ask for. A phone that does not ask any more answers no by itself. */
+    private fun scan() {
+        when (cameraHelp()) {
+            CameraHelp.Ask, CameraHelp.Settings -> askCamera.launch(Manifest.permission.CAMERA)
+            CameraHelp.NoCamera, null -> scanOrHelp()
+        }
+    }
+
+    /** Opens the scanner, or has the enrollment say what is in its way. */
+    private fun scanOrHelp() {
+        val help = cameraHelp()
+        model.showCameraHelp(help)
+        if (help != null) return
+        scanQr.launch(
+            ScanOptions().setDesiredBarcodeFormats(ScanOptions.QR_CODE).setPrompt(I18n.t(AppStrings, "app.scanPrompt", model.ui.value.uiLanguage))
+                .setBeepEnabled(false).setOrientationLocked(false)
+                .apply { if (onPlainPhone()) setCaptureActivity(PhoneScanActivity::class.java) },
+        )
+    }
+
+    private fun openCameraSettings() {
+        runCatching { cameraSettings.launch(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName"))) }
+            .onFailure { Log.w("MainActivity", "the app's page in the settings is unavailable", it) }
+    }
+
+    /** Somebody may have allowed the camera in the phone's settings meanwhile. */
+    override fun onResume() {
+        super.onResume()
+        if (model.ui.value.cameraHelp != null) model.showCameraHelp(cameraHelp())
+    }
 
     private fun askNotificationsOnce() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
@@ -89,13 +128,8 @@ class MainActivity : ComponentActivity() {
         if (savedInstanceState == null) askNotificationsOnce()
         val actions = AppActions(
             addGateway = model::addGateway,
-            scanQr = {
-                scanQr.launch(
-                    ScanOptions().setDesiredBarcodeFormats(ScanOptions.QR_CODE).setPrompt(I18n.t(AppStrings, "app.scanPrompt", model.ui.value.uiLanguage))
-                        .setBeepEnabled(false).setOrientationLocked(false)
-                        .apply { if (plainPhone) setCaptureActivity(PhoneScanActivity::class.java) },
-                )
-            },
+            scanQr = ::scan,
+            openCameraSettings = ::openCameraSettings,
             selectGateway = model::selectGateway,
             removeGateway = model::removeGateway,
             openPage = model::openPage,

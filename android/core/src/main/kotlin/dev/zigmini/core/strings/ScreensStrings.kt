@@ -36,9 +36,26 @@ val ScreensStrings: Map<String, Pair<String, String>> = mapOf(
     "screens.pair.confirmRemove" to ("Confirm delete" to "삭제 확인"),
     "screens.pair.scan" to ("Enroll with a QR code" to "QR로 등록"),
     "screens.pair.manualHint" to (
-        "Can't scan the code? On the Mac, press Create under Settings > Phone and access > Device enrollment, then Copy the enrollment text. Send that text to this phone and paste it below. You can leave the address empty." to
-            "QR을 찍을 수 없으면 맥의 설정 > 폰과 외부 접속 > 기기 등록에서 생성을 누른 뒤 등록 글 복사를 누르세요. 복사한 글을 이 폰으로 보내 아래에 붙여 넣으세요. 주소는 비워 두어도 됩니다."
+        "Can't scan the code? On the computer, press Create under Settings > Phone and access > Device enrollment, then Copy the enrollment text. Send that text to this phone and paste it below. You can leave the address empty." to
+            "QR을 찍을 수 없으면 컴퓨터의 설정 > 폰과 외부 접속 > 기기 등록에서 생성을 누른 뒤 등록 글 복사를 누르세요. 복사한 글을 이 폰으로 보내 아래에 붙여 넣으세요. 주소는 비워 두어도 됩니다."
         ),
+    // In the place of the hint while the camera cannot be used (app/CameraHelp.kt); the hint is then its last part.
+    "screens.pair.camera.title" to ("The camera can't be used" to "카메라를 쓸 수 없습니다"),
+    "screens.pair.camera.ask" to (
+        "The QR code is scanned with this phone's camera, and the app isn't allowed to use it yet. Press the button below. When the phone asks, allow the camera." to
+            "폰의 카메라로 QR을 찍는데, 이 앱은 아직 카메라를 쓰도록 허용되지 않았습니다. 아래 버튼을 누르고, 폰이 물으면 허용하세요."
+        ),
+    "screens.pair.camera.ask.button" to ("Allow the camera" to "카메라 허용하기"),
+    "screens.pair.camera.settings" to (
+        "The QR code is scanned with this phone's camera, and the app isn't allowed to use it. You can allow it in the phone's settings. Press the button below, then Permissions, then Camera, and allow it." to
+            "폰의 카메라로 QR을 찍는데, 이 앱은 카메라를 쓰도록 허용되지 않았습니다. 폰의 설정에서 허용할 수 있습니다. 아래 버튼을 누르고 권한, 카메라를 차례로 누른 뒤 허용하세요."
+        ),
+    "screens.pair.camera.settings.button" to ("Open the phone's settings" to "폰의 설정 열기"),
+    "screens.pair.camera.none" to (
+        "No camera was found on this phone, so it can't scan the QR code. You can enroll it without one." to
+            "이 폰에서 카메라를 찾지 못해 QR을 찍을 수 없습니다. 카메라 없이도 등록할 수 있습니다."
+        ),
+    "screens.pair.camera.manual.button" to ("Enroll without the camera" to "카메라 없이 등록하기"),
     "screens.pair.address" to ("Gateway address" to "게이트웨이 주소"),
     "screens.pair.token" to ("Paste the enrollment text" to "등록 글 붙여 넣기"),
     "screens.pair.enroll" to ("Enroll" to "등록"),
