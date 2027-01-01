@@ -1,0 +1,337 @@
+diff --git a/packages/senpi-codemode/src/extension/runtime-factory.ts b/packages/senpi-codemode/src/extension/runtime-factory.ts
+index 567b7b4..cf7149b 100644
+--- a/packages/senpi-codemode/src/extension/runtime-factory.ts
++++ b/packages/senpi-codemode/src/extension/runtime-factory.ts
+@@ -26,6 +26,7 @@ import type { HandleRegistry } from "../handles/handle-registry.ts";
+ import {
+ 	createInterpreterDetector,
+ 	type InterpreterAvailability,
++	type InterpreterDetection,
+ 	type InterpreterDetector,
+ 	peekInterpreterAvailability,
+ } from "../interpreters/detect.ts";
+@@ -54,6 +55,7 @@ export interface CodemodeRuntimeAPI {
+ 
+ export interface RuntimeFactoryOptions {
+ 	readonly detector?: InterpreterDetector;
++	readonly pythonProbeLimitMs?: number;
+ 	readonly createSessionManager?: (
+ 		options: CreateCodemodeSessionManagerOptions,
+ 	) => CodemodeSessionManager | Promise<CodemodeSessionManager>;
+@@ -67,6 +69,7 @@ export type SessionRuntime = {
+ 	readonly manager: CodemodeSessionManager;
+ 	selectModelContext(ctx: ExtensionContext): void;
+ 	readonly enabledLanguages: EnabledEvalLanguages;
++	readonly pythonUnavailableReason?: string;
+ 	readonly runtimes: EvalRuntimes;
+ 	readonly settings: ResolvedCodemodeSettings;
+ 	readonly artifactsDir: string;
+@@ -77,6 +80,23 @@ export type SessionRuntime = {
+ 	readonly writtenFiles: WrittenFiles;
+ };
+ 
++// Leave a slow first start to first use. On Windows an antivirus scan can delay Python through two three-second attempts.
++const pythonProbeLimitMs = 1_000;
++
++async function checkPython(detector: InterpreterDetector, limitMs = pythonProbeLimitMs): Promise<InterpreterDetection | undefined> {
++	const answer = detector.detect("py").catch(() => undefined);
++	let timer: ReturnType<typeof setTimeout> | undefined;
++	const deadline = new Promise<undefined>((resolve) => {
++		timer = setTimeout(() => resolve(undefined), limitMs);
++		timer.unref();
++	});
++	try {
++		return await Promise.race([answer, deadline]);
++	} finally {
++		clearTimeout(timer);
++	}
++}
++
+ export async function createRuntime(
+ 	pi: CodemodeRuntimeAPI,
+ 	ctx: ExtensionContext,
+@@ -99,16 +119,15 @@ export async function createRuntime(
+ 	};
+ 	const detector = options.detector ?? createInterpreterDetector();
+ 	const peeked = peekInterpreterAvailability(settings, detector);
+-	// Explicit languages.pyInterpreter is validated at session_start (and cached positively by path+mtime)
+-	// so trusted/broken explicit interpreters surface their notice immediately; default PATH discovery stays lazy.
+-	const availability: InterpreterAvailability =
+-		settings.languages.py && settings.languages.pyInterpreter !== undefined
+-			? {
+-					...peeked,
+-					py: { enabled: true, detected: await detector.detectExplicit(settings.languages.pyInterpreter) },
+-				}
+-			: peeked;
+-	const pyReason = availability.py.detected.ok ? undefined : availability.py.detected.reason;
++	const configured = settings.languages.pyInterpreter;
++	const checking = configured !== undefined
++		? undefined
++		: peeked.py.detected.ok ? checkPython(detector, options.pythonProbeLimitMs) : undefined;
++	let availability: InterpreterAvailability = peeked;
++	if (settings.languages.py && configured !== undefined) {
++		availability = { ...peeked, py: { enabled: true, detected: await detector.detectExplicit(configured) } };
++	}
++	const pyReason = configured === undefined || availability.py.detected.ok ? undefined : availability.py.detected.reason;
+ 	// An untrusted project's codemode file is never read; when one exists the user is told it was ignored.
+ 	const ignoredProjectFile = projectTrusted ? undefined : await untrustedProjectCodemodeFile(ctx.cwd);
+ 	reportSettingsProblems(ctx, [
+@@ -119,15 +138,9 @@ export async function createRuntime(
+ 			: [`${ignoredProjectFile} is ignored because this project is not trusted; it was not run`]),
+ 		...(pyReason === undefined ? [] : [pyReason]),
+ 	]);
+-	const enabledLanguages = enabledLanguagesFrom(settings, availability);
+ 	const jsProcessIsolation = resolveJsIsolation(settings) === "process";
+-	const runtimes: Partial<Record<EvalLanguage, EvalRuntimeInfo>> = {
+-		...runtimesFromAvailability(
+-			availability,
+-			(jsProcessIsolation ? processRuntimeInfo(undefined) : undefined) ??
+-				jsRuntimeInfo(process.versions, process.execPath, jsProcessIsolation),
+-		),
+-	};
++	const jsRuntime = (jsProcessIsolation ? processRuntimeInfo(undefined) : undefined) ??
++		jsRuntimeInfo(process.versions, process.execPath, jsProcessIsolation);
+ 	const artifacts = resolveSessionArtifactsDir(ctx.sessionManager.getSessionFile());
+ 	const activeTools = reachableToolNames(pi);
+ 	// Kernels and their children never see the RPC host's supervisor hand-off (senpi#5635) or an engine-only name.
+@@ -157,6 +170,11 @@ export async function createRuntime(
+ 	const sessionEnv = () => ({ ...sessionEnvironmentFrom(ctx, modelContext), ...overrides });
+ 	const configuredPoolWidth = settings.parallelPoolWidth;
+ 	const parallelPoolWidth = Number.isFinite(configuredPoolWidth) ? Math.max(1, Math.trunc(configuredPoolWidth)) : 1;
++	// Only a negative answer changes the offer. Keep the peek and the manager's lazy resolution on success or timeout.
++	const checked = await checking;
++	if (checked && !checked.ok) availability = { ...peeked, py: { ...peeked.py, detected: checked } };
++	const enabledLanguages = enabledLanguagesFrom(settings, availability);
++	const runtimes: Partial<Record<EvalLanguage, EvalRuntimeInfo>> = { ...runtimesFromAvailability(availability, jsRuntime) };
+ 	const pythonEnvironments =
+ 		availability.py.detected.ok && enabledLanguages.py
+ 			? new PythonEnvironments({
+@@ -212,6 +230,7 @@ export async function createRuntime(
+ 			modelContext = next;
+ 		},
+ 		enabledLanguages,
++		...(checked && !checked.ok ? { pythonUnavailableReason: checked.reason ?? "No py interpreter is available" } : {}),
+ 		runtimes,
+ 		settings,
+ 		artifactsDir: artifacts.dir,
+diff --git a/packages/senpi-codemode/src/index.ts b/packages/senpi-codemode/src/index.ts
+index f9ff78a..61aa484 100644
+--- a/packages/senpi-codemode/src/index.ts
++++ b/packages/senpi-codemode/src/index.ts
+@@ -242,6 +242,7 @@ export default function senpiCodemode(pi: CodemodeExtensionAPI, options: SenpiCo
+ 		promptDocsKey = evalDescriptionKey(preludes, evalOnlyTools);
+ 		const evalTool = createEvalTool({
+ 			enabledLanguages: runtime.enabledLanguages,
++			...(runtime.pythonUnavailableReason === undefined ? {} : { pythonUnavailableReason: runtime.pythonUnavailableReason }),
+ 			kernelManager: manager,
+ 			cellTimeoutSeconds: runtime.settings.cellTimeoutSeconds,
+ 			foregroundWindowSeconds: resolveForegroundWindowSeconds(runtime.settings),
+diff --git a/packages/senpi-codemode/src/interpreters/detect.ts b/packages/senpi-codemode/src/interpreters/detect.ts
+index 867b9b8..37bde28 100644
+--- a/packages/senpi-codemode/src/interpreters/detect.ts
++++ b/packages/senpi-codemode/src/interpreters/detect.ts
+@@ -1,4 +1,6 @@
++import { existsSync, readlinkSync } from "node:fs";
+ import { platform as currentPlatform } from "node:os";
++import { posix } from "node:path";
+ import type { CodemodeSettings } from "../config/settings.ts";
+ import {
+ 	createInterpreterProbeCache,
+@@ -30,6 +32,7 @@ export type InterpreterDetection = InterpreterDetected | InterpreterUnavailable;
+ 
+ export interface CreateInterpreterDetectorOptions {
+ 	readonly platform?: NodeJS.Platform;
++	readonly developerFiles?: DeveloperFiles;
+ 	readonly execFile?: ExecFileProbe;
+ 	readonly nodeVersion?: string;
+ 	readonly resolveCommandPath?: ResolveCommandPath;
+@@ -54,12 +57,44 @@ export type InterpreterAvailability = {
+ 
+ const unavailable: InterpreterUnavailable = { ok: false };
+ 
++interface DeveloperFiles {
++	readonly developerDir: string | undefined;
++	exists(path: string): boolean;
++	readLink(path: string): string;
++}
++
++// Running Apple's shim to find out whether it works can open an installation dialog.
++function developerPython(files: DeveloperFiles): boolean {
++	let folder = files.developerDir;
++	if (!folder) {
++		try {
++			folder = posix.resolve("/var/db", files.readLink("/var/db/xcode_select_link"));
++		} catch {
++			folder = ["/Applications/Xcode.app/Contents/Developer", "/Library/Developer/CommandLineTools"].find(files.exists);
++		}
++	}
++	return folder !== undefined && files.exists(posix.join(folder, "usr/bin/python3"));
++}
++
++// Unlike a command that could not be resolved, a stub must never be tried, even for an explicit interpreter.
++type ResolveInterpreter = (command: string) => string | undefined | null;
++
+ export function createInterpreterDetector(options: CreateInterpreterDetectorOptions = {}): InterpreterDetector {
+ 	const customExec = options.execFile !== undefined;
+ 	const probe = options.execFile ?? defaultExecFileProbe;
+ 	const hostPlatform = options.platform ?? currentPlatform();
+ 	const nodeVersion = options.nodeVersion ?? process.versions.node;
+-	const resolveCommand = options.resolveCommandPath ?? defaultResolveCommandPath;
++	const resolve = options.resolveCommandPath ?? defaultResolveCommandPath;
++	const resolveCommand: ResolveInterpreter = (command) => {
++		const path = resolve(command);
++		if (hostPlatform !== "darwin" || posix.resolve(path ?? command) !== "/usr/bin/python3") return path;
++		const files = options.developerFiles ?? {
++			developerDir: process.env.DEVELOPER_DIR,
++			exists: existsSync,
++			readLink: readlinkSync,
++		};
++		return developerPython(files) ? path : null;
++	};
+ 	const sharedCache =
+ 		options.sharedCache ?? (customExec ? createInterpreterProbeCache() : defaultInterpreterProbeCache);
+ 	const cache = new Map<CodemodeLanguage, Promise<InterpreterDetection>>();
+@@ -155,14 +190,14 @@ function peekLanguage(
+ 	language: CodemodeLanguage,
+ 	hostPlatform: NodeJS.Platform,
+ 	nodeVersion: string,
+-	resolveCommand: ResolveCommandPath,
++	resolveCommand: ResolveInterpreter,
+ 	sharedCache: InterpreterProbeCache,
+ ): InterpreterDetection {
+ 	if (language === "js") return { ok: true, path: "node", version: nodeVersion };
+ 	for (const candidate of candidatesFor(language, hostPlatform)) {
+ 		const { command, args } = candidateInvocation(candidate);
+ 		const resolvedPath = resolveCommand(command);
+-		if (resolvedPath === undefined) continue;
++		if (resolvedPath == null) continue;
+ 		const cached = sharedCache.peek(resolvedPath, args);
+ 		return { ok: true, path: candidate, version: cached?.version ?? "", resolvedPath };
+ 	}
+@@ -171,11 +206,11 @@ function peekLanguage(
+ 
+ function peekExplicitPath(
+ 	path: string,
+-	resolveCommand: ResolveCommandPath,
++	resolveCommand: ResolveInterpreter,
+ 	sharedCache: InterpreterProbeCache,
+ ): InterpreterDetection {
+ 	const resolvedPath = resolveCommand(path);
+-	if (resolvedPath === undefined) return explicitUnavailable(path, "could not run (executable not found)");
++	if (resolvedPath == null) return explicitUnavailable(path, "could not run (executable not found)");
+ 	return { ok: true, path, version: sharedCache.peek(resolvedPath, [])?.version ?? "", resolvedPath };
+ }
+ 
+@@ -186,10 +221,11 @@ function explicitUnavailable(path: string, detail: string): InterpreterUnavailab
+ async function probeExplicit(
+ 	path: string,
+ 	probe: ExecFileProbe,
+-	resolveCommand: ResolveCommandPath,
++	resolveCommand: ResolveInterpreter,
+ 	sharedCache: InterpreterProbeCache,
+ ): Promise<InterpreterDetection> {
+ 	const resolvedPath = resolveCommand(path);
++	if (resolvedPath === null) return explicitUnavailable(path, "could not run (executable not found)");
+ 	const run = (): Promise<ProbeRunOutcome> => runVersionProbe("python", path, [], probe);
+ 	const outcome = resolvedPath === undefined ? await run() : await sharedCache.getOrProbe(resolvedPath, [], run);
+ 	return outcome.ok
+@@ -202,7 +238,7 @@ async function detectUncached(
+ 	hostPlatform: NodeJS.Platform,
+ 	probe: ExecFileProbe,
+ 	nodeVersion: string,
+-	resolveCommand: ResolveCommandPath,
++	resolveCommand: ResolveInterpreter,
+ 	sharedCache: InterpreterProbeCache,
+ 	customExec: boolean,
+ ): Promise<InterpreterDetection> {
+@@ -212,7 +248,7 @@ async function detectUncached(
+ 	for (const candidate of candidatesFor(language, hostPlatform)) {
+ 		const { command, args } = candidateInvocation(candidate);
+ 		const resolvedPath = resolveCommand(command);
+-		if (resolvedPath === undefined && !customExec) continue;
++		if (resolvedPath === null || (resolvedPath === undefined && !customExec)) continue;
+ 		const run = (): Promise<ProbeRunOutcome> => runVersionProbe(probeLabels[language], command, args, probe);
+ 		const outcome = resolvedPath === undefined ? await run() : await sharedCache.getOrProbe(resolvedPath, args, run);
+ 		if (outcome.ok) {
+diff --git a/packages/senpi-codemode/src/interpreters/version-probe.ts b/packages/senpi-codemode/src/interpreters/version-probe.ts
+index 0b6514c..ecc74dd 100644
+--- a/packages/senpi-codemode/src/interpreters/version-probe.ts
++++ b/packages/senpi-codemode/src/interpreters/version-probe.ts
+@@ -47,7 +47,11 @@ export async function defaultExecFileProbe(
+ ): Promise<{ readonly stdout: string; readonly stderr: string }> {
+ 	try {
+ 		// `timeout` makes execFile kill the child itself, so no probe process outlives its budget.
+-		const result = await execFileAsync(command, [...args], { timeout: options.timeoutMs });
++		const result = await execFileAsync(command, [...args], {
++			timeout: options.timeoutMs,
++			// Asking the Windows install manager for a version must not install Python.
++			env: { ...process.env, PYTHON_MANAGER_AUTOMATIC_INSTALL: "false" },
++		});
+ 		return { stdout: String(result.stdout), stderr: String(result.stderr) };
+ 	} catch (error) {
+ 		if (isExecFileTimeout(error)) throw new ProbeTimeoutError(options.timeoutMs);
+diff --git a/packages/senpi-codemode/src/tool/eval-argument-validator.ts b/packages/senpi-codemode/src/tool/eval-argument-validator.ts
+index 57180a0..3900b44 100644
+--- a/packages/senpi-codemode/src/tool/eval-argument-validator.ts
++++ b/packages/senpi-codemode/src/tool/eval-argument-validator.ts
+@@ -21,6 +21,7 @@ export function registerEvalArgumentValidator(
+ 	schema: TSchema,
+ 	languages: readonly EvalLanguage[],
+ 	startedLanguages: () => readonly EvalLanguage[],
++	pythonUnavailableReason?: string,
+ ): void {
+ 	// The same schema under another identity, so the generic path validates it instead of calling back here.
+ 	const generic: TSchema = Object.create(Object.getPrototypeOf(schema), Object.getOwnPropertyDescriptors(schema));
+@@ -38,6 +39,11 @@ export function registerEvalArgumentValidator(
+ 			validate.errors = missing;
+ 			return false;
+ 		}
++		// A rejected PATH probe is useful to the caller, not a settings warning at every session start.
++		if (pythonUnavailableReason !== undefined && isRunCall(value) && value.language === "py") {
++			validate.errors = [{ instancePath: "/language", keyword: "enum", message: pythonUnavailableReason, params: { allowedValues: languages } }];
++			return false;
++		}
+ 		let coerced: unknown;
+ 		try {
+ 			// Throws the generic validation error unchanged when the call is invalid for any other reason.
+diff --git a/packages/senpi-codemode/src/tool/eval-tool-options.ts b/packages/senpi-codemode/src/tool/eval-tool-options.ts
+index 70b78d0..22555de 100644
+--- a/packages/senpi-codemode/src/tool/eval-tool-options.ts
++++ b/packages/senpi-codemode/src/tool/eval-tool-options.ts
+@@ -33,6 +33,7 @@ import type {
+ export interface CreateEvalToolOptions {
+ 	readonly bindings?: BindingSession;
+ 	readonly enabledLanguages: EnabledEvalLanguages;
++	readonly pythonUnavailableReason?: string;
+ 	readonly kernelManager: EvalKernelManager;
+ 	/** Idle time an interactive (detach-behavior) call blocks the agent loop before the cell detaches. */
+ 	readonly cellTimeoutSeconds: number;
+diff --git a/packages/senpi-codemode/src/tool/eval-tool.ts b/packages/senpi-codemode/src/tool/eval-tool.ts
+index b6134ca..8a05ae8 100644
+--- a/packages/senpi-codemode/src/tool/eval-tool.ts
++++ b/packages/senpi-codemode/src/tool/eval-tool.ts
+@@ -175,7 +175,7 @@ export function createEvalTool(options: CreateEvalToolOptions) {
+ 	});
+ 	const languages = enabledLanguageList(options.enabledLanguages);
+ 	const startedLanguages = (): readonly EvalLanguage[] => options.kernelManager.startedLanguages?.() ?? [];
+-	registerEvalArgumentValidator(parameters, languages, startedLanguages);
++	registerEvalArgumentValidator(parameters, languages, startedLanguages, options.pythonUnavailableReason);
+ 	const cellManager =
+ 		options.cellManager ??
+ 		new EvalDetachedCellManager({
+@@ -218,10 +218,13 @@ export function createEvalTool(options: CreateEvalToolOptions) {
+ 				throw new EvalIsolateInvalidError("isolate: true is not available through this eval proxy");
+ 			return await options.proxyExecutor(request, signal);
+ 		}
+-		if (!languages.includes(request.language))
++		if (!languages.includes(request.language)) {
++			const reason = request.language === "py" ? options.pythonUnavailableReason : undefined;
+ 			throw new RangeError(
+-				`Unsupported eval language "${request.language}". Enabled languages: ${languages.join(", ")}`,
++				`Unsupported eval language "${request.language}". Enabled languages: ${languages.join(", ")}` +
++					(reason === undefined ? "" : `. ${reason}`),
+ 			);
++		}
+ 		options.executionTracker?.assertEvalExecutionAllowed();
+ 		const lifecycleController = new AbortController();
+ 		const combinedSignal = signal

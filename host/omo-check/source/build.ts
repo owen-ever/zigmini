@@ -27,6 +27,7 @@ import {
 	SENPI_PACKAGE, SENPI_PACKS, seriesHash, sha256, type SourceRef, sourceSchema, STORE_WORKER, tarGz, workerSchema,
 } from "../../../src/engine/artifact.ts";
 import { addressProblems, type Checksums, type Fetch, MIRROR_NAMES, type MirrorName, sumsOf } from "./mirrors.ts";
+import { nodeSkillProblems, useBunInSkills } from "./skill-commands.ts";
 
 export type Repo = "senpi" | "omo";
 const REPOS: readonly Repo[] = ["senpi", "omo"];
@@ -153,7 +154,7 @@ function family(root: number): number[] {
 /** Runs the commands of the build, each in its own process group with a time limit. No process of a step outlives it. */
 export class Steps {
 	private count = 0;
-	constructor(private readonly env: Readonly<Record<string, string>>, private readonly logs: string, private readonly signal: AbortSignal) {}
+	constructor(private readonly env: Readonly<Record<string, string>>, readonly logs: string, private readonly signal: AbortSignal) {}
 
 	/** Returns the output of the command; the output and the errors also go to files in the log folder. */
 	async run(name: string, command: readonly string[], cwd: string, limitMs: number): Promise<string> {
@@ -323,7 +324,8 @@ Versions: omo-ai ${versions.omo}, senpi ${versions.senpi}
   non-commercial or personal use, and passed on only free of charge for non-commercial purposes.
 ${section("senpi", "senpi")}${section("omo", "OMO")}
 Besides the patches, zigmini gave the packages version names of their own, gave the senpi packages the names of their
-source folders, added the licence files, and left these parts of the omo-ai package out:
+source folders, added the licence files, made the documents and scripts of omo-ai's skills name bun instead of node in
+their commands, and left these parts of the omo-ai package out:
 
 ${list(LEFT_OUT)}
 \`plugin/runtime/bunshin-ts\` is proprietary (OmO Device Service End-User License Agreement) and is not in this build. The
@@ -387,6 +389,7 @@ export function finishOmoPackage(folder: string, versions: EngineVersions, licen
 	ownDependencies(manifest, versions.senpi);
 	writeLicences(folder, manifest, licences);
 	writeJson(file, manifest);
+	useBunInSkills(folder);
 	return OMO_PACKAGE;
 }
 
@@ -504,7 +507,7 @@ async function repack({ folder, steps }: Work, pack: string, index: number, arti
 	return { name, version, file, size: bytes.length, sha256: sha256(bytes) };
 }
 
-/** Installs the artifact as a user's computer will, and asks the engine for its version. */
+/** Installs the artifact as a user's computer will, asks the engine for its version, and calls its tools as on a new computer (trial.ts). */
 async function tryInstall({ folder, steps }: Work, artifact: string, info: EngineInfo): Promise<void> {
 	const versions = info.packages;
 	const trial = join(folder, "trial");
@@ -516,6 +519,7 @@ async function tryInstall({ folder, steps }: Work, artifact: string, info: Engin
 	const helper = join("node_modules", OMO_PACKAGE, NATIVE_FILES[OMO_PACKAGE]![0]!);
 	if ((statSync(join(trial, helper)).mode & 0o111) === 0) throw new Error("engine_keychain_helper_not_executable");
 	await steps.run("trial-keychain-signature", keychainSignature(helper), trial, MINUTE);
+	await steps.run("trial-tools", [process.execPath, join(import.meta.dir, "trial.ts"), trial, join(folder, "trial-run"), join(steps.logs, "trial-tools.json")], folder, 10 * MINUTE);
 }
 
 /** The macOS keychain lets the helper in by its signature, so an installed copy has to carry upstream's, unbroken. */
@@ -580,6 +584,8 @@ async function buildIn(work: Work, options: BuildOptions, series: Series, inputs
 	const omoFiles = await readPack(readFileSync(join(artifact, omoPack.file)));
 	const client = clientProblems(omoFiles);
 	if (client.length > 0) throw new Error(`engine_client_still_there:\n${client.join("\n")}`);
+	const node = nodeSkillProblems(omoFiles);
+	if (node.length > 0) throw new Error(`engine_skill_needs_node:\n${node.join("\n")}`);
 	if (sha256(omoFiles.get(NATIVE_FILES[OMO_PACKAGE]![0]!) ?? "") !== inputs.downloads.keychain.sha256) throw new Error("engine_keychain_helper_changed");
 	const textOf = (path: string) => new TextDecoder().decode(omoFiles.get(path));
 	const schema = workerSchema(textOf(STORE_WORKER));

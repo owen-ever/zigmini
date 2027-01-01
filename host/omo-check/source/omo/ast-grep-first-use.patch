@@ -1,0 +1,285 @@
+diff --git a/packages/ast-grep-mcp/src/mcp.ts b/packages/ast-grep-mcp/src/mcp.ts
+index bb307ad5..e0a4399e 100644
+--- a/packages/ast-grep-mcp/src/mcp.ts
++++ b/packages/ast-grep-mcp/src/mcp.ts
+@@ -22,7 +22,8 @@ import {
+   type McpToolDescriptor,
+   type ParentWatchdogConfig,
+ } from "@oh-my-opencode/mcp-stdio-core"
+-import { resolveSgBinarySync } from "@oh-my-opencode/utils"
++import { astGrepRuntimeDir, provisionSgBinary, resolveSgBinarySync, sgInstallHints } from "@oh-my-opencode/utils"
++import { omoHomeDir, userHomeDir } from "@oh-my-opencode/utils/home-directory"
+ import {
+   executeSearch,
+   searchInputSchema,
+@@ -256,6 +257,8 @@ export interface AstGrepToolExecutors {
+ export interface AstGrepMcpOptions {
+   /** Test seam: production callers leave this unset so the five-tier resolver runs. */
+   readonly resolveSgPath?: () => string
++  /** Test seam: exercise first use without contacting GitHub. */
++  readonly provisionSgBinary?: typeof provisionSgBinary
+   /** Test seam: production callers leave this unset so the real tools run. */
+   readonly executors?: AstGrepToolExecutors
+   readonly signal?: AbortSignal
+@@ -353,8 +356,14 @@ async function handleToolCall(id: JsonRpcId, params: unknown, options: AstGrepMc
+   let sgPath: string
+   try {
+     sgPath = resolveSgPath(options)
+-  } catch (error) {
+-    return toolFailure(id, "BINARY_NOT_FOUND", messageOf(error), hintsOf(error))
++  } catch (missing) {
++    try {
++      // The archive is pinned. A first launch under a Windows scanner can outlast the resolver's probe.
++      sgPath = await downloadSg(options)
++    } catch (error) {
++      const hints = hintsOf(missing)
++      return toolFailure(id, "BINARY_NOT_FOUND", messageOf(error), hints.length ? hints : sgInstallHints())
++    }
+   }
+ 
+   try {
+@@ -412,6 +421,23 @@ export function coerceToolArguments(value: unknown): Record<string, unknown> {
+   return isPlainRecord(value) ? value : {}
+ }
+ 
++// Share only work in progress. After a failure the next call retries; after success the resolver owns the cache.
++const downloads = new Map<string, Promise<string>>()
++
++async function downloadSg(options: AstGrepMcpOptions): Promise<string> {
++  options.signal?.throwIfAborted()
++  const targetDir = astGrepRuntimeDir(omoHomeDir(process.env, userHomeDir()))
++  const pending = downloads.get(targetDir)
++  if (pending) return pending
++  const download = (options.provisionSgBinary ?? provisionSgBinary)({ targetDir, signal: options.signal })
++  downloads.set(targetDir, download)
++  try {
++    return await download
++  } finally {
++    downloads.delete(targetDir)
++  }
++}
++
+ function resolveSgPath(options: AstGrepMcpOptions): string {
+   if (options.resolveSgPath !== undefined) return options.resolveSgPath()
+   const resolution = resolveSgBinarySync()
+diff --git a/packages/shared-skills/skills/ast-grep/SKILL.md b/packages/shared-skills/skills/ast-grep/SKILL.md
+index 0d25bfaf..0c117bb1 100644
+--- a/packages/shared-skills/skills/ast-grep/SKILL.md
++++ b/packages/shared-skills/skills/ast-grep/SKILL.md
+@@ -15,7 +15,10 @@ This skill ships a Python wrapper at `scripts/ast_grep_helper.py` and platform i
+ 
+ OmO native also registers a bundled ast-grep MCP server. Its three tools are **deferred**: they are absent from the resident tool list and activate automatically the first time you call them by name — no `tool_search` round trip needed.
+ 
+-- `mcp__ast_grep_search({ pattern, language, paths })` — AST-shape search, the MCP equivalent of `sg run -p`. Prefer this over shelling out to `sg` for one-off lookups: no install, no PATH issues.
++If no usable `sg` is found, the first tool call downloads the pinned ast-grep release from GitHub and checks its SHA-256.
++If installation fails, check the cause in `BINARY_NOT_FOUND` and call the tool again to retry. Starting a session does not trigger a download.
++
++- `mcp__ast_grep_search({ pattern, language, paths })` searches by AST shape, like `sg run -p`. Prefer it for one-off lookups.
+ - `mcp__ast_grep_rewrite({ pattern, rewrite, language, paths, apply })` — preview matches (`apply: false`, the default) or apply the rewrite (`apply: true`). Same two-pass discipline as `sg run -r`: preview first, then apply.
+ - `mcp__ast_grep_scan({ ruleFile | inlineRules, paths, apply })` — run exactly one explicit YAML rule source (a rule file or inline rules), the MCP equivalent of `sg scan --rule` / `--inline-rules`. It never discovers `sgconfig.yml`; to run a project's whole rule set, use `sg scan` (or the helper's `scan`) from the shell.
+ 
+diff --git a/packages/shared-skills/skills/ast-grep/install.ps1 b/packages/shared-skills/skills/ast-grep/install.ps1
+index 83cf12c3..42384745 100644
+--- a/packages/shared-skills/skills/ast-grep/install.ps1
++++ b/packages/shared-skills/skills/ast-grep/install.ps1
+@@ -205,22 +205,31 @@ function Run-Method([string]$m) {
+ }
+ 
+ if ($Method) {
+-    if (Run-Method $Method) { exit 0 }
++    # Package managers can write to the output stream before the final Boolean.
++    if (@(Run-Method $Method)[-1]) {
++        if (Test-AstGrep) { exit 0 }
++        Err "$Method succeeded but ast-grep was not found on PATH or in the cache"
++        exit 2
++    }
+     Err "method '$Method' failed"
+     exit 2
+ }
+ 
+ $methods = @('scoop', 'winget', 'choco', 'npm', 'cargo', 'pip')
+ foreach ($m in $methods) {
+-    if (Run-Method $m) {
+-        Log "installed via $m"
+-        exit 0
++    if (@(Run-Method $m)[-1]) {
++        if (Test-AstGrep) {
++            Log "installed via $m"
++            exit 0
++        }
++        Log "$m succeeded but ast-grep was not found on PATH or in the cache"
++        break
+     }
+     Log "$m unavailable or failed; trying next"
+ }
+ 
+ if (-not $NoFallback) {
+-    Log "all package managers failed; falling back to GitHub release"
++    Log "falling back to GitHub release"
+     if (Try-Github) { exit 0 }
+ }
+ 
+diff --git a/packages/shared-skills/skills/ast-grep/install.sh b/packages/shared-skills/skills/ast-grep/install.sh
+index 7966ea08..c7f18fe7 100755
+--- a/packages/shared-skills/skills/ast-grep/install.sh
++++ b/packages/shared-skills/skills/ast-grep/install.sh
+@@ -97,9 +97,9 @@ ast_grep_present() {
+       if "$(command -v sg)" --version 2>/dev/null | grep -qi 'ast-grep'; then
+         return 0
+       fi
+-      return 1
++    else
++      return 0
+     fi
+-    return 0
+   fi
+   if [ -x "$CACHE_BIN_DIR/sg" ] || [ -x "$CACHE_BIN_DIR/ast-grep" ]; then
+     return 0
+@@ -244,7 +244,9 @@ run_method() {
+ 
+ if [ -n "$FORCED_METHOD" ]; then
+   if run_method "$FORCED_METHOD"; then
+-    exit 0
++    ast_grep_present && exit 0
++    err "$FORCED_METHOD succeeded but ast-grep was not found on PATH or in the cache"
++    exit 2
+   else
+     err "method '$FORCED_METHOD' failed"
+     exit 2
+@@ -261,14 +263,18 @@ esac
+ 
+ for m in "${METHODS[@]}"; do
+   if run_method "$m"; then
+-    log "installed via $m"
+-    exit 0
++    if ast_grep_present; then
++      log "installed via $m"
++      exit 0
++    fi
++    log "$m succeeded but ast-grep was not found on PATH or in the cache"
++    break
+   fi
+   log "$m unavailable or failed; trying next"
+ done
+ 
+ if [ "$USE_FALLBACK" -eq 1 ]; then
+-  log "all package managers failed; falling back to GitHub release"
++  log "falling back to GitHub release"
+   if try_github; then
+     exit 0
+   fi
+diff --git a/packages/shared-skills/skills/ast-grep/references/install.md b/packages/shared-skills/skills/ast-grep/references/install.md
+index 5a1bb8d0..9f6929b1 100644
+--- a/packages/shared-skills/skills/ast-grep/references/install.md
++++ b/packages/shared-skills/skills/ast-grep/references/install.md
+@@ -1,5 +1,8 @@
+ # Install ast-grep
+ 
++For the bundled MCP tools, call search, rewrite or scan first. If `sg` is missing, that call downloads the pinned release into the OMO runtime.
++The next call retries a failed download. Use the scripts below for the standalone CLI or Python helper.
++
+ The skill ships an `install.sh` (POSIX) and `install.ps1` (Windows) that try every reasonable method in priority order and fall back to a GitHub release download as a last resort. **You usually do not need to read this page.** Run the installer:
+ 
+ ```bash
+diff --git a/packages/utils/src/ast-grep/sg-candidates.ts b/packages/utils/src/ast-grep/sg-candidates.ts
+index c7d841ae..8ee48a1b 100644
+--- a/packages/utils/src/ast-grep/sg-candidates.ts
++++ b/packages/utils/src/ast-grep/sg-candidates.ts
+@@ -48,6 +48,7 @@ function omoRuntimeCandidates(options: {
+ 
+ function skillBinCandidates(options: {
+   readonly env: Record<string, string | undefined>
++  readonly homeDir: string
+   readonly packageDir: string | undefined
+   readonly platform: NodeJS.Platform
+ }): readonly SgCandidate[] {
+@@ -55,6 +56,13 @@ function skillBinCandidates(options: {
+   const directories: string[] = []
+   const cacheDir = nonEmptyValue(options.env[AST_GREP_BIN_DIR_ENV_KEY])
+   if (cacheDir !== null) directories.push(cacheDir)
++  else {
++    // Match the bundled installers and ast_grep_helper.py even when the cache is not on PATH.
++    const root = options.platform === "win32"
++      ? nonEmptyValue(options.env["LOCALAPPDATA"]) ?? join(options.homeDir, "AppData", "Local")
++      : nonEmptyValue(options.env["XDG_CACHE_HOME"]) ?? join(options.homeDir, ".cache")
++    directories.push(join(root, "omo-ast-grep", "bin"))
++  }
+   // `packageDir` covers a binary shipped next to its consumer, e.g. `<pkg>/bin/ast-grep`. No
+   // caller supplies it yet; the ast-grep-mcp server component (plan todo 11) passes its own
+   // package root here so a bundled binary outranks PATH.
+@@ -85,7 +93,7 @@ export function planSgCandidates(options: SgResolverOptions): SgCandidatePlan {
+     beforePath: [
+       ...envOverrideCandidates(env),
+       ...omoRuntimeCandidates({ arch, env, homeDir, platform, runtimeDir: options.runtimeDir }),
+-      ...skillBinCandidates({ env, packageDir: options.packageDir, platform }),
++      ...skillBinCandidates({ env, homeDir, packageDir: options.packageDir, platform }),
+     ],
+     pathCommands: ["ast-grep", "sg"],
+   }
+diff --git a/packages/utils/src/ast-grep/sg-install-hints.ts b/packages/utils/src/ast-grep/sg-install-hints.ts
+index 00ea6ded..183590a1 100644
+--- a/packages/utils/src/ast-grep/sg-install-hints.ts
++++ b/packages/utils/src/ast-grep/sg-install-hints.ts
+@@ -1,7 +1,7 @@
+ import { SG_PATH_ENV_KEY } from "./types"
+ 
+ const OMO_PROVISION_HINT =
+-  "Start an OMO session so the bundled ast-grep skill provisions the pinned runtime automatically"
++  "The first ast-grep tool call downloads the pinned runtime if missing. If that fails, the next call retries."
+ const ENV_OVERRIDE_HINT = `Or point ${SG_PATH_ENV_KEY} at an existing ast-grep binary`
+ 
+ const DARWIN_HINTS = [
+diff --git a/packages/utils/src/ast-grep/sg-provisioner.ts b/packages/utils/src/ast-grep/sg-provisioner.ts
+index 5cfe399b..aefa7a82 100644
+--- a/packages/utils/src/ast-grep/sg-provisioner.ts
++++ b/packages/utils/src/ast-grep/sg-provisioner.ts
+@@ -1,5 +1,5 @@
+ import { createHash, randomUUID } from "node:crypto"
+-import { chmod, mkdir, rename, rm, writeFile } from "node:fs/promises"
++import { chmod, mkdir, readFile, rename, rm, writeFile } from "node:fs/promises"
+ import { basename, isAbsolute, join, relative, resolve } from "node:path"
+ import { inflateRawSync } from "node:zlib"
+ 
+@@ -170,7 +170,7 @@ function assertInsideTarget(targetDir: string, filePath: string): void {
+   }
+ }
+ 
+-export async function provisionSgBinary(options: SgProvisionOptions): Promise<string> {
++export async function provisionSgBinary(options: SgProvisionOptions, move = rename): Promise<string> {
+   const platform = options.platform ?? process.platform
+   const slug = runtimeSlug(platform, options.arch ?? process.arch)
+   const asset = options.releaseAssets?.[slug] ?? SG_RELEASE_ASSETS[slug]
+@@ -179,7 +179,7 @@ export async function provisionSgBinary(options: SgProvisionOptions): Promise<st
+   }
+   const targetDir = resolve(options.targetDir)
+   const destination = join(targetDir, sgBinaryName(platform))
+-  const tempPath = join(targetDir, `.sg-${randomUUID().slice(0, 8)}.partial`)
++  const tempPath = join(targetDir, `.sg-${randomUUID()}.partial`)
+   assertInsideTarget(targetDir, destination)
+   assertInsideTarget(targetDir, tempPath)
+ 
+@@ -193,12 +193,21 @@ export async function provisionSgBinary(options: SgProvisionOptions): Promise<st
+         `checksum mismatch for ${basename(asset.url)}: expected ${asset.sha256}, got ${actualSha256}`,
+       )
+     }
+-    await writeFile(tempPath, extractStandaloneSgBinary(archive, platform))
++    const program = extractStandaloneSgBinary(archive, platform)
++    await writeFile(tempPath, program, { flag: "wx" })
+     await chmod(tempPath, 0o755)
+-    await rename(tempPath, destination)
++    try {
++      await move(tempPath, destination)
++    } catch (error) {
++      // Windows can lock the program another session just started. Only accept the bytes from our verified archive.
++      const locked = ["EPERM", "EACCES", "EBUSY"].includes((error as NodeJS.ErrnoException).code ?? "")
++      if (!locked || !(await readFile(destination).catch(() => null))?.equals(program)) throw error
++      await rm(tempPath, { force: true })
++    }
+     return destination
+   } catch (error) {
+-    await rm(tempPath, { force: true })
++    // A directory we could not create may also reject cleanup. Keep the original failure.
++    await rm(tempPath, { force: true }).catch(() => {})
+     if (error instanceof SgProvisionError) throw error
+     throw new SgProvisionError(
+       "write_failed",

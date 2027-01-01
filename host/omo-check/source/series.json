@@ -106,6 +106,9 @@
     { "repo": "omo", "name": "spawned-by-version" },
     { "repo": "omo", "name": "updated-with-zigmini" },
     { "repo": "omo", "name": "desktop-engine-source" },
-    { "repo": "omo", "name": "comment-checker-source" }
+    { "repo": "omo", "name": "comment-checker-source" },
+    { "repo": "omo", "name": "ast-grep-first-use" },
+    { "repo": "senpi", "name": "python-offered-usable" },
+    { "repo": "omo", "name": "data-prep-python" }
   ]
 }
