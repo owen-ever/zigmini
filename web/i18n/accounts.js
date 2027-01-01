@@ -15,6 +15,7 @@ const STRINGS = [
 	["accounts.details", "Details", "자세히"],
 	["accounts.summary.ready", "A model account is ready.", "쓸 수 있는 모델 계정이 있습니다."],
 	["accounts.summary.attention", "An account needs a new sign-in. Press Sign in again on it.", "다시 로그인해야 하는 계정이 있습니다. 그 계정의 다시 로그인을 누르세요."],
+	["accounts.summary.oneMore", "Sign in once more below. Then GPT can answer.", "아래에서 한 번 더 로그인하면 GPT가 답할 수 있습니다."],
 	["accounts.summary.none", "No model account yet. Sign in to Claude or ChatGPT, or pick another provider under Other providers.", "아직 모델 계정이 없습니다. Claude나 ChatGPT에 로그인하거나, 기타 제공자에서 다른 제공자를 고르세요."],
 	["accounts.other", "Other providers ({count})", "기타 제공자 ({count})"],
 	["accounts.state.ok", "Signed in", "로그인됨"],
@@ -164,8 +165,8 @@ const STRINGS = [
 		"선택 사항입니다. 폰에서 zigmini를 쓰려면 폰이 접속할 방법을 고르고, 내려받기 QR로 앱을 설치한 뒤, 앱에서 등록 QR을 찍으세요."],
 	["setup.done.title", "Done", "완료"],
 	["setup.done.ready", "zigmini is ready. Press Start chatting.", "zigmini를 쓸 준비가 됐습니다. 대화 시작을 누르세요."],
-	["setup.done.skipped", "No model account is signed in yet, so zigmini cannot answer. Sign in to one in Settings > Model accounts.",
-		"아직 로그인한 모델 계정이 없어서 zigmini가 답하지 못합니다. 설정 > 모델 계정에서 로그인하세요."],
+	["setup.done.skipped", "No model account can answer yet. Sign in to one in Settings > Model accounts.",
+		"아직 답할 수 있는 모델 계정이 없습니다. 설정 > 모델 계정에서 로그인하세요."],
 	// The last step says what was set up from what the page read alone, never an example.
 	["setup.done.accounts.named", "Model accounts · {names} signed in", "모델 계정 · {names} 로그인됨"],
 	["setup.done.accounts.ready", "Model accounts · signed in", "모델 계정 · 로그인됨"],

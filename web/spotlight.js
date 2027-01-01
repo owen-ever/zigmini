@@ -49,10 +49,11 @@ function overlaps(a, b) {
  * A bubble that never covers what the hole shows, and stays off the boxes in `clear` (the controls, the answers of a step) where it can.
  * In order: below the hole, above it, further down under each box that stands below the hole, further up over each box that stands
  * above it (the nearest first), at the hole's right, at its left. Where none has room the bubble takes the lower edge of the view,
- * else the upper one, and the hole ends before it. Where every place covers some of the boxes, the one that covers the fewest stands.
+ * else the upper one, and the hole ends before it. Where every place covers some of the boxes, the one that covers the fewest stands,
+ * and the boxes of `read` come first: words that have to be read before the press, which `clear` holds, too.
  * The answer holds the hole to draw.
  */
-export function placeBeside(hole, size, view, clear = []) {
+export function placeBeside(hole, size, view, clear = [], read = []) {
 	const across = Math.max(BUBBLE_MARGIN, Math.min((hole.left + hole.right) / 2 - size.width / 2, view.width - size.width - BUBBLE_MARGIN));
 	const down = Math.max(BUBBLE_MARGIN, Math.min((hole.top + hole.bottom) / 2 - size.height / 2, view.height - size.height - BUBBLE_MARGIN));
 	const low = view.height - BUBBLE_MARGIN - size.height;
@@ -72,8 +73,8 @@ export function placeBeside(hole, size, view, clear = []) {
 	const box = (place) => ({ left: place.left, top: place.top, right: place.left + size.width, bottom: place.top + size.height });
 	const fits = (place) => place.left >= BUBBLE_MARGIN && place.top >= BUBBLE_MARGIN && place.left + size.width <= view.width - BUBBLE_MARGIN
 		&& place.top + size.height <= view.height - BUBBLE_MARGIN && place.hole.bottom - place.hole.top >= Math.min(HOLE_MIN, hole.bottom - hole.top);
-	const covered = (place) => clear.filter((other) => overlaps(box(place), other)).length;
-	return places.filter(fits).sort((a, b) => covered(a) - covered(b))[0] ?? atEdge;
+	const covered = (place, boxes) => boxes.filter((other) => overlaps(box(place), other)).length;
+	return places.filter(fits).sort((a, b) => covered(a, read) - covered(b, read) || covered(a, clear) - covered(b, clear))[0] ?? atEdge;
 }
 
 export function setBox(el, box) {

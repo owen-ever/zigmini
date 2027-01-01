@@ -137,6 +137,20 @@ export function accountRows(provider) {
 	});
 }
 
+/** Improvement 1061: signed in, but every account it could use still needs one more sign-in before GPT answers. A key answers without one. */
+function waitsForOneMore(row) {
+	const usable = accountRows(row).filter((account) => !account.unused && !account.needsSignIn);
+	return row.keyHint === null && usable.length > 0 && usable.every((account) => account.oneMore === true);
+}
+
+/** The status as the page goes by it: a provider that waits for one more sign-in does not make zigmini ready, so /setup does not go on as if it answered. */
+export function answeringStatus(status, rows) {
+	const waiting = rows.filter(waitsForOneMore).map((row) => row.id);
+	if (waiting.length === 0) return status;
+	const providers = status.providers.map((entry) => waiting.includes(entry.id) ? { ...entry, state: "needs_attention" } : entry);
+	return { ...status, providers, ready: providers.some((entry) => entry.state === "ok") };
+}
+
 /** The stored accounts' order after `name` moved one place up (-1) or down (1): the body of POST /api/accounts/order. */
 export function movedNames(provider, name, delta) {
 	const names = storedNames(provider);
@@ -525,7 +539,8 @@ export function mountAccounts(deps) {
 		if (s.mode === "idle") show("loading");
 		const [read, list] = await Promise.all([ask(deps.fetch, ACCOUNTS_STATUS_PATH), ask(deps.request, ACCOUNTS_PATH)]);
 		if (read.status !== 200) return fail(read);
-		s.status = read.body;
+		const rows = list.status === 200 ? providerRows(list.body, read.body) : [];
+		s.status = answeringStatus(read.body, rows);
 		deps.onStatus(s.status);
 		if (s.status.unsupported) {
 			const reading = readCommand();
@@ -535,7 +550,7 @@ export function mountAccounts(deps) {
 		// The listing is the Mac's (src/owner-guard.ts): a page opened through a front host gets the status alone (plan D6).
 		if (list.status === 403 && list.body?.code === "mac_only") return show("status");
 		if (list.status !== 200) return fail(list);
-		s.rows = providerRows(list.body, s.status);
+		s.rows = rows;
 		s.mode = "full";
 		await acceptLogin(list.body.login);
 		reveal();
@@ -775,7 +790,15 @@ export function mountAccounts(deps) {
 		return login.el;
 	}
 
-	/** The end of a sign-in: "Signed in", or one sentence that says what happened with the one button that starts it again. */
+	/** The account of this sign-in still needs one more, and its own button for that stands above (oneMoreBox). */
+	function hasOneMore(ended) {
+		return s.rows.some((row) => row.id === ended.provider && accountRows(row).some((account) => account.oneMore === true && account.name === ended.slotId));
+	}
+
+	/**
+	 * The end of a sign-in: "Signed in", or one sentence that says what happened with the one button that starts it again. An account that
+	 * needs one more sign-in has that button already, and the usual way again would leave GPT silent (improvement 1061).
+	 */
 	function endView(ended) {
 		const view = loginPanel(ended);
 		const box = part(make("div", "account-end"), "login-end");
@@ -783,7 +806,7 @@ export function mountAccounts(deps) {
 		const line = part(make("p", "update-line", view.line), "login-end-line");
 		line.setAttribute("role", "status");
 		box.append(line);
-		if (view.stage === "done") return box;
+		if (view.stage === "done" || hasOneMore(ended)) return box;
 		const again = button("sign-in-again", t("accounts.relogin"), "text-btn primary");
 		// The same sign-in: with the account's name where it was one of an account, else the engine would add an account.
 		again.onclick = () => signIn(ended.provider, ended.slotId);
@@ -880,9 +903,9 @@ export function mountAccounts(deps) {
 			const more = row.accounts.length > 0;
 			// The button is the way on only where nothing else is. Once an account can answer, nothing here has to be pressed (in setup the
 			// way on is then Next). While a sign-in runs, its panel has the one thing to press, or says that there is nothing to press. And
-			// while the end of a sign-in that failed stands, "Sign in again" is the one way on. In each of them no provider's own button
-			// looks like the way on, whoever the provider is.
-			const lead = !more && !s.status.ready && s.login === null && (s.ended === null || s.ended.phase === "done");
+			// while the end of a sign-in that failed stands, "Sign in again" is the one way on. An account that waits for one more sign-in
+			// has the button for it. In each of them no provider's own button looks like the way on, whoever the provider is.
+			const lead = !more && !s.status.ready && s.login === null && (s.ended === null || s.ended.phase === "done") && !s.rows.some(waitsForOneMore);
 			const enter = button("sign-in", t(more ? "accounts.addAccount" : "accounts.signIn"), lead ? "text-btn primary" : "text-btn");
 			// The provider whose sign-in runs offers Cancel instead of a second start.
 			enter.disabled = s.busy || s.login?.provider === row.id;
@@ -929,7 +952,7 @@ export function mountAccounts(deps) {
 
 	function fullView() {
 		const groups = providerGroups(s.rows);
-		const summary = part(make("p", "update-line", t(`accounts.summary.${s.rows.some((row) => row.state === "needs_attention") ? "attention" : s.status.ready ? "ready" : "none"}`)), "summary");
+		const summary = part(make("p", "update-line", t(`accounts.summary.${s.rows.some((row) => row.state === "needs_attention") ? "attention" : s.status.ready ? "ready" : s.rows.some(waitsForOneMore) ? "oneMore" : "none"}`)), "summary");
 		summary.setAttribute("role", "status");
 		const primary = part(make("ul", "accounts-list"), "primary");
 		primary.append(...groups.primary.map(providerItem));

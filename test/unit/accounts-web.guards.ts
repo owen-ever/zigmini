@@ -1231,6 +1231,41 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		await press(one(r.body, '[data-action="cancel-login"]'));
 		strictEqual(boxes().length, 0, "the list read again offers none");
 	} },
+	{ name: "panel-accounts-that-all-wait-for-one-more-sign-in-do-not-make-the-page-ready-and-the-summary-says-what-to-do", run: async (m) => {
+		const { t } = m.i18n;
+		const waits = { oneMoreSignIn: true } as const;
+		const read = async (accounts: readonly Partial<Account>[], also: Readonly<Record<string, AccountsWeb.ProviderState>> = {}, keyHint: string | null = null) => {
+			const page = listing({ [`${CHATGPT_PROVIDER}/oauth`]: { configured: true, accounts: accounts.map((entry, at) => ({ name: `login-${at + 1}`, pinned: false, canTest: true, ...entry })) } });
+			const keyed = keyHint === null ? page : { ...page, providers: [...page.providers, provider(CHATGPT_PROVIDER, "api_key", { configured: true, keyHint })] };
+			const r = rig(m, { [STATUS]: [answer(status({ [CHATGPT_PROVIDER]: "ok", ...also }))], [LIST]: [answer(keyed)] });
+			await r.controller.start();
+			const told = r.statuses as AccountsWeb.StatusBody[];
+			return [told.map(({ ready, providers }) => [ready, providers.find(({ id }) => id === CHATGPT_PROVIDER)!.state]), one(r.body, '[data-part="summary"]').textContent, row(r.body, CHATGPT_PROVIDER).getAttribute("data-state"),
+				r.body.querySelectorAll('[data-action="sign-in"]').filter((node) => node.classList.contains("primary")).length];
+		};
+		// The last number: the providers' own buttons that look like the way on. One more sign-in is the way on, so none does.
+		const waiting = [[[false, "needs_attention"]], t("accounts.summary.oneMore"), "ok", 0], ready = [[[true, "ok"]], t("accounts.summary.ready"), "ok", 0];
+		// An account the engine never uses and one that is signed out answer nothing either.
+		deepStrictEqual([await read([waits]), await read([waits, waits]), await read([waits, { unused: true }, { signedOut: true }])], [waiting, waiting, waiting]);
+		// One account that answers is enough, and so is the provider's key or another provider. A provider without such an account stays as it was.
+		deepStrictEqual([await read([waits, {}]), await read([waits], {}, "3a91"), await read([{}]), await read([{ unused: true }])], [ready, ready, ready, ready]);
+		deepStrictEqual(await read([waits], { [CLAUDE_PROVIDER]: "ok" }), [[[true, "needs_attention"]], t("accounts.summary.ready"), "ok", 0]);
+	} },
+	{ name: "panel-a-one-more-sign-in-that-ended-without-success-leaves-the-button-that-leads-on-as-the-only-main-one", run: async (m) => {
+		const page = listing({ [`${CHATGPT_PROVIDER}/oauth`]: { configured: true, accounts: [{ name: "default", pinned: false, canTest: true }, { name: "login-2", pinned: false, canTest: true, oneMoreSignIn: true }] } });
+		const after = async (from: string, slotId?: string) => {
+			const login: Login = { provider: from, phase: "failed", error: "cancelled", ...(slotId === undefined ? {} : { slotId }) };
+			const r = rig(m, { [STATUS]: [answer(status({ [CHATGPT_PROVIDER]: "ok" }))], [LIST]: [answer({ ...page, login })], [`POST ${LOGIN}/seen`]: [answer({ login })] });
+			await r.controller.start();
+			const end = one(row(r.body, from), '[data-part="login-end"]');
+			return [one(end, '[data-part="login-end-line"]').textContent, end.querySelectorAll("button").map((node) => node.getAttribute("data-action")), row(r.body, CHATGPT_PROVIDER).querySelectorAll(".primary").map((node) => node.getAttribute("data-action"))];
+		};
+		const line = m.i18n.t("accounts.login.failed.cancelled");
+		deepStrictEqual(await after(CHATGPT_PROVIDER, "login-2"), [line, [], ["one-more"]]);
+		// The sign-in of another account, of a new one and of another provider keeps its own button.
+		deepStrictEqual([await after(CHATGPT_PROVIDER, "default"), await after(CHATGPT_PROVIDER)], [[line, ["sign-in-again"], ["one-more", "sign-in-again"]], [line, ["sign-in-again"], ["one-more", "sign-in-again"]]]);
+		deepStrictEqual(await after(OAUTH, "login-2"), [line, ["sign-in-again"], ["one-more"]]);
+	} },
 	{ name: "panel-the-control-that-had-the-focus-gets-it-back-after-its-request", run: async (m) => {
 		const page = listing({ [`${OAUTH}/oauth`]: { configured: true, accounts: [{ name: "default", pinned: false, canTest: false }, { name: "login-2", pinned: false, canTest: false }] }, [`${KEY}/api_key`]: { configured: true, keyHint: "3a91" } });
 		const r = rig(m, { [STATUS]: [answer(status({ [OAUTH]: "ok" }))], [LIST]: [answer(page)], [`POST ${ACCOUNTS_PATH}/pin`]: [answer({ ok: true })], [`POST ${ACCOUNTS_PATH}/key`]: [answer({ ok: false, error: "key_rejected" }, 400)] });
@@ -1561,6 +1596,8 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "web/accounts.js", anchor: "function storedNames(" },
 	{ file: "web/accounts.js", anchor: "function needsSignIn(" },
 	{ file: "web/accounts.js", anchor: "export function accountRows(" },
+	{ file: "web/accounts.js", anchor: "function waitsForOneMore(" },
+	{ file: "web/accounts.js", anchor: "export function answeringStatus(" },
 	{ file: "web/accounts.js", anchor: "export function movedNames(" },
 	{ file: "web/accounts.js", anchor: "export function lastUsable(" },
 	{ file: "web/accounts.js", anchor: "function namePrompt(" },
