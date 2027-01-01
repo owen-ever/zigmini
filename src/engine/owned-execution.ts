@@ -18,6 +18,9 @@ export function registerOwnedExecution(sessionId: string, kind: string, stop: ()
 	return (globalThis as Record<symbol, OwnedExecutionRegistry | undefined>)[Symbol.for("senpi.ownedExecution")]?.register(sessionId, kind, stop);
 }
 
+/** Bug 1001: the engine's message that tells the model how an eval cell in the background ended. It names the cell. */
+export const EVAL_CELL_NOTICE = "senpi-codemode:notification";
+
 /** The failed item of a Stop sent to an engine that has no session Stop (the shipped engine before the candidate t18 patch). */
 export const SESSION_STOP_UNSUPPORTED = "engine_without_session_stop";
 

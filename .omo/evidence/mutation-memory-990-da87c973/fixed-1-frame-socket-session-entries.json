@@ -1,0 +1,433 @@
+{
+ "about": "The two suites that failed first with the memory limit. before: the guards without a bound; after: with it; fresh: 20 new mutants each, new seed.",
+ "frame-socket": {
+  "before": {
+   "seed": 1729436882,
+   "results": [
+    {
+     "id": "src/omo/frame-socket.ts#statement-deletion#0#this.pending.shift();",
+     "line": 77,
+     "operator": "statement-deletion",
+     "verdict": "memory",
+     "killedBy": null,
+     "ms": 6293,
+     "peakBytes": 2787281608
+    }
+   ]
+  },
+  "after": {
+   "seed": 144637238,
+   "results": [
+    {
+     "id": "src/omo/frame-socket.ts#statement-deletion#0#this.pending.shift();",
+     "line": 77,
+     "operator": "statement-deletion",
+     "verdict": "killed",
+     "killedBy": "the-write-queue-keeps-unwritten-bytes-in-order-until-flushed: the queue wrote without end",
+     "ms": 40,
+     "peakBytes": 34013184
+    }
+   ]
+  },
+  "fresh": {
+   "seed": 183488130,
+   "results": [
+    {
+     "id": "src/omo/frame-socket.ts#number-shift#1#if ((second & 0x80) !== 0) return { kind: \"error\", code: 1002, reason: \"masked_server_frame\" };",
+     "line": 93,
+     "operator": "number-shift",
+     "verdict": "killed",
+     "killedBy": "invalid-server-frames-are-protocol-errors: Expected values to be strictly equal:",
+     "ms": 43,
+     "peakBytes": 40255488
+    },
+    {
+     "id": "src/omo/frame-socket.ts#statement-deletion#0#if (end > HANDSHAKE_LIMIT) return { kind: \"too_large\" };",
+     "line": 47,
+     "operator": "statement-deletion",
+     "verdict": "killed",
+     "killedBy": "handshake-head-waits-splits-and-limits-at-the-exact-boundary: Expected values to be strictly deep-equal:",
+     "ms": 39,
+     "peakBytes": 35192832
+    },
+    {
+     "id": "src/omo/frame-socket.ts#equality-flip#0#if (parsed.kind === \"too_large\") {",
+     "line": 209,
+     "operator": "equality-flip",
+     "verdict": "killed",
+     "killedBy": "byte-by-byte-stream-delivers-whole-ordered-messages-answers-pings-and-closes-cleanly: Expected values to be strictly deep-equal:",
+     "ms": 42,
+     "peakBytes": 42647552
+    },
+    {
+     "id": "src/omo/frame-socket.ts#number-shift#0#} else if (length === 127) {",
+     "line": 104,
+     "operator": "number-shift",
+     "verdict": "killed",
+     "killedBy": "server-frames-parse-each-length-form-and-report-the-exact-bytes-still-needed: Expected values to be strictly equal:",
+     "ms": 40,
+     "peakBytes": 39976960
+    },
+    {
+     "id": "src/omo/frame-socket.ts#relational-flip#0#if (buffer.length < 10) return { kind: \"need\", bytes: 10 };",
+     "line": 105,
+     "operator": "relational-flip",
+     "verdict": "killed",
+     "killedBy": "server-frames-parse-each-length-form-and-report-the-exact-bytes-still-needed: Expected values to be strictly deep-equal:",
+     "ms": 41,
+     "peakBytes": 40009728
+    },
+    {
+     "id": "src/omo/frame-socket.ts#equality-flip#0#if (parsed.kind === \"need\") {",
+     "line": 242,
+     "operator": "equality-flip",
+     "verdict": "killed",
+     "killedBy": "byte-by-byte-stream-delivers-whole-ordered-messages-answers-pings-and-closes-cleanly: timeout: scripted close",
+     "ms": 20044,
+     "peakBytes": 75513856
+    },
+    {
+     "id": "src/omo/frame-socket.ts#relational-flip#0#const code = payload.length >= 2 ? (payload[0]! << 8) | payload[1]! : 1005;",
+     "line": 266,
+     "operator": "relational-flip",
+     "verdict": "killed",
+     "killedBy": "a-bun-websocket-server-receives-headers-and-echoes-large-and-small-text-in-order: Expected values to be strictly equal:",
+     "ms": 325,
+     "peakBytes": 51462144
+    },
+    {
+     "id": "src/omo/frame-socket.ts#number-shift#0#static readonly OPEN = 1;",
+     "line": 116,
+     "operator": "number-shift",
+     "verdict": "killed",
+     "killedBy": "a-bun-websocket-server-receives-headers-and-echoes-large-and-small-text-in-order: timeout: echo replies",
+     "ms": 5314,
+     "peakBytes": 47562752
+    },
+    {
+     "id": "src/omo/frame-socket.ts#number-shift#0#if (written < bytes.length) this.pending.push(bytes.subarray(Math.max(0, written)));",
+     "line": 66,
+     "operator": "number-shift",
+     "verdict": "killed",
+     "killedBy": "the-write-queue-keeps-unwritten-bytes-in-order-until-flushed: Expected values to be strictly deep-equal:",
+     "ms": 39,
+     "peakBytes": 34717696
+    },
+    {
+     "id": "src/omo/frame-socket.ts#number-shift#0#const head = this.pending[0]!;",
+     "line": 71,
+     "operator": "number-shift",
+     "verdict": "killed",
+     "killedBy": "the-write-queue-keeps-unwritten-bytes-in-order-until-flushed: undefined is not an object (evaluating 'bytes.subarray')",
+     "ms": 37,
+     "peakBytes": 34127872
+    },
+    {
+     "id": "src/omo/frame-socket.ts#equality-flip#0#const fin = (first & 0x80) !== 0;",
+     "line": 94,
+     "operator": "equality-flip",
+     "verdict": "killed",
+     "killedBy": "server-frames-parse-each-length-form-and-report-the-exact-bytes-still-needed: false == true",
+     "ms": 39,
+     "peakBytes": 39469056
+    },
+    {
+     "id": "src/omo/frame-socket.ts#number-shift#0#if (mask.length !== 4) throw new Error(\"frame_mask_length\");",
+     "line": 19,
+     "operator": "number-shift",
+     "verdict": "killed",
+     "killedBy": "client-frames-use-each-length-form-and-mask-the-payload: frame_mask_length",
+     "ms": 37,
+     "peakBytes": 34308096
+    },
+    {
+     "id": "src/omo/frame-socket.ts#number-shift#0#this.fail(1006, `handshake_status:${status ?? \"\"}`);",
+     "line": 218,
+     "operator": "number-shift",
+     "verdict": "killed",
+     "killedBy": "a-bad-frame-or-a-refused-handshake-fails-without-messages: Expected values to be strictly equal:",
+     "ms": 312,
+     "peakBytes": 45383680
+    },
+    {
+     "id": "src/omo/frame-socket.ts#number-shift#1#frame[1] = 0x80 | 127;",
+     "line": 30,
+     "operator": "number-shift",
+     "verdict": "killed",
+     "killedBy": "client-frames-use-each-length-form-and-mask-the-payload: Expected values to be strictly equal:",
+     "ms": 40,
+     "peakBytes": 39239680
+    },
+    {
+     "id": "src/omo/frame-socket.ts#number-shift#0#this.finish(1006, reason, false);",
+     "line": 178,
+     "operator": "number-shift",
+     "verdict": "killed",
+     "killedBy": "close-before-open-and-a-refused-connection-close-once-with-1006: Expected values to be strictly deep-equal:",
+     "ms": 319,
+     "peakBytes": 53002240
+    },
+    {
+     "id": "src/omo/frame-socket.ts#equality-flip#0#if (opcode === 9) {",
+     "line": 260,
+     "operator": "equality-flip",
+     "verdict": "killed",
+     "killedBy": "byte-by-byte-stream-delivers-whole-ordered-messages-answers-pings-and-closes-cleanly: timeout: scripted close",
+     "ms": 20054,
+     "peakBytes": 45531136
+    },
+    {
+     "id": "src/omo/frame-socket.ts#relational-flip#0#if (length > maxBytes) return { kind: \"error\", code: 1009, reason: \"message_too_big\" };",
+     "line": 110,
+     "operator": "relational-flip",
+     "verdict": "killed",
+     "killedBy": "invalid-server-frames-are-protocol-errors: Expected values to be strictly equal:",
+     "ms": 44,
+     "peakBytes": 40304640
+    },
+    {
+     "id": "src/omo/frame-socket.ts#statement-deletion#0#this.fail(1006, `handshake_status:${status ?? \"\"}`);",
+     "line": 218,
+     "operator": "statement-deletion",
+     "verdict": "killed",
+     "killedBy": "a-bad-frame-or-a-refused-handshake-fails-without-messages: timeout: refused close",
+     "ms": 5311,
+     "peakBytes": 45662208
+    },
+    {
+     "id": "src/omo/frame-socket.ts#number-shift#1#if ((first & 0x70) !== 0) return { kind: \"error\", code: 1002, reason: \"reserved_bits_set\" };",
+     "line": 92,
+     "operator": "number-shift",
+     "verdict": "killed",
+     "killedBy": "invalid-server-frames-are-protocol-errors: Expected values to be strictly equal:",
+     "ms": 41,
+     "peakBytes": 40321024
+    },
+    {
+     "id": "src/omo/frame-socket.ts#negation-removal#0#if (!fin) return;",
+     "line": 283,
+     "operator": "negation-removal",
+     "verdict": "killed",
+     "killedBy": "byte-by-byte-stream-delivers-whole-ordered-messages-answers-pings-and-closes-cleanly: Expected values to be strictly deep-equal:",
+     "ms": 42,
+     "peakBytes": 42893312
+    }
+   ]
+  }
+ },
+ "session-entries": {
+  "before": {
+   "seed": 1778502367,
+   "results": [
+    {
+     "id": "src/omo/session-entries.ts#statement-deletion#0#if (page.hasMore !== true || !page.nextSince) return { entries, leafId: page.leafId ?? null };",
+     "line": 34,
+     "operator": "statement-deletion",
+     "verdict": "memory",
+     "killedBy": null,
+     "ms": 3269,
+     "peakBytes": 2421541528
+    }
+   ]
+  },
+  "after": {
+   "seed": 1086413224,
+   "results": [
+    {
+     "id": "src/omo/session-entries.ts#statement-deletion#0#if (page.hasMore !== true || !page.nextSince) return { entries, leafId: page.leafId ?? null };",
+     "line": 34,
+     "operator": "statement-deletion",
+     "verdict": "killed",
+     "killedBy": "forward-read-pages-a-history-over-the-bound-from-a-cursor-or-the-start: the history was read without end",
+     "ms": 145,
+     "peakBytes": 82067456
+    }
+   ]
+  },
+  "fresh": {
+   "seed": 1805996154,
+   "results": [
+    {
+     "id": "src/work.ts#statement-deletion#0#if (!entryNotFound(error)) throw error;",
+     "line": 1546,
+     "operator": "statement-deletion",
+     "verdict": "killed",
+     "killedBy": "router-a-refused-cursor-read-is-not-taken-for-a-lost-cursor: Missing expected rejection: evidence recovery passes the refusal on",
+     "ms": 367,
+     "peakBytes": 131858432
+    },
+    {
+     "id": "src/work.ts#equality-flip#0#if (!ledger || ledger.sessionPath !== sessionPath) return null;",
+     "line": 1615,
+     "operator": "equality-flip",
+     "verdict": "killed",
+     "killedBy": "router-a-main-ledger-of-another-session-is-stale: {\"sessionPath\":\"/sessions/other-main.jsonl\"}",
+     "ms": 352,
+     "peakBytes": 132628480
+    },
+    {
+     "id": "src/omo/session-entries.ts#boolean-flip#0#if (page.hasMore !== true || !page.nextSince) return { entries, leafId: page.leafId ?? null };",
+     "line": 34,
+     "operator": "boolean-flip",
+     "verdict": "killed",
+     "killedBy": "forward-read-pages-a-history-over-the-bound-from-a-cursor-or-the-start: from the first entry",
+     "ms": 145,
+     "peakBytes": 64995328
+    },
+    {
+     "id": "src/work.ts#statement-deletion#0#if (!entryNotFound(error)) throw error;#copy2",
+     "line": 1585,
+     "operator": "statement-deletion",
+     "verdict": "killed",
+     "killedBy": "router-a-refused-cursor-read-is-not-taken-for-a-lost-cursor: Missing expected rejection: the report check passes the refusal on",
+     "ms": 366,
+     "peakBytes": 129564672
+    },
+    {
+     "id": "src/omo/session-entries.ts#statement-deletion#0#if (asked >= limitBytes) return \"limit\";",
+     "line": 63,
+     "operator": "statement-deletion",
+     "verdict": "killed",
+     "killedBy": "backward-read-grows-pages-from-the-end-and-stops-at-enough-start-or-limit: Expected values to be strictly equal:",
+     "ms": 157,
+     "peakBytes": 95469568
+    },
+    {
+     "id": "src/work.ts#equality-flip#0#const operation = typeof commandId === \"string\" ? this.store.decisionOperation(commandId) : null;",
+     "line": 1600,
+     "operator": "equality-flip",
+     "verdict": "killed",
+     "killedBy": "router-a-main-report-without-a-ledger-reads-back-to-its-command-only: read back to the command only (33551382 bytes)",
+     "ms": 333,
+     "peakBytes": 137576448
+    },
+    {
+     "id": "src/work.ts#statement-deletion#0#return run;",
+     "line": 1571,
+     "operator": "statement-deletion",
+     "verdict": "killed",
+     "killedBy": "router-a-report-after-a-history-over-the-bound-is-accepted-on-every-cursor-path: Expected values to be strictly equal:",
+     "ms": 177,
+     "peakBytes": 102514688
+    },
+    {
+     "id": "src/housekeeping/reconcile/stall.ts#logical-flip#1#if (todo === null && entry.customType === TODO_ENTRY && Array.isArray(data.phases)) todo = countTodo(data.phases);",
+     "line": 90,
+     "operator": "logical-flip",
+     "verdict": "killed",
+     "killedBy": "a-record-read-from-the-end-equals-the-whole-forward-record: round 1: the whole record",
+     "ms": 155,
+     "peakBytes": 91766784
+    },
+    {
+     "id": "src/work.ts#negation-removal#0#if (!entry && read.stop === \"limit\") throw new RoutingError(\"report_entry_unread\");",
+     "line": 759,
+     "operator": "negation-removal",
+     "verdict": "killed",
+     "killedBy": "router-a-report-not-within-the-limit-is-unread-not-a-mismatch: The validation function is expected to return \"true\". Received false",
+     "ms": 252,
+     "peakBytes": 125976576
+    },
+    {
+     "id": "src/agent/collaboration-session.ts#statement-deletion#0#return read === null || !collaborationText(leafId) ? null : { leafId, entries };",
+     "line": 72,
+     "operator": "statement-deletion",
+     "verdict": "killed",
+     "killedBy": "bug714-a-collaboration-call-check-reads-from-the-leaf-back-to-the-last-user-message-only: undefined is not an object (evaluating 'one.leafId')",
+     "ms": 420,
+     "peakBytes": 143294464
+    },
+    {
+     "id": "src/work.ts#equality-flip#0#const stored = typeof entryId === \"string\" ? this.store.ledgerEntry(sessionPath, entryId) : null;",
+     "line": 1616,
+     "operator": "equality-flip",
+     "verdict": "killed",
+     "killedBy": "router-a-main-report-is-read-from-the-ledger-when-one-is-attached: report_entry_mismatch",
+     "ms": 413,
+     "peakBytes": 130908160
+    },
+    {
+     "id": "src/omo/session-entries.ts#statement-deletion#0#if (page.hasMore !== true || !page.nextSince) return { entries, leafId: page.leafId ?? null };",
+     "line": 34,
+     "operator": "statement-deletion",
+     "verdict": "killed",
+     "killedBy": "forward-read-pages-a-history-over-the-bound-from-a-cursor-or-the-start: the history was read without end",
+     "ms": 152,
+     "peakBytes": 81739776
+    },
+    {
+     "id": "src/agent/collaboration-session.ts#logical-flip#1#if (entry.type === \"message\" && collaborationRecord(entry.message) && entry.message.role === \"user\") return true;",
+     "line": 67,
+     "operator": "logical-flip",
+     "verdict": "killed",
+     "killedBy": "bug714-a-collaboration-call-check-reads-from-the-leaf-back-to-the-last-user-message-only: undefined is not an object (evaluating 'entry.message.role')",
+     "ms": 421,
+     "peakBytes": 141574144
+    },
+    {
+     "id": "src/work.ts#equality-flip#0#if (!entry && read.stop === \"limit\") throw new RoutingError(\"report_entry_unread\");",
+     "line": 759,
+     "operator": "equality-flip",
+     "verdict": "killed",
+     "killedBy": "router-a-report-not-within-the-limit-is-unread-not-a-mismatch: The validation function is expected to return \"true\". Received false",
+     "ms": 255,
+     "peakBytes": 124911616
+    },
+    {
+     "id": "src/housekeeping/reconcile/stall.ts#equality-flip#1#if (entry.type !== \"custom\" || data === null) continue;",
+     "line": 88,
+     "operator": "equality-flip",
+     "verdict": "killed",
+     "killedBy": "a-record-read-from-the-end-equals-the-whole-forward-record: round 0: the whole record",
+     "ms": 161,
+     "peakBytes": 90734592
+    },
+    {
+     "id": "src/agent/collaboration-session.ts#equality-flip#0#return read === null || !collaborationText(leafId) ? null : { leafId, entries };",
+     "line": 72,
+     "operator": "equality-flip",
+     "verdict": "killed",
+     "killedBy": "bug714-a-collaboration-call-check-reads-from-the-leaf-back-to-the-last-user-message-only: null is not an object (evaluating 'one.leafId')",
+     "ms": 423,
+     "peakBytes": 138854400
+    },
+    {
+     "id": "src/omo/session-entries.ts#statement-deletion#0#if (!live()) return null;#copy2",
+     "line": 58,
+     "operator": "statement-deletion",
+     "verdict": "killed",
+     "killedBy": "backward-read-grows-pages-from-the-end-and-stops-at-enough-start-or-limit: a read that is no longer live stops",
+     "ms": 188,
+     "peakBytes": 89014272
+    },
+    {
+     "id": "src/housekeeping/reconcile/stall.ts#statement-deletion#0#return lastActivityAt !== null && lifecycle !== null && todo !== null && lastReport !== null;",
+     "line": 95,
+     "operator": "statement-deletion",
+     "verdict": "killed",
+     "killedBy": "a-record-read-from-the-end-equals-the-whole-forward-record: activity alone is not enough",
+     "ms": 184,
+     "peakBytes": 95256576
+    },
+    {
+     "id": "src/housekeeping/reconcile/stall.ts#logical-flip#0#if (lifecycle === null && entry.customType === LIFECYCLE_ENTRY && typeof data.state === \"string\") lifecycle = data.state;",
+     "line": 89,
+     "operator": "logical-flip",
+     "verdict": "killed",
+     "killedBy": "a-record-read-from-the-end-equals-the-whole-forward-record: round 1: the whole record",
+     "ms": 182,
+     "peakBytes": 92340224
+    },
+    {
+     "id": "src/housekeeping/reconcile/stall.ts#logical-flip#1#if (lifecycle === null && entry.customType === LIFECYCLE_ENTRY && typeof data.state === \"string\") lifecycle = data.state;",
+     "line": 89,
+     "operator": "logical-flip",
+     "verdict": "killed",
+     "killedBy": "a-record-read-from-the-end-equals-the-whole-forward-record: round 1: the whole record",
+     "ms": 183,
+     "peakBytes": 91684864
+    }
+   ]
+  }
+ }
+}

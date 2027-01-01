@@ -1,0 +1,93 @@
+{
+  "seed": 1165042792,
+  "candidates": [
+    "host/omo-check/source/omo/desktop-engine-source.patch#place-lost#0#+          `computer use engine: not installed yet; it is downloaded from ${report.download} the first time computer use starts`,",
+    "host/omo-check/source/omo/desktop-engine-source.patch#place-lost-in-the-details#0#+          { state: \"not_installed\", download: report.download },",
+    "host/omo-check/source/omo/desktop-engine-source.patch#name-of-the-engine-for-the-release#0#+      download: `${DESKTOP_ENGINE_REPOSITORY} v${desktopEngineRelease(input.version)}`,",
+    "host/omo-check/source/omo/desktop-engine-source.patch#place-lost#0#+      download: `${DESKTOP_ENGINE_REPOSITORY} v${desktopEngineRelease(input.version)}`,",
+    "host/omo-check/source/omo/desktop-engine-source.patch#equality-flip#0#+    const release = resolved.source === \"cache\" && version !== undefined ? `, omo v${desktopEngineRelease(version)}` : \"\"",
+    "host/omo-check/source/omo/desktop-engine-source.patch#equality-flip#1#+    const release = resolved.source === \"cache\" && version !== undefined ? `, omo v${desktopEngineRelease(version)}` : \"\"",
+    "host/omo-check/source/omo/desktop-engine-source.patch#logical-flip#0#+    const release = resolved.source === \"cache\" && version !== undefined ? `, omo v${desktopEngineRelease(version)}` : \"\"",
+    "host/omo-check/source/omo/desktop-engine-source.patch#name-of-the-engine-for-the-release#0#+    const release = resolved.source === \"cache\" && version !== undefined ? `, omo v${desktopEngineRelease(version)}` : \"\"",
+    "host/omo-check/source/omo/desktop-engine-source.patch#release-of-every-place#0#+    const release = resolved.source === \"cache\" && version !== undefined ? `, omo v${desktopEngineRelease(version)}` : \"\"",
+    "host/omo-check/source/omo/desktop-engine-source.patch#name-of-the-engine-for-the-release#0#+    ? `would download ${asset} from ${DESKTOP_ENGINE_REPOSITORY} v${desktopEngineRelease(version)} on first use`",
+    "host/omo-check/source/omo/desktop-engine-source.patch#place-lost#0#+    ? `would download ${asset} from ${DESKTOP_ENGINE_REPOSITORY} v${desktopEngineRelease(version)} on first use`",
+    "host/omo-check/source/omo/desktop-engine-source.patch#place-lost#0#+const RELEASE_BASE = `https://github.com/${DESKTOP_ENGINE_REPOSITORY}/releases/download`",
+    "host/omo-check/source/omo/desktop-engine-source.patch#name-of-the-engine-for-the-release#0#+  const hostDir = join(cacheRoot, desktopEngineRelease(version), host)",
+    "host/omo-check/source/omo/desktop-engine-source.patch#name-of-the-engine-for-the-release#0#+    const release = desktopEngineRelease(version)",
+    "host/omo-check/source/omo/desktop-engine-source.patch#name-of-the-engine-in-the-address#0#+    const hostDir = join(cacheRoot, release, host)",
+    "host/omo-check/source/omo/desktop-engine-source.patch#name-of-the-engine-in-the-address#0#+    const base = `${RELEASE_BASE}/v${release}`",
+    "host/omo-check/source/omo/desktop-engine-source.patch#name-of-the-engine-for-the-release#0#+      version: desktopEngineRelease(options.version),",
+    "host/omo-check/source/omo/desktop-engine-source.patch#upstream's-repository#0#+export const DESKTOP_ENGINE_REPOSITORY = \"owen-ever/zigmini-desktop-engine\"",
+    "host/omo-check/source/omo/desktop-engine-source.patch#own-name-stays#0#+  return version.replace(/[-.]zigmini\\..*$/, \"\")",
+    "host/omo-check/source/omo/desktop-engine-source.patch#own-name-behind-a-dash-only#0#+  return version.replace(/[-.]zigmini\\..*$/, \"\")",
+    "host/omo-check/source/omo/desktop-engine-source.patch#own-name-behind-a-dot-only#0#+  return version.replace(/[-.]zigmini\\..*$/, \"\")",
+    "host/omo-check/source/mirrors.ts#upstream's-repository#0#desktop: { upstream: \"code-yeongyu/oh-my-openagent\", ours: \"owen-ever/zigmini-desktop-engine\" },",
+    "host/omo-check/source/mirrors.ts#upstream's-address-stays#0#return url.replace(upstream, ours);",
+    "host/omo-check/source/mirrors.ts#statement-deletion#0#return url.replace(upstream, ours);",
+    "src/engine/build-id.ts#own-name-behind-a-plus#0#omo: upstream.omo.includes(\"-\") ? `${upstream.omo}.${own}` : `${upstream.omo}-${own}`,"
+  ],
+  "results": [
+    {
+      "id": "host/omo-check/source/omo/desktop-engine-source.patch#equality-flip#0#+    const release = resolved.source === \"cache\" && version !== undefined ? `, omo v${desktopEngineRelease(version)}` : \"\"",
+      "file": "host/omo-check/source/omo/desktop-engine-source.patch",
+      "line": 73,
+      "operator": "equality-flip",
+      "killedBy": "the status line says where the program comes from, and later which OMO release it is of: found /private/tmp/zgw-mutant-run-w3Kykp/zgw-1002-aFm4aD/.omo/cache/senpi-desktop-engine/5.1.188/win32-x64/c0f70d032b0ab26d9ea3caebf1e24921d6d4ab93fedafa55bd2654a1402747ee-f129d9ce-1025-4899-a59a-aad29bd1a2d5/senpi-desktop-engine-win32-x64.exe (cache)",
+      "verdict": "killed",
+      "ms": 1057,
+      "peakBytes": 103661568
+    },
+    {
+      "id": "host/omo-check/source/omo/desktop-engine-source.patch#name-of-the-engine-for-the-release#0#+    const release = desktopEngineRelease(version)",
+      "file": "host/omo-check/source/omo/desktop-engine-source.patch",
+      "line": 122,
+      "operator": "name-of-the-engine-for-the-release",
+      "killedBy": "a new computer gets the program of every platform from our release of the OMO release below: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 1056,
+      "peakBytes": 102973440
+    },
+    {
+      "id": "host/omo-check/source/omo/desktop-engine-source.patch#release-of-every-place#0#+    const release = resolved.source === \"cache\" && version !== undefined ? `, omo v${desktopEngineRelease(version)}` : \"\"",
+      "file": "host/omo-check/source/omo/desktop-engine-source.patch",
+      "line": 73,
+      "operator": "release-of-every-place",
+      "killedBy": "a program that lies beside the engine is used without a download and named without a release: false == true",
+      "verdict": "killed",
+      "ms": 1090,
+      "peakBytes": 111722496
+    },
+    {
+      "id": "host/omo-check/source/omo/desktop-engine-source.patch#place-lost#0#+          `computer use engine: not installed yet; it is downloaded from ${report.download} the first time computer use starts`,",
+      "file": "host/omo-check/source/omo/desktop-engine-source.patch",
+      "line": 13,
+      "operator": "place-lost",
+      "killedBy": "omo doctor says where the program will come from: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 1096,
+      "peakBytes": 109150208
+    },
+    {
+      "id": "host/omo-check/source/omo/desktop-engine-source.patch#name-of-the-engine-for-the-release#0#+  const hostDir = join(cacheRoot, desktopEngineRelease(version), host)",
+      "file": "host/omo-check/source/omo/desktop-engine-source.patch",
+      "line": 113,
+      "operator": "name-of-the-engine-for-the-release",
+      "killedBy": "the next engine on the same OMO release takes the program that is already there, and one on another release does not: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 1066,
+      "peakBytes": 103530496
+    },
+    {
+      "id": "host/omo-check/source/omo/desktop-engine-source.patch#name-of-the-engine-for-the-release#0#+      version: desktopEngineRelease(options.version),",
+      "file": "host/omo-check/source/omo/desktop-engine-source.patch",
+      "line": 141,
+      "operator": "name-of-the-engine-for-the-release",
+      "killedBy": "on a Mac the place the program is started from says which OMO release it is of: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 1110,
+      "peakBytes": 110559232
+    }
+  ],
+  "survivors": []
+}

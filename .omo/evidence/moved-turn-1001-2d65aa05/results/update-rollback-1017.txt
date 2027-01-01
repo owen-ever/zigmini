@@ -1,0 +1,13 @@
+Bug 1017: the gateway was restarted at 8423 ms, while the update moved main; the update asked it again before its engine link was ready.
+handoff: main 확인 실패, 슬롯 a으로 되돌립니다: omo_not_ready
+runtime: active generation is now slot a
+handoff: 실패: The main conversation did not work on the new version, so running work stayed on the old one: omo_not_ready
+What the chat got after it (ms from the start of the update):
+7430 message.user REPRO_NEXT <probe>
+7430 notice The update is moving this conversation to the new version. Your message is kept and is read right after the wo
+29659 message.final REPRO_TOOL_ANSWER 5: 도구를 뒤로 돌렸습니다. 끝나면 이어 갑니다. 
+30406 message.final REPRO_TOOL_ANSWER 7: 기차표는 저녁 일곱 시 것으로 바꿨어요. SAW_TOOL_END
+30433 turn.completed completed
+30507 turn.started 
+31129 message.final REPRO_NEXT_ANSWER {"users":4,"partial":false,"tools":["Eval cell repro_tool detached and is running in the js 
+31395 turn.completed completed

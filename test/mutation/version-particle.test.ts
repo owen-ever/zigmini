@@ -1,8 +1,8 @@
 import { expect, test } from "bun:test";
-import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { overBudget, runControl, runMutant, sampleMutants, type GuardSpec, type Mutant, type MutantResult } from "../fixtures/mutation.ts";
-import { TEXT_ROOTS } from "../unit/version-particle.guards.ts";
+import { KEPT_APART, TEXT_ROOTS, textLines } from "../unit/version-particle.guards.ts";
 
 // Local only (bun run test:mutation, before a dev merge). Bug 881: each mutant puts a particle back right after one version
 // of a real sentence, and the walk over the texts has to find it.
@@ -10,20 +10,13 @@ import { TEXT_ROOTS } from "../unit/version-particle.guards.ts";
 const SPEC: GuardSpec = { module: join(import.meta.dir, "../unit/version-particle.guards.ts"), copy: TEXT_ROOTS };
 const ROOT = join(import.meta.dir, "../..");
 const PARTICLES = ["이", "가", "은", "는", "을", "를", "과", "와", "로", "으로", "(으)로"];
-/** A version placeholder that the fixed wording keeps apart with a noun. */
-const KEPT_APART = /(\$\{[\w.]+\}|\{\w+\}) (?=버전|엔진)/g;
 
 function candidates(): Mutant[] {
-	return TEXT_ROOTS.flatMap((folder) => readdirSync(join(ROOT, folder), { recursive: true, encoding: "utf8" })
-		.filter((name) => /\.(?:ts|js|kt)$/.test(name)).sort()
-		.flatMap((name) => {
-			const file = `${folder}/${name.replaceAll("\\", "/")}`;
-			return readFileSync(join(ROOT, file), "utf8").split("\n").flatMap((before, index) => [...before.matchAll(KEPT_APART)]
-				.flatMap((match, nth) => PARTICLES.map((particle): Mutant => ({
-					id: `${file}#particle-${particle}#${nth}#${before.trim()}`, file, line: index + 1, operator: `particle-${particle}`, before,
-					after: before.slice(0, match.index) + match[1] + particle + before.slice(match.index + match[1]!.length),
-				}))));
-		}));
+	return textLines(ROOT).flatMap(({ file, line, text: before }) => [...before.matchAll(KEPT_APART)]
+		.flatMap((match, nth) => PARTICLES.map((particle): Mutant => ({
+			id: `${file}#particle-${particle}#${nth}#${before.trim()}`, file, line, operator: `particle-${particle}`, before,
+			after: before.slice(0, match.index) + match[1] + particle + before.slice(match.index + match[1]!.length),
+		}))));
 }
 
 test("the version-particle guard kills a seeded sample of particles put back after a version", async () => {

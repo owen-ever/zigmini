@@ -4,8 +4,8 @@ import { join } from "node:path";
 import type { Envelope } from "../../src/protocol.ts";
 import type { Guard } from "./mutation.ts";
 
-// The rig of the guards of bugs 988 (test/unit/cut-answer.guards.ts), 342 (test/unit/new-session-recovery.guards.ts) and 997
-// (test/unit/report-retry.guards.ts): real Store and
+// The rig of the guards of bugs 988 (test/unit/cut-answer.guards.ts), 342 (test/unit/new-session-recovery.guards.ts), 997
+// (test/unit/report-retry.guards.ts) and 1001 (test/unit/moved-turn.guards.ts): real Store and
 // Hub, and a fake engine. It keeps what the real one keeps (a session file's entries, the hold it puts on a session whose run was cut)
 // and refuses what the real one refuses.
 
@@ -35,6 +35,18 @@ export class Engine {
 	questions: Params[] = [];
 	/** The answer of `resume_session` instead of the engine's own. */
 	resume: Params | null = null;
+	/** The session an update takes to the next engine; it is still on the old one. */
+	leaving: string | null = null;
+	/** Eval cells that run in the background. */
+	cells: string[] = [];
+	/** The engine takes `interruptResponse` (bug 719). */
+	interrupts = false;
+	/** The next open finds the session where it was, with its old id. */
+	kept = false;
+	/** The events the gateway failed at. */
+	readonly broken: unknown[] = [];
+	/** What the gateway still does about the ends of runs. */
+	handled: Promise<unknown> = Promise.resolve();
 	private readonly waits: { readonly type: string; readonly count: number; readonly resolve: () => void }[] = [];
 
 	get id(): string { return `rpc-${this.opened}`; }
@@ -56,7 +68,10 @@ export class Engine {
 			this.waits.push({ type, count, resolve: () => { clearTimeout(timer); resolve(); } });
 		});
 	}
-	event(type: string, extra: Params = {}): void { void this.hub.onEvent({ type, sessionId: this.id, ...extra } as never); }
+	event(type: string, extra: Params = {}): void {
+		const done = this.hub.onEvent({ type, sessionId: this.id, ...extra } as never).catch((error: unknown) => { this.broken.push(error); });
+		if (type === "agent_settled") this.handled = Promise.all([this.handled, done]);
+	}
 	add(message: Params, extra: Params = {}): void {
 		this.entries.push({ type: "message", id: `e${this.entries.length + 1}`, parentId: this.entries.at(-1)?.id ?? null, timestamp: "2099-01-01T00:00:00.000Z", message, ...extra });
 	}
@@ -71,15 +86,18 @@ export class Engine {
 		switch (type) {
 			case "open_session":
 				if (this.refuse !== null) throw new Error(this.refuse);
-				this.opened++;
+				if (this.kept) this.kept = false;
+				else this.opened++;
 				if (this.path !== params.sessionPath) {
 					this.path = String(params.sessionPath);
 					this.holds = [];
 					if (!this.files.has(this.path)) this.files.set(this.path, []);
 				}
-				return { sessionId: this.id, state: { sessionId: this.native, isStreaming: this.streaming, clientInputIdentity: true, pendingQuestions: [] } };
+				return { sessionId: this.id, state: { sessionId: this.native, isStreaming: this.streaming, clientInputIdentity: true, responseInterrupt: this.interrupts, pendingQuestions: [] } };
 			case "close_session": return {};
-			case "extension_request": return { version: 1, status: this.streaming ? "unknown" : "ready", reason: this.streaming ? "native_run" : null,
+			case "extension_request": if (params.name === "eval_cells.list") return [...this.cells.map((cellId) => ({ cellId, state: "detached" })), { cellId: "cell-old", state: "completed" }];
+				if (params.name === "eval_cells.stop_all") return { stopped: this.cells.splice(0).map((cellId) => ({ cellId })), failed: [] };
+				return { version: 1, status: this.streaming ? "unknown" : "ready", reason: this.streaming ? "native_run" : null,
 				sessionId: this.native, sessionPath: this.path, waiting: [], carry: { goal: null, todos: [], children: [],
 					cut: { cells: [], terminals: [], monitors: [], tools: [], inProcess: [], other: [] }, unknown: [] } };
 			case "get_state": return { sessionId: this.native, sessionFile: this.path, isStreaming: this.streaming, isCompacting: false, isBashRunning: false,
@@ -127,8 +145,8 @@ export class Engine {
 	}
 	send(): void {}
 	/** The engine puts something in front of the model, for example its goal. */
-	note(customType: string): void {
-		this.entries.push({ type: "custom_message", id: `e${this.entries.length + 1}`, parentId: this.entries.at(-1)?.id ?? null, timestamp: "2099-01-01T00:00:00.000Z", customType, content: "" });
+	note(customType: string, content = ""): void {
+		this.entries.push({ type: "custom_message", id: `e${this.entries.length + 1}`, parentId: this.entries.at(-1)?.id ?? null, timestamp: "2099-01-01T00:00:00.000Z", customType, content });
 	}
 	/** The model writes and has not ended its message. */
 	write(text: string): void {
@@ -144,10 +162,34 @@ export class Engine {
 	}
 	end(text: string, stopReason = "stop"): void {
 		this.say(text, stopReason);
+		this.settle();
+	}
+	settle(): void {
 		this.streaming = false;
 		this.event("agent_end", { messages: [] });
 		this.event("agent_settled");
 	}
+	/** An update asks for this session: the running tool goes on in the background, and the run ends after this step. */
+	leave(cell: string | null = "cell-1"): void {
+		this.leaving = this.id;
+		if (this.entries.at(-1)?.type === "message" && (this.entries.at(-1)!.message as Params).role === "user") this.say("", "toolUse");
+		const status = cell === null ? "complete" : "detached";
+		if (cell !== null) this.cells.push(cell);
+		this.event("tool_execution_end", { toolCallId: cell ?? "cell-0", toolName: "eval", result: { content: [{ type: "text", text: status }], details: { cells: [{ status }] } } });
+		this.add({ role: "toolResult", content: [{ type: "text", text: status }] });
+		this.settle();
+	}
+	/** The next engine goes on with the moved session. `seen`: its start reaches the gateway. */
+	goOn(customType = "zgw:engine-handoff", content = "go on", seen = true): void {
+		this.streaming = true;
+		if (seen) this.event("agent_start");
+		this.note(customType, content);
+		if (seen) this.event("message_end", { message: { role: "custom", customType, content } });
+	}
+	/** The model uses a tool. */
+	use(): void { this.event("tool_execution_start", { toolCallId: "call-next", toolName: "eval", args: {} }); }
+	/** The model reads how a tool in the background ended, in a run of its own. */
+	tell(cell: string): void { this.goOn("senpi-codemode:notification", `<system-reminder>Detached eval cell ${cell} (js) completed.</system-reminder>`); }
 }
 
 function rig(m: Modules) {
@@ -157,15 +199,21 @@ function rig(m: Modules) {
 	const events: Envelope[] = [];
 	const listeners = new Set<() => void>();
 	let reports = 0;
-	const timers: { run: () => void; ms: number }[] = [];
+	const timers: { run: () => void; ms: number }[] = [], looks: { run: () => void; ms: number }[] = [];
 	const logged: string[] = [];
-	const hub = new m.hub.Hub(store, new m.approvals.DialogGate(60_000), { name: "fake", transcribe: async () => "" },
-		{ cwd: "/work", sessionDir: dir, permissionPreset: "read-only", sttLanguage: "ko", reportRetry: {
-			setTimeout: (run, ms) => { timers.push({ run, ms }); return timers.at(-1) as never; },
-			clearTimeout: (timer) => { const at = timers.indexOf(timer as never); if (at >= 0) timers.splice(at, 1); },
-		} }, (event) => { events.push(event); for (const look of listeners) look(); });
-	engine.hub = hub;
-	hub.attachOmo(engine as never);
+	const clock = (kept: typeof timers) => ({
+		setTimeout: (run: () => void, ms: number) => { kept.push({ run, ms }); return kept.at(-1) as never; },
+		clearTimeout: (timer: unknown) => { const at = kept.indexOf(timer as never); if (at >= 0) kept.splice(at, 1); },
+	});
+	const newHub = () => new m.hub.Hub(store, new m.approvals.DialogGate(60_000), { name: "fake", transcribe: async () => "" },
+		{ cwd: "/work", sessionDir: dir, permissionPreset: "read-only", sttLanguage: "ko", reportRetry: clock(timers), handover: clock(looks),
+			moving: (sessionId) => sessionId === engine.leaving }, (event) => { events.push(event); for (const look of listeners) look(); });
+	let hub = newHub();
+	const attach = () => {
+		engine.hub = hub;
+		hub.attachOmo(engine as never);
+	};
+	attach();
 	const main = (type: string) => events.filter((event) => event.type === type && event.conv === "main").map((event) => event.data as Params);
 	const until = (what: string, ok: () => boolean): Promise<void> => new Promise((resolve, reject) => {
 		const timer = setTimeout(() => { listeners.delete(look); reject(new Error(`never: ${what}`)); }, 2000);
@@ -174,7 +222,16 @@ function rig(m: Modules) {
 		look();
 	});
 	return {
-		store, engine, hub, events, until, logged,
+		store, engine, events, until, logged,
+		get hub() { return hub; },
+		/** The gateway's process is gone and a new one starts on the same data; the engine and its sessions go on. */
+		restartGateway: async () => {
+			timers.length = looks.length = 0;
+			hub = newHub();
+			attach();
+			engine.kept = true;
+			await hub.onOmoStatus("ready");
+		},
 		/** The waits before a report is tried again that run now. */
 		waits: () => timers.map(({ ms }) => ms),
 		/** The one wait is over. */
@@ -183,6 +240,24 @@ function rig(m: Modules) {
 			await hub.notifyWorkUpdates("main");
 		},
 		ready: () => hub.onOmoStatus("ready"),
+		/** The old engine gave the session up; the gateway opens it on the next one. */
+		park: async () => {
+			engine.event("session_closed", { reason: "handoff_parked" });
+			engine.leaving = null;
+			await hub.recover();
+		},
+		/** The looks at a moved session that wait. */
+		looks: () => looks.map(({ ms }) => ms),
+		/** The one look is due. */
+		look: () => { looks.shift()!.run(); },
+		activity: () => hub.activity("main").main,
+		/** What the web and the app were told last about main. */
+		shown: () => main("activity.updated").at(-1)?.main,
+		/** Settles once the gateway is through with every end of a run. The fake engine answers without a timer, so one turn of the loop is enough. */
+		settled: async () => {
+			await new Promise((resolve) => setImmediate(resolve));
+			await engine.handled;
+		},
 		/** The owner's message; settles once main's answer started. */
 		ask: async (text: string) => {
 			const starts = main("turn.started").length;
@@ -235,6 +310,7 @@ export const guard = (name: string, run: (t: Rig) => Promise<void>): Guard<Modul
 	try {
 		await t.ready();
 		await run(t);
+		if (t.engine.broken.length > 0) throw t.engine.broken[0];
 	} finally {
 		await t.hub.onOmoStatus("disconnected");
 		t.cleanup();

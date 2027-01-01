@@ -1,0 +1,190 @@
+{
+  "target": "the programs in our own repositories and the checks around them (host/omo-check/source/mirrors.ts, scripts/mirror-release.ts)",
+  "seed": 833510946,
+  "count": 16,
+  "candidates": 108,
+  "excluded": {},
+  "ms": 3017,
+  "results": [
+    {
+      "id": "host/omo-check/source/build.ts#looks-beside-the-builder#0#const { acquireDesktopEngine } = await load(\"senpi-desktop-engine/src/acquire.ts\"), locatorOptions = { runtimeDir: \"\", execDir: folder, packageDir: folder, repoRoot: folder };",
+      "file": "host/omo-check/source/build.ts",
+      "line": 451,
+      "operator": "looks-beside-the-builder",
+      "before": "\tconst { acquireDesktopEngine } = await load(\"senpi-desktop-engine/src/acquire.ts\"), locatorOptions = { runtimeDir: \"\", execDir: folder, packageDir: folder, repoRoot: folder };",
+      "after": "\tconst { acquireDesktopEngine } = await load(\"senpi-desktop-engine/src/acquire.ts\"), locatorOptions = { runtimeDir: \"x\", execDir: folder, packageDir: folder, repoRoot: folder };",
+      "killedBy": "the engine build stops while the engine's own code cannot get upstream's file for a platform: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 101
+    },
+    {
+      "id": "scripts/mirror-release.ts#logical-flip#0#if (state.code !== 0 || state.stdout !== \"\" || head.code !== 0) return [\"repository_not_committed: run --prepare again\"];",
+      "file": "scripts/mirror-release.ts",
+      "line": 320,
+      "operator": "logical-flip",
+      "before": "\tif (state.code !== 0 || state.stdout !== \"\" || head.code !== 0) return [\"repository_not_committed: run --prepare again\"];",
+      "after": "\tif (state.code !== 0 && state.stdout !== \"\" || head.code !== 0) return [\"repository_not_committed: run --prepare again\"];",
+      "killedBy": "the files are published after the scan, in one release under upstream's tag, and then downloaded again: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 111
+    },
+    {
+      "id": "host/omo-check/source/mirrors.ts#statement-deletion#0#if (typeof text === \"string\") return [`mirror_file_missing: ${at}: ${text}`];",
+      "file": "host/omo-check/source/mirrors.ts",
+      "line": 50,
+      "operator": "statement-deletion",
+      "before": "\tif (typeof text === \"string\") return [`mirror_file_missing: ${at}: ${text}`];",
+      "after": "",
+      "killedBy": "a missing file, a changed file and a changed checksum file are each named: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 99
+    },
+    {
+      "id": "scripts/mirror-release.ts#logical-flip#1#const files = (readdirSync(folder, { recursive: true }) as string[]).filter((path) => LICENSE_FILE.test(path) && !path.endsWith(\".rs\") && !BESIDE.test(path) && statSync(join(folder, path)).isFile()).sort();",
+      "file": "scripts/mirror-release.ts",
+      "line": 73,
+      "operator": "logical-flip",
+      "before": "\t\tconst files = (readdirSync(folder, { recursive: true }) as string[]).filter((path) => LICENSE_FILE.test(path) && !path.endsWith(\".rs\") && !BESIDE.test(path) && statSync(join(folder, path)).isFile()).sort();",
+      "after": "\t\tconst files = (readdirSync(folder, { recursive: true }) as string[]).filter((path) => LICENSE_FILE.test(path) && !path.endsWith(\".rs\") || !BESIDE.test(path) && statSync(join(folder, path)).isFile()).sort();",
+      "killedBy": "every package keeps the notice its license asks for, also of code it took from others, and one without a file gets the text of its license: EISDIR: illegal operation on a directory, read",
+      "verdict": "killed",
+      "ms": 108
+    },
+    {
+      "id": "host/omo-check/source/build.ts#statement-deletion#0#if (left.size > 0) throw new Error(`engine_build_download_unused:${[...left].join(\",\")}`);",
+      "file": "host/omo-check/source/build.ts",
+      "line": 463,
+      "operator": "statement-deletion",
+      "before": "\tif (left.size > 0) throw new Error(`engine_build_download_unused:${[...left].join(\",\")}`);",
+      "after": "",
+      "killedBy": "the engine build stops while the engine's own code cannot get upstream's file for a platform: Missing expected rejection.",
+      "verdict": "killed",
+      "ms": 99
+    },
+    {
+      "id": "host/omo-check/source/mirrors.ts#equality-flip#0#if (typeof text === \"string\") return [`mirror_file_missing: ${at}: ${text}`];",
+      "file": "host/omo-check/source/mirrors.ts",
+      "line": 50,
+      "operator": "equality-flip",
+      "before": "\tif (typeof text === \"string\") return [`mirror_file_missing: ${at}: ${text}`];",
+      "after": "\tif (typeof text !== \"string\") return [`mirror_file_missing: ${at}: ${text}`];",
+      "killedBy": "a release that has all files of upstream has no problem, and every file was downloaded: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 101
+    },
+    {
+      "id": "scripts/mirror-release.ts#relational-flip#0#if (closed.length > 0) throw new Error(`mirror_license_unknown: ${closed.map(([id, license]) => `${id} (${license || \"none\"})`).join(\", \")}`);",
+      "file": "scripts/mirror-release.ts",
+      "line": 47,
+      "operator": "relational-flip",
+      "before": "\tif (closed.length > 0) throw new Error(`mirror_license_unknown: ${closed.map(([id, license]) => `${id} (${license || \"none\"})`).join(\", \")}`);",
+      "after": "\tif (closed.length >= 0) throw new Error(`mirror_license_unknown: ${closed.map(([id, license]) => `${id} (${license || \"none\"})`).join(\", \")}`);",
+      "killedBy": "the packages of all platforms are listed once with their folder, without the program's own, and an unknown license stops the list: mirror_license_unknown: ",
+      "verdict": "killed",
+      "ms": 102
+    },
+    {
+      "id": "scripts/mirror-release.ts#logical-flip#1#if (state.code !== 0 || state.stdout !== \"\" || head.code !== 0) return [\"repository_not_committed: run --prepare again\"];",
+      "file": "scripts/mirror-release.ts",
+      "line": 320,
+      "operator": "logical-flip",
+      "before": "\tif (state.code !== 0 || state.stdout !== \"\" || head.code !== 0) return [\"repository_not_committed: run --prepare again\"];",
+      "after": "\tif (state.code !== 0 || state.stdout !== \"\" && head.code !== 0) return [\"repository_not_committed: run --prepare again\"];",
+      "killedBy": "the files are published after the scan, in one release under upstream's tag, and then downloaded again: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 108
+    },
+    {
+      "id": "scripts/mirror-release.ts#statement-deletion#0#if (found === null) throw new Error(`mirror_package_unread: ${line}`);",
+      "file": "scripts/mirror-release.ts",
+      "line": 43,
+      "operator": "statement-deletion",
+      "before": "\t\tif (found === null) throw new Error(`mirror_package_unread: ${line}`);",
+      "after": "",
+      "killedBy": "the packages of all platforms are listed once with their folder, without the program's own, and an unknown license stops the list: The input did not match the regular expression /^Error: mirror_package_unread: warning: something$/. Input:",
+      "verdict": "killed",
+      "ms": 111
+    },
+    {
+      "id": "scripts/mirror-release.ts#relational-flip#0#return [...crates].map(([id, license]) => ({ id, license, folder: folderOf(id) })).sort((a, b) => a.id < b.id ? -1 : 1);",
+      "file": "scripts/mirror-release.ts",
+      "line": 53,
+      "operator": "relational-flip",
+      "before": "\treturn [...crates].map(([id, license]) => ({ id, license, folder: folderOf(id) })).sort((a, b) => a.id < b.id ? -1 : 1);",
+      "after": "\treturn [...crates].map(([id, license]) => ({ id, license, folder: folderOf(id) })).sort((a, b) => a.id <= b.id ? -1 : 1);",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 110
+    },
+    {
+      "id": "scripts/mirror-release.ts#equality-flip#0#if (scan.code !== 0) return [`scan_failed: zigmini scan ended with ${scan.code}`];",
+      "file": "scripts/mirror-release.ts",
+      "line": 318,
+      "operator": "equality-flip",
+      "before": "\tif (scan.code !== 0) return [`scan_failed: zigmini scan ended with ${scan.code}`];",
+      "after": "\tif (scan.code === 0) return [`scan_failed: zigmini scan ended with ${scan.code}`];",
+      "killedBy": "the files are published after the scan, in one release under upstream's tag, and then downloaded again: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 115
+    },
+    {
+      "id": "scripts/mirror-release.ts#some-for-every#0#if (!own.every((text) => /Permission is hereby granted, free of charge|Apache License\\s+Version 2\\.0/.test(text))) throw new Error(`mirror_license_unknown: grammar ${name} (${repo} ${rev})`);",
+      "file": "scripts/mirror-release.ts",
+      "line": 125,
+      "operator": "some-for-every",
+      "before": "\t\tif (!own.every((text) => /Permission is hereby granted, free of charge|Apache License\\s+Version 2\\.0/.test(text))) throw new Error(`mirror_license_unknown: grammar ${name} (${repo} ${rev})`);",
+      "after": "\t\tif (!own.some((text) => /Permission is hereby granted, free of charge|Apache License\\s+Version 2\\.0/.test(text))) throw new Error(`mirror_license_unknown: grammar ${name} (${repo} ${rev})`);",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 115
+    },
+    {
+      "id": "scripts/mirror-release.ts#some-for-every#0#export const mayPassOn = (license: string): boolean => parts(license).every((offered) => offered.some((id) => FREE.has(id)));",
+      "file": "scripts/mirror-release.ts",
+      "line": 29,
+      "operator": "some-for-every",
+      "before": "export const mayPassOn = (license: string): boolean => parts(license).every((offered) => offered.some((id) => FREE.has(id)));",
+      "after": "export const mayPassOn = (license: string): boolean => parts(license).some((offered) => offered.some((id) => FREE.has(id)));",
+      "killedBy": "a license is passed on only when every part of it offers one that asks for nothing but its text: MIT AND GPL-2.0-only",
+      "verdict": "killed",
+      "ms": 110
+    },
+    {
+      "id": "host/omo-check/source/mirrors.ts#statement-deletion#0#return url.replace(upstream, ours);",
+      "file": "host/omo-check/source/mirrors.ts",
+      "line": 27,
+      "operator": "statement-deletion",
+      "before": "\treturn url.replace(upstream, ours);",
+      "after": "",
+      "killedBy": "an address of upstream's release is the same one in our repository, and any other address is refused: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 110
+    },
+    {
+      "id": "scripts/mirror-release.ts#nothing-stops#0#if (closed.length > 0) throw new Error(`mirror_license_unknown: ${closed.map(([id, license]) => `${id} (${license || \"none\"})`).join(\", \")}`);",
+      "file": "scripts/mirror-release.ts",
+      "line": 47,
+      "operator": "nothing-stops",
+      "before": "\tif (closed.length > 0) throw new Error(`mirror_license_unknown: ${closed.map(([id, license]) => `${id} (${license || \"none\"})`).join(\", \")}`);",
+      "after": "",
+      "killedBy": "the packages of all platforms are listed once with their folder, without the program's own, and an unknown license stops the list: The input did not match the regular expression /^Error: mirror_license_unknown: copyleft-1\\.0\\.0 \\(GPL-3\\.0\\), nothing-2\\.0\\.0 \\(none\\)$/. Input:",
+      "verdict": "killed",
+      "ms": 116
+    },
+    {
+      "id": "scripts/mirror-release.ts#equality-flip#0#const sums = [...sumsOf(list.toString())], changed = sums.filter(([file, sum]) => sha256(readFileSync(join(assets, file))) !== sum);",
+      "file": "scripts/mirror-release.ts",
+      "line": 315,
+      "operator": "equality-flip",
+      "before": "\tconst sums = [...sumsOf(list.toString())], changed = sums.filter(([file, sum]) => sha256(readFileSync(join(assets, file))) !== sum);",
+      "after": "\tconst sums = [...sumsOf(list.toString())], changed = sums.filter(([file, sum]) => sha256(readFileSync(join(assets, file))) === sum);",
+      "killedBy": "the files are published after the scan, in one release under upstream's tag, and then downloaded again: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 125
+    }
+  ],
+  "survivors": [
+    "scripts/mirror-release.ts#relational-flip#0#return [...crates].map(([id, license]) => ({ id, license, folder: folderOf(id) })).sort((a, b) => a.id < b.id ? -1 : 1);",
+    "scripts/mirror-release.ts#some-for-every#0#if (!own.every((text) => /Permission is hereby granted, free of charge|Apache License\\s+Version 2\\.0/.test(text))) throw new Error(`mirror_license_unknown: grammar ${name} (${repo} ${rev})`);"
+  ]
+}

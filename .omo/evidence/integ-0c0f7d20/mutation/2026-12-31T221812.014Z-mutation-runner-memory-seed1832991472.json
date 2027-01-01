@@ -1,0 +1,65 @@
+{
+  "target": "bug 121 mutation runner (memory)",
+  "seed": 1832991472,
+  "count": 4,
+  "candidates": 12,
+  "excluded": {
+    "test/fixtures/mutation.ts#number-shift#0#return Math.min(Math.max(CONTROL_MEMORY_FACTOR * (controlBytes ?? 0), MEMORY_FLOOR_BYTES), computerBytes / 2);": "a control of 1 byte instead of 0 gives 4 bytes, which Math.max replaces by the floor of 2 GiB in both cases",
+    "scripts/mutation-run.ts#number-shift#0#}, limitS * 1000);": "changes a millisecond conversion by 0.1%; limits and reports are whole seconds, so no deterministic guard can tell the two apart",
+    "scripts/mutation-run.ts#number-shift#0#const deadline = started + TOTAL_S * 1000;": "changes a millisecond conversion by 0.1%; limits and reports are whole seconds, so no deterministic guard can tell the two apart",
+    "scripts/mutation-run.ts#number-shift#0#const remainingS = Math.floor((deadline - performance.now()) / 1000);": "changes a millisecond conversion by 0.1%; limits and reports are whole seconds, so no deterministic guard can tell the two apart",
+    "scripts/mutation-run.ts#number-shift#0#const seconds = Math.round((performance.now() - started) / 1000);": "changes a millisecond conversion by 0.1%; limits and reports are whole seconds, so no deterministic guard can tell the two apart"
+  },
+  "ms": 5900,
+  "results": [
+    {
+      "id": "test/fixtures/mutation-memory.ts#relational-flip#0#if (meter.sample(Date.now()) <= limitBytes) return;",
+      "file": "test/fixtures/mutation-memory.ts",
+      "line": 22,
+      "operator": "relational-flip",
+      "before": "\t\tif (meter.sample(Date.now()) <= limitBytes) return;",
+      "after": "\t\tif (meter.sample(Date.now()) < limitBytes) return;",
+      "killedBy": "bug990-the-first-reading-over-the-limit-stops-the-mutant-and-one-at-the-limit-does-not: stopped at another reading than the first one over the limit",
+      "verdict": "killed",
+      "ms": 276,
+      "peakBytes": 43925504
+    },
+    {
+      "id": "test/fixtures/mutation-memory.ts#statement-deletion#0#if (reader === null) return { end: () => undefined };",
+      "file": "test/fixtures/mutation-memory.ts",
+      "line": 19,
+      "operator": "statement-deletion",
+      "before": "\tif (reader === null) return { end: () => undefined };",
+      "after": "",
+      "killedBy": "bug990-the-first-reading-over-the-limit-stops-the-mutant-and-one-at-the-limit-does-not: null is not an object (evaluating 'reader.startedCpuMs')",
+      "verdict": "killed",
+      "ms": 698,
+      "peakBytes": 43778048
+    },
+    {
+      "id": "test/fixtures/mutation.ts#statement-deletion#0#return calibratedBytes.get(limitKey(spec)) ?? calibratedLimitBytes(undefined);",
+      "file": "test/fixtures/mutation.ts",
+      "line": 326,
+      "operator": "statement-deletion",
+      "before": "\treturn calibratedBytes.get(limitKey(spec)) ?? calibratedLimitBytes(undefined);",
+      "after": "",
+      "killedBy": "bug990-the-control-sets-the-memory-limit-of-its-mutants: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 778,
+      "peakBytes": 50757632
+    },
+    {
+      "id": "test/fixtures/mutation.ts#number-shift#2#if (env > 0) return env * 1024 ** 2;",
+      "file": "test/fixtures/mutation.ts",
+      "line": 325,
+      "operator": "number-shift",
+      "before": "\tif (env > 0) return env * 1024 ** 2;",
+      "after": "\tif (env > 0) return env * 1024 ** 3;",
+      "killedBy": "bug990-the-control-sets-the-memory-limit-of-its-mutants: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 783,
+      "peakBytes": 50855936
+    }
+  ],
+  "survivors": []
+}

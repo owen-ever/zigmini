@@ -52,7 +52,7 @@ test("bug 761: each read of the external access tells both phone QR codes the ad
 	let answer: () => unknown = () => ({});
 	const accessEls = { body: null, current: { textContent: "" }, problem: { textContent: "", hidden: true }, choice: { value: "lan" }, domain: { hidden: true }, note: { hidden: true }, ask: { hidden: true } };
 	const { loadAccess } = appFunctions<{ loadAccess: () => Promise<void> }>(app, ["setPhoneAddress", "renderAccessChoice", "renderAccess", "loadAccess"], {
-		accessEls, firewallView, publicNetwork: { render: () => {} }, ACCESS_CHOICES: access.ACCESS_CHOICES, t: (key: string) => key, enrollment: area("enroll"), appDownload: area("download"), fetch: async () => ({ json: async () => answer() }),
+		accessEls, firewallView, publicNetwork: { render: () => {} }, unusedPorts: { render: () => {} }, ACCESS_CHOICES: access.ACCESS_CHOICES, t: (key: string) => key, enrollment: area("enroll"), appDownload: area("download"), fetch: async () => ({ json: async () => answer() }),
 	});
 	const after = async (body: () => unknown) => {
 		answer = body;

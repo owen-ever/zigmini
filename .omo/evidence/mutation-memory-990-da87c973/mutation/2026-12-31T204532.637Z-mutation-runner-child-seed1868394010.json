@@ -1,0 +1,65 @@
+{
+  "target": "bug 121 mutation runner (child)",
+  "seed": 1868394010,
+  "count": 4,
+  "candidates": 17,
+  "excluded": {
+    "test/fixtures/mutation.ts#number-shift#0#return Math.min(Math.max(CONTROL_MEMORY_FACTOR * (controlBytes ?? 0), MEMORY_FLOOR_BYTES), computerBytes / 2);": "a control of 1 byte instead of 0 gives 4 bytes, which Math.max replaces by the floor of 2 GiB in both cases",
+    "scripts/mutation-run.ts#number-shift#0#}, limitS * 1000);": "changes a millisecond conversion by 0.1%; limits and reports are whole seconds, so no deterministic guard can tell the two apart",
+    "scripts/mutation-run.ts#number-shift#0#const deadline = started + TOTAL_S * 1000;": "changes a millisecond conversion by 0.1%; limits and reports are whole seconds, so no deterministic guard can tell the two apart",
+    "scripts/mutation-run.ts#number-shift#0#const remainingS = Math.floor((deadline - performance.now()) / 1000);": "changes a millisecond conversion by 0.1%; limits and reports are whole seconds, so no deterministic guard can tell the two apart",
+    "scripts/mutation-run.ts#number-shift#0#const seconds = Math.round((performance.now() - started) / 1000);": "changes a millisecond conversion by 0.1%; limits and reports are whole seconds, so no deterministic guard can tell the two apart"
+  },
+  "ms": 23066,
+  "results": [
+    {
+      "id": "test/fixtures/mutation.ts#equality-flip#0#if (temp !== null) removeTemp(temp);",
+      "file": "test/fixtures/mutation.ts",
+      "line": 381,
+      "operator": "equality-flip",
+      "before": "\t\tif (temp !== null) removeTemp(temp);",
+      "after": "\t\tif (temp === null) removeTemp(temp);",
+      "killedBy": "sync-spin-mutant-ends-as-timeout-within-limit: mutation_temp_refused:null",
+      "verdict": "killed",
+      "ms": 1645,
+      "peakBytes": 53903360
+    },
+    {
+      "id": "test/fixtures/mutation.ts#statement-deletion#0#if (child.signalCode === \"SIGKILL\") throw new Error(\"mutation_undecided: something else ended the child with SIGKILL before its verdict\");",
+      "file": "test/fixtures/mutation.ts",
+      "line": 431,
+      "operator": "statement-deletion",
+      "before": "\tif (child.signalCode === \"SIGKILL\") throw new Error(\"mutation_undecided: something else ended the child with SIGKILL before its verdict\");",
+      "after": "",
+      "killedBy": "bug990-a-child-that-something-else-killed-gets-no-verdict: error ",
+      "verdict": "killed",
+      "ms": 8701,
+      "peakBytes": 366643984
+    },
+    {
+      "id": "test/fixtures/mutation.ts#equality-flip#0#if (child.signalCode === \"SIGKILL\") throw new Error(\"mutation_undecided: something else ended the child with SIGKILL before its verdict\");",
+      "file": "test/fixtures/mutation.ts",
+      "line": 431,
+      "operator": "equality-flip",
+      "before": "\tif (child.signalCode === \"SIGKILL\") throw new Error(\"mutation_undecided: something else ended the child with SIGKILL before its verdict\");",
+      "after": "\tif (child.signalCode !== \"SIGKILL\") throw new Error(\"mutation_undecided: something else ended the child with SIGKILL before its verdict\");",
+      "killedBy": "child-exit-without-verdict-is-a-crash-kill-with-the-last-stderr-line: mutation_undecided: something else ended the child with SIGKILL before its verdict",
+      "verdict": "killed",
+      "ms": 2010,
+      "peakBytes": 56967168
+    },
+    {
+      "id": "test/fixtures/mutation.ts#equality-flip#1#return { killedBy: killedBy === null ? null : tildeHome(killedBy), verdict: killedBy === null ? \"survived\" : \"killed\", ms, peakBytes };",
+      "file": "test/fixtures/mutation.ts",
+      "line": 427,
+      "operator": "equality-flip",
+      "before": "\t\treturn { killedBy: killedBy === null ? null : tildeHome(killedBy), verdict: killedBy === null ? \"survived\" : \"killed\", ms, peakBytes };",
+      "after": "\t\treturn { killedBy: killedBy === null ? null : tildeHome(killedBy), verdict: killedBy !== null ? \"survived\" : \"killed\", ms, peakBytes };",
+      "killedBy": "killed-and-survived-verdicts-name-the-guard: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 1735,
+      "peakBytes": 55361536
+    }
+  ],
+  "survivors": []
+}

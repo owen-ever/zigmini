@@ -1,0 +1,6515 @@
+{
+ "about": "Every mutation test file once with its own default sample and a fresh seed, in 9 batches on 2027-01-01 KST, on dev 880d30532 with this change. memory: mutants stopped for their memory. survivors: mutants no guard caught, none of them about memory. agent-android ran out of its 240 seconds in the first batch and passed when it ran again.",
+ "files": 584,
+ "passed": 575,
+ "seconds": 6811,
+ "agentAndroidFirst": [
+  {
+   "file": "agent-android.test.ts",
+   "exit": 1,
+   "s": 270,
+   "seeds": [
+    "1996706229"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": [
+    "MUTATION_FILE_FAILED file=agent-android.test.ts seed=1996706229",
+    "(fail) Android agent guards kill a seeded sample of real ChatState code mutants [270002.84ms]"
+   ]
+  }
+ ],
+ "notKilled": [
+  {
+   "evidence": "work-ended-hold-seed1776897594.json",
+   "verdict": "survived",
+   "line": 1366,
+   "id": "src/work.ts#logical-flip#0#if (!binding || lift === undefined || this.unheldEnd(this.work(workId)) !== lift) return false;"
+  },
+  {
+   "evidence": "engine-source-agent-tool-authority-seed1935493011.json",
+   "verdict": "survived",
+   "line": 427,
+   "id": "host/omo-check/source/senpi/agent-tool-authority.patch#logical-flip#0#+\tif (!isRecord(requested) || typeof requested.requestId !== \"string\" || requested.requestId.length === 0)"
+  },
+  {
+   "evidence": "version-particle-seed1243369483.json",
+   "verdict": "survived",
+   "line": 192,
+   "id": "src/cli/messages.ts#particle-으로#0#doctorSupervisorOtherVersion: { en: \"It runs version {running}, but version {installed} is installed. The gateway keeps working. This program may lack fixes of the installed version. When no work is running, run `zigmini stop` and then `zigmini start`. `zigmini stop"
+  },
+  {
+   "evidence": "version-particle-seed1243369483.json",
+   "verdict": "survived",
+   "line": 192,
+   "id": "src/cli/messages.ts#particle-가#0#doctorSupervisorOtherVersion: { en: \"It runs version {running}, but version {installed} is installed. The gateway keeps working. This program may lack fixes of the installed version. When no work is running, run `zigmini stop` and then `zigmini start`. `zigmini stop`"
+  },
+  {
+   "evidence": "engine-in-use-seed1903949100.json",
+   "verdict": "memory",
+   "line": 19,
+   "id": "src/cli/engine-in-use.ts#statement-deletion#0#if (look >= LOOKS) return true;"
+  },
+  {
+   "evidence": "security-scan-cli-seed721069112.json",
+   "verdict": "survived",
+   "line": 177,
+   "id": "src/security/revision-probe.ts#equality-flip#0#events.error(error instanceof Error && \"code\" in error && typeof error.code === \"string\" ? error.code : undefined);"
+  },
+  {
+   "evidence": "work-watch-stall-seed345434763.json",
+   "verdict": "survived",
+   "line": 808,
+   "id": "src/work-watch.ts#logical-flip#0#if (slot.state === \"running\" || slot.state === \"waiting\") return { ...base, until: Number.isFinite(slot.until) ? iso(slot.until) : null };"
+  },
+  {
+   "evidence": "sendmode-web-seed1671015620.json",
+   "verdict": "survived",
+   "line": 146,
+   "id": "web/sendmode.js#equality-flip#0#for (const button of shown) button.classList.toggle(\"picked\", button === picked);"
+  },
+  {
+   "evidence": "mutation-runner-script-run-seed378878202.json",
+   "verdict": "survived",
+   "line": 182,
+   "id": "scripts/mutation-run.ts#statement-deletion#0#return code;"
+  },
+  {
+   "evidence": "provider-retry-seed439539368.json",
+   "verdict": "survived",
+   "line": 4776,
+   "id": "src/hub.ts#stop-mark-dropped#0#this.mainProviderRetryStopped = false;"
+  }
+ ],
+ "rows": [
+  {
+   "file": "access-restart.test.ts",
+   "exit": 0,
+   "s": 5,
+   "seeds": [
+    "1590144958"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "accounts-api.test.ts",
+   "exit": 0,
+   "s": 26,
+   "seeds": [
+    "1958305345"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "accounts-attention.test.ts",
+   "exit": 0,
+   "s": 8,
+   "seeds": [
+    "829930980"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "accounts-change-notice.test.ts",
+   "exit": 0,
+   "s": 3,
+   "seeds": [
+    "1913565329"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "accounts-rpc.test.ts",
+   "exit": 0,
+   "s": 8,
+   "seeds": [
+    "1835582783"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "accounts-service.test.ts",
+   "exit": 0,
+   "s": 99,
+   "seeds": [
+    "1598626039"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "accounts-sign-in-language.test.ts",
+   "exit": 0,
+   "s": 2,
+   "seeds": [
+    "1887045272"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "accounts-web.test.ts",
+   "exit": 0,
+   "s": 8,
+   "seeds": [
+    "1862543348"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "agent-api.test.ts",
+   "exit": 0,
+   "s": 9,
+   "seeds": [
+    "263360691"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "agent-authority-guard.test.ts",
+   "exit": 0,
+   "s": 3,
+   "seeds": [
+    "90508084"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "agent-collaboration-admission.test.ts",
+   "exit": 0,
+   "s": 4,
+   "seeds": [
+    "3892718617"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "agent-collaboration-api.test.ts",
+   "exit": 0,
+   "s": 5,
+   "seeds": [],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "agent-collaboration-artifacts.test.ts",
+   "exit": 0,
+   "s": 4,
+   "seeds": [
+    "1346962538"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "agent-collaboration-baseline.test.ts",
+   "exit": 0,
+   "s": 1,
+   "seeds": [],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "agent-collaboration-cancel.test.ts",
+   "exit": 0,
+   "s": 1,
+   "seeds": [
+    "2281746178"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "agent-collaboration-copy.test.ts",
+   "exit": 0,
+   "s": 3,
+   "seeds": [
+    "1388347250"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "agent-collaboration-extension.test.ts",
+   "exit": 0,
+   "s": 2,
+   "seeds": [],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "agent-collaboration-f3.test.ts",
+   "exit": 0,
+   "s": 7,
+   "seeds": [],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "agent-collaboration-f4.test.ts",
+   "exit": 0,
+   "s": 3,
+   "seeds": [],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "agent-collaboration-final-reply.test.ts",
+   "exit": 0,
+   "s": 2,
+   "seeds": [],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "agent-collaboration-fixture.test.ts",
+   "exit": 0,
+   "s": 1,
+   "seeds": [
+    "474631770"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "agent-collaboration-gaps-counterexample.test.ts",
+   "exit": 0,
+   "s": 135,
+   "seeds": [
+    "220828913"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "agent-collaboration-gaps-engine.test.ts",
+   "exit": 0,
+   "s": 138,
+   "seeds": [
+    "785537547"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "agent-collaboration-gaps-http.test.ts",
+   "exit": 0,
+   "s": 7,
+   "seeds": [
+    "4214243281"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "agent-collaboration-gaps-race.test.ts",
+   "exit": 0,
+   "s": 4,
+   "seeds": [
+    "2016339525"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "agent-collaboration-gaps-restart.test.ts",
+   "exit": 0,
+   "s": 76,
+   "seeds": [
+    "756317672"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "agent-collaboration-hold-web.test.ts",
+   "exit": 0,
+   "s": 2,
+   "seeds": [
+    "920704506"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "agent-collaboration-lineage.test.ts",
+   "exit": 0,
+   "s": 4,
+   "seeds": [
+    "3957467221"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "agent-collaboration-mutable-core.test.ts",
+   "exit": 0,
+   "s": 2,
+   "seeds": [
+    "1280017294"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "agent-collaboration-notice.test.ts",
+   "exit": 0,
+   "s": 6,
+   "seeds": [
+    "748518016",
+    "4174964556",
+    "2326828104",
+    "3878852793",
+    "1984299607"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "agent-collaboration-questions.test.ts",
+   "exit": 0,
+   "s": 2,
+   "seeds": [
+    "801706121"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "agent-collaboration-read.test.ts",
+   "exit": 0,
+   "s": 8,
+   "seeds": [
+    "1733317187"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "agent-collaboration-recovery.test.ts",
+   "exit": 0,
+   "s": 2,
+   "seeds": [
+    "3457343929"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "agent-collaboration-results.test.ts",
+   "exit": 0,
+   "s": 2,
+   "seeds": [
+    "144252251"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "agent-collaboration-stop.test.ts",
+   "exit": 0,
+   "s": 34,
+   "seeds": [
+    "1960494033"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "agent-collaboration-store.test.ts",
+   "exit": 0,
+   "s": 14,
+   "seeds": [],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "agent-collaboration-terminal.test.ts",
+   "exit": 0,
+   "s": 2,
+   "seeds": [],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "agent-collaboration-tool-permission.test.ts",
+   "exit": 0,
+   "s": 4,
+   "seeds": [],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "agent-collaboration-web.test.ts",
+   "exit": 0,
+   "s": 2,
+   "seeds": [
+    "853803271"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "agent-compaction.test.ts",
+   "exit": 0,
+   "s": 3,
+   "seeds": [
+    "1890330069"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "agent-control.test.ts",
+   "exit": 0,
+   "s": 11,
+   "seeds": [
+    "415818335"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "agent-definition.test.ts",
+   "exit": 0,
+   "s": 3,
+   "seeds": [
+    "53468134"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "agent-draft-reopen.test.ts",
+   "exit": 0,
+   "s": 4,
+   "seeds": [
+    "1175016142"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "agent-editor-update.test.ts",
+   "exit": 0,
+   "s": 1,
+   "seeds": [
+    "1338454826"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "agent-files.test.ts",
+   "exit": 0,
+   "s": 3,
+   "seeds": [
+    "2063621928"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "agent-history.test.ts",
+   "exit": 0,
+   "s": 6,
+   "seeds": [
+    "1670533005"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "agent-isolation-f1-rows.test.ts",
+   "exit": 0,
+   "s": 5,
+   "seeds": [
+    "1281319783"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "agent-isolation-t01.test.ts",
+   "exit": 0,
+   "s": 3,
+   "seeds": [
+    "876968364"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "agent-isolation-t02.test.ts",
+   "exit": 0,
+   "s": 8,
+   "seeds": [
+    "112976268"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "agent-isolation-t03.test.ts",
+   "exit": 0,
+   "s": 4,
+   "seeds": [
+    "1334062848"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "agent-isolation-t04.test.ts",
+   "exit": 0,
+   "s": 37,
+   "seeds": [
+    "1433916501"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "agent-isolation-t05.test.ts",
+   "exit": 0,
+   "s": 7,
+   "seeds": [
+    "1025717946"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "agent-isolation-t06.test.ts",
+   "exit": 0,
+   "s": 10,
+   "seeds": [
+    "32765619"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "agent-isolation-t07.test.ts",
+   "exit": 0,
+   "s": 84,
+   "seeds": [
+    "1783301347"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "agent-isolation-t08.test.ts",
+   "exit": 0,
+   "s": 1,
+   "seeds": [
+    "1348649336"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "agent-isolation-t09.test.ts",
+   "exit": 0,
+   "s": 5,
+   "seeds": [
+    "44871404"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "agent-isolation-t10.test.ts",
+   "exit": 0,
+   "s": 7,
+   "seeds": [
+    "1195308069"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "agent-isolation-t11.test.ts",
+   "exit": 0,
+   "s": 1,
+   "seeds": [
+    "1023923091"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "agent-isolation-t16.test.ts",
+   "exit": 0,
+   "s": 4,
+   "seeds": [
+    "698881055"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "agent-isolation-t18.test.ts",
+   "exit": 0,
+   "s": 9,
+   "seeds": [
+    "1119364796"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "agent-isolation-t19.test.ts",
+   "exit": 0,
+   "s": 31,
+   "seeds": [
+    "828487913"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "agent-isolation-t21.test.ts",
+   "exit": 0,
+   "s": 4,
+   "seeds": [
+    "2095671717"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "agent-isolation-t22.test.ts",
+   "exit": 0,
+   "s": 12,
+   "seeds": [
+    "2066806454"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "agent-isolation-t23.test.ts",
+   "exit": 0,
+   "s": 19,
+   "seeds": [
+    "1724857868"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "agent-isolation-t24.test.ts",
+   "exit": 0,
+   "s": 6,
+   "seeds": [
+    "169607606"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "agent-isolation-t26.test.ts",
+   "exit": 0,
+   "s": 2,
+   "seeds": [
+    "329841224"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "agent-isolation-t27.test.ts",
+   "exit": 0,
+   "s": 2,
+   "seeds": [
+    "2141616899"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "agent-list-tool.test.ts",
+   "exit": 0,
+   "s": 1,
+   "seeds": [
+    "1620131115"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "agent-lock-web.test.ts",
+   "exit": 0,
+   "s": 1,
+   "seeds": [
+    "1154709536"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "agent-lock.test.ts",
+   "exit": 0,
+   "s": 7,
+   "seeds": [
+    "501879334"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "agent-maintenance.test.ts",
+   "exit": 0,
+   "s": 3,
+   "seeds": [
+    "843913798"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "agent-migration.test.ts",
+   "exit": 0,
+   "s": 5,
+   "seeds": [
+    "2046971435"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "agent-model-web.test.ts",
+   "exit": 0,
+   "s": 23,
+   "seeds": [
+    "1681671037",
+    "589351348"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "agent-name.test.ts",
+   "exit": 0,
+   "s": 2,
+   "seeds": [
+    "2097952627"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "agent-request-rules.test.ts",
+   "exit": 0,
+   "s": 2,
+   "seeds": [
+    "909965590"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "agent-rules-ids.test.ts",
+   "exit": 0,
+   "s": 3,
+   "seeds": [
+    "1198561503"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "agent-rules.test.ts",
+   "exit": 0,
+   "s": 2,
+   "seeds": [
+    "2120484777"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "agent-session.test.ts",
+   "exit": 0,
+   "s": 33,
+   "seeds": [
+    "1388718864",
+    "287229411"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "agent-skill-sdk-readiness.test.ts",
+   "exit": 0,
+   "s": 12,
+   "seeds": [
+    "1636070657"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "agent-store-columns.test.ts",
+   "exit": 0,
+   "s": 4,
+   "seeds": [
+    "97002351"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "agent-tool-application.test.ts",
+   "exit": 0,
+   "s": 3,
+   "seeds": [
+    "1734953575"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "agent-tool-aside.test.ts",
+   "exit": 0,
+   "s": 6,
+   "seeds": [
+    "1854556391"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "agent-tool-blocked-web.test.ts",
+   "exit": 0,
+   "s": 2,
+   "seeds": [
+    "413456665"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "agent-tool-catalog.test.ts",
+   "exit": 0,
+   "s": 3,
+   "seeds": [
+    "1149405663"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "agent-tool-client-origin.test.ts",
+   "exit": 0,
+   "s": 2,
+   "seeds": [
+    "1411315628"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "agent-tool-continuation-action.test.ts",
+   "exit": 0,
+   "s": 7,
+   "seeds": [
+    "1076384478"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "agent-tool-copy.test.ts",
+   "exit": 0,
+   "s": 2,
+   "seeds": [
+    "1184748335"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "agent-tool-delivery-recovery.test.ts",
+   "exit": 0,
+   "s": 5,
+   "seeds": [
+    "1032077994"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "agent-tool-edit.test.ts",
+   "exit": 0,
+   "s": 5,
+   "seeds": [
+    "1764069004"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "agent-tool-execution.test.ts",
+   "exit": 0,
+   "s": 3,
+   "seeds": [
+    "1993525125"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "agent-tool-held.test.ts",
+   "exit": 0,
+   "s": 3,
+   "seeds": [
+    "1026119213"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "agent-tool-migration.test.ts",
+   "exit": 0,
+   "s": 5,
+   "seeds": [
+    "1533863934"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "agent-tool-packaging.test.ts",
+   "exit": 0,
+   "s": 5,
+   "seeds": [
+    "37014347"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "agent-tool-permissions-ledger.test.ts",
+   "exit": 0,
+   "s": 5,
+   "seeds": [
+    "1341054441"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "agent-tool-request.test.ts",
+   "exit": 0,
+   "s": 5,
+   "seeds": [
+    "1271461677"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "agent-tool-resume.test.ts",
+   "exit": 0,
+   "s": 5,
+   "seeds": [
+    "315480114"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "agent-tool-web-names.test.ts",
+   "exit": 0,
+   "s": 2,
+   "seeds": [
+    "1645360334"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "agent-tool-web.test.ts",
+   "exit": 0,
+   "s": 2,
+   "seeds": [
+    "2027431467"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "agent-web.test.ts",
+   "exit": 0,
+   "s": 4,
+   "seeds": [
+    "1230521659",
+    "1684106685"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "android-build-lock-cleanup.test.ts",
+   "exit": 0,
+   "s": 70,
+   "seeds": [
+    "215855071"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "android-build-lock.test.ts",
+   "exit": 0,
+   "s": 66,
+   "seeds": [
+    "1364301925"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "android-docker-preflight.test.ts",
+   "exit": 0,
+   "s": 4,
+   "seeds": [
+    "1447308349"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "android-mutation-evidence.test.ts",
+   "exit": 0,
+   "s": 2,
+   "seeds": [
+    "972256153"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "android-release-signing.test.ts",
+   "exit": 0,
+   "s": 7,
+   "seeds": [
+    "5097233"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "app-download-web.test.ts",
+   "exit": 0,
+   "s": 1,
+   "seeds": [
+    "1315980039"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "app-download.test.ts",
+   "exit": 0,
+   "s": 2,
+   "seeds": [
+    "1674598611"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "attach-preview-web.test.ts",
+   "exit": 0,
+   "s": 5,
+   "seeds": [
+    "897335209"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "attachment-admission.test.ts",
+   "exit": 0,
+   "s": 2,
+   "seeds": [],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "attachment-api-b.test.ts",
+   "exit": 0,
+   "s": 11,
+   "seeds": [],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "attachment-api.test.ts",
+   "exit": 0,
+   "s": 10,
+   "seeds": [],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "attachment-candidate.test.ts",
+   "exit": 0,
+   "s": 0,
+   "seeds": [],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "attachment-compose.test.ts",
+   "exit": 0,
+   "s": 1,
+   "seeds": [
+    "319212859"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "attachment-contract.test.ts",
+   "exit": 0,
+   "s": 0,
+   "seeds": [],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "attachment-engine.test.ts",
+   "exit": 0,
+   "s": 14,
+   "seeds": [],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "attachment-lifecycle.test.ts",
+   "exit": 0,
+   "s": 5,
+   "seeds": [],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "attachment-live-q03-auth.test.ts",
+   "exit": 0,
+   "s": 0,
+   "seeds": [
+    "2098564237"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "attachment-live-q03-bootstrap.test.ts",
+   "exit": 0,
+   "s": 0,
+   "seeds": [
+    "544024083"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "attachment-live-q03-cli.test.ts",
+   "exit": 0,
+   "s": 0,
+   "seeds": [
+    "1430506022"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "attachment-live-q03-coverage.test.ts",
+   "exit": 0,
+   "s": 0,
+   "seeds": [
+    "1667845641"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "attachment-live-q03-env.test.ts",
+   "exit": 0,
+   "s": 0,
+   "seeds": [
+    "1562715336"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "attachment-live-q03-evidence.test.ts",
+   "exit": 0,
+   "s": 0,
+   "seeds": [
+    "2135169273"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "attachment-live-q03-host-network.test.ts",
+   "exit": 0,
+   "s": 0,
+   "seeds": [
+    "1381073248"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "attachment-live-q03-relay.test.ts",
+   "exit": 0,
+   "s": 0,
+   "seeds": [
+    "712293780"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "attachment-live-q03-runtime.test.ts",
+   "exit": 0,
+   "s": 0,
+   "seeds": [
+    "1299524255"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "attachment-live-q03-sdk.test.ts",
+   "exit": 0,
+   "s": 0,
+   "seeds": [
+    "1587360018"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "attachment-live-q03-secret.test.ts",
+   "exit": 0,
+   "s": 0,
+   "seeds": [],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "attachment-live-q03-spawn.test.ts",
+   "exit": 0,
+   "s": 0,
+   "seeds": [
+    "1733504335"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "attachment-live-q03-tool-guard.test.ts",
+   "exit": 0,
+   "s": 0,
+   "seeds": [],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "attachment-live-q03-transport.test.ts",
+   "exit": 0,
+   "s": 0,
+   "seeds": [
+    "1249224222"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "attachment-live-q03.test.ts",
+   "exit": 0,
+   "s": 0,
+   "seeds": [
+    "1956244948"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "attachment-pdf-budget.test.ts",
+   "exit": 0,
+   "s": 85,
+   "seeds": [],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "attachment-protocol.test.ts",
+   "exit": 0,
+   "s": 189,
+   "seeds": [],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "attachment-q03-offline-host.test.ts",
+   "exit": 0,
+   "s": 0,
+   "seeds": [
+    "397951651"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "attachment-q03-ps-broker.test.ts",
+   "exit": 0,
+   "s": 0,
+   "seeds": [
+    "2093004118"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "attachment-q03-sdk-broker.test.ts",
+   "exit": 0,
+   "s": 1,
+   "seeds": [
+    "244458044"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "attachment-q03-sdk-proxy.test.ts",
+   "exit": 0,
+   "s": 0,
+   "seeds": [
+    "1982821360"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "attachment-read-ocr.test.ts",
+   "exit": 0,
+   "s": 43,
+   "seeds": [],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "attachment-store.test.ts",
+   "exit": 0,
+   "s": 2,
+   "seeds": [],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "autocopy-web.test.ts",
+   "exit": 0,
+   "s": 2,
+   "seeds": [
+    "918750119"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "blockcopy-web.test.ts",
+   "exit": 0,
+   "s": 2,
+   "seeds": [
+    "2092646016"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "blocked-main-question.test.ts",
+   "exit": 0,
+   "s": 3,
+   "seeds": [
+    "164449020"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "bookmark.test.ts",
+   "exit": 0,
+   "s": 4,
+   "seeds": [
+    "1721112791"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "bootstrap-page-web.test.ts",
+   "exit": 0,
+   "s": 2,
+   "seeds": [
+    "1415496441"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "bridge-ascii-json.test.ts",
+   "exit": 0,
+   "s": 1,
+   "seeds": [
+    "2074782898"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "bridge-async-session-reads.test.ts",
+   "exit": 0,
+   "s": 4,
+   "seeds": [
+    "454968488"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "bridge-heavy-slots.test.ts",
+   "exit": 0,
+   "s": 1,
+   "seeds": [
+    "177782259"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "bridge-plist-sync.test.ts",
+   "exit": 0,
+   "s": 3,
+   "seeds": [
+    "582482305"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "cache-warm.test.ts",
+   "exit": 0,
+   "s": 15,
+   "seeds": [
+    "1755619553"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "card-bind-web.test.ts",
+   "exit": 0,
+   "s": 1,
+   "seeds": [
+    "653179613"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "card-notices.test.ts",
+   "exit": 0,
+   "s": 3,
+   "seeds": [
+    "2062527671"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "chat-labels-web.test.ts",
+   "exit": 0,
+   "s": 2,
+   "seeds": [
+    "1142808883"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "chat-order-web.test.ts",
+   "exit": 0,
+   "s": 1,
+   "seeds": [
+    "410800855"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "chat-overflow-web.test.ts",
+   "exit": 0,
+   "s": 0,
+   "seeds": [
+    "423757448"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "chat-steps-web.test.ts",
+   "exit": 0,
+   "s": 2,
+   "seeds": [
+    "1522715298"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "ci-workflow.test.ts",
+   "exit": 0,
+   "s": 0,
+   "seeds": [
+    "1565702171"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "cli-access.test.ts",
+   "exit": 0,
+   "s": 4,
+   "seeds": [
+    "1534545726"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "cli-doctor.test.ts",
+   "exit": 0,
+   "s": 5,
+   "seeds": [
+    "90343588"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "cli-heavy.test.ts",
+   "exit": 0,
+   "s": 13,
+   "seeds": [
+    "680261767"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "cli-launchd.test.ts",
+   "exit": 0,
+   "s": 7,
+   "seeds": [
+    "281836878"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "cli-migrate.test.ts",
+   "exit": 0,
+   "s": 9,
+   "seeds": [
+    "374937794"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "cli-pair.test.ts",
+   "exit": 0,
+   "s": 13,
+   "seeds": [
+    "1678064157"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "cli-setup.test.ts",
+   "exit": 0,
+   "s": 14,
+   "seeds": [
+    "2137021447"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "client-topics.test.ts",
+   "exit": 0,
+   "s": 1,
+   "seeds": [
+    "476170174"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "command-keeper.test.ts",
+   "exit": 0,
+   "s": 52,
+   "seeds": [
+    "1030179987"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "commands-text.test.ts",
+   "exit": 0,
+   "s": 1,
+   "seeds": [
+    "311602268"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "compaction-deadlock.test.ts",
+   "exit": 0,
+   "s": 7,
+   "seeds": [
+    "1704963432"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "compaction-failure-log.test.ts",
+   "exit": 0,
+   "s": 45,
+   "seeds": [
+    "10472700"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "compaction-live.test.ts",
+   "exit": 0,
+   "s": 1,
+   "seeds": [
+    "1728157217"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "compaction-notices.test.ts",
+   "exit": 0,
+   "s": 3,
+   "seeds": [
+    "1284667487"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "compaction-original-input.test.ts",
+   "exit": 0,
+   "s": 4,
+   "seeds": [
+    "2058625041"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "compile-cache.test.ts",
+   "exit": 0,
+   "s": 2,
+   "seeds": [
+    "1450167534"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "conn-lost-web.test.ts",
+   "exit": 0,
+   "s": 3,
+   "seeds": [
+    "932216510"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "consent.test.ts",
+   "exit": 0,
+   "s": 3,
+   "seeds": [
+    "431364094"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "contract-engine.test.ts",
+   "exit": 0,
+   "s": 18,
+   "seeds": [
+    "1254756082"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "cut-answer.test.ts",
+   "exit": 0,
+   "s": 13,
+   "seeds": [
+    "1870994149"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "day-lines-web.test.ts",
+   "exit": 0,
+   "s": 2,
+   "seeds": [
+    "941429804"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "decision-recheck-answer.test.ts",
+   "exit": 0,
+   "s": 6,
+   "seeds": [
+    "1346974147"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "decision-reconcile.test.ts",
+   "exit": 0,
+   "s": 6,
+   "seeds": [
+    "192128140"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "decision-rotation.test.ts",
+   "exit": 0,
+   "s": 15,
+   "seeds": [
+    "1403964386"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "decision-turn-end.test.ts",
+   "exit": 0,
+   "s": 9,
+   "seeds": [
+    "987981073"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "default-font-web.test.ts",
+   "exit": 0,
+   "s": 4,
+   "seeds": [
+    "824832348"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "deploy-script.test.ts",
+   "exit": 0,
+   "s": 37,
+   "seeds": [
+    "1447133731"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "device-list-refresh.test.ts",
+   "exit": 0,
+   "s": 2,
+   "seeds": [
+    "2084865511"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "diagram-web.test.ts",
+   "exit": 0,
+   "s": 2,
+   "seeds": [
+    "312810754"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "dialog-deadline.test.ts",
+   "exit": 0,
+   "s": 3,
+   "seeds": [
+    "1927035097"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "dialog-reopen.test.ts",
+   "exit": 0,
+   "s": 3,
+   "seeds": [
+    "552925555"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "docker-image-check.test.ts",
+   "exit": 0,
+   "s": 29,
+   "seeds": [
+    "475066401"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "docker-timeout.test.ts",
+   "exit": 0,
+   "s": 8,
+   "seeds": [],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "doctor-active-slot.test.ts",
+   "exit": 0,
+   "s": 2,
+   "seeds": [
+    "1649283315"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "document-native-build.test.ts",
+   "exit": 0,
+   "s": 93,
+   "seeds": [
+    "806426350"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "document-package.test.ts",
+   "exit": 0,
+   "s": 42,
+   "seeds": [
+    "2103261158"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "document-prepare.test.ts",
+   "exit": 0,
+   "s": 0,
+   "seeds": [],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "document-reader.test.ts",
+   "exit": 0,
+   "s": 58,
+   "seeds": [],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "empty-main-model.test.ts",
+   "exit": 0,
+   "s": 14,
+   "seeds": [
+    "573996074"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "engine-5148-compaction.test.ts",
+   "exit": 0,
+   "s": 2,
+   "seeds": [
+    "1256572986"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "engine-5148-provenance.test.ts",
+   "exit": 0,
+   "s": 1,
+   "seeds": [
+    "1084376064"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "engine-5148-recovery.test.ts",
+   "exit": 0,
+   "s": 2,
+   "seeds": [
+    "2052267540"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "engine-5151-failover.test.ts",
+   "exit": 0,
+   "s": 3,
+   "seeds": [
+    "1653702528"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "engine-5151-memory-receipts.test.ts",
+   "exit": 0,
+   "s": 1,
+   "seeds": [
+    "493168880"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "engine-5151-terra.test.ts",
+   "exit": 0,
+   "s": 1,
+   "seeds": [
+    "1227950925"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "engine-adapter.test.ts",
+   "exit": 0,
+   "s": 2,
+   "seeds": [
+    "343831403"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "engine-apply-replace.test.ts",
+   "exit": 0,
+   "s": 2,
+   "seeds": [
+    "546320481"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "engine-artifact-install.test.ts",
+   "exit": 0,
+   "s": 28,
+   "seeds": [
+    "1477118947"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "engine-auth-rpc-probe.test.ts",
+   "exit": 0,
+   "s": 2,
+   "seeds": [
+    "650549401"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "engine-build.test.ts",
+   "exit": 0,
+   "s": 4,
+   "seeds": [
+    "466131369"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "engine-compaction-intent.test.ts",
+   "exit": 0,
+   "s": 2,
+   "seeds": [
+    "570458018"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "engine-compaction-model.test.ts",
+   "exit": 0,
+   "s": 1,
+   "seeds": [
+    "3874708305"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "engine-compaction-package.test.ts",
+   "exit": 0,
+   "s": 3,
+   "seeds": [
+    "3783495272"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "engine-compaction-preservation.test.ts",
+   "exit": 0,
+   "s": 3,
+   "seeds": [
+    "652155412"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "engine-compaction-refusal.test.ts",
+   "exit": 0,
+   "s": 1,
+   "seeds": [
+    "1100239317"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "engine-image-replay.test.ts",
+   "exit": 0,
+   "s": 1,
+   "seeds": [
+    "379201798"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "engine-in-use.test.ts",
+   "exit": 1,
+   "s": 6,
+   "seeds": [
+    "1903949100"
+   ],
+   "memory": [
+    "MUTATION_MEMORY src/cli/engine-in-use.ts:19 statement-deletion stopped at 2112 MiB, limit 2048 MiB, after 3668 ms: a guard has to bound what this mutant repeats or collects"
+   ],
+   "undecided": 0,
+   "failed": [
+    "MUTATION_FILE_FAILED file=engine-in-use.test.ts seed=1903949100",
+    "(fail) engine in use guards kill a fresh seeded sample of code mutants [5465.69ms]"
+   ]
+  },
+  {
+   "file": "engine-install.test.ts",
+   "exit": 0,
+   "s": 4,
+   "seeds": [
+    "1852196076"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "engine-memory.test.ts",
+   "exit": 0,
+   "s": 4,
+   "seeds": [
+    "422696301"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "engine-npm-packages.test.ts",
+   "exit": 0,
+   "s": 2,
+   "seeds": [
+    "1078815765"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "engine-pack.test.ts",
+   "exit": 0,
+   "s": 7,
+   "seeds": [
+    "1983924699"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "engine-phantom-attach.test.ts",
+   "exit": 0,
+   "s": 1,
+   "seeds": [
+    "8706693"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "engine-question-capability.test.ts",
+   "exit": 0,
+   "s": 2,
+   "seeds": [
+    "487365379"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "engine-request-rules.test.ts",
+   "exit": 0,
+   "s": 1,
+   "seeds": [
+    "59122574"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "engine-revision.test.ts",
+   "exit": 0,
+   "s": 4,
+   "seeds": [
+    "1468403920"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "engine-rpc-socket.test.ts",
+   "exit": 0,
+   "s": 4,
+   "seeds": [
+    "1924379403"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "engine-source-account-hold-recheck.test.ts",
+   "exit": 0,
+   "s": 16,
+   "seeds": [
+    "1132119889"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "engine-source-agent-isolation-t02.test.ts",
+   "exit": 0,
+   "s": 35,
+   "seeds": [
+    "1246791962"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "engine-source-agent-isolation-t03.test.ts",
+   "exit": 0,
+   "s": 35,
+   "seeds": [
+    "1532999252"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "engine-source-agent-isolation-t05.test.ts",
+   "exit": 0,
+   "s": 22,
+   "seeds": [
+    "646924004"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "engine-source-agent-isolation-t07.test.ts",
+   "exit": 0,
+   "s": 14,
+   "seeds": [
+    "590263944"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "engine-source-agent-isolation-t08.test.ts",
+   "exit": 0,
+   "s": 5,
+   "seeds": [
+    "953436855"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "engine-source-agent-isolation-t09.test.ts",
+   "exit": 0,
+   "s": 4,
+   "seeds": [
+    "310166568"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "engine-source-agent-isolation-t10.test.ts",
+   "exit": 0,
+   "s": 4,
+   "seeds": [
+    "144711785"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "engine-source-agent-isolation-t11.test.ts",
+   "exit": 0,
+   "s": 11,
+   "seeds": [
+    "1647738802"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "engine-source-agent-isolation-t12.test.ts",
+   "exit": 0,
+   "s": 7,
+   "seeds": [
+    "827576328"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "engine-source-agent-isolation-t13.test.ts",
+   "exit": 0,
+   "s": 6,
+   "seeds": [
+    "1052624685"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "engine-source-agent-isolation-t14.test.ts",
+   "exit": 0,
+   "s": 28,
+   "seeds": [
+    "964038858"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "engine-source-agent-isolation-t16.test.ts",
+   "exit": 0,
+   "s": 8,
+   "seeds": [
+    "1732764463"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "engine-source-agent-isolation-t17.test.ts",
+   "exit": 0,
+   "s": 19,
+   "seeds": [
+    "1112773902"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "engine-source-agent-isolation-t18.test.ts",
+   "exit": 0,
+   "s": 13,
+   "seeds": [
+    "436155827"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "engine-source-agent-isolation-t19.test.ts",
+   "exit": 0,
+   "s": 27,
+   "seeds": [
+    "1080431211"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "engine-source-agent-tool-authority.test.ts",
+   "exit": 1,
+   "s": 53,
+   "seeds": [
+    "1935493011"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": [
+    "MUTATION_FILE_FAILED file=engine-source-agent-tool-authority.test.ts seed=1935493011",
+    "(fail) engine source agent-tool-authority sentinel 8/8 kills a seeded mutant of the agent authority [5812.35ms]"
+   ]
+  },
+  {
+   "file": "engine-source-bridge-drain.test.ts",
+   "exit": 0,
+   "s": 3,
+   "seeds": [
+    "153970222"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "engine-source-chatgpt-account-test.test.ts",
+   "exit": 0,
+   "s": 21,
+   "seeds": [
+    "168533630"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "engine-source-chatgpt-retired-models.test.ts",
+   "exit": 0,
+   "s": 9,
+   "seeds": [
+    "304869936"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "engine-source-chatgpt-usage-method.test.ts",
+   "exit": 0,
+   "s": 9,
+   "seeds": [
+    "939749273"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "engine-source-child-cut-twice.test.ts",
+   "exit": 0,
+   "s": 11,
+   "seeds": [
+    "1702138979"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "engine-source-claude-login-renewal.test.ts",
+   "exit": 0,
+   "s": 48,
+   "seeds": [
+    "1035919097"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "engine-source-command-keeper.test.ts",
+   "exit": 0,
+   "s": 26,
+   "seeds": [
+    "921959092"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "engine-source-compaction-long-context.test.ts",
+   "exit": 0,
+   "s": 4,
+   "seeds": [
+    "1667693857"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "engine-source-compaction-original-payload.test.ts",
+   "exit": 0,
+   "s": 4,
+   "seeds": [
+    "1803811131"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "engine-source-compaction-original-reopen.test.ts",
+   "exit": 0,
+   "s": 3,
+   "seeds": [
+    "1106410942"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "engine-source-compaction-original.test.ts",
+   "exit": 0,
+   "s": 4,
+   "seeds": [
+    "14880305"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "engine-source-compaction-port.test.ts",
+   "exit": 0,
+   "s": 14,
+   "seeds": [
+    "8018569"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "engine-source-compaction-recovery.test.ts",
+   "exit": 0,
+   "s": 48,
+   "seeds": [
+    "644102743"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "engine-source-compile-cache-env.test.ts",
+   "exit": 0,
+   "s": 2,
+   "seeds": [
+    "1897821369"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "engine-source-ended-work-hold.test.ts",
+   "exit": 0,
+   "s": 19,
+   "seeds": [
+    "938800860"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "engine-source-evidence-keep-records.test.ts",
+   "exit": 0,
+   "s": 14,
+   "seeds": [
+    "694390298"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "engine-source-extra-usage-release.test.ts",
+   "exit": 0,
+   "s": 18,
+   "seeds": [
+    "767626519"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "engine-source-fallback-restore.test.ts",
+   "exit": 0,
+   "s": 16,
+   "seeds": [
+    "83039474"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "engine-source-fallback-revert-policy.test.ts",
+   "exit": 0,
+   "s": 2,
+   "seeds": [
+    "820110694"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "engine-source-find-unsearched.test.ts",
+   "exit": 0,
+   "s": 6,
+   "seeds": [
+    "1438954475"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "engine-source-first-turn-plan.test.ts",
+   "exit": 0,
+   "s": 3,
+   "seeds": [
+    "912584057"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "engine-source-git-guard-env.test.ts",
+   "exit": 0,
+   "s": 3,
+   "seeds": [
+    "1835182912"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "engine-source-git-master-original.test.ts",
+   "exit": 0,
+   "s": 6,
+   "seeds": [
+    "40363472"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "engine-source-held-queued-input.test.ts",
+   "exit": 0,
+   "s": 15,
+   "seeds": [
+    "955884002"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "engine-source-init-deep-advisor.test.ts",
+   "exit": 0,
+   "s": 49,
+   "seeds": [
+    "1187563972"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "engine-source-listen-startup-notice.test.ts",
+   "exit": 0,
+   "s": 2,
+   "seeds": [
+    "1169788205"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "engine-source-memory-receipts.test.ts",
+   "exit": 0,
+   "s": 4,
+   "seeds": [
+    "1312548379"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "engine-source-monitor-handover.test.ts",
+   "exit": 0,
+   "s": 26,
+   "seeds": [
+    "397473708"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "engine-source-monitor-own-stop.test.ts",
+   "exit": 0,
+   "s": 8,
+   "seeds": [
+    "1347981445"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "engine-source-monitor-session-env.test.ts",
+   "exit": 0,
+   "s": 11,
+   "seeds": [
+    "1033823059"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "engine-source-monitor-wake-pause.test.ts",
+   "exit": 0,
+   "s": 7,
+   "seeds": [
+    "811893215"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "engine-source-oauth-error-copies.test.ts",
+   "exit": 0,
+   "s": 9,
+   "seeds": [
+    "1668375383"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "engine-source-omo-agent-isolation-t10.test.ts",
+   "exit": 0,
+   "s": 13,
+   "seeds": [
+    "906059210"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "engine-source-omo-agent-isolation-t14.test.ts",
+   "exit": 0,
+   "s": 11,
+   "seeds": [
+    "1744150339"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "engine-source-omo-agent-isolation-t15.test.ts",
+   "exit": 0,
+   "s": 9,
+   "seeds": [
+    "1514998882"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "engine-source-omo-agent-isolation-t16.test.ts",
+   "exit": 0,
+   "s": 8,
+   "seeds": [
+    "257383233"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "engine-source-omo-agent-isolation-t18.test.ts",
+   "exit": 0,
+   "s": 4,
+   "seeds": [
+    "961695818"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "engine-source-omo-agent-isolation-t19.test.ts",
+   "exit": 0,
+   "s": 3,
+   "seeds": [
+    "807407474"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "engine-source-omo-review-policy.test.ts",
+   "exit": 0,
+   "s": 3,
+   "seeds": [
+    "72092827"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "engine-source-omo-run-resume-repeat.test.ts",
+   "exit": 0,
+   "s": 4,
+   "seeds": [
+    "1412843012"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "engine-source-omo-spawned-by-version.test.ts",
+   "exit": 0,
+   "s": 6,
+   "seeds": [
+    "52987336"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "engine-source-omo-stop-session-work.test.ts",
+   "exit": 0,
+   "s": 5,
+   "seeds": [
+    "87002612"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "engine-source-omo-task-send-lane.test.ts",
+   "exit": 0,
+   "s": 6,
+   "seeds": [
+    "1968655489"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "engine-source-omo-updated-with-zigmini.test.ts",
+   "exit": 0,
+   "s": 11,
+   "seeds": [
+    "1626087324"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "engine-source-one-binding.test.ts",
+   "exit": 0,
+   "s": 11,
+   "seeds": [
+    "178119712"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "engine-source-original-input.test.ts",
+   "exit": 0,
+   "s": 4,
+   "seeds": [
+    "370112371"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "engine-source-owner-message-first.test.ts",
+   "exit": 0,
+   "s": 37,
+   "seeds": [
+    "1585024416"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "engine-source-parked-transcript.test.ts",
+   "exit": 0,
+   "s": 15,
+   "seeds": [
+    "1750740054"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "engine-source-person-stop-kept.test.ts",
+   "exit": 0,
+   "s": 12,
+   "seeds": [
+    "2117342302"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "engine-source-provider-failover.test.ts",
+   "exit": 0,
+   "s": 5,
+   "seeds": [
+    "1525769104"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "engine-source-provider-port.test.ts",
+   "exit": 0,
+   "s": 151,
+   "seeds": [
+    "186612648"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "engine-source-question-idle-sweep.test.ts",
+   "exit": 0,
+   "s": 14,
+   "seeds": [
+    "1997491783"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "engine-source-refusal-narrow.test.ts",
+   "exit": 0,
+   "s": 11,
+   "seeds": [
+    "683365552"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "engine-source-required-question-safe-point.test.ts",
+   "exit": 0,
+   "s": 125,
+   "seeds": [
+    "399186218"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "engine-source-restart-contract.test.ts",
+   "exit": 0,
+   "s": 58,
+   "seeds": [
+    "506844176"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "engine-source-resume-release-barrier.test.ts",
+   "exit": 0,
+   "s": 13,
+   "seeds": [
+    "1014201935"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "engine-source-resume-while-starting.test.ts",
+   "exit": 0,
+   "s": 13,
+   "seeds": [
+    "1413817138"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "engine-source-review-policy.test.ts",
+   "exit": 0,
+   "s": 4,
+   "seeds": [
+    "1380960593"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "engine-source-rpc-login.test.ts",
+   "exit": 0,
+   "s": 23,
+   "seeds": [
+    "1779504263"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "engine-source-rpc-port.test.ts",
+   "exit": 0,
+   "s": 62,
+   "seeds": [
+    "427990778"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "engine-source-run-resume-repeat.test.ts",
+   "exit": 0,
+   "s": 10,
+   "seeds": [
+    "422038949"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "engine-source-saved-token-renewal.test.ts",
+   "exit": 0,
+   "s": 19,
+   "seeds": [
+    "575850549"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "engine-source-session-held-reopen.test.ts",
+   "exit": 0,
+   "s": 19,
+   "seeds": [
+    "1988793014"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "engine-source-settle-order.test.ts",
+   "exit": 0,
+   "s": 8,
+   "seeds": [
+    "666084708"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "engine-source-slow-command-delivery.test.ts",
+   "exit": 0,
+   "s": 11,
+   "seeds": [
+    "615520156"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "engine-source-slow-command-reminder.test.ts",
+   "exit": 0,
+   "s": 13,
+   "seeds": [
+    "249658937"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "engine-source-source-clone.test.ts",
+   "exit": 0,
+   "s": 14,
+   "seeds": [
+    "2057535835"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "engine-source-state-dir-removal.test.ts",
+   "exit": 0,
+   "s": 6,
+   "seeds": [
+    "953782444"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "engine-source-task-send-lane.test.ts",
+   "exit": 0,
+   "s": 5,
+   "seeds": [
+    "256574265"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "engine-source-text-is-no-path.test.ts",
+   "exit": 0,
+   "s": 12,
+   "seeds": [
+    "232046943"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "engine-source-thinking-scope.test.ts",
+   "exit": 0,
+   "s": 22,
+   "seeds": [
+    "361361381"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "engine-source-trim-copies-entries.test.ts",
+   "exit": 0,
+   "s": 5,
+   "seeds": [
+    "1362894210"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "engine-source-update-background.test.ts",
+   "exit": 0,
+   "s": 16,
+   "seeds": [
+    "162952070"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "engine-source-workflow-takeover.test.ts",
+   "exit": 0,
+   "s": 20,
+   "seeds": [
+    "362371432"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "engine-store.test.ts",
+   "exit": 0,
+   "s": 13,
+   "seeds": [
+    "1836680646"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "engine-turn-stats.test.ts",
+   "exit": 0,
+   "s": 2,
+   "seeds": [
+    "935920553"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "enroll-approval.test.ts",
+   "exit": 0,
+   "s": 2,
+   "seeds": [
+    "1429182420"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "enroll-web-page.test.ts",
+   "exit": 0,
+   "s": 2,
+   "seeds": [
+    "1513424671"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "enroll-web.test.ts",
+   "exit": 0,
+   "s": 2,
+   "seeds": [
+    "26280441"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "enroll.test.ts",
+   "exit": 0,
+   "s": 6,
+   "seeds": [
+    "1109853720"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "event-key-lookups.test.ts",
+   "exit": 0,
+   "s": 4,
+   "seeds": [
+    "796132949"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "event-type-index.test.ts",
+   "exit": 0,
+   "s": 12,
+   "seeds": [
+    "384256091"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "follow-web.test.ts",
+   "exit": 0,
+   "s": 2,
+   "seeds": [
+    "1562011412"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "fonts-web.test.ts",
+   "exit": 0,
+   "s": 2,
+   "seeds": [
+    "242156458"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "fonts.test.ts",
+   "exit": 0,
+   "s": 3,
+   "seeds": [
+    "1905077008"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "force-session-web.test.ts",
+   "exit": 0,
+   "s": 1,
+   "seeds": [
+    "1922490786"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "forced-rotation.test.ts",
+   "exit": 0,
+   "s": 7,
+   "seeds": [
+    "1962135528"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "forced-takeover.test.ts",
+   "exit": 0,
+   "s": 7,
+   "seeds": [
+    "1968517592"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "formal-verification.test.ts",
+   "exit": 0,
+   "s": 2,
+   "seeds": [
+    "2098203403"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "frame-socket.test.ts",
+   "exit": 0,
+   "s": 52,
+   "seeds": [
+    "57471198"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "freeze-tree.test.ts",
+   "exit": 0,
+   "s": 1,
+   "seeds": [
+    "2610358053"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "fresh-install-check.test.ts",
+   "exit": 0,
+   "s": 2,
+   "seeds": [
+    "1891134547"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "fresh-install-page.test.ts",
+   "exit": 0,
+   "s": 2,
+   "seeds": [
+    "583312163"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "gateway-hosts.test.ts",
+   "exit": 0,
+   "s": 9,
+   "seeds": [
+    "481232630"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "gateway-url.test.ts",
+   "exit": 0,
+   "s": 1,
+   "seeds": [
+    "1885831370"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "gc-web.test.ts",
+   "exit": 0,
+   "s": 1,
+   "seeds": [
+    "1222945247"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "gc.test.ts",
+   "exit": 0,
+   "s": 3,
+   "seeds": [
+    "1949105775"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "generation-recovery.test.ts",
+   "exit": 0,
+   "s": 5,
+   "seeds": [
+    "1028028833"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "generation-snapshot-load.test.ts",
+   "exit": 0,
+   "s": 5,
+   "seeds": [
+    "1232000044"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "git-guard-allow.test.ts",
+   "exit": 0,
+   "s": 3,
+   "seeds": [
+    "387051120"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "git-guard-approval.test.ts",
+   "exit": 0,
+   "s": 11,
+   "seeds": [
+    "1341099017"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "git-guard-commands.test.ts",
+   "exit": 0,
+   "s": 4,
+   "seeds": [
+    "1420736181"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "git-guard-held.test.ts",
+   "exit": 0,
+   "s": 131,
+   "seeds": [
+    "1568044078"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "git-guard-recheck.test.ts",
+   "exit": 0,
+   "s": 7,
+   "seeds": [
+    "9928712"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "git-guard-turn-end.test.ts",
+   "exit": 0,
+   "s": 18,
+   "seeds": [
+    "1306998870"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "git-guard.test.ts",
+   "exit": 0,
+   "s": 5,
+   "seeds": [
+    "2050046175"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "harness-mcp-isolation.test.ts",
+   "exit": 0,
+   "s": 23,
+   "seeds": [
+    "887326098"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "harness-stop.test.ts",
+   "exit": 0,
+   "s": 91,
+   "seeds": [
+    "1507200977"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "head-avatar-web.test.ts",
+   "exit": 0,
+   "s": 2,
+   "seeds": [
+    "1066260339"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "heavy-capacity-publisher.test.ts",
+   "exit": 0,
+   "s": 6,
+   "seeds": [
+    "1100125674"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "heavy-capacity.test.ts",
+   "exit": 0,
+   "s": 4,
+   "seeds": [
+    "589484477"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "heavy-input-notice.test.ts",
+   "exit": 0,
+   "s": 16,
+   "seeds": [
+    "248977547"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "heavy-order.test.ts",
+   "exit": 0,
+   "s": 11,
+   "seeds": [
+    "567383040"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "heavy-queue.test.ts",
+   "exit": 0,
+   "s": 4,
+   "seeds": [
+    "203697103"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "heavy-schedule.test.ts",
+   "exit": 0,
+   "s": 4,
+   "seeds": [
+    "1787359669"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "heavy-slot.test.ts",
+   "exit": 0,
+   "s": 186,
+   "seeds": [
+    "1949288401"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "heavy-slots-web.test.ts",
+   "exit": 0,
+   "s": 2,
+   "seeds": [
+    "1708449452"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "heavy-slots.test.ts",
+   "exit": 0,
+   "s": 1,
+   "seeds": [
+    "1585077222"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "heavy-start.test.ts",
+   "exit": 0,
+   "s": 8,
+   "seeds": [
+    "174005702"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "heavy-switch.test.ts",
+   "exit": 0,
+   "s": 3,
+   "seeds": [
+    "2003588705"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "heavy-turn.test.ts",
+   "exit": 0,
+   "s": 4,
+   "seeds": [
+    "1660859642"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "heavy-use.test.ts",
+   "exit": 0,
+   "s": 4,
+   "seeds": [
+    "1980238525"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "host-in-code.test.ts",
+   "exit": 0,
+   "s": 2,
+   "seeds": [
+    "137290499"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "host-resources.test.ts",
+   "exit": 0,
+   "s": 4,
+   "seeds": [
+    "1602274585"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "host-selector.test.ts",
+   "exit": 0,
+   "s": 178,
+   "seeds": [],
+   "memory": [],
+   "undecided": 0,
+   "failed": [
+    "(fail) surveillance scope principal draft conversation recipient and generation are exact [277.88ms]",
+    "(fail) surveillance retry returns original receipt without rereading changed source [95.85ms]",
+    "(fail) surveillance PDF magic rejects invalid source without publishing original [90.40ms]",
+    "(fail) surveillance exclusive atomic publication cannot overwrite an existing original [84.74ms]",
+    "(fail) surveillance leaf nofollow refuses a symlink even with matching target identity [286.53ms]",
+    "(fail) surveillance ancestor nofollow refuses a swapped alias to the same listed inode [290.51ms]",
+    "(fail) surveillance real subscribed open boundary refuses replacement with zero outside bytes [239.65ms]",
+    "(fail) surveillance source growth at copy boundary reports file_changed without a chunk [286.49ms]",
+    "(fail) surveillance same descriptor mutation after first chunk refuses successful completion [288.92ms]",
+    "(fail) surveillance source modified during copy fails and leaves no partial bytes [84.31ms]"
+   ]
+  },
+  {
+   "file": "housekeeping-auto-clean.test.ts",
+   "exit": 0,
+   "s": 3,
+   "seeds": [
+    "1288601869"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "housekeeping-collectors.test.ts",
+   "exit": 0,
+   "s": 3,
+   "seeds": [
+    "590832524"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "housekeeping-engine.test.ts",
+   "exit": 0,
+   "s": 3,
+   "seeds": [
+    "1636348149"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "http-answers.test.ts",
+   "exit": 0,
+   "s": 122,
+   "seeds": [
+    "1778347173"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "hub-collaboration-closed.test.ts",
+   "exit": 0,
+   "s": 1,
+   "seeds": [],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "hub-text.test.ts",
+   "exit": 0,
+   "s": 4,
+   "seeds": [
+    "1799634692"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "inbox-chat-question.test.ts",
+   "exit": 0,
+   "s": 3,
+   "seeds": [
+    "1067257951"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "insight-web.test.ts",
+   "exit": 0,
+   "s": 2,
+   "seeds": [
+    "1699117463"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "introduction.test.ts",
+   "exit": 0,
+   "s": 1,
+   "seeds": [
+    "1024642512"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "isolated-home.test.ts",
+   "exit": 0,
+   "s": 2,
+   "seeds": [
+    "123726682"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "keep-records.test.ts",
+   "exit": 0,
+   "s": 3,
+   "seeds": [
+    "1204027846"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "left-parks.test.ts",
+   "exit": 0,
+   "s": 1,
+   "seeds": [
+    "1218241427"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "local-request.test.ts",
+   "exit": 0,
+   "s": 0,
+   "seeds": [
+    "395680413"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "logo-liquid-web.test.ts",
+   "exit": 0,
+   "s": 2,
+   "seeds": [
+    "153655982"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "logo-state-web.test.ts",
+   "exit": 0,
+   "s": 41,
+   "seeds": [
+    "613469360"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "logo-web.test.ts",
+   "exit": 0,
+   "s": 2,
+   "seeds": [
+    "954723337"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "look-web.test.ts",
+   "exit": 0,
+   "s": 1,
+   "seeds": [
+    "499173183"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "main-move.test.ts",
+   "exit": 0,
+   "s": 2,
+   "seeds": [
+    "996935786"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "main-question-guard.test.ts",
+   "exit": 0,
+   "s": 2,
+   "seeds": [
+    "374290760"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "main-question-release.test.ts",
+   "exit": 0,
+   "s": 3,
+   "seeds": [
+    "1772823365"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "main-waits.test.ts",
+   "exit": 0,
+   "s": 10,
+   "seeds": [
+    "1183402555"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "managed-call.test.ts",
+   "exit": 0,
+   "s": 1,
+   "seeds": [
+    "839639797"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "manual-compact.test.ts",
+   "exit": 0,
+   "s": 11,
+   "seeds": [
+    "880109890"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "manual-layout.test.ts",
+   "exit": 0,
+   "s": 0,
+   "seeds": [
+    "1868684815"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "manual.test.ts",
+   "exit": 0,
+   "s": 2,
+   "seeds": [
+    "1199652699"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "marks-web.test.ts",
+   "exit": 0,
+   "s": 7,
+   "seeds": [
+    "288862643"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "memo-copy-web.test.ts",
+   "exit": 0,
+   "s": 2,
+   "seeds": [
+    "587486979"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "memo-order-web.test.ts",
+   "exit": 0,
+   "s": 2,
+   "seeds": [
+    "2028196623"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "merge-check.test.ts",
+   "exit": 0,
+   "s": 104,
+   "seeds": [
+    "811142125"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "merge-notice-decision.test.ts",
+   "exit": 0,
+   "s": 3,
+   "seeds": [
+    "1719930666"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "merge-turn.test.ts",
+   "exit": 0,
+   "s": 4,
+   "seeds": [
+    "3568944744"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "message-line.test.ts",
+   "exit": 0,
+   "s": 26,
+   "seeds": [
+    "858891331"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "misc-text.test.ts",
+   "exit": 0,
+   "s": 2,
+   "seeds": [
+    "849143426"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "motion-web.test.ts",
+   "exit": 0,
+   "s": 1,
+   "seeds": [
+    "1407082890"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "mutation-closure.test.ts",
+   "exit": 0,
+   "s": 2,
+   "seeds": [
+    "77891404"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "mutation-emitted.test.ts",
+   "exit": 0,
+   "s": 2,
+   "seeds": [
+    "1300953795"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "mutation-enumerate.test.ts",
+   "exit": 0,
+   "s": 3,
+   "seeds": [
+    "633513104"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "mutation-runner.test.ts",
+   "exit": 1,
+   "s": 168,
+   "seeds": [
+    "1947757831",
+    "1829170094",
+    "1956935255",
+    "256945644",
+    "1171696006",
+    "1285106153",
+    "1249770341",
+    "378878202"
+   ],
+   "memory": [],
+   "undecided": 1,
+   "failed": [
+    "MUTATION_FILE_FAILED file=mutation-runner.test.ts seed=1947757831",
+    "(fail) bug 121 script guards kill a seeded sample of mutants of the run script's file and run limits [29541.29ms]"
+   ]
+  },
+  {
+   "file": "mutation-safe.test.ts",
+   "exit": 0,
+   "s": 1,
+   "seeds": [
+    "982078902"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "mutation-select.test.ts",
+   "exit": 0,
+   "s": 9,
+   "seeds": [
+    "919414606"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "new-session-recovery.test.ts",
+   "exit": 0,
+   "s": 41,
+   "seeds": [
+    "1297835491"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "notification-server.test.ts",
+   "exit": 0,
+   "s": 15,
+   "seeds": [
+    "226657805"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "notification-web.test.ts",
+   "exit": 0,
+   "s": 17,
+   "seeds": [
+    "1525436031"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "omo-check-engine.test.ts",
+   "exit": 0,
+   "s": 4,
+   "seeds": [
+    "1889577335"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "omo-check-failure.test.ts",
+   "exit": 0,
+   "s": 1,
+   "seeds": [
+    "967177733"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "omo-check-output.test.ts",
+   "exit": 0,
+   "s": 1,
+   "seeds": [
+    "871684595"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "omo-check-version.test.ts",
+   "exit": 0,
+   "s": 3,
+   "seeds": [
+    "1664945377"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "omo-status-notify.test.ts",
+   "exit": 0,
+   "s": 1,
+   "seeds": [
+    "1011999362"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "onboarding-bootstrap.test.ts",
+   "exit": 0,
+   "s": 1,
+   "seeds": [
+    "2145319251"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "onboarding-server.test.ts",
+   "exit": 0,
+   "s": 7,
+   "seeds": [
+    "944561282"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "one-engine.test.ts",
+   "exit": 0,
+   "s": 1,
+   "seeds": [
+    "267302971"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "open-agent-records.test.ts",
+   "exit": 0,
+   "s": 4,
+   "seeds": [
+    "778032018"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "open-card-waits.test.ts",
+   "exit": 0,
+   "s": 6,
+   "seeds": [
+    "236513344"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "open-records.test.ts",
+   "exit": 0,
+   "s": 4,
+   "seeds": [
+    "687533899"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "outbox-web.test.ts",
+   "exit": 0,
+   "s": 3,
+   "seeds": [
+    "503742976"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "overlap-policy.test.ts",
+   "exit": 0,
+   "s": 6,
+   "seeds": [
+    "4010755133"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "owned-processes.test.ts",
+   "exit": 0,
+   "s": 32,
+   "seeds": [
+    "1548275121"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "owned-temp.test.ts",
+   "exit": 0,
+   "s": 1,
+   "seeds": [
+    "508076725"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "owner-guard.test.ts",
+   "exit": 0,
+   "s": 6,
+   "seeds": [
+    "1098229077",
+    "1900908603"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "package-shape.test.ts",
+   "exit": 0,
+   "s": 3,
+   "seeds": [
+    "920848804"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "page-origin.test.ts",
+   "exit": 0,
+   "s": 7,
+   "seeds": [
+    "441100425"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "pages-web.test.ts",
+   "exit": 0,
+   "s": 1,
+   "seeds": [
+    "1493299031"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "pending-main-users.test.ts",
+   "exit": 0,
+   "s": 1,
+   "seeds": [
+    "1171270222"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "phone-ports.test.ts",
+   "exit": 0,
+   "s": 6,
+   "seeds": [
+    "2005008537"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "phone-reminders.test.ts",
+   "exit": 0,
+   "s": 4,
+   "seeds": [
+    "1552977502"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "port-follow.test.ts",
+   "exit": 0,
+   "s": 6,
+   "seeds": [
+    "274624828"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "private-dex.test.ts",
+   "exit": 0,
+   "s": 2,
+   "seeds": [
+    "936044719"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "private-git-scope.test.ts",
+   "exit": 0,
+   "s": 5,
+   "seeds": [
+    "129668715"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "private-image.test.ts",
+   "exit": 0,
+   "s": 2,
+   "seeds": [
+    "4003660512"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "private-strings.test.ts",
+   "exit": 0,
+   "s": 32,
+   "seeds": [
+    "2125691142"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "process-markers.test.ts",
+   "exit": 0,
+   "s": 2,
+   "seeds": [
+    "518653615"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "production-env.test.ts",
+   "exit": 0,
+   "s": 2,
+   "seeds": [
+    "1089307772"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "profile-icon.test.ts",
+   "exit": 0,
+   "s": 2,
+   "seeds": [
+    "1677859670"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "profile-prompt.test.ts",
+   "exit": 0,
+   "s": 3,
+   "seeds": [
+    "501021049"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "profile-text.test.ts",
+   "exit": 0,
+   "s": 2,
+   "seeds": [
+    "796182989"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "profile-web.test.ts",
+   "exit": 0,
+   "s": 0,
+   "seeds": [
+    "601772370"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "provider-retry.test.ts",
+   "exit": 1,
+   "s": 27,
+   "seeds": [
+    "439539368"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": [
+    "MUTATION_FILE_FAILED file=provider-retry.test.ts seed=439539368",
+    "(fail) bug 421 guards kill fresh code mutations in retry eligibility, dispatch, native admission and waiting status [26886.22ms]"
+   ]
+  },
+  {
+   "file": "qr-slot-web.test.ts",
+   "exit": 0,
+   "s": 2,
+   "seeds": [
+    "655100965"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "question-card-markdown-web.test.ts",
+   "exit": 0,
+   "s": 2,
+   "seeds": [
+    "2023142360"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "question-deadlock.test.ts",
+   "exit": 0,
+   "s": 3,
+   "seeds": [
+    "1068549256"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "question-input-split-web.test.ts",
+   "exit": 0,
+   "s": 3,
+   "seeds": [
+    "1923811161"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "question-multiline-web.test.ts",
+   "exit": 0,
+   "s": 3,
+   "seeds": [
+    "1082816786"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "question-rebind.test.ts",
+   "exit": 0,
+   "s": 4,
+   "seeds": [
+    "300084607"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "reconcile-stall.test.ts",
+   "exit": 0,
+   "s": 7,
+   "seeds": [
+    "795770184"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "reconcile-store.test.ts",
+   "exit": 0,
+   "s": 4,
+   "seeds": [
+    "1639925004"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "reconcile-work.test.ts",
+   "exit": 0,
+   "s": 8,
+   "seeds": [
+    "1955696380"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "release-pack.test.ts",
+   "exit": 0,
+   "s": 26,
+   "seeds": [
+    "388007877"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "release-publish.test.ts",
+   "exit": 0,
+   "s": 4,
+   "seeds": [
+    "932997861"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "replace-file.test.ts",
+   "exit": 0,
+   "s": 31,
+   "seeds": [
+    "1761649316"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "replacement-question-ids.test.ts",
+   "exit": 0,
+   "s": 2,
+   "seeds": [
+    "1985385678"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "report-refused-once.test.ts",
+   "exit": 0,
+   "s": 14,
+   "seeds": [
+    "1643830901"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "report-retry.test.ts",
+   "exit": 0,
+   "s": 5,
+   "seeds": [
+    "192681712"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "rotate-main.test.ts",
+   "exit": 0,
+   "s": 3,
+   "seeds": [
+    "1369890558"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "rotation-hold.test.ts",
+   "exit": 0,
+   "s": 5,
+   "seeds": [
+    "91676738"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "rotation-ownership.test.ts",
+   "exit": 0,
+   "s": 5,
+   "seeds": [
+    "990043536"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "rotation-recovery.test.ts",
+   "exit": 0,
+   "s": 6,
+   "seeds": [
+    "1824788210"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "rotation-retry.test.ts",
+   "exit": 0,
+   "s": 2,
+   "seeds": [
+    "653218704"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "rows-web.test.ts",
+   "exit": 0,
+   "s": 1,
+   "seeds": [
+    "898732332"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "rpc-host-gc.test.ts",
+   "exit": 0,
+   "s": 3,
+   "seeds": [
+    "1132434269"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "runtime-generations.test.ts",
+   "exit": 0,
+   "s": 3,
+   "seeds": [
+    "45694144"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "runtime-paths.test.ts",
+   "exit": 0,
+   "s": 2,
+   "seeds": [
+    "991567127"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "scan-cache.test.ts",
+   "exit": 0,
+   "s": 8,
+   "seeds": [
+    "1516155591"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "scan-memory.test.ts",
+   "exit": 0,
+   "s": 5,
+   "seeds": [
+    "1340309808",
+    "2127201107"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "scheduled-runs-web.test.ts",
+   "exit": 0,
+   "s": 2,
+   "seeds": [
+    "1201843486"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "scheduled-runs.test.ts",
+   "exit": 0,
+   "s": 11,
+   "seeds": [
+    "1788443470"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "schema-guard.test.ts",
+   "exit": 0,
+   "s": 3,
+   "seeds": [
+    "321026778"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "secret-scan.test.ts",
+   "exit": 0,
+   "s": 2,
+   "seeds": [
+    "1183463268"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "security-baseline.test.ts",
+   "exit": 0,
+   "s": 6,
+   "seeds": [
+    "1132586158"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "security-check.test.ts",
+   "exit": 0,
+   "s": 5,
+   "seeds": [
+    "1874530808"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "security-scan-cli.test.ts",
+   "exit": 1,
+   "s": 13,
+   "seeds": [
+    "721069112"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": [
+    "MUTATION_FILE_FAILED file=security-scan-cli.test.ts seed=721069112",
+    "(fail) scan CLI guards kill a fresh seeded sample of argument and exit-code mutations [12378.21ms]"
+   ]
+  },
+  {
+   "file": "security-web.test.ts",
+   "exit": 0,
+   "s": 7,
+   "seeds": [
+    "2093438936"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "send-mode-message.test.ts",
+   "exit": 0,
+   "s": 8,
+   "seeds": [
+    "456752385"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "sendmode-web.test.ts",
+   "exit": 1,
+   "s": 23,
+   "seeds": [
+    "1671015620"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": [
+    "MUTATION_FILE_FAILED file=sendmode-web.test.ts seed=1671015620",
+    "(fail) the send mode guards kill a seeded sample of code mutants of the web files [22911.70ms]"
+   ]
+  },
+  {
+   "file": "server-text.test.ts",
+   "exit": 0,
+   "s": 1,
+   "seeds": [
+    "678234227"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "service-watch.test.ts",
+   "exit": 0,
+   "s": 3,
+   "seeds": [
+    "1793823635"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "session-activity.test.ts",
+   "exit": 0,
+   "s": 2,
+   "seeds": [
+    "1962365564"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "session-entries.test.ts",
+   "exit": 0,
+   "s": 7,
+   "seeds": [
+    "1996511067"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "settings-i18n-web.test.ts",
+   "exit": 0,
+   "s": 2,
+   "seeds": [
+    "2008067574"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "settings-refusal.test.ts",
+   "exit": 0,
+   "s": 4,
+   "seeds": [
+    "281822167"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "settings-text.test.ts",
+   "exit": 0,
+   "s": 3,
+   "seeds": [
+    "444655685"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "setup-hint.test.ts",
+   "exit": 0,
+   "s": 1,
+   "seeds": [
+    "801005397"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "setup-wizard.test.ts",
+   "exit": 0,
+   "s": 5,
+   "seeds": [
+    "1061710195"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "shortcuts-web.test.ts",
+   "exit": 0,
+   "s": 1,
+   "seeds": [
+    "337333990"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "skill-context.test.ts",
+   "exit": 0,
+   "s": 9,
+   "seeds": [
+    "191334547"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "slash-ime.test.ts",
+   "exit": 0,
+   "s": 2,
+   "seeds": [
+    "2003369299"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "stale-report.test.ts",
+   "exit": 0,
+   "s": 3,
+   "seeds": [
+    "926989915"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "start-order.test.ts",
+   "exit": 0,
+   "s": 39,
+   "seeds": [
+    "490461945"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "state-names-web.test.ts",
+   "exit": 0,
+   "s": 2,
+   "seeds": [
+    "1796515013"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "sub-task-rules.test.ts",
+   "exit": 0,
+   "s": 4,
+   "seeds": [
+    "2032544709"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "supervisor.test.ts",
+   "exit": 0,
+   "s": 3,
+   "seeds": [
+    "515427643"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "temp-folders-left.test.ts",
+   "exit": 0,
+   "s": 1,
+   "seeds": [
+    "1239579680"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "test-server-address.test.ts",
+   "exit": 0,
+   "s": 3,
+   "seeds": [
+    "1422458919"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "test-split.test.ts",
+   "exit": 0,
+   "s": 3,
+   "seeds": [
+    "1585596281"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "text-receipts.test.ts",
+   "exit": 0,
+   "s": 5,
+   "seeds": [
+    "1983212784"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "thinking-scope.test.ts",
+   "exit": 0,
+   "s": 12,
+   "seeds": [
+    "1853000206",
+    "1565478812",
+    "1816337608",
+    "928661722"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "thread-gateway-schema.test.ts",
+   "exit": 0,
+   "s": 1,
+   "seeds": [
+    "1554452696"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "tooltip-web.test.ts",
+   "exit": 0,
+   "s": 1,
+   "seeds": [
+    "779006642"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "tour-web.test.ts",
+   "exit": 0,
+   "s": 3,
+   "seeds": [
+    "297929177"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "tree-check.test.ts",
+   "exit": 0,
+   "s": 1,
+   "seeds": [
+    "125515564"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "turn-stats-extension.test.ts",
+   "exit": 0,
+   "s": 1,
+   "seeds": [
+    "1986049365"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "turn-stats-web.test.ts",
+   "exit": 0,
+   "s": 1,
+   "seeds": [
+    "1067376848"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "turn-stats.test.ts",
+   "exit": 0,
+   "s": 2,
+   "seeds": [
+    "1342960197"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "typed-web.test.ts",
+   "exit": 0,
+   "s": 12,
+   "seeds": [
+    "1292841089"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "ui-language.test.ts",
+   "exit": 0,
+   "s": 2,
+   "seeds": [
+    "1223720864"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "update-check.test.ts",
+   "exit": 0,
+   "s": 3,
+   "seeds": [
+    "1475630102"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "update-cleanup.test.ts",
+   "exit": 0,
+   "s": 8,
+   "seeds": [
+    "2133327597"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "update-handoff-health.test.ts",
+   "exit": 0,
+   "s": 144,
+   "seeds": [
+    "2085908689"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "update-handoff.test.ts",
+   "exit": 0,
+   "s": 3,
+   "seeds": [
+    "1619423652"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "update-helper.test.ts",
+   "exit": 0,
+   "s": 4,
+   "seeds": [
+    "1029482426"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "update-package-swap.test.ts",
+   "exit": 0,
+   "s": 25,
+   "seeds": [
+    "411958934"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "update-parked-work.test.ts",
+   "exit": 0,
+   "s": 5,
+   "seeds": [
+    "2063902796"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "update-text.test.ts",
+   "exit": 0,
+   "s": 2,
+   "seeds": [
+    "337320616"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "update-web.test.ts",
+   "exit": 0,
+   "s": 1,
+   "seeds": [
+    "529277165"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "updater-rerun.test.ts",
+   "exit": 0,
+   "s": 8,
+   "seeds": [
+    "1731514855"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "usage-api.test.ts",
+   "exit": 0,
+   "s": 2,
+   "seeds": [
+    "1686450301"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "usage-chatgpt-sign-in.test.ts",
+   "exit": 0,
+   "s": 2,
+   "seeds": [
+    "319093643"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "usage-command.test.ts",
+   "exit": 0,
+   "s": 2,
+   "seeds": [
+    "203123399"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "usage-web.test.ts",
+   "exit": 0,
+   "s": 12,
+   "seeds": [
+    "607415779"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "version-particle.test.ts",
+   "exit": 1,
+   "s": 3,
+   "seeds": [
+    "1243369483"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": [
+    "MUTATION_FILE_FAILED file=version-particle.test.ts seed=1243369483",
+    "(fail) the version-particle guard kills a seeded sample of particles put back after a version [2726.31ms]"
+   ]
+  },
+  {
+   "file": "version.test.ts",
+   "exit": 0,
+   "s": 2,
+   "seeds": [
+    "1386818264"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "voice-host.test.ts",
+   "exit": 0,
+   "s": 114,
+   "seeds": [
+    "618628250"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "voice-install.test.ts",
+   "exit": 0,
+   "s": 5,
+   "seeds": [
+    "1362227252"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "voice-mic-web.test.ts",
+   "exit": 0,
+   "s": 2,
+   "seeds": [
+    "722621614"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "voice-setting.test.ts",
+   "exit": 0,
+   "s": 2,
+   "seeds": [
+    "638831737"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "voice-web.test.ts",
+   "exit": 0,
+   "s": 2,
+   "seeds": [
+    "1314961131"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "web-card-lines.test.ts",
+   "exit": 0,
+   "s": 2,
+   "seeds": [
+    "1072845213"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "web-i18n-c.test.ts",
+   "exit": 0,
+   "s": 1,
+   "seeds": [
+    "517092615"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "windows-connect.test.ts",
+   "exit": 0,
+   "s": 2,
+   "seeds": [
+    "227143689"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "windows-doctor.test.ts",
+   "exit": 0,
+   "s": 4,
+   "seeds": [
+    "1946509289"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "windows-heavy.test.ts",
+   "exit": 0,
+   "s": 4,
+   "seeds": [
+    "241017437"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "windows-install.test.ts",
+   "exit": 0,
+   "s": 12,
+   "seeds": [
+    "788215424"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "agent-android.test.ts",
+   "exit": 0,
+   "s": 39,
+   "seeds": [
+    "717261367"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "windows-keeper.test.ts",
+   "exit": 0,
+   "s": 3,
+   "seeds": [
+    "1899937805"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "windows-phone.test.ts",
+   "exit": 0,
+   "s": 4,
+   "seeds": [
+    "89573221"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "windows-restore.test.ts",
+   "exit": 0,
+   "s": 24,
+   "seeds": [
+    "1619705240"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "windows-security.test.ts",
+   "exit": 0,
+   "s": 6,
+   "seeds": [
+    "1091117618"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "windows-services.test.ts",
+   "exit": 0,
+   "s": 4,
+   "seeds": [
+    "657800944"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "windows-setup.test.ts",
+   "exit": 0,
+   "s": 3,
+   "seeds": [
+    "1702536031"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "windows-start.test.ts",
+   "exit": 0,
+   "s": 4,
+   "seeds": [
+    "852634382"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "windows-testbase.test.ts",
+   "exit": 0,
+   "s": 2,
+   "seeds": [
+    "2090844613"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "windows-unsupported.test.ts",
+   "exit": 0,
+   "s": 4,
+   "seeds": [
+    "49822583"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "windows-update.test.ts",
+   "exit": 0,
+   "s": 2,
+   "seeds": [
+    "1050262605"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "work-admission-resend.test.ts",
+   "exit": 0,
+   "s": 14,
+   "seeds": [
+    "1615065598"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "work-bounds.test.ts",
+   "exit": 0,
+   "s": 5,
+   "seeds": [
+    "1003753423"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "work-broken-card.test.ts",
+   "exit": 0,
+   "s": 4,
+   "seeds": [
+    "1849894844"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "work-chat-phones.test.ts",
+   "exit": 0,
+   "s": 2,
+   "seeds": [
+    "1178812102"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "work-chat.test.ts",
+   "exit": 0,
+   "s": 2,
+   "seeds": [
+    "1785386833"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "work-check.test.ts",
+   "exit": 0,
+   "s": 6,
+   "seeds": [
+    "268790204"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "work-detail.test.ts",
+   "exit": 0,
+   "s": 3,
+   "seeds": [
+    "1454489205"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "work-ended-hold.test.ts",
+   "exit": 1,
+   "s": 17,
+   "seeds": [
+    "1776897594"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": [
+    "MUTATION_FILE_FAILED file=work-ended-hold.test.ts seed=1776897594",
+    "(fail) work ended hold guards kill a fresh seeded sample of router mutants [17234.03ms]"
+   ]
+  },
+  {
+   "file": "work-failed-card.test.ts",
+   "exit": 0,
+   "s": 4,
+   "seeds": [
+    "345578654"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "work-figures-web.test.ts",
+   "exit": 0,
+   "s": 4,
+   "seeds": [
+    "1129474273"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "work-heavy-web.test.ts",
+   "exit": 0,
+   "s": 3,
+   "seeds": [
+    "1600165771"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "work-hold.test.ts",
+   "exit": 0,
+   "s": 29,
+   "seeds": [
+    "831820069"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "work-id-copy-web.test.ts",
+   "exit": 0,
+   "s": 1,
+   "seeds": [
+    "1450115734"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "work-instruction-done.test.ts",
+   "exit": 0,
+   "s": 83,
+   "seeds": [
+    "1289806833"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "work-mode.test.ts",
+   "exit": 0,
+   "s": 8,
+   "seeds": [
+    "2144110088"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "work-model.test.ts",
+   "exit": 0,
+   "s": 7,
+   "seeds": [
+    "1275765756"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "work-notice.test.ts",
+   "exit": 0,
+   "s": 2,
+   "seeds": [
+    "822216959"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "work-question-handoff.test.ts",
+   "exit": 0,
+   "s": 9,
+   "seeds": [
+    "890431082"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "work-question-release.test.ts",
+   "exit": 0,
+   "s": 3,
+   "seeds": [
+    "557595140"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "work-reconnect.test.ts",
+   "exit": 0,
+   "s": 3,
+   "seeds": [
+    "2115734355"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "work-recovery.test.ts",
+   "exit": 0,
+   "s": 24,
+   "seeds": [
+    "839846994"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "work-refused-resend.test.ts",
+   "exit": 0,
+   "s": 38,
+   "seeds": [
+    "1219402010"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "work-retitle.test.ts",
+   "exit": 0,
+   "s": 5,
+   "seeds": [
+    "1717683243"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "work-todo.test.ts",
+   "exit": 0,
+   "s": 2,
+   "seeds": [
+    "1201732480"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "work-user.test.ts",
+   "exit": 0,
+   "s": 13,
+   "seeds": [
+    "18893894"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "work-watch-admission.test.ts",
+   "exit": 0,
+   "s": 5,
+   "seeds": [
+    "1092680188"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "work-watch-compaction-log.test.ts",
+   "exit": 0,
+   "s": 2,
+   "seeds": [
+    "310645131"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "work-watch-holes.test.ts",
+   "exit": 0,
+   "s": 10,
+   "seeds": [
+    "339786524"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "work-watch-interrupt.test.ts",
+   "exit": 0,
+   "s": 1,
+   "seeds": [
+    "1483596639"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "work-watch-merge-wait.test.ts",
+   "exit": 0,
+   "s": 34,
+   "seeds": [
+    "503861769"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "work-watch-retest.test.ts",
+   "exit": 0,
+   "s": 11,
+   "seeds": [
+    "334062031"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "work-watch-stall.test.ts",
+   "exit": 1,
+   "s": 3,
+   "seeds": [
+    "345434763"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": [
+    "MUTATION_FILE_FAILED file=work-watch-stall.test.ts seed=345434763",
+    "(fail) work 567c0b80 guards kill a fresh seeded sample of the work watcher's stall-rule mutants [3024.89ms]"
+   ]
+  },
+  {
+   "file": "work-watch-verdict.test.ts",
+   "exit": 0,
+   "s": 12,
+   "seeds": [
+    "1665635542"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "workchat-web.test.ts",
+   "exit": 0,
+   "s": 3,
+   "seeds": [
+    "1243320240"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "workpage-pane-web.test.ts",
+   "exit": 0,
+   "s": 2,
+   "seeds": [
+    "623605946"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "workpage-web.test.ts",
+   "exit": 0,
+   "s": 2,
+   "seeds": [
+    "1579636943"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "worktodo-web.test.ts",
+   "exit": 0,
+   "s": 2,
+   "seeds": [
+    "155268189"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "zig-picture-web.test.ts",
+   "exit": 0,
+   "s": 2,
+   "seeds": [
+    "31992787"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  },
+  {
+   "file": "zig-web.test.ts",
+   "exit": 0,
+   "s": 1,
+   "seeds": [
+    "487568910"
+   ],
+   "memory": [],
+   "undecided": 0,
+   "failed": []
+  }
+ ]
+}

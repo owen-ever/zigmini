@@ -1,0 +1,101 @@
+diff --git a/packages/shared-skills/skills/data-scientist/references/execution-surfaces.md b/packages/shared-skills/skills/data-scientist/references/execution-surfaces.md
+index 3a27a13f..eb07ce18 100644
+--- a/packages/shared-skills/skills/data-scientist/references/execution-surfaces.md
++++ b/packages/shared-skills/skills/data-scientist/references/execution-surfaces.md
+@@ -48,6 +48,9 @@ import pyarrow
+ - The install goes to a user cache keyed to the kernel's interpreter version; the
+   interpreter itself is never mutated (it is frequently an externally-managed system
+   Python, and mutating it breaks other tools).
++- The script answers with a folder only when that interpreter imports polars and pyarrow from
++  it. A folder it cannot import them from is installed anew beside it and replaced only when
++  the new packages import, so two runs at the same time do not disturb each other.
+ - After injection the whole Python stack is resident: `duckdb.sql(...).pl()` hands off via
+   Arrow, `duckdb.register(name, df)` goes the other way, and Polars lazy pipelines run
+   in-kernel across cells.
+diff --git a/packages/shared-skills/skills/data-scientist/references/uv-setup.md b/packages/shared-skills/skills/data-scientist/references/uv-setup.md
+index bce4e9c9..a59939d2 100644
+--- a/packages/shared-skills/skills/data-scientist/references/uv-setup.md
++++ b/packages/shared-skills/skills/data-scientist/references/uv-setup.md
+@@ -56,7 +56,7 @@ curl -LsSf https://astral.sh/uv/install.sh | sh
+ 
+ ## PATH notes
+ 
+-- The official installers put the binary in `~/.local/bin` (Unix) or `%USERPROFILE%\.local\bin` (Windows). New shells get it automatically on most setups; an already-open shell needs `export PATH="$HOME/.local/bin:$PATH"` (Unix) or `$env:Path = "$env:USERPROFILE\.local\bin;$env:Path"` (PowerShell) once.
++- The official installers put the binary in `~/.local/bin` (Unix) or `%USERPROFILE%\.local\bin` (Windows). New shells get it automatically on most setups; an already-open shell needs `export PATH="$HOME/.local/bin:$PATH"` (Unix) or `$env:Path = "$env:USERPROFILE\.local\bin;$env:Path"` (PowerShell) once. `scripts/ensure-py-deps.sh` needs no such line: without `uv` on PATH it takes the one in `~/.local/bin`.
+ - Homebrew and winget install into their own prefixes that are already on PATH.
+ 
+ ## Upgrade to latest
+diff --git a/packages/shared-skills/skills/data-scientist/scripts/ensure-py-deps.sh b/packages/shared-skills/skills/data-scientist/scripts/ensure-py-deps.sh
+index 659281d9..c0402d63 100755
+--- a/packages/shared-skills/skills/data-scientist/scripts/ensure-py-deps.sh
++++ b/packages/shared-skills/skills/data-scientist/scripts/ensure-py-deps.sh
+@@ -3,13 +3,20 @@
+ # (never mutating the interpreter itself) and print the site directory as the ONLY
+ # stdout line. Idempotent: re-runs reuse the install. arg1 = python executable
+ # (default: python3); pass the kernel's sys.executable for kernel use.
++# "Installed" means that this interpreter imports both packages from the directory.
++# Else they are installed into a directory of this run's own beside it, which takes
++# its name only after the import works: other runs may be using or filling it. uv is
++# taken from PATH, else from ~/.local/bin, where its installer puts it.
+ set -euo pipefail
+ 
+ log() { printf '[ensure-py-deps] %s\n' "$*" >&2; }
+ 
+ PYTHON_BIN="${1:-python3}"
+ 
+-if ! command -v uv >/dev/null 2>&1; then
++UV="$(command -v uv || true)"
++# The installer of uv changes PATH for new shells only, so the shell that ran it does not see uv yet.
++if [ -z "$UV" ] && [ -x "$HOME/.local/bin/uv" ]; then UV="$HOME/.local/bin/uv"; fi
++if [ -z "$UV" ]; then
+   log "uv is required (see references/uv-setup.md); install it first."
+   exit 1
+ fi
+@@ -20,18 +27,39 @@ fi
+ 
+ TAG="$("$PYTHON_BIN" -c 'import sys; print(f"cp{sys.version_info[0]}{sys.version_info[1]}")')" \
+   || { log "not a working python interpreter: $PYTHON_BIN"; exit 1; }
++# A Windows Python ends every line it prints with CR LF.
++TAG="${TAG%$'\r'}"
++# An empty tag would name a folder that is not one interpreter's, and that folder may be removed below.
++[ -n "$TAG" ] || { log "no version from python interpreter: $PYTHON_BIN"; exit 1; }
+ CACHE_DIR="${OMO_DATA_SCIENTIST_CACHE:-$HOME/.cache/omo-data-scientist}"
+ SITE_DIR="$CACHE_DIR/py-$TAG"
+ 
+-if [ ! -d "$SITE_DIR/polars" ] || [ ! -d "$SITE_DIR/pyarrow" ]; then
+-  log "installing polars + pyarrow for $TAG into $SITE_DIR"
+-  mkdir -p "$SITE_DIR"
+-  uv pip install --python "$PYTHON_BIN" --target "$SITE_DIR" polars pyarrow 1>&2
+-fi
++# The packages Python may find elsewhere do not count: each has to come from SITE_DIR.
++IMPORT_CHECK='import os, sys
++sys.path.insert(0, sys.argv[1])
++import polars, pyarrow
++sys.exit(not all(os.path.samefile(os.path.dirname(os.path.dirname(m.__file__)), sys.argv[1]) for m in (polars, pyarrow)))'
++usable() { [ -d "$1" ] && "$PYTHON_BIN" -c "$IMPORT_CHECK" "$1" 1>&2; }
+ 
+-if [ ! -d "$SITE_DIR/polars" ]; then
+-  log "install finished but $SITE_DIR/polars is missing; inspect $SITE_DIR"
+-  exit 1
++# What is wrong with the old directory is no news to the caller: it is about to be replaced.
++if ! usable "$SITE_DIR" 2>/dev/null; then
++  log "installing polars + pyarrow for $TAG into $SITE_DIR"
++  # Another run may be doing the same, so nothing is written under the final name until the packages can be imported.
++  NEW_DIR="$SITE_DIR.$$"
++  trap 'rm -rf "$NEW_DIR"' EXIT
++  mkdir -p "$NEW_DIR"
++  # uv has to get the path: for a name such as python3 it may pick another Python, one it has downloaded before.
++  PY_EXE="$("$PYTHON_BIN" -c 'import sys; print(sys.executable)')"
++  PY_EXE="${PY_EXE%$'\r'}"
++  "$UV" pip install --python "$PY_EXE" --target "$NEW_DIR" polars pyarrow 1>&2
++  usable "$NEW_DIR" || { log "install finished but $PYTHON_BIN cannot import polars and pyarrow from $NEW_DIR"; exit 1; }
++  # If another run has put a usable one there by now, that one stays and the trap removes this run's.
++  if ! usable "$SITE_DIR" 2>/dev/null; then
++    rm -rf "$SITE_DIR"
++    mv "$NEW_DIR" "$SITE_DIR"
++    # A run that put one there in between made mv move this one inside it.
++    rm -rf "$SITE_DIR/${NEW_DIR##*/}"
++  fi
+ fi
+ 
+ printf '%s\n' "$SITE_DIR"

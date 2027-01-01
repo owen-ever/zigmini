@@ -1,4 +1,4 @@
-import { deepStrictEqual, strictEqual } from "node:assert/strict";
+import { deepStrictEqual, ok, strictEqual } from "node:assert/strict";
 import { mkdirSync, mkdtempSync, rmSync, symlinkSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -50,7 +50,11 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		const look = async (until: number) => {
 			let looks = 0;
 			const waits: number[] = [];
-			const stays = await m.staysInUse(() => ++looks < until, async (ms) => { waits.push(ms); });
+			const stays = await m.staysInUse(() => {
+				// Bug 990: a question that never gives up would fill the list of waits without end.
+				ok(looks < 1_000, "it looked without end");
+				return ++looks < until;
+			}, async (ms) => { waits.push(ms); });
 			return [stays, looks, waits.length, new Set(waits).size <= 1];
 		};
 		deepStrictEqual(await look(1), [false, 1, 0, true]);

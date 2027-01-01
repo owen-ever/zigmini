@@ -5,6 +5,7 @@ import type * as Blocks from "../../web/blockcopy.js";
 import type { DiagramMarkdown } from "../../web/diagram.js";
 import { diagramParts, renderDiagramMarkdown } from "../../web/diagram.js";
 import type * as Typed from "../../web/typed.js";
+import { withBoundedLists } from "../fixtures/bounded-lists.ts";
 import { type Guard, type MutationOperator, type MutationRegion, NUMBER_SHIFT } from "../fixtures/mutation.ts";
 import { FakeDocument, FakeNode } from "./agent-tool-web.guards.ts";
 import { nodesOf, PageNode } from "./blockcopy-web.guards.ts";
@@ -209,6 +210,7 @@ function page(m: Modules) {
 }
 
 export const GUARDS: readonly Guard<Modules>[] = [
+	{ name: "a-list-ends-after-its-last-item", run: (m) => withBoundedLists(1_000, () => strictEqual(shown(m, "- a\n- b"), "• a\n• b")) },
 	{ name: "every-case-of-the-shared-table-shows-its-words", run: (m) => {
 		ok(CASES.length >= 63);
 		for (const { name, typed, shown: expected } of CASES) strictEqual(shown(m, typed), expected, name);

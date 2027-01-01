@@ -247,6 +247,22 @@ Good to know:
 - If your antivirus program has a firewall of its own, allow this port there, too.
 - Turn the switch off before you go back to a version that doesn't have it. That version doesn't know the rule and leaves it behind when you uninstall.
 
+### An old port that is still open
+
+When you change the method, your phone uses another port. The old port can stay open in the firewall rule. This happens if you chose No in the approval window, if the firewall was off during the change, or if the rule already had the new port. Zigmini doesn't listen on the old port. But if another program uses it, other devices on your network can reach that program.
+
+**External access** then shows **A port you don't use is still open**. `zigmini doctor` warns about it, too.
+
+1. Press **Close the port**. Windows asks for an administrator's approval only after you press it.
+2. Choose Yes. Only the port your phone uses now stays open. If you choose No, nothing changes, and the page says so.
+
+Good to know:
+
+- If your phone can't connect because its own port isn't allowed yet, press **Ask again** instead. That one approval opens the new port and closes the old one.
+- The switch **Allow phones on public networks** stays as you set it.
+- The page doesn't name a port that a phone still uses. For example, you may change from **Home Wi-Fi only** to your own domain. Then TCP 8702 stays open while a phone that you enrolled at home is registered.
+- Zigmini changes only its own rules, `zigmini-phone` and `zigmini-phone-public`. Your own rules and those of other programs stay as they are.
+
 ## Update
 
 When there is a new version, open **Settings** on the web page, find **Update** and press the **Update** button. **Check now** looks for a new version. This command does the same:

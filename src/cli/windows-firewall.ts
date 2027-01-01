@@ -254,6 +254,12 @@ export interface FirewallLook {
 	readonly gate: FirewallGate | null;
 	/** Those of the ports that a phone gets to: no other one may open. */
 	readonly allowed: readonly number[];
+	/**
+	 * Bug 825: the ports that zigmini's rules open although they are none of `ports`, also while the firewall is off. A rule changes only with
+	 * an approval, so the port of an earlier method stays in it when nobody was asked or the answer was no. The rule names no program: another
+	 * one that listens there is open to the network. A range or a word ("*") was written into the rule by hand and is no port of a method.
+	 */
+	readonly unused: readonly number[];
 }
 
 /** What Windows says now: whether a prompt is open, and the rules; `view` is null as in readFirewall. */
@@ -270,11 +276,13 @@ export async function firewallState(deps: FirewallDeps): Promise<FirewallState> 
 export function judgeFirewall(ports: readonly number[], { asking, view }: FirewallState, choice: AccessChoice | null = null): FirewallLook {
 	const inTheWay = view !== null && view.on !== 0;
 	const allowed = inTheWay ? ports.filter((port) => view.rule?.ports.includes(String(port))) : ports;
-	if (asking) return { gate: "asking", allowed };
-	if (allowed.length < ports.length) return { gate: "needed", allowed };
-	if (choice !== "lan" || !inTheWay || view.rule === null) return { gate: null, allowed };
+	const named = new Set([...(view?.rule?.ports ?? []), ...(view?.publicPorts ?? [])]);
+	const unused = [...named].filter((port) => /^\d+$/.test(port)).map(Number).filter((port) => !ports.includes(port));
+	if (asking) return { gate: "asking", allowed, unused };
+	if (allowed.length < ports.length) return { gate: "needed", allowed, unused };
+	if (choice !== "lan" || !inTheWay || view.rule === null) return { gate: null, allowed, unused };
 	const open = view.rule.networks | (ports.every((port) => view.publicPorts.includes(String(port))) ? PUBLIC : 0);
-	return { gate: (view.shown & ~open) !== 0 ? "public" : null, allowed };
+	return { gate: (view.shown & ~open) !== 0 ? "public" : null, allowed, unused };
 }
 
 export async function lookAtFirewall(ports: readonly number[], deps: FirewallDeps, choice: AccessChoice | null = null): Promise<FirewallLook> {

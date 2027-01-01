@@ -1,0 +1,210 @@
+{
+  "target": "bugs 718 and 720: the owner's message line",
+  "seed": 92358920,
+  "count": 16,
+  "candidates": 173,
+  "excluded": {
+    "src/hub.ts#number-shift#0#timer = setTimeout(() => reject(new EngineAnswerTimeout()), Math.max(0, deadline - performance.now()));": "a timer of 0 ms and one of 1 ms fire alike: setTimeout raises 0 to 1",
+    "src/store.ts#number-shift#0#const open = this.db.query(\"SELECT 1 FROM main_user_open WHERE conv = ? AND message_seq = ?\").get(conv, messageSeq);": "only whether there is a row is read, not what the row holds",
+    "src/hub.ts#logical-flip#0#if (input && sessionId !== null) line?.written({ input, sessionId, command });": "with a line both sides hold: the input was recorded and the session opened just above; without a line nothing is called",
+    "src/hub.ts#relational-flip#0#if (checked - from >= missing) return;": "differs only when two readings of a clock with fractions of a millisecond are exactly the limit apart; then the next check, one answer limit later, ends it"
+  },
+  "ms": 51093,
+  "results": [
+    {
+      "id": "src/hub.ts#statement-deletion#0#this.restartLine(convId);#copy2",
+      "file": "src/hub.ts",
+      "line": 3032,
+      "operator": "statement-deletion",
+      "before": "\t\tthis.restartLine(convId);",
+      "after": "",
+      "killedBy": "messages-written-while-the-engine-starts-the-turn-of-a-work-notice-are-read-in-that-turn-and-in-order: only 1 of 3 prompts were written: warm",
+      "verdict": "killed",
+      "ms": 2719,
+      "peakBytes": 106856448
+    },
+    {
+      "id": "src/hub.ts#boolean-flip#0#message.sending = this.prompt(convId, message.text, { ...message.options, messageSeq: next.seq, admitted: true, waited: message.waited, line: {",
+      "file": "src/hub.ts",
+      "line": 4054,
+      "operator": "boolean-flip",
+      "before": "\t\t\t\tmessage.sending = this.prompt(convId, message.text, { ...message.options, messageSeq: next.seq, admitted: true, waited: message.waited, line: {",
+      "after": "\t\t\t\tmessage.sending = this.prompt(convId, message.text, { ...message.options, messageSeq: next.seq, admitted: false, waited: message.waited, line: {",
+      "killedBy": "timeout: no verdict in 20300 ms (SIGKILL)",
+      "verdict": "timeout",
+      "ms": 20337,
+      "peakBytes": 110953648
+    },
+    {
+      "id": "src/hub.ts#equality-flip#0#const counted = rt.summary !== null ? performance.now() : rt.summaryEndedAt;",
+      "file": "src/hub.ts",
+      "line": 4102,
+      "operator": "equality-flip",
+      "before": "\t\t\tconst counted = rt.summary !== null ? performance.now() : rt.summaryEndedAt;",
+      "after": "\t\t\tconst counted = rt.summary === null ? performance.now() : rt.summaryEndedAt;",
+      "killedBy": "an-unanswered-message-the-engine-shows-queued-lets-the-next-one-go: only 1 of 2 prompts were written: one",
+      "verdict": "killed",
+      "ms": 1769,
+      "peakBytes": 78872576
+    },
+    {
+      "id": "src/hub.ts#negation-removal#2#if (!queued && !onItsWay && state?.isStreaming === false && state.pendingMessageCount === 0 && !rt.running &&",
+      "file": "src/hub.ts",
+      "line": 2987,
+      "operator": "negation-removal",
+      "before": "\t\t\t\t\tif (!queued && !onItsWay && state?.isStreaming === false && state.pendingMessageCount === 0 && !rt.running &&",
+      "after": "\t\t\t\t\tif (!queued && !onItsWay && state?.isStreaming === false && state.pendingMessageCount === 0 && rt.running &&",
+      "killedBy": "a-message-the-engine-never-answers-leaves-the-turn-once-the-session-is-gone: bug 72: it would hold the conversation's turn for good",
+      "verdict": "killed",
+      "ms": 1755,
+      "peakBytes": 106823680
+    },
+    {
+      "id": "src/hub.ts#boolean-flip#0#rt.resumeHeld = false;",
+      "file": "src/hub.ts",
+      "line": 3015,
+      "operator": "boolean-flip",
+      "before": "\t\trt.resumeHeld = false;",
+      "after": "\t\trt.resumeHeld = true;",
+      "killedBy": "a-message-held-behind-one-the-engine-then-refuses-is-resumed: the hold is over, so this answer is checked once",
+      "verdict": "killed",
+      "ms": 1574,
+      "peakBytes": 104988672
+    },
+    {
+      "id": "src/hub.ts#boolean-flip#0#rt.resumeHeld = false;#copy2",
+      "file": "src/hub.ts",
+      "line": 3024,
+      "operator": "boolean-flip",
+      "before": "\t\trt.resumeHeld = false;",
+      "after": "\t\trt.resumeHeld = true;",
+      "killedBy": "an-unanswered-input-of-a-session-that-is-gone-holds-no-resume: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 1998,
+      "peakBytes": 108298240
+    },
+    {
+      "id": "src/hub.ts#boolean-flip#0#rt.lineWait = () => { again = true; gone.resolve(null); };",
+      "file": "src/hub.ts",
+      "line": 4053,
+      "operator": "boolean-flip",
+      "before": "\t\t\t\trt.lineWait = () => { again = true; gone.resolve(null); };",
+      "after": "\t\t\t\trt.lineWait = () => { again = false; gone.resolve(null); };",
+      "killedBy": "a-message-being-prepared-for-a-session-that-is-gone-goes-once-to-the-next-one: prepared again for the next session",
+      "verdict": "killed",
+      "ms": 1072,
+      "peakBytes": 103825408
+    },
+    {
+      "id": "src/hub.ts#negation-removal#0#if (rt.sessionId !== null && !rt.running) void this.reconcileMainUsers(convId, rt.sessionId, this.generation);",
+      "file": "src/hub.ts",
+      "line": 3016,
+      "operator": "negation-removal",
+      "before": "\t\tif (rt.sessionId !== null && !rt.running) void this.reconcileMainUsers(convId, rt.sessionId, this.generation);",
+      "after": "\t\tif (rt.sessionId !== null && rt.running) void this.reconcileMainUsers(convId, rt.sessionId, this.generation);",
+      "killedBy": "a-message-held-behind-one-the-engine-then-refuses-is-resumed: nothing else would ever run it",
+      "verdict": "killed",
+      "ms": 1542,
+      "peakBytes": 104267776
+    },
+    {
+      "id": "src/hub.ts#logical-flip#0#if (sent.command || this.omoStatus !== \"ready\") return;",
+      "file": "src/hub.ts",
+      "line": 4101,
+      "operator": "logical-flip",
+      "before": "\t\t\tif (sent.command || this.omoStatus !== \"ready\") return;",
+      "after": "\t\t\tif (sent.command && this.omoStatus !== \"ready\") return;",
+      "killedBy": "an-engine-command-that-runs-long-holds-nobody-and-is-not-reported: only 1 of 2 prompts were written: /ask",
+      "verdict": "killed",
+      "ms": 2302,
+      "peakBytes": 102629376
+    },
+    {
+      "id": "src/hub.ts#logical-flip#0#if (queued || (ledger && this.ledgerInputEntry(ledger, data))) return \"placed\";",
+      "file": "src/hub.ts",
+      "line": 4130,
+      "operator": "logical-flip",
+      "before": "\t\tif (queued || (ledger && this.ledgerInputEntry(ledger, data))) return \"placed\";",
+      "after": "\t\tif (queued && (ledger && this.ledgerInputEntry(ledger, data))) return \"placed\";",
+      "killedBy": "an-unanswered-message-the-engine-shows-queued-lets-the-next-one-go: only 1 of 2 prompts were written: one",
+      "verdict": "killed",
+      "ms": 1788,
+      "peakBytes": 81313792
+    },
+    {
+      "id": "src/hub.ts#equality-flip#0#item.mode === \"steer\" && (data.native_identity ? item.clientInputId === data.input_id : item.text === data.wire_message));",
+      "file": "src/hub.ts",
+      "line": 2955,
+      "operator": "equality-flip",
+      "before": "\t\t\t\t\t\titem.mode === \"steer\" && (data.native_identity ? item.clientInputId === data.input_id : item.text === data.wire_message));",
+      "after": "\t\t\t\t\t\titem.mode !== \"steer\" && (data.native_identity ? item.clientInputId === data.input_id : item.text === data.wire_message));",
+      "killedBy": "a-message-left-in-the-queue-of-a-resting-engine-is-told-once-and-then-resumed: no user-input-queued frame; shown: user-input-consumption-unknown",
+      "verdict": "killed",
+      "ms": 1865,
+      "peakBytes": 100745216
+    },
+    {
+      "id": "src/store.ts#relational-flip#0#return open === null && this.eventsFor(conv, \"main.user.dispatched\", messageSeq).length > 0;",
+      "file": "src/store.ts",
+      "line": 3754,
+      "operator": "relational-flip",
+      "before": "\t\treturn open === null && this.eventsFor(conv, \"main.user.dispatched\", messageSeq).length > 0;",
+      "after": "\t\treturn open === null && this.eventsFor(conv, \"main.user.dispatched\", messageSeq).length >= 0;",
+      "killedBy": "the-newer-record-says-whether-a-message-is-sent: nothing is recorded about it",
+      "verdict": "killed",
+      "ms": 2043,
+      "peakBytes": 107069440
+    },
+    {
+      "id": "src/hub.ts#equality-flip#0#if (rt.wakeStarting !== null || (rt.summary !== null && rt.summary.sessionId === rt.sessionId)) return;",
+      "file": "src/hub.ts",
+      "line": 4046,
+      "operator": "equality-flip",
+      "before": "\t\t\t\tif (rt.wakeStarting !== null || (rt.summary !== null && rt.summary.sessionId === rt.sessionId)) return;",
+      "after": "\t\t\t\tif (rt.wakeStarting === null || (rt.summary !== null && rt.summary.sessionId === rt.sessionId)) return;",
+      "killedBy": "messages-written-together-reach-the-engine-in-the-order-they-were-stored: only 0 of 3 prompts were written: ",
+      "verdict": "killed",
+      "ms": 1750,
+      "peakBytes": 74137600
+    },
+    {
+      "id": "src/hub.ts#logical-flip#4#if (!queued && !onItsWay && state?.isStreaming === false && state.pendingMessageCount === 0 && !rt.running &&",
+      "file": "src/hub.ts",
+      "line": 2987,
+      "operator": "logical-flip",
+      "before": "\t\t\t\t\tif (!queued && !onItsWay && state?.isStreaming === false && state.pendingMessageCount === 0 && !rt.running &&",
+      "after": "\t\t\t\t\tif (!queued && !onItsWay && state?.isStreaming === false && state.pendingMessageCount === 0 && !rt.running ||",
+      "killedBy": "a-message-the-engine-answers-only-after-two-more-turns-is-still-run: the engine still holds it, in front of its queue",
+      "verdict": "killed",
+      "ms": 1670,
+      "peakBytes": 106135552
+    },
+    {
+      "id": "src/hub.ts#boolean-flip#0#returned: () => { left = false; again = true; },",
+      "file": "src/hub.ts",
+      "line": 4056,
+      "operator": "boolean-flip",
+      "before": "\t\t\t\t\treturned: () => { left = false; again = true; },",
+      "after": "\t\t\t\t\treturned: () => { left = true; again = true; },",
+      "killedBy": "a-stop-pressed-while-a-message-was-refused-for-a-summary-is-for-its-turn: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 1951,
+      "peakBytes": 107855872
+    },
+    {
+      "id": "src/hub.ts#equality-flip#2#item.mode === \"steer\" && (data.native_identity ? item.clientInputId === data.input_id : item.text === data.wire_message));",
+      "file": "src/hub.ts",
+      "line": 2955,
+      "operator": "equality-flip",
+      "before": "\t\t\t\t\t\titem.mode === \"steer\" && (data.native_identity ? item.clientInputId === data.input_id : item.text === data.wire_message));",
+      "after": "\t\t\t\t\t\titem.mode === \"steer\" && (data.native_identity ? item.clientInputId === data.input_id : item.text !== data.wire_message));",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 2096,
+      "peakBytes": 106987520
+    }
+  ],
+  "survivors": [
+    "src/hub.ts#equality-flip#2#item.mode === \"steer\" && (data.native_identity ? item.clientInputId === data.input_id : item.text === data.wire_message));"
+  ]
+}

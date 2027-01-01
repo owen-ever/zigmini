@@ -3,7 +3,8 @@
 // The engine file itself never changes here. npm takes only its own kind of package, so the package holds that one file and the license texts;
 // the GitHub release gets the file as it is. The installer accepts either only with the size and sha256 of the pin.
 //   bun scripts/engine-pack.ts <engine file>       checks the file against the pin, writes dist/release/<package>.tgz and its pack.json
-//   bun scripts/engine-pack.ts --check-addresses   downloads the engine file from each address of the pin alone (release-pack runs this)
+//   bun scripts/engine-pack.ts --check-addresses   downloads the engine file from each address of the pin alone, and every program the engine gets
+//                                                  from our mirrors when it is first used (bug 1002); release-pack runs this
 //   bun scripts/engine-pack.ts --packages <engine file>   writes what each package from npm holds into the manifest, once per engine (bug 998)
 // Nothing is published here: the commands are printed, and a person runs them after the operator allowed the release.
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -12,6 +13,7 @@ import { basename, join, relative } from "node:path";
 import { ARTIFACT_LICENSES, checkArtifact, MODIFIED_NOTICE, sha256, unpackArtifact } from "../src/engine/artifact.ts";
 import { type ArtifactSource, download } from "../src/engine/artifact-install.ts";
 import { ENGINE_NAME } from "../src/engine/build-id.ts";
+import { addressProblems as upstreamAddresses, type Checksums, type Fetch, MIRROR_NAMES, type MirrorName, mirrorProblems } from "../host/omo-check/source/mirrors.ts";
 import { belongsOn, npmPackages, packageContent, type PackageContents } from "../src/engine/npm-packages.ts";
 import { SUPPORTED_PLATFORMS } from "../src/runtime/platform.ts";
 import { ENGINE_PATCH_DIR, type EnginePin, enginePin } from "./package-shape.ts";
@@ -40,6 +42,14 @@ export async function unreachable(source: ArtifactSource, registry?: string): Pr
 		rmSync(folder, { recursive: true });
 	}
 	return problems;
+}
+
+/** Everything a new installation downloads for its engine: the engine from each address, and the programs of the mirrors for every platform. */
+export async function checkAddresses(root: string, pin: EnginePin, registry?: string, get?: Fetch): Promise<string[]> {
+	const { downloads } = JSON.parse(readFileSync(join(root, "host/omo-check/source/inputs.json"), "utf8")) as { readonly downloads: Readonly<Record<MirrorName, Checksums>> };
+	const mirrors: string[] = [];
+	for (const name of MIRROR_NAMES) mirrors.push(...await mirrorProblems(name, downloads[name], get));
+	return [...addressProblems(pin), ...await unreachable(pin.source, registry), ...mirrors];
 }
 
 /** Why the contents in a manifest are not those of its engine: every package that a computer zigmini runs on gets, and no other engine's. */
@@ -96,6 +106,8 @@ export async function enginePack(root: string, file: string, exec: Exec = defaul
 		await unpackArtifact(file, pin.source.sha256, content);
 		// Not one byte that names this Mac or its user leaves it.
 		await checkArtifact(content, { home: homedir(), user: userInfo().username });
+		const addresses = await upstreamAddresses(content);
+		if (addresses.length > 0) return addresses;
 		const other = contentProblems(readFileSync(join(content, "bun.lock"), "utf8"), pin.source.packages);
 		if (other.length > 0) return other;
 		mkdirSync(join(folder, "licenses"), { recursive: true });
@@ -131,10 +143,10 @@ if (import.meta.main) {
 		process.exit(problems.length === 0 ? 0 : 1);
 	}
 	const check = argument === "--check-addresses", pin = enginePin(root);
-	const problems = !check ? await enginePack(root, argument) : pin === null ? [] : [...addressProblems(pin), ...await unreachable(pin.source, process.env.ZIGMINI_REGISTRY_URL || undefined)];
+	const problems = !check ? await enginePack(root, argument) : pin === null ? [] : await checkAddresses(root, pin, process.env.ZIGMINI_REGISTRY_URL || undefined);
 	for (const problem of problems) console.error(`engine-pack: ${problem}`);
 	if (problems.length > 0) process.exit(1);
-	if (check) console.log("engine-pack: every address gives the pinned engine");
+	if (check) console.log("engine-pack: every address gives the pinned engine, and the mirrors have upstream's files");
 	else if (pin !== null) {
 		console.log("engine-pack: checked. Publish the engine before the gateway, npm first:");
 		console.log("  bun scripts/release-publish.ts --engine --publish --otp <코드>");

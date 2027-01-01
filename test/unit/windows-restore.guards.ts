@@ -54,7 +54,12 @@ async function pc(m: Modules, { slots, answering, read, ...options }: Options, b
 		const windows = await w.deps.windows!(ctx);
 		const dirs: string[] = [];
 		let looks = 0;
-		w.deps = { ...w.deps, windows: async () => ({ ...windows, engines: async (agent) => { dirs.push(agent); return answering?.(++looks) ?? []; } }) };
+		w.deps = { ...w.deps, windows: async () => ({ ...windows, engines: async (agent) => {
+			// Bug 990: a wait that misses its deadline would look, and log, without end.
+			ok(dirs.length < 200, "the engines were asked without end");
+			dirs.push(agent);
+			return answering?.(++looks) ?? [];
+		} }) };
 		const logs: string[] = [];
 		await body({ w, ctx, logs, looks: () => looks, dirs, engines: m.store.windowsEngines(w.deps, ctx, () => ({}), (line) => { logs.push(line); }, read) });
 	} finally {

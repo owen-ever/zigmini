@@ -1,0 +1,6 @@
+LOOP2_CHECK refused=false opens=0 sendingAtStart=true rounds=2 stillSending=false
+(pass) the loop of sendMainWaits, session refused: false [93.84ms]
+LOOP2_CHECK refused=true opens=200 sendingAtStart=true rounds=198 stillSending=false
+(pass) the loop of sendMainWaits, session refused: true [89.15ms]
+ 2 pass
+ 0 fail

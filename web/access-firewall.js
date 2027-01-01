@@ -4,7 +4,7 @@
 /**
  * What the section shows: the gateway's sentence, whether it is a problem, whether it can ask again, whether an answer is awaited, and
  * whether the port of the chosen method is still closed. Before a choice, and while the app port is off, the sentence only explains.
- * `switching`: the answer that is awaited is about the switch for public networks alone.
+ * `switching`: the answer that is awaited is about the switch for public networks or an unused port, not about the ports of the method.
  */
 export function firewallView(body) {
 	if (!body?.firewall) return null;
@@ -62,6 +62,42 @@ export function mountPublicNetwork({ row, button, status, t, draw, submit }) {
 		render(answer, chosen) {
 			body = answer;
 			method = chosen;
+			paint();
+		},
+	};
+}
+
+/**
+ * Bug 825: the notice of a port that zigmini's rules still open although no phone uses it (`unusedPorts` of /api/access, only on Windows).
+ * Only its button asks Windows to close the port. After a no the notice stays, and the line under it says so; after a yes it goes, and
+ * `closed` tells, unless the section has to say what still keeps the phone out. `submit` sends the press, draws what the gateway says then,
+ * and tells whether it took it.
+ */
+export function mountUnusedPorts({ row, text, button, status, t, submit, closed }) {
+	let body = null, sending = false, pressed = false;
+	const paint = () => {
+		const left = body?.unusedPorts, waiting = sending || firewallView(body)?.waiting === true;
+		row.hidden = !left;
+		status.textContent = left && pressed && !waiting ? t("settings.access.unused.refused") : "";
+		if (left) {
+			text.textContent = left.text;
+			button.hidden = !left.canClose;
+			button.disabled = waiting;
+		} else if (pressed && !waiting) {
+			pressed = false;
+			if (!firewallView(body)) closed();
+		}
+	};
+	button.onclick = async () => {
+		pressed = sending = true;
+		paint();
+		pressed = await submit({ ask: true });
+		sending = false;
+		paint();
+	};
+	return {
+		render(answer) {
+			body = answer;
 			paint();
 		},
 	};

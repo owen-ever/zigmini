@@ -1,0 +1,231 @@
+{
+  "target": "bug 988 (src/hub.ts continueCutTurn and what it calls)",
+  "seed": 645104269,
+  "count": 20,
+  "candidates": 121,
+  "excluded": {},
+  "ms": 20350,
+  "results": [
+    {
+      "id": "src/hub.ts#logical-flip#0#if (!marked && await this.leftToNextEngine(rt, sessionId, finished)) return true;",
+      "file": "src/hub.ts",
+      "line": 5636,
+      "operator": "logical-flip",
+      "before": "\t\tif (!marked && await this.leftToNextEngine(rt, sessionId, finished)) return true;",
+      "after": "\t\tif (!marked || await this.leftToNextEngine(rt, sessionId, finished)) return true;",
+      "killedBy": "an answer cut by a bridge restart goes on with the continue note and without a doubt about the message: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 343
+    },
+    {
+      "id": "src/hub.ts#equality-flip#1#if (generation !== this.generation || rt.sessionId !== sessionId || rt.running || state.isStreaming === true ||",
+      "file": "src/hub.ts",
+      "line": 5629,
+      "operator": "equality-flip",
+      "before": "\t\tif (generation !== this.generation || rt.sessionId !== sessionId || rt.running || state.isStreaming === true ||",
+      "after": "\t\tif (generation !== this.generation || rt.sessionId === sessionId || rt.running || state.isStreaming === true ||",
+      "killedBy": "a cut answer is announced and goes on from the session, and the message is not sent again: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 219
+    },
+    {
+      "id": "src/hub.ts#equality-flip#1#const marked = state.holds?.some((hold) => hold.key === INTERRUPTED_RUN) === true;",
+      "file": "src/hub.ts",
+      "line": 5634,
+      "operator": "equality-flip",
+      "before": "\t\tconst marked = state.holds?.some((hold) => hold.key === INTERRUPTED_RUN) === true;",
+      "after": "\t\tconst marked = state.holds?.some((hold) => hold.key === INTERRUPTED_RUN) !== true;",
+      "killedBy": "a cut answer is announced and goes on from the session, and the message is not sent again: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 212
+    },
+    {
+      "id": "src/hub.ts#logical-flip#0#if (rt.wake && this.store.mainInputConsumed(rt.wake.input)) {",
+      "file": "src/hub.ts",
+      "line": 5743,
+      "operator": "logical-flip",
+      "before": "\t\tif (rt.wake && this.store.mainInputConsumed(rt.wake.input)) {",
+      "after": "\t\tif (rt.wake || this.store.mainInputConsumed(rt.wake.input)) {",
+      "killedBy": "a mark on a finished answer is lifted, so a waiting report reaches main, and nothing is continued: no send_custom_message number 1",
+      "verdict": "killed",
+      "ms": 2548
+    },
+    {
+      "id": "src/hub.ts#logical-flip#2#if (generation !== this.generation || rt.sessionId !== sessionId || rt.running || state.isStreaming === true ||",
+      "file": "src/hub.ts",
+      "line": 5629,
+      "operator": "logical-flip",
+      "before": "\t\tif (generation !== this.generation || rt.sessionId !== sessionId || rt.running || state.isStreaming === true ||",
+      "after": "\t\tif (generation !== this.generation || rt.sessionId !== sessionId || rt.running && state.isStreaming === true ||",
+      "killedBy": "a message sent while the cut session is looked at takes the place of the continuation: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 465
+    },
+    {
+      "id": "src/hub.ts#boolean-flip#0#else if (report) return false;",
+      "file": "src/hub.ts",
+      "line": 5641,
+      "operator": "boolean-flip",
+      "before": "\t\t\telse if (report) return false;",
+      "after": "\t\t\telse if (report) return true;",
+      "killedBy": "a work report that main read but did not publish is given again: no send_custom_message number 2",
+      "verdict": "killed",
+      "ms": 3042
+    },
+    {
+      "id": "src/hub.ts#logical-flip#0#if (itemId === null || !itemText || assistantTexts(after).some((text) => text.startsWith(itemText))) return;",
+      "file": "src/hub.ts",
+      "line": 5716,
+      "operator": "logical-flip",
+      "before": "\t\tif (itemId === null || !itemText || assistantTexts(after).some((text) => text.startsWith(itemText))) return;",
+      "after": "\t\tif (itemId === null && !itemText || assistantTexts(after).some((text) => text.startsWith(itemText))) return;",
+      "killedBy": "an answer that had written nothing yet leaves no empty message: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 874
+    },
+    {
+      "id": "src/hub.ts#negation-removal#0#const finished = turnFinished(after) && !(marked && ranOn(after));",
+      "file": "src/hub.ts",
+      "line": 5635,
+      "operator": "negation-removal",
+      "before": "\t\tconst finished = turnFinished(after) && !(marked && ranOn(after));",
+      "after": "\t\tconst finished = turnFinished(after) && (marked && ranOn(after));",
+      "killedBy": "a goal that is cut after a whole answer goes on, and the answer does not end the turn: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 594
+    },
+    {
+      "id": "src/hub.ts#statement-deletion#0#this.startMainTurn(convId);",
+      "file": "src/hub.ts",
+      "line": 5740,
+      "operator": "statement-deletion",
+      "before": "\t\tthis.startMainTurn(convId);",
+      "after": "",
+      "killedBy": "an answer that began and ended while the gateway was away is a whole turn: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 778
+    },
+    {
+      "id": "src/hub.ts#boolean-flip#0#return true;#copy4",
+      "file": "src/hub.ts",
+      "line": 5664,
+      "operator": "boolean-flip",
+      "before": "\t\treturn true;",
+      "after": "\t\treturn false;",
+      "killedBy": "a refused continuation of an answer to a work report closes it, and tells it once: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 1016
+    },
+    {
+      "id": "src/hub.ts#equality-flip#1#generation !== this.generation || rt.sessionId !== sessionId) return true;",
+      "file": "src/hub.ts",
+      "line": 5660,
+      "operator": "equality-flip",
+      "before": "\t\t\tgeneration !== this.generation || rt.sessionId !== sessionId) return true;",
+      "after": "\t\t\tgeneration !== this.generation || rt.sessionId === sessionId) return true;",
+      "killedBy": "a refusal that comes after an update took the session closes nothing: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 727
+    },
+    {
+      "id": "src/hub.ts#equality-flip#0#if (generation !== this.generation || rt.sessionId !== sessionId || rt.running || state.isStreaming === true ||",
+      "file": "src/hub.ts",
+      "line": 5629,
+      "operator": "equality-flip",
+      "before": "\t\tif (generation !== this.generation || rt.sessionId !== sessionId || rt.running || state.isStreaming === true ||",
+      "after": "\t\tif (generation === this.generation || rt.sessionId !== sessionId || rt.running || state.isStreaming === true ||",
+      "killedBy": "a cut answer is announced and goes on from the session, and the message is not sent again: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 224
+    },
+    {
+      "id": "src/hub.ts#negation-removal#0#!this.announceContinue(conv.id, recovered)) return this.closeRecoveredTurn(conv.id, \"interrupted\");",
+      "file": "src/hub.ts",
+      "line": 5568,
+      "operator": "negation-removal",
+      "before": "\t\t\t\t\t!this.announceContinue(conv.id, recovered)) return this.closeRecoveredTurn(conv.id, \"interrupted\");",
+      "after": "\t\t\t\t\tthis.announceContinue(conv.id, recovered)) return this.closeRecoveredTurn(conv.id, \"interrupted\");",
+      "killedBy": "a report whose answer a bridge restart cut is given again, and the owner is told: no send_custom_message number 2",
+      "verdict": "killed",
+      "ms": 3073
+    },
+    {
+      "id": "src/hub.ts#statement-deletion#0#this.emit(convId, \"message.final\", { itemId, text: itemText });",
+      "file": "src/hub.ts",
+      "line": 5717,
+      "operator": "statement-deletion",
+      "before": "\t\tthis.emit(convId, \"message.final\", { itemId, text: itemText });",
+      "after": "",
+      "killedBy": "what was written before the cut stays in its place, once, and the answer comes after it: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 274
+    },
+    {
+      "id": "src/hub.ts#negation-removal#0#if (turn.reportEventSeq === null && !turnFinished(currentEntries) && !turnFailed(currentEntries) &&",
+      "file": "src/hub.ts",
+      "line": 5567,
+      "operator": "negation-removal",
+      "before": "\t\t\t\tif (turn.reportEventSeq === null && !turnFinished(currentEntries) && !turnFailed(currentEntries) &&",
+      "after": "\t\t\t\tif (turn.reportEventSeq === null && turnFinished(currentEntries) && !turnFailed(currentEntries) &&",
+      "killedBy": "a report whose answer a bridge restart cut is given again, and the owner is told: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 1144
+    },
+    {
+      "id": "src/hub.ts#logical-flip#0#if (generation !== this.generation || rt.sessionId !== sessionId || rt.running || state.isStreaming === true ||",
+      "file": "src/hub.ts",
+      "line": 5629,
+      "operator": "logical-flip",
+      "before": "\t\tif (generation !== this.generation || rt.sessionId !== sessionId || rt.running || state.isStreaming === true ||",
+      "after": "\t\tif (generation !== this.generation && rt.sessionId !== sessionId || rt.running || state.isStreaming === true ||",
+      "killedBy": "an answer to the owner's message whose session an update takes while the cut is looked at is left to the next engine: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 677
+    },
+    {
+      "id": "src/hub.ts#equality-flip#0#if (answer.resumed === true || answer.reason === \"not_paused\" || answer.reason === \"stale\" ||",
+      "file": "src/hub.ts",
+      "line": 5659,
+      "operator": "equality-flip",
+      "before": "\t\tif (answer.resumed === true || answer.reason === \"not_paused\" || answer.reason === \"stale\" ||",
+      "after": "\t\tif (answer.resumed !== true || answer.reason === \"not_paused\" || answer.reason === \"stale\" ||",
+      "killedBy": "a cut answer is announced and goes on from the session, and the message is not sent again: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 204
+    },
+    {
+      "id": "src/hub.ts#equality-flip#0#if (run === \"hidden\") await this.liftCutMark(sessionId);",
+      "file": "src/hub.ts",
+      "line": 5679,
+      "operator": "equality-flip",
+      "before": "\t\tif (run === \"hidden\") await this.liftCutMark(sessionId);",
+      "after": "\t\tif (run !== \"hidden\") await this.liftCutMark(sessionId);",
+      "killedBy": "a run the engine started by itself goes on after a cut, twice at most: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 505
+    },
+    {
+      "id": "src/hub.ts#negation-removal#0#if (failed || !this.announceContinue(convId, recovered)) {",
+      "file": "src/hub.ts",
+      "line": 5648,
+      "operator": "negation-removal",
+      "before": "\t\tif (failed || !this.announceContinue(convId, recovered)) {",
+      "after": "\t\tif (failed || this.announceContinue(convId, recovered)) {",
+      "killedBy": "a cut answer is announced and goes on from the session, and the message is not sent again: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 207
+    },
+    {
+      "id": "src/hub.ts#boolean-flip#0#return true;#copy2",
+      "file": "src/hub.ts",
+      "line": 5650,
+      "operator": "boolean-flip",
+      "before": "\t\t\treturn true;",
+      "after": "\t\t\treturn false;",
+      "killedBy": "the third cut of an answer to a work report stops it, and tells it once: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 929
+    }
+  ],
+  "survivors": []
+}

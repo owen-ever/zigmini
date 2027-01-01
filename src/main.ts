@@ -359,6 +359,7 @@ const hub = new Hub(
 		cacheWarm: { ...DEFAULT_CACHE_WARM, running: (convId) => store.openWorks(convId).some((item) => workRuns(watcher.verdict(item))) },
 		guard: messageGuard,
 		cleanup: { waiting: () => updateCleanup.waiting(), turnEnded: (answered) => updateCleanup.turnEnded(answered) },
+		moving: sessionMoves,
 		documents: attachmentService,
 		agentTools: { bindings: agentToolBindings, ready: (convId) => { void agentToolDeliverer.deliverReady(convId).then(logAgentToolDelivery, logAgentToolFailure); } },
 		agentsLocked,
@@ -597,6 +598,10 @@ const mainMover = new MainMover({
 	state: (sessionId) => omo.command<MainState>("get_state", { sessionId }),
 	worksBack: () => work.attached,
 });
+/** An update takes this session to the next engine: a generation still holds it that is not the active one. */
+function sessionMoves(sessionId: string): boolean {
+	return ![undefined, omo.activeSlot].includes(omo.ownerOf(sessionId));
+}
 // Sessions released by the draining generation reopen on the active one: main through recover(), and a work when a decision
 // still waits on it (its parked question is asked again there) or when it was going on (bug 704: its watches start again and
 // its kept notices arrive). Releases during one recovery run coalesce.
@@ -619,7 +624,7 @@ function releaseRecovery(): void {
 const watcherHooks = watcher.routerHooks();
 const work = new WorkRouter(store, omo, {
 	replies: replyNotifications,
-	moving: (sessionId) => ![undefined, omo.activeSlot].includes(omo.ownerOf(sessionId)),
+	moving: sessionMoves,
 	// Improvement 477 todo 8: main's schedule tools read the settings API's own list and only propose changes.
 	schedules: new ScheduleProposals({
 		store, timeZone: config.timeZone, defaultCwd: config.omoCwd, clock: Date.now,
@@ -1459,7 +1464,7 @@ async function routeApi(req: Request, url: URL): Promise<Response> {
 	if (url.pathname === APP_VERSION_PATH) return appVersion(req, apkSource);
 	if (url.pathname === "/api/doctor" && req.method === "GET") {
 		const { approved, turns } = store.doctorCounts();
-		return Response.json({ devices: { approved }, conversations: { turns }, providers: providerCount(agentDir()) });
+		return Response.json({ devices: { approved, encrypted: encryptedPhone() }, conversations: { turns }, providers: providerCount(agentDir()) });
 	}
 	if (url.pathname === USAGE_PATH) return handleUsage(req, usageReader);
 	if (url.pathname === RESOURCES_PATH && req.method === "GET") return Response.json(await resources.view());

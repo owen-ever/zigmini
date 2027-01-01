@@ -1,0 +1,23 @@
+$ bun host/heavy-slot.ts run test --clean-env -- bun run test:parked
+$ bun scripts/test-split.ts parked
+TEST_SPLIT contract engine <user temp>_zlpvgnbclc0000gn/C/zgw-contract-engine/5.1.188-2c85f4fde85bf6d1/omo/0.0.7-beta/node_modules/.bin/omo
+TEST_SPLIT temp /tmp/zgw-test-5MgcWx
+ 3 pass
+ 0 fail
+Ran 3 tests across 1 file. [4.90s]
+ 17 pass
+ 0 fail
+Ran 17 tests across 1 file. [7.39s]
+ 6 pass
+ 0 fail
+Ran 6 tests across 1 file. [5.16s]
+ 8 pass
+ 0 fail
+Ran 8 tests across 1 file. [5.48s]
+ 197 pass
+ 0 fail
+Ran 197 tests across 41 files. [983.66s]
+TEST_SPLIT shared files=41 exit=0
+TEST_SPLIT parked files=0 left out of this run; run them with: bun run test:parked
+TEST_SPLIT result shared=41 alone=0 failed=none
+TEST_SPLIT temp removed

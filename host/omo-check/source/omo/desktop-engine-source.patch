@@ -1,0 +1,178 @@
+diff --git a/packages/omo-native/bin/lib/computer-use-doctor.js b/packages/omo-native/bin/lib/computer-use-doctor.js
+index 8c88b535..b2b2229e 100644
+--- a/packages/omo-native/bin/lib/computer-use-doctor.js
++++ b/packages/omo-native/bin/lib/computer-use-doctor.js
+@@ -135,9 +135,10 @@ export function computerUseFindings(report) {
+     case "not-installed":
+       return [
+         base(report),
+-        note("computer use engine: not installed yet; it is downloaded the first time computer use starts", {
+-          state: "not_installed",
+-        }),
++        note(
++          `computer use engine: not installed yet; it is downloaded from ${report.download} the first time computer use starts`,
++          { state: "not_installed", download: report.download },
++        ),
+         note(`computer use engine paths checked: ${report.attemptedPaths.join(", ") || "<none>"}`, {
+           paths: report.attemptedPaths,
+         }),
+diff --git a/packages/omo-native/computer-use-doctor-runtime.ts b/packages/omo-native/computer-use-doctor-runtime.ts
+index 485666e9..bbd9fe33 100644
+--- a/packages/omo-native/computer-use-doctor-runtime.ts
++++ b/packages/omo-native/computer-use-doctor-runtime.ts
+@@ -2,6 +2,8 @@ import { omoHomeDir, userHomeDir } from "../utils/src/home-directory"
+ import { dirname, join, resolve } from "node:path"
+ import { loadOmoConfig, type OmoConfigEnv } from "@oh-my-opencode/omo-config-core"
+ import {
++  DESKTOP_ENGINE_REPOSITORY,
++  desktopEngineRelease,
+   getDesktopEngineHost,
+   launchDesktopEngine,
+   type DesktopEngineLocateDiagnostic,
+@@ -56,6 +58,8 @@ export type ComputerUseDoctorReport =
+       /** No engine is installed yet and none is configured; it is downloaded on first use. */
+       readonly kind: "not-installed"
+       readonly attemptedPaths: readonly string[]
++      /** The repository and the release it is downloaded from. */
++      readonly download: string
+     })
+   | (ComputerUseDoctorBase & {
+       readonly kind: "failed"
+@@ -105,7 +109,12 @@ export async function computerUseDoctorReport(input: ComputerUseDoctorInput): Pr
+   }
+   const resolved = resolveInstalledEngine(settings.enginePath, input.env, input.version, locatorOptions)
+   if ("notInstalled" in resolved)
+-    return { ...base, kind: "not-installed", attemptedPaths: resolved.notInstalled.attemptedPaths }
++    return {
++      ...base,
++      kind: "not-installed",
++      attemptedPaths: resolved.notInstalled.attemptedPaths,
++      download: `${DESKTOP_ENGINE_REPOSITORY} v${desktopEngineRelease(input.version)}`,
++    }
+   if ("diagnostic" in resolved) return unavailable(base, resolved.diagnostic)
+   const probe = (path: string) => ({
+     probe: probeComputerUseEngine(
+diff --git a/packages/omo-senpi/src/components/computer-use/engine-source.ts b/packages/omo-senpi/src/components/computer-use/engine-source.ts
+index 0a4b5e17..dc85f871 100644
+--- a/packages/omo-senpi/src/components/computer-use/engine-source.ts
++++ b/packages/omo-senpi/src/components/computer-use/engine-source.ts
+@@ -1,6 +1,8 @@
+ import { readFileSync } from "node:fs"
+ import { dirname, join } from "node:path"
+ import {
++  DESKTOP_ENGINE_REPOSITORY,
++  desktopEngineRelease,
+   desktopEngineReleaseAssetName,
+   getDesktopEngineHost,
+   locateDesktopEngine,
+@@ -76,7 +78,7 @@ export function describeEngineSource(
+   const version = omoReleaseVersion(env)
+   const resolved = resolveInstalledEngine(enginePath, env, version, locatorOptions)
+   if ("path" in resolved) {
+-    const release = resolved.source === "cache" ? `, omo v${version}` : ""
++    const release = resolved.source === "cache" && version !== undefined ? `, omo v${desktopEngineRelease(version)}` : ""
+     return `found ${resolved.path} (${resolved.source}${release})`
+   }
+   if ("diagnostic" in resolved) {
+@@ -86,7 +88,7 @@ export function describeEngineSource(
+   }
+   const asset = desktopEngineReleaseAssetName(resolved.notInstalled.host)
+   return version !== undefined && asset !== null
+-    ? `would download ${asset} from omo v${version} on first use`
++    ? `would download ${asset} from ${DESKTOP_ENGINE_REPOSITORY} v${desktopEngineRelease(version)} on first use`
+     : `native-unavailable for ${resolved.notInstalled.host}: ${resolved.notInstalled.cause}`
+ }
+ 
+diff --git a/packages/senpi-desktop-engine/src/acquire.ts b/packages/senpi-desktop-engine/src/acquire.ts
+index 0af7d44c..c2b4b3d9 100644
+--- a/packages/senpi-desktop-engine/src/acquire.ts
++++ b/packages/senpi-desktop-engine/src/acquire.ts
+@@ -22,10 +22,15 @@ import {
+   locateDesktopEngine,
+ } from "./locator"
+ import { parseDesktopEngineChecksums } from "./checksums"
+-import { DESKTOP_ENGINE_CHECKSUMS_ASSET, desktopEngineReleaseAssetName } from "./release-assets"
++import {
++  DESKTOP_ENGINE_CHECKSUMS_ASSET,
++  DESKTOP_ENGINE_REPOSITORY,
++  desktopEngineRelease,
++  desktopEngineReleaseAssetName,
++} from "./release-assets"
+ import { isDesktopEngineRelease } from "./release-signature"
+ 
+-const RELEASE_BASE = "https://github.com/code-yeongyu/oh-my-openagent/releases/download"
++const RELEASE_BASE = `https://github.com/${DESKTOP_ENGINE_REPOSITORY}/releases/download`
+ const MUSL_SUFFIX = "-musl"
+ 
+ export interface AcquireDesktopEngineOptions {
+@@ -66,7 +71,7 @@ export function findCachedDesktopEngine(
+   if (asset === null) return { path: null, attemptedPaths }
+   const platform = host.slice(0, host.indexOf("-"))
+   const cacheRoot = options.cacheDir ?? join(omoHome(), "cache", "senpi-desktop-engine")
+-  const hostDir = join(cacheRoot, version, host)
++  const hostDir = join(cacheRoot, desktopEngineRelease(version), host)
+   if (existsSync(hostDir)) {
+     for (const entry of readdirSync(hostDir)) {
+       const match = /^([0-9a-f]{64})-[0-9a-f-]{36}$/.exec(entry)
+@@ -154,7 +159,8 @@ export async function acquireDesktopEngine(options: AcquireDesktopEngineOptions)
+       return unavailable(`Invalid omo release version: ${version}`)
+     }
+     const cacheRoot = options.cacheDir ?? join(omoHome(), "cache", "senpi-desktop-engine")
+-    const hostDir = join(cacheRoot, version, host)
++    const release = desktopEngineRelease(version)
++    const hostDir = join(cacheRoot, release, host)
+     const cached = findCachedDesktopEngine(options, (path) => {
+       attemptedPaths = [...attemptedPaths, path]
+     })
+@@ -162,7 +168,7 @@ export async function acquireDesktopEngine(options: AcquireDesktopEngineOptions)
+ 
+     if (options.allowDownload === false) return unavailable("No installed release engine")
+     const fetchRelease = options.fetch ?? globalThis.fetch
+-    const base = `${RELEASE_BASE}/v${version}`
++    const base = `${RELEASE_BASE}/v${release}`
+     attemptedPaths = [...attemptedPaths, join(hostDir, asset)]
+     const [binaryResponse, checksumsResponse] = await Promise.all([
+       fetchRelease(`${base}/${asset}`, { signal: AbortSignal.timeout(30_000) }),
+@@ -213,7 +219,7 @@ export async function launchDesktopEngine<T>(
+     {
+       path: source.path,
+       sha256: source.sha256,
+-      version: options.version,
++      version: desktopEngineRelease(options.version),
+       directory: join(options.installDir ?? join(omoHome(), "engines", "senpi-desktop-engine"), options.host),
+     },
+     (path) => {
+diff --git a/packages/senpi-desktop-engine/src/index.ts b/packages/senpi-desktop-engine/src/index.ts
+index 9e26c241..6e8b507a 100644
+--- a/packages/senpi-desktop-engine/src/index.ts
++++ b/packages/senpi-desktop-engine/src/index.ts
+@@ -39,5 +39,7 @@ export {
+ export {
+   DESKTOP_ENGINE_CHECKSUMS_ASSET,
+   DESKTOP_ENGINE_RELEASE_HOSTS,
++  DESKTOP_ENGINE_REPOSITORY,
++  desktopEngineRelease,
+   desktopEngineReleaseAssetName,
+ } from "./release-assets"
+diff --git a/packages/senpi-desktop-engine/src/release-assets.ts b/packages/senpi-desktop-engine/src/release-assets.ts
+index bb5f2534..2082d35f 100644
+--- a/packages/senpi-desktop-engine/src/release-assets.ts
++++ b/packages/senpi-desktop-engine/src/release-assets.ts
+@@ -1,3 +1,17 @@
++/**
++ * zigmini desktop-engine-source: the releases of this repository hold upstream's files unchanged, under the tag of the OMO release they
++ * come from.
++ */
++export const DESKTOP_ENGINE_REPOSITORY = "owen-ever/zigmini-desktop-engine"
++
++/**
++ * The OMO release a version is built from. An engine zigmini builds has its own name behind it (`5.1.188-zigmini.0.0.7-beta`), and no
++ * release carries that name.
++ */
++export function desktopEngineRelease(version: string): string {
++  return version.replace(/[-.]zigmini\..*$/, "")
++}
++
+ /** Release assets and cache names shared by the publisher and acquisition API. */
+ export const DESKTOP_ENGINE_CHECKSUMS_ASSET = "senpi-desktop-engine-checksums.txt"
+ export const DESKTOP_ENGINE_RELEASE_HOSTS = [

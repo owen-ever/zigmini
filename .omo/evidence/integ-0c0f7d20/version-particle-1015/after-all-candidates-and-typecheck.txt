@@ -1,0 +1,11 @@
+$ bun host/heavy-slot.ts run mutation --clean-env -- bun "/tmp/zgw-0c0f7d20/all.ts" "~/Developer/zigmini-gateway-wt/version-particle-1015-0c0f7d20"
+MUTATION_CONTROL ms=121 limit=10000 base=10000
+ALL_CANDIDATES total=231 rule_missed=0 guard_missed=0
+error: Cannot find module '/private/tmp/zgw-0c0f7d20/listed-running.guards.ts' from ''
+
+Bun v1.4.2 (macOS arm64)
+error: script "heavy" exited with code 1
+EXIT=1
+$ bun host/heavy-slot.ts run test --clean-env -- bun run typecheck
+$ tsc --noEmit
+EXIT=0

@@ -1,5 +1,6 @@
 import { realpathSync, rmSync, statSync } from "node:fs";
 import { join } from "node:path";
+import { watchMemory } from "./mutation-memory.ts";
 
 // Bug 137: the only code that removes runner temp dirs, kept out of every mutation region so a mutant of the runners
 // (test/fixtures/mutation.ts, scripts/mutation-run.ts) cannot point it at a system path. A mutant once removed the bun binary.
@@ -67,30 +68,41 @@ export class MutationLeafError extends Error {
 	}
 }
 
-type LeafOutcome = { readonly kind: "timeout" } | { readonly kind: "verdict"; readonly killedBy: string | null };
+type LeafOutcome = { readonly kind: "timeout" } | { readonly kind: "memory" } | { readonly kind: "verdict"; readonly killedBy: string | null };
 
 export async function runLeafChild(command: readonly string[], options: {
 	readonly cwd: string;
 	readonly temp: string;
 	readonly cleanup: readonly string[];
 	readonly limitMs: number;
-}): Promise<LeafOutcome> {
+	readonly limitBytes: number;
+}): Promise<LeafOutcome & { readonly peakBytes: number | undefined }> {
 	const supervisor = Bun.spawn(superviseLeaf(command, options.cleanup, options.limitMs), {
 		cwd: options.cwd, env: { ...process.env, TMPDIR: options.temp, [LEAF_CHILD_ENV]: "1" },
 		stdin: "pipe", stdout: "pipe", stderr: "pipe",
+	});
+	// Bug 990: a signal makes the supervisor end its child and report it as interrupted.
+	let overMemory = false;
+	const memory = watchMemory(supervisor.pid, options.limitBytes, () => {
+		overMemory = true;
+		supervisor.kill("SIGTERM");
 	});
 	// Keep the ownership pipe open until the supervisor has waited for the child and cleaned the paths.
 	const [code, stdout, stderr] = await Promise.all([
 		supervisor.exited, new Response(supervisor.stdout).text(), new Response(supervisor.stderr).text(),
 	]);
+	const peakBytes = memory.end(supervisor.resourceUsage()!.maxRSS);
 	const receiptAt = stderr.lastIndexOf(LEAF_CLEANUP);
 	const diagnostic = (receiptAt === -1 ? stderr : stderr.slice(0, receiptAt)).trim();
 	const tail = diagnostic.split("\n").at(-1) ?? "";
 	const receipt = receiptAt === -1 ? "" : stderr.slice(receiptAt + LEAF_CLEANUP.length);
-	if (receipt === "interrupted\n" && code === 124) throw new MutationLeafError("interrupted", code, tail);
+	if (receipt === "interrupted\n" && code === 124) {
+		if (overMemory) return { kind: "memory", peakBytes };
+		throw new MutationLeafError("interrupted", code, tail);
+	}
 	const timedOut = receipt === "timeout\n" && code === 124;
 	if (!timedOut && receipt !== "exited\n") throw new MutationLeafError("cleanup", code, tail);
-	return leafVerdict(stdout, code, timedOut, tail);
+	return { ...leafVerdict(stdout, code, timedOut, tail), peakBytes };
 }
 
 function leafVerdict(stdout: string, code: number, timedOut: boolean, tail: string): LeafOutcome {

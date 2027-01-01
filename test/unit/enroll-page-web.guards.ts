@@ -115,7 +115,7 @@ function accessPage(m: Modules) {
 	const area = (name: string) => ({ setAddress: (address: string | null | undefined) => { told.push([name, address]); } });
 	const choices = JSON.parse(m.app.match(/^const ACCESS_CHOICES = (\[[^\]]*\]);/m)?.[1] ?? "null") as string[];
 	const fns = appFunctions<{ showAccessMessage: (text: string, error: boolean) => void; renderAccess: (body: unknown) => void; renderAccessChoice: () => void }>(m.app, ["showAccessMessage", "setPhoneAddress", "renderAccessChoice", "renderAccess"], {
-		accessEls, firewallView, publicNetwork: { render: () => {} }, ACCESS_CHOICES: choices, t, enrollment: area("enroll"), appDownload: area("download"),
+		accessEls, firewallView, publicNetwork: { render: () => {} }, unusedPorts: { render: () => {} }, ACCESS_CHOICES: choices, t, enrollment: area("enroll"), appDownload: area("download"),
 	});
 	/** What the block shows after one answer of GET /api/access. */
 	const read = (body: unknown) => {

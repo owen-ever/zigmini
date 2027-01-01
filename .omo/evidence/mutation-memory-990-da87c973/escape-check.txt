@@ -1,0 +1,5 @@
+ESCAPE_GUARD before: fail: the tokenizer read without end
+ESCAPE_GUARD after: pass
+ESCAPE_TARGETS files=579 different=0 
+ESCAPE_TOKENS files=2194 tokens=4063275 different=0 
+ESCAPE_SELECTION same=true bytes=25291

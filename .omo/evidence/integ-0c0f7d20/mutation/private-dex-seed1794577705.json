@@ -1,0 +1,153 @@
+{
+  "seed": 1794577705,
+  "count": 12,
+  "candidates": 26,
+  "excluded": {},
+  "results": [
+    {
+      "id": "private-dex-0",
+      "file": "src/security/dex-strings.ts",
+      "line": 119,
+      "operator": "semantic-change",
+      "before": "\tif (ids.count === 0 && (sections.size !== 2 || dataStart !== 112 || map !== dataStart || mapEnd !== map + 4 + mapCount * 12)) throw new DexFormatError(\"empty_strings\");",
+      "after": "",
+      "killedBy": "rejects zero string counts with retained map true zipped false: Missing expected exception.",
+      "verdict": "killed",
+      "ms": 61,
+      "peakBytes": 41304064
+    },
+    {
+      "id": "private-dex-1",
+      "file": "src/security/dex-strings.ts",
+      "line": 185,
+      "operator": "semantic-change",
+      "before": "\tconst declared = new Set<string>();",
+      "after": "const declared = new Set(references.flatMap((method) => { const source = sources.get(method.type); return source ? [`${source.packageName}\\n${source.file}\\n${method.name}`] : []; }));",
+      "killedBy": "retains host detection for a reference without an encoded declaration: false == true",
+      "verdict": "killed",
+      "ms": 64,
+      "peakBytes": 43057152
+    },
+    {
+      "id": "private-dex-19",
+      "file": "src/security/dex-strings.ts",
+      "line": 182,
+      "operator": "semantic-change",
+      "before": "\t\tconst name = textAt(uint(at + 4));",
+      "after": "const name = \"getValue\";",
+      "killedBy": "retains host detection with different getter: false == true",
+      "verdict": "killed",
+      "ms": 65,
+      "peakBytes": 46972928
+    },
+    {
+      "id": "private-dex-10",
+      "file": "src/security/dex-strings.ts",
+      "line": 63,
+      "operator": "semantic-change",
+      "before": "\tif (uint(32) !== bytes.length || uint(36) !== 112 || uint(40) !== 0x12345678) throw new DexFormatError(\"header\");",
+      "after": "",
+      "killedBy": "fails closed on wrong endian: Missing expected exception.",
+      "verdict": "killed",
+      "ms": 68,
+      "peakBytes": 48349184
+    },
+    {
+      "id": "private-dex-7",
+      "file": "src/security/dex-strings.ts",
+      "line": 223,
+      "operator": "semantic-change",
+      "before": "\t\t\t\t\tif (noCode ? code !== 0 : !section || code % 4 !== 0 || code < section.offset || code > section.end - 16) throw new DexFormatError(\"method_code\");",
+      "after": "",
+      "killedBy": "rejects invalid declaration encoded code offset: Missing expected exception.",
+      "verdict": "killed",
+      "ms": 63,
+      "peakBytes": 44154880
+    },
+    {
+      "id": "private-dex-23",
+      "file": "src/security/repo-scan.ts",
+      "line": 386,
+      "operator": "semantic-change",
+      "before": "\t\t\tconst found = locatedPrivate(text, set, true, file, body, offset)",
+      "after": "const found = locatedPrivate(\"\", set, true, file, body, offset)",
+      "killedBy": "retains host detection for a reference without an encoded declaration: false == true",
+      "verdict": "killed",
+      "ms": 62,
+      "peakBytes": 42991616
+    },
+    {
+      "id": "private-dex-18",
+      "file": "src/security/dex-strings.ts",
+      "line": 39,
+      "operator": "semantic-change",
+      "before": "\t\t\t\tunit = ((lead & 31) << 6) | (second & 63);",
+      "after": "unit = 65;",
+      "killedBy": "decodes MUTF8 null surrogate and multibyte strings without joining: private_scan_dex_mutf8",
+      "verdict": "killed",
+      "ms": 66,
+      "peakBytes": 47349760
+    },
+    {
+      "id": "private-dex-20",
+      "file": "src/security/dex-strings.ts",
+      "line": 239,
+      "operator": "semantic-change",
+      "before": "\t\tconst sourcePackage = packageName !== undefined && file !== undefined && declared.has(`${packageName}\\n${file}\\n${getter}`) ? packageName : null;",
+      "after": "const sourcePackage = packageName ?? null;",
+      "killedBy": "retains host detection for a reference without an encoded declaration: false == true",
+      "verdict": "killed",
+      "ms": 64,
+      "peakBytes": 42713088
+    },
+    {
+      "id": "private-dex-6",
+      "file": "src/security/dex-strings.ts",
+      "line": 219,
+      "operator": "semantic-change",
+      "before": "\t\t\t\t\tif (!method || method.type !== owner) throw new DexFormatError(\"method_owner\");",
+      "after": "if (!method) throw new DexFormatError(\"method_owner\");",
+      "killedBy": "rejects invalid declaration method owner differs from class: Missing expected exception.",
+      "verdict": "killed",
+      "ms": 63,
+      "peakBytes": 43368448
+    },
+    {
+      "id": "private-dex-9",
+      "file": "src/security/dex-strings.ts",
+      "line": 60,
+      "operator": "semantic-change",
+      "before": "\tif (!/^dex\\n0(?:35|37|38|39|40)\\0$/.test(magic)) throw new DexFormatError(\"version\");",
+      "after": "",
+      "killedBy": "fails closed on unsupported version: Missing expected exception.",
+      "verdict": "killed",
+      "ms": 67,
+      "peakBytes": 47792128
+    },
+    {
+      "id": "private-dex-21",
+      "file": "src/security/dex-strings.ts",
+      "line": 239,
+      "operator": "semantic-change",
+      "before": "\t\tconst sourcePackage = packageName !== undefined && file !== undefined && declared.has(`${packageName}\\n${file}\\n${getter}`) ? packageName : null;",
+      "after": "const sourcePackage = packageName !== undefined && [...declared].some((entry) => entry.endsWith(`\\n${getter}`)) ? packageName : null;",
+      "killedBy": "retains host detection with different package: false == true",
+      "verdict": "killed",
+      "ms": 65,
+      "peakBytes": 46891008
+    },
+    {
+      "id": "private-dex-4",
+      "file": "src/security/dex-strings.ts",
+      "line": 156,
+      "operator": "semantic-change",
+      "before": "\t\tif (!/^[VZBSCIJFDL][ZBSCIJFDL]*$/.test(shorty) || textAt(uint(at)) !== shorty) throw new DexFormatError(\"prototype_shorty\");",
+      "after": "",
+      "killedBy": "rejects invalid declaration prototype shorty index: Missing expected exception.",
+      "verdict": "killed",
+      "ms": 61,
+      "peakBytes": 43040768
+    }
+  ],
+  "survivors": []
+}

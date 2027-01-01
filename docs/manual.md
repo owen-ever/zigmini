@@ -745,6 +745,11 @@ With **Home Wi-Fi only**, you set nothing extra. Keep these points in mind.
 - If you change to another method and Windows allows the change, the switch is turned off.
 - You can't turn it on while the Windows firewall is off, because it would change nothing.
 
+**A port you don't use is still open (Windows).** This notice can appear after you change the method. The Windows firewall then still lets other devices in on the port that your phone used before. Zigmini doesn't use that port any more, but another program could.
+
+- Press **Close the port** and choose Yes when Windows asks for an administrator's approval. Your phone stays connected. If you choose No, nothing changes, and the page says so.
+- If your phone can't connect because its own port isn't allowed yet, press **Ask again** instead. That one approval opens the new port and closes the old one.
+
 #### Download the app
 
 Click **Create** to show a QR for the Android app (APK) and the app version. Scan the QR with the phone camera, get the APK and install it. The phone must allow installs from unknown sources. The QR stays for 10 minutes, and you can use it more than once in that time. When it's gone, click **Create** again.
@@ -1269,6 +1274,8 @@ The conversation may keep going while a question waits. If you can't tell whethe
 
 - Web: click **Update** in settings (2.8).
 - Mac terminal: run `zigmini update`. For a given version, run `zigmini update <version>`.
+
+If main is using a tool when you update, main goes on with that work on the new version. Until the answer is there, main shows as answering, and you can stop it. A message you send in the meantime waits until the tool has ended, about two minutes at most. It stays in the chat, and a gray line says why it waits. Main reads it after what it's writing. **Stop** ends only the older work, so main still answers the message that waits.
 
 A new version can replace something that main's memories or your rule files still tell main to do. After such an update, once main has given its first answer, the gateway looks for those sentences. If it finds some, main corrects its own memories and tells you in a sentence or two. Main doesn't change a rule file (`~/.zigmini/rules.md`, `~/.omo/agent/AGENTS.md`) without asking: one inbox card shows each sentence before and after the change. If you say no, the file stays as it is and main doesn't ask again. This happens once for each replaced feature. A new installation doesn't get it.
 

@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { removeTemp } from "../fixtures/mutation-safe.ts";
 import { enumerateMutants, type GuardSpec, type MutantResult, type MutationRegion, NUMBER_SHIFT, RELATIONAL_FLIP, runControl, runMutant, sampleMutants } from "../fixtures/mutation.ts";
-import { CHILD_REGIONS, CONTROL_REGIONS, COPY, RUN_REGIONS, SLOT_REGIONS, SUPERVISOR_REGIONS, TIMING_REGIONS, TREE_REGIONS } from "../unit/mutation-runner.guards.ts";
+import { CHILD_REGIONS, CONTROL_REGIONS, COPY, MEMORY_REGIONS, RUN_REGIONS, SLOT_REGIONS, SUPERVISOR_REGIONS, TIMING_REGIONS, TREE_REGIONS } from "../unit/mutation-runner.guards.ts";
 
 // Local only (bun run test:mutation, before a dev merge); not part of test:all or CI. ZGW_MUTATION_SEED replays a run.
 // Bug 121: mutates the mutation runners themselves (test/fixtures/mutation.ts, scripts/mutation-run.ts); each mutant tree
@@ -23,6 +23,8 @@ afterAll(() => removeTemp(SANDBOX));
 
 /** Mutants that cannot change behavior, with the reason. A surviving mutant not listed here fails the run. */
 const EQUIVALENT: Record<string, string> = {
+	"test/fixtures/mutation.ts#number-shift#0#return Math.min(Math.max(CONTROL_MEMORY_FACTOR * (controlBytes ?? 0), MEMORY_FLOOR_BYTES), computerBytes / 2);":
+		"a control of 1 byte instead of 0 gives 4 bytes, which Math.max replaces by the floor of 2 GiB in both cases",
 	"scripts/mutation-run.ts#number-shift#0#}, limitS * 1000);":
 		"changes a millisecond conversion by 0.1%; limits and reports are whole seconds, so no deterministic guard can tell the two apart",
 	"scripts/mutation-run.ts#number-shift#0#const deadline = started + TOTAL_S * 1000;":
@@ -60,7 +62,10 @@ async function sweep(name: string, regions: readonly MutationRegion[], spec: Gua
 }
 
 test("bug 121 verdict guards kill a seeded sample of mutants of the child-process verdict and tree kill", () =>
-	sweep("child", CHILD_REGIONS, { module: GUARDS_MODULE, guards: ["VERDICT_GUARDS"], copy: COPY, timeoutMs: 80_000 }), 300_000);
+	sweep("child", CHILD_REGIONS, { module: GUARDS_MODULE, guards: ["VERDICT_GUARDS", "MEMORY_GUARDS", "MEMORY_LIMIT_GUARDS"], copy: COPY, timeoutMs: 80_000 }), 300_000);
+
+test("bug 990 memory guards kill a seeded sample of mutants of the memory limit and its readings", () =>
+	sweep("memory", MEMORY_REGIONS, { module: GUARDS_MODULE, guards: ["MEMORY_LIMIT_GUARDS", "MEMORY_GUARDS"], copy: COPY, timeoutMs: 40_000 }), 300_000);
 
 test("bug 121 verdict guards kill a seeded sample of mutants of the mutant tree", () =>
 	sweep("tree", TREE_REGIONS, { module: GUARDS_MODULE, guards: ["VERDICT_GUARDS"], copy: COPY, timeoutMs: 80_000 }, 2), 300_000);
@@ -75,7 +80,7 @@ test("improvement 514 script guards kill a seeded sample of mutants of the run s
 	sweep("script-slot", SLOT_REGIONS, { module: GUARDS_MODULE, guards: ["SCRIPT_GUARDS"], copy: COPY, timeoutMs: 160_000 }, 2), 300_000);
 
 test("improvement 514 timing guards kill a seeded sample of mutants of the calibrated limit and suite budget", () =>
-	sweep("timing", TIMING_REGIONS, { module: GUARDS_MODULE, guards: ["TIMING_GUARDS"], copy: COPY, timeoutMs: 45_000 }), 300_000);
+	sweep("timing", TIMING_REGIONS, { module: GUARDS_MODULE, guards: ["TIMING_GUARDS", "MEMORY_LIMIT_GUARDS"], copy: COPY, timeoutMs: 45_000 }), 300_000);
 
 test("bug 121 script guards kill a seeded sample of mutants of the run script's file and run limits", () =>
 	sweep("script-run", RUN_REGIONS, { module: GUARDS_MODULE, guards: ["SCRIPT_GUARDS"], copy: COPY, timeoutMs: 160_000 }, 2), 300_000);

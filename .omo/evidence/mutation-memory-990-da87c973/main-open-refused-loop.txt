@@ -1,0 +1,5 @@
+LOOP_CHECK opens=200 stopAt=200 errors=199 ms=32 first=Could not send the work result notification: open refused
+(pass) how often main's session is opened for one waiting report [77.77ms]
+ 1 pass
+ 0 fail
+Ran 1 test across 1 file. [98.00ms]

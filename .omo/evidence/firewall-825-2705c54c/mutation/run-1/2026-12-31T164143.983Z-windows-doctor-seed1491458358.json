@@ -1,0 +1,185 @@
+{
+  "target": "windows-doctor",
+  "seed": 1491458358,
+  "count": 16,
+  "results": [
+    {
+      "id": "src/supervisor/commands.ts#boolean-flip#0#}, () => false);",
+      "file": "src/supervisor/commands.ts",
+      "line": 381,
+      "operator": "boolean-flip",
+      "before": "\t\t}, () => false);",
+      "after": "\t\t}, () => true);",
+      "killedBy": "an-engine-is-left-while-its-pipe-answers-or-hangs-and-gone-when-it-refuses: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 186
+    },
+    {
+      "id": "src/cli/doctor-windows.ts#statement-deletion#0#if (on === 0) return item(\"ok\", say(\"doctorFirewallOff\"));",
+      "file": "src/cli/doctor-windows.ts",
+      "line": 125,
+      "operator": "statement-deletion",
+      "before": "\tif (on === 0) return item(\"ok\", say(\"doctorFirewallOff\"));",
+      "after": "",
+      "killedBy": "git-bash-is-needed-and-the-firewall-counts-only-while-the-phone-connection-is-on: TCP 8702",
+      "verdict": "killed",
+      "ms": 176
+    },
+    {
+      "id": "src/cli/doctor-windows.ts#equality-flip#2#if (supervisor === null || (running !== null && running === installed)) return [];",
+      "file": "src/cli/doctor-windows.ts",
+      "line": 27,
+      "operator": "equality-flip",
+      "before": "\tif (supervisor === null || (running !== null && running === installed)) return [];",
+      "after": "\tif (supervisor === null || (running !== null && running !== installed)) return [];",
+      "killedBy": "a-healthy-pc-shows-the-mac-items-that-apply-and-its-own-and-nothing-of-launchd-or-voice: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 173
+    },
+    {
+      "id": "src/cli/doctor-windows.ts#boolean-flip#0#const ports = portsInUse(ctx, access, false);",
+      "file": "src/cli/doctor-windows.ts",
+      "line": 111,
+      "operator": "boolean-flip",
+      "before": "\tconst ports = portsInUse(ctx, access, false);",
+      "after": "\tconst ports = portsInUse(ctx, access, true);",
+      "killedBy": "git-bash-is-needed-and-the-firewall-counts-only-while-the-phone-connection-is-on: 4 3 8701 {\"choice\":\"tailscale\",\"url\":\"http://pc.example.com:8701\"}",
+      "verdict": "killed",
+      "ms": 178
+    },
+    {
+      "id": "src/supervisor/account.ts#logical-flip#1#const starts = io.exists(starter) && settings?.version === LOGIN_VERSION && JSON.stringify(settings.args) === JSON.stringify(loginArgs);",
+      "file": "src/supervisor/account.ts",
+      "line": 175,
+      "operator": "logical-flip",
+      "before": "\tconst starts = io.exists(starter) && settings?.version === LOGIN_VERSION && JSON.stringify(settings.args) === JSON.stringify(loginArgs);",
+      "after": "\tconst starts = io.exists(starter) && settings?.version === LOGIN_VERSION || JSON.stringify(settings.args) === JSON.stringify(loginArgs);",
+      "killedBy": "every-windows-item-speaks-both-languages-without-a-word-about-a-mac: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 183
+    },
+    {
+      "id": "src/cli/doctor-windows.ts#equality-flip#0#if (unused.length === 0) return [];",
+      "file": "src/cli/doctor-windows.ts",
+      "line": 101,
+      "operator": "equality-flip",
+      "before": "\tif (unused.length === 0) return [];",
+      "after": "\tif (unused.length !== 0) return [];",
+      "killedBy": "a-healthy-pc-shows-the-mac-items-that-apply-and-its-own-and-nothing-of-launchd-or-voice: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 176
+    },
+    {
+      "id": "src/cli/doctor-windows.ts#boolean-flip#0#acted = true;",
+      "file": "src/cli/doctor-windows.ts",
+      "line": 178,
+      "operator": "boolean-flip",
+      "before": "\t\tacted = true;",
+      "after": "\t\tacted = false;",
+      "killedBy": "fix-repairs-the-account-without-touching-a-service-and-says-when-nothing-can-be-fixed: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 189
+    },
+    {
+      "id": "src/cli/doctor-windows.ts#equality-flip#0#if (view.supervisor === null) return { id, label, status: \"warn\", detail: say(\"doctorServiceUnknown\") };",
+      "file": "src/cli/doctor-windows.ts",
+      "line": 45,
+      "operator": "equality-flip",
+      "before": "\t\t\t\tif (view.supervisor === null) return { id, label, status: \"warn\", detail: say(\"doctorServiceUnknown\") };",
+      "after": "\t\t\t\tif (view.supervisor !== null) return { id, label, status: \"warn\", detail: say(\"doctorServiceUnknown\") };",
+      "killedBy": "a-healthy-pc-shows-the-mac-items-that-apply-and-its-own-and-nothing-of-launchd-or-voice: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 173
+    },
+    {
+      "id": "src/supervisor/commands.ts#boolean-flip#0#let changed = false;",
+      "file": "src/supervisor/commands.ts",
+      "line": 331,
+      "operator": "boolean-flip",
+      "before": "\tlet changed = false;",
+      "after": "\tlet changed = true;",
+      "killedBy": "fix-brings-a-dead-supervisor-back-and-leaves-the-services-it-took-over-running: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 183
+    },
+    {
+      "id": "src/cli/rotate-main.ts#statement-deletion#0#if (!isWindows(platform)) return await run();",
+      "file": "src/cli/rotate-main.ts",
+      "line": 458,
+      "operator": "statement-deletion",
+      "before": "\t\tif (!isWindows(platform)) return await run();",
+      "after": "",
+      "killedBy": "a-stop-that-throws-is-a-failed-stop-so-the-runner-turns-the-gateway-on-again: Missing expected rejection.",
+      "verdict": "killed",
+      "ms": 188
+    },
+    {
+      "id": "src/cli/doctor-windows.ts#equality-flip#1#const wrong = (id: string) => report.items.some((item) => item.id === id && item.status !== \"ok\");",
+      "file": "src/cli/doctor-windows.ts",
+      "line": 171,
+      "operator": "equality-flip",
+      "before": "\tconst wrong = (id: string) => report.items.some((item) => item.id === id && item.status !== \"ok\");",
+      "after": "\tconst wrong = (id: string) => report.items.some((item) => item.id === id && item.status === \"ok\");",
+      "killedBy": "fix-restarts-the-broken-service-alone-and-a-healthy-pc-not-at-all: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 182
+    },
+    {
+      "id": "src/supervisor/commands.ts#equality-flip#0#started = connection.services.filter((service) => service.pid !== null && !records.some((record) => record.process?.pid === service.pid)).map((service) => service.name);",
+      "file": "src/supervisor/commands.ts",
+      "line": 344,
+      "operator": "equality-flip",
+      "before": "\t\t\tstarted = connection.services.filter((service) => service.pid !== null && !records.some((record) => record.process?.pid === service.pid)).map((service) => service.name);",
+      "after": "\t\t\tstarted = connection.services.filter((service) => service.pid === null && !records.some((record) => record.process?.pid === service.pid)).map((service) => service.name);",
+      "killedBy": "fix-brings-a-dead-supervisor-back-and-leaves-the-services-it-took-over-running: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 195
+    },
+    {
+      "id": "src/cli/doctor-windows.ts#boolean-flip#0#const ports = portsInUse(ctx, access, encryptedPhone ?? false);",
+      "file": "src/cli/doctor-windows.ts",
+      "line": 102,
+      "operator": "boolean-flip",
+      "before": "\tconst ports = portsInUse(ctx, access, encryptedPhone ?? false);",
+      "after": "\tconst ports = portsInUse(ctx, access, encryptedPhone ?? true);",
+      "killedBy": "bug-825-a-port-that-the-rules-open-for-no-phone-is-a-warning-that-says-what-to-do-and-one-that-a-phone-may-use-is-not: 2 3 8701,9701 {\"choice\":\"tailscale\",\"url\":\"http://pc.example.com:8701\"} undefined: The Windows firewall still lets other devices in on a port that your phone used before (TCP port 9701). The method you chose doesn't need it. If another program uses that port, other devices on your network can reach that program, so it's better to close it. When an administrator allows the port your phone uses now (TCP port 8701, 8702), this one is closed, too.",
+      "verdict": "killed",
+      "ms": 180
+    },
+    {
+      "id": "src/cli/doctor-windows.ts#equality-flip#0#const runs = await checks.bridgeEngine() === \"running\";",
+      "file": "src/cli/doctor-windows.ts",
+      "line": 68,
+      "operator": "equality-flip",
+      "before": "\tconst runs = await checks.bridgeEngine() === \"running\";",
+      "after": "\tconst runs = await checks.bridgeEngine() !== \"running\";",
+      "killedBy": "a-gateway-without-its-engine-restarts-the-bridge-only-when-the-bridges-engine-is-gone: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 181
+    },
+    {
+      "id": "src/cli/rotate-main.ts#statement-deletion#0#return await run();",
+      "file": "src/cli/rotate-main.ts",
+      "line": 460,
+      "operator": "statement-deletion",
+      "before": "\t\t\treturn await run();",
+      "after": "",
+      "killedBy": "a-stop-that-throws-is-a-failed-stop-so-the-runner-turns-the-gateway-on-again: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 185
+    },
+    {
+      "id": "src/supervisor/account.ts#logical-flip#0#const starts = io.exists(starter) && settings?.version === LOGIN_VERSION && JSON.stringify(settings.args) === JSON.stringify(loginArgs);",
+      "file": "src/supervisor/account.ts",
+      "line": 175,
+      "operator": "logical-flip",
+      "before": "\tconst starts = io.exists(starter) && settings?.version === LOGIN_VERSION && JSON.stringify(settings.args) === JSON.stringify(loginArgs);",
+      "after": "\tconst starts = io.exists(starter) || settings?.version === LOGIN_VERSION && JSON.stringify(settings.args) === JSON.stringify(loginArgs);",
+      "killedBy": "the-account-is-read-in-one-call-that-changes-nothing-and-each-difference-has-its-own-word: not json",
+      "verdict": "killed",
+      "ms": 175
+    }
+  ],
+  "survivors": [],
+  "excluded": {}
+}

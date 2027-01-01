@@ -1,0 +1,11 @@
+bun test v1.4.2 (744846f84)
+
+test/unit/version-particle.test.ts:
+(pass) version-particle guard: bug-881-no-text-puts-a-particle-right-after-a-version [30.01ms]
+(pass) version-particle guard: bug-1015-a-placeholder-kept-apart-from-a-version-noun-counts-as-a-version [18.81ms]
+(pass) the particle rule sees braces, template expressions and brackets, and leaves other words and names alone [0.13ms]
+
+ 3 pass
+ 0 fail
+ 3 expect() calls
+Ran 3 tests across 1 file. [85.00ms]

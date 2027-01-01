@@ -336,6 +336,24 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual(listed.sessions.map((session) => session.sessionId).sort(), ["rpc-1", "rpc-1@b", "rpc-2"]);
 		deepStrictEqual(h.statuses, ["ready"]);
 	} },
+	{ name: "an-old-generation-that-ends-while-it-lists-its-sessions-is-left-out", run: async ({ router }) => {
+		const h = harness(router, ["a", "b"], "b");
+		h.b().status("ready");
+		h.a().status("ready");
+		await flush();
+		await h.r.command("open_session", { sessionPath: "/s/main.jsonl" });
+		const list = () => h.r.command<{ sessions: Listed[] }>("list_sessions", { include_workers: true }).then(({ sessions }) => sessions.map(({ sessionPath }) => sessionPath));
+		const fail = (client: FakeClient, message: string) => { client.command = () => Promise.reject(new Error(message)); };
+		for (const message of ["omo_disconnected", "omo_not_connected"]) {
+			fail(h.a(), message);
+			deepStrictEqual(await list(), ["/s/main.jsonl"]);
+		}
+		fail(h.a(), "broken");
+		await rejects(list(), /broken/);
+		fail(h.b(), "omo_disconnected");
+		fail(h.a(), "omo_disconnected");
+		await rejects(list(), /omo_disconnected/);
+	} },
 	{ name: "a-park-on-the-old-generation-releases-the-file-to-the-active-one", run: async ({ router }) => {
 		const h = harness(router, ["a", "b"], "a");
 		h.b().status("ready");
@@ -869,6 +887,7 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/omo/generations.ts", anchor: "\tprivate known(gen: Generation, hostId: string): string {" },
 	{ file: "src/omo/generations.ts", anchor: "\tget stepHandoff(): boolean {" },
 	{ file: "src/omo/generations.ts", anchor: "\tprivate async open(params" },
+	{ file: "src/omo/generations.ts", anchor: "if (gen.endpoint.slot !== this.active && lostLink(error)) return null;", lines: 1 },
 	{ file: "src/omo/generations.ts", anchor: "\tprivate async openWaiting(" },
 	{ file: "src/omo/generations.ts", anchor: "export function sessionPathRetryMs(" },
 	{ file: "src/omo/generations.ts", anchor: "export async function whileAttached<T>(" },

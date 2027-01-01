@@ -100,6 +100,8 @@ function rig(m: Modules, options: { settings?: Map<string, string> } = {}): Rig 
 	};
 	const rpc = {
 		async command<T>(type: string, params: Record<string, unknown> = {}): Promise<T> {
+			// Bug 990: a deferred model handoff that asks for itself again would fill this list without end.
+			ok(calls.length < 2_000, "the service called the engine without end");
 			calls.push({ type, params });
 			const reply = replies.get(type);
 			return (reply ? await reply(params) : undefined) as T;

@@ -6,6 +6,7 @@ import { join } from "node:path";
 import type * as AccountsModule from "../../src/model-accounts.ts";
 import type * as SetupModule from "../../src/cli/setup.ts";
 import { runtimePaths } from "../../src/runtime/paths.ts";
+import { withBoundedLists } from "../fixtures/bounded-lists.ts";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
 import { borrowed } from "../fixtures/windows-guards.ts";
 import * as windowsPhone from "./windows-phone.guards.ts";
@@ -622,7 +623,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			});
 		}
 	} },
-	{ name: "bug 441: on a terminal, an Enter or leftover text typed before the license question does not answer it; the line typed after it does", run: async ({ setup }) => {
+	{ name: "bug 441: on a terminal, an Enter or leftover text typed before the license question does not answer it; the line typed after it does", run: ({ setup }) => withBoundedLists(1_000, async () => {
 		const input = fakeInput();
 		const written: string[] = [];
 		let opened = 0;
@@ -641,7 +642,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		await input.end();
 		strictEqual(await prompt("Q3: "), null);
 		strictEqual(opened, 1);
-	} },
+	}) },
 	{ name: "bug 441: piped input keeps every line in order, a last line without a newline, and answers null after the end", run: async ({ setup }) => {
 		const input = fakeInput();
 		const prompt = setup.linePrompt(() => input.stream, () => {}, false);
