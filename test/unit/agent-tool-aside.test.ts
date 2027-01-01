@@ -15,7 +15,7 @@ test("model values stay inside the JSON literal of a fixed template", () => {
 });
 
 test("the CLI path is absolute under the home folder and argv has no shell", async () => {
-	expect(aside.asideBin("/h")).toBe("/h/.local/bin/aside");
+	expect(aside.asideBin("/h", {}, "darwin")).toBe("/h/.local/bin/aside");
 	const s = setup(modules);
 	const target = s.designate();
 	await s.adapter.invoke(s.ctx, { operation: "read", targetHandle: target.handle });

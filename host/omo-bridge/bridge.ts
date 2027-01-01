@@ -22,6 +22,7 @@ import { processReader } from "../../src/runtime/tree-use.ts";
 import { childEnv, endTree } from "../../src/runtime/windows-process.ts";
 import { bunInstallDir, guardMode, guardStart } from "../../src/engine/schema-guard.ts";
 import { bridgeMayRun, readRegistry } from "../../src/runtime/slots.ts";
+import { asideSearchPath } from "./agent-aside.ts";
 import { BridgeMaintenance } from "./maintenance.ts";
 import { asciiJson } from "./ascii-json.ts";
 import { THINKING_SCOPE_ENV } from "../../src/thinking-scope.ts";
@@ -134,7 +135,7 @@ function engineEnv(omoPath: string | undefined, drainEnv: Readonly<Record<string
 
 function spawnOmo(): Subprocess {
 	const omoBin = engineRoot ? engineExecutable(engineRoot) : engine.binPath(home);
-	const omoPath = engineSearchPath(omoBin, process.env.PATH, join(import.meta.dir, "..", "..", "bin"));
+	const omoPath = engineSearchPath(omoBin, asideSearchPath(process.env.PATH), join(import.meta.dir, "..", "..", "bin"));
 	nativeGeneration = randomUUID();
 	nativeBinary = omoBin === "omo" ? omoBin : realpathSync(omoBin);
 	console.log(`omo bridge: using ${omoBin}`);
