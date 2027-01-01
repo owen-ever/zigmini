@@ -26,6 +26,8 @@ import {
 	MODIFIED_NOTICE, NATIVE_FILES, NATIVE_TARGETS, OMO_PACKAGE, type PackRecord, packFile, type PatchRecord, PTY_PACKAGE, readPack, SECRET_TARGETS,
 	SENPI_PACKAGE, SENPI_PACKS, seriesHash, sha256, type SourceRef, sourceSchema, STORE_WORKER, tarGz, workerSchema,
 } from "../../../src/engine/artifact.ts";
+import { addressProblems, type Checksums, type Fetch, MIRROR_NAMES, type MirrorName, sumsOf } from "./mirrors.ts";
+import { nodeSkillProblems, useBunInSkills } from "./skill-commands.ts";
 
 export type Repo = "senpi" | "omo";
 const REPOS: readonly Repo[] = ["senpi", "omo"];
@@ -49,7 +51,7 @@ interface Inputs {
 	readonly bun: string;
 	readonly nodeMajor: number;
 	readonly packagesUntil: string;
-	readonly downloads: Readonly<Record<"senpi" | "pty" | "keychain", Download>>;
+	readonly downloads: Readonly<Record<"senpi" | "pty" | "keychain", Download> & Record<MirrorName, Checksums>>;
 }
 export interface SeriesPatch { readonly repo: Repo; readonly name: string; readonly text: string }
 export interface Series {
@@ -152,7 +154,7 @@ function family(root: number): number[] {
 /** Runs the commands of the build, each in its own process group with a time limit. No process of a step outlives it. */
 export class Steps {
 	private count = 0;
-	constructor(private readonly env: Readonly<Record<string, string>>, private readonly logs: string, private readonly signal: AbortSignal) {}
+	constructor(private readonly env: Readonly<Record<string, string>>, readonly logs: string, private readonly signal: AbortSignal) {}
 
 	/** Returns the output of the command; the output and the errors also go to files in the log folder. */
 	async run(name: string, command: readonly string[], cwd: string, limitMs: number): Promise<string> {
@@ -203,7 +205,7 @@ export function linkTools(folder: string, tools: Readonly<Record<"node" | "npm" 
 }
 
 /** Puts the tagged source into `tree`. A local checkout must be clean and at the commit; it is read through git only. */
-export async function fetchSource(steps: Steps, repo: Repo, source: SourceRef, tree: string, checkout?: string): Promise<void> {
+export async function fetchSource(steps: Steps, repo: string, source: SourceRef, tree: string, checkout?: string): Promise<void> {
 	const git = (name: string, cwd: string, ...args: string[]) => steps.run(`${repo}-${name}`, ["git", ...args], cwd, 10 * MINUTE);
 	if (checkout !== undefined) {
 		const head = (await git("head", checkout, "rev-parse", "HEAD")).trim();
@@ -322,7 +324,8 @@ Versions: omo-ai ${versions.omo}, senpi ${versions.senpi}
   non-commercial or personal use, and passed on only free of charge for non-commercial purposes.
 ${section("senpi", "senpi")}${section("omo", "OMO")}
 Besides the patches, zigmini gave the packages version names of their own, gave the senpi packages the names of their
-source folders, added the licence files, and left these parts of the omo-ai package out:
+source folders, added the licence files, made the documents and scripts of omo-ai's skills name bun instead of node in
+their commands, and left these parts of the omo-ai package out:
 
 ${list(LEFT_OUT)}
 \`plugin/runtime/bunshin-ts\` is proprietary (OmO Device Service End-User License Agreement) and is not in this build. The
@@ -386,6 +389,7 @@ export function finishOmoPackage(folder: string, versions: EngineVersions, licen
 	ownDependencies(manifest, versions.senpi);
 	writeLicences(folder, manifest, licences);
 	writeJson(file, manifest);
+	useBunInSkills(folder);
 	return OMO_PACKAGE;
 }
 
@@ -433,14 +437,46 @@ export async function assertNameRead(tree: string, name: string): Promise<void> 
 	if (!reader.engineAcceptsSpawnedBy(name) || !reader.engineRefusesProviderRequestsAt(name)) throw new Error(`engine_build_name_unread:${name}`);
 }
 
+interface Acquired { readonly path: string | null; readonly sha256?: string; readonly diagnostic?: { readonly cause: string } }
+interface CheckerAsset { readonly assetName: string; readonly sha256: string }
+
+/**
+ * Bug 1002: the engine downloads some programs at their first use, and an address nobody fills is seen only by users. So every build has the
+ * engine's own code get each program for each platform into an empty folder, as on a new computer. `sums` are those of upstream's checksum files.
+ */
+export async function assertDownloads(tree: string, version: string, sums: Readonly<Record<MirrorName, ReadonlyMap<string, string>>>, folder: string, get: Fetch = fetch): Promise<void> {
+	const load = async (path: string) => await import(join(tree, "packages", path)) as Record<string, (...args: readonly unknown[]) => unknown>;
+	const left = new Set(MIRROR_NAMES.flatMap((name) => [...sums[name].keys()]));
+	const got = (name: MirrorName, file: string, sum: string | undefined, cause: string) => {
+		if (sum === undefined || sums[name].get(file) !== sum) throw new Error(`engine_build_download:${file}:${cause}`);
+		left.delete(file);
+	};
+	const { acquireDesktopEngine } = await load("senpi-desktop-engine/src/acquire.ts"), locatorOptions = { runtimeDir: "", execDir: folder, packageDir: folder, repoRoot: folder };
+	const { resolveCommentCheckerReleaseAsset } = await load("comment-checker-core/src/release.ts"), { downloadSenpiCommentCheckerBinary } = await load("omo-senpi/src/components/comment-checker/downloader.ts");
+	for (const host of NATIVE_TARGETS) {
+		const engine = await acquireDesktopEngine!({ version, host, cacheDir: join(folder, "desktop"), locatorOptions, fetch: get }) as Acquired;
+		got("desktop", engine.path === null ? host : basename(engine.path), engine.sha256, engine.diagnostic?.cause ?? "not upstream's file");
+		const [platform, arch] = host.split("-"), asset = resolveCommentCheckerReleaseAsset!(platform, arch) as CheckerAsset | null;
+		if (asset === null) continue;
+		let cause = "not upstream's file";
+		const logger = { info() {}, warn(message: string, details?: { readonly error?: string }) { cause = details?.error ?? message; } };
+		const file = await downloadSenpiCommentCheckerBinary!({ platform, arch, cacheDir: join(folder, "checker", host), logger });
+		got("checker", asset.assetName, file === null ? undefined : asset.sha256, cause);
+	}
+	if (left.size > 0) throw new Error(`engine_build_download_unused:${[...left].join(",")}`);
+}
+
 /** omo-ai as upstream's publish.yml packs it, checked by upstream's own payload check before anything is left out. */
-async function buildOmo({ folder, steps }: Work, series: Series, name: string, checkout: string | undefined): Promise<Built & { readonly schema: number }> {
+async function buildOmo({ folder, steps }: Work, series: Series, versions: EngineVersions, checkout: string | undefined): Promise<Built & { readonly schema: number }> {
 	const tree = join(folder, "omo");
 	await fetchSource(steps, "omo", series.sources.omo, tree, checkout);
 	const changed = applySeries("omo", tree, series.patches);
-	await assertNameRead(tree, name);
+	await assertNameRead(tree, versions.senpi);
 	const schema = sourceSchema(readFileSync(join(tree, SCHEMA_SOURCE), "utf8"));
 	await steps.run("omo-install", ["bun", "install", "--frozen-lockfile", "--ignore-scripts"], tree, 15 * MINUTE);
+	console.log("ENGINE_BUILD_STEP omo-downloads");
+	const sums = (name: MirrorName) => sumsOf(readFileSync(join(folder, `download-${name}`), "utf8"));
+	await assertDownloads(tree, versions.omo, { desktop: sums("desktop"), checker: sums("checker") }, join(folder, "downloads"));
 	if (changed.length > 0) for (const script of GENERATED) await steps.run(`omo-${script.replace(".ts", "")}`, ["bun", `script/${script}`], tree, 10 * MINUTE);
 	await steps.run("omo-build", ["bun", "run", "build:omo-native"], tree, 25 * MINUTE);
 	const helper = join(tree, "packages/omo-native/bin/darwin/omo-keychain");
@@ -471,7 +507,7 @@ async function repack({ folder, steps }: Work, pack: string, index: number, arti
 	return { name, version, file, size: bytes.length, sha256: sha256(bytes) };
 }
 
-/** Installs the artifact as a user's computer will, and asks the engine for its version. */
+/** Installs the artifact as a user's computer will, asks the engine for its version, and calls its tools as on a new computer (trial.ts). */
 async function tryInstall({ folder, steps }: Work, artifact: string, info: EngineInfo): Promise<void> {
 	const versions = info.packages;
 	const trial = join(folder, "trial");
@@ -483,6 +519,7 @@ async function tryInstall({ folder, steps }: Work, artifact: string, info: Engin
 	const helper = join("node_modules", OMO_PACKAGE, NATIVE_FILES[OMO_PACKAGE]![0]!);
 	if ((statSync(join(trial, helper)).mode & 0o111) === 0) throw new Error("engine_keychain_helper_not_executable");
 	await steps.run("trial-keychain-signature", keychainSignature(helper), trial, MINUTE);
+	await steps.run("trial-tools", [process.execPath, join(import.meta.dir, "trial.ts"), trial, join(folder, "trial-run"), join(steps.logs, "trial-tools.json")], folder, 10 * MINUTE);
 }
 
 /** The macOS keychain lets the helper in by its signature, so an installed copy has to carry upstream's, unbroken. */
@@ -525,7 +562,7 @@ async function buildIn(work: Work, options: BuildOptions, series: Series, inputs
 
 	const versions = engineVersions(series, options);
 	const senpi = await buildSenpi(work, series, options.senpi);
-	const omo = await buildOmo(work, series, versions.senpi, options.omo);
+	const omo = await buildOmo(work, series, versions, options.omo);
 	const notice = modifiedNotice(series, versions, { senpi: senpi.changed, omo: omo.changed });
 	const source = (repo: Repo, path: string) => readFileSync(join(folder, repo, path), "utf8");
 	const texts = { senpi: source("senpi", "LICENSE"), senpiNotice: source("senpi", "NOTICE.md"), omo: source("omo", "LICENSE.md"), omoNotices: source("omo", "THIRD-PARTY-NOTICES.md") };
@@ -547,6 +584,8 @@ async function buildIn(work: Work, options: BuildOptions, series: Series, inputs
 	const omoFiles = await readPack(readFileSync(join(artifact, omoPack.file)));
 	const client = clientProblems(omoFiles);
 	if (client.length > 0) throw new Error(`engine_client_still_there:\n${client.join("\n")}`);
+	const node = nodeSkillProblems(omoFiles);
+	if (node.length > 0) throw new Error(`engine_skill_needs_node:\n${node.join("\n")}`);
 	if (sha256(omoFiles.get(NATIVE_FILES[OMO_PACKAGE]![0]!) ?? "") !== inputs.downloads.keychain.sha256) throw new Error("engine_keychain_helper_changed");
 	const textOf = (path: string) => new TextDecoder().decode(omoFiles.get(path));
 	const schema = workerSchema(textOf(STORE_WORKER));
@@ -571,6 +610,8 @@ async function buildIn(work: Work, options: BuildOptions, series: Series, inputs
 	writeFileSync(join(artifact, "engine.json"), `${JSON.stringify(info, null, 2)}\n`);
 	await tryInstall(work, artifact, info);
 	await checkArtifact(artifact, { home: userInfo().homedir, user: userInfo().username });
+	const addresses = await addressProblems(artifact);
+	if (addresses.length > 0) throw new Error(addresses.join("\n"));
 
 	const files = new Map([...packs.map((pack) => pack.file), ...Object.keys(info.files), "engine.json"].map((path) => [path, readFileSync(join(artifact, path))] as const));
 	const file = join(options.out, engineFile(info.id));

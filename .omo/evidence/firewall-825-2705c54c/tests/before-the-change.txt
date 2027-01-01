@@ -1,0 +1,324 @@
+bun test v1.4.2 (744846f84)
+
+test/unit/windows-phone.test.ts:
+(pass) windows phone: the default route's interface is the one with the lowest metric, read from numbers only [0.97ms]
+(pass) windows phone: a VPN or virtual adapter does not win over the real default route [0.38ms]
+(pass) windows phone: a Mac still reads the interface name from route get default [1.19ms]
+(pass) windows phone: the elevated command makes the rules anew: the ports of the method on private and domain networks, and the encrypted port on public ones for the same subnet only when that was asked for [0.32ms]
+firewall: Windows did not say whether its firewall is on
+firewall: Windows did not say whether its firewall is on
+250 | 			deepStrictEqual((await firewall.readFirewall(state.deps))!.publicPorts, [String(TLS)], "somebody opened the other rule for every network by hand");
+251 | 			const [program, script] = [state.commands[0]![0]!, state.commands[0]!.at(-1)!];
+252 | 			ok(program.endsWith("\\powershell.exe") && script.includes("'zigmini-phone'") && script.includes("'zigmini-phone-public'") && !script.includes('"'), script);
+253 | 			for (const stdout of ["", "\uFFFD\uFFFD\r\n", "4 x 8701\r\n", "4/ 3 8701\r\n", "4 public\r\n"]) {
+254 | 				const deps = { ...state.deps, run: async () => ({ code: 1, stdout }) };
+255 | 				deepStrictEqual([await firewall.readFirewall(deps), await firewall.lookAtFirewall([PORT], deps)], [null, { gate: null, allowed: [PORT], unused: [] }], "nobody is asked for something Windows did not say");
+          ^
+AssertionError: nobody is asked for something Windows did not say
++ actual - expected
+
+  [
+    null,
+    {
+      allowed: [
+        18701
+      ],
+      gate: null,
+-     unused: []
+    }
+  ]
+
+ generatedMessage: false,
+     actual: [ null, [Object ...] ],
+   expected: [ null, [Object ...] ],
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/firewall-ports-825-2705c54c/test/unit/windows-phone.guards.ts:255:5
+      at withHome (~/Developer/zigmini-gateway-wt/firewall-ports-825-2705c54c/test/unit/windows-phone.guards.ts:144:9)
+(fail) windows phone: the firewall is read in numbers, without administrator rights, and a Mac is asked nothing [3.84ms]
+272 | 				// Somebody wrote these into the rule by hand: they are no port of an earlier method.
+273 | 				[PRIVATE, { ports: [TLS, "9000-9010", "RPC"], networks: RULE_NETWORKS }, [TLS], null, [TLS]], [0, { ports: ["*"], networks: RULE_NETWORKS }, [TLS], null, [TLS]],
+274 | 				[PUBLIC, { ports: [PORT, TLS], networks: 2147483647 }, [TLS], null, [TLS], [PORT]],
+275 | 			] as readonly (readonly [number, Rule | null, readonly number[], FirewallModule.FirewallGate | null, readonly number[], (readonly number[])?])[]) {
+276 | 				const state = pc(home, { on, rule: held }), name = JSON.stringify([on, held, ports]);
+277 | 				deepStrictEqual(await firewall.lookAtFirewall(ports, state.deps, "lan"), { gate: want, allowed, unused }, name);
+          ^
+AssertionError: [0,null,[18701]]
++ actual - expected
+
+  {
+    allowed: [
+      18701
+    ],
+    gate: null,
+-   unused: []
+  }
+
+ generatedMessage: false,
+     actual: {
+  gate: null,
+  allowed: [ 18701 ],
+},
+   expected: {
+  gate: null,
+  allowed: [ 18701 ],
+  unused: [],
+},
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/firewall-ports-825-2705c54c/test/unit/windows-phone.guards.ts:277:5
+      at withHome (~/Developer/zigmini-gateway-wt/firewall-ports-825-2705c54c/test/unit/windows-phone.guards.ts:144:9)
+(fail) windows phone: a phone is kept out only by a firewall that is on: without the rule, or on a network the rule leaves out; and a port of the rule that no phone uses is named also while it is off (bug 825) [0.96ms]
+292 | 				[PRIVATE, BOTH, null],
+293 | 				// Windows does not say what it shows: a home network that is really public must not go unnamed.
+294 | 				[BOTH, null, "public"], [PUBLIC, null, "public"], [PRIVATE, null, null],
+295 | 			] as const) {
+296 | 				const state = pc(home, { on, shown, rule: rule(TLS) }), name = `${on} ${shown}`;
+297 | 				deepStrictEqual(await m.firewall.lookAtFirewall([TLS], state.deps, "lan"), { gate: want, allowed: [TLS], unused: [] }, name);
+          ^
+AssertionError: 6 2
++ actual - expected
+
+  {
+    allowed: [
+      18702
+    ],
+    gate: null,
+-   unused: []
+  }
+
+ generatedMessage: false,
+     actual: {
+  gate: null,
+  allowed: [ 18702 ],
+},
+   expected: {
+  gate: null,
+  allowed: [ 18702 ],
+  unused: [],
+},
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/firewall-ports-825-2705c54c/test/unit/windows-phone.guards.ts:297:5
+      at withHome (~/Developer/zigmini-gateway-wt/firewall-ports-825-2705c54c/test/unit/windows-phone.guards.ts:144:9)
+(fail) windows phone: bug 844: a public network is named only when Windows shows it, so the hidden one of Docker or WSL is no news, and only that answer changes [1.63ms]
+(pass) windows phone: one approval window at a time, and the note of one that is gone holds nobody back [1.88ms]
+firewall: a phone port could not open: port in use
+(pass) windows phone: a gateway opens a held port right after a yes, whoever asked, and looks again every minute in case the firewall changed [2.41ms]
+(pass) windows phone: uninstall removes the rule, asks nobody when there is none, waits without a limit, and reports a declined prompt [0.58ms]
+(pass) windows phone: setup asks for a new --access choice once the services run, does not wait for the answer, and asks nothing while the firewall is off [12.60ms]
+(pass) windows phone: while the firewall is off the web asks nobody, and a choice turns the app port on as on a Mac [1.30ms]
+(pass) windows phone: the web answers while the approval window is open, says what the answer led to, and asks again only on request [2.77ms]
+(pass) windows phone: a change of the method opens the port of the new one only after the firewall lets it through [1.76ms]
+(pass) windows phone: a PC gets from home Wi-Fi to a domain although its app port is closed until then, and a proxy is checked once that port is open [1.74ms]
+(pass) windows phone: a network that Windows treats as public is named, and the app port still opens [2.01ms]
+598 | 				[PRIVATE, rule(PORT, TLS), PORT, null, [TLS], [PORT]],
+599 | 				// The first rule went by hand. The gateway opens no port without it.
+600 | 				[PUBLIC, null, TLS, "needed", []],
+601 | 			] as readonly (readonly [number, Rule | null, number, FirewallModule.FirewallGate | null, readonly number[], (readonly number[])?])[]) {
+602 | 				const state = pc(home, { on, rule: held, publicPort });
+603 | 				deepStrictEqual(await firewall.lookAtFirewall([TLS], state.deps, "lan"), { gate: want, allowed, unused }, JSON.stringify([on, held, publicPort]));
+          ^
+AssertionError: [4,{"ports":[18702],"networks":3},18702]
++ actual - expected
+
+  {
+    allowed: [
+      18702
+    ],
+    gate: null,
+-   unused: []
+  }
+
+ generatedMessage: false,
+     actual: {
+  gate: null,
+  allowed: [ 18702 ],
+},
+   expected: {
+  gate: null,
+  allowed: [ 18702 ],
+  unused: [],
+},
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/firewall-ports-825-2705c54c/test/unit/windows-phone.guards.ts:603:5
+      at withHome (~/Developer/zigmini-gateway-wt/firewall-ports-825-2705c54c/test/unit/windows-phone.guards.ts:144:9)
+(fail) windows phone: improvement 820: a public network is no news once a rule opens the phone's port there, and that rule alone lets no phone in [0.92ms]
+firewall: Windows did not say whether its firewall is on
+firewall: Windows did not say whether its firewall is on
+firewall: Windows did not say whether its firewall is on
+(pass) windows phone: improvement 820: the switch for public networks shows the rule that Windows has: it moves only after a yes, in both directions, and opens the encrypted port alone [5.77ms]
+(pass) windows phone: improvement 820: another approval keeps the switch for public networks as the user set it, and a change of the method takes the rule away [2.52ms]
+(pass) windows phone: improvement 820: setup and pair say which networks the approval is for, and keep the switch while the method stays home Wi-Fi [4.53ms]
+258 | 	helpWindows: { en: windowsHelp("en"), ko: windowsHelp("ko") },
+259 | } as const satisfies Record<string, Readonly<Record<Language, string>>>;
+260 | 
+261 | export type MessageKey = keyof typeof MESSAGES;
+262 | export function message(lang: Language, key: MessageKey, values: Readonly<Record<string, string | number>> = {}): string {
+263 | 	return MESSAGES[key][lang].replace(/\{(\w+)\}/g, (placeholder, name: string) => String(values[name] ?? placeholder));
+                       ^
+TypeError: undefined is not an object (evaluating 'MESSAGES[key][lang]')
+      at message (~/Developer/zigmini-gateway-wt/firewall-ports-825-2705c54c/src/cli/messages.ts:263:18)
+      at map (1:11)
+      at words (~/Developer/zigmini-gateway-wt/firewall-ports-825-2705c54c/test/unit/windows-phone.guards.ts:749:133)
+      at <anonymous> (~/Developer/zigmini-gateway-wt/firewall-ports-825-2705c54c/test/unit/windows-phone.guards.ts:763:53)
+      at async withHome (~/Developer/zigmini-gateway-wt/firewall-ports-825-2705c54c/test/unit/windows-phone.guards.ts:144:9)
+(fail) windows phone: bug 825: a port that stays open after a change of the method is told, however it stayed behind, and Windows is asked only after a press; a no leaves it, a yes leaves the ports in use [1.32ms]
+795 | 			const left = async (of = gate) => ((await api(m, of.deps())).json.unusedPorts as { ports: number[] } | undefined)?.ports;
+796 | 			writeFileSync(file, JSON.stringify(DOMAIN));
+797 | 			strictEqual(await left(), undefined, "a phone that enrolled at home, or waits to be allowed, keeps the encrypted port");
+798 | 			deepStrictEqual([(await api(m, gate.deps(), { ask: true })).status, state.prompts], [200, []]);
+799 | 			phone.encryptedPhone = false;
+800 | 			deepStrictEqual(await left(), [TLS], "the last such phone was removed");
+         ^
+AssertionError: the last such phone was removed
++ actual - expected
+
++ undefined
+- [
+-   18702
+- ]
+
+ generatedMessage: false,
+     actual: undefined,
+   expected: [ 18702 ],
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/firewall-ports-825-2705c54c/test/unit/windows-phone.guards.ts:800:4
+      at withHome (~/Developer/zigmini-gateway-wt/firewall-ports-825-2705c54c/test/unit/windows-phone.guards.ts:144:9)
+(fail) windows phone: bug 825: a port that a phone uses or waits on is not called unused and never asked away, and nothing is said while the method is not known [0.95ms]
+830 | 			writeFileSync(join(home, "access.json"), JSON.stringify({ choice: "lan", url: `http://${LAN}:${PORT}` }));
+831 | 			// The last one: the number of the encrypted port was another one when the switch was turned on.
+832 | 			for (const [held, publicPort, unused, kept] of [[rule(PORT, TLS), TLS, [PORT], TLS], [rule(PORT, TLS), null, [PORT], null], [rule(TLS), 9702, [9702], TLS]] as const) {
+833 | 				const state = pc(home, { on: PRIVATE | PUBLIC, rule: held, publicPort }), gate = gateway(m, home, state.deps);
+834 | 				const before = (await api(m, gate.deps())).json;
+835 | 				deepStrictEqual([(before.unusedPorts as { ports: number[] }).ports, (before.publicNetwork as { on: boolean }).on], [unused, publicPort !== null]);
+                                   ^
+TypeError: undefined is not an object (evaluating 'before.unusedPorts.ports')
+      at <anonymous> (~/Developer/zigmini-gateway-wt/firewall-ports-825-2705c54c/test/unit/windows-phone.guards.ts:835:30)
+      at async withHome (~/Developer/zigmini-gateway-wt/firewall-ports-825-2705c54c/test/unit/windows-phone.guards.ts:144:9)
+(fail) windows phone: bug 825: closing an unused port leaves the switch for public networks where the user set it [0.72ms]
+851 | 			/** The row over a gateway whose next answers are drawn while the press is on its way; it takes the press unless `refuse`. */
+852 | 			const row = (answers: object[] = [], refuse = false) => {
+853 | 				const parts = { row: { hidden: false }, text: { textContent: "" }, button: { hidden: true, disabled: false, onclick: null as unknown as () => Promise<void> }, status: { textContent: "" } };
+854 | 				const sent: unknown[] = [];
+855 | 				let closed = 0;
+856 | 				const view = accessWeb.mountUnusedPorts({
+                                 ^
+TypeError: accessWeb.mountUnusedPorts is not a function. (In 'accessWeb.mountUnusedPorts({
+          ...parts,
+          t: (key) => key,
+          closed: () => {
+            closed += 1;
+          },
+          submit: async (payload) => {
+            sent.push(payload, parts.button.disabled);
+            for (const answer of answers.splice(0))
+              view.render(answer);
+            return !refuse;
+          }
+        })', 'accessWeb.mountUnusedPorts' is undefined)
+      at row (~/Developer/zigmini-gateway-wt/firewall-ports-825-2705c54c/test/unit/windows-phone.guards.ts:856:28)
+      at <anonymous> (~/Developer/zigmini-gateway-wt/firewall-ports-825-2705c54c/test/unit/windows-phone.guards.ts:868:18)
+(fail) windows phone: bug 825: the notice on the page has a button only while it can close the port, says what the answer led to, and shows no word of the switch for public networks [0.48ms]
+(pass) windows phone: without the rule the page says that a phone is kept out only where that is certain: on Wi-Fi, or while the port is closed [1.77ms]
+(pass) windows phone: the page asks again only for a saved choice, and waits for an answer through a restart of the gateway [0.25ms]
+(pass) windows phone: improvement 820: the switch on the page stands where the rule is, not where it was pressed, and the line under it says why [0.40ms]
+(pass) windows phone: a saved domain fills its empty field, what a person types there stays, and no other method fills it [2.06ms]
+1125 | 				wall.state = "switching";
+1126 | 				return { status: 202, json: {} };
+1127 | 			} };
+1128 | 			const turned = page(wall, [() => {}, () => { wall.state = null; }]);
+1129 | 			await turned.loadAccess();
+1130 | 			deepStrictEqual([turned.drawn, turned.unused], [[[turned.accessEls.body, "lan"]], [turned.accessEls.body]]);
+          ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+... Skipped lines
+
+  [
+    [
+      [
+        {
+          access: {
+...
+    ],
++   []
+-   [
+-     {
+-       access: {
+-         choice: 'lan',
+-         url: 'https://10.0.2.5:18702'
+-       },
+-       appPort: 18701,
+-       firewall: {
+-         held: false,
+-         ports: [
+-           18702
+-         ],
+-         state: 'public',
+-         text: 'public words'
+-       },
+-       invalid: false
+-     }
+-   ]
+  ]
+
+ generatedMessage: true,
+     actual: [
+  [
+    [
+      [Object ...], "lan"
+    ]
+  ], []
+],
+   expected: [
+  [
+    [
+      [Object ...], "lan"
+    ]
+  ], [
+    [Object ...]
+  ]
+],
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/firewall-ports-825-2705c54c/test/unit/windows-phone.guards.ts:1130:4
+(fail) windows phone: the page says that Windows asks until the answer comes, names what it led to, and offers to ask again after a no [8.60ms]
+(pass) windows phone: pair asks before it makes the QR code, waits for the answer and the app port, and makes none after a no [48.76ms]
+(pass) windows phone: Tailscale is found on PATH or in Program Files on Windows, and a test root keeps the lookup inside [0.34ms]
+(pass) windows phone: the texts that name the Mac have a Windows wording there, and a Mac keeps its own [0.30ms]
+(pass) the program that waits for the approval does not work in the home folder, so an uninstall can remove it meanwhile [14.87ms]
+(pass) the warning about a public network names the switch as the page writes it [0.08ms]
+(pass) the pages name the PC, not the Mac, when a Windows gateway does not know its address [0.32ms]
+
+9 tests failed:
+(fail) windows phone: the firewall is read in numbers, without administrator rights, and a Mac is asked nothing [3.84ms]
+(fail) windows phone: a phone is kept out only by a firewall that is on: without the rule, or on a network the rule leaves out; and a port of the rule that no phone uses is named also while it is off (bug 825) [0.96ms]
+(fail) windows phone: bug 844: a public network is named only when Windows shows it, so the hidden one of Docker or WSL is no news, and only that answer changes [1.63ms]
+(fail) windows phone: improvement 820: a public network is no news once a rule opens the phone's port there, and that rule alone lets no phone in [0.92ms]
+(fail) windows phone: bug 825: a port that stays open after a change of the method is told, however it stayed behind, and Windows is asked only after a press; a no leaves it, a yes leaves the ports in use [1.32ms]
+(fail) windows phone: bug 825: a port that a phone uses or waits on is not called unused and never asked away, and nothing is said while the method is not known [0.95ms]
+(fail) windows phone: bug 825: closing an unused port leaves the switch for public networks where the user set it [0.72ms]
+(fail) windows phone: bug 825: the notice on the page has a button only while it can close the port, says what the answer led to, and shows no word of the switch for public networks [0.48ms]
+(fail) windows phone: the page says that Windows asks until the answer comes, names what it led to, and offers to ask again after a no [8.60ms]
+
+ 26 pass
+ 9 fail
+ 14 expect() calls
+Ran 35 tests across 1 file. [212.00ms]
+
+Command exited with code 1

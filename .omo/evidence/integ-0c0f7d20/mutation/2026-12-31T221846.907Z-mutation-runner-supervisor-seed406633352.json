@@ -1,0 +1,65 @@
+{
+  "target": "bug 121 mutation runner (supervisor)",
+  "seed": 406633352,
+  "count": 4,
+  "candidates": 5,
+  "excluded": {
+    "test/fixtures/mutation.ts#number-shift#0#return Math.min(Math.max(CONTROL_MEMORY_FACTOR * (controlBytes ?? 0), MEMORY_FLOOR_BYTES), computerBytes / 2);": "a control of 1 byte instead of 0 gives 4 bytes, which Math.max replaces by the floor of 2 GiB in both cases",
+    "scripts/mutation-run.ts#number-shift#0#}, limitS * 1000);": "changes a millisecond conversion by 0.1%; limits and reports are whole seconds, so no deterministic guard can tell the two apart",
+    "scripts/mutation-run.ts#number-shift#0#const deadline = started + TOTAL_S * 1000;": "changes a millisecond conversion by 0.1%; limits and reports are whole seconds, so no deterministic guard can tell the two apart",
+    "scripts/mutation-run.ts#number-shift#0#const remainingS = Math.floor((deadline - performance.now()) / 1000);": "changes a millisecond conversion by 0.1%; limits and reports are whole seconds, so no deterministic guard can tell the two apart",
+    "scripts/mutation-run.ts#number-shift#0#const seconds = Math.round((performance.now() - started) / 1000);": "changes a millisecond conversion by 0.1%; limits and reports are whole seconds, so no deterministic guard can tell the two apart"
+  },
+  "ms": 15140,
+  "results": [
+    {
+      "id": "test/fixtures/mutation.ts#statement-deletion#0#return mkdtempSync(join(tmpdir(), \"zgw-mutant-tmp-\"));",
+      "file": "test/fixtures/mutation.ts",
+      "line": 356,
+      "operator": "statement-deletion",
+      "before": "\treturn mkdtempSync(join(tmpdir(), \"zgw-mutant-tmp-\"));",
+      "after": "",
+      "killedBy": "timeout-kills-the-grandchildren-and-removes-the-tree: mutation_temp_refused:undefined",
+      "verdict": "killed",
+      "ms": 3701,
+      "peakBytes": 61063168
+    },
+    {
+      "id": "test/fixtures/mutation.ts#return-change#0#if (process.env.ZGW_MUTATION_TMP === tmpdir()) return null;",
+      "file": "test/fixtures/mutation.ts",
+      "line": 355,
+      "operator": "return-change",
+      "before": "\tif (process.env.ZGW_MUTATION_TMP === tmpdir()) return null;",
+      "after": "\tif (process.env.ZGW_MUTATION_TMP === tmpdir()) return \"context_changed\";",
+      "killedBy": "sync-spin-mutant-ends-as-timeout-within-limit: mutation_temp_refused:context_changed",
+      "verdict": "killed",
+      "ms": 1645,
+      "peakBytes": 53919744
+    },
+    {
+      "id": "test/fixtures/mutation.ts#statement-deletion#0#return [\"/usr/bin/perl\", SUPERVISOR, ...cleanup, \"--\", ...command];",
+      "file": "test/fixtures/mutation.ts",
+      "line": 347,
+      "operator": "statement-deletion",
+      "before": "\treturn [\"/usr/bin/perl\", SUPERVISOR, ...cleanup, \"--\", ...command];",
+      "after": "",
+      "killedBy": "sync-spin-mutant-ends-as-timeout-within-limit: cmd must be an array",
+      "verdict": "killed",
+      "ms": 107,
+      "peakBytes": 48349184
+    },
+    {
+      "id": "test/fixtures/mutation.ts#equality-flip#0#if (process.env.ZGW_MUTATION_TMP === tmpdir()) return null;",
+      "file": "test/fixtures/mutation.ts",
+      "line": 355,
+      "operator": "equality-flip",
+      "before": "\tif (process.env.ZGW_MUTATION_TMP === tmpdir()) return null;",
+      "after": "\tif (process.env.ZGW_MUTATION_TMP !== tmpdir()) return null;",
+      "killedBy": "timeout-kills-the-grandchildren-and-removes-the-tree: mutant tree left behind",
+      "verdict": "killed",
+      "ms": 3718,
+      "peakBytes": 61145088
+    }
+  ],
+  "survivors": []
+}

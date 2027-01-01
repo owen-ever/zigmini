@@ -1,0 +1,5 @@
+$ bun host/heavy-slot.ts run test --clean-env -- bun "/tmp/zgw-0c0f7d20/listed.ts" "~/Developer/zigmini-gateway-wt/version-particle-1015-0c0f7d20"
+LISTED running detected
+LISTED latest detected
+LISTED version detected
+EXIT=0

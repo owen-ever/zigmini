@@ -1,0 +1,560 @@
+MUTATION_SELECT base=74009af418867b2cb6e3295aef58c4341a5f046d changed=270 files=589 selected=73 outside=91 unwatched=425 unknown=0 pathOnly=10
+MUTATION_ANCHORS checked=5769 missing=0 asked=73 unread=0
+MUTATION_RUN contract engine <user temp>_zlpvgnbclc0000gn/C/zgw-contract-engine/5.1.188-1aa8a1f5fc08d013/omo/0.0.7-beta/node_modules/.bin/omo
+test/mutation/access-restart.test.ts:
+MUTATION_SEED seed=275486870 slice=none sample=20 candidates=72 excluded=0
+MUTATION_CONTROL ms=314 limit=10000 base=10000 bytes=80461824 limitBytes=2147483648
+MUTATION_RESULT seed=275486870 killed=20/20 ms=4900
+(pass) web onboarding todo 12 guards kill a seeded sample of code mutants of turning the app port on from the web [4935.93ms]
+Ran 1 test across 1 file. [5.05s]
+test/mutation/accounts-change-notice.test.ts:
+MUTATION_SEED seed=341000539 sample=17 candidates=17 excluded=0
+MUTATION_CONTROL ms=79 limit=30000 base=30000 bytes=38764544 limitBytes=2147483648
+MUTATION_RESULT seed=341000539 killed=17/17
+(pass) accounts service keys guards kill every mutant of the account change path that re-reads the notice [2405.77ms]
+Ran 1 test across 1 file. [2.45s]
+test/mutation/accounts-service.test.ts:
+MUTATION_SEED seed=638582985
+MUTATION_CONTROL ms=78 limit=30000 base=30000 bytes=39026688 limitBytes=2147483648
+(pass) accounts service start guards kill every seeded mutant of their region [61954.27ms]
+MUTATION_CONTROL ms=64 limit=30000 base=30000 bytes=37322752 limitBytes=2147483648
+(pass) accounts service answer guards kill every seeded mutant of their region [4542.66ms]
+MUTATION_CONTROL ms=63 limit=30000 base=30000 bytes=37322752 limitBytes=2147483648
+(pass) accounts service cancel guards kill every seeded mutant of their region [470.49ms]
+MUTATION_CONTROL ms=65 limit=30000 base=30000 bytes=37224448 limitBytes=2147483648
+(pass) accounts service dispatch guards kill every seeded mutant of their region [1926.68ms]
+MUTATION_CONTROL ms=62 limit=30000 base=30000 bytes=37830656 limitBytes=2147483648
+(pass) accounts service login guards kill every seeded mutant of their region [2031.52ms]
+MUTATION_CONTROL ms=67 limit=30000 base=30000 bytes=36470784 limitBytes=2147483648
+(pass) accounts service finish guards kill every seeded mutant of their region [731.02ms]
+MUTATION_CONTROL ms=60 limit=30000 base=30000 bytes=37208064 limitBytes=2147483648
+(pass) accounts service deadline guards kill every seeded mutant of their region [593.12ms]
+MUTATION_CONTROL ms=65 limit=30000 base=30000 bytes=37224448 limitBytes=2147483648
+(pass) accounts service quiesce guards kill every seeded mutant of their region [360.65ms]
+MUTATION_CONTROL ms=68 limit=30000 base=30000 bytes=37437440 limitBytes=2147483648
+(pass) accounts service restart guards kill every seeded mutant of their region [1412.90ms]
+MUTATION_CONTROL ms=58 limit=30000 base=30000 bytes=37404672 limitBytes=2147483648
+(pass) accounts service session guards kill every seeded mutant of their region [639.36ms]
+MUTATION_CONTROL ms=58 limit=30000 base=30000 bytes=37978112 limitBytes=2147483648
+(pass) accounts service attach guards kill every seeded mutant of their region [1735.92ms]
+MUTATION_CONTROL ms=61 limit=30000 base=30000 bytes=36012032 limitBytes=2147483648
+(pass) accounts service attention guards kill every seeded mutant of their region [3612.00ms]
+MUTATION_CONTROL ms=62 limit=30000 base=30000 bytes=37699584 limitBytes=2147483648
+(pass) accounts service status guards kill every seeded mutant of their region [581.49ms]
+MUTATION_CONTROL ms=63 limit=30000 base=30000 bytes=37732352 limitBytes=2147483648
+(pass) accounts service keys guards kill every seeded mutant of their region [2058.88ms]
+MUTATION_CONTROL ms=63 limit=30000 base=30000 bytes=36143104 limitBytes=2147483648
+(pass) accounts service view guards kill every seeded mutant of their region [1300.03ms]
+MUTATION_CONTROL ms=70 limit=30000 base=30000 bytes=37109760 limitBytes=2147483648
+(pass) accounts service test guards kill every seeded mutant of their region [1332.34ms]
+MUTATION_CONTROL ms=66 limit=30000 base=30000 bytes=39944192 limitBytes=2147483648
+(pass) accounts service handoff guards kill every seeded mutant of their region [4472.41ms]
+MUTATION_CONTROL ms=64 limit=30000 base=30000 bytes=38797312 limitBytes=2147483648
+(pass) accounts service pick guards kill every seeded mutant of their region [2958.11ms]
+MUTATION_CONTROL ms=66 limit=30000 base=30000 bytes=38551552 limitBytes=2147483648
+(pass) accounts service resume guards kill every seeded mutant of their region [617.55ms]
+MUTATION_CONTROL ms=59 limit=30000 base=30000 bytes=36126720 limitBytes=2147483648
+(pass) accounts service holds guards kill every seeded mutant of their region [613.07ms]
+MUTATION_RESULT seed=638582985 mutants=252 survived=0
+Ran 20 tests across 1 file. [94.14s]
+test/mutation/agent-android.test.ts:
+MUTATION_SEED seed=1662574935
+(fail) Android agent guards kill a seeded sample of real ChatState code mutants [270003.27ms]
+  ^ this test timed out after 270000ms.
+Ran 1 test across 1 file. [270.02s]
+MUTATION_FILE_FAILED file=agent-android.test.ts seed=1662574935
+test/mutation/agent-collaboration-f3.test.ts:
+MUTATION_SEED {"seed":420045063,"candidates":15,"sampled":["target-reply-not-queued","target-status-stored","admission-does-not-publish","recipient-not-listed","hook-not-registered","close-keeps-outbox","status-not-queued","requester-reply-not-queued","outbox-taken-twice","inbox-header-raw-conv","recipient-always-other","owner-origin-as-peer","target-status-not-sent","flush-never-scheduled","wake-does-not-publish"],"excluded":[]}
+MUTATION_CONTROL ms=514 limit=60000 base=60000 bytes=86802432 limitBytes=2147483648
+MUTATION_CONTROL ms=438 limit=60000 base=60000 bytes=89309184 limitBytes=2147483648
+MUTATION_CONTROL ms=343 limit=60000 base=60000 bytes=88588288 limitBytes=2147483648
+MUTATION_CONTROL ms=412 limit=60000 base=60000 bytes=88621056 limitBytes=2147483648
+MUTATION_CONTROL ms=410 limit=60000 base=60000 bytes=88834048 limitBytes=2147483648
+(pass) F3 guards kill fresh-seed regressions of the live collaboration frames, the sent card's recipient, the owner-origin tool card and the inbox header [8711.07ms]
+Ran 1 test across 1 file. [8.86s]
+test/mutation/agent-collaboration-f4.test.ts:
+MUTATION_SEED {"seed":2355768704,"candidates":9,"sampled":["half-bound-peer-allowed","final-reply-taken-twice","root-reply-ignores-request","root-reply-refused","final-reply-not-recorded","final-reply-unmapped","owner-turn-checked-as-peer","final-reply-reason-unchecked","wake-skips-final-replies"],"excluded":[]}
+MUTATION_CONTROL ms=257 limit=60000 base=60000 bytes=71319552 limitBytes=2147483648
+MUTATION_CONTROL ms=248 limit=60000 base=60000 bytes=72335360 limitBytes=2147483648
+MUTATION_CONTROL ms=252 limit=60000 base=60000 bytes=71827456 limitBytes=2147483648
+(pass) F4 guards kill fresh-seed regressions of the root reply owner card and the final reply notice [3941.12ms]
+Ran 1 test across 1 file. [4.04s]
+test/mutation/agent-collaboration-gaps-counterexample.test.ts:
+MUTATION_SEED seed=2247076982
+(pass) source mutation guards reject regressions the T12-QF counterexample watches [138013.38ms]
+Ran 1 test across 1 file. [138.08s]
+test/mutation/agent-collaboration-gaps-http.test.ts:
+MUTATION_SEED seed=3142927643
+(pass) Q-12/Q-20 HTTP source mutations are killed by the gap assertions [7547.82ms]
+Ran 1 test across 1 file. [7.65s]
+test/mutation/agent-collaboration-gaps-restart.test.ts:
+MUTATION_SEED seed=1371428322
+(pass) source mutation watchers kill restart regressions at every Q-10 boundary [80085.02ms]
+Ran 1 test across 1 file. [80.12s]
+test/mutation/agent-collaboration-notice.test.ts:
+MUTATION_SEED seed=1943616487
+(pass) C-4 fallback notice mutations in the collaborationNotice mapping in src/hub.ts are killed by the notice guards [2032.06ms]
+MUTATION_SEED seed=2813808278
+(pass) C-4 fallback notice mutations in the queued-request notice loop and its conversation in src/hub.ts are killed by the notice guards [766.22ms]
+MUTATION_SEED seed=1640731980
+(pass) C-4 fallback notice mutations in the finalizeCollaboration reply-notice loop in src/hub.ts are killed by the notice guards [2550.46ms]
+MUTATION_SEED seed=3983478931
+(pass) C-4 fallback notice mutations in the web isCollaborationFallback check in web/collaboration.js are killed by the notice guards [596.57ms]
+MUTATION_SEED seed=639838311
+(pass) C-4 fallback notice mutations in the web fallback-notice skip in web/app.js are killed by the notice guards [309.73ms]
+Ran 5 tests across 1 file. [6.37s]
+test/mutation/agent-collaboration-read.test.ts:
+MUTATION_SEED seed=4018676357
+(pass) files.read security and reader mutations are killed by the read guards [6918.26ms]
+Ran 1 test across 1 file. [7.03s]
+test/mutation/agent-collaboration-stop.test.ts:
+MUTATION_SEED seed=957013497
+(pass) source mutation guards reject dropped dispatch failures and stop-without-cancel regressions [33266.05ms]
+Ran 1 test across 1 file. [33.33s]
+test/mutation/agent-collaboration-tool-permission.test.ts:
+MUTATION_SEED {"seed":2727471666,"candidates":15,"sampled":["store-trusts-named-request","store-skips-link","route-accepts-half-named-call","check-ignores-purpose","hub-finalize-forgets-answer","bridge-signs-null-activation"],"excluded":[]}
+MUTATION_CONTROL ms=486 limit=60000 base=60000 bytes=84213760 limitBytes=2147483648
+(pass) Q-07 guards kill fresh-seed regressions of the collaboration 294 permission path [3243.21ms]
+Ran 1 test across 1 file. [3.31s]
+test/mutation/agent-isolation-t23.test.ts:
+MUTATION_SEED seed=203872820 sample=16 candidates=239 excluded=0
+MUTATION_CONTROL ms=1546 limit=60000 base=60000 bytes=105119744 limitBytes=2147483648
+MUTATION_RESULT seed=203872820 killed=16/16 ms=18869
+(pass) agent isolation todo 23 guards kill a seeded sample of code mutants of the dispatcher binding [18869.70ms]
+Ran 1 test across 1 file. [19.07s]
+test/mutation/android-release-signing.test.ts:
+MUTATION_SEED seed=480151863 sample=10 candidates=79 excluded=0
+MUTATION_RESULT seed=480151863 killed=10/10 ms=6065
+(pass) Todo 21 guard tests kill a seeded sample of mutants of build.sh release and the Gradle release signing block [6067.17ms]
+Ran 1 test across 1 file. [6.09s]
+test/mutation/app-download.test.ts:
+MUTATION_SEED seed=1914931190 sample=16 candidates=162 excluded=1
+MUTATION_CONTROL ms=223 limit=10000 base=10000 bytes=86753280 limitBytes=2147483648
+MUTATION_RESULT seed=1914931190 killed=16/16 ms=2124
+(pass) Todo 20 guard tests kill a seeded sample of code mutants of src/app-download.ts and the APK parts of src/cli/pair.ts [2145.96ms]
+Ran 1 test across 1 file. [2.20s]
+test/mutation/attachment-api-b.test.ts:
+(pass) fresh seeded authorization mutants are detected by the named guards (odd rules) [10919.11ms]
+Ran 1 test across 1 file. [11.03s]
+test/mutation/attachment-api.test.ts:
+(pass) fresh seeded authorization mutants are detected by the named guards (even rules) [10409.60ms]
+Ran 1 test across 1 file. [10.53s]
+test/mutation/attachment-engine.test.ts:
+(pass) seeded actual-code mutants are killed by document contract watchers [53.89ms]
+(pass) seeded real RPC host mutants are killed by the resolver registration watcher [12450.73ms]
+Ran 2 tests across 1 file. [13.14s]
+test/mutation/attachment-lifecycle.test.ts:
+(pass) fresh seeded lifecycle mutants are detected by the named guards [5116.49ms]
+Ran 1 test across 1 file. [5.25s]
+test/mutation/attachment-pdf-budget.test.ts:
+(pass) fresh seed selects real source mutants of the PDF document budgets [79349.19ms]
+Ran 1 test across 1 file. [79.37s]
+test/mutation/attachment-read-ocr.test.ts:
+(pass) fresh seed selects real source mutants of read OCR limits and grant state [42011.78ms]
+Ran 1 test across 1 file. [42.11s]
+test/mutation/bridge-plist-sync.test.ts:
+MUTATION_SEED seed=1243611212 slice=none sample=20 candidates=26 excluded=0
+MUTATION_CONTROL ms=215 limit=10000 base=10000 bytes=71221248 limitBytes=2147483648
+MUTATION_RESULT seed=1243611212 killed=20/20 ms=2873
+(pass) web onboarding todo 17 guards kill a seeded sample of code mutants of keeping the bridge after the web access change [2887.35ms]
+Ran 1 test across 1 file. [2.94s]
+test/mutation/cache-warm.test.ts:
+MUTATION_SEED seed=816671794 sample=24 candidates=226 excluded=0
+MUTATION_CONTROL ms=780 limit=10000 base=10000 bytes=89391104 limitBytes=2147483648
+MUTATION_RESULT seed=816671794 killed=24/24 ms=12300
+(pass) work 0f5a41be guards kill a fresh seeded sample of the cache-warm mutants [12607.45ms]
+Ran 1 test across 1 file. [12.76s]
+test/mutation/chat-overflow-web.test.ts:
+MUTATION_SEED seed=864098120 sample=10 candidates=34 excluded=0
+MUTATION_RESULT seed=864098120 killed=10/10 ms=83
+(pass) bug 54 guard tests kill a seeded sample of declaration mutants of the chat overflow rules [108.44ms]
+Ran 1 test across 1 file. [132.00ms]
+test/mutation/cli-access.test.ts:
+MUTATION_SEED seed=1166504026 slice=none sample=20 candidates=153 excluded=0
+MUTATION_CONTROL ms=232 limit=10000 base=10000 bytes=79642624 limitBytes=2147483648
+MUTATION_RESULT seed=1166504026 killed=20/20 ms=3450
+(pass) plan todo 27 guard tests kill a seeded sample of code mutants of the setup external access choice [3488.43ms]
+Ran 1 test across 1 file. [3.56s]
+test/mutation/cli-doctor.test.ts:
+MUTATION_SEED seed=1857451338 slice=none sample=20 candidates=208 excluded=0
+MUTATION_CONTROL ms=251 limit=10000 base=10000 bytes=86081536 limitBytes=2147483648
+MUTATION_RESULT seed=1857451338 killed=20/20 ms=4060
+(pass) plan todo 11 guard tests kill a seeded sample of code mutants of zigmini doctor [4122.64ms]
+Ran 1 test across 1 file. [4.23s]
+test/mutation/cli-pair.test.ts:
+MUTATION_SEED seed=1503384997 sample=16 candidates=118 excluded=1
+MUTATION_CONTROL ms=241 limit=10000 base=10000 bytes=93962240 limitBytes=2147483648
+MUTATION_RESULT seed=1503384997 killed=16/16 ms=22416
+(pass) Todo 15 guard tests kill a seeded sample of code mutants of src/cli/pair.ts [22432.18ms]
+Ran 1 test across 1 file. [22.47s]
+test/mutation/cli-setup.test.ts:
+MUTATION_SEED seed=699781979 slice=none sample=20 candidates=197 excluded=1
+MUTATION_CONTROL ms=242 limit=10000 base=10000 bytes=73170944 limitBytes=2147483648
+MUTATION_RESULT seed=699781979 killed=20/20 ms=13841
+(pass) plan todo 10 guard tests kill a seeded sample of code mutants of zigmini setup [13894.42ms]
+Ran 1 test across 1 file. [13.96s]
+test/mutation/consent.test.ts:
+MUTATION_SEED seed=950136656 sample=16 candidates=99
+MUTATION_CONTROL ms=155 limit=10000 base=10000 bytes=58802176 limitBytes=2147483648
+MUTATION_RESULT seed=950136656 killed=16/16
+(pass) consent guards kill a fresh seeded sample of code mutants [2572.13ms]
+Ran 1 test across 1 file. [2.63s]
+test/mutation/cut-answer.test.ts:
+MUTATION_SEED seed=480448170 sample=20 candidates=121 excluded=0
+MUTATION_CONTROL ms=924 limit=10000 base=10000 bytes=93372416 limitBytes=2147483648
+MUTATION_RESULT seed=480448170 killed=20/20 ms=10878
+(pass) bug 988 guard tests kill a seeded sample of code mutants of the answer that goes on after a cut [11288.70ms]
+Ran 1 test across 1 file. [11.40s]
+test/mutation/default-font-web.test.ts:
+MUTATION_SEED seed=384559276 sample=20 candidates=29 excluded=0
+MUTATION_CONTROL ms=156 limit=10000 base=10000 bytes=72515584 limitBytes=2147483648
+MUTATION_RESULT seed=384559276 killed=20/20 ms=3008
+(pass) default font guards kill a seeded sample of mutants of the font style sheets, pages and setup server [3013.59ms]
+Ran 1 test across 1 file. [3.07s]
+test/mutation/doctor-active-slot.test.ts:
+MUTATION_SEED seed=1386319426 sample=6 candidates=6
+MUTATION_CONTROL ms=155 limit=10000 base=10000 bytes=59211776 limitBytes=2147483648
+MUTATION_RESULT seed=1386319426 killed=6/6
+(pass) bug 735 guard tests kill every code mutant of the bridge port zigmini doctor checks [1117.26ms]
+Ran 1 test across 1 file. [1159.00ms]
+test/mutation/engine-build.test.ts:
+MUTATION_CONTROL ms=1509 limit=40000 base=40000 bytes=71221248 limitBytes=2147483648
+MUTATION_SEED seed=1792121099 sample=8 candidates=149
+(pass) engine build sentinel 1/8 kills a seeded mutant of the build or the artifact checks [701.42ms]
+(pass) engine build sentinel 2/8 kills a seeded mutant of the build or the artifact checks [1135.24ms]
+(pass) engine build sentinel 3/8 kills a seeded mutant of the build or the artifact checks [85.48ms]
+(pass) engine build sentinel 4/8 kills a seeded mutant of the build or the artifact checks [913.63ms]
+(pass) engine build sentinel 5/8 kills a seeded mutant of the build or the artifact checks [110.03ms]
+(pass) engine build sentinel 6/8 kills a seeded mutant of the build or the artifact checks [927.69ms]
+(pass) engine build sentinel 7/8 kills a seeded mutant of the build or the artifact checks [910.63ms]
+(pass) engine build sentinel 8/8 kills a seeded mutant of the build or the artifact checks [108.79ms]
+MUTATION_RESULT seed=1792121099 killed=8/8
+Ran 8 tests across 1 file. [6.50s]
+test/mutation/engine-in-use.test.ts:
+MUTATION_SEED seed=883562531 sample=16 candidates=22 excluded=0
+MUTATION_CONTROL ms=58 limit=10000 base=10000 bytes=35127296 limitBytes=2147483648
+MUTATION_RESULT seed=883562531 killed=16/16 ms=1709
+(pass) engine in use guards kill a fresh seeded sample of code mutants [1711.70ms]
+Ran 1 test across 1 file. [1.75s]
+test/mutation/engine-pack.test.ts:
+MUTATION_SEED seed=682992590 sample=16 candidates=43 excluded=0
+MUTATION_CONTROL ms=790 limit=30000 base=30000 bytes=103366656 limitBytes=2147483648
+MUTATION_RESULT seed=682992590 killed=16/16 ms=5456
+(pass) engine package guards kill a fresh seeded sample of code mutants [5463.95ms]
+Ran 1 test across 1 file. [5.53s]
+test/mutation/engine-source-glob-windows-fd.test.ts:
+MUTATION_CONTROL ms=16114 limit=161140 base=60000 bytes=187662336 limitBytes=2147483648
+MUTATION_SEED seed=838430442 sample=4 candidates=30
+(pass) engine source glob-windows-fd sentinel 1/4 kills a seeded mutant of the search with fd on Windows and of the pinned fd [1828.91ms]
+(pass) engine source glob-windows-fd sentinel 2/4 kills a seeded mutant of the search with fd on Windows and of the pinned fd [14239.32ms]
+(pass) engine source glob-windows-fd sentinel 3/4 kills a seeded mutant of the search with fd on Windows and of the pinned fd [14668.65ms]
+(pass) engine source glob-windows-fd sentinel 4/4 kills a seeded mutant of the search with fd on Windows and of the pinned fd [4266.35ms]
+MUTATION_RESULT seed=838430442 killed=4/4
+Ran 4 tests across 1 file. [51.46s]
+test/mutation/engine-source-omo-comment-checker-source.test.ts:
+MUTATION_CONTROL ms=769 limit=60000 base=60000 bytes=87261184 limitBytes=2147483648
+MUTATION_SEED seed=875035525 sample=5 candidates=18
+(pass) engine source omo-comment-checker-source sentinel 1/5 kills a seeded mutant of the download [977.94ms]
+(pass) engine source omo-comment-checker-source sentinel 2/5 kills a seeded mutant of the download [1037.18ms]
+(pass) engine source omo-comment-checker-source sentinel 3/5 kills a seeded mutant of the download [1011.51ms]
+(pass) engine source omo-comment-checker-source sentinel 4/5 kills a seeded mutant of the download [1018.28ms]
+(pass) engine source omo-comment-checker-source sentinel 5/5 kills a seeded mutant of the download [1019.21ms]
+MUTATION_RESULT seed=875035525 killed=5/5
+Ran 5 tests across 1 file. [5.96s]
+test/mutation/engine-source-omo-desktop-engine-source.test.ts:
+MUTATION_CONTROL ms=874 limit=60000 base=60000 bytes=105480192 limitBytes=2147483648
+MUTATION_SEED seed=1165042792 sample=6 candidates=25
+(pass) engine source omo-desktop-engine-source sentinel 1/6 kills a seeded mutant of the download [1095.04ms]
+(pass) engine source omo-desktop-engine-source sentinel 2/6 kills a seeded mutant of the download [1093.76ms]
+(pass) engine source omo-desktop-engine-source sentinel 3/6 kills a seeded mutant of the download [1126.05ms]
+(pass) engine source omo-desktop-engine-source sentinel 4/6 kills a seeded mutant of the download [1134.08ms]
+(pass) engine source omo-desktop-engine-source sentinel 5/6 kills a seeded mutant of the download [1104.20ms]
+(pass) engine source omo-desktop-engine-source sentinel 6/6 kills a seeded mutant of the download [1147.08ms]
+MUTATION_RESULT seed=1165042792 killed=6/6
+Ran 6 tests across 1 file. [7.72s]
+test/mutation/enroll-web-page.test.ts:
+MUTATION_SEED seed=1594245733 sample=12 candidates=47 excluded=0
+MUTATION_CONTROL ms=56 limit=10000 base=10000 bytes=43909120 limitBytes=2147483648
+MUTATION_RESULT seed=1594245733 killed=12/12 ms=1185
+(pass) the phone connection guard tests kill a seeded sample of code mutants of what web/app.js draws in the settings [1399.14ms]
+Ran 1 test across 1 file. [1424.00ms]
+test/mutation/frame-socket.test.ts:
+MUTATION_SEED seed=1598672474 sample=20 candidates=205
+MUTATION_CONTROL ms=1365 limit=30000 base=30000 bytes=93847552 limitBytes=2147483648
+MUTATION_RESULT seed=1598672474 killed=20/20
+(pass) frame socket guards detect a fresh bounded sample of real code mutations [31924.30ms]
+Ran 1 test across 1 file. [31.95s]
+test/mutation/gateway-hosts.test.ts:
+MUTATION_SEED seed=252522788 sample=20 candidates=97 excluded=2
+MUTATION_CONTROL ms=697 limit=10000 base=10000 bytes=61095936 limitBytes=2147483648
+MUTATION_RESULT seed=252522788 killed=20/20 ms=9412
+(pass) gateway host guard tests kill a seeded sample of code mutants of the shared Host check (agent isolation todo 20, V20-1) [9424.57ms]
+Ran 1 test across 1 file. [9.48s]
+test/mutation/host-selector.test.ts:
+(fail) surveillance scope principal draft conversation recipient and generation are exact [261.06ms]
+Ran 1 test across 1 file. [17.61s]
+(fail) surveillance retry returns original receipt without rereading changed source [89.39ms]
+Ran 1 test across 1 file. [16.94s]
+(fail) surveillance PDF magic rejects invalid source without publishing original [87.88ms]
+Ran 1 test across 1 file. [17.66s]
+(fail) surveillance exclusive atomic publication cannot overwrite an existing original [91.20ms]
+Ran 1 test across 1 file. [16.58s]
+(fail) surveillance leaf nofollow refuses a symlink even with matching target identity [287.10ms]
+Ran 1 test across 1 file. [16.73s]
+(fail) surveillance ancestor nofollow refuses a swapped alias to the same listed inode [280.51ms]
+Ran 1 test across 1 file. [16.75s]
+(fail) surveillance real subscribed open boundary refuses replacement with zero outside bytes [290.53ms]
+Ran 1 test across 1 file. [16.68s]
+(fail) surveillance source growth at copy boundary reports file_changed without a chunk [290.18ms]
+Ran 1 test across 1 file. [16.64s]
+(fail) surveillance same descriptor mutation after first chunk refuses successful completion [286.67ms]
+Ran 1 test across 1 file. [17.34s]
+(fail) surveillance source modified during copy fails and leaves no partial bytes [87.93ms]
+Ran 1 test across 1 file. [16.96s]
+(pass) fresh bounded actual selector code mutations are killed by real native surfaces [169986.80ms]
+Ran 1 test across 1 file. [170.01s]
+test/mutation/hub-collaboration-closed.test.ts:
+MUTATION_SEED {"seed":2501183906,"candidates":5,"sampled":["dispatch-liveness-and","wake-guard-inverted","wake-guard-removed","dispatch-reads-before-liveness"],"excluded":[]}
+MUTATION_CONTROL ms=245 limit=30000 base=30000 bytes=67993600 limitBytes=2147483648
+(pass) closed-Store guards kill fresh-seed regressions of the Hub's collaboration liveness checks [1332.14ms]
+Ran 1 test across 1 file. [1381.00ms]
+test/mutation/main-waits.test.ts:
+MUTATION_SEED seed=1870427303 sample=24 candidates=99 excluded=0
+MUTATION_CONTROL ms=445 limit=10000 base=10000 bytes=86671360 limitBytes=2147483648
+MUTATION_RESULT seed=1870427303 killed=24/24 ms=10624
+(pass) work 0f5a41be guards kill a fresh seeded sample of the main-waits mutants [10740.87ms]
+Ran 1 test across 1 file. [10.90s]
+test/mutation/manual-compact.test.ts:
+MUTATION_SEED seed=1789571563 sample=24 candidates=58 excluded=0
+MUTATION_CONTROL ms=482 limit=10000 base=10000 bytes=78430208 limitBytes=2147483648
+MUTATION_RESULT seed=1789571563 killed=24/24 ms=15318
+(pass) improvement 230 guards kill a fresh seeded sample of /compact mutants [15521.13ms]
+Ran 1 test across 1 file. [15.65s]
+test/mutation/message-line.test.ts:
+MUTATION_SEED seed=92358920 sample=16 candidates=173 excluded=4
+MUTATION_CONTROL ms=2030 limit=20300 base=10000 bytes=103120896 limitBytes=2147483648
+MUTANT {"file":"src/hub.ts","line":2955,"operator":"equality-flip","before":"item.mode === \"steer\" && (data.native_identity ? item.clientInputId === data.input_id : item.text === data.wire_message));","after":"item.mode === \"steer\" && (data.native_identity ? item.clientInputId === data.input_id : item.text !== data.wire_message));","killedBy":null}
+MUTATION_RESULT seed=92358920 killed=15/16 ms=51093
+(fail) bugs 718 and 720 guard tests kill a seeded sample of code mutants of the owner's message line [51660.78ms]
+Ran 1 test across 1 file. [51.76s]
+MUTATION_FILE_FAILED file=message-line.test.ts seed=92358920
+test/mutation/mirrors.test.ts:
+MUTATION_SEED seed=1734599402 sample=16 candidates=107 excluded=0
+MUTATION_CONTROL ms=134 limit=30000 base=30000 bytes=51691520 limitBytes=2147483648
+MUTATION_RESULT seed=1734599402 killed=16/16 ms=3195
+(pass) mirror guards kill a fresh seeded sample of code mutants [3223.32ms]
+Ran 1 test across 1 file. [3.28s]
+test/mutation/moved-turn.test.ts:
+MUTATION_SEED seed=691449225 sample=20 candidates=125 excluded=0
+MUTATION_CONTROL ms=910 limit=10000 base=10000 bytes=90128384 limitBytes=2147483648
+MUTATION_RESULT seed=691449225 killed=20/20 ms=21549
+(pass) bug 1001 guard tests kill a seeded sample of code mutants of the turn that an update takes to the next engine [22025.54ms]
+Ran 1 test across 1 file. [22.14s]
+test/mutation/mutation-runner.test.ts:
+MUTATION_SEED seed=1165598284 sample=4 candidates=17 excluded=5
+MUTATION_CONTROL ms=8795 limit=87950 base=80000 bytes=366283608 limitBytes=2147483648
+MUTATION_RESULT seed=1165598284 killed=4/4 ms=32285
+(pass) bug 121 verdict guards kill a seeded sample of mutants of the child-process verdict and tree kill [32291.52ms]
+MUTATION_SEED seed=1832991472 sample=4 candidates=12 excluded=5
+MUTATION_CONTROL ms=3066 limit=40000 base=40000 bytes=366184704 limitBytes=2147483648
+MUTATION_RESULT seed=1832991472 killed=4/4 ms=5900
+(pass) bug 990 memory guards kill a seeded sample of mutants of the memory limit and its readings [5914.58ms]
+MUTATION_SEED seed=2111367678 sample=2 candidates=7 excluded=5
+MUTATION_CONTROL ms=5699 limit=80000 base=80000 bytes=65781760 limitBytes=2147483648
+MUTATION_RESULT seed=2111367678 killed=2/2 ms=19749
+(pass) bug 121 verdict guards kill a seeded sample of mutants of the mutant tree [19751.52ms]
+MUTATION_SEED seed=406633352 sample=4 candidates=5 excluded=5
+MUTATION_CONTROL ms=5702 limit=80000 base=80000 bytes=65011712 limitBytes=2147483648
+MUTATION_RESULT seed=406633352 killed=4/4 ms=15140
+(pass) bug 133 verdict guards kill a seeded sample of mutants of the child supervisor and its temp dirs [15141.46ms]
+MUTATION_SEED seed=431082861 sample=4 candidates=7 excluded=5
+MUTATION_CONTROL ms=1633 limit=16330 base=15000 bytes=54181888 limitBytes=2147483648
+MUTATION_RESULT seed=431082861 killed=4/4 ms=6891
+(pass) bug 121 control guards kill a seeded sample of mutants of the control check and limit [6893.48ms]
+MUTATION_SEED seed=1024774572 sample=2 candidates=4 excluded=5
+MUTATION_CONTROL ms=14187 limit=160000 base=160000 bytes=117573600 limitBytes=2147483648
+MUTATION_RESULT seed=1024774572 killed=2/2 ms=17743
+(pass) improvement 514 script guards kill a seeded sample of mutants of the run script's mutation slot run [17743.90ms]
+MUTATION_SEED seed=2046584812 sample=4 candidates=15 excluded=5
+MUTATION_CONTROL ms=4397 limit=45000 base=45000 bytes=55181312 limitBytes=2147483648
+MUTANT {"file":"test/fixtures/mutation.ts","line":544,"operator":"literal-swap","before":"console.log(`MUTATION_CONTROL ms=${control.ms} limit=${limitMs} base=${baseMs} bytes=${control.peakBytes ?? \"unknown\"} limitBytes=${mutantLimitBytes(spec)}`);","after":"console.log(`MUTATION_CONTROL ms=${control.ms} limit=${limitMs} base=${baseMs} bytes=${control.peakBytes ?? \"live\"} limitBytes=${mutantLimitBytes(spec)}`);","verdict":"survived","killedBy":null}
+MUTATION_RESULT seed=2046584812 killed=3/4 ms=9226
+(fail) improvement 514 timing guards kill a seeded sample of mutants of the calibrated limit and suite budget [9230.21ms]
+MUTATION_SEED seed=150486837 sample=2 candidates=33 excluded=5
+MUTATION_CONTROL ms=14158 limit=160000 base=160000 bytes=118032352 limitBytes=2147483648
+MUTATION_RESULT seed=150486837 killed=2/2 ms=15195
+(pass) bug 121 script guards kill a seeded sample of mutants of the run script's file and run limits [15198.88ms]
+Ran 8 tests across 1 file. [122.26s]
+MUTATION_FILE_FAILED file=mutation-runner.test.ts seed=1165598284
+test/mutation/mutation-select.test.ts:
+MUTATION_SEED seed=1449265388 sample=16 candidates=520 excluded=23
+MUTATION_CONTROL ms=3194 limit=31940 base=20000 bytes=146249056 limitBytes=2147483648
+MUTATION_RESULT seed=1449265388 killed=16/16 ms=9558
+(pass) work 85c771dd guards kill a fresh seeded sample of mutation selection mutants [9840.28ms]
+Ran 1 test across 1 file. [9.91s]
+test/mutation/onboarding-server.test.ts:
+MUTATION_SEED bundle=onboarding-server seed=1432309465 sample=24 candidates=186 excluded=1
+MUTATION_CONTROL ms=393 limit=60000 base=60000 bytes=86622208 limitBytes=2147483648
+MUTATION_RESULT bundle=onboarding-server seed=1432309465 killed=24/24 ms=5726
+(pass) onboarding page guards kill a fresh seeded sample of page server, browser setup and install progress mutants [5759.56ms]
+Ran 1 test across 1 file. [5.88s]
+test/mutation/owner-guard.test.ts:
+MUTATION_SEED bundle=owner-guard seed=801995351 sample=24 candidates=32 excluded=0
+MUTATION_CONTROL ms=96 limit=10000 base=10000 bytes=50774016 limitBytes=2147483648
+MUTATION_RESULT bundle=owner-guard seed=801995351 killed=24/24 ms=3686
+(pass) Mac-only rule guards kill a fresh seeded sample of src/owner-guard.ts and ownerRefusal mutants [3689.89ms]
+MUTATION_SEED bundle=owner-guard-web seed=266896822 sample=12 candidates=12 excluded=0
+MUTATION_CONTROL ms=90 limit=10000 base=10000 bytes=48758784 limitBytes=2147483648
+MUTATION_RESULT bundle=owner-guard-web seed=266896822 killed=12/12 ms=1919
+(pass) web owner-proof guards kill a fresh seeded sample of web/app.js caller mutants [1977.37ms]
+Ran 2 tests across 1 file. [5.74s]
+test/mutation/private-dex.test.ts:
+MUTATION_SEED seed=1794577705 sample=12 candidates=26 excluded=0
+MUTATION_CONTROL ms=78 limit=10000 base=10000 bytes=48988160 limitBytes=2147483648
+MUTATION_RESULT seed=1794577705 killed=12/12
+(pass) private DEX guards kill fresh bounded source mutations [1768.38ms]
+Ran 1 test across 1 file. [1.79s]
+test/mutation/private-git-scope.test.ts:
+MUTATION_CONTROL ms=215 limit=5000 base=5000 bytes=44220416 limitBytes=2147483648
+MUTATION_CONTROL ms=244 limit=5000 base=5000 bytes=41598976 limitBytes=2147483648
+MUTATION_CONTROL ms=242 limit=5000 base=5000 bytes=41631744 limitBytes=2147483648
+MUTATION_CONTROL ms=229 limit=5000 base=5000 bytes=43925504 limitBytes=2147483648
+MUTATION_CONTROL ms=226 limit=5000 base=5000 bytes=43794432 limitBytes=2147483648
+MUTATION_CONTROL ms=152 limit=5000 base=5000 bytes=43220992 limitBytes=2147483648
+MUTATION_CONTROL ms=176 limit=5000 base=5000 bytes=43204608 limitBytes=2147483648
+MUTATION_CONTROL ms=234 limit=5000 base=5000 bytes=43925504 limitBytes=2147483648
+MUTATION_CONTROL ms=174 limit=5000 base=5000 bytes=43302912 limitBytes=2147483648
+MUTATION_CONTROL ms=241 limit=5000 base=5000 bytes=41648128 limitBytes=2147483648
+MUTATION_CONTROL ms=229 limit=5000 base=5000 bytes=43843584 limitBytes=2147483648
+MUTATION_CONTROL ms=303 limit=5000 base=5000 bytes=43696128 limitBytes=2147483648
+MUTATION_CONTROL ms=152 limit=5000 base=5000 bytes=43204608 limitBytes=2147483648
+(pass) private Git scope guards kill every fresh-seed source regression [5266.98ms]
+Ran 1 test across 1 file. [5.30s]
+test/mutation/private-image.test.ts:
+MUTATION_SEED seed=2033774239 sample=12 candidates=23 excluded=0
+MUTATION_CONTROL ms=77 limit=10000 base=10000 bytes=53805056 limitBytes=2147483648
+MUTATION_RESULT seed=2033774239 killed=12/12
+(pass) private image guards kill fresh bounded source mutations [1750.96ms]
+Ran 1 test across 1 file. [1.78s]
+test/mutation/private-strings.test.ts:
+MUTATION_SEED seed=1551723936 sample=20 candidates=352 excluded=12
+MUTATION_CONTROL ms=978 limit=20000 base=20000 bytes=64421888 limitBytes=2147483648
+MUTATION_RESULT seed=1551723936 killed=20/20 ms=32091
+(pass) privacy audit guard tests kill a seeded sample of security engine mutants [32208.06ms]
+Ran 1 test across 1 file. [32.24s]
+test/mutation/rotate-main.test.ts:
+MUTATION_SEED seed=1536781334 sample=20 candidates=173 excluded=0
+MUTATION_CONTROL ms=68 limit=10000 base=10000 bytes=40124416 limitBytes=2147483648
+MUTATION_RESULT seed=1536781334 killed=20/20 ms=2338
+(pass) improvement 162 guard tests kill a seeded sample of code mutants of zigmini rotate-main [2383.46ms]
+Ran 1 test across 1 file. [2.42s]
+test/mutation/runtime-generations.test.ts:
+MUTATION_SEED seed=1611195928 sample=24 candidates=264 excluded=0
+MUTATION_CONTROL ms=72 limit=10000 base=10000 bytes=43728896 limitBytes=2147483648
+MUTATION_RESULT seed=1611195928 killed=24/24 ms=2690
+(pass) improvement 77 guard tests kill a seeded sample of code mutants of the slot registry, snapshots and generation router [2730.08ms]
+Ran 1 test across 1 file. [2.76s]
+test/mutation/scan-memory.test.ts:
+MUTATION_CONTROL ms=54 limit=10000 base=10000 bytes=41385984 limitBytes=2147483648
+MUTATION_CONTROL ms=47 limit=10000 base=10000 bytes=40910848 limitBytes=2147483648
+MUTATION_CONTROL ms=49 limit=10000 base=10000 bytes=43597824 limitBytes=2147483648
+MUTATION_CONTROL ms=49 limit=10000 base=10000 bytes=43646976 limitBytes=2147483648
+MUTATION_CONTROL ms=46 limit=10000 base=10000 bytes=42041344 limitBytes=2147483648
+MUTATION_CONTROL ms=47 limit=10000 base=10000 bytes=40910848 limitBytes=2147483648
+MUTATION_CONTROL ms=50 limit=10000 base=10000 bytes=43302912 limitBytes=2147483648
+MUTATION_CONTROL ms=50 limit=10000 base=10000 bytes=43565056 limitBytes=2147483648
+MUTATION_CONTROL ms=46 limit=10000 base=10000 bytes=42057728 limitBytes=2147483648
+MUTATION_CONTROL ms=47 limit=10000 base=10000 bytes=41877504 limitBytes=2147483648
+MUTATION_CONTROL ms=46 limit=10000 base=10000 bytes=41943040 limitBytes=2147483648
+MUTATION_CONTROL ms=46 limit=10000 base=10000 bytes=42041344 limitBytes=2147483648
+MUTATION_CONTROL ms=47 limit=10000 base=10000 bytes=40828928 limitBytes=2147483648
+(pass) bounded binary and zip reading: guards kill every fresh-seed source regression [1603.37ms]
+MUTATION_CONTROL ms=201 limit=10000 base=10000 bytes=45989888 limitBytes=2147483648
+MUTATION_CONTROL ms=208 limit=10000 base=10000 bytes=46186496 limitBytes=2147483648
+MUTATION_CONTROL ms=206 limit=10000 base=10000 bytes=46039040 limitBytes=2147483648
+MUTATION_CONTROL ms=200 limit=10000 base=10000 bytes=46104576 limitBytes=2147483648
+MUTATION_CONTROL ms=197 limit=10000 base=10000 bytes=46022656 limitBytes=2147483648
+MUTATION_CONTROL ms=201 limit=10000 base=10000 bytes=46104576 limitBytes=2147483648
+MUTATION_CONTROL ms=201 limit=10000 base=10000 bytes=45989888 limitBytes=2147483648
+MUTATION_CONTROL ms=214 limit=10000 base=10000 bytes=46022656 limitBytes=2147483648
+(pass) all-scope blob reuse and progress: guards kill every fresh-seed source regression [3455.10ms]
+Ran 2 tests across 1 file. [5.10s]
+test/mutation/session-entries.test.ts:
+MUTATION_SEED seed=2091318721 sample=20 candidates=128 excluded=0
+MUTATION_CONTROL ms=444 limit=10000 base=10000 bytes=150257664 limitBytes=2147483648
+MUTATION_RESULT seed=2091318721 killed=20/20 ms=6335
+(pass) bug 573 guard tests kill a seeded sample of paged session read mutants [6393.00ms]
+Ran 1 test across 1 file. [6.49s]
+test/mutation/settings-text.test.ts:
+MUTATION_SEED seed=1220873988 sample=8 candidates=29 excluded=0
+MUTATION_CONTROL ms=309 limit=10000 base=10000 bytes=75005952 limitBytes=2147483648
+MUTATION_RESULT seed=1220873988 killed=8/8 ms=2384
+(pass) the settings text guard tests kill a seeded sample of code mutants of the settings-panel texts [2391.98ms]
+Ran 1 test across 1 file. [2.46s]
+test/mutation/setup-wizard.test.ts:
+MUTATION_SEED seed=434345149 sample=24 candidates=26
+MUTATION_CONTROL ms=210 limit=10000 base=10000 bytes=68026368 limitBytes=2147483648
+MUTATION_RESULT seed=434345149 killed=24/24
+(pass) setup wizard watches kill fresh seeded language, login, QR and readiness mutants [4545.05ms]
+Ran 1 test across 1 file. [4.63s]
+test/mutation/test-server-address.test.ts:
+MUTATION_SEED seed=1471231255 sample=12 candidates=398 excluded=0
+MUTATION_RESULT seed=1471231255 killed=12/12 ms=2790
+(pass) bug 685 rule kills a seeded sample of test servers that lost their address [2790.75ms]
+Ran 1 test across 1 file. [2.81s]
+test/mutation/typed-web.test.ts:
+MUTATION_SEED seed=375357427 sample=16 candidates=142 excluded=2
+MUTATION_CONTROL ms=112 limit=10000 base=10000 bytes=77840384 limitBytes=2147483648
+MUTATION_CONTROL ms=84 limit=10000 base=10000 bytes=73269248 limitBytes=2147483648
+MUTATION_RESULT seed=375357427 killed=16/16 ms=1898
+(pass) the typed message guards kill a seeded sample of code mutants of the web files [1949.67ms]
+Ran 1 test across 1 file. [1.98s]
+test/mutation/version-particle.test.ts:
+MUTATION_SEED seed=1189622802 sample=16 candidates=231
+MUTATION_CONTROL ms=123 limit=10000 base=10000 bytes=106692608 limitBytes=2147483648
+MUTATION_RESULT seed=1189622802 killed=16/16 ms=2587
+(pass) the version-particle guard kills a seeded sample of particles put back after a version [2612.22ms]
+Ran 1 test across 1 file. [2.63s]
+test/mutation/voice-install.test.ts:
+MUTATION_SEED seed=955405215 slice=none sample=16 candidates=152 excluded=2
+MUTATION_CONTROL ms=390 limit=30000 base=30000 bytes=79740928 limitBytes=2147483648
+MUTATION_RESULT seed=955405215 killed=16/16 ms=4638
+(pass) Todo 26 guard tests kill a seeded sample of code mutants of the voice install [4665.40ms]
+Ran 1 test across 1 file. [4.76s]
+test/mutation/windows-doctor.test.ts:
+MUTATION_SEED seed=1654938080 sample=16 candidates=132
+MUTATION_CONTROL ms=196 limit=20000 base=20000 bytes=75120640 limitBytes=2147483648
+MUTATION_RESULT seed=1654938080 killed=16/16
+(pass) windows doctor guards kill a fresh seeded sample [3738.54ms]
+Ran 1 test across 1 file. [3.85s]
+test/mutation/windows-heavy.test.ts:
+MUTATION_SEED seed=1426996376 sample=32 candidates=71 excluded=0
+MUTATION_CONTROL ms=91 limit=10000 base=10000 bytes=43384832 limitBytes=2147483648
+MUTATION_RESULT seed=1426996376 killed=32/32 ms=13942
+(pass) improvement 700 heavy slot guards kill a seeded sample of code mutants [13959.38ms]
+Ran 1 test across 1 file. [14.01s]
+test/mutation/windows-phone.test.ts:
+MUTATION_SEED seed=1709123174 sample=16 candidates=310
+MUTATION_CONTROL ms=255 limit=20000 base=20000 bytes=89866240 limitBytes=2147483648
+MUTATION_RESULT seed=1709123174 killed=16/16
+(pass) windows phone guards kill a fresh seeded sample [3785.40ms]
+Ran 1 test across 1 file. [3.85s]
+test/mutation/windows-restore.test.ts:
+MUTATION_SEED seed=1066628718 sample=16 candidates=42
+MUTATION_CONTROL ms=185 limit=20000 base=20000 bytes=62046208 limitBytes=2147483648
+MUTATION_RESULT seed=1066628718 killed=16/16
+(pass) windows restore guards kill a fresh seeded sample [3915.57ms]
+Ran 1 test across 1 file. [4.02s]
+test/mutation/windows-setup.test.ts:
+MUTATION_SEED seed=1139032999 sample=16 candidates=39
+MUTATION_CONTROL ms=161 limit=20000 base=20000 bytes=58982400 limitBytes=2147483648
+MUTATION_RESULT seed=1139032999 killed=16/16
+(pass) windows setup guards kill a fresh seeded sample [2794.70ms]
+Ran 1 test across 1 file. [2.85s]
+test/mutation/zig-picture-web.test.ts:
+MUTATION_SEED seed=1968659001 sample=16 candidates=39
+MUTATION_CONTROL ms=74 limit=10000 base=10000 bytes=62177280 limitBytes=2147483648
+MUTATION_RESULT seed=1968659001 killed=16/16 ms=2319
+(pass) the guards of the built-in picture kill a seeded sample of its mutants [2322.28ms]
+Ran 1 test across 1 file. [2.35s]
+MUTATION_RUN files=73 passed=70 failed=3 timedOut=0 notRun=0 seconds=1582

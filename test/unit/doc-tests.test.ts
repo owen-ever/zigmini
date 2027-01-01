@@ -31,6 +31,7 @@ const TEMP_REPO = "writes or checks a file of that name in its own temporary rep
 const NOT_READ: Readonly<Record<string, { readonly names: readonly string[]; readonly reason: string }>> = {
 	"host/omo-check/source/export.ts": { names: ["ls-files"], reason: "looks for new files in an engine checkout, which a source patch cannot add; reads no documentation text" },
 	"scripts/engine-pack.ts": { names: ["README.md"], reason: "writes the README.md of the npm package it makes in a temporary folder; reads no file of the repository's documentation" },
+	"scripts/mirror-release.ts": { names: ["README.md"], reason: "writes and uploads the README.md of another repository, made in a folder of its own; reads no file of this repository's documentation" },
 	"scripts/mutation-select.ts": { names: ["ls-files"], reason: "lists untracked files to pick mutation targets; reads no documentation text" },
 	"src/omo-check-instructions.ts": { names: ["README.md", "host/omo-check/patches/README.md"], reason: "instruction text that tells an agent which file to read; the code reads nothing" },
 	"src/security/git-guard.ts": { names: ["ls-files"], reason: "the git guard lists files of the user's repository at run time" },
@@ -55,9 +56,11 @@ const NOT_READ: Readonly<Record<string, { readonly names: readonly string[]; rea
 	"test/unit/merge-check.guards.ts": { names: ["README.md", "README.ko.md", "android/README.ko.md", "docs/operator.ko.md", "docs/patch-notes-next.md",
 		"host/omo-check/patches/README.md"], reason: "names in temporary repositories and in path tables for the classifier" },
 	"test/unit/merge-turn.guards.ts": { names: ["docs/operator.md"], reason: TEMP_REPO },
+	"test/unit/mirrors.guards.ts": { names: ["README.md"], reason: "a file name in temporary folders and in made-up engine packs" },
 	"test/unit/no-real-trash.test.ts": { names: ["ls-files"], reason: "reads only tracked code files (its CODE pattern), never documentation" },
 	"test/unit/private-strings.test.ts": { names: ["AGENTS.md", "README.md", "docs/security-check.md", "host/omo-check/patches/README.md"], reason: "the same private data check as zigmini scan, which runs before every dev merge, documentation-only ones too" },
 	"test/unit/profile-prompt.test.ts": { names: ["AGENTS.md"], reason: TEMP_REPO },
+	"test/unit/skill-commands.guards.ts": { names: ["README.md", "ls-files"], reason: "a file name in a made-up engine package in a temporary folder, and an example of a command in a skill; reads no file of the repository" },
 	"test/unit/update-cleanup.guards.ts": { names: ["AGENTS.md"], reason: TEMP_REPO },
 	"test/unit/engine-pack.guards.ts": { names: ["README.md"], reason: "a file name in the npm package it makes in a temporary folder" },
 	"test/unit/release-pack.guards.ts": { names: ["THIRD_PARTY_NOTICES.md", "docs/manual.ko.md", "docs/manual.md"], reason: "file names of a fake package it builds in a temporary folder" },
@@ -121,6 +124,7 @@ const NOT_A_READER: Readonly<Record<string, string>> = {
 	"test/unit/doc-links.test.ts": "lists Markdown files only",
 	"test/unit/heavy-slot.guards.ts": "makes a folder of that name in its own temporary project",
 	"test/unit/mutation-select.guards.ts": "makes a folder of that name in its own temporary repository",
+	"test/unit/skill-commands.guards.ts": "the name is in an example of a command that the build changes; nothing runs it",
 };
 
 // Bug 774: these keep outsideFullTest of the list true. The private data check (test/unit/private-strings.test.ts) reads every file as

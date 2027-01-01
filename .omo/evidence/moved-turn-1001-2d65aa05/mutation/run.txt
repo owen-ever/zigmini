@@ -1,0 +1,59 @@
+bun run test:mutation (the tests that watch the changed lines)
+MUTATION_SELECT base=b39c5933d728f32575d1ddfa244c7628a20333f4 changed=27 files=585 selected=21 outside=58 unwatched=506 unknown=0 pathOnly=10
+MUTATION_ANCHORS checked=5704 missing=0 asked=73 unread=0
+test/mutation/agent-collaboration-f3.test.ts:
+MUTATION_SEED {"seed":1630522786,"candidates":15,"sampled":["hook-not-registered","requester-reply-not-queued","inbox-header-raw-conv","owner-origin-as-peer","outbox-taken-twice","flush-never-schedule
+test/mutation/agent-collaboration-f4.test.ts:
+MUTATION_SEED {"seed":4066221213,"candidates":9,"sampled":["half-bound-peer-allowed","owner-turn-checked-as-peer","final-reply-reason-unchecked","final-reply-not-recorded","final-reply-unmapped","wake
+test/mutation/agent-collaboration-gaps-counterexample.test.ts:
+MUTATION_SEED seed=656285779
+test/mutation/agent-collaboration-gaps-http.test.ts:
+MUTATION_SEED seed=2368906234
+test/mutation/agent-collaboration-gaps-restart.test.ts:
+MUTATION_SEED seed=2541184282
+test/mutation/agent-collaboration-notice.test.ts:
+MUTATION_SEED seed=1683265736
+MUTATION_SEED seed=2656575098
+MUTATION_SEED seed=2497620593
+MUTATION_SEED seed=3053843005
+MUTATION_SEED seed=3974402989
+test/mutation/agent-collaboration-read.test.ts:
+MUTATION_SEED seed=3903252378
+test/mutation/agent-collaboration-stop.test.ts:
+MUTATION_SEED seed=2719757183
+test/mutation/agent-collaboration-tool-permission.test.ts:
+MUTATION_SEED {"seed":1852339772,"candidates":15,"sampled":["store-trusts-signed-activation","bridge-signs-null-activation","hub-finalize-forgets-answer","decisions-never-reports-answer","check-ignore
+test/mutation/agent-isolation-t23.test.ts:
+MUTATION_SEED seed=2107287631 sample=16 candidates=239 excluded=0
+MUTATION_RESULT seed=2107287631 killed=16/16 ms=16285
+test/mutation/attachment-api-b.test.ts:
+test/mutation/attachment-api.test.ts:
+test/mutation/attachment-lifecycle.test.ts:
+test/mutation/attachment-read-ocr.test.ts:
+test/mutation/cache-warm.test.ts:
+MUTATION_SEED seed=1451628749 sample=24 candidates=226 excluded=0
+MUTATION_RESULT seed=1451628749 killed=24/24 ms=17480
+test/mutation/cut-answer.test.ts:
+MUTATION_SEED seed=480857349 sample=20 candidates=121 excluded=0
+MUTATION_RESULT seed=480857349 killed=20/20 ms=14213
+test/mutation/hub-collaboration-closed.test.ts:
+MUTATION_SEED {"seed":3258931922,"candidates":5,"sampled":["dispatch-liveness-and","wake-guard-removed","dispatch-liveness-negation","dispatch-reads-before-liveness"],"excluded":[]}
+test/mutation/manual-compact.test.ts:
+MUTATION_SEED seed=1687695690 sample=24 candidates=58 excluded=0
+MUTATION_RESULT seed=1687695690 killed=24/24 ms=19047
+test/mutation/message-line.test.ts:
+MUTATION_SEED seed=1109181748 sample=16 candidates=173 excluded=4
+MUTATION_RESULT seed=1109181748 killed=16/16 ms=28608
+test/mutation/moved-turn.test.ts:
+MUTATION_SEED seed=1364227257 sample=20 candidates=125 excluded=0
+MUTATION_RESULT seed=1364227257 killed=20/20 ms=21995
+test/mutation/runtime-generations.test.ts:
+MUTATION_SEED seed=1741376970 sample=24 candidates=264 excluded=0
+MUTATION_RESULT seed=1741376970 killed=24/24 ms=2842
+MUTATION_RUN files=21 passed=21 failed=0 timedOut=0 notRun=0 seconds=508
+
+Every mutant of four suites, six slices each, seed 645104269
+moved-turn killed=125/125
+cut-answer killed=121/121
+new-session-recovery killed=43/43
+report-retry killed=26/26

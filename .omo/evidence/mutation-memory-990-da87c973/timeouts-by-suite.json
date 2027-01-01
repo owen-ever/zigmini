@@ -1,0 +1,469 @@
+{
+ "agent-model-web.test.ts": [
+  "web/app.js#scoped-put-off#0#const scopedPut = conv !== \"main\" && Boolean(state.conversations.find(c => c.id === conv)?.agentId);",
+  "web/app.js#follow-global-hidden#0#if (followable) modelSelect.append(new Option(t(\"model.followGlobal\"), FOLLOW_GLOBAL));",
+  "web/app.js#equality-flip#0#const scopedPut = conv !== \"main\" && Boolean(state.conversations.find(c => c.id === conv)?.agentId);",
+  "web/app.js#equality-flip#0#const followable = changeable && state.current !== \"main\" && Boolean(state.conversations.find(c => c.id === state.current)?.agentId);",
+  "web/app.js#equality-flip#1#const scopedPut = conv !== \"main\" && Boolean(state.conversations.find(c => c.id === conv)?.agentId);",
+  "web/app.js#negation-removal#1#if (!chosen && !followGlobal) { renderModels(modelInfo); return; }",
+  "web/app.js#logical-flip#0#const scopedPut = conv !== \"main\" && Boolean(state.conversations.find(c => c.id === conv)?.agentId);",
+  "web/app.js#equality-flip#1#const followable = changeable && state.current !== \"main\" && Boolean(state.conversations.find(c => c.id === state.current)?.agentId);"
+ ],
+ "notification-web.test.ts": [
+  "web/notifications.js#statement-deletion#0#if (!online || !ready || notificationMode({ mode: value }) === null) return Promise.resolve();",
+  "web/notifications.js#boolean-flip#0#online = true;",
+  "web/notifications.js#equality-flip#0#if (connection !== epoch) return;",
+  "web/notifications.js#negation-removal#0#if (!online) return;",
+  "web/notifications.js#boolean-flip#0#online = false;",
+  "web/notifications.js#logical-flip#0#if (!online || !ready || notificationMode({ mode: value }) === null) return Promise.resolve();",
+  "web/notifications.js#logical-flip#1#if (!online || !ready || notificationMode({ mode: value }) === null) return Promise.resolve();",
+  "web/notifications.js#statement-deletion#0#return read();",
+  "web/notifications.js#equality-flip#0#if (request === generation) confirm(saved);"
+ ],
+ "security-web.test.ts": [
+  "web/security-inbox.js#logical-flip#0#if (!ids.has(entry.held.id) && !TERMINAL.has(entry.held.status)) {",
+  "web/security-inbox.js#logical-flip#2#if (!state.online || state.busy || state.loading || !state.ready || state.error) return;",
+  "web/security-inbox.js#negation-removal#0#if (!(send ? view.approve : view.cancel)) return;",
+  "web/security-inbox.js#equality-flip#0#approve: online && supported && !entry.busy && !entry.uncertain && held.status === \"pending\" && completeDetail(held) && (!entry.request || entry.request.send),",
+  "web/security-inbox.js#negation-removal#0#approve: online && supported && !entry.busy && !entry.uncertain && held.status === \"pending\" && completeDetail(held) && (!entry.request || entry.request.send),",
+  "web/security-inbox.js#boolean-flip#1#held: { ...detail, ...held }, busy: previous?.busy ?? false, uncertain: false,",
+  "web/security-inbox.js#boolean-flip#0#held: { ...detail, ...held }, busy: previous?.busy ?? false, uncertain: false,",
+  "web/security-inbox.js#equality-flip#0#supported: (value) => { supported = value === true; changed(); },",
+  "web/security-inbox.js#negation-removal#0#if (!state.online) return;",
+  "web/security-inbox.js#logical-flip#3#if (!state.online || state.busy || state.loading || !state.ready || state.error) return;",
+  "web/security-inbox.js#negation-removal#1#approve: online && supported && !entry.busy && !entry.uncertain && held.status === \"pending\" && completeDetail(held) && (!entry.request || entry.request.send),",
+  "web/security-inbox.js#literal-swap#0#approve: online && supported && !entry.busy && !entry.uncertain && held.status === \"pending\" && completeDetail(held) && (!entry.request || entry.request.send),",
+  "web/security-inbox.js#boolean-flip#0#state.loading = false;",
+  "web/security-inbox.js#logical-flip#0#if (!state.online || state.busy || state.loading || !state.ready || state.error) return;",
+  "web/security-inbox.js#negation-removal#0#if (!response.ok) throw new Error(\"delete_unconfirmed\");",
+  "web/security-inbox.js#literal-swap#0#cancel: online && !entry.busy && !entry.uncertain && held.status === \"pending\" && (!entry.request || !entry.request.send),",
+  "web/security-inbox.js#boolean-flip#0#connect: () => { generation++; state.online = true; return refresh(); },",
+  "web/security-inbox.js#negation-removal#0#if (!entry) return;",
+  "web/security-inbox.js#equality-flip#0#cancel: online && !entry.busy && !entry.uncertain && held.status === \"pending\" && (!entry.request || !entry.request.send),",
+  "web/security-inbox.js#negation-removal#1#if (!ids.has(entry.held.id) && !TERMINAL.has(entry.held.status)) {",
+  "web/security-inbox.js#negation-removal#1#cancel: online && !entry.busy && !entry.uncertain && held.status === \"pending\" && (!entry.request || !entry.request.send),",
+  "web/security-inbox.js#equality-flip#0#held.occurrences.every((o) => typeof o.canonicalValue === \"string\" && o.canonicalValue.length > 0);",
+  "web/security-inbox.js#boolean-flip#0#connect: () => { generation++; online = true; loads.clear(); return refresh(); },",
+  "web/security-inbox.js#logical-flip#1#if (!state.online || state.busy || state.loading || !state.ready || state.error) return;",
+  "web/security-inbox.js#logical-flip#3#approve: online && supported && !entry.busy && !entry.uncertain && held.status === \"pending\" && completeDetail(held) && (!entry.request || entry.request.send),",
+  "web/security-inbox.js#negation-removal#0#if (!ids.has(entry.held.id) && !TERMINAL.has(entry.held.status)) {",
+  "web/security-inbox.js#logical-flip#1#approve: online && supported && !entry.busy && !entry.uncertain && held.status === \"pending\" && completeDetail(held) && (!entry.request || entry.request.send),",
+  "web/security-inbox.js#negation-removal#0#cancel: online && !entry.busy && !entry.uncertain && held.status === \"pending\" && (!entry.request || !entry.request.send),",
+  "web/security-inbox.js#equality-flip#0#if (epoch !== generation) return;#copy4",
+  "web/security-inbox.js#boolean-flip#0#supported: (value) => { supported = value === true; changed(); },",
+  "web/security-inbox.js#negation-removal#0#if (!online || loads.has(id)) return;",
+  "web/security-inbox.js#logical-flip#0#if (!online || loads.has(id)) return;"
+ ],
+ "private-strings.test.ts": [
+  "src/security/repo-scan.ts#relational-flip#0#while (hit.value.length > 0 && at >= range.start && at + hit.value.length <= range.end) {",
+  "src/security/repo-scan.ts#logical-flip#1#while (hit.value.length > 0 && at >= range.start && at + hit.value.length <= range.end) {",
+  "src/security/repo-scan.ts#logical-flip#0#while (hit.value.length > 0 && at >= range.start && at + hit.value.length <= range.end) {",
+  "src/security/repo-scan.ts#logical-flip#0#if (!last) while (tail > 0 && PRINTABLE.test(decoded[tail - 1]!)) tail--;"
+ ],
+ "compaction-failure-log.test.ts": [
+  "src/hub.ts#logical-flip#0#...(typeof retryAt === \"number\" && Number.isSafeInteger(retryAt) && retryAt > 0 && retryAt < 8.64e15",
+  "src/hub.ts#statement-deletion#0#if (typeof text !== \"string\") return null;",
+  "src/hub.ts#equality-flip#0#if (typeof text !== \"string\") return null;",
+  "src/hub.ts#negation-removal#0#if (!this.providerErrorChecker) this.providerErrorChecker = (await import(\"./security-check.ts\")).defaultChecker();"
+ ],
+ "empty-main-model.test.ts": [
+  "src/hub.ts#equality-flip#0#if (latest?.provider === wanted.provider && latest.modelId === wanted.modelId) break;",
+  "src/hub.ts#equality-flip#1#if (latest?.provider === wanted.provider && latest.modelId === wanted.modelId) break;"
+ ],
+ "notification-server.test.ts": [
+  "src/notification-history.ts#statement-deletion#0#if (bytesRead === 0) throw new Error(\"reply_history_truncated\");"
+ ],
+ "sendmode-web.test.ts": [
+  "web/app.js#logical-flip#0#while (startsWorks() && !slash.omo && !slash.failed) {",
+  "web/app.js#negation-removal#0#while (startsWorks() && !slash.omo && !slash.failed) {",
+  "web/app.js#logical-flip#1#while (startsWorks() && !slash.omo && !slash.failed) {",
+  "web/app.js#logical-flip#0#return state.sendModes && !currentConversation()?.agentId;"
+ ],
+ "contract-engine.test.ts": [
+  "test/fixtures/contract-engine.ts#boolean-flip#0#if (lockOwnerAlive(lock)) return false;",
+  "test/fixtures/contract-engine.ts#statement-deletion#0#if (Date.now() >= deadline) throw new Error(`contract_engine_lock_timeout:${lock}`);",
+  "test/fixtures/contract-engine.ts#statement-deletion#0#if (lockOwnerAlive(lock)) return false;",
+  "test/fixtures/contract-engine.ts#negation-removal#0#while (!acquireEngineLock(lock)) {",
+  "test/fixtures/contract-engine.ts#statement-deletion#0#return processAlive(Number(owner));",
+  "test/fixtures/contract-engine.ts#boolean-flip#0#if ((error as NodeJS.ErrnoException).code === \"EEXIST\") return false;",
+  "test/fixtures/contract-engine.ts#statement-deletion#0#if (link(mine, lock)) return true;",
+  "test/fixtures/contract-engine.ts#boolean-flip#0#return true;#copy4",
+  "test/fixtures/contract-engine.ts#boolean-flip#0#if (link(mine, lock)) return true;",
+  "test/fixtures/contract-engine.ts#statement-deletion#0#return true;#copy4",
+  "test/fixtures/contract-engine.ts#statement-deletion#0#return true;#copy2",
+  "test/fixtures/contract-engine.ts#boolean-flip#0#return true;#copy2"
+ ],
+ "scheduled-runs.test.ts": [
+  "src/schedule/run-time.ts#relational-flip#0#while (hi - lo > 1) {",
+  "src/schedule/api.ts#equality-flip#0#const to = run.rule.kind === \"once\" ? Number.POSITIVE_INFINITY : now + NEXT_WINDOW_MS;",
+  "src/schedule/script-runner.ts#boolean-flip#0#return true;",
+  "src/schedule/api.ts#statement-deletion#0#if (!release) return fail(\"scripts_busy\", 409);",
+  "src/schedule/api.ts#statement-deletion#0#this.testing.add(run.id);",
+  "src/schedule/script-runner.ts#statement-deletion#0#if (Date.now() >= deadline) return false;",
+  "src/schedule/api.ts#statement-deletion#0#if (![\"PUT \", \"DELETE \", \"POST run\", \"POST test\"].includes(method)) return fail(\"method_not_allowed\", 405);",
+  "src/schedule/api.ts#statement-deletion#0#return await this.runNow(run);",
+  "src/schedule/script-runner.ts#statement-deletion#0#return termError ?? killError ?? \"group_alive\";",
+  "src/schedule/api.ts#statement-deletion#0#if (this.testing.has(run.id)) return fail(\"test_running\", 409);"
+ ],
+ "security-check.test.ts": [
+  "src/security-check.ts#negation-removal#0#if (!record.receipt || ![\"processing\", \"unconfirmed\"].includes(record.state.status)) continue;",
+  "src/security-check.ts#equality-flip#0#if (match[0].length === 0) regex.lastIndex += 1;",
+  "src/security-allow.ts#equality-flip#0#if (finish === null || finish >= end) { enclosing = { start: i + 1, end: finish }; break; }",
+  "src/security-check.ts#statement-deletion#0#this.failures.set(id, new SecurityRuntimeError(code, this.memory.get(id)?.state));",
+  "src/security-check.ts#negation-removal#0#if (!record) return;",
+  "src/security-check.ts#number-shift#1#if (match[0].length === 0) regex.lastIndex += 1;",
+  "src/security-check.ts#negation-removal#0#if (!this.options) this.update(id, { status: \"sent\", errorCode: null });",
+  "src/security-check.ts#equality-flip#0#if (status && status !== record.state.status) {",
+  "src/security-check.ts#statement-deletion#0#this.memory.set(id, { ...record, ...(receipt ? { receipt } : {}), state: { ...record.state, ...change, revision: record.state.revision + 1 } });",
+  "src/security-check.ts#statement-deletion#0#this.changed(id);",
+  "src/security-check.ts#statement-deletion#0#if (previousFailure) throw previousFailure;",
+  "src/security-allow.ts#logical-flip#0#while (finish < text.length && !/[\\s,;}]/.test(text[finish] ?? \"\")) finish++;",
+  "src/security-check.ts#statement-deletion#0#this.update(id, { status: conflict || unsent ? \"failed\" : \"unconfirmed\", errorCode: conflict ? \"original_decision_conflict\" : unsent ? \"dispatch_failed\" : \"dispatch_unknown\" });",
+  "src/security-check.ts#boolean-flip#0#claimed = { record, fresh: true };",
+  "src/security-check.ts#statement-deletion#0#this.waiters.set(id, set);",
+  "src/security-check.ts#negation-removal#0#if (!record) return;#copy2",
+  "src/security-check.ts#boolean-flip#0#} finally { this.reconciling = false; }",
+  "src/security-check.ts#logical-flip#0#if (intent.expectedRevision === null && this.record(id)?.state.status === \"processing\") {",
+  "src/security-check.ts#boolean-flip#0#private reconciling = false;",
+  "src/security-check.ts#equality-flip#0#if (this.record(id)?.state.status === \"sent\") return;"
+ ],
+ "owner-guard.test.ts": [
+  "web/app.js#boolean-flip#0#return macOwnerFetch(send, true);",
+  "web/app.js#statement-deletion#0#if (retried || res.status !== 403 || !clientExpired((await res.clone().json().catch(() => null))?.error)) return res;",
+  "web/app.js#logical-flip#0#if (retried || res.status !== 403 || !clientExpired((await res.clone().json().catch(() => null))?.error)) return res;"
+ ],
+ "windows-phone.test.ts": [
+  "web/access-firewall.js#statement-deletion#0#if (body !== null && !firewallView(body)?.waiting) return body;"
+ ],
+ "replace-file.test.ts": [
+  "src/runtime/move-folder.ts#statement-deletion#0#return step();"
+ ],
+ "heavy-slot.test.ts": [
+  "src/heavy-slot.ts#statement-deletion#0#if (stopped.signal !== null) throw new HeavyStopped(stopped.signal);",
+  "src/heavy-slot.ts#statement-deletion#0#if (next.done) return next.value;",
+  "src/heavy-slot.ts#equality-flip#0#const over = overLimit(dir, request) || memoryHold(dir, request) !== null;",
+  "src/heavy-slot.ts#equality-flip#0#const running = readHeavySlots(dir, alive, now).holders.filter((holder) => holder.pid !== pid).map((holder) => {",
+  "src/heavy-slot.ts#logical-flip#2#let usable = kindFree && slotUsable(snapshot, { pid, total }) && (!held || backfill);",
+  "src/heavy-slot.ts#negation-removal#0#let usable = kindFree && slotUsable(snapshot, { pid, total }) && (!held || backfill);",
+  "src/heavy-slot.ts#equality-flip#0#if (hold !== null) {",
+  "src/heavy-slot.ts#equality-flip#0#return queue.barrier !== null && (mine === undefined || mine.position > queue.barrier);",
+  "src/heavy-slot.ts#logical-flip#0#return queue.barrier !== null && (mine === undefined || mine.position > queue.barrier);",
+  "src/heavy-slot.ts#negation-removal#0#return totals < total && !others.some((holder) => holdsAlone(holder.slots));",
+  "src/heavy-slot.ts#statement-deletion#0#return totals < total && !others.some((holder) => holdsAlone(holder.slots));",
+  "src/heavy-slot.ts#statement-deletion#0#return holdOf(use, running, gate.available(), now, gate.policy, machines);"
+ ],
+ "windows-heavy.test.ts": [
+  "src/runtime/windows-command.ts#logical-flip#0#if (left.length === 0 || deps.now() >= until) return;",
+  "src/runtime/windows-command.ts#logical-flip#0#outside = below.filter((child) => !inside.has(child) && !tried.has(child));",
+  "src/runtime/windows-command.ts#relational-flip#0#for (let outside = [pid]; outside.length > 0;) {"
+ ],
+ "rotate-main.test.ts": [
+  "src/cli/rotate-main.ts#statement-deletion#0#if (deps.now() >= deadline) return { kind: \"timeout\", why: state.why };",
+  "src/cli/rotate-main.ts#statement-deletion#0#if (deps.now() >= deadline) return finish(deps, EXIT_TIMEOUT, `TIMEOUT 교체 요청이 계속 거절되었습니다: ${outcome.message}`);",
+  "src/cli/rotate-main.ts#statement-deletion#0#return finish(deps, EXIT_OK, `ROTATED 이전 ${outcome.from} → 새 ${outcome.to}`);",
+  "src/cli/rotate-main.ts#statement-deletion#0#if (left.length === 0 || deps.now() >= deadline) return left;"
+ ],
+ "engine-source-chatgpt-account-test.test.ts": [
+  "host/omo-check/source/senpi/chatgpt-account-test.patch#without-time-limit#0#+\t\t\tdeadline,"
+ ],
+ "heavy-use.test.ts": [
+  "src/runtime/tree-use.ts#equality-flip#0#for (let pid = queue.pop(); pid !== undefined; pid = queue.pop()) {"
+ ],
+ "cli-heavy.test.ts": [
+  "src/cli/heavy.ts#equality-flip#0#return runUnslotted(parsed.kind, parsed.command, { env, dir, lang, clean: parsed.clean, history: true, ...(parsed.limitMs === null ? {} : { limitMs: parsed.limitMs }) });"
+ ],
+ "heavy-schedule.test.ts": [
+  "src/heavy-schedule.ts#relational-flip#0#running = running.filter((run) => run.end === null || run.end > time);",
+  "src/heavy-schedule.ts#equality-flip#0#running = running.filter((run) => run.end === null || run.end > time);",
+  "src/heavy-schedule.ts#negation-removal#0#remaining = remaining.filter((waiter) => !starts.has(waiter.pid));"
+ ],
+ "engine-source-init-deep-advisor.test.ts": [
+  "host/omo-check/source/omo/init-deep-advisor.patch#equality-flip#0#+    if (errorCode(error) === \"ENOENT\") return { kind: \"missing\" }",
+  "host/omo-check/source/omo/init-deep-advisor.patch#time-limit-ignored#0#+        if (Date.now() >= deadline) {",
+  "host/omo-check/source/omo/init-deep-advisor.patch#equality-flip#0#+        if (current.kind === \"missing\") continue",
+  "host/omo-check/source/omo/init-deep-advisor.patch#read-error-swallowed#0#+    if (errorCode(error) === \"ENOENT\") return { kind: \"missing\" }",
+  "host/omo-check/source/omo/init-deep-advisor.patch#equality-flip#0#+  if ((isRecord(current) ? current[\"token\"] : undefined) !== token) return",
+  "host/omo-check/source/omo/init-deep-advisor.patch#boolean-flip#0#+    return true"
+ ],
+ "session-activity.test.ts": [
+  "src/engine/session-activity.ts#relational-flip#0#for (let start = size, bytes = FIRST_READ_BYTES; start > floor; bytes *= 2) {"
+ ],
+ "package-shape.test.ts": [
+  "scripts/package-shape.ts#negation-removal#1#if (!entry || !Array.isArray(entry.files) || typeof entry.size !== \"number\") throw new Error(\"pack_output_unrecognized\");",
+  "scripts/package-shape.ts#logical-flip#0#if (!Array.isArray(pkg.files) || pkg.files.length === 0) problems.push(\"files allow list is required\");",
+  "scripts/package-shape.ts#boolean-flip#0#if (SHIPPED_DOCS.includes(path)) return false;",
+  "scripts/package-shape.ts#logical-flip#0#if (!entry || !Array.isArray(entry.files) || typeof entry.size !== \"number\") throw new Error(\"pack_output_unrecognized\");",
+  "scripts/package-shape.ts#statement-deletion#0#if (SHIPPED_DOCS.includes(path)) return false;",
+  "scripts/package-shape.ts#boolean-flip#1#if (pkg.private === true) problems.push(\"private must not be true\");",
+  "scripts/package-shape.ts#boolean-flip#0#if ([...FORBIDDEN_PREFIXES, ...FORBIDDEN_PATH_PREFIXES].some((prefix) => path.startsWith(prefix)) || FORBIDDEN_PATHS.includes(path)) return true;",
+  "scripts/package-shape.ts#statement-deletion#0#return FORBIDDEN_BASENAMES.includes(base);",
+  "scripts/package-shape.ts#negation-removal#0#for (const required of REQUIRED_FILES) if (!info.files.includes(required)) problems.push(`missing: ${required}`);",
+  "scripts/package-shape.ts#logical-flip#0#if ([...FORBIDDEN_PREFIXES, ...FORBIDDEN_PATH_PREFIXES].some((prefix) => path.startsWith(prefix)) || FORBIDDEN_PATHS.includes(path)) return true;",
+  "scripts/package-shape.ts#equality-flip#0#if (!Array.isArray(pkg.files) || pkg.files.length === 0) problems.push(\"files allow list is required\");",
+  "scripts/package-shape.ts#statement-deletion#0#return { files: entry.files.map((file) => file.path), size: entry.size };",
+  "scripts/package-shape.ts#statement-deletion#0#if (path.split(\"/\").includes(\"secrets\")) return true;",
+  "scripts/package-shape.ts#negation-removal#0#if (!entry || !Array.isArray(entry.files) || typeof entry.size !== \"number\") throw new Error(\"pack_output_unrecognized\");",
+  "scripts/package-shape.ts#equality-flip#0#if (JSON.stringify(pkg[field]) !== JSON.stringify(expected)) problems.push(`${field} must be [${expected.join(\", \")}]`);",
+  "scripts/package-shape.ts#equality-flip#0#if (pkg.name !== \"zigmini\") problems.push(\"name must be zigmini\");",
+  "scripts/package-shape.ts#statement-deletion#0#if (!entry || !Array.isArray(entry.files) || typeof entry.size !== \"number\") throw new Error(\"pack_output_unrecognized\");",
+  "scripts/package-shape.ts#logical-flip#1#if (!entry || !Array.isArray(entry.files) || typeof entry.size !== \"number\") throw new Error(\"pack_output_unrecognized\");",
+  "scripts/package-shape.ts#boolean-flip#0#if (pkg.private === true) problems.push(\"private must not be true\");",
+  "scripts/package-shape.ts#statement-deletion#0#return problems;#copy2",
+  "scripts/package-shape.ts#statement-deletion#0#if (path.endsWith(\".sqlite\") || /\\.test\\.[cm]?[jt]sx?$/.test(path)) return true;",
+  "scripts/package-shape.ts#equality-flip#0#if (pkg.license !== \"Apache-2.0\") problems.push(\"license must be Apache-2.0\");",
+  "scripts/package-shape.ts#equality-flip#0#if (pkg.private === true) problems.push(\"private must not be true\");",
+  "scripts/package-shape.ts#boolean-flip#0#if (path.endsWith(\".sqlite\") || /\\.test\\.[cm]?[jt]sx?$/.test(path)) return true;",
+  "scripts/package-shape.ts#equality-flip#0#if ((pkg.engines as Record<string, string> | undefined)?.bun !== \">=1.4.0\") problems.push(\"engines.bun must be >=1.4.0\");",
+  "scripts/package-shape.ts#equality-flip#0#if (!entry || !Array.isArray(entry.files) || typeof entry.size !== \"number\") throw new Error(\"pack_output_unrecognized\");",
+  "scripts/package-shape.ts#boolean-flip#0#if (path.split(\"/\").includes(\"secrets\")) return true;",
+  "scripts/package-shape.ts#negation-removal#0#if (!Array.isArray(pkg.files) || pkg.files.length === 0) problems.push(\"files allow list is required\");",
+  "scripts/package-shape.ts#statement-deletion#0#if ([...FORBIDDEN_PREFIXES, ...FORBIDDEN_PATH_PREFIXES].some((prefix) => path.startsWith(prefix)) || FORBIDDEN_PATHS.includes(path)) return true;",
+  "scripts/package-shape.ts#statement-deletion#0#return problems;",
+  "scripts/package-shape.ts#equality-flip#0#if (bin?.zigmini !== \"bin/zigmini\") problems.push(\"bin.zigmini must be bin/zigmini\");"
+ ],
+ "accounts-service.test.ts": [
+  "src/accounts/service.ts#statement-deletion#0#if (!sameOwner(running.owner, owner)) throw new AccountsError(\"login_in_progress\", 409);",
+  "src/accounts/service.ts#negation-removal#0#if (!sameOwner(running.owner, owner)) throw new AccountsError(\"login_in_progress\", 409);",
+  "src/accounts/service.ts#negation-removal#0#if (!this.pickDeferred) return;",
+  "src/accounts/service.ts#boolean-flip#0#this.pickDeferred = false;"
+ ],
+ "update-cleanup.test.ts": [
+  "src/hub.ts#statement-deletion#0#if (rt.wakeStarting) return Promise.resolve();"
+ ],
+ "cli-setup.test.ts": [
+  "src/cli/setup.ts#number-shift#0#while ((newline = partial.indexOf(\"\\n\")) !== -1) {",
+  "src/cli/setup.ts#equality-flip#0#while ((newline = partial.indexOf(\"\\n\")) !== -1) {",
+  "src/cli/setup.ts#boolean-flip#0#ended = true;",
+  "src/cli/setup.ts#boolean-flip#0#let started = false;",
+  "src/cli/setup.ts#negation-removal#0#if (!started) {",
+  "src/cli/setup.ts#logical-flip#0#while (lines.length === 0 && !ended) await new Promise<void>((resolve) => { waiting = resolve; });",
+  "src/cli/setup.ts#statement-deletion#0#if (!options.nonInteractive && !options.engineOnly) return await browserSetup(options, deps);",
+  "src/cli/setup.ts#negation-removal#0#if (!options.nonInteractive && !options.engineOnly) return await browserSetup(options, deps);",
+  "src/cli/setup.ts#logical-flip#0#if (!options.nonInteractive && !options.engineOnly) return await browserSetup(options, deps);",
+  "src/cli/setup.ts#negation-removal#1#if (!options.nonInteractive && !options.engineOnly) return await browserSetup(options, deps);"
+ ],
+ "housekeeping-engine.test.ts": [
+  "src/housekeeping/api.ts#statement-deletion#0#return housekeeping.scan(trigger);",
+  "src/housekeeping/api.ts#equality-flip#0#if (waiting !== undefined) return waiting;"
+ ],
+ "update-handoff-health.test.ts": [
+  "src/update/handoff-system.ts#statement-deletion#0#if (!await Promise.race([nextReady, expired])) return say(NOT_CONNECTED, { slot: record.slot });",
+  "src/update/handoff-system.ts#boolean-flip#0#const expired = new Promise<boolean>((resolve) => { expire = () => resolve(false); });"
+ ],
+ "work-ended-hold.test.ts": [
+  "src/work.ts#statement-deletion#0#this.store.recordWorkUpdate(workId, { sourceKey: `${key}${lift}`, kind: \"observation\", commandSeq: null, summary, details: { command_seq: lift } });",
+  "src/work.ts#statement-deletion#0#this.holdsDue.delete(workId);",
+  "src/work.ts#due-kept#0#this.holdsDue.delete(workId);",
+  "src/work.ts#bound-dropped#0#await answered(held, `hold of work ${workId}`, this.options.ackTimeoutMs ?? ACK_TIMEOUT_MS)"
+ ],
+ "command-keeper.test.ts": [
+  "src/keeper/keeper.ts#equality-flip#0#if (command.client !== null) this.send(command.client, { data: Buffer.from(chunk).toString(\"base64\") });",
+  "src/keeper/keeper.ts#equality-flip#0#else if (request.op === \"write\") command.session.write(Buffer.from(request.data, \"base64\"));",
+  "src/keeper/keeper.ts#statement-deletion#0#this.keep(command, chunk);",
+  "src/keeper/keeper.ts#statement-deletion#0#return this.start(socket, request.options);",
+  "src/keeper/client.ts#negation-removal#0#connection.on(\"close\", () => { if (!detached) exited.resolve({ exitCode: null, signal: null, error: { code: \"keeper_lost\", message: \"The command keeper ended\" } }); });",
+  "src/keeper/client.ts#boolean-flip#0#let first = true;",
+  "src/keeper/keeper.ts#statement-deletion#0#this.send(socket, greeting(command));",
+  "src/keeper/client.ts#negation-removal#0#else if (\"exit\" in reply && !detached) {",
+  "src/keeper/keeper.ts#statement-deletion#0#return command;#copy2",
+  "src/keeper/keeper.ts#equality-flip#0#else if (request.op === \"resize\") {",
+  "src/keeper/keeper.ts#statement-deletion#0#this.connections.delete(socket);",
+  "src/keeper/keeper.ts#equality-flip#0#if (command.client !== null) this.send(command.client, { exit });",
+  "src/keeper/keeper.ts#logical-flip#0#if (command?.client === socket && this.commands.has(command.token)) this.leave(command);",
+  "src/keeper/keeper.ts#equality-flip#0#if (command.ending !== null) return void command.ending.then(over);",
+  "src/keeper/client.ts#negation-removal#0#if (!first) return onReply(reply, connection);",
+  "src/keeper/client.ts#boolean-flip#0#first = false;",
+  "src/keeper/keeper.ts#equality-flip#0#if (command?.client === socket && this.commands.has(command.token)) this.leave(command);",
+  "src/keeper/keeper.ts#statement-deletion#0#if (command !== undefined) return this.act(command, request);",
+  "src/keeper/keeper.ts#statement-deletion#0#this.commands.delete(command.token);#copy2",
+  "src/keeper/keeper.ts#equality-flip#0#if (request.op === \"reaped\") {",
+  "src/keeper/client.ts#equality-flip#0#const limit = limitMs === undefined ? undefined : setTimeout(() => connection.destroy(new Error(\"keeper_silent\")), limitMs);",
+  "src/keeper/keeper.ts#boolean-flip#0#let greeted = false;",
+  "src/keeper/client.ts#statement-deletion#0#if (!first) return onReply(reply, connection);",
+  "src/keeper/client.ts#negation-removal#0#const send = (message: Request): undefined => { if (!connection.destroyed) connection.write(encode(message)); };",
+  "src/keeper/keeper.ts#equality-flip#0#else if (request.op === \"kill\") this.kill(command, request.signal);",
+  "src/keeper/client.ts#boolean-flip#0#let detached = false;",
+  "src/keeper/keeper.ts#statement-deletion#0#this.commands.delete(command.token);",
+  "src/keeper/keeper.ts#statement-deletion#0#this.send(socket, { ok: true });",
+  "src/keeper/keeper.ts#statement-deletion#0#return command;",
+  "src/keeper/keeper.ts#negation-removal#0#if (!socket.destroyed) socket.write(encode(reply));",
+  "src/keeper/keeper.ts#equality-flip#0#} else if (command.exit !== null) return;"
+ ],
+ "supervisor.test.ts": [
+  "src/supervisor/core.ts#boolean-flip#0#return { ...ref, own: false, ended };"
+ ],
+ "onboarding-server.test.ts": [
+  "src/cli/onboarding-server.ts#boolean-flip#0#for (const name of readdirSync(dir)) if (name.startsWith(\".smoke-\") || name.includes(\"-install-\")) rmSync(join(dir, name), { recursive: true });",
+  "src/cli/setup.ts#statement-deletion#0#if (!options.nonInteractive && !options.engineOnly) return await browserSetup(options, deps);",
+  "src/cli/onboarding-server.ts#statement-deletion#0#if ((error as NodeJS.ErrnoException).code !== \"EEXIST\") throw error;",
+  "src/cli/onboarding-server.ts#statement-deletion#0#return { release: () => { if (lockHolder(file) === pid) rmSync(file); } };",
+  "src/cli/setup.ts#negation-removal#0#if (!options.nonInteractive && !options.engineOnly) return await browserSetup(options, deps);",
+  "src/cli/setup.ts#logical-flip#0#if (!options.nonInteractive && !options.engineOnly) return await browserSetup(options, deps);",
+  "src/cli/setup.ts#negation-removal#1#if (!options.nonInteractive && !options.engineOnly) return await browserSetup(options, deps);"
+ ],
+ "tour-web.test.ts": [
+  "web/tour.js#statement-deletion#0#if (state.done) return finish();"
+ ],
+ "fonts-web.test.ts": [
+  "web/fonts.js#equality-flip#0#if (env.storage.getItem(FONT_DEFAULT_KEY) === href) return;"
+ ],
+ "fresh-install-check.test.ts": [
+  "scripts/fresh-install-check.ts#equality-flip#0#if (busyPorts([port]).length === 1) return;",
+  "scripts/fresh-install-check.ts#number-shift#0#if (busyPorts([port]).length === 1) return;",
+  "scripts/fresh-install-check.ts#boolean-flip#0#grew = false;",
+  "scripts/fresh-install-check.ts#logical-flip#0#if (owned.has(up) && !owned.has(child)) {"
+ ],
+ "consent.test.ts": [
+  "src/cli/setup.ts#statement-deletion#0#if (!options.nonInteractive && !options.engineOnly) return await browserSetup(options, deps);",
+  "src/cli/setup.ts#negation-removal#0#if (!options.nonInteractive && !options.engineOnly) return await browserSetup(options, deps);",
+  "src/cli/setup.ts#logical-flip#0#if (!options.nonInteractive && !options.engineOnly) return await browserSetup(options, deps);",
+  "src/cli/setup.ts#negation-removal#1#if (!options.nonInteractive && !options.engineOnly) return await browserSetup(options, deps);"
+ ],
+ "agent-web.test.ts": [
+  "web/agents.js#equality-flip#0#while (lane.inflight !== null) await lane.inflight;"
+ ],
+ "gateway-hosts.test.ts": [
+  "src/cli/access.ts#negation-removal#0#const child = Bun.spawn([bin, \"status\", \"--json\"], { stdin: \"ignore\", stdout: \"pipe\", stderr: \"ignore\", detached: !isWindows(), env, windowsHide: true });"
+ ],
+ "work-refused-resend.test.ts": [
+  "src/work.ts#logical-flip#0#const command = current.find((c) => c.delivery === \"pending\" && (userStop(c) ||",
+  "src/work.ts#logical-flip#0#(!held && (c.kind === \"cancel\" || !current.some((prior) => prior.seq < c.seq && [\"sending\", \"unknown\", \"pending\"].includes(prior.delivery))))));"
+ ],
+ "housekeeping-auto-clean.test.ts": [
+  "src/housekeeping/auto-clean.ts#boolean-flip#0#running = true;",
+  "src/housekeeping/auto-clean.ts#statement-deletion#0#if (running) return \"busy\";"
+ ],
+ "windows-restore.test.ts": [
+  "src/runtime/open-files.ts#logical-flip#0#for (let at: number | undefined = pid; at !== undefined && !seen.has(at); at = parents.get(at)) {",
+  "src/update/engine-store.ts#statement-deletion#0#return false;"
+ ],
+ "mutation-select.test.ts": [
+  "scripts/mutation-select.ts#logical-flip#1#if (target === null || seen.has(target) || !target.startsWith(`${testRoot}/`) || !/\\.[cm]?[jt]s$/.test(target)) continue;",
+  "scripts/mutation-select.ts#logical-flip#0#while (end < source.length && (/[\\w$]/.test(source[end]!) || source.charCodeAt(end) > 127)) end++;",
+  "scripts/mutation-select.ts#logical-flip#1#if (token === undefined || extra !== undefined || seen.has(tokens)) return null;",
+  "scripts/mutation-select.ts#relational-flip#0#} else if (/[\\w$]/.test(ch) || ch.charCodeAt(0) > 127) {",
+  "scripts/mutation-select.ts#logical-flip#0#while (at < source.length && source[at] !== ch) {",
+  "scripts/mutation-select.ts#logical-flip#1#while (at < source.length && source[at] !== \"\\n\" && (inClass || source[at] !== \"/\")) {",
+  "scripts/mutation-select.ts#statement-deletion#0#if (token === undefined || extra !== undefined || seen.has(tokens)) return null;",
+  "scripts/mutation-select.ts#relational-flip#0#while (at < source.length) {",
+  "scripts/mutation-select.ts#logical-flip#0#while (at < source.length && source[at] !== \"\\n\" && (inClass || source[at] !== \"/\")) {",
+  "scripts/mutation-select.ts#logical-flip#0#while (at < source.length && source[at] !== \"`\") {",
+  "scripts/mutation-select.ts#logical-flip#1#while (end < source.length && (/[\\w$]/.test(source[end]!) || source.charCodeAt(end) > 127)) end++;"
+ ],
+ "message-line.test.ts": [
+  "src/hub.ts#boolean-flip#0#message.sending = this.prompt(convId, message.text, { ...message.options, messageSeq: next.seq, admitted: true, line: {",
+  "src/hub.ts#statement-deletion#0#if (this.lines.has(convId)) return Promise.resolve();",
+  "src/hub.ts#boolean-flip#0#let left = false, again = false;",
+  "src/hub.ts#boolean-flip#0#if (await this.within(answer.then(() => true), checked + limit).catch(() => false)) return;",
+  "src/hub.ts#boolean-flip#1#let left = false, again = false;"
+ ],
+ "workchat-web.test.ts": [
+  "web/workchat.js#negation-removal#0#if (!message) return;",
+  "web/workchat.js#negation-removal#0#if (!request) return;#copy2",
+  "web/workchat.js#negation-removal#0#if (!request) return;",
+  "web/workchat.js#equality-flip#0#if (scroller.scrollHeight === height) void loadOlder();"
+ ],
+ "work-watch-merge-wait.test.ts": [
+  "src/work-watch.ts#statement-deletion#0#this.mergeAnswers.set(workId, { record, at: this.clock(), wait });",
+  "src/work-watch.ts#equality-flip#0#const answer = stall.merge?.record === stopped.since ? stall.merge : null;"
+ ],
+ "agent-isolation-t07.test.ts": [
+  "host/omo-bridge/agent-execution.ts#number-shift#0#if (wait(owned, EXIT_WAIT_SECONDS) > 0) throw new Error(`agent_exec_processes_left:${root}`);",
+  "host/omo-bridge/agent-execution.ts#relational-flip#0#if (arrived <= 0) return pending;",
+  "host/omo-bridge/agent-execution.ts#number-shift#1#if (lib.kevent(queue, ptr(change.buffer), 1, null, 0, null) === 0) pending++;",
+  "host/omo-bridge/agent-execution.ts#statement-deletion#0#if (arrived <= 0) return pending;"
+ ],
+ "agent-tool-resume.test.ts": [
+  "src/agent/tool-delivery.ts#statement-deletion#0#if (flying.has(invocationId)) return { state: \"in_flight\" };"
+ ],
+ "qr-slot-web.test.ts": [
+  "web/qr-slot.js#logical-flip#0#if (s.status === \"loading\" || s.status === \"unset\") return;"
+ ],
+ "usage-web.test.ts": [
+  "web/usage.js#boolean-flip#0#outdated = false;"
+ ],
+ "engine-source-owner-message-first.test.ts": [
+  "host/omo-check/source/senpi/owner-message-first.patch#queue-not-read#0#+\t\t\t\tpendingMessages = await drainSteering();",
+  "host/omo-check/source/senpi/owner-message-first.patch#equality-flip#0#+\twhile (content.at(-1)?.type === \"thinking\") content.pop();"
+ ],
+ "security-scan-cli.test.ts": [
+  "src/security/revision-probe.ts#negation-removal#0#if (!active()) return;#copy5",
+  "src/security/revision-probe.ts#negation-removal#0#if (!active()) return;#copy4",
+  "src/security/revision-probe.ts#relational-flip#0#if (remaining > 0) cancel = clock.schedule(alarm, remaining);"
+ ],
+ "cli-migrate.test.ts": [
+  "src/cli/migrate.ts#statement-deletion#0#if (deps.clock() + pollMs > deadline) return false;#copy2"
+ ],
+ "runtime-generations.test.ts": [
+  "src/omo/generations.ts#number-shift#0#if (retryMs === null || left <= 0) throw attempt.error;"
+ ],
+ "frame-socket.test.ts": [
+  "src/omo/frame-socket.ts#statement-deletion#0#this.pending.shift();"
+ ],
+ "engine-source-text-is-no-path.test.ts": [
+  "host/omo-check/source/senpi/text-is-no-path.patch#logical-flip#0#+\t\treturn absent === undefined || absent === file ? undefined : { value: undefined, absent };"
+ ],
+ "git-guard-held.test.ts": [
+  "host/omo-bridge/git-guard.ts#statement-deletion#0#return { approved: false, note: `${card.text}\\n${note.later}` };"
+ ],
+ "logo-state-web.test.ts": [
+  "web/logo-state.js#negation-removal#0#if (!known.turn && (known.heard || known.answered)) waits.push(UNHEARD_MS - (at - saidAt));",
+  "web/logo-state.js#boolean-flip#1#if (said && !known.turn && at - saidAt >= UNHEARD_MS) Object.assign(known, { heard: false, answered: false, doing: null });",
+  "web/logo-state.js#logical-flip#0#if (!known.turn && quiet < REST_MS) waits.push(REST_MS - quiet);",
+  "web/logo-state.js#equality-flip#0#if (next !== shown) waits.push(held);",
+  "web/logo-state.js#negation-removal#0#if (said && !known.turn && at - saidAt >= UNHEARD_MS) Object.assign(known, { heard: false, answered: false, doing: null });",
+  "web/logo-state.js#logical-flip#0#const at = now(), said = known.heard || known.answered;",
+  "web/logo-state.js#equality-flip#0#if (next !== shown && held <= 0) {",
+  "web/logo-state.js#logical-flip#0#if (!known.turn && (known.heard || known.answered)) waits.push(UNHEARD_MS - (at - saidAt));",
+  "web/logo-state.js#boolean-flip#0#if (said && !known.turn && at - saidAt >= UNHEARD_MS) Object.assign(known, { heard: false, answered: false, doing: null });"
+ ],
+ "main-waits.test.ts": [
+  "src/hub.ts#logical-flip#0#while (waits.pending && this.mainWaits.get(convId) === waits) {",
+  "host/omo-bridge/main-waits.ts#equality-flip#0#if (timer.dueAtMs !== undefined) cancelRecheck = clock.after(Math.max(0, timer.dueAtMs - clock.now() - RECHECK_MS), setHold);"
+ ],
+ "engine-source-monitor-handover.test.ts": [
+  "host/omo-check/source/senpi/monitor-handover.patch#statement-dropped#0#+\t\t\t\t\tbefore = this.#events.length;",
+  "host/omo-check/source/senpi/monitor-handover.patch#statement-dropped#0#+\t\tthis.dispose();"
+ ],
+ "work-admission-resend.test.ts": [
+  "src/work.ts#statement-deletion#0#this.rechecks.set(workId, timer);"
+ ],
+ "document-native-build.test.ts": [
+  "test/fixtures/attachments/documents/native-build.ts#logical-flip#0#const root = process.env.ZGW_DOCUMENT_NATIVE_CACHE || join(defaultCacheRoot(), \"zgw-document-native\");",
+  "test/fixtures/attachments/documents/native-build.ts#negation-removal#0#if (!said.endsWith(\"held\\n\")) throw new Error(`document_native_lock_failed: exit ${await holder.exited}`);"
+ ],
+ "cli-pair.test.ts": [
+  "src/cli/pair.ts#statement-deletion#0#if (current === null || (current !== \"unknown\" && current.status !== \"pending\")) return current;"
+ ],
+ "agent-isolation-t03.test.ts": [
+  "host/omo-bridge/agent-tool-request.ts#logical-flip#0#for (let id = makers[0]!.parentId; typeof id === \"string\" && !seen.has(id); id = byId.get(id)?.parentId) {"
+ ],
+ "session-entries.test.ts": [
+  "src/omo/session-entries.ts#statement-deletion#0#if (page.hasMore !== true || !page.nextSince) return { entries, leafId: page.leafId ?? null };"
+ ],
+ "typed-web.test.ts": [
+  "web/typed.js#negation-removal#0#if (!inside.test(src.slice(next))) break;",
+  "web/typed.js#statement-drop#0#at = end;",
+  "web/typed.js#statement-deletion#0#return at < 0 ? src.length : at + 1;",
+  "web/typed.js#statement-drop#0#end = lineEnd(src, next);",
+  "web/typed.js#logical-flip#0#while (end < src.length && !beginsBlock(src.slice(end))) end = lineEnd(src, end);"
+ ],
+ "heavy-start.test.ts": [
+  "src/heavy-slot.ts#equality-flip#0#const over = overLimit(dir, request) || memoryHold(dir, request) !== null;",
+  "src/heavy-slot.ts#equality-flip#0#const running = readHeavySlots(dir, alive, now).holders.filter((holder) => holder.pid !== pid).map((holder) => {",
+  "src/heavy-slot.ts#logical-flip#2#let usable = kindFree && slotUsable(snapshot, { pid, total }) && (!held || backfill);",
+  "src/heavy-slot.ts#negation-removal#0#let usable = kindFree && slotUsable(snapshot, { pid, total }) && (!held || backfill);",
+  "src/heavy-slot.ts#equality-flip#0#if (hold !== null) {",
+  "src/heavy-slot.ts#equality-flip#0#return queue.barrier !== null && (mine === undefined || mine.position > queue.barrier);",
+  "src/heavy-slot.ts#logical-flip#0#return queue.barrier !== null && (mine === undefined || mine.position > queue.barrier);",
+  "src/heavy-slot.ts#negation-removal#0#return totals < total && !others.some((holder) => holdsAlone(holder.slots));",
+  "src/heavy-slot.ts#statement-deletion#0#return totals < total && !others.some((holder) => holdsAlone(holder.slots));",
+  "src/heavy-slot.ts#statement-deletion#0#return holdOf(use, running, gate.available(), now, gate.policy, machines);"
+ ],
+ "engine-source-agent-isolation-t13.test.ts": [
+  "host/omo-check/source/senpi/agent-isolation-t13.patch#equality-flip#1#+\tif (session === undefined || signal?.aborted === true) return Promise.reject(new Error(\"agent_exec_restore_aborted\"));",
+  "host/omo-check/source/senpi/agent-isolation-t13.patch#equality-flip#0#+\tif (owner !== null) return Promise.resolve(owner);",
+  "host/omo-check/source/senpi/agent-isolation-t13.patch#logical-flip#0#+\tif (session === undefined || signal?.aborted === true) return Promise.reject(new Error(\"agent_exec_restore_aborted\"));",
+  "host/omo-check/source/senpi/agent-isolation-t13.patch#boolean-flip#0#+\tif (session === undefined || signal?.aborted === true) return Promise.reject(new Error(\"agent_exec_restore_aborted\"));"
+ ]
+}

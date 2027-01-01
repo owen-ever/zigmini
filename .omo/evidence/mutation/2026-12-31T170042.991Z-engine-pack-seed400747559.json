@@ -1,0 +1,187 @@
+{
+  "target": "the npm package and the addresses of the engine file (scripts/engine-pack.ts, enginePin in scripts/package-shape.ts)",
+  "seed": 400747559,
+  "count": 16,
+  "candidates": 43,
+  "excluded": {},
+  "ms": 10979,
+  "results": [
+    {
+      "id": "scripts/engine-pack.ts#equality-flip#0#if (pack.code !== 0) return [`npm_pack_failed: ${pack.stderr.trim().split(\"\\n\").at(-1) ?? \"\"}`];",
+      "file": "scripts/engine-pack.ts",
+      "line": 121,
+      "operator": "equality-flip",
+      "before": "\t\tif (pack.code !== 0) return [`npm_pack_failed: ${pack.stderr.trim().split(\"\\n\").at(-1) ?? \"\"}`];",
+      "after": "\t\tif (pack.code === 0) return [`npm_pack_failed: ${pack.stderr.trim().split(\"\\n\").at(-1) ?? \"\"}`];",
+      "killedBy": "bug-998-the-contents-of-the-packages-from-npm-are-written-into-the-pin-from-an-install-with-an-empty-cache: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 350
+    },
+    {
+      "id": "scripts/engine-pack.ts#statement-deletion#0#return [];",
+      "file": "scripts/engine-pack.ts",
+      "line": 127,
+      "operator": "statement-deletion",
+      "before": "\t\treturn [];",
+      "after": "",
+      "killedBy": "bug-998-the-contents-of-the-packages-from-npm-are-written-into-the-pin-from-an-install-with-an-empty-cache: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 392
+    },
+    {
+      "id": "scripts/engine-pack.ts#relational-flip#0#if (problems.length > 0) return problems;",
+      "file": "scripts/engine-pack.ts",
+      "line": 102,
+      "operator": "relational-flip",
+      "before": "\tif (problems.length > 0) return problems;",
+      "after": "\tif (problems.length >= 0) return problems;",
+      "killedBy": "bug-998-the-contents-of-the-packages-from-npm-are-written-into-the-pin-from-an-install-with-an-empty-cache: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 151
+    },
+    {
+      "id": "scripts/engine-pack.ts#statement-deletion#0#if (first === undefined) return [\"engine_address_missing\"];",
+      "file": "scripts/engine-pack.ts",
+      "line": 25,
+      "operator": "statement-deletion",
+      "before": "\tif (first === undefined) return [\"engine_address_missing\"];",
+      "after": "",
+      "killedBy": "a-release-needs-the-npm-package-first-and-an-https-address-of-the-file-as-the-spare: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 735
+    },
+    {
+      "id": "scripts/engine-pack.ts#equality-flip#0#if (bytes.length !== pin.source.size || sha256(bytes) !== pin.source.sha256) return [`engine_file_mismatch: ${basename(file)} is not the file of the pin`];",
+      "file": "scripts/engine-pack.ts",
+      "line": 100,
+      "operator": "equality-flip",
+      "before": "\tif (bytes.length !== pin.source.size || sha256(bytes) !== pin.source.sha256) return [`engine_file_mismatch: ${basename(file)} is not the file of the pin`];",
+      "after": "\tif (bytes.length === pin.source.size || sha256(bytes) !== pin.source.sha256) return [`engine_file_mismatch: ${basename(file)} is not the file of the pin`];",
+      "killedBy": "bug-998-the-contents-of-the-packages-from-npm-are-written-into-the-pin-from-an-install-with-an-empty-cache: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 137
+    },
+    {
+      "id": "scripts/engine-pack.ts#statement-deletion#0#if (other.length > 0) return other;",
+      "file": "scripts/engine-pack.ts",
+      "line": 112,
+      "operator": "statement-deletion",
+      "before": "\t\tif (other.length > 0) return other;",
+      "after": "",
+      "killedBy": "bug-998-the-contents-of-the-packages-from-npm-are-written-into-the-pin-from-an-install-with-an-empty-cache: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 557
+    },
+    {
+      "id": "scripts/engine-pack.ts#boolean-flip#0#rmSync(scratch, { recursive: true });#copy2",
+      "file": "scripts/engine-pack.ts",
+      "line": 129,
+      "operator": "boolean-flip",
+      "before": "\t\trmSync(scratch, { recursive: true });",
+      "after": "\t\trmSync(scratch, { recursive: false });",
+      "killedBy": "bug-998-the-contents-of-the-packages-from-npm-are-written-into-the-pin-from-an-install-with-an-empty-cache: Path is a directory: rm returned EISDIR (is a directory) /tmp/zgw-mutant-run-XRR8j4/zgw-engine-pack-G4lZJR",
+      "verdict": "killed",
+      "ms": 318
+    },
+    {
+      "id": "scripts/engine-pack.ts#logical-flip#0#if (bytes.length !== pin.source.size || sha256(bytes) !== pin.source.sha256) return [`engine_file_mismatch: ${basename(file)} is not the file of the pin`];",
+      "file": "scripts/engine-pack.ts",
+      "line": 100,
+      "operator": "logical-flip",
+      "before": "\tif (bytes.length !== pin.source.size || sha256(bytes) !== pin.source.sha256) return [`engine_file_mismatch: ${basename(file)} is not the file of the pin`];",
+      "after": "\tif (bytes.length !== pin.source.size && sha256(bytes) !== pin.source.sha256) return [`engine_file_mismatch: ${basename(file)} is not the file of the pin`];",
+      "killedBy": "another-file-wrong-addresses-or-a-failed-npm-pack-write-no-record: engine_artifact_hash_mismatch:217b486ac6f3ce4c1162c21bf13988e0dbbaa309daede1023129cf1ef0cdb57a",
+      "verdict": "killed",
+      "ms": 746
+    },
+    {
+      "id": "scripts/engine-pack.ts#negation-removal#0#return [...[...wanted].filter((id) => !Object.hasOwn(contents, id)).map((id) => `engine_content_missing: ${id}`),",
+      "file": "scripts/engine-pack.ts",
+      "line": 59,
+      "operator": "negation-removal",
+      "before": "\treturn [...[...wanted].filter((id) => !Object.hasOwn(contents, id)).map((id) => `engine_content_missing: ${id}`),",
+      "after": "\treturn [...[...wanted].filter((id) => Object.hasOwn(contents, id)).map((id) => `engine_content_missing: ${id}`),",
+      "killedBy": "bug-998-the-contents-of-the-packages-from-npm-are-written-into-the-pin-from-an-install-with-an-empty-cache: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 119
+    },
+    {
+      "id": "scripts/engine-pack.ts#boolean-flip#0#rmSync(scratch, { recursive: true });",
+      "file": "scripts/engine-pack.ts",
+      "line": 82,
+      "operator": "boolean-flip",
+      "before": "\t\trmSync(scratch, { recursive: true });",
+      "after": "\t\trmSync(scratch, { recursive: false });",
+      "killedBy": "bug-998-the-contents-of-the-packages-from-npm-are-written-into-the-pin-from-an-install-with-an-empty-cache: Path is a directory: rm returned EISDIR (is a directory) /tmp/zgw-mutant-run-XRR8j4/zgw-engine-contents-aPIzFA",
+      "verdict": "killed",
+      "ms": 111
+    },
+    {
+      "id": "scripts/engine-pack.ts#statement-deletion#0#if (bytes.length !== pin.source.size || sha256(bytes) !== pin.source.sha256) return [`engine_file_mismatch: ${basename(file)} is not the file of the pin`];",
+      "file": "scripts/engine-pack.ts",
+      "line": 100,
+      "operator": "statement-deletion",
+      "before": "\tif (bytes.length !== pin.source.size || sha256(bytes) !== pin.source.sha256) return [`engine_file_mismatch: ${basename(file)} is not the file of the pin`];",
+      "after": "",
+      "killedBy": "another-file-wrong-addresses-or-a-failed-npm-pack-write-no-record: engine_artifact_hash_mismatch:217b486ac6f3ce4c1162c21bf13988e0dbbaa309daede1023129cf1ef0cdb57a",
+      "verdict": "killed",
+      "ms": 755
+    },
+    {
+      "id": "scripts/engine-pack.ts#equality-flip#0#if (pin === null) return [\"engine_not_built_by_zigmini\"];",
+      "file": "scripts/engine-pack.ts",
+      "line": 98,
+      "operator": "equality-flip",
+      "before": "\tif (pin === null) return [\"engine_not_built_by_zigmini\"];",
+      "after": "\tif (pin !== null) return [\"engine_not_built_by_zigmini\"];",
+      "killedBy": "bug-998-the-contents-of-the-packages-from-npm-are-written-into-the-pin-from-an-install-with-an-empty-cache: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 122
+    },
+    {
+      "id": "scripts/engine-pack.ts#statement-deletion#0#if (problems.length > 0) return problems;",
+      "file": "scripts/engine-pack.ts",
+      "line": 102,
+      "operator": "statement-deletion",
+      "before": "\tif (problems.length > 0) return problems;",
+      "after": "",
+      "killedBy": "another-file-wrong-addresses-or-a-failed-npm-pack-write-no-record: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 1058
+    },
+    {
+      "id": "scripts/engine-pack.ts#statement-deletion#0#if (install.code !== 0) return [`bun_install_failed: ${install.stderr.trim().split(\"\\n\").at(-1) ?? \"\"}`];",
+      "file": "scripts/engine-pack.ts",
+      "line": 74,
+      "operator": "statement-deletion",
+      "before": "\t\tif (install.code !== 0) return [`bun_install_failed: ${install.stderr.trim().split(\"\\n\").at(-1) ?? \"\"}`];",
+      "after": "",
+      "killedBy": "bug-998-the-contents-of-the-packages-from-npm-are-written-into-the-pin-from-an-install-with-an-empty-cache: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 148
+    },
+    {
+      "id": "scripts/engine-pack.ts#equality-flip#0#if (first === undefined) return [\"engine_address_missing\"];",
+      "file": "scripts/engine-pack.ts",
+      "line": 25,
+      "operator": "equality-flip",
+      "before": "\tif (first === undefined) return [\"engine_address_missing\"];",
+      "after": "\tif (first !== undefined) return [\"engine_address_missing\"];",
+      "killedBy": "bug-998-the-contents-of-the-packages-from-npm-are-written-into-the-pin-from-an-install-with-an-empty-cache: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 146
+    },
+    {
+      "id": "scripts/engine-pack.ts#statement-deletion#0#if (addresses.length > 0) return addresses;",
+      "file": "scripts/engine-pack.ts",
+      "line": 110,
+      "operator": "statement-deletion",
+      "before": "\t\tif (addresses.length > 0) return addresses;",
+      "after": "",
+      "killedBy": "bug-1002-an-engine-with-an-address-of-omo's-author-that-nobody-has-read-is-not-packed: ",
+      "verdict": "killed",
+      "ms": 1915
+    }
+  ],
+  "survivors": []
+}

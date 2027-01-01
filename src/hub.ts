@@ -57,7 +57,7 @@ import { messageReceiptId, originalInput, originalInputProtected, SUMMARY_DAMAGE
 import { idleProviderRetry, PROVIDER_RETRY_RPC, ProviderRetryQueue, providerRetry, sameProviderRetry, type ProviderRetry } from "./engine/provider-retry.ts";
 import { testCrashPoint } from "./test-crash.ts";
 import { ownedStopReceipt } from "./work-watch.ts";
-import { stopSession as stopEngineSession } from "./engine/owned-execution.ts";
+import { EVAL_CELL_NOTICE, stopSession as stopEngineSession } from "./engine/owned-execution.ts";
 import { redact } from "./redact.ts";
 import { USER_NOTES_PAGE, userNotesForMain, type UserNote } from "./work-user.ts";
 import { GIT_GUARD_ANSWER_RPC, takeGuardAllow, takeHeldCard, type GuardAllow } from "./security/git-guard.ts";
@@ -116,6 +116,13 @@ export interface HubOptions {
 	};
 	/** Bug 997: the wait before a work report that did not reach main is tried again; the timer is injectable for deterministic tests. */
 	reportRetry?: {
+		setTimeout?: (callback: () => void, ms: number) => ReturnType<typeof setTimeout>;
+		clearTimeout?: (timer: ReturnType<typeof setTimeout>) => void;
+	};
+	/** Bug 1001: whether an update takes this session to the next engine, so an engine still holds it that is not the active one. */
+	moving?: (sessionId: string) => boolean;
+	/** Bug 1001: the wait before a look whether the next engine goes on with a moved turn; the timer is injectable for deterministic tests. */
+	handover?: {
 		setTimeout?: (callback: () => void, ms: number) => ReturnType<typeof setTimeout>;
 		clearTimeout?: (timer: ReturnType<typeof setTimeout>) => void;
 	};
@@ -498,6 +505,8 @@ export const HUB_TEXT = {
 	recovered: { en: "Fetched the work results that finished while the gateway was off.{recovered}", ko: "게이트웨이가 꺼져 있던 동안 끝난 작업 결과를 가져왔습니다.{recovered}" },
 	interrupted: { en: "The work was interrupted. It was continued automatically {tries} times but did not finish. Check it, then give the instruction again.",
 		ko: "작업이 끊겨 자동으로 {tries}번 이어 보냈지만 끝나지 않았습니다. 확인 후 다시 지시해 주세요." },
+	messageWaits: { en: "The update is moving this conversation to the new version. Your message is kept and is read right after the work that is running now. The update waits for a running tool for two minutes at most.",
+		ko: "업데이트가 이 대화를 새 버전으로 옮기고 있습니다. 보낸 메시지는 보관했고, 지금 하는 일 바로 다음에 읽습니다. 업데이트는 돌고 있는 도구를 길어도 2분 기다립니다." },
 	notContinued: { en: "The answer was cut off and could not be continued. Check what is already done, then give the instruction again.",
 		ko: "답이 끊겼고 이어 가지 못했습니다. 어디까지 됐는지 확인한 뒤 다시 지시해 주세요." },
 	autoContinue: { en: "Continuing the work a restart interrupted ({attempt}/{limit}).{recovered}", ko: "재시작으로 끊긴 작업을 이어서 진행합니다 ({attempt}/{limit}).{recovered}" },
@@ -662,6 +671,21 @@ interface LineMessage {
 	};
 	/** The latest send of this message, once the line reached it. */
 	sending?: Promise<void>;
+	/** Bug 1001: it waited for the next engine of a moved turn. That engine reads it after what it is writing, so the older answer comes first. */
+	waited?: boolean;
+}
+
+/** Bug 1001: an update takes an open turn along. The old engine ends its run between two steps, and the next one goes on with the turn. */
+interface Handover {
+	/** Tool calls the old engine put in the background for the move. Main answers once it has read how they ended. */
+	readonly cells: Set<string>;
+	/** The owner pressed Stop: a run that goes on with this turn is stopped when it starts. */
+	stopped: boolean;
+	/** Main uses a tool on the next engine, so a message can be read between two steps of its work. */
+	working: boolean;
+	/** How often the session could not be opened again. */
+	failures: number;
+	timer: ReturnType<typeof setTimeout> | undefined;
 }
 
 /** Bug 718: a message the engine has not answered yet. `command`: it runs an engine command instead of reaching the model. */
@@ -754,8 +778,8 @@ interface ConvRuntime {
 	reportRetry: ReportRetry | null;
 	rotationDone: Promise<void> | null;
 	finishRotation: (() => void) | null;
-	/** Bug 988: an update took the session from the engine that ran it, and no run was seen on the new one yet. */
-	handedOver: boolean;
+	/** Bugs 988 and 1001: an update takes the open turn to the next engine. Null again once that turn ended, or its run was cut. */
+	handedOver: Handover | null;
 	/** Bug 988: a run without a turn here went on when the engine was lost. */
 	cutRun: "own" | "hidden" | null;
 	/** Bug 988: the engine was asked to go on with a cut answer and has not answered yet. */
@@ -878,6 +902,16 @@ const TURN_STOP = "main.turn.stop";
 const INTERRUPTED_RUN = "interrupted-run";
 /** How long a new session waits for the end of the run it stopped. */
 const CONTINUATION_STOP_MS = 10_000;
+/**
+ * Bug 1001: how long the gateway waits for the next engine's run of a moved turn. That engine starts it as it opens the session, so the wait
+ * only ends a move that went wrong. A session that cannot be opened is tried this many times.
+ */
+const HANDOVER_LOOK_MS = 10_000;
+const HANDOVER_OPENS = 3;
+/** The states of an eval cell that has not ended. */
+const LIVE_CELL: ReadonlySet<string> = new Set(["queued", "running", "detached"]);
+/** The notice that a message waits for the next engine of a moved turn. */
+const MESSAGE_WAITS = "message-waits-for-update";
 const CONTINUE_PROMPT =
 	"[게이트웨이 알림] 게이트웨이나 엔진이 재시작되면서 이전 작업이 중간에 끊겼습니다. 세션 기록에서 마지막으로 한 일을 확인하고, 이미 끝난 단계는 반복하지 말고 끊긴 지점부터 이어서 마무리해 주세요.";
 
@@ -1590,10 +1624,11 @@ export class Hub {
 	activity(conv: string): ConversationActivity {
 		const runtime = this.rt(conv);
 		const works = this.store.openWorks(conv);
-		const main = runtime.running && !runtime.hidden;
+		const moves = runtime.handedOver !== null;
+		const main = (runtime.running && !runtime.hidden) || moves;
 		const runningWorks = works.filter((work) => work.status === "running").length;
 		const state = this.omoStatus !== "ready" || this.maintenanceId !== null || this.activityRecovering ||
-			(this.hasUnfinishedTurn(conv) && runtime.sessionId === null)
+			(this.hasUnfinishedTurn(conv) && runtime.sessionId === null && !moves)
 			? "unknown"
 			: main || runningWorks > 0
 				? "busy"
@@ -2097,8 +2132,9 @@ export class Hub {
 				rt.statsMessageIndex = 0;
 				rt.opening = null;
 				if (rt.running && this.store.mainTurn(conv) === null) rt.cutRun = rt.hidden ? "hidden" : "own";
+				// The run of a moved turn is cut like any other. A turn whose run was not seen yet still waits for the next engine.
+				if (rt.running) this.endHandover(rt);
 				rt.running = false;
-				rt.handedOver = false;
 				rt.waking = null;
 				rt.wake?.release?.();
 				rt.wake = null;
@@ -2146,7 +2182,8 @@ export class Hub {
 				const current = this.store.getConversation(conv.id) ?? conv;
 				if (this.store.pendingMainUsers(conv.id).length > 0) {
 					const { streaming } = await this.ensureSession(current);
-					if (!streaming) this.keepCutText(conv.id);
+					if (this.waitsForNextEngine(conv.id)) await this.recoverConversation(current);
+					else if (!streaming) this.keepCutText(conv.id);
 					await this.drainLine(conv.id);
 				} else if (this.hasUnfinishedTurn(conv.id)) await this.recoverConversation(current);
 				else if (this.rt(conv.id).cutRun !== null) await this.recoverOwnRun(current);
@@ -2188,7 +2225,9 @@ export class Hub {
 					this.activityRecoveryFailedGeneration = activityRecovery;
 					this.publishAllActivities();
 				}
+				if (generation !== this.generation) return; // Only the engine's connection was lost. The next one recovers again.
 				if (!(error instanceof AgentSessionError)) this.emit(conv.id, "error", { message: say(HUB_TEXT.recoveryFailed, { error: errorMessage(error) }) });
+				this.moveFailed(conv.id);
 			}
 		}
 	}
@@ -2465,6 +2504,8 @@ export class Hub {
 		if (rt.wake) return Promise.resolve();
 		// Work 3733c3bb: the turn of the cleanup notice is starting; its end asks again.
 		if (rt.wakeStarting) return Promise.resolve();
+		// Bug 1001: the line asks again once the next engine runs, and the end of the turn does.
+		if (this.waitsForNextEngine(convId)) return Promise.resolve();
 		const waiting = this.store.unreportedWorkUpdates(convId).filter((update) => !rt.notified.has(update.id)).map((update) => update.id);
 		if (waiting.length === 0) return Promise.resolve();
 		const retry = rt.reportRetry;
@@ -2836,7 +2877,10 @@ export class Hub {
 				this.emit(conv, "error", { message: say(HUB_TEXT.workReconcileFailed, { error: errorMessage(error) }) });
 			}
 		}
+		// Without a move nothing is awaited here: the turn ends in the same step as its run.
+		const goesOn = rt.handedOver !== null && await this.turnGoesOn(conv, sessionId, generation, rt.handedOver);
 		if (generation !== this.generation || this.omoStatus !== "ready" || rt.sessionId !== sessionId || rt.run !== run) return;
+		if (goesOn) return this.watchHandover(conv);
 		const current = this.store.mainTurn(conv);
 		let pendingWake = wake && !this.store.mainInputConsumed(wake.input) ? wake : null;
 		const pendingInputs = current?.inputs.filter((input) => !this.store.mainInputConsumed(input)) ?? [];
@@ -4000,13 +4044,14 @@ export class Hub {
 				const rt = this.rt(convId);
 				if (this.omoStatus !== "ready" || this.maintenanceId || rt.rotating) return;
 				if (rt.wakeStarting !== null || (rt.summary !== null && rt.summary.sessionId === rt.sessionId)) return;
+				if (this.waitsForNextEngine(convId)) return this.holdForNextEngine(convId);
 				const next = this.store.pendingMainUsers(convId)[0];
 				if (!next) return;
 				const message = this.lineMessages.get(next.seq) ?? this.storedLineMessage(next);
 				const written = Promise.withResolvers<WrittenMessage>(), gone = Promise.withResolvers<null>();
 				let left = false, again = false;
 				rt.lineWait = () => { again = true; gone.resolve(null); };
-				message.sending = this.prompt(convId, message.text, { ...message.options, messageSeq: next.seq, admitted: true, line: {
+				message.sending = this.prompt(convId, message.text, { ...message.options, messageSeq: next.seq, admitted: true, waited: message.waited, line: {
 					written: (sent) => { left = true; written.resolve(sent); },
 					returned: () => { left = false; again = true; },
 					undelivered: () => { left = true; },
@@ -4144,6 +4189,7 @@ export class Hub {
 		readonly originalText?: string;
 		/** Bug 718: set for a message sent by its line; what is asked of the engine before the write is then limited. */
 		readonly line?: LineSignals;
+		readonly waited?: boolean;
 	} & ({ readonly collaboration?: NonNullable<ReturnType<Store["nextAgentInput"]>>; readonly stageContinuationId?: string; readonly artifactRead?: never; readonly stage?: never } |
 		{ readonly artifactRead: import("./security-allow.ts").ArtifactSecurityHold; readonly collaboration?: never; readonly stage?: never } |
 		{ readonly stage: import("./agent/collaboration-types.ts").AgentArtifactStage; readonly collaboration?: never; readonly artifactRead?: never }) = {}): Promise<void> {
@@ -4206,7 +4252,7 @@ export class Hub {
 				...(rt.clientInputIdentity ? { clientInputId: inputId } : {}),
 				...(originalReceipt ? { originalInput: originalReceipt } : {}),
 				// Only the owner's messages have a line; a notice, a registered agent's request or a recovery interrupts nothing.
-				...(line && rt.responseInterrupt ? { interruptResponse: true } : {}),
+				...(line && rt.responseInterrupt && !options.waited ? { interruptResponse: true } : {}),
 			};
 			if (attached.images.length) params.images = attached.images;
 			// Mac documents and their read binding belong to the owner's own input only; authored peer inputs never carry them.
@@ -4461,6 +4507,7 @@ export class Hub {
 		if (this.maintenanceId) throw new MaintenanceError("maintenance_held");
 		const rt = this.rt(convId);
 		if (convId === "main") this.providerRetries.cancel(convId);
+		if (rt.handedOver !== null) rt.handedOver.stopped = true;
 		// Verifier F2: a turn whose input is durable but whose agent_start the Hub has not handled yet is running in the engine, and a
 		// prompt still on its way starts one; both are stopped, never skipped as idle.
 		const inFlight = [...rt.promptAdmissions];
@@ -4573,6 +4620,7 @@ export class Hub {
 	private async stopSession(convId: string, sessionId: string, scope: "owner" | "run"): Promise<void> {
 		if (!this.store.getConversation(convId)?.agentId) {
 			await this.requireOmo().command("abort", { sessionId });
+			if (this.options.moving?.(sessionId)) await this.stopMovedCells(convId, sessionId);
 			return;
 		}
 		const answer = await stopEngineSession(this.requireOmo(), sessionId, scope === "owner" ? "session" : "stop");
@@ -4594,7 +4642,7 @@ export class Hub {
 		const refuse = (message: Text) => this.refuseCompact(convId, message, protectedPayload);
 		const held = () => rt.rotating || this.closeUncertain(convId) ? COMPACT_REFUSED.session
 			: this.manualCompactions.has(convId) ? COMPACT_REFUSED.compacting
-			: rt.running || rt.promptAdmissions.size > 0 || rt.waking !== null || this.store.pendingMainUsers(convId).length > 0
+			: rt.running || rt.handedOver !== null || rt.promptAdmissions.size > 0 || rt.waking !== null || this.store.pendingMainUsers(convId).length > 0
 				? COMPACT_REFUSED.answering : null;
 		const early = this.omoStatus !== "ready" ? COMPACT_REFUSED.engine : held();
 		if (early) return refuse(early);
@@ -4782,11 +4830,11 @@ export class Hub {
 				if (!rt.hidden) rt.warmHold = false;
 				rt.run++;
 				rt.running = true;
-				rt.handedOver = false;
 				rt.cutRun = null;
 				this.endWakeStart(conv, rt.wakeStarting);
 				this.publishActivity(conv);
 				this.startMainTurn(conv);
+				this.movedRun(conv, sessionId);
 				if (this.engineStartedLockedAgentTurn(conv)) void this.stopLockedAgentTurn(conv, sessionId);
 				return;
 			case "message_start": {
@@ -4849,6 +4897,11 @@ export class Hub {
 					this.startMainTurn(conv);
 					return;
 				}
+				if (message?.role === "custom" && message.customType === EVAL_CELL_NOTICE) {
+					const notice = contentText(message.content);
+					for (const cell of rt.handedOver?.cells ?? []) if (notice.includes(cell)) rt.handedOver?.cells.delete(cell);
+					if (rt.handedOver !== null) this.restartLine(conv);
+				}
 				if (message?.role !== "assistant" || rt.hidden) return;
 				rt.statsMessageIndex++;
 				const itemId = rt.itemId ?? this.nextId("m");
@@ -4873,6 +4926,10 @@ export class Hub {
 			}
 			case "tool_execution_start":
 				if (rt.hidden) return;
+				if (rt.handedOver !== null && !rt.handedOver.working && !this.options.moving?.(sessionId)) {
+					rt.handedOver.working = true;
+					this.restartLine(conv);
+				}
 				this.emit(conv, "progress.update", {
 					itemId: event.toolCallId,
 					kind: event.toolName,
@@ -4884,7 +4941,8 @@ export class Hub {
 			case "tool_execution_end": {
 				if (rt.hidden) return;
 				this.unwatchAsk(String(event.toolCallId));
-				const result = event.result as { content?: ContentPart[] } | undefined;
+				const result = event.result as { content?: ContentPart[]; details?: { cells?: { status?: string }[] } } | undefined;
+				if (this.options.moving?.(sessionId) && result?.details?.cells?.[0]?.status === "detached") this.startHandover(conv)?.cells.add(String(event.toolCallId));
 				const output = (result?.content ?? []).filter((c) => c.type === "text").map((c) => c.text ?? "").join("\n");
 				this.emit(conv, "progress.update", {
 					itemId: event.toolCallId,
@@ -4957,6 +5015,8 @@ export class Hub {
 						state.isStreaming !== false || state.pendingMessageCount !== 0) return;
 				}
 				this.collaboration?.retire(conv, consumedInputs());
+				// Bug 1001: the old engine sends this for a whole answer and for a run it ended to move the session. settleMainTurn reads which it was.
+				if (this.options.moving?.(sessionId)) this.startHandover(conv);
 				const hidden = rt.hidden;
 				rt.running = false;
 				rt.runEnded?.();
@@ -4994,13 +5054,15 @@ export class Hub {
 				this.handleScopedUiRequest(owner, event);
 				return;
 			case "session_closed":
-			case "session_parked":
+			case "session_parked": {
+				const moved = event.type === "session_parked" || event.reason === "handoff_parked";
 				if (conv === "main") this.providerRetries.clear(conv);
 				this.collaboration?.retire(conv);
 				this.collaborationIncarnations.delete(conv);
 				this.sessionToConv.delete(sessionId);
-				this.releaseScopedUiOwner(owner, event.type === "session_parked" || event.reason === "handoff_parked");
-				rt.handedOver = event.type === "session_parked" || event.reason === "handoff_parked";
+				this.releaseScopedUiOwner(owner, moved);
+				if (moved) this.startHandover(conv);
+				else this.endHandover(rt);
 				rt.sessionId = null;
 				this.endAnswerWaits(conv);
 				rt.modelOrigin = { source: "unknown", dedicated: null };
@@ -5016,7 +5078,9 @@ export class Hub {
 				rt.wake = null;
 				rt.notified.clear();
 				this.endSummary(conv); // Nobody summarizes a session that is gone, so a refused message goes to the next one now.
+				this.watchHandover(conv);
 				return;
+			}
 			default:
 				return;
 		}
@@ -5414,14 +5478,16 @@ export class Hub {
 		const generation = this.generation;
 		const turn = this.store.mainTurn(conv.id);
 		if (!turn) return;
+		const rt = this.rt(conv.id), moved = rt.handedOver !== null;
 		const { sessionId, streaming } = await this.ensureSession(conv);
-		const rt = this.rt(conv.id);
-		if (streaming) {
+		// The open itself noted the run of a moved turn, and that run may have ended since.
+		if (streaming && !moved) {
 			rt.running = true;
 			this.publishActivity(conv.id);
 			// Only the connection was gone, so a Stop pressed meanwhile did not reach the run.
 			if (this.turnStopped(conv.id)) await this.stopSession(conv.id, sessionId, "owner");
 		}
+		if (!rt.running) this.watchHandover(conv.id);
 		const ledger = await this.currentLedger(conv.id, sessionId, generation);
 		if (generation !== this.generation || this.omoStatus !== "ready" || rt.sessionId !== sessionId) return;
 		if (!ledger) throw new Error("session_history_unavailable");
@@ -5498,7 +5564,7 @@ export class Hub {
 			if (currentEntries.length > 0) {
 				if (await this.continueCutTurn(conv.id, sessionId, generation, currentEntries, recovered, true)) return;
 				// Below, main gets a report it has not published once more. That is told and counted as going on.
-				if (turn.reportEventSeq === null && !rt.handedOver && !turnFinished(currentEntries) && !turnFailed(currentEntries) &&
+				if (turn.reportEventSeq === null && !turnFinished(currentEntries) && !turnFailed(currentEntries) &&
 					!this.announceContinue(conv.id, recovered)) return this.closeRecoveredTurn(conv.id, "interrupted");
 			}
 			this.completeTurn(conv.id, turn.reportEventSeq === null ? "interrupted" : "completed");
@@ -5561,21 +5627,22 @@ export class Hub {
 		if (rt.rotating) throw new Error("session_rotating"); // recover() comes back after the new session.
 		// The next engine, a run or a newer message of the owner's has this turn now.
 		if (generation !== this.generation || rt.sessionId !== sessionId || rt.running || state.isStreaming === true ||
-			this.store.pendingMainUsers(convId).length > 0) return true;
+			(rt.handedOver === null && this.store.pendingMainUsers(convId).length > 0)) return true;
 		// The engine asks a required question again by itself, and its answer lets this turn go on (bug 32), a work report's too.
 		if (state.pendingQuestions?.some((question) => question.waitForAnswer === true)) return true;
 		this.keepCutText(convId, after);
 		const marked = state.holds?.some((hold) => hold.key === INTERRUPTED_RUN) === true;
+		const finished = turnFinished(after) && !(marked && ranOn(after));
+		if (!marked && await this.leftToNextEngine(rt, sessionId, finished)) return true;
 		const stopped = this.turnStopped(convId);
-		if (stopped || (turnFinished(after) && !(marked && ranOn(after)))) {
+		if (stopped || finished) {
 			if (marked) await this.liftCutMark(sessionId);
 			if (stopped) this.emit(convId, "notice", { message: say(HUB_TEXT.stopped), level: "info" });
 			else if (report) return false;
 			this.closeRecoveredTurn(convId, stopped ? "interrupted" : "completed");
 			return true;
 		}
-		// An update moved the session: the new engine goes on by itself.
-		if (!marked && (report || rt.handedOver)) return false;
+		if (!marked && report) return false;
 		const failed = !marked && turnFailed(after);
 		if (failed) this.emit(convId, "error", this.turnError(say(HUB_TEXT.modelResponseError)));
 		if (failed || !this.announceContinue(convId, recovered)) {
@@ -5679,6 +5746,123 @@ export class Hub {
 		}
 	}
 
+	/** Bug 1001: from here on the open turn belongs to the update's move; null when no turn is open, which an update only moves. */
+	private startHandover(convId: string): Handover | null {
+		const turn = this.store.mainTurn(convId);
+		if (turn === null) return null;
+		// Unlike turnStopped: a message written after the Stop waits for a turn of its own here, and does not take the Stop back.
+		const stop = this.store.lastSeq(convId, TURN_STOP);
+		const stopped = stop > this.store.lastSeq(convId, "turn.completed") && turn.inputs.every((input) => input.seq < stop);
+		return this.rt(convId).handedOver ??= { cells: new Set(), stopped, working: false, failures: 0, timer: undefined };
+	}
+
+	/** The messages stay stored and unsent, also over a restart of the gateway. The owner is told once why the oldest one waits. */
+	private holdForNextEngine(convId: string): void {
+		const waiting = this.store.pendingMainUsers(convId), oldest = waiting[0];
+		for (const user of waiting) (this.lineMessages.get(user.seq) ?? this.storedLineMessage(user)).waited = true;
+		if (!oldest || (this.rt(convId).running && this.rt(convId).handedOver?.stopped)) return;
+		if (this.store.eventsOf(convId, ["notice"], oldest.seq).some(({ data }) => (data as { kind?: string }).kind === MESSAGE_WAITS)) return;
+		this.emit(convId, "notice", { kind: MESSAGE_WAITS, level: "info", message: say(HUB_TEXT.messageWaits) });
+	}
+
+	/** An update moves the session: the next engine goes on by itself, and watchHandover looks whether it did. */
+	private async leftToNextEngine(rt: ConvRuntime, sessionId: string, finished: boolean): Promise<boolean> {
+		if (rt.handedOver === null) return false;
+		if (!finished) await this.readMovedCells(sessionId, rt.handedOver);
+		return !finished || rt.handedOver.cells.size > 0;
+	}
+
+	/** The gateway was away when the old engine put the tools in the background, so it asks which of them still run there. */
+	private async readMovedCells(sessionId: string, move: Handover): Promise<void> {
+		if (!this.options.moving?.(sessionId)) return;
+		try {
+			const cells = await this.requireOmo().command<{ cellId?: string; state?: string }[]>("extension_request", { sessionId, name: "eval_cells.list" });
+			for (const { cellId, state } of cells) if (LIVE_CELL.has(String(state))) move.cells.add(String(cellId));
+		} catch (error) {
+			console.error(`moved cells not read (${sessionId}): ${errorMessage(error)}`);
+		}
+	}
+
+	private endHandover(rt: ConvRuntime): void {
+		const timer = rt.handedOver?.timer;
+		if (timer !== undefined) (this.options.handover?.clearTimeout ?? clearTimeout)(timer);
+		rt.handedOver = null;
+	}
+
+	/**
+	 * The old engine is done with the moved turn and the next one does not run it yet, or a Stop ends it: what comes now waits for that. The next
+	 * engine tells main one thing after the other: go on, then how each tool in the background ended. A message that starts a run in between
+	 * makes it keep the rest back, so a message also waits until main reads the last of them, or works on with a tool.
+	 */
+	private waitsForNextEngine(convId: string): boolean {
+		const { handedOver, running } = this.rt(convId);
+		return handedOver !== null && (!running || handedOver.stopped || (handedOver.cells.size > 0 && !handedOver.working));
+	}
+
+	/** Whether the open turn goes on after this end of a run, because an update takes it to the next engine. */
+	private async turnGoesOn(convId: string, sessionId: string, generation: number, move: Handover): Promise<boolean> {
+		const moving = this.options.moving?.(sessionId) === true;
+		// The engine starts nothing by itself after the Stop of a run, so the ends of the tools are not waited for.
+		if (move.stopped && !moving) return false;
+		if (move.cells.size > 0) return true;
+		if (!moving) return false;
+		const ledger = await this.currentLedger(convId, sessionId, generation)
+			.catch((error: unknown) => console.error(`moved turn not read (${convId}): ${errorMessage(error)}`));
+		if (!ledger) return true; // The recovery on the next engine reads it again.
+		const last = this.store.ledgerPath(ledger.sessionPath, ledger.leafId, (entry) => entry.type === "message")?.entries ?? [];
+		return !turnFinished(last) && !turnFailed(last) && !(move.stopped && turnAborted(last));
+	}
+
+	/** The moved turn goes on in this run. A Stop pressed on the way reaches it now, and so do the messages that waited for it. */
+	private movedRun(convId: string, sessionId: string): void {
+		const move = this.rt(convId).handedOver;
+		if (move === null) return;
+		if (!move.stopped) return this.restartLine(convId);
+		void this.stopSession(convId, sessionId, "owner").catch((error) => console.error(`moved turn not stopped (${convId}): ${errorMessage(error)}`));
+	}
+
+	/** Looks later whether the next engine goes on with the moved turn. If it does not, the turn is left to the recovery (continueCutTurn). */
+	private watchHandover(convId: string): void {
+		const rt = this.rt(convId), move = rt.handedOver, timers = this.options.handover;
+		if (move === null) return;
+		if (move.timer !== undefined) (timers?.clearTimeout ?? clearTimeout)(move.timer);
+		const look = () => {
+			move.timer = undefined;
+			if (rt.running) return; // Its end looks again, and so does the next connection.
+			if (rt.opening !== null || (rt.sessionId !== null && this.options.moving?.(rt.sessionId))) return this.watchHandover(convId);
+			if (rt.sessionId !== null) {
+				this.endHandover(rt);
+				this.publishActivity(convId);
+			}
+			void this.recover();
+		};
+		move.timer = timers?.setTimeout ? timers.setTimeout(look, HANDOVER_LOOK_MS) : setTimeout(look, HANDOVER_LOOK_MS);
+		move.timer.unref?.();
+	}
+
+	/** The moved session could not be opened. It is tried again; after HANDOVER_OPENS times the owner is told, so the turn is not open for good. */
+	private moveFailed(convId: string): void {
+		const move = this.rt(convId).handedOver;
+		if (move === null) return;
+		if (++move.failures < HANDOVER_OPENS) return this.watchHandover(convId);
+		this.emit(convId, "notice", { kind: "interrupted", level: "warning", message: say(HUB_TEXT.notContinued) });
+		this.closeRecoveredTurn(convId, "interrupted");
+	}
+
+	/**
+	 * For the move the old engine put the running tool in the background, where the turn's abort does not reach it. That engine ends every eval
+	 * cell before the session leaves, so this only ends them now. Background commands stay, as with any Stop.
+	 */
+	private async stopMovedCells(convId: string, sessionId: string): Promise<void> {
+		try {
+			const { stopped = [] } = await this.requireOmo().command<{ stopped?: { cellId?: string }[] }>("extension_request", { sessionId, name: "eval_cells.stop_all" });
+			// The notice of a cell stopped this way starts no run, so the turn does not wait for it.
+			for (const { cellId } of stopped) this.rt(convId).handedOver?.cells.delete(String(cellId));
+		} catch (error) {
+			console.error(`moved cells not stopped (${convId}): ${errorMessage(error)}`);
+		}
+	}
+
 	/** The owner stopped the open turn and wrote nothing since. */
 	private turnStopped(convId: string): boolean {
 		const stop = this.store.lastSeq(convId, TURN_STOP);
@@ -5738,6 +5922,11 @@ export class Hub {
 			...(pendingInputSeqs.length > 0 ? { pending_input_seqs: pendingInputSeqs } : {}),
 			...(source?.origin === "work_update" && turn?.reportEventSeq != null ? { report_event_seq: turn.reportEventSeq } : {}),
 		});
+		const rt = this.rt(conv);
+		if (rt.handedOver === null) return;
+		this.endHandover(rt);
+		this.publishActivity(conv);
+		this.restartLine(conv); // For a message that waited for the next engine.
 	}
 
 	/**
@@ -6098,6 +6287,10 @@ export class Hub {
 				rt.atomicQueuedResume = data.state?.atomicQueuedResume === true;
 				rt.responseInterrupt = data.state?.responseInterrupt === true;
 				this.sessionToConv.set(data.sessionId, conv.id);
+				// Bug 1001: the next engine starts its run of a moved turn before it answers the open. Every later event is newer than this.
+				if (rt.handedOver !== null && data.state?.isStreaming === true) rt.running = true;
+				// This gateway started, or connected again, in the middle of a move: the old engine still has the session and runs nothing.
+				if (data.state?.isStreaming !== true && this.options.moving?.(data.sessionId)) this.startHandover(conv.id);
 				if (conv.threadId !== sessionPath) {
 					this.store.setThread(conv.id, sessionPath);
 					if (!this.store.getSessionMeta(conv.id).startedAt) this.store.setSessionStarted(conv.id, new Date(this.now()).toISOString());
@@ -6198,6 +6391,7 @@ export class Hub {
 					this.storeHidden(conv.id, false);
 				}
 				this.publishActivity(conv.id);
+				if (rt.running) this.movedRun(conv.id, data.sessionId);
 				this.resendMainWaits(conv.id);
 				return { sessionId: data.sessionId, streaming: data.state?.isStreaming === true };
 			})
@@ -6221,7 +6415,7 @@ export class Hub {
 				modelOrigin: { source: "unknown", dedicated: null },
 				waking: null, wake: null, warming: false, hidden: this.store.getPromptCache(conv)?.hidden ?? false, warmHold: false, notified: new Set(), reportRetry: null, promptAdmissions: new Set(), stopAdmissions: new Set(),
 				itemId: null, itemText: "", statsTurnId: null, statsMessageIndex: 0,
-				rotationDone: null, finishRotation: null, handedOver: false, cutRun: null, continuing: null, runEnded: null,
+				rotationDone: null, finishRotation: null, handedOver: null, cutRun: null, continuing: null, runEnded: null,
 			};
 			this.runtime.set(conv, rt);
 		}

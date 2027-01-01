@@ -1,0 +1,244 @@
+diff --git a/packages/comment-checker-core/index.d.ts b/packages/comment-checker-core/index.d.ts
+index 2689ca19..c6a0bfcf 100644
+--- a/packages/comment-checker-core/index.d.ts
++++ b/packages/comment-checker-core/index.d.ts
+@@ -139,6 +139,8 @@ export interface CommentCheckerReleaseAsset {
+   readonly ext: CommentCheckerArchiveExtension
+   readonly assetName: string
+   readonly url: string
++  readonly sha256: string
++  readonly binarySha256: string
+ }
+ export interface CommentCheckerCacheDirInput {
+   readonly platform: string
+@@ -155,6 +157,7 @@ export function commentCheckerBinaryName(platform: string): string
+ export function commentCheckerCacheDir(input: CommentCheckerCacheDirInput): string
+ export const COMMENT_CHECKER_VERSION_MARKER: string
+ export function isCachedCommentCheckerCurrent(cacheDir: string, readFile?: (path: string) => string): boolean
++export function hasSha256(path: string, sha256: string): boolean
+ export function recordCachedCommentCheckerRelease(cacheDir: string): void
+ export function findCommentCheckerPackageBinary(input: FindCommentCheckerPackageBinaryInput): string | null
+ export function resolveCommentCheckerBinary(input: ResolveCommentCheckerBinaryInput): string | null
+diff --git a/packages/comment-checker-core/src/cached-release.ts b/packages/comment-checker-core/src/cached-release.ts
+index 57dba3c7..1241c817 100644
+--- a/packages/comment-checker-core/src/cached-release.ts
++++ b/packages/comment-checker-core/src/cached-release.ts
+@@ -1,4 +1,5 @@
+-import { readFileSync, writeFileSync } from "node:fs"
++import { createHash } from "node:crypto"
++import { closeSync, openSync, readFileSync, readSync, writeFileSync } from "node:fs"
+ import { join } from "node:path"
+ 
+ import { COMMENT_CHECKER_RELEASE_VERSION } from "./release"
+@@ -21,6 +22,19 @@ export function isCachedCommentCheckerCurrent(
+   }
+ }
+ 
++/** Whether the file has this SHA-256. It is read in pieces, because the program is more than 50 MB. */
++export function hasSha256(path: string, sha256: string): boolean {
++  const hash = createHash("sha256")
++  const piece = Buffer.allocUnsafe(1024 * 1024)
++  const file = openSync(path, "r")
++  try {
++    for (let read = readSync(file, piece); read > 0; read = readSync(file, piece)) hash.update(piece.subarray(0, read))
++  } finally {
++    closeSync(file)
++  }
++  return hash.digest("hex") === sha256
++}
++
+ export function recordCachedCommentCheckerRelease(cacheDir: string): void {
+   writeFileSync(join(cacheDir, COMMENT_CHECKER_VERSION_MARKER), `${COMMENT_CHECKER_RELEASE_VERSION}\n`)
+ }
+diff --git a/packages/comment-checker-core/src/index.ts b/packages/comment-checker-core/src/index.ts
+index 7744e295..6d3a9216 100644
+--- a/packages/comment-checker-core/src/index.ts
++++ b/packages/comment-checker-core/src/index.ts
+@@ -8,6 +8,7 @@ export {
+ export type { CommentCheckerArchiveExtension, CommentCheckerCacheDirInput, CommentCheckerReleaseAsset } from "./release"
+ export {
+   COMMENT_CHECKER_VERSION_MARKER,
++  hasSha256,
+   isCachedCommentCheckerCurrent,
+   recordCachedCommentCheckerRelease,
+ } from "./cached-release"
+diff --git a/packages/comment-checker-core/src/release.ts b/packages/comment-checker-core/src/release.ts
+index c6e3bf88..5e242d3c 100644
+--- a/packages/comment-checker-core/src/release.ts
++++ b/packages/comment-checker-core/src/release.ts
+@@ -2,7 +2,8 @@ import { join } from "node:path"
+ 
+ /** Release pin: https://github.com/code-yeongyu/go-claude-code-comment-checker/releases */
+ export const COMMENT_CHECKER_RELEASE_VERSION = "0.8.0"
+-const COMMENT_CHECKER_RELEASE_REPO = "code-yeongyu/go-claude-code-comment-checker"
++/** zigmini comment-checker-source: the releases of this repository hold upstream's files unchanged, under upstream's tag. */
++const COMMENT_CHECKER_RELEASE_REPO = "owen-ever/zigmini-comment-checker"
+ 
+ export type CommentCheckerArchiveExtension = "tar.gz" | "zip"
+ 
+@@ -12,20 +13,49 @@ export interface CommentCheckerReleaseAsset {
+   readonly ext: CommentCheckerArchiveExtension
+   readonly assetName: string
+   readonly url: string
++  /** SHA-256 of the archive, checked before it is unpacked, and of the program in it, checked before it is started. */
++  readonly sha256: string
++  readonly binarySha256: string
+ }
+ 
+-interface ReleasePlatform {
+-  readonly os: string
+-  readonly arch: string
+-  readonly ext: CommentCheckerArchiveExtension
+-}
++type ReleasePlatform = Omit<CommentCheckerReleaseAsset, "assetName" | "url">
+ 
+ const RELEASE_PLATFORMS: Readonly<Record<string, ReleasePlatform>> = {
+-  "darwin-arm64": { os: "darwin", arch: "arm64", ext: "tar.gz" },
+-  "darwin-x64": { os: "darwin", arch: "amd64", ext: "tar.gz" },
+-  "linux-arm64": { os: "linux", arch: "arm64", ext: "tar.gz" },
+-  "linux-x64": { os: "linux", arch: "amd64", ext: "tar.gz" },
+-  "win32-x64": { os: "windows", arch: "amd64", ext: "zip" },
++  "darwin-arm64": {
++    os: "darwin",
++    arch: "arm64",
++    ext: "tar.gz",
++    sha256: "ac73b76f1ecf9615e859a0a7a00e76f25305563f87a7ee168cdd2e76c8e3855a",
++    binarySha256: "e0af0bbfc88880fa3466c36a9cd308fb523db06ffacbabdd5cbecb003abaca5e",
++  },
++  "darwin-x64": {
++    os: "darwin",
++    arch: "amd64",
++    ext: "tar.gz",
++    sha256: "7408f026ece59fcc90fb7e598364e3c947e1cab277e59c639bf59096822ee4dc",
++    binarySha256: "19110ef8339e820d8d4ffce34183f15172b6d7ab28d9a75a082d255571fcaa4e",
++  },
++  "linux-arm64": {
++    os: "linux",
++    arch: "arm64",
++    ext: "tar.gz",
++    sha256: "213e6d06c3d93c0614cc81ff52d542ad0fb59bc66af9d93c532981e098f18ae6",
++    binarySha256: "79c4e022563d1ea6d7dd928ec4a5c8c2246300d21c85c27c110f5d2f9770634e",
++  },
++  "linux-x64": {
++    os: "linux",
++    arch: "amd64",
++    ext: "tar.gz",
++    sha256: "0ff026fe244aa0af9567d53b0461c97abf5a50f86ce1ceb5531fd5419497dd4f",
++    binarySha256: "9c56f9aba193bb16f7cde6a91872661b52388f71a8d8a47623260c3ed4a6c805",
++  },
++  "win32-x64": {
++    os: "windows",
++    arch: "amd64",
++    ext: "zip",
++    sha256: "6f69120be60b64bc25f8e36666b23bc4c2c62769b4da0a19b3b533f6c824ce95",
++    binarySha256: "ca6c8cd95784b4bd24db542019cc7e56067175d952f786e8c78851097009579d",
++  },
+ }
+ 
+ export function resolveCommentCheckerReleaseAsset(
+@@ -37,9 +67,7 @@ export function resolveCommentCheckerReleaseAsset(
+   if (target === undefined) return null
+   const assetName = `comment-checker_v${version}_${target.os}_${target.arch}.${target.ext}`
+   return {
+-    os: target.os,
+-    arch: target.arch,
+-    ext: target.ext,
++    ...target,
+     assetName,
+     url: `https://github.com/${COMMENT_CHECKER_RELEASE_REPO}/releases/download/v${version}/${assetName}`,
+   }
+diff --git a/packages/omo-senpi/src/components/comment-checker/downloader.ts b/packages/omo-senpi/src/components/comment-checker/downloader.ts
+index 01410356..1f5ffc48 100644
+--- a/packages/omo-senpi/src/components/comment-checker/downloader.ts
++++ b/packages/omo-senpi/src/components/comment-checker/downloader.ts
+@@ -4,7 +4,7 @@ import { join } from "node:path"
+ import {
+   COMMENT_CHECKER_RELEASE_VERSION,
+   commentCheckerBinaryName,
+-  isCachedCommentCheckerCurrent,
++  hasSha256,
+   recordCachedCommentCheckerRelease,
+   resolveCommentCheckerReleaseAsset,
+ } from "@oh-my-opencode/comment-checker-core"
+@@ -25,7 +25,7 @@ export async function downloadSenpiCommentCheckerBinary(
+ ): Promise<string | null> {
+   const platform = options.platform ?? process.platform
+   const arch = options.arch ?? process.arch
+-  const asset = resolveCommentCheckerReleaseAsset(platform, arch)
++  const asset = (options.resolveAsset ?? resolveCommentCheckerReleaseAsset)(platform, arch)
+   if (asset === null) {
+     options.logger.warn("omo-senpi comment-checker has no pinned release for this platform", { platform, arch })
+     return null
+@@ -33,7 +33,7 @@ export async function downloadSenpiCommentCheckerBinary(
+ 
+   const cacheDir = options.cacheDir ?? defaultCommentCheckerCacheDir(platform)
+   const binaryPath = join(cacheDir, commentCheckerBinaryName(platform))
+-  if (existsSync(binaryPath) && isCachedCommentCheckerCurrent(cacheDir)) return binaryPath
++  if (existsSync(binaryPath) && hasSha256(binaryPath, asset.binarySha256)) return binaryPath
+ 
+   const url = options.resolveAssetUrl?.(asset) ?? asset.url
+   const archivePath = join(cacheDir, asset.assetName)
+@@ -44,13 +44,14 @@ export async function downloadSenpiCommentCheckerBinary(
+   try {
+     ensureCacheDir(cacheDir)
+     await downloadArchive(url, archivePath)
++    if (!hasSha256(archivePath, asset.sha256)) throw new Error(`SHA-256 mismatch for ${asset.assetName}`)
+     if (asset.ext === "tar.gz") {
+       await extractTarGz(archivePath, cacheDir)
+     } else {
+       await extractZipArchive(archivePath, cacheDir)
+     }
+     ensureExecutable(binaryPath)
+-    if (!existsSync(binaryPath)) {
++    if (!existsSync(binaryPath) || !hasSha256(binaryPath, asset.binarySha256)) {
+       options.logger.warn("omo-senpi comment-checker archive did not contain the expected binary", {
+         archivePath,
+         binaryPath,
+diff --git a/packages/omo-senpi/src/components/comment-checker/resolver.ts b/packages/omo-senpi/src/components/comment-checker/resolver.ts
+index f3c88cb3..623a1f72 100644
+--- a/packages/omo-senpi/src/components/comment-checker/resolver.ts
++++ b/packages/omo-senpi/src/components/comment-checker/resolver.ts
+@@ -7,7 +7,8 @@ import { explicitAgentDir, resolveAgentDirOnly } from "@oh-my-opencode/omo-confi
+ import {
+   commentCheckerBinaryName,
+   commentCheckerCacheDir,
+-  isCachedCommentCheckerCurrent,
++  hasSha256,
++  resolveCommentCheckerReleaseAsset,
+ } from "@oh-my-opencode/comment-checker-core"
+ 
+ import { COMMENT_CHECKER_CACHE_DIR_NAME, COMMENT_CHECKER_ENV_KEY, COMMENT_CHECKER_PACKAGE_NAME } from "./constants"
+@@ -46,8 +47,10 @@ export function resolveSenpiCommentCheckerBinary(
+ 
+   const cacheDir = options.cacheDir ?? defaultCommentCheckerCacheDir(platform, env)
+   const cached = join(cacheDir, binaryName)
+-  // An unrecorded or older checker in the shared slot is left for the downloader to replace (#8850).
+-  return checkExists(cached) && isCachedCommentCheckerCurrent(cacheDir) ? cached : null
++  // Another checker in the shared slot is left for the downloader to replace (#8850). zigmini: the program itself decides that and not the
++  // note beside it, because an engine without this check may have put it there, and a file can be damaged later.
++  const asset = (options.resolveAsset ?? resolveCommentCheckerReleaseAsset)(platform, process.arch)
++  return asset !== null && checkExists(cached) && hasSha256(cached, asset.binarySha256) ? cached : null
+ }
+ 
+ export function defaultCommentCheckerCacheDir(
+diff --git a/packages/omo-senpi/src/components/comment-checker/types.ts b/packages/omo-senpi/src/components/comment-checker/types.ts
+index e51df168..aae00806 100644
+--- a/packages/omo-senpi/src/components/comment-checker/types.ts
++++ b/packages/omo-senpi/src/components/comment-checker/types.ts
+@@ -21,6 +21,8 @@ export interface SenpiCommentCheckerBinaryResolverOptions {
+   readonly pathLookup?: (binaryName: string) => string | null | undefined
+   readonly platform?: NodeJS.Platform
+   readonly cacheDir?: string
++  /** Tests give a small program; production pins the real one. */
++  readonly resolveAsset?: (platform: string, arch: string) => CommentCheckerReleaseAsset | null
+ }
+ 
+ export interface SenpiCommentCheckerDownloadOptions {
+@@ -28,6 +30,7 @@ export interface SenpiCommentCheckerDownloadOptions {
+   readonly platform?: NodeJS.Platform
+   readonly arch?: string
+   readonly cacheDir?: string
++  readonly resolveAsset?: SenpiCommentCheckerBinaryResolverOptions["resolveAsset"]
+   /** Tests point the pinned asset at a local server; production downloads from the release URL. */
+   readonly resolveAssetUrl?: (asset: CommentCheckerReleaseAsset) => string
+ }

@@ -1,0 +1,88 @@
+{
+  "target": "bug 342 (src/hub.ts admitWorkRecovery, recover, rotateSession, endContinuation)",
+  "seed": 645104269,
+  "count": 20,
+  "candidates": 43,
+  "excluded": {},
+  "ms": 22458,
+  "results": [
+    {
+      "id": "src/hub.ts#number-shift#1#if (this.admissions > 0 || this.recoveries > 0) return \"maintenance_admission_pending\";",
+      "file": "src/hub.ts",
+      "line": 1679,
+      "operator": "number-shift",
+      "before": "\t\tif (this.admissions > 0 || this.recoveries > 0) return \"maintenance_admission_pending\";",
+      "after": "\t\tif (this.admissions > 0 || this.recoveries > 1) return \"maintenance_admission_pending\";",
+      "killedBy": "maintenance waits for the recovery of the works, and a recovery waits for maintenance: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 221
+    },
+    {
+      "id": "src/hub.ts#equality-flip#3#(hold.state === \"unfinished_turn\" || hold.state === \"opening\" || (hold.state === \"waking\" && rt.waking === null)));",
+      "file": "src/hub.ts",
+      "line": 3223,
+      "operator": "equality-flip",
+      "before": "\t\t\t(hold.state === \"unfinished_turn\" || hold.state === \"opening\" || (hold.state === \"waking\" && rt.waking === null)));",
+      "after": "\t\t\t(hold.state === \"unfinished_turn\" || hold.state === \"opening\" || (hold.state === \"waking\" && rt.waking !== null)));",
+      "killedBy": "a report whose notice the engine kept back holds no new session, which gets it: turn_running",
+      "verdict": "killed",
+      "ms": 394
+    },
+    {
+      "id": "src/hub.ts#statement-deletion#0#this.recoveries++;",
+      "file": "src/hub.ts",
+      "line": 2452,
+      "operator": "statement-deletion",
+      "before": "\t\tthis.recoveries++;",
+      "after": "",
+      "killedBy": "maintenance waits for the recovery of the works, and a recovery waits for maintenance: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 222
+    },
+    {
+      "id": "src/hub.ts#statement-deletion#0#if (this.maintenanceId) return Response.json({ error: \"maintenance_held\" }, { status: 503 });",
+      "file": "src/hub.ts",
+      "line": 2451,
+      "operator": "statement-deletion",
+      "before": "\t\tif (this.maintenanceId) return Response.json({ error: \"maintenance_held\" }, { status: 503 });",
+      "after": "",
+      "killedBy": "maintenance waits for the recovery of the works, and a recovery waits for maintenance: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 218
+    },
+    {
+      "id": "src/hub.ts#boolean-flip#0#again = false;",
+      "file": "src/hub.ts",
+      "line": 2172,
+      "operator": "boolean-flip",
+      "before": "\t\t\tagain = false;",
+      "after": "\t\t\tagain = true;",
+      "killedBy": "timeout: no verdict in 10000 ms (SIGKILL)",
+      "verdict": "timeout",
+      "ms": 10037
+    },
+    {
+      "id": "src/hub.ts#logical-flip#0#if (rt.sessionId === null || rt.rotating) return;",
+      "file": "src/hub.ts",
+      "line": 5704,
+      "operator": "logical-flip",
+      "before": "\t\tif (rt.sessionId === null || rt.rotating) return;",
+      "after": "\t\tif (rt.sessionId === null && rt.rotating) return;",
+      "killedBy": "timeout: no verdict in 10000 ms (SIGKILL)",
+      "verdict": "timeout",
+      "ms": 10033
+    },
+    {
+      "id": "src/hub.ts#statement-deletion#0#return this.store.eventsOf(convId, [\"notice\"], since).some((event) => (event.data as { kind?: string }).kind === \"auto-continue\");",
+      "file": "src/hub.ts",
+      "line": 5695,
+      "operator": "statement-deletion",
+      "before": "\t\treturn this.store.eventsOf(convId, [\"notice\"], since).some((event) => (event.data as { kind?: string }).kind === \"auto-continue\");",
+      "after": "",
+      "killedBy": "a new session that waited for the end of an answer does not pass maintenance: The input did not match the regular expression /maintenance_held/. Input:",
+      "verdict": "killed",
+      "ms": 349
+    }
+  ],
+  "survivors": []
+}

@@ -5,6 +5,7 @@ import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { deflateRawSync } from "node:zlib";
+import { withBoundedLists } from "../fixtures/bounded-lists.ts";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
 import { borrowed } from "../fixtures/windows-guards.ts";
 import * as windowsSecurity from "./windows-security.guards.ts";
@@ -164,6 +165,10 @@ function withDir<T>(body: (dir: string) => T): T {
 }
 
 export const GUARDS: readonly Guard<Modules>[] = [
+	{ name: "the-search-for-a-term-ends-after-its-last-place", run: ({ ps }) => withBoundedLists(1_000, () => {
+		const found = ps.scanBytes("fixture.txt", utf8(`${TERM} ${TERM}`), { hashes: new Set([ps.hashTerm(TERM)]), terms: [] });
+		deepStrictEqual(found.map((hit) => hit.occurrences?.map(({ start }) => start)), [[0, TERM.length + 1]]);
+	}) },
 	...TERM_GUARDS,
 	{ name: "hash-is-salted-sha256-of-the-normalized-lower-case-term", run: ({ ps }) => {
 		strictEqual(ps.hashTerm("ZorBlax"), createHash("sha256").update(`${ps.HASH_SALT}zorblax`).digest("hex"));

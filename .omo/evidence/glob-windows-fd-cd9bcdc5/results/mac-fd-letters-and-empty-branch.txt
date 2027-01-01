@@ -1,0 +1,17 @@
+맥(arm64)의 fd를 직접 불러 확인, 2027-01-01 KST. 파일: 메모.md, 한글/메모.md, a.ts, a.tsx, ab.md
+fd 10.5.0
+  메?.md => 
+  [메]모.md => 
+  메???.md => 메모.md 한글/메모.md 
+  메*.md => 메모.md 한글/메모.md 
+  a?.md => ab.md 
+  *.ts{,x} => a.tsx 
+  {a,}.ts => a.ts 
+fd 10.5.2
+  메?.md => 
+  [메]모.md => 
+  메???.md => 메모.md 한글/메모.md 
+  메*.md => 메모.md 한글/메모.md 
+  a?.md => ab.md 
+  *.ts{,x} => a.tsx 
+  {a,}.ts => a.ts 

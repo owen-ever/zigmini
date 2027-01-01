@@ -1,0 +1,5 @@
+$ bun host/heavy-slot.ts run test --clean-env -- bun test test/unit/doc-tests.test.ts test/unit/no-real-trash.test.ts test/unit/doc-links.test.ts test/unit/windows-hide.test.ts test/unit/look-web.test.ts test/unit/private-strings.test.ts test/unit/private-git-scope.test.ts test/unit/agent-web.test.ts test/unit/security-check.test.ts test/unit/skill-commands.test.ts test/unit/engine-trial.test.ts test/unit/engine-revision.test.ts
+ 228 pass
+ 0 fail
+Ran 228 tests across 12 files. [59.68s]
+READERS PASSED, TEST_ALL STARTS 10:22:49

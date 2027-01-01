@@ -1,0 +1,144 @@
+MUTATION_SELECT base=880d30532fcab2329079e23a7b22120e34323b0b changed=46 files=584 selected=17 outside=2 unwatched=565 unknown=0 pathOnly=10
+MUTATION_SELECTED accounts-change-notice.test.ts <- test code test/unit/accounts-service.guards.ts
+MUTATION_SELECTED accounts-service.test.ts <- test code test/unit/accounts-service.guards.ts
+MUTATION_SELECTED cli-setup.test.ts <- test code test/unit/cli-setup.guards.ts
+MUTATION_SELECTED engine-in-use.test.ts <- test code test/unit/engine-in-use.guards.ts
+MUTATION_SELECTED frame-socket.test.ts <- test code test/unit/frame-socket.guards.ts
+MUTATION_SELECTED main-waits.test.ts <- test code test/unit/main-waits.guards.ts
+MUTATION_SELECTED mutation-runner.test.ts <- lines test/fixtures/mutation-memory.ts:18-32; lines test/fixtures/mutation.ts:376-383,400-434,488-508,528-546,323-327,318-320; test code test/mutation/mutation-runner.test.ts; test code test/unit/mutation-runner.guards.ts
+MUTATION_SELECTED mutation-select.test.ts <- target scripts/mutation-select.ts; test code test/unit/mutation-select.guards.ts
+MUTATION_SELECTED owner-guard.test.ts <- test code test/unit/owner-guard.guards.ts
+MUTATION_SELECTED private-git-scope.test.ts <- test code test/unit/private-strings.guards.ts
+MUTATION_SELECTED private-strings.test.ts <- test code test/unit/private-strings.guards.ts
+MUTATION_SELECTED rotate-main.test.ts <- test code test/unit/rotate-main.guards.ts
+MUTATION_SELECTED scan-memory.test.ts <- test code test/unit/private-strings.guards.ts
+MUTATION_SELECTED session-entries.test.ts <- test code test/unit/session-entries.guards.ts
+MUTATION_SELECTED typed-web.test.ts <- test code test/unit/typed-web.guards.ts
+MUTATION_SELECTED windows-heavy.test.ts <- test code test/unit/windows-heavy.guards.ts
+MUTATION_SELECTED windows-restore.test.ts <- test code test/unit/windows-restore.guards.ts
+MUTATION_ANCHORS checked=5672 missing=0 asked=73 unread=0
+MUTATION_ANCHORS_ASKED agent-android.test.ts=1,agent-collaboration-artifacts.test.ts=12,agent-collaboration-baseline.test.ts=8,agent-collaboration-copy.test.ts=9,agent-collaboration-f3.test.ts=15,agent-collaboration-f4.test.ts=9,agent-collaboration-final-reply.test.ts=12,agent-collaboration-gaps-restart.test.ts=8,agent-collaboration-lineage.test.ts=4,agent-collaboration-mutable-core.test.ts=3,agent-collaboration-store.test.ts=18,agent-collaboration-terminal.test.ts=10,agent-collaboration-tool-permission.test.ts=15,android-build-lock-cleanup.test.ts=6,android-build-lock.test.ts=23,android-docker-preflight.test.ts=17,android-mutation-evidence.test.ts=16,android-release-signing.test.ts=79,attachment-admission.test.ts=4,attachment-api-b.test.ts=17,attachment-api.test.ts=17,attachment-candidate.test.ts=8,attachment-contract.test.ts=2,attachment-engine.test.ts=13,attachment-lifecycle.test.ts=19,attachment-pdf-budget.test.ts=10,attachment-protocol.test.ts=9,attachment-read-ocr.test.ts=14,chat-overflow-web.test.ts=34,ci-workflow.test.ts=47,deploy-script.test.ts=22,diagram-web.test.ts=2,docker-image-check.test.ts=41,docker-timeout.test.ts=7,document-package.test.ts=7,document-prepare.test.ts=6,document-reader.test.ts=15,engine-5151-memory-receipts.test.ts=11,engine-source-agent-isolation-t17.test.ts=73,engine-source-agent-isolation-t19.test.ts=26,engine-source-command-keeper.test.ts=50,engine-source-evidence-keep-records.test.ts=2,engine-source-monitor-handover.test.ts=60,engine-source-omo-agent-isolation-t19.test.ts=8,engine-source-omo-task-send-lane.test.ts=39,engine-source-one-binding.test.ts=5,engine-source-parked-transcript.test.ts=19,engine-source-person-stop-kept.test.ts=7,engine-source-question-idle-sweep.test.ts=4,engine-source-required-question-safe-point.test.ts=1,engine-source-restart-contract.test.ts=1,engine-source-rpc-login.test.ts=1,engine-source-session-held-reopen.test.ts=3,engine-source-update-background.test.ts=80,harness-mcp-isolation.test.ts=4,harness-stop.test.ts=6,heavy-use.test.ts=240,host-selector.test.ts=10,hub-collaboration-closed.test.ts=5,mutation-select.test.ts=520,onboarding-bootstrap.test.ts=15,private-dex.test.ts=24,private-git-scope.test.ts=13,private-image.test.ts=23,scan-cache.test.ts=18,scan-memory.test.ts=21,security-baseline.test.ts=165,security-scan-cli.test.ts=289,test-server-address.test.ts=396,version-particle.test.ts=231,voice-host.test.ts=35,work-chat.test.ts=101,zig-picture-web.test.ts=39
+MUTATION_SEED seed=550336706 sample=17 candidates=17 excluded=0
+MUTATION_CONTROL ms=71 limit=30000 base=30000 bytes=38502400 limitBytes=2147483648
+MUTATION_RESULT seed=550336706 killed=17/17
+MUTATION_SEED seed=112842387
+MUTATION_CONTROL ms=65 limit=30000 base=30000 bytes=39026688 limitBytes=2147483648
+MUTATION_CONTROL ms=57 limit=30000 base=30000 bytes=36798464 limitBytes=2147483648
+MUTATION_CONTROL ms=57 limit=30000 base=30000 bytes=36831232 limitBytes=2147483648
+MUTATION_CONTROL ms=57 limit=30000 base=30000 bytes=36732928 limitBytes=2147483648
+MUTATION_CONTROL ms=57 limit=30000 base=30000 bytes=37502976 limitBytes=2147483648
+MUTATION_CONTROL ms=58 limit=30000 base=30000 bytes=36618240 limitBytes=2147483648
+MUTATION_CONTROL ms=58 limit=30000 base=30000 bytes=36388864 limitBytes=2147483648
+MUTATION_CONTROL ms=57 limit=30000 base=30000 bytes=36700160 limitBytes=2147483648
+MUTATION_CONTROL ms=57 limit=30000 base=30000 bytes=37093376 limitBytes=2147483648
+MUTATION_CONTROL ms=57 limit=30000 base=30000 bytes=36995072 limitBytes=2147483648
+MUTATION_CONTROL ms=60 limit=30000 base=30000 bytes=37486592 limitBytes=2147483648
+MUTATION_CONTROL ms=56 limit=30000 base=30000 bytes=35405824 limitBytes=2147483648
+MUTATION_CONTROL ms=56 limit=30000 base=30000 bytes=37208064 limitBytes=2147483648
+MUTATION_CONTROL ms=58 limit=30000 base=30000 bytes=37355520 limitBytes=2147483648
+MUTATION_CONTROL ms=57 limit=30000 base=30000 bytes=36356096 limitBytes=2147483648
+MUTATION_CONTROL ms=57 limit=30000 base=30000 bytes=37175296 limitBytes=2147483648
+MUTATION_CONTROL ms=59 limit=30000 base=30000 bytes=39600128 limitBytes=2147483648
+MUTATION_CONTROL ms=57 limit=30000 base=30000 bytes=38436864 limitBytes=2147483648
+MUTATION_CONTROL ms=57 limit=30000 base=30000 bytes=38305792 limitBytes=2147483648
+MUTATION_CONTROL ms=55 limit=30000 base=30000 bytes=35635200 limitBytes=2147483648
+MUTATION_RESULT seed=112842387 mutants=252 survived=0
+MUTATION_SEED seed=77316229 slice=none sample=20 candidates=197 excluded=1
+MUTATION_CONTROL ms=233 limit=10000 base=10000 bytes=73039872 limitBytes=2147483648
+MUTATION_RESULT seed=77316229 killed=20/20 ms=3598
+MUTATION_SEED seed=275113563 sample=16 candidates=22 excluded=0
+MUTATION_CONTROL ms=58 limit=10000 base=10000 bytes=35192832 limitBytes=2147483648
+MUTATION_RESULT seed=275113563 killed=16/16 ms=1656
+MUTATION_SEED seed=958672552 sample=20 candidates=205
+MUTATION_CONTROL ms=1433 limit=30000 base=30000 bytes=94027776 limitBytes=2147483648
+MUTATION_RESULT seed=958672552 killed=20/20
+MUTATION_SEED seed=149718116 sample=24 candidates=99 excluded=0
+MUTATION_CONTROL ms=425 limit=10000 base=10000 bytes=86327296 limitBytes=2147483648
+MUTATION_RESULT seed=149718116 killed=24/24 ms=8609
+MUTATION_SEED seed=1868394010 sample=4 candidates=17 excluded=5
+MUTATION_CONTROL ms=8709 limit=87090 base=80000 bytes=365430968 limitBytes=2147483648
+MUTATION_RESULT seed=1868394010 killed=4/4 ms=23066
+MUTATION_SEED seed=1415611838 sample=4 candidates=12 excluded=5
+MUTATION_CONTROL ms=3019 limit=40000 base=40000 bytes=365971736 limitBytes=2147483648
+MUTATION_RESULT seed=1415611838 killed=4/4 ms=5828
+MUTATION_SEED seed=1530361686 sample=2 candidates=7 excluded=5
+MUTATION_CONTROL ms=5676 limit=80000 base=80000 bytes=65224704 limitBytes=2147483648
+MUTATION_RESULT seed=1530361686 killed=2/2 ms=6038
+MUTATION_SEED seed=1719551194 sample=4 candidates=5 excluded=5
+MUTATION_CONTROL ms=5668 limit=80000 base=80000 bytes=65306624 limitBytes=2147483648
+MUTATION_RESULT seed=1719551194 killed=4/4 ms=20325
+MUTATION_SEED seed=653474997 sample=4 candidates=7 excluded=5
+MUTATION_CONTROL ms=1623 limit=16230 base=15000 bytes=53477376 limitBytes=2147483648
+MUTATION_RESULT seed=653474997 killed=4/4 ms=8363
+MUTATION_SEED seed=517572931 sample=2 candidates=4 excluded=5
+MUTATION_CONTROL ms=14223 limit=160000 base=160000 bytes=117475296 limitBytes=2147483648
+MUTATION_RESULT seed=517572931 killed=2/2 ms=16999
+MUTATION_SEED seed=1949020397 sample=4 candidates=15 excluded=5
+MUTATION_CONTROL ms=4398 limit=45000 base=45000 bytes=54558720 limitBytes=2147483648
+MUTATION_RESULT seed=1949020397 killed=4/4 ms=4922
+MUTATION_SEED seed=2060916299 sample=2 candidates=33 excluded=5
+MUTATION_CONTROL ms=14096 limit=160000 base=160000 bytes=113868800 limitBytes=2147483648
+MUTATION_RESULT seed=2060916299 killed=2/2 ms=21234
+MUTATION_SEED seed=1943369898 sample=16 candidates=520 excluded=23
+MUTATION_CONTROL ms=2869 limit=28690 base=20000 bytes=124753200 limitBytes=2147483648
+MUTATION_RESULT seed=1943369898 killed=16/16 ms=37895
+MUTATION_SEED bundle=owner-guard seed=1885143489 sample=24 candidates=32 excluded=0
+MUTATION_CONTROL ms=95 limit=10000 base=10000 bytes=50839552 limitBytes=2147483648
+MUTATION_RESULT bundle=owner-guard seed=1885143489 killed=24/24 ms=3592
+MUTATION_SEED bundle=owner-guard-web seed=324209792 sample=12 candidates=12 excluded=0
+MUTATION_CONTROL ms=90 limit=10000 base=10000 bytes=48824320 limitBytes=2147483648
+MUTATION_RESULT bundle=owner-guard-web seed=324209792 killed=12/12 ms=1907
+MUTATION_CONTROL ms=246 limit=5000 base=5000 bytes=43368448 limitBytes=2147483648
+MUTATION_CONTROL ms=224 limit=5000 base=5000 bytes=43778048 limitBytes=2147483648
+MUTATION_CONTROL ms=170 limit=5000 base=5000 bytes=43106304 limitBytes=2147483648
+MUTATION_CONTROL ms=153 limit=5000 base=5000 bytes=43057152 limitBytes=2147483648
+MUTATION_CONTROL ms=293 limit=5000 base=5000 bytes=43663360 limitBytes=2147483648
+MUTATION_CONTROL ms=225 limit=5000 base=5000 bytes=43778048 limitBytes=2147483648
+MUTATION_CONTROL ms=237 limit=5000 base=5000 bytes=41697280 limitBytes=2147483648
+MUTATION_CONTROL ms=202 limit=5000 base=5000 bytes=43171840 limitBytes=2147483648
+MUTATION_CONTROL ms=150 limit=5000 base=5000 bytes=43089920 limitBytes=2147483648
+MUTATION_CONTROL ms=236 limit=5000 base=5000 bytes=41566208 limitBytes=2147483648
+MUTATION_CONTROL ms=227 limit=5000 base=5000 bytes=43794432 limitBytes=2147483648
+MUTATION_CONTROL ms=223 limit=5000 base=5000 bytes=43827200 limitBytes=2147483648
+MUTATION_CONTROL ms=169 limit=5000 base=5000 bytes=43384832 limitBytes=2147483648
+MUTATION_SEED seed=1923473960 sample=20 candidates=352 excluded=12
+MUTATION_CONTROL ms=952 limit=20000 base=20000 bytes=63995904 limitBytes=2147483648
+MUTATION_RESULT seed=1923473960 killed=20/20 ms=32257
+MUTATION_SEED seed=1764266374 sample=20 candidates=173 excluded=0
+MUTATION_CONTROL ms=68 limit=10000 base=10000 bytes=40370176 limitBytes=2147483648
+MUTATION_RESULT seed=1764266374 killed=20/20 ms=2250
+MUTATION_CONTROL ms=56 limit=10000 base=10000 bytes=44466176 limitBytes=2147483648
+MUTATION_CONTROL ms=46 limit=10000 base=10000 bytes=42008576 limitBytes=2147483648
+MUTATION_CONTROL ms=46 limit=10000 base=10000 bytes=40861696 limitBytes=2147483648
+MUTATION_CONTROL ms=49 limit=10000 base=10000 bytes=43663360 limitBytes=2147483648
+MUTATION_CONTROL ms=46 limit=10000 base=10000 bytes=40189952 limitBytes=2147483648
+MUTATION_CONTROL ms=46 limit=10000 base=10000 bytes=40763392 limitBytes=2147483648
+MUTATION_CONTROL ms=46 limit=10000 base=10000 bytes=40747008 limitBytes=2147483648
+MUTATION_CONTROL ms=45 limit=10000 base=10000 bytes=42008576 limitBytes=2147483648
+MUTATION_CONTROL ms=45 limit=10000 base=10000 bytes=41893888 limitBytes=2147483648
+MUTATION_CONTROL ms=48 limit=10000 base=10000 bytes=43253760 limitBytes=2147483648
+MUTATION_CONTROL ms=45 limit=10000 base=10000 bytes=42024960 limitBytes=2147483648
+MUTATION_CONTROL ms=45 limit=10000 base=10000 bytes=41992192 limitBytes=2147483648
+MUTATION_CONTROL ms=48 limit=10000 base=10000 bytes=43450368 limitBytes=2147483648
+MUTATION_CONTROL ms=197 limit=10000 base=10000 bytes=46006272 limitBytes=2147483648
+MUTATION_CONTROL ms=196 limit=10000 base=10000 bytes=45940736 limitBytes=2147483648
+MUTATION_CONTROL ms=203 limit=10000 base=10000 bytes=46006272 limitBytes=2147483648
+MUTATION_CONTROL ms=199 limit=10000 base=10000 bytes=46153728 limitBytes=2147483648
+MUTATION_CONTROL ms=200 limit=10000 base=10000 bytes=45891584 limitBytes=2147483648
+MUTATION_CONTROL ms=197 limit=10000 base=10000 bytes=46186496 limitBytes=2147483648
+MUTATION_CONTROL ms=199 limit=10000 base=10000 bytes=46186496 limitBytes=2147483648
+MUTATION_CONTROL ms=198 limit=10000 base=10000 bytes=45973504 limitBytes=2147483648
+MUTATION_SEED seed=94836807 sample=20 candidates=128 excluded=0
+MUTATION_CONTROL ms=447 limit=10000 base=10000 bytes=145866752 limitBytes=2147483648
+MUTATION_RESULT seed=94836807 killed=20/20 ms=6472
+MUTATION_SEED seed=1606198358 sample=16 candidates=142 excluded=2
+MUTATION_CONTROL ms=107 limit=10000 base=10000 bytes=76693504 limitBytes=2147483648
+MUTATION_CONTROL ms=81 limit=10000 base=10000 bytes=72548352 limitBytes=2147483648
+MUTATION_RESULT seed=1606198358 killed=16/16 ms=1854
+MUTATION_SEED seed=523289991 sample=32 candidates=71 excluded=0
+MUTATION_CONTROL ms=91 limit=10000 base=10000 bytes=43827200 limitBytes=2147483648
+MUTATION_RESULT seed=523289991 killed=32/32 ms=23848
+MUTATION_SEED seed=810448435 sample=16 candidates=42
+MUTATION_CONTROL ms=177 limit=20000 base=20000 bytes=62750720 limitBytes=2147483648
+MUTATION_RESULT seed=810448435 killed=16/16
+MUTATION_RUN files=17 passed=17 failed=0 timedOut=0 notRun=0 seconds=354

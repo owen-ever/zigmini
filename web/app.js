@@ -1,7 +1,7 @@
 import { ClapDetector } from "./clap.js";
 import { hostFileRequest, mountHostFiles, replaceAttachmentQuery, sentDocumentBlock, validDocument, visibleOwnerText } from "./attachments.js";
 import { renderDiagramMarkdown } from "./diagram.js";
-import { firewallView, mountPublicNetwork, untilAnswered } from "./access-firewall.js";
+import { firewallView, mountPublicNetwork, mountUnusedPorts, untilAnswered } from "./access-firewall.js";
 import { setupMemo } from "./memo.js";
 import { setupAutoCopy } from "./autocopy.js";
 import { setupWorkIdCopy } from "./workid.js";
@@ -6149,6 +6149,11 @@ const publicNetwork = mountPublicNetwork({
 	},
 	submit: (payload) => submitAccess(payload, ""),
 });
+const unusedPorts = mountUnusedPorts({
+	row: $("access-unused"), text: $("access-unused-text"), button: $("access-unused-close"), status: $("access-unused-status"), t,
+	submit: (payload) => submitAccess(payload, ""),
+	closed: () => showAccessMessage(t("settings.access.unused.closed"), false),
+});
 
 function showAccessMessage(text, error) {
 	accessEls.message.textContent = text;
@@ -6189,6 +6194,7 @@ function renderAccess(body) {
 	if (body.access) accessEls.choice.value = body.access.choice;
 	if (body.access?.choice === "domain" && accessEls.domain.value === "") accessEls.domain.value = body.access.url;
 	renderAccessChoice();
+	unusedPorts.render(body);
 }
 
 async function loadAccess() {
@@ -6243,7 +6249,7 @@ let approvalWait = 0;
 
 /**
  * Improvement 700: shows what the answer to the Windows approval window led to. After a yes the gateway opens the port when it is asked.
- * The switch for public networks says itself what became of it.
+ * The switch for public networks and the notice of an unused port say themselves what became of it.
  */
 async function followApproval() {
 	const wait = ++approvalWait;
@@ -9364,7 +9370,7 @@ function rerenderLanguage() {
 	renderUpdate(updateStatus);
 	// The gateway wrote the update's step and the firewall's sentence, so they are read again in the new language.
 	if (!$("update-progress").hidden) loadUpdateStatus();
-	if (accessEls.body?.firewall || accessEls.body?.publicNetwork) void loadAccess();
+	if (accessEls.body?.firewall || accessEls.body?.publicNetwork || accessEls.body?.unusedPorts) void loadAccess();
 	else if (accessEls.body) renderAccess(accessEls.body);
 	if (settings.open) {
 		enrollment.paint();

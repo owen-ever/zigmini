@@ -1,0 +1,7 @@
+All mutants of the three new mutation tests, once each (merged tree e4ea3d55f and the two test lines of this commit).
+
+ 15 pass
+ 0 fail
+SWEEP mirrors: 107/107 killed, 6 s
+SWEEP checker: 18/18 killed, 10 s
+SWEEP desktop: 25/25 killed, 15 s

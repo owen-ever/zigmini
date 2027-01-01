@@ -1,0 +1,88 @@
+{
+  "target": "bug 342 (src/hub.ts admitWorkRecovery, recover, rotateSession, endContinuation)",
+  "seed": 645104269,
+  "count": 20,
+  "candidates": 43,
+  "excluded": {},
+  "ms": 5139,
+  "results": [
+    {
+      "id": "src/hub.ts#equality-flip#0#return this.store.eventsOf(convId, [\"notice\"], since).some((event) => (event.data as { kind?: string }).kind === \"auto-continue\");",
+      "file": "src/hub.ts",
+      "line": 5695,
+      "operator": "equality-flip",
+      "before": "\t\treturn this.store.eventsOf(convId, [\"notice\"], since).some((event) => (event.data as { kind?: string }).kind === \"auto-continue\");",
+      "after": "\t\treturn this.store.eventsOf(convId, [\"notice\"], since).some((event) => (event.data as { kind?: string }).kind !== \"auto-continue\");",
+      "killedBy": "a new session that waited for the end of an answer does not pass maintenance: The input did not match the regular expression /maintenance_held/. Input:",
+      "verdict": "killed",
+      "ms": 338
+    },
+    {
+      "id": "src/hub.ts#equality-flip#1#const blockers = reason === null ? await this.plainRotationBlockers(convId, holds.filter((hold) => !own || hold.kind !== \"main_turn\"), carry) : [];",
+      "file": "src/hub.ts",
+      "line": 3712,
+      "operator": "equality-flip",
+      "before": "\t\tconst blockers = reason === null ? await this.plainRotationBlockers(convId, holds.filter((hold) => !own || hold.kind !== \"main_turn\"), carry) : [];",
+      "after": "\t\tconst blockers = reason === null ? await this.plainRotationBlockers(convId, holds.filter((hold) => !own || hold.kind === \"main_turn\"), carry) : [];",
+      "killedBy": "a continuation that started no run holds no new session, and nothing is stopped for it: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 356
+    },
+    {
+      "id": "src/hub.ts#equality-flip#0#if (this.omoStatus !== \"ready\" || generation !== this.generation) return;",
+      "file": "src/hub.ts",
+      "line": 2175,
+      "operator": "equality-flip",
+      "before": "\t\t\tif (this.omoStatus !== \"ready\" || generation !== this.generation) return;",
+      "after": "\t\t\tif (this.omoStatus === \"ready\" || generation !== this.generation) return;",
+      "killedBy": "a new session asked for while main's session is being opened waits for that open: no open_session number 2",
+      "verdict": "killed",
+      "ms": 2259
+    },
+    {
+      "id": "src/hub.ts#logical-flip#0#if (!rt.running && rt.continuing === null) return false;",
+      "file": "src/hub.ts",
+      "line": 5693,
+      "operator": "logical-flip",
+      "before": "\t\tif (!rt.running && rt.continuing === null) return false;",
+      "after": "\t\tif (!rt.running || rt.continuing === null) return false;",
+      "killedBy": "a new session that waited for the end of an answer does not pass maintenance: The input did not match the regular expression /maintenance_held/. Input:",
+      "verdict": "killed",
+      "ms": 339
+    },
+    {
+      "id": "src/hub.ts#boolean-flip#0#if (!rt.running && rt.continuing === null) return false;",
+      "file": "src/hub.ts",
+      "line": 5693,
+      "operator": "boolean-flip",
+      "before": "\t\tif (!rt.running && rt.continuing === null) return false;",
+      "after": "\t\tif (!rt.running && rt.continuing === null) return true;",
+      "killedBy": "the new session wins over a cut answer that is looked at: session_ownership_unknown:native_run",
+      "verdict": "killed",
+      "ms": 292
+    },
+    {
+      "id": "src/hub.ts#logical-flip#0#(hold.state === \"unfinished_turn\" || hold.state === \"opening\" || (hold.state === \"waking\" && rt.waking === null)));",
+      "file": "src/hub.ts",
+      "line": 3223,
+      "operator": "logical-flip",
+      "before": "\t\t\t(hold.state === \"unfinished_turn\" || hold.state === \"opening\" || (hold.state === \"waking\" && rt.waking === null)));",
+      "after": "\t\t\t(hold.state === \"unfinished_turn\" && hold.state === \"opening\" || (hold.state === \"waking\" && rt.waking === null)));",
+      "killedBy": "a new session asked for while main's session is being opened waits for that open: turn_running",
+      "verdict": "killed",
+      "ms": 259
+    },
+    {
+      "id": "src/hub.ts#negation-removal#0#const blockers = reason === null ? await this.plainRotationBlockers(convId, holds.filter((hold) => !own || hold.kind !== \"main_turn\"), carry) : [];",
+      "file": "src/hub.ts",
+      "line": 3712,
+      "operator": "negation-removal",
+      "before": "\t\tconst blockers = reason === null ? await this.plainRotationBlockers(convId, holds.filter((hold) => !own || hold.kind !== \"main_turn\"), carry) : [];",
+      "after": "\t\tconst blockers = reason === null ? await this.plainRotationBlockers(convId, holds.filter((hold) => own || hold.kind !== \"main_turn\"), carry) : [];",
+      "killedBy": "a continuation that started no run holds no new session, and nothing is stopped for it: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 357
+    }
+  ],
+  "survivors": []
+}

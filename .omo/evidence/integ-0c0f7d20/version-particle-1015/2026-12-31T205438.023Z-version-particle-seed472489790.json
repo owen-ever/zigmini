@@ -1,0 +1,188 @@
+{
+  "target": "bug 881 version particles",
+  "seed": 472489790,
+  "count": 16,
+  "candidates": 231,
+  "results": [
+    {
+      "id": "src/update/install-list.ts#particle-은#1#version_mismatch: { en: \"the installed version {installed} does not match {spec}\", ko: \"설치된 {installed} 버전이 지정한 {spec} 버전과 맞지 않습니다\" },",
+      "file": "src/update/install-list.ts",
+      "line": 46,
+      "operator": "particle-은",
+      "before": "\tversion_mismatch: { en: \"the installed version {installed} does not match {spec}\", ko: \"설치된 {installed} 버전이 지정한 {spec} 버전과 맞지 않습니다\" },",
+      "after": "\tversion_mismatch: { en: \"the installed version {installed} does not match {spec}\", ko: \"설치된 {installed} 버전이 지정한 {spec}은 버전과 맞지 않습니다\" },",
+      "killedBy": "bug-881-no-text-puts-a-particle-right-after-a-version: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 112
+    },
+    {
+      "id": "src/update/target.ts#particle-이#0#const DOWNLOAD_MISMATCH: Text = { en: \"The downloaded package's version {actual} differs from {version}\", ko: \"받은 패키지의 {actual} 버전이 요청한 {version} 버전과 다릅니다\" };",
+      "file": "src/update/target.ts",
+      "line": 53,
+      "operator": "particle-이",
+      "before": "const DOWNLOAD_MISMATCH: Text = { en: \"The downloaded package's version {actual} differs from {version}\", ko: \"받은 패키지의 {actual} 버전이 요청한 {version} 버전과 다릅니다\" };",
+      "after": "const DOWNLOAD_MISMATCH: Text = { en: \"The downloaded package's version {actual} differs from {version}\", ko: \"받은 패키지의 {actual}이 버전이 요청한 {version} 버전과 다릅니다\" };",
+      "killedBy": "bug-881-no-text-puts-a-particle-right-after-a-version: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 122
+    },
+    {
+      "id": "src/update/helper.ts#particle-과#0#const UPDATED: Text = { en: \"Updated to {to}\", ko: \"{to} 버전으로 업데이트했습니다\" };",
+      "file": "src/update/helper.ts",
+      "line": 58,
+      "operator": "particle-과",
+      "before": "const UPDATED: Text = { en: \"Updated to {to}\", ko: \"{to} 버전으로 업데이트했습니다\" };",
+      "after": "const UPDATED: Text = { en: \"Updated to {to}\", ko: \"{to}과 버전으로 업데이트했습니다\" };",
+      "killedBy": "bug-881-no-text-puts-a-particle-right-after-a-version: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 120
+    },
+    {
+      "id": "src/update/helper.ts#particle-가#0#const UPDATED: Text = { en: \"Updated to {to}\", ko: \"{to} 버전으로 업데이트했습니다\" };",
+      "file": "src/update/helper.ts",
+      "line": 58,
+      "operator": "particle-가",
+      "before": "const UPDATED: Text = { en: \"Updated to {to}\", ko: \"{to} 버전으로 업데이트했습니다\" };",
+      "after": "const UPDATED: Text = { en: \"Updated to {to}\", ko: \"{to}가 버전으로 업데이트했습니다\" };",
+      "killedBy": "bug-881-no-text-puts-a-particle-right-after-a-version: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 120
+    },
+    {
+      "id": "src/update/helper.ts#particle-을#0#const UPDATED: Text = { en: \"Updated to {to}\", ko: \"{to} 버전으로 업데이트했습니다\" };",
+      "file": "src/update/helper.ts",
+      "line": 58,
+      "operator": "particle-을",
+      "before": "const UPDATED: Text = { en: \"Updated to {to}\", ko: \"{to} 버전으로 업데이트했습니다\" };",
+      "after": "const UPDATED: Text = { en: \"Updated to {to}\", ko: \"{to}을 버전으로 업데이트했습니다\" };",
+      "killedBy": "bug-881-no-text-puts-a-particle-right-after-a-version: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 125
+    },
+    {
+      "id": "src/cli/messages.ts#particle-이#0#doctorSupervisorOtherVersion: { en: \"It runs version {running}, but version {installed} is installed. The gateway keeps working. This program may lack fixes of the installed version. When no work is running, run `zigmini stop` and then `zigmini start`. `zigmini stop` cuts off work that is running.\", ko: \"{running} 버전으로 실행 중인데, 설치된 버전은 {installed}입니다. 게이트웨이는 계속 동작합니다. 이 프로그램에는 설치된 버전에서 고친 내용이 빠져 있을 수 있습니다. 실행 중인 작업이 없을 때 `zigmini stop`을 실행한 다음 `zigmini start`를 실행해 주세요. `zigmini stop`은 실행 중인 작업을 끊습니다.\" },",
+      "file": "src/cli/messages.ts",
+      "line": 192,
+      "operator": "particle-이",
+      "before": "\tdoctorSupervisorOtherVersion: { en: \"It runs version {running}, but version {installed} is installed. The gateway keeps working. This program may lack fixes of the installed version. When no work is running, run `zigmini stop` and then `zigmini start`. `zigmini stop` cuts off work that is running.\", ko: \"{running} 버전으로 실행 중인데, 설치된 버전은 {installed}입니다. 게이트웨이는 계속 동작합니다. 이 프로그램에는 설치된 버전에서 고친 내용이 빠져 있을 수 있습니다. 실행 중인 작업이 없을 때 `zigmini stop`을 실행한 다음 `zigmini start`를 실행해 주세요. `zigmini stop`은 실행 중인 작업을 끊습니다.\" },",
+      "after": "\tdoctorSupervisorOtherVersion: { en: \"It runs version {running}, but version {installed} is installed. The gateway keeps working. This program may lack fixes of the installed version. When no work is running, run `zigmini stop` and then `zigmini start`. `zigmini stop` cuts off work that is running.\", ko: \"{running}이 버전으로 실행 중인데, 설치된 버전은 {installed}입니다. 게이트웨이는 계속 동작합니다. 이 프로그램에는 설치된 버전에서 고친 내용이 빠져 있을 수 있습니다. 실행 중인 작업이 없을 때 `zigmini stop`을 실행한 다음 `zigmini start`를 실행해 주세요. `zigmini stop`은 실행 중인 작업을 끊습니다.\" },",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 119
+    },
+    {
+      "id": "android/core/src/main/kotlin/dev/zigmini/core/strings/GatewayUpdateStrings.kt#particle-는#0#\"update.confirm\" to (\"Update the gateway from {current} to {latest}. The gateway restarts briefly during the update.\" to \"게이트웨이를 {current} 에서 {latest} 버전으로 업데이트합니다. 업데이트하는 동안 게이트웨이가 잠시 다시 시작됩니다.\"),",
+      "file": "android/core/src/main/kotlin/dev/zigmini/core/strings/GatewayUpdateStrings.kt",
+      "line": 8,
+      "operator": "particle-는",
+      "before": "    \"update.confirm\" to (\"Update the gateway from {current} to {latest}. The gateway restarts briefly during the update.\" to \"게이트웨이를 {current} 에서 {latest} 버전으로 업데이트합니다. 업데이트하는 동안 게이트웨이가 잠시 다시 시작됩니다.\"),",
+      "after": "    \"update.confirm\" to (\"Update the gateway from {current} to {latest}. The gateway restarts briefly during the update.\" to \"게이트웨이를 {current} 에서 {latest}는 버전으로 업데이트합니다. 업데이트하는 동안 게이트웨이가 잠시 다시 시작됩니다.\"),",
+      "killedBy": "bug-881-no-text-puts-a-particle-right-after-a-version: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 121
+    },
+    {
+      "id": "src/update/helper.ts#particle-는#0#const ROLLED_BACK: Text = { en: \"Rolled back to {from}. {lost}\", ko: \"{from} 버전으로 되돌렸습니다. {lost}\" };",
+      "file": "src/update/helper.ts",
+      "line": 69,
+      "operator": "particle-는",
+      "before": "const ROLLED_BACK: Text = { en: \"Rolled back to {from}. {lost}\", ko: \"{from} 버전으로 되돌렸습니다. {lost}\" };",
+      "after": "const ROLLED_BACK: Text = { en: \"Rolled back to {from}. {lost}\", ko: \"{from}는 버전으로 되돌렸습니다. {lost}\" };",
+      "killedBy": "bug-881-no-text-puts-a-particle-right-after-a-version: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 120
+    },
+    {
+      "id": "android/core/src/main/kotlin/dev/zigmini/core/strings/VersionNoticeStrings.kt#particle-을#0#\"version.new\" to (\"A new version {latest} is available (now {current}).\" to \"새 {latest} 버전이 나왔습니다 (지금 {current}).\"),",
+      "file": "android/core/src/main/kotlin/dev/zigmini/core/strings/VersionNoticeStrings.kt",
+      "line": 5,
+      "operator": "particle-을",
+      "before": "    \"version.new\" to (\"A new version {latest} is available (now {current}).\" to \"새 {latest} 버전이 나왔습니다 (지금 {current}).\"),",
+      "after": "    \"version.new\" to (\"A new version {latest} is available (now {current}).\" to \"새 {latest}을 버전이 나왔습니다 (지금 {current}).\"),",
+      "killedBy": "bug-881-no-text-puts-a-particle-right-after-a-version: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 118
+    },
+    {
+      "id": "src/update/target.ts#particle-이#1#const SOURCE_MISMATCH: Text = { en: \"Version {actual} of ZIGMINI_UPDATE_SOURCE differs from the requested {requested}\", ko: \"ZIGMINI_UPDATE_SOURCE의 {actual} 버전이 요청한 {requested} 버전과 다릅니다\" };",
+      "file": "src/update/target.ts",
+      "line": 46,
+      "operator": "particle-이",
+      "before": "const SOURCE_MISMATCH: Text = { en: \"Version {actual} of ZIGMINI_UPDATE_SOURCE differs from the requested {requested}\", ko: \"ZIGMINI_UPDATE_SOURCE의 {actual} 버전이 요청한 {requested} 버전과 다릅니다\" };",
+      "after": "const SOURCE_MISMATCH: Text = { en: \"Version {actual} of ZIGMINI_UPDATE_SOURCE differs from the requested {requested}\", ko: \"ZIGMINI_UPDATE_SOURCE의 {actual} 버전이 요청한 {requested}이 버전과 다릅니다\" };",
+      "killedBy": "bug-881-no-text-puts-a-particle-right-after-a-version: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 118
+    },
+    {
+      "id": "src/update/install-list.ts#particle-과#0#file_resolution: { en: \"bun.lock resolves zigmini to a file, not to the registry version {spec}\", ko: \"bun.lock이 zigmini를 레지스트리의 {spec} 버전이 아니라 파일로 해석합니다\" },",
+      "file": "src/update/install-list.ts",
+      "line": 45,
+      "operator": "particle-과",
+      "before": "\tfile_resolution: { en: \"bun.lock resolves zigmini to a file, not to the registry version {spec}\", ko: \"bun.lock이 zigmini를 레지스트리의 {spec} 버전이 아니라 파일로 해석합니다\" },",
+      "after": "\tfile_resolution: { en: \"bun.lock resolves zigmini to a file, not to the registry version {spec}\", ko: \"bun.lock이 zigmini를 레지스트리의 {spec}과 버전이 아니라 파일로 해석합니다\" },",
+      "killedBy": "bug-881-no-text-puts-a-particle-right-after-a-version: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 117
+    },
+    {
+      "id": "src/update/install-list.ts#particle-과#1#version_mismatch: { en: \"the installed version {installed} does not match {spec}\", ko: \"설치된 {installed} 버전이 지정한 {spec} 버전과 맞지 않습니다\" },",
+      "file": "src/update/install-list.ts",
+      "line": 46,
+      "operator": "particle-과",
+      "before": "\tversion_mismatch: { en: \"the installed version {installed} does not match {spec}\", ko: \"설치된 {installed} 버전이 지정한 {spec} 버전과 맞지 않습니다\" },",
+      "after": "\tversion_mismatch: { en: \"the installed version {installed} does not match {spec}\", ko: \"설치된 {installed} 버전이 지정한 {spec}과 버전과 맞지 않습니다\" },",
+      "killedBy": "bug-881-no-text-puts-a-particle-right-after-a-version: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 111
+    },
+    {
+      "id": "src/update/helper.ts#particle-은#0#const ROLLED_BACK: Text = { en: \"Rolled back to {from}. {lost}\", ko: \"{from} 버전으로 되돌렸습니다. {lost}\" };",
+      "file": "src/update/helper.ts",
+      "line": 69,
+      "operator": "particle-은",
+      "before": "const ROLLED_BACK: Text = { en: \"Rolled back to {from}. {lost}\", ko: \"{from} 버전으로 되돌렸습니다. {lost}\" };",
+      "after": "const ROLLED_BACK: Text = { en: \"Rolled back to {from}. {lost}\", ko: \"{from}은 버전으로 되돌렸습니다. {lost}\" };",
+      "killedBy": "bug-881-no-text-puts-a-particle-right-after-a-version: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 126
+    },
+    {
+      "id": "src/engine/schema-guard.ts#particle-가#0#return `[경고] 전역 OMO ${globalVersion} 버전이 게이트웨이 엔진 고정 버전 ${pinned} 버전보다 새 버전입니다. ` +",
+      "file": "src/engine/schema-guard.ts",
+      "line": 274,
+      "operator": "particle-가",
+      "before": "\treturn `[경고] 전역 OMO ${globalVersion} 버전이 게이트웨이 엔진 고정 버전 ${pinned} 버전보다 새 버전입니다. ` +",
+      "after": "\treturn `[경고] 전역 OMO ${globalVersion}가 버전이 게이트웨이 엔진 고정 버전 ${pinned} 버전보다 새 버전입니다. ` +",
+      "killedBy": "bug-881-no-text-puts-a-particle-right-after-a-version: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 136
+    },
+    {
+      "id": "src/update/install-list.ts#particle-가#1#version_mismatch: { en: \"the installed version {installed} does not match {spec}\", ko: \"설치된 {installed} 버전이 지정한 {spec} 버전과 맞지 않습니다\" },",
+      "file": "src/update/install-list.ts",
+      "line": 46,
+      "operator": "particle-가",
+      "before": "\tversion_mismatch: { en: \"the installed version {installed} does not match {spec}\", ko: \"설치된 {installed} 버전이 지정한 {spec} 버전과 맞지 않습니다\" },",
+      "after": "\tversion_mismatch: { en: \"the installed version {installed} does not match {spec}\", ko: \"설치된 {installed} 버전이 지정한 {spec}가 버전과 맞지 않습니다\" },",
+      "killedBy": "bug-881-no-text-puts-a-particle-right-after-a-version: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 114
+    },
+    {
+      "id": "src/cli/messages.ts#particle-를#0#doctorSupervisorOtherVersion: { en: \"It runs version {running}, but version {installed} is installed. The gateway keeps working. This program may lack fixes of the installed version. When no work is running, run `zigmini stop` and then `zigmini start`. `zigmini stop` cuts off work that is running.\", ko: \"{running} 버전으로 실행 중인데, 설치된 버전은 {installed}입니다. 게이트웨이는 계속 동작합니다. 이 프로그램에는 설치된 버전에서 고친 내용이 빠져 있을 수 있습니다. 실행 중인 작업이 없을 때 `zigmini stop`을 실행한 다음 `zigmini start`를 실행해 주세요. `zigmini stop`은 실행 중인 작업을 끊습니다.\" },",
+      "file": "src/cli/messages.ts",
+      "line": 192,
+      "operator": "particle-를",
+      "before": "\tdoctorSupervisorOtherVersion: { en: \"It runs version {running}, but version {installed} is installed. The gateway keeps working. This program may lack fixes of the installed version. When no work is running, run `zigmini stop` and then `zigmini start`. `zigmini stop` cuts off work that is running.\", ko: \"{running} 버전으로 실행 중인데, 설치된 버전은 {installed}입니다. 게이트웨이는 계속 동작합니다. 이 프로그램에는 설치된 버전에서 고친 내용이 빠져 있을 수 있습니다. 실행 중인 작업이 없을 때 `zigmini stop`을 실행한 다음 `zigmini start`를 실행해 주세요. `zigmini stop`은 실행 중인 작업을 끊습니다.\" },",
+      "after": "\tdoctorSupervisorOtherVersion: { en: \"It runs version {running}, but version {installed} is installed. The gateway keeps working. This program may lack fixes of the installed version. When no work is running, run `zigmini stop` and then `zigmini start`. `zigmini stop` cuts off work that is running.\", ko: \"{running}를 버전으로 실행 중인데, 설치된 버전은 {installed}입니다. 게이트웨이는 계속 동작합니다. 이 프로그램에는 설치된 버전에서 고친 내용이 빠져 있을 수 있습니다. 실행 중인 작업이 없을 때 `zigmini stop`을 실행한 다음 `zigmini start`를 실행해 주세요. `zigmini stop`은 실행 중인 작업을 끊습니다.\" },",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 106
+    }
+  ],
+  "survivors": [
+    "src/cli/messages.ts#particle-이#0#doctorSupervisorOtherVersion: { en: \"It runs version {running}, but version {installed} is installed. The gateway keeps working. This program may lack fixes of the installed version. When no work is running, run `zigmini stop` and then `zigmini start`. `zigmini stop` cuts off work that is running.\", ko: \"{running} 버전으로 실행 중인데, 설치된 버전은 {installed}입니다. 게이트웨이는 계속 동작합니다. 이 프로그램에는 설치된 버전에서 고친 내용이 빠져 있을 수 있습니다. 실행 중인 작업이 없을 때 `zigmini stop`을 실행한 다음 `zigmini start`를 실행해 주세요. `zigmini stop`은 실행 중인 작업을 끊습니다.\" },",
+    "src/cli/messages.ts#particle-를#0#doctorSupervisorOtherVersion: { en: \"It runs version {running}, but version {installed} is installed. The gateway keeps working. This program may lack fixes of the installed version. When no work is running, run `zigmini stop` and then `zigmini start`. `zigmini stop` cuts off work that is running.\", ko: \"{running} 버전으로 실행 중인데, 설치된 버전은 {installed}입니다. 게이트웨이는 계속 동작합니다. 이 프로그램에는 설치된 버전에서 고친 내용이 빠져 있을 수 있습니다. 실행 중인 작업이 없을 때 `zigmini stop`을 실행한 다음 `zigmini start`를 실행해 주세요. `zigmini stop`은 실행 중인 작업을 끊습니다.\" },"
+  ]
+}

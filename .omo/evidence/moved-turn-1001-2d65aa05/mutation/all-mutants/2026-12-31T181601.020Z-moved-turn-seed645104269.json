@@ -1,0 +1,242 @@
+{
+  "target": "bug 1001 (src/hub.ts startHandover and what uses it)",
+  "seed": 645104269,
+  "count": 20,
+  "candidates": 125,
+  "excluded": {},
+  "ms": 26684,
+  "results": [
+    {
+      "id": "src/hub.ts#equality-flip#0#const moving = this.options.moving?.(sessionId) === true;",
+      "file": "src/hub.ts",
+      "line": 5804,
+      "operator": "equality-flip",
+      "before": "\t\tconst moving = this.options.moving?.(sessionId) === true;",
+      "after": "\t\tconst moving = this.options.moving?.(sessionId) !== true;",
+      "killedBy": "the turn stays open until main has answered on the next engine, and the answer is inside it: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 204
+    },
+    {
+      "id": "src/hub.ts#equality-flip#0#if (rt.handedOver === null) return;",
+      "file": "src/hub.ts",
+      "line": 5926,
+      "operator": "equality-flip",
+      "before": "\t\tif (rt.handedOver === null) return;",
+      "after": "\t\tif (rt.handedOver !== null) return;",
+      "killedBy": "the turn stays open until main has answered on the next engine, and the answer is inside it: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 190
+    },
+    {
+      "id": "src/hub.ts#boolean-flip#0#if (move.stopped && !moving) return false;",
+      "file": "src/hub.ts",
+      "line": 5806,
+      "operator": "boolean-flip",
+      "before": "\t\tif (move.stopped && !moving) return false;",
+      "after": "\t\tif (move.stopped && !moving) return true;",
+      "killedBy": "a Stop ends the tool on the old engine and the answer on the next one: never: turn end 1",
+      "verdict": "killed",
+      "ms": 2420
+    },
+    {
+      "id": "src/hub.ts#logical-flip#1#return !turnFinished(last) && !turnFailed(last) && !(move.stopped && turnAborted(last));",
+      "file": "src/hub.ts",
+      "line": 5813,
+      "operator": "logical-flip",
+      "before": "\t\treturn !turnFinished(last) && !turnFailed(last) && !(move.stopped && turnAborted(last));",
+      "after": "\t\treturn !turnFinished(last) && !turnFailed(last) || !(move.stopped && turnAborted(last));",
+      "killedBy": "a whole answer on the old engine ends the turn at once: never: turn end 1",
+      "verdict": "killed",
+      "ms": 2307
+    },
+    {
+      "id": "src/hub.ts#logical-flip#0#...(line && rt.responseInterrupt && !options.waited ? { interruptResponse: true } : {}),",
+      "file": "src/hub.ts",
+      "line": 4255,
+      "operator": "logical-flip",
+      "before": "\t\t\t\t...(line && rt.responseInterrupt && !options.waited ? { interruptResponse: true } : {}),",
+      "after": "\t\t\t\t...(line || rt.responseInterrupt && !options.waited ? { interruptResponse: true } : {}),",
+      "killedBy": "a message sent on the way waits for the next engine and is read after what that engine writes: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 537
+    },
+    {
+      "id": "src/hub.ts#statement-deletion#0#if (move.cells.size > 0) return true;",
+      "file": "src/hub.ts",
+      "line": 5807,
+      "operator": "statement-deletion",
+      "before": "\t\tif (move.cells.size > 0) return true;",
+      "after": "",
+      "killedBy": "the turn stays open until main has read how the tool ended that the move put in the background: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 225
+    },
+    {
+      "id": "src/hub.ts#statement-deletion#0#return this.rt(convId).handedOver ??= { cells: new Set(), stopped, working: false, failures: 0, timer: undefined };",
+      "file": "src/hub.ts",
+      "line": 5756,
+      "operator": "statement-deletion",
+      "before": "\t\treturn this.rt(convId).handedOver ??= { cells: new Set(), stopped, working: false, failures: 0, timer: undefined };",
+      "after": "",
+      "killedBy": "the turn stays open until main has answered on the next engine, and the answer is inside it: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 202
+    },
+    {
+      "id": "src/hub.ts#logical-flip#0#const main = (runtime.running && !runtime.hidden) || moves;",
+      "file": "src/hub.ts",
+      "line": 1628,
+      "operator": "logical-flip",
+      "before": "\t\tconst main = (runtime.running && !runtime.hidden) || moves;",
+      "after": "\t\tconst main = (runtime.running || !runtime.hidden) || moves;",
+      "killedBy": "the turn stays open until main has answered on the next engine, and the answer is inside it: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 208
+    },
+    {
+      "id": "src/hub.ts#logical-flip#2#return handedOver !== null && (!running || handedOver.stopped || (handedOver.cells.size > 0 && !handedOver.working));",
+      "file": "src/hub.ts",
+      "line": 5799,
+      "operator": "logical-flip",
+      "before": "\t\treturn handedOver !== null && (!running || handedOver.stopped || (handedOver.cells.size > 0 && !handedOver.working));",
+      "after": "\t\treturn handedOver !== null && (!running || handedOver.stopped && (handedOver.cells.size > 0 && !handedOver.working));",
+      "killedBy": "a message waits until main reads how the tool ended, because a run of its own before that would lose it: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 597
+    },
+    {
+      "id": "src/hub.ts#statement-deletion#0#if (++move.failures < HANDOVER_OPENS) return this.watchHandover(convId);",
+      "file": "src/hub.ts",
+      "line": 5847,
+      "operator": "statement-deletion",
+      "before": "\t\tif (++move.failures < HANDOVER_OPENS) return this.watchHandover(convId);",
+      "after": "",
+      "killedBy": "a session that cannot be opened is tried three times; then the turn ends and the owner is told: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 874
+    },
+    {
+      "id": "src/hub.ts#equality-flip#0#if (move === null) return;#copy2",
+      "file": "src/hub.ts",
+      "line": 5827,
+      "operator": "equality-flip",
+      "before": "\t\tif (move === null) return;",
+      "after": "\t\tif (move !== null) return;",
+      "killedBy": "a turn whose last message cannot be read when the old engine ends its run stays open: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 349
+    },
+    {
+      "id": "src/hub.ts#equality-flip#0#const last = this.store.ledgerPath(ledger.sessionPath, ledger.leafId, (entry) => entry.type === \"message\")?.entries ?? [];",
+      "file": "src/hub.ts",
+      "line": 5812,
+      "operator": "equality-flip",
+      "before": "\t\tconst last = this.store.ledgerPath(ledger.sessionPath, ledger.leafId, (entry) => entry.type === \"message\")?.entries ?? [];",
+      "after": "\t\tconst last = this.store.ledgerPath(ledger.sessionPath, ledger.leafId, (entry) => entry.type !== \"message\")?.entries ?? [];",
+      "killedBy": "a whole answer on the old engine ends the turn at once: never: turn end 1",
+      "verdict": "killed",
+      "ms": 2313
+    },
+    {
+      "id": "src/hub.ts#equality-flip#0#if (rt.handedOver !== null && !rt.handedOver.working && !this.options.moving?.(sessionId)) {",
+      "file": "src/hub.ts",
+      "line": 4929,
+      "operator": "equality-flip",
+      "before": "\t\t\t\tif (rt.handedOver !== null && !rt.handedOver.working && !this.options.moving?.(sessionId)) {",
+      "after": "\t\t\t\tif (rt.handedOver === null && !rt.handedOver.working && !this.options.moving?.(sessionId)) {",
+      "killedBy": "a message is read between two steps when main works on with a tool on the next engine: no prompt number 2",
+      "verdict": "killed",
+      "ms": 2634
+    },
+    {
+      "id": "src/hub.ts#statement-deletion#0#if (move.stopped && !moving) return false;",
+      "file": "src/hub.ts",
+      "line": 5806,
+      "operator": "statement-deletion",
+      "before": "\t\tif (move.stopped && !moving) return false;",
+      "after": "",
+      "killedBy": "a Stop after the tool ended closes the turn with the stopped run, and nothing waits for how the tool ended: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 465
+    },
+    {
+      "id": "src/hub.ts#negation-removal#1#return handedOver !== null && (!running || handedOver.stopped || (handedOver.cells.size > 0 && !handedOver.working));",
+      "file": "src/hub.ts",
+      "line": 5799,
+      "operator": "negation-removal",
+      "before": "\t\treturn handedOver !== null && (!running || handedOver.stopped || (handedOver.cells.size > 0 && !handedOver.working));",
+      "after": "\t\treturn handedOver !== null && (!running || handedOver.stopped || (handedOver.cells.size > 0 && handedOver.working));",
+      "killedBy": "a message waits until main reads how the tool ended, because a run of its own before that would lose it: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 610
+    },
+    {
+      "id": "src/hub.ts#equality-flip#0#if (rt.sessionId !== null) {",
+      "file": "src/hub.ts",
+      "line": 5833,
+      "operator": "equality-flip",
+      "before": "\t\t\tif (rt.sessionId !== null) {",
+      "after": "\t\t\tif (rt.sessionId === null) {",
+      "killedBy": "a Stop while the tool of a moving session still holds the run ends the turn once the next engine shows nothing: never: turn end 1",
+      "verdict": "killed",
+      "ms": 2508
+    },
+    {
+      "id": "src/hub.ts#logical-flip#0#if (streaming && !moved) {",
+      "file": "src/hub.ts",
+      "line": 5484,
+      "operator": "logical-flip",
+      "before": "\t\tif (streaming && !moved) {",
+      "after": "\t\tif (streaming || !moved) {",
+      "killedBy": "a run that ended before the open was through leaves main idle: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 301
+    },
+    {
+      "id": "src/hub.ts#logical-flip#3#return handedOver !== null && (!running || handedOver.stopped || (handedOver.cells.size > 0 && !handedOver.working));",
+      "file": "src/hub.ts",
+      "line": 5799,
+      "operator": "logical-flip",
+      "before": "\t\treturn handedOver !== null && (!running || handedOver.stopped || (handedOver.cells.size > 0 && !handedOver.working));",
+      "after": "\t\treturn handedOver !== null && (!running || handedOver.stopped || (handedOver.cells.size > 0 || !handedOver.working));",
+      "killedBy": "the start of the next run is known from the open alone: no prompt number 2",
+      "verdict": "killed",
+      "ms": 2284
+    },
+    {
+      "id": "src/hub.ts#equality-flip#0#if (generation !== this.generation) return; // Only the engine's connection was lost. The next one recovers again.",
+      "file": "src/hub.ts",
+      "line": 2228,
+      "operator": "equality-flip",
+      "before": "\t\t\t\tif (generation !== this.generation) return; // Only the engine's connection was lost. The next one recovers again.",
+      "after": "\t\t\t\tif (generation === this.generation) return; // Only the engine's connection was lost. The next one recovers again.",
+      "killedBy": "an engine that is lost while it opens the moved session shows no error, and the next one goes on: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 643
+    },
+    {
+      "id": "src/hub.ts#boolean-flip#0#if (rt.handedOver !== null && data.state?.isStreaming === true) rt.running = true;",
+      "file": "src/hub.ts",
+      "line": 6291,
+      "operator": "boolean-flip",
+      "before": "\t\t\t\tif (rt.handedOver !== null && data.state?.isStreaming === true) rt.running = true;",
+      "after": "\t\t\t\tif (rt.handedOver !== null && data.state?.isStreaming === false) rt.running = true;",
+      "killedBy": "the start of the next run is known from the open alone: no prompt number 2",
+      "verdict": "killed",
+      "ms": 2280
+    },
+    {
+      "id": "src/hub.ts#logical-flip#1#if (rt.opening !== null || (rt.sessionId !== null && this.options.moving?.(rt.sessionId))) return this.watchHandover(convId);",
+      "file": "src/hub.ts",
+      "line": 5832,
+      "operator": "logical-flip",
+      "before": "\t\t\tif (rt.opening !== null || (rt.sessionId !== null && this.options.moving?.(rt.sessionId))) return this.watchHandover(convId);",
+      "after": "\t\t\tif (rt.opening !== null || (rt.sessionId !== null || this.options.moving?.(rt.sessionId))) return this.watchHandover(convId);",
+      "killedBy": "a Stop while the tool of a moving session still holds the run ends the turn once the next engine shows nothing: never: turn end 1",
+      "verdict": "killed",
+      "ms": 2518
+    }
+  ],
+  "survivors": []
+}

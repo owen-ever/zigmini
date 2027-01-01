@@ -1,0 +1,219 @@
+# windows-back.cmd: stock = the engine as released, v1 = the patch of 7115739c1, after = this patch. One line, a pattern from the root of the drive, was taken out: it listed files of that PC.
+===== fd 10.5.2, downloaded by the engine
+no fd in the engine folder
+fresh after platform=win32/x64 fd=none
+   *.md 15 files
+   **/*.md 15 files
+   sub/*.md 4 files
+   sub/**/*.md 6 files
+   network 200 https://github.com/sharkdp/fd/releases/download/v10.5.2/fd-v10.5.2-x86_64-pc-windows-msvc.zip | 200 https://github.com/sharkdp/fd/releases/download/v10.5.2/fd-v10.5.2-x86_64-pc-windows-msvc.zip | 200 https://github.com/sharkdp/fd/releases/download/v10.5.2/fd-v10.5.2-x86_64-pc-windows-msvc.zip | 200 https://github.com/sharkdp/fd/releases/download/v10.5.2/fd-v10.5.2-x86_64-pc-windows-msvc.zip
+   bin ["fd.exe"] fd now <bin>/fd.exe fd 10.5.2
+    fd.exe 2fe8ed92c57e0d1b3a84b66cf69ec8fac15330d0012147a64b4be521bbddfa83
+fresh after bad=0
+fd 10.5.2
+back stock platform=win32/x64 fd=<bin>/fd.exe fd 10.5.2
+   WRONG sub\*.md want 4 got 0
+   WRONG sub\**\*.md want 6 got 0
+   WRONG **\sub\*.md want 4 got 0
+   WRONG **\sub\**\*.md want 6 got 0
+   WRONG **\deep\** want 3 got 0
+   WRONG sub\** want 9 got 0
+   WRONG sub\b.md want 1 got 0
+   WRONG {sub,other}\*.md want 5 got 0
+   WRONG {sub\a,other\a}.md want 2 got 0
+   WRONG sub\{a,b}.md want 2 got 0
+   WRONG sub\?.md want 3 got 0
+   WRONG s?b\*.md want 4 got 0
+   WRONG sub\??.md want 1 got 0
+   WRONG sub\[ab].md want 2 got 0
+   WRONG [so]*\*.md want 5 got 0
+   WRONG sub\[!a].md want 2 got 0
+   WRONG **\br[[]1]\*.md want 1 got 0
+   WRONG a+b\*.md want 1 got 0
+   WRONG p(q)\*.md want 1 got 0
+   WRONG with space\*.md want 1 got 0
+   WRONG 한글 폴더\*.md want 1 got 0
+   WRONG **\한글*\**\*.txt want 1 got 0
+   WRONG upper\*.md want 1 got 0
+   WRONG Upper\*.MD want 1 got 0
+   WRONG .hidden\*.md want 1 got 0
+   WRONG sub/**\*.md want 6 got 0
+   WRONG sub\**/*.md want 6 got 0
+   WRONG **\sub/*.md want 4 got 0
+   WRONG 한글 폴더\*.md want 1 got 0
+   WRONG <ABS>\**\*.md want 15 got 0
+   right 56/234
+   escape br[[]1]/*.md []
+   escape br\[1\]/*.md []
+   escape br\[1\]\*.md []
+   escape **/br\[1\]/*.md []
+   escape x\[1\].md []
+   escape x\{1\}.md []
+   escape a\.md []
+   escape sub\[ab].md []
+   escape sub\{a,b}.md []
+   escape sub\?.md []
+   escape sub\[a ERROR [fd error]: error parsing glob 'sub/[a': unclosed character class; missing ']'
+back stock bad=178
+fd 10.5.2
+back v1 platform=win32/x64 fd=<bin>/fd.exe fd 10.5.2
+   WRONG sub\*.md want 4 got 0
+   WRONG sub\**\*.md want 6 got 0
+   WRONG **\sub\*.md want 4 got 0
+   WRONG **\sub\**\*.md want 6 got 0
+   WRONG **\deep\** want 3 got 0
+   WRONG sub\** want 9 got 0
+   WRONG sub\b.md want 1 got 0
+   WRONG {sub,other}\*.md want 5 got 0
+   WRONG {sub\a,other\a}.md want 2 got 0
+   WRONG sub\{a,b}.md want 2 got 0
+   WRONG sub\?.md want 3 got 0
+   WRONG s?b\*.md want 4 got 0
+   WRONG sub\??.md want 1 got 0
+   WRONG sub\[ab].md want 2 got 0
+   WRONG [so]*\*.md want 5 got 0
+   WRONG sub\[!a].md want 2 got 0
+   WRONG **\br[[]1]\*.md want 1 got 0
+   WRONG a+b\*.md want 1 got 0
+   WRONG p(q)\*.md want 1 got 0
+   WRONG with space\*.md want 1 got 0
+   WRONG 한글 폴더\*.md want 1 got 0
+   WRONG **\한글*\**\*.txt want 1 got 0
+   WRONG upper\*.md want 1 got 0
+   WRONG Upper\*.MD want 1 got 0
+   WRONG .hidden\*.md want 1 got 0
+   WRONG sub/**\*.md want 6 got 1
+   WRONG sub\**/*.md want 6 got 1
+   WRONG 한글 폴더\*.md want 1 got 0
+   right 66/234
+   escape br[[]1]/*.md ["br[1]/x.md"]
+   escape br\[1\]/*.md ["br/1/y.md"]
+   escape br\[1\]\*.md []
+   escape **/br\[1\]/*.md ["br/1/y.md"]
+   escape x\[1\].md []
+   escape x\{1\}.md []
+   escape a\.md []
+   escape sub\[ab].md []
+   escape sub\{a,b}.md []
+   escape sub\?.md []
+   escape sub\[a ERROR [fd error]: error parsing glob 'sub/[a': unclosed character class; missing ']'
+back v1 bad=168
+fd 10.5.2
+back after platform=win32/x64 fd=<bin>/fd.exe fd 10.5.2
+   right 234/234
+   escape br[[]1]/*.md ["br[1]/x.md"]
+   escape br\[1\]/*.md ["br/1/y.md"]
+   escape br\[1\]\*.md ["br/1/y.md"]
+   escape **/br\[1\]/*.md ["br/1/y.md"]
+   escape x\[1\].md []
+   escape x\{1\}.md []
+   escape a\.md []
+   escape sub\[ab].md ["sub/a.md","sub/b.md"]
+   escape sub\{a,b}.md ["sub/a.md","sub/b.md"]
+   escape sub\?.md ["sub/a.md","sub/b.md"]
+   escape sub\[a ERROR [fd error]: error parsing glob '**/sub/[a': unclosed character class; missing ']'
+back after bad=0
+===== fd 10.5.0, there before
+fd 10.5.0
+back stock platform=win32/x64 fd=<bin>/fd.exe fd 10.5.0
+   WRONG sub\*.md want 4 got 0
+   WRONG sub\**\*.md want 6 got 0
+   WRONG **\sub\*.md want 4 got 0
+   WRONG **\sub\**\*.md want 6 got 0
+   WRONG **\deep\** want 3 got 0
+   WRONG sub\** want 9 got 0
+   WRONG sub\b.md want 1 got 0
+   WRONG {sub,other}\*.md want 5 got 0
+   WRONG {sub\a,other\a}.md want 2 got 0
+   WRONG sub\{a,b}.md want 2 got 0
+   WRONG sub\?.md want 3 got 0
+   WRONG s?b\*.md want 4 got 0
+   WRONG sub\??.md want 1 got 0
+   WRONG sub\[ab].md want 2 got 0
+   WRONG [so]*\*.md want 5 got 0
+   WRONG sub\[!a].md want 2 got 0
+   WRONG **\br[[]1]\*.md want 1 got 0
+   WRONG a+b\*.md want 1 got 0
+   WRONG p(q)\*.md want 1 got 0
+   WRONG with space\*.md want 1 got 0
+   WRONG 한글 폴더\*.md want 1 got 0
+   WRONG **\한글*\**\*.txt want 1 got 0
+   WRONG upper\*.md want 1 got 0
+   WRONG Upper\*.MD want 1 got 0
+   WRONG .hidden\*.md want 1 got 0
+   WRONG sub/**\*.md want 6 got 0
+   WRONG sub\**/*.md want 6 got 0
+   WRONG **\sub/*.md want 4 got 0
+   WRONG 한글 폴더\*.md want 1 got 0
+   right 60/234
+   escape br[[]1]/*.md ["br[1]/x.md"]
+   escape br\[1\]/*.md []
+   escape br\[1\]\*.md []
+   escape **/br\[1\]/*.md []
+   escape x\[1\].md []
+   escape x\{1\}.md []
+   escape a\.md []
+   escape sub\[ab].md []
+   escape sub\{a,b}.md []
+   escape sub\?.md []
+   escape sub\[a ERROR [fd error]: error parsing glob 'sub/[a': unclosed character class; missing ']'
+back stock bad=174
+fd 10.5.0
+back v1 platform=win32/x64 fd=<bin>/fd.exe fd 10.5.0
+   WRONG sub\*.md want 4 got 0
+   WRONG sub\**\*.md want 6 got 0
+   WRONG **\sub\*.md want 4 got 0
+   WRONG **\sub\**\*.md want 6 got 0
+   WRONG **\deep\** want 3 got 0
+   WRONG sub\** want 9 got 0
+   WRONG sub\b.md want 1 got 0
+   WRONG {sub,other}\*.md want 5 got 0
+   WRONG {sub\a,other\a}.md want 2 got 0
+   WRONG sub\{a,b}.md want 2 got 0
+   WRONG sub\?.md want 3 got 0
+   WRONG s?b\*.md want 4 got 0
+   WRONG sub\??.md want 1 got 0
+   WRONG sub\[ab].md want 2 got 0
+   WRONG [so]*\*.md want 5 got 0
+   WRONG sub\[!a].md want 2 got 0
+   WRONG **\br[[]1]\*.md want 1 got 0
+   WRONG a+b\*.md want 1 got 0
+   WRONG p(q)\*.md want 1 got 0
+   WRONG with space\*.md want 1 got 0
+   WRONG 한글 폴더\*.md want 1 got 0
+   WRONG **\한글*\**\*.txt want 1 got 0
+   WRONG upper\*.md want 1 got 0
+   WRONG Upper\*.MD want 1 got 0
+   WRONG .hidden\*.md want 1 got 0
+   WRONG sub/**\*.md want 6 got 1
+   WRONG sub\**/*.md want 6 got 1
+   WRONG 한글 폴더\*.md want 1 got 0
+   right 66/234
+   escape br[[]1]/*.md ["br[1]/x.md"]
+   escape br\[1\]/*.md ["br/1/y.md"]
+   escape br\[1\]\*.md []
+   escape **/br\[1\]/*.md ["br/1/y.md"]
+   escape x\[1\].md []
+   escape x\{1\}.md []
+   escape a\.md []
+   escape sub\[ab].md []
+   escape sub\{a,b}.md []
+   escape sub\?.md []
+   escape sub\[a ERROR [fd error]: error parsing glob 'sub/[a': unclosed character class; missing ']'
+back v1 bad=168
+fd 10.5.0
+back after platform=win32/x64 fd=<bin>/fd.exe fd 10.5.0
+   right 234/234
+   escape br[[]1]/*.md ["br[1]/x.md"]
+   escape br\[1\]/*.md ["br/1/y.md"]
+   escape br\[1\]\*.md ["br/1/y.md"]
+   escape **/br\[1\]/*.md ["br/1/y.md"]
+   escape x\[1\].md []
+   escape x\{1\}.md []
+   escape a\.md []
+   escape sub\[ab].md ["sub/a.md","sub/b.md"]
+   escape sub\{a,b}.md ["sub/a.md","sub/b.md"]
+   escape sub\?.md ["sub/a.md","sub/b.md"]
+   escape sub\[a ERROR [fd error]: error parsing glob '**/sub/[a': unclosed character class; missing ']'
+back after bad=0
+ALL_DONE

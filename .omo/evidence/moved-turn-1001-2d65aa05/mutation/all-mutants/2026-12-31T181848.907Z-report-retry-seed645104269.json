@@ -1,0 +1,66 @@
+{
+  "target": "bug 997 (src/hub.ts notifyWorkUpdates, retryReports)",
+  "seed": 645104269,
+  "count": 20,
+  "candidates": 26,
+  "excluded": {},
+  "ms": 1613,
+  "results": [
+    {
+      "id": "src/hub.ts#equality-flip#0#if (this.omoStatus !== \"ready\" || generation !== this.generation) return;",
+      "file": "src/hub.ts",
+      "line": 2515,
+      "operator": "equality-flip",
+      "before": "\t\t\tif (this.omoStatus !== \"ready\" || generation !== this.generation) return;",
+      "after": "\t\t\tif (this.omoStatus === \"ready\" || generation !== this.generation) return;",
+      "killedBy": "a refused open is tried again after waits that double up to a minute, and never without one: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 195
+    },
+    {
+      "id": "src/hub.ts#equality-flip#0#if (waiting.length === 0) return Promise.resolve();",
+      "file": "src/hub.ts",
+      "line": 2510,
+      "operator": "equality-flip",
+      "before": "\t\tif (waiting.length === 0) return Promise.resolve();",
+      "after": "\t\tif (waiting.length !== 0) return Promise.resolve();",
+      "killedBy": "a refused open is tried again after waits that double up to a minute, and never without one: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 196
+    },
+    {
+      "id": "src/hub.ts#statement-deletion#0#if (waiting.length === 0) return Promise.resolve();",
+      "file": "src/hub.ts",
+      "line": 2510,
+      "operator": "statement-deletion",
+      "before": "\t\tif (waiting.length === 0) return Promise.resolve();",
+      "after": "",
+      "killedBy": "a refused open is tried again after waits that double up to a minute, and never without one: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 197
+    },
+    {
+      "id": "src/hub.ts#equality-flip#1#if (this.omoStatus !== \"ready\" || generation !== this.generation) return;",
+      "file": "src/hub.ts",
+      "line": 2515,
+      "operator": "equality-flip",
+      "before": "\t\t\tif (this.omoStatus !== \"ready\" || generation !== this.generation) return;",
+      "after": "\t\t\tif (this.omoStatus !== \"ready\" || generation === this.generation) return;",
+      "killedBy": "a refused open is tried again after waits that double up to a minute, and never without one: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 193
+    },
+    {
+      "id": "src/hub.ts#statement-deletion#0#if (retry !== null && retry.timer !== null && retry.session === rt.sessionId && waiting.every((id) => retry.tried.has(id))) return Promise.resolve();",
+      "file": "src/hub.ts",
+      "line": 2512,
+      "operator": "statement-deletion",
+      "before": "\t\tif (retry !== null && retry.timer !== null && retry.session === rt.sessionId && waiting.every((id) => retry.tried.has(id))) return Promise.resolve();",
+      "after": "",
+      "killedBy": "a refused open is tried again after waits that double up to a minute, and never without one: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 202
+    }
+  ],
+  "survivors": []
+}

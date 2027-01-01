@@ -16,6 +16,14 @@
     "keychain": {
       "url": "https://github.com/code-yeongyu/oh-my-openagent/releases/download/v5.1.188/omo-keychain-darwin-universal",
       "sha256": "3a628751ecc92e1386092a965db0334a5ba64689141866651b49b80ea6588feb"
+    },
+    "desktop": {
+      "url": "https://github.com/code-yeongyu/oh-my-openagent/releases/download/v5.1.188/senpi-desktop-engine-checksums.txt",
+      "sha256": "b24e146000b8587c83671e437f12aefaa46468377cfe3e8430411379a5b39277"
+    },
+    "checker": {
+      "url": "https://github.com/code-yeongyu/go-claude-code-comment-checker/releases/download/v0.8.0/checksums.txt",
+      "sha256": "2207b647597394aa9cc5123e3a88ac075dc8c8b0dc91cc5215c4e7838239e103"
     }
   }
 }

@@ -1,0 +1,231 @@
+{
+  "target": "bug 988 (src/hub.ts continueCutTurn and what it calls)",
+  "seed": 645104269,
+  "count": 20,
+  "candidates": 121,
+  "excluded": {},
+  "ms": 12863,
+  "results": [
+    {
+      "id": "src/hub.ts#number-shift#0#else await this.continueCutTurn(conv.id, sessionId, generation, [], 0);",
+      "file": "src/hub.ts",
+      "line": 5680,
+      "operator": "number-shift",
+      "before": "\t\telse await this.continueCutTurn(conv.id, sessionId, generation, [], 0);",
+      "after": "\t\telse await this.continueCutTurn(conv.id, sessionId, generation, [], 1);",
+      "killedBy": "a run the engine started by itself goes on after a cut, twice at most: no answer was missed",
+      "verdict": "killed",
+      "ms": 573
+    },
+    {
+      "id": "src/hub.ts#statement-deletion#0#this.keepCutText(convId, after);",
+      "file": "src/hub.ts",
+      "line": 5633,
+      "operator": "statement-deletion",
+      "before": "\t\tthis.keepCutText(convId, after);",
+      "after": "",
+      "killedBy": "what was written before the cut stays in its place, once, and the answer comes after it: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 238
+    },
+    {
+      "id": "src/hub.ts#negation-removal#0#if (itemId === null || !itemText || assistantTexts(after).some((text) => text.startsWith(itemText))) return;",
+      "file": "src/hub.ts",
+      "line": 5716,
+      "operator": "negation-removal",
+      "before": "\t\tif (itemId === null || !itemText || assistantTexts(after).some((text) => text.startsWith(itemText))) return;",
+      "after": "\t\tif (itemId === null || itemText || assistantTexts(after).some((text) => text.startsWith(itemText))) return;",
+      "killedBy": "what was written before the cut stays in its place, once, and the answer comes after it: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 248
+    },
+    {
+      "id": "src/hub.ts#equality-flip#0#if (itemId === null || !itemText || assistantTexts(after).some((text) => text.startsWith(itemText))) return;",
+      "file": "src/hub.ts",
+      "line": 5716,
+      "operator": "equality-flip",
+      "before": "\t\tif (itemId === null || !itemText || assistantTexts(after).some((text) => text.startsWith(itemText))) return;",
+      "after": "\t\tif (itemId !== null || !itemText || assistantTexts(after).some((text) => text.startsWith(itemText))) return;",
+      "killedBy": "what was written before the cut stays in its place, once, and the answer comes after it: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 234
+    },
+    {
+      "id": "src/hub.ts#statement-deletion#0#return stop > this.store.lastSeq(convId, \"turn.completed\") && stop > this.store.lastSeq(convId, \"message.user\");",
+      "file": "src/hub.ts",
+      "line": 5869,
+      "operator": "statement-deletion",
+      "before": "\t\treturn stop > this.store.lastSeq(convId, \"turn.completed\") && stop > this.store.lastSeq(convId, \"message.user\");",
+      "after": "",
+      "killedBy": "a Stop pressed while the engine is away ends the answer: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 370
+    },
+    {
+      "id": "src/hub.ts#negation-removal#1#if (turn.reportEventSeq === null && !turnFinished(currentEntries) && !turnFailed(currentEntries) &&",
+      "file": "src/hub.ts",
+      "line": 5567,
+      "operator": "negation-removal",
+      "before": "\t\t\t\tif (turn.reportEventSeq === null && !turnFinished(currentEntries) && !turnFailed(currentEntries) &&",
+      "after": "\t\t\t\tif (turn.reportEventSeq === null && !turnFinished(currentEntries) && turnFailed(currentEntries) &&",
+      "killedBy": "a report whose answer a bridge restart cut is given again, and the owner is told: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 1092
+    },
+    {
+      "id": "src/hub.ts#equality-flip#0#const marked = state.holds?.some((hold) => hold.key === INTERRUPTED_RUN) === true;",
+      "file": "src/hub.ts",
+      "line": 5634,
+      "operator": "equality-flip",
+      "before": "\t\tconst marked = state.holds?.some((hold) => hold.key === INTERRUPTED_RUN) === true;",
+      "after": "\t\tconst marked = state.holds?.some((hold) => hold.key !== INTERRUPTED_RUN) === true;",
+      "killedBy": "a cut answer is announced and goes on from the session, and the message is not sent again: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 233
+    },
+    {
+      "id": "src/hub.ts#equality-flip#0#const moved = event.type === \"session_parked\" || event.reason === \"handoff_parked\";",
+      "file": "src/hub.ts",
+      "line": 5058,
+      "operator": "equality-flip",
+      "before": "\t\t\t\tconst moved = event.type === \"session_parked\" || event.reason === \"handoff_parked\";",
+      "after": "\t\t\t\tconst moved = event.type !== \"session_parked\" || event.reason === \"handoff_parked\";",
+      "killedBy": "a session that was closed for another reason than an update goes on: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 708
+    },
+    {
+      "id": "src/hub.ts#equality-flip#1#const moved = event.type === \"session_parked\" || event.reason === \"handoff_parked\";",
+      "file": "src/hub.ts",
+      "line": 5058,
+      "operator": "equality-flip",
+      "before": "\t\t\t\tconst moved = event.type === \"session_parked\" || event.reason === \"handoff_parked\";",
+      "after": "\t\t\t\tconst moved = event.type === \"session_parked\" || event.reason !== \"handoff_parked\";",
+      "killedBy": "a session that was closed for another reason than an update goes on: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 718
+    },
+    {
+      "id": "src/hub.ts#boolean-flip#1#if (state.pendingQuestions?.some((question) => question.waitForAnswer === true)) return true;",
+      "file": "src/hub.ts",
+      "line": 5632,
+      "operator": "boolean-flip",
+      "before": "\t\tif (state.pendingQuestions?.some((question) => question.waitForAnswer === true)) return true;",
+      "after": "\t\tif (state.pendingQuestions?.some((question) => question.waitForAnswer === true)) return false;",
+      "killedBy": "a work report whose answer waits for a required question is not given twice: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 757
+    },
+    {
+      "id": "src/hub.ts#logical-flip#0#const moved = event.type === \"session_parked\" || event.reason === \"handoff_parked\";",
+      "file": "src/hub.ts",
+      "line": 5058,
+      "operator": "logical-flip",
+      "before": "\t\t\t\tconst moved = event.type === \"session_parked\" || event.reason === \"handoff_parked\";",
+      "after": "\t\t\t\tconst moved = event.type === \"session_parked\" && event.reason === \"handoff_parked\";",
+      "killedBy": "a session an update moved is left to the new engine: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 977
+    },
+    {
+      "id": "src/hub.ts#logical-flip#1#if (itemId === null || !itemText || assistantTexts(after).some((text) => text.startsWith(itemText))) return;",
+      "file": "src/hub.ts",
+      "line": 5716,
+      "operator": "logical-flip",
+      "before": "\t\tif (itemId === null || !itemText || assistantTexts(after).some((text) => text.startsWith(itemText))) return;",
+      "after": "\t\tif (itemId === null || !itemText && assistantTexts(after).some((text) => text.startsWith(itemText))) return;",
+      "killedBy": "a cut answer the engine stored itself is shown once: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 257
+    },
+    {
+      "id": "src/hub.ts#number-shift#0#this.emit(convId, \"notice\", { kind: \"auto-continue\", level: \"warning\", message: say(HUB_TEXT.autoContinue, { attempt: tries + 1, limit: AUTO_CONTINUE_LIMIT, recovered: recoveredNote(recovered) }) });",
+      "file": "src/hub.ts",
+      "line": 5732,
+      "operator": "number-shift",
+      "before": "\t\tthis.emit(convId, \"notice\", { kind: \"auto-continue\", level: \"warning\", message: say(HUB_TEXT.autoContinue, { attempt: tries + 1, limit: AUTO_CONTINUE_LIMIT, recovered: recoveredNote(recovered) }) });",
+      "after": "\t\tthis.emit(convId, \"notice\", { kind: \"auto-continue\", level: \"warning\", message: say(HUB_TEXT.autoContinue, { attempt: tries + 2, limit: AUTO_CONTINUE_LIMIT, recovered: recoveredNote(recovered) }) });",
+      "killedBy": "a cut answer is announced and goes on from the session, and the message is not sent again: The input did not match the regular expression /\\(1\\/2\\)/. Input:",
+      "verdict": "killed",
+      "ms": 226
+    },
+    {
+      "id": "src/hub.ts#equality-flip#0#if (turn.reportEventSeq === null && !turnFinished(currentEntries) && !turnFailed(currentEntries) &&",
+      "file": "src/hub.ts",
+      "line": 5567,
+      "operator": "equality-flip",
+      "before": "\t\t\t\tif (turn.reportEventSeq === null && !turnFinished(currentEntries) && !turnFailed(currentEntries) &&",
+      "after": "\t\t\t\tif (turn.reportEventSeq !== null && !turnFinished(currentEntries) && !turnFailed(currentEntries) &&",
+      "killedBy": "a published report whose rest was cut is not given again: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 630
+    },
+    {
+      "id": "src/hub.ts#negation-removal#0#if (!marked) {",
+      "file": "src/hub.ts",
+      "line": 5652,
+      "operator": "negation-removal",
+      "before": "\t\tif (!marked) {",
+      "after": "\t\tif (marked) {",
+      "killedBy": "a cut answer is announced and goes on from the session, and the message is not sent again: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 225
+    },
+    {
+      "id": "src/hub.ts#negation-removal#0#if (!marked && await this.leftToNextEngine(rt, sessionId, finished)) return true;",
+      "file": "src/hub.ts",
+      "line": 5636,
+      "operator": "negation-removal",
+      "before": "\t\tif (!marked && await this.leftToNextEngine(rt, sessionId, finished)) return true;",
+      "after": "\t\tif (marked && await this.leftToNextEngine(rt, sessionId, finished)) return true;",
+      "killedBy": "a session an update moved is left to the new engine: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 977
+    },
+    {
+      "id": "src/hub.ts#boolean-flip#0#if (state.pendingQuestions?.some((question) => question.waitForAnswer === true)) return true;",
+      "file": "src/hub.ts",
+      "line": 5632,
+      "operator": "boolean-flip",
+      "before": "\t\tif (state.pendingQuestions?.some((question) => question.waitForAnswer === true)) return true;",
+      "after": "\t\tif (state.pendingQuestions?.some((question) => question.waitForAnswer === false)) return true;",
+      "killedBy": "a turn cut while the session asks a question that holds it waits for the owner: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 485
+    },
+    {
+      "id": "src/hub.ts#statement-deletion#0#return entries.slice(last + 1).some((entry) => entry.type === \"custom_message\");",
+      "file": "src/hub.ts",
+      "line": 6687,
+      "operator": "statement-deletion",
+      "before": "\treturn entries.slice(last + 1).some((entry) => entry.type === \"custom_message\");",
+      "after": "",
+      "killedBy": "a goal that is cut after a whole answer goes on, and the answer does not end the turn: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 544
+    },
+    {
+      "id": "src/hub.ts#logical-flip#0#generation !== this.generation || rt.sessionId !== sessionId) return true;",
+      "file": "src/hub.ts",
+      "line": 5660,
+      "operator": "logical-flip",
+      "before": "\t\t\tgeneration !== this.generation || rt.sessionId !== sessionId) return true;",
+      "after": "\t\t\tgeneration !== this.generation && rt.sessionId !== sessionId) return true;",
+      "killedBy": "a refusal that comes after an update took the session closes nothing: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 713
+    },
+    {
+      "id": "src/hub.ts#logical-flip#0#if (rt.running && this.store.mainTurn(conv) === null) rt.cutRun = rt.hidden ? \"hidden\" : \"own\";",
+      "file": "src/hub.ts",
+      "line": 2134,
+      "operator": "logical-flip",
+      "before": "\t\t\t\tif (rt.running && this.store.mainTurn(conv) === null) rt.cutRun = rt.hidden ? \"hidden\" : \"own\";",
+      "after": "\t\t\t\tif (rt.running || this.store.mainTurn(conv) === null) rt.cutRun = rt.hidden ? \"hidden\" : \"own\";",
+      "killedBy": "the third cut stops it, closes the turn and tells what to do; a later connection starts nothing: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 345
+    }
+  ],
+  "survivors": []
+}

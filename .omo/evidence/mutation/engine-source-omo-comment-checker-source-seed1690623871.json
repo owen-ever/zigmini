@@ -1,0 +1,71 @@
+{
+  "seed": 1690623871,
+  "candidates": [
+    "host/omo-check/source/omo/comment-checker-source.patch#upstream's-repository#0#+const COMMENT_CHECKER_RELEASE_REPO = \"owen-ever/zigmini-comment-checker\"",
+    "host/omo-check/source/omo/comment-checker-source.patch#another-pin#0#+    sha256: \"ac73b76f1ecf9615e859a0a7a00e76f25305563f87a7ee168cdd2e76c8e3855a\",",
+    "host/omo-check/source/omo/comment-checker-source.patch#another-pin#0#+    sha256: \"6f69120be60b64bc25f8e36666b23bc4c2c62769b4da0a19b3b533f6c824ce95\",",
+    "host/omo-check/source/omo/comment-checker-source.patch#only-the-first-piece#0#+    for (let read = readSync(file, piece); read > 0; read = readSync(file, piece)) hash.update(piece.subarray(0, read))",
+    "host/omo-check/source/omo/comment-checker-source.patch#equality-flip#0#+  return hash.digest(\"hex\") === sha256",
+    "host/omo-check/source/omo/comment-checker-source.patch#logical-flip#0#+  if (existsSync(binaryPath) && hasSha256(binaryPath, asset.binarySha256)) return binaryPath",
+    "host/omo-check/source/omo/comment-checker-source.patch#program-unchecked#0#+  if (existsSync(binaryPath) && hasSha256(binaryPath, asset.binarySha256)) return binaryPath",
+    "host/omo-check/source/omo/comment-checker-source.patch#negation-removal#0#+    if (!hasSha256(archivePath, asset.sha256)) throw new Error(`SHA-256 mismatch for ${asset.assetName}`)",
+    "host/omo-check/source/omo/comment-checker-source.patch#archive-unchecked#0#+    if (!hasSha256(archivePath, asset.sha256)) throw new Error(`SHA-256 mismatch for ${asset.assetName}`)",
+    "host/omo-check/source/omo/comment-checker-source.patch#logical-flip#0#+    if (!existsSync(binaryPath) || !hasSha256(binaryPath, asset.binarySha256)) {",
+    "host/omo-check/source/omo/comment-checker-source.patch#negation-removal#0#+    if (!existsSync(binaryPath) || !hasSha256(binaryPath, asset.binarySha256)) {",
+    "host/omo-check/source/omo/comment-checker-source.patch#negation-removal#1#+    if (!existsSync(binaryPath) || !hasSha256(binaryPath, asset.binarySha256)) {",
+    "host/omo-check/source/omo/comment-checker-source.patch#program-unchecked#0#+    if (!existsSync(binaryPath) || !hasSha256(binaryPath, asset.binarySha256)) {",
+    "host/omo-check/source/omo/comment-checker-source.patch#equality-flip#0#+  return asset !== null && checkExists(cached) && hasSha256(cached, asset.binarySha256) ? cached : null",
+    "host/omo-check/source/omo/comment-checker-source.patch#logical-flip#0#+  return asset !== null && checkExists(cached) && hasSha256(cached, asset.binarySha256) ? cached : null",
+    "host/omo-check/source/omo/comment-checker-source.patch#logical-flip#1#+  return asset !== null && checkExists(cached) && hasSha256(cached, asset.binarySha256) ? cached : null",
+    "host/omo-check/source/omo/comment-checker-source.patch#program-unchecked#0#+  return asset !== null && checkExists(cached) && hasSha256(cached, asset.binarySha256) ? cached : null",
+    "host/omo-check/source/mirrors.ts#upstream's-repository#0#checker: { upstream: \"code-yeongyu/go-claude-code-comment-checker\", ours: \"owen-ever/zigmini-comment-checker\" },"
+  ],
+  "results": [
+    {
+      "id": "host/omo-check/source/omo/comment-checker-source.patch#archive-unchecked#0#+    if (!hasSha256(archivePath, asset.sha256)) throw new Error(`SHA-256 mismatch for ${asset.assetName}`)",
+      "file": "host/omo-check/source/omo/comment-checker-source.patch",
+      "line": 185,
+      "operator": "archive-unchecked",
+      "killedBy": "an archive that is not the pinned one is not unpacked: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 818
+    },
+    {
+      "id": "host/omo-check/source/omo/comment-checker-source.patch#another-pin#0#+    sha256: \"6f69120be60b64bc25f8e36666b23bc4c2c62769b4da0a19b3b533f6c824ce95\",",
+      "file": "host/omo-check/source/omo/comment-checker-source.patch",
+      "line": 133,
+      "operator": "another-pin",
+      "killedBy": "every platform gets the file of upstream's release from our repository, and the pins are upstream's own checksum file: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 805
+    },
+    {
+      "id": "host/omo-check/source/omo/comment-checker-source.patch#logical-flip#0#+  return asset !== null && checkExists(cached) && hasSha256(cached, asset.binarySha256) ? cached : null",
+      "file": "host/omo-check/source/omo/comment-checker-source.patch",
+      "line": 220,
+      "operator": "logical-flip",
+      "killedBy": "an archive that is not the pinned one is not unpacked: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 809
+    },
+    {
+      "id": "host/omo-check/source/omo/comment-checker-source.patch#another-pin#0#+    sha256: \"ac73b76f1ecf9615e859a0a7a00e76f25305563f87a7ee168cdd2e76c8e3855a\",",
+      "file": "host/omo-check/source/omo/comment-checker-source.patch",
+      "line": 105,
+      "operator": "another-pin",
+      "killedBy": "every platform gets the file of upstream's release from our repository, and the pins are upstream's own checksum file: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 822
+    },
+    {
+      "id": "host/omo-check/source/omo/comment-checker-source.patch#negation-removal#1#+    if (!existsSync(binaryPath) || !hasSha256(binaryPath, asset.binarySha256)) {",
+      "file": "host/omo-check/source/omo/comment-checker-source.patch",
+      "line": 193,
+      "operator": "negation-removal",
+      "killedBy": "a program that is not the pinned one is not started, although it came in the pinned archive: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 820
+    }
+  ],
+  "survivors": []
+}

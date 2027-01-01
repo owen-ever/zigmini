@@ -483,6 +483,9 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		for (const broken of [null, "x", 5, {}, { ...body, providers: -1 }, { ...body, providers: 1.5 }, { ...body, providers: "3" }, { ...body, devices: {} },
 			{ ...body, devices: null }, { ...body, conversations: { turns: -1 } }, { ...body, conversations: undefined }]) strictEqual(doctor.parseCounts(broken), null);
 		deepStrictEqual(doctor.parseCounts({ ...body, extra: "id-123" }), body);
+		// Bug 825: whether a phone uses the encrypted port. An older gateway does not say, and nothing else counts as an answer.
+		for (const encrypted of [true, false]) deepStrictEqual(doctor.parseCounts({ ...body, devices: { approved: 2, encrypted } }), { ...body, devices: { approved: 2, encrypted } });
+		for (const encrypted of [undefined, null, 1, "true"]) deepStrictEqual(doctor.parseCounts({ ...body, devices: { approved: 2, encrypted } }), body);
 	} },
 	{ name: "the-engine-folder-is-a-single-name-directly-below-the-omo-folder", run: ({ doctor }) => {
 		strictEqual(doctor.engineFolder("/h/omo", "5.1.30-zgw"), "5.1.30-zgw");

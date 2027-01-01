@@ -1,0 +1,85 @@
+import { expect, test } from "bun:test";
+import { appendFileSync, existsSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { config } from "./zz1001.config.ts";
+import { type Scenario, scenario } from "./zz1001.harness.ts";
+
+// Every case acts at the same moment in both trees: counted from the end of the old engine's run, not from the end of the turn.
+const lines = (path: string) => existsSync(path) ? readFileSync(path, "utf8").trim().split("\n").filter(Boolean) : [];
+const till = async (what: () => boolean | Promise<boolean>, ms: number) => { const end = Date.now() + ms; while (Date.now() < end) { if (await what()) return true; await Bun.sleep(25); } return false; };
+const SECONDS: Record<string, [tool: string, second?: string]> = { base: ["25"], msg: ["18"], stop: ["18"], stopmsg: ["18"], steps: ["8", "14"], restartmsg: ["18"], stopold: ["18"], died: ["8"], back: ["10"], fresh: ["8"] };
+
+for (const name of config.cases) test(name, async () => {
+	await scenario({ foregroundSeconds: 600 } as never, async (s: Scenario) => {
+		const { probe } = s, n = (file: string) => lines(join(probe, file)).length;
+		const clean = (text: string) => text.replaceAll(probe, "<probe>").replaceAll(config.realHome, "~").replace(/\/(?:private\/)?(?:var\/folders|tmp)\/[^\s"'\\]*/g, "<tmp>");
+		const extra: Record<string, unknown> = {};
+		const hub = () => lines(join(probe, "hub.log")).map((line) => JSON.parse(line) as Record<string, any>);
+		const mine = (type: string, from = 0) => s.timeline.filter((e) => e.t >= from && e.type === type && e.conv === "main");
+		const finals = (from = 0) => mine("message.final", from).map((e) => String(e.data?.text));
+		const [tool, second] = SECONDS[name] ?? [];
+		if (tool) writeFileSync(join(probe, "tool-seconds"), tool);
+		if (second) writeFileSync(join(probe, "second-seconds"), second);
+		writeFileSync(join(probe, "answer-ms"), "600");
+		if (name === "stream") { writeFileSync(join(probe, "stream-max"), "30"); writeFileSync(join(probe, "stream-ms"), "200"); }
+		let ready = true;
+		if (name === "idle") await s.say(`REPRO_NEXT ${probe}`);
+		else {
+			s.send({ type: "input.text", conv: "main", data: { text: `${name === "stream" ? "REPRO_STREAM" : "REPRO_TOOL"} ${probe}` } });
+			ready = await till(() => n(name === "stream" ? "stream.ticks" : "tool.ticks") >= 2, 60_000);
+		}
+		const zero = Date.now(), at = () => Date.now() - zero;
+		const update = s.update(name === "back" ? { refuseMain: true } : {});
+		const left = () => hub().some((e) => e.t >= zero && e.at === "event" && e.type === "agent_settled" && e.slot === "a" && e.active === "b");
+		const parked = () => hub().some((e) => e.t >= zero && e.at === "event" && e.type === "session_closed");
+		const now = () => ({ ms: at(), ticks: n("tool.ticks"), ends: n("tool.ends"), ticks2: n("tool2.ticks"), turnOpen: mine("turn.started").length > mine("turn.completed").length,
+			main: s.timeline.filter((e) => e.type === "activity.updated" && e.conv === "main").at(-1)?.data?.state });
+		if (["msg", "stop", "stopmsg", "stopold", "restartmsg", "steps", "fresh"].includes(name)) {
+			expect(await till(left, 40_000)).toBe(true);
+			if (name === "steps") extra.secondTool = await till(() => n("tool2.ticks") >= 4, 60_000);
+			else await Bun.sleep(4_000);
+			const before = now();
+			if (name === "stopold") { s.post(`REPRO_NEXT ${probe}`); await Bun.sleep(300); }
+			if (name === "msg" || name === "restartmsg") s.post(`REPRO_NEXT ${probe}`);
+			else if (name === "fresh") s.send({ type: "conversation.rotate", conv: "main" });
+			else s.send({ type: "input.interrupt", conv: "main" });
+			if (name === "stopmsg") { await Bun.sleep(300); s.post(`REPRO_NEXT ${probe}`); }
+			if (name === "restartmsg") { await Bun.sleep(1_000); const from = at(); await (s as any).restartGateway(); extra.gatewayAway = [from, at()]; }
+			await Bun.sleep(3_000);
+			extra.pressed = { before, after: now() };
+		}
+		if (name === "died") {
+			expect(await till(parked, 60_000)).toBe(true);
+			expect(await till(async () => (await s.engine())?.status === "running", 10_000)).toBe(true);
+			extra.killedAt = at();
+			await s.killEngine();
+		}
+		if (name === "idle") {
+			extra.update = await Promise.race([update.done, Bun.sleep(60_000).then(() => "not finished in 60 s")]);
+			extra.idle = now();
+			s.send({ type: "input.text", conv: "main", data: { text: `REPRO_NEXT ${probe} two` } });
+			await till(() => mine("turn.completed", zero).length >= 1, 30_000);
+		}
+		const said = (word: string) => () => finals(zero).some((text) => text.includes(word));
+		if (["base", "msg", "restartmsg", "back"].includes(name)) await till(said("SAW_TOOL_END"), 60_000);
+		if (name === "stream") await till(said("쓰기 끝"), 60_000);
+		if (name === "stopmsg" || name === "stopold") await till(said("REPRO_NEXT_ANSWER"), 60_000);
+		if (name === "died") await till(() => mine("turn.completed", zero).length >= 1 && finals(zero).length > 0, 60_000);
+		// Whatever still comes must come: the turn ends, and then nothing more for four seconds.
+		extra.closed = await till(() => mine("turn.started").length <= mine("turn.completed").length, 45_000);
+		let quiet = s.timeline.length, since = Date.now();
+		await till(() => { if (s.timeline.length !== quiet) { quiet = s.timeline.length; since = Date.now(); } return Date.now() - since > 4_000; }, 40_000);
+		extra.update ??= await Promise.race([update.done, Bun.sleep(100_000).then(() => "not finished in 100 s")]);
+		const story = s.timeline.filter((e, i, all) => e.conv === "main" && (e.seq === undefined || all.findIndex((one) => one.conv === e.conv && one.type === e.type && one.seq === e.seq) === i) && ["turn.started", "turn.completed", "message.user", "message.final", "notice", "error", "session.rotated"].includes(e.type))
+			.map((e) => ({ ms: e.t - zero, type: e.type, text: clean(String(e.data?.text ?? e.data?.message ?? e.data?.status ?? "")).slice(0, 110) }));
+		// What "read answers aloud" says at each end of a turn: the last whole answer so far (web/app.js turn.completed, AppModel.kt speakTurn).
+		const spoken = story.flatMap((e, index) => e.type === "turn.completed" ? [{ ms: e.ms, text: story.slice(0, index).filter((one) => one.type === "message.final").at(-1)?.text ?? null }] : []);
+		const out = { tree: config.tree, case: name, watchedMs: at(), ...extra, gatewayLog: clean(s.log()).slice(-6000), toolRuns: n("tool.runs"), toolEnds: n("tool.ends"), ticks: n("tool.ticks"), tool2Ends: n("tool2.ends"),
+			answers: finals(zero).length, prompts: hub().filter((e) => e.at === "event" && e.role === "user").length, spoken, story,
+			activity: s.timeline.filter((e) => e.type === "activity.updated" && e.conv === "main").map((e) => [e.t - zero, e.data?.state]),
+			hub: hub().map(({ t, ...rest }) => ({ ms: t - zero, ...rest })) };
+		appendFileSync(config.out, JSON.stringify(out) + "\n");
+		console.log("Z1001_CASE " + JSON.stringify({ tree: config.tree, case: name, ...extra, answers: out.answers, turns: story.filter((e) => e.type.startsWith("turn.")).map((e) => [e.ms, e.type]) }));
+		expect(ready).toBe(true);
+	});
+}, 180_000);

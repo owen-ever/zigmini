@@ -1,0 +1,19 @@
+$ bun host/heavy-slot.ts run mutation --clean-env -- env "ZGW_MUTATION_SEED=2046584812" "ZGW_MUTATION_EVIDENCE_DIR=/tmp/zgw-0c0f7d20/mutation-runner" bun test test/mutation/mutation-runner.test.ts -t "timing guards"
+bun test v1.4.2 (744846f84)
+
+test/mutation/mutation-runner.test.ts:
+MUTATION_SEED seed=2046584812 sample=4 candidates=15 excluded=5
+MUTATION_CONTROL ms=4401 limit=45000 base=45000 bytes=55787520 limitBytes=2147483648
+MUTANT {"file":"test/fixtures/mutation.ts","line":309,"operator":"statement-deletion","before":"return Math.max(baseMs, Math.min(10 * controlMs, CALIBRATION_CAP * baseMs));","after":"","verdict":"killed","killedBy":"control-over-a-tenth-of-the-base-calibrates-the-limit-to-ten-times-the-control: Expected values to be strictly equal:"}
+MUTANT {"file":"test/fixtures/mutation.ts","line":544,"operator":"literal-swap","before":"console.log(`MUTATION_CONTROL ms=${control.ms} limit=${limitMs} base=${baseMs} bytes=${control.peakBytes ?? \"unknown\"} limitBytes=${mutantLimitBytes(spec)}`);","after":"console.log(`MUTATION_CONTROL ms=${control.ms} limit=${limitMs} base=${baseMs} bytes=${control.peakBytes ?? \"live\"} limitBytes=${mutantLimitBytes(spec)}`);","verdict":"killed","killedBy":"bug990-the-line-of-the-control-names-its-memory-or-says-that-it-is-unknown: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"test/fixtures/mutation.ts","line":309,"operator":"number-shift","before":"return Math.max(baseMs, Math.min(10 * controlMs, CALIBRATION_CAP * baseMs));","after":"return Math.max(baseMs, Math.min(11 * controlMs, CALIBRATION_CAP * baseMs));","verdict":"killed","killedBy":"control-over-a-tenth-of-the-base-calibrates-the-limit-to-ten-times-the-control: Expected values to be strictly equal:"}
+MUTANT {"file":"test/fixtures/mutation.ts","line":541,"operator":"negation-removal","before":"if (!fixed) calibrated.set(key, limitMs);","after":"if (fixed) calibrated.set(key, limitMs);","verdict":"killed","killedBy":"control-over-a-tenth-of-the-base-calibrates-the-limit-to-ten-times-the-control: Expected values to be strictly equal:"}
+MUTATION_RESULT seed=2046584812 killed=4/4 ms=9308
+MUTATION_EVIDENCE /tmp/zgw-0c0f7d20/mutation-runner/2026-12-31T223950.406Z-mutation-runner-timing-seed2046584812.json
+(pass) improvement 514 timing guards kill a seeded sample of mutants of the calibrated limit and suite budget [9312.79ms]
+
+ 1 pass
+ 7 filtered out
+ 0 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [9.35s]
