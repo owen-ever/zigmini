@@ -9,6 +9,7 @@ import dev.zigmini.core.GatewayEntry
 import dev.zigmini.core.GatewayList
 import dev.zigmini.core.GatewaySocket
 import dev.zigmini.core.NotifyTarget
+import dev.zigmini.core.UiLanguage
 import dev.zigmini.core.gatewayChannelId
 import dev.zigmini.core.gatewayNotificationId
 import dev.zigmini.core.questionNotificationAck
@@ -124,7 +125,7 @@ class NotifyConnectionsTest {
         conns.sync(listOf(a, b))
         sockets(a).single().open()
         sockets(b).single().open()
-        assertEquals(listOf("지그 · connected", "바리 · connected"), conns.lines())
+        assertEquals(listOf("지그 · connected", "바리 · connected"), conns.lines(UiLanguage.EN))
 
         sockets(b).single().receive(question("question:b1"))
 
@@ -162,7 +163,7 @@ class NotifyConnectionsTest {
         assertFalse("A's socket stays open", sockets(a).single().closed)
         assertEquals("B is not retried on its own", 1, sockets(b).size)
         assertTrue("the service keeps running for A", conns.keepsRunning())
-        assertEquals(listOf("지그 · connected", "바리 · authentication refused, enroll again"), conns.lines())
+        assertEquals(listOf("지그 · connected", "바리 · authentication refused, enroll again"), conns.lines(UiLanguage.EN))
         sockets(a).single().receive(reminder("rem-a1"))
         assertNotNull(
             "A still delivers after B's refusal",

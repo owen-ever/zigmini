@@ -33,6 +33,13 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
   - If no account is at that limit, the column looks exactly as before, without an empty place. That's the operator's wish.
   - In the app, the folded column is there on an unfolded phone and on a tablet (800 dp and wider).
   - Compatibility: nothing to do. You need the new app for the sign in the app.
+- **The app's notifications are in the language of the app** (bug 1063, work fda6c2bd). The names of the notification types, the notification that the app stays connected and the times in a reminder were always in English, even if everything else in the app was in Korean. Why: nothing told the notifications which language to use.
+  - They now use the language of the app's screens. That's the language of the gateway you're using, or your phone's until a gateway has told its own. If you have several gateways, all their notifications follow the one you're using, as the screens do.
+  - Pick another language, and the notification that's already there and the names in the phone's settings change, too. After the update, the types you already have get their new names.
+  - What you set for a notification type on your phone stays: sound, vibration, importance, or off.
+  - If you change the language on the web page while the app is closed, the notifications follow when you next open the app.
+  - Not changed: what a gateway writes itself, such as a question or a reply, and reminders that are already on the screen.
+  - Compatibility: nothing to do. You need the new app.
 
 ## 4.2.1-beta - 2027-01-01
 

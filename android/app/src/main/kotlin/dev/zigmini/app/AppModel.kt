@@ -199,7 +199,6 @@ import dev.zigmini.app.ui.settingRefusalKey
 import dev.zigmini.app.ui.themeChoiceOf
 import dev.zigmini.app.ui.withEnabled
 import dev.zigmini.core.saveUiLanguage
-import dev.zigmini.core.screenLanguage
 import dev.zigmini.core.uiLanguage
 import dev.zigmini.core.uiLanguageOf
 import dev.zigmini.core.UpdateAnswer
@@ -738,14 +737,7 @@ class AppModel internal constructor(
         )
     }
 
-    /**
-     * The language of the screens with gateway [id] in use, or with none. The app's own resources have the phone's language, and the one
-     * that somebody picked for this app alone in the phone's settings where there is one.
-     */
-    private fun languageWith(id: String?): UiLanguage = screenLanguage(
-        id?.let { gateways.settings(it).getString(GatewayStore.KEY_UI_LANGUAGE, null) },
-        getApplication<Application>().resources.configuration.locales[0].language,
-    )
+    private fun languageWith(id: String?): UiLanguage = gateways.languageWith(id)
 
     /** The phone may have another language now: the system builds the activity anew for that, but this model stays. */
     fun followPhoneLanguage() = _ui.update { it.copy(uiLanguage = languageWith(it.activeGateway)) }
@@ -2843,6 +2835,8 @@ class AppModel internal constructor(
         session.entry?.let { gateways.settings(it.gatewayId).edit().putString(GatewayStore.KEY_UI_LANGUAGE, lang.wire).apply() }
         val changed = _ui.value.uiLanguage != lang
         _ui.update { it.copy(uiLanguage = lang) }
+        // The connection notification and the names of the channels have the language of the screens (bug 1063).
+        if (changed && session.credential != null) ConnectionService.start(getApplication())
         // The gateway words an update's step and failure in the saved language, so they are read again in the new one.
         if (changed && _ui.value.updateLine != null) loadUpdateState()
     }

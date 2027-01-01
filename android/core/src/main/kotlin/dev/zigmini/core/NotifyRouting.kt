@@ -53,7 +53,7 @@ fun gatewayLabel(agentName: String?, entryName: String?, baseUrl: String): Strin
         ?: baseUrl
 
 /** One line of the foreground notification: a gateway's label and its connection state. */
-fun connectionLine(label: String, state: GatewaySocket.State, lang: UiLanguage = UiLanguage.EN): String = label + " · " + I18n.t(
+fun connectionLine(label: String, state: GatewaySocket.State, lang: UiLanguage): String = label + " · " + I18n.t(
     NotifyRoutingStrings,
     when (state) {
         GatewaySocket.State.OPEN -> "connection.open"
@@ -65,7 +65,7 @@ fun connectionLine(label: String, state: GatewaySocket.State, lang: UiLanguage =
 )
 
 /** The foreground notification's summary: how many of the gateways are connected. */
-fun connectionSummary(states: Collection<GatewaySocket.State>, lang: UiLanguage = UiLanguage.EN): String =
+fun connectionSummary(states: Collection<GatewaySocket.State>, lang: UiLanguage): String =
     I18n.t(NotifyRoutingStrings, "connection.summary", lang,
         "open" to states.count { it == GatewaySocket.State.OPEN }.toString(), "total" to states.size.toString())
 
