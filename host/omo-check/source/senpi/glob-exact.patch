@@ -1,0 +1,271 @@
+diff --git a/packages/machine-ops/src/files/glob.ts b/packages/machine-ops/src/files/glob.ts
+index 016c0f0..76c111b 100644
+--- a/packages/machine-ops/src/files/glob.ts
++++ b/packages/machine-ops/src/files/glob.ts
+@@ -86,6 +86,7 @@ function runFdGlob(
+ 	signal: AbortSignal,
+ 	guard: WalkGuard,
+ 	order: GlobOrder,
++	anchored: boolean,
+ ): Promise<GlobResult> {
+ 	return (async () => {
+ 		const args: string[] = ["--color=never", "--hidden"];
+@@ -112,24 +113,27 @@ function runFdGlob(
+ 		// Sorted order reads every match (fd has no sorted walk), keeping only the smallest `limit` of them.
+ 		if (order === "walk") args.push("--max-results", String(limit));
+ 
+-		// fd --glob matches against the basename unless --full-path is set; in --full-path mode it matches against
+-		// the absolute candidate path, so a path-containing pattern like 'src/**/*.spec.ts' needs a leading '**/'.
+-		let effectivePattern = pattern;
+-		const fullPath = pattern.includes("/");
+-		if (fullPath) {
+-			args.push("--full-path");
+-			if (!pattern.startsWith("/") && !pattern.startsWith("**/") && pattern !== "**") {
+-				effectivePattern = `**/${pattern}`;
+-			}
+-		}
++		// In --full-path mode fd matches against the absolute candidate path, so a pattern that is not anchored at the
++		// search path, like '*.ts' or 'src/**/*.spec.ts', needs a leading '**/'.
++		const glob = fdStars(anchored || pattern.startsWith("**/") ? pattern : `**/${pattern}`);
+ 		// zigmini glob-windows-fd: full paths on Windows have '\', and versions of fd differ in what a glob's '/', '*' and '**' match there:
+ 		// up to 10.5.0 '/' matches no '\' and '*' matches it, from 10.5.1 on fd translates. A regular expression means the same to all of them.
+ 		// A pattern with an open bracket goes to fd as it is, for its error.
+-		const regex =
+-			fullPath && process.platform === "win32" ? globSource(fdStars(effectivePattern), EITHER_SEPARATOR) : undefined;
+-		if (regex?.closed) effectivePattern = `^${regex.source}$`;
+-		else args.push("--glob");
+-		args.push("--", effectivePattern, searchPath);
++		// zigmini glob-exact: on every platform, as fd's globs also count '?' and '[...]' in bytes, which misses each letter beyond ASCII, and
++		// leave out the empty branch of '{,x}' (bug 1013).
++		const syntax = process.platform === "win32" ? FD_ON_WINDOWS : FD;
++		const { source, closed } = globSource(glob, syntax);
++		let start = "";
++		if (anchored) {
++			// The search path with its separator, as a length and not as text: a capital letter in it would make fd tell upper from lower
++			// case in the whole search.
++			start = `(?-u:.){${Buffer.byteLength(path.join(searchPath, path.sep))}}`;
++			const depth = reach(glob);
++			if (depth !== Number.POSITIVE_INFINITY) args.push("--max-depth", String(depth));
++		}
++		args.push("--full-path");
++		if (!closed) args.push("--glob");
++		args.push("--", closed ? `^${start}${source}$` : pattern, searchPath);
+ 		if (signal.aborted) throw new MachineOpError("aborted", "Operation aborted");
+ 
+ 		const out = collector(limit, order);
+@@ -184,25 +188,46 @@ function runFdGlob(
+ 	})();
+ }
+ 
+-/** What separates folders, and any character that does not, as regular expressions. */
+-interface Separators {
+-	readonly one: string;
+-	readonly none: string;
++/** What separates folders, one character that does not, any number of those, and anything, as regular expressions. */
++interface PathSyntax {
++	readonly slash: string;
++	readonly char: string;
++	readonly run: string;
++	readonly all: string;
+ }
+-const SLASH: Separators = { one: "/", none: "[^/]" };
+-const EITHER_SEPARATOR: Separators = { one: String.raw`[\\/]`, none: String.raw`[^\\/]` };
++const JAVASCRIPT: PathSyntax = { slash: "/", char: String.raw`[^\x2f]`, run: String.raw`[^\x2f]*`, all: ".*" };
++// zigmini glob-exact: fd reads names as bytes, and on Linux a name need not be UTF-8. '(?-u:...)' takes any byte, as the star of fd's globs does.
++const FD: PathSyntax = { ...JAVASCRIPT, run: String.raw`(?-u:[^\x2f])*`, all: "(?-u:.)*" };
++const FD_ON_WINDOWS: PathSyntax = {
++	slash: String.raw`[\x2f\x5c]`,
++	char: String.raw`[^\x2f\x5c]`,
++	run: String.raw`(?-u:[^\x2f\x5c])*`,
++	all: FD.all,
++};
+ 
+ /** To fd `**` is any folders only as a whole part of the path, and `*` elsewhere. `**` with nothing but a slash is everything. */
+ function fdStars(glob: string): string {
+ 	if (glob === "**/") return "**";
+-	return glob.replace(/(^|[/{,])\*\*(?=[/},]|$)|\*{2,}/g, (stars, before) => (before === undefined ? "*" : stars));
++	return glob.replace(/\\.|(^|[/{,])\*\*(?=[/},]|$)|\*{2,}/gs, (stars, before) =>
++		before === undefined && stars.startsWith("*") ? "*" : stars,
++	);
++}
++
++/** zigmini glob-exact: how many levels below its start an anchored glob can match. */
++function reach(glob: string): number {
++	return glob.includes("**") ? Number.POSITIVE_INFINITY : glob.split("/").length;
+ }
+ 
++const literal = (char: string): string => char.replace(/[\\^$.*+?()[\]{}|]/, "\\$&");
++/** Inside `[...]` JavaScript and Rust each give signs like `&&`, `--` and `~~` a meaning of their own, but none to their codes. */
++const literalInSet = (char: string): string =>
++	char.replace(/[!-/:-@[-`{-~]/, (sign) => `\\x${sign.charCodeAt(0).toString(16)}`);
++
+ /**
+- * Glob syntax (`**`, `*`, `?`, `{a,b}`, `[...]`) to a regular expression that JavaScript and fd (Rust) read the same way.
+- * `closed`: every bracket has its partner.
++ * Glob syntax (`**`, `*`, `?`, `{a,b}`, `[...]`, `\` before a character to take as it is) to a regular expression for JavaScript
++ * (flag `v`) or fd (Rust). `closed`: every bracket has its partner, and every `\` its character.
+  */
+-function globSource(glob: string, { one, none }: Separators): { source: string; closed: boolean } {
++function globSource(glob: string, { slash, char: one, run, all }: PathSyntax): { source: string; closed: boolean } {
+ 	let source = "";
+ 	let braceDepth = 0;
+ 	let closed = true;
+@@ -211,11 +236,11 @@ function globSource(glob: string, { one, none }: Separators): { source: string;
+ 		if (char === "*") {
+ 			if (glob[index + 1] === "*") {
+ 				const slashFollows = glob[index + 2] === "/";
+-				source += slashFollows ? `(?:.*${one})?` : ".*";
++				source += slashFollows ? `(?:${all}${slash})?` : all;
+ 				index += slashFollows ? 2 : 1;
+-			} else source += `${none}*`;
+-		} else if (char === "?") source += none;
+-		else if (char === "/") source += one;
++			} else source += run;
++		} else if (char === "?") source += one;
++		else if (char === "/") source += slash;
+ 		else if (char === "{") {
+ 			braceDepth += 1;
+ 			source += "(?:";
+@@ -224,20 +249,30 @@ function globSource(glob: string, { one, none }: Separators): { source: string;
+ 			source += ")";
+ 		} else if (char === "," && braceDepth > 0) source += "|";
+ 		else if (char === "[") {
+-			const close = glob.indexOf("]", index + 1);
++			const not = glob[index + 1] === "!" || glob[index + 1] === "^" ? "^" : "";
++			// A ']' in the first place is one of the characters.
++			const first = index + 1 + not.length;
++			const close = glob.indexOf("]", first + 1);
+ 			if (close === -1) {
+ 				source += "\\[";
+ 				closed = false;
+ 			} else {
+-				source += `[${glob
+-					.slice(index + 1, close)
+-					.replace(/^!/, "^")
+-					.replace(/[\\[&~]/g, "\\$&")}]`;
++				const set = glob
++					.slice(first, close)
++					.replace(/(.)-(.)|./gsu, (item, from, to) =>
++						from === undefined ? literalInSet(item) : `${literalInSet(from)}-${literalInSet(to)}`,
++					);
++				// zigmini glob-exact: like '?', a set stands for no separator, or 's[!x]b/*' would match 's/b/c'.
++				source += `[[${not}${set}]&&${one}]`;
+ 				index = close;
+ 			}
++		} else if (char === "\\") {
++			index += 1;
++			if (index === glob.length) closed = false;
++			source += literal(glob[index] ?? char);
+ 		} else {
+ 			if (char === "}") closed = false;
+-			source += char.replace(/[.+^$()|\\]/g, "\\$&");
++			source += literal(char);
+ 		}
+ 	}
+ 	return { source, closed: closed && braceDepth === 0 };
+@@ -245,7 +280,7 @@ function globSource(glob: string, { one, none }: Separators): { source: string;
+ 
+ /** A glob as a whole-string regular expression over `/`-separated paths. */
+ export function globToRegExp(glob: string): RegExp {
+-	return new RegExp(`^${globSource(glob, SLASH).source}$`);
++	return new RegExp(`^${globSource(glob, JAVASCRIPT).source}$`, "v");
+ }
+ 
+ /** Pure-Node fallback when no fd exists: skips .git and node_modules, does not read .gitignore. */
+@@ -256,9 +291,11 @@ async function walkGlob(
+ 	signal: AbortSignal,
+ 	guard: WalkGuard,
+ 	order: GlobOrder,
++	anchored: boolean,
+ ): Promise<GlobResult> {
+ 	const matcher = globToRegExp(pattern.replace(/^\.\//, ""));
+-	const matchBasename = !pattern.includes("/");
++	const matchBasename = !anchored && !pattern.includes("/");
++	const depth = anchored ? reach(pattern) : Number.POSITIVE_INFINITY;
+ 	const out = collector(limit, order);
+ 	const pending = [searchPath];
+ 	const walk = await identityWalk(searchPath);
+@@ -282,12 +319,20 @@ async function walkGlob(
+ 				out.add(full);
+ 				if (out.full()) break;
+ 			}
+-			if (dirent.isDirectory() && !guard.skips(full)) pending.push(full);
++			if (dirent.isDirectory() && relative.split("/").length < depth && !guard.skips(full)) pending.push(full);
+ 		}
+ 	}
+ 	return out.result();
+ }
+ 
++/** zigmini glob-exact: whether an anchored glob can match a folder or something in it. Yes when the folder's place is not known. */
++function reaches(glob: string, below: string): boolean {
++	const parts = below.split(path.sep);
++	if (parts[0] === ".." || parts.length < reach(glob)) return true;
++	return new RegExp(globToRegExp(glob).source, "vi").test(parts.join("/"));
++}
++
++/** zigmini glob-exact: an `anchored` pattern starts right below `searchPath`; any other one matches at every depth. */
+ export async function localGlob(
+ 	pattern: string,
+ 	searchPath: string,
+@@ -296,22 +341,27 @@ export async function localGlob(
+ 	resolveFd: FdResolver | undefined,
+ 	protectedDirs: ProtectedDirs,
+ 	order: GlobOrder = "walk",
++	anchored = false,
+ ): Promise<GlobResult> {
+ 	// zigmini glob-windows-fd: on Windows '\' separates folders in a pattern too. No file name there has one to escape or to match.
+ 	if (process.platform === "win32") pattern = pattern.replaceAll("\\", "/");
++	// zigmini glob-exact: without fd, too, '<folder>/**.md' names files of that folder alone.
++	if (anchored) pattern = fdStars(pattern);
+ 	const effectiveLimit = limit ?? DEFAULT_LIMIT;
+ 	const guard = walkGuard(searchPath, protectedDirs);
+ 	// zigmini find-unsearched: a search that left folders out says so, or its caller takes a file in them for missing.
+-	const told = (found: GlobResult): GlobResult =>
+-		guard.folders.length === 0 ? found : { ...found, unsearched: guard.folders };
++	const told = (found: GlobResult): GlobResult => {
++		const unsearched = guard.folders.filter((dir) => !anchored || reaches(pattern, path.relative(searchPath, dir)));
++		return unsearched.length === 0 ? found : { ...found, unsearched };
++	};
+ 	if (resolveFd !== undefined) {
+ 		const fdPath = await resolveFd();
+ 		if (signal.aborted) throw new MachineOpError("aborted", "Operation aborted");
+ 		if (!fdPath) throw new MachineOpError("io_error", "fd is not available and could not be downloaded");
+-		return told(await runFdGlob(fdPath, pattern, searchPath, effectiveLimit, signal, guard, order));
++		return told(await runFdGlob(fdPath, pattern, searchPath, effectiveLimit, signal, guard, order, anchored));
+ 	}
+ 	const fdPath = await findFdOnPath();
+ 	if (fdPath !== undefined)
+-		return told(await runFdGlob(fdPath, pattern, searchPath, effectiveLimit, signal, guard, order));
+-	return told(await walkGlob(pattern, searchPath, effectiveLimit, signal, guard, order));
++		return told(await runFdGlob(fdPath, pattern, searchPath, effectiveLimit, signal, guard, order, anchored));
++	return told(await walkGlob(pattern, searchPath, effectiveLimit, signal, guard, order, anchored));
+ }
+diff --git a/packages/machine-ops/src/files/local-files.ts b/packages/machine-ops/src/files/local-files.ts
+index 19e4448..0d3e4bf 100644
+--- a/packages/machine-ops/src/files/local-files.ts
++++ b/packages/machine-ops/src/files/local-files.ts
+@@ -201,6 +201,7 @@ export function createLocalFileOps(options: { resolveFd?: FdResolver }): FileOps
+ 		async glob(req: GlobRequest, ctx: OpContext): Promise<GlobResult> {
+ 			let cwd = resolveOpPath(req.cwd ?? ".", ctx);
+ 			let pattern = req.pattern;
++			let anchored = false;
+ 			if (isAbsolute(pattern) || pattern.split(/[\\/]/).includes("..")) {
+ 				// An absolute or ".." pattern walks from where its fixed part resolves, scoped or not: from cwd, a base
+ 				// outside it is never found and a base under it costs a walk of all of cwd. Under a scope root the
+@@ -209,6 +210,8 @@ export function createLocalFileOps(options: { resolveFd?: FdResolver }): FileOps
+ 				if (split !== undefined) {
+ 					cwd = split.base;
+ 					pattern = split.rest;
++					// zigmini glob-exact: without it '<folder>/sub/*.md' was '*.md' at any depth below sub (bug 1016).
++					anchored = true;
+ 				} else if (ctx.scope.root !== undefined) {
+ 					throw new MachineOpError("policy_denied", "a glob pattern may not use '..' after a wildcard");
+ 				}
+@@ -224,6 +227,7 @@ export function createLocalFileOps(options: { resolveFd?: FdResolver }): FileOps
+ 					options.resolveFd,
+ 					privacyProtectedDirs(),
+ 					req.order,
++					anchored,
+ 				);
+ 				for (const entry of result.entries) await checkIdentityAccess(resolve(cwd, entry.path));
+ 				return result;

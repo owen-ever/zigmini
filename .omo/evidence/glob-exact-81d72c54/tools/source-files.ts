@@ -1,0 +1,11 @@
+// Lists the files of an engine source that the find and glob tools read, so that another computer can bundle them. usage: bun source-files.ts <tree> <out.txt>
+import { existsSync, readFileSync, realpathSync, statSync, writeFileSync } from "node:fs"; import { builtinModules } from "node:module"; import { dirname, extname } from "node:path";
+const [tree, out] = process.argv.slice(2), root = realpathSync(tree!); const seen = new Set<string>(), missing = new Map<string, string>(), outside = new Set<string>();
+const queue = ["packages/coding-agent/src/core/tools/find.ts", "packages/coding-agent/src/core/tools/glob.ts", "packages/coding-agent/src/utils/tools-manager.ts", "packages/machine-ops/src/files/local-files.ts"].map((f) => root + "/" + f);
+const ts = new Bun.Transpiler({ loader: "tsx" }), js = new Bun.Transpiler({ loader: "jsx" }), plain = new Bun.Transpiler({ loader: "ts" });
+while (queue.length) { const file = queue.pop()!; if (seen.has(file)) continue; if (!file.startsWith(root + "/")) { outside.add(file); continue; } seen.add(file); const ext = extname(file);
+  if (!/^\.(?:[cm]?[jt]sx?)$/.test(ext)) continue; let imports; const code = readFileSync(file, "utf8"); try { imports = (ext === ".tsx" ? ts : /t/.test(ext) ? plain : js).scanImports(code); } catch { try { imports = plain.scanImports(code); } catch { continue; } }
+  for (const { path, kind } of imports) { if (/^(?:node:|bun(?::|$)|https?:|data:)/.test(path) || builtinModules.includes(path)) continue; try { queue.push(realpathSync(Bun.resolveSync(path, dirname(file)))); } catch { missing.set(path, file.slice(root.length + 1) + " " + kind); } } }
+const files = [...seen].map((f) => f.slice(root.length + 1)).sort(); writeFileSync(out!, files.join("\n") + "\n"); const groups: Record<string, number> = {};
+for (const f of files) { const p = f.split("/"); const g = p[0] === "packages" ? p.slice(0, 2).join("/") : p.slice(0, p[1]?.startsWith("@") ? 3 : 2).join("/"); groups[g] = (groups[g] ?? 0) + 1; }
+console.log("files", files.length, "MB", (files.reduce((s, f) => s + statSync(root + "/" + f).size, 0) / 1e6).toFixed(1)); console.log(JSON.stringify(groups)); console.log("missing", missing.size, [...missing].slice(0, 25).map((m) => m.join(" <- ")).join("\n  ")); console.log("outside", [...outside].slice(0, 5)); process.exit(0);

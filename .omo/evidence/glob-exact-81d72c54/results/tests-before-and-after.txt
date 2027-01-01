@@ -1,0 +1,48 @@
+새 시험(test/engine-source/glob-exact.guards.ts)을 두 엔진에 건 결과, 2027-01-01 KST, 맥(arm64)
+change: 고치기 전에 실패해야 하는 시험. kept: 전과 같아야 하는 시험.
+
+== 고치기 전 엔진
+FAIL change bug 1016: a pattern with a full path or '..' finds with fd only what is right below its folder, and fd goes no deeper
+       AssertionError got ["darwin","<in>/sub/*.md",false,null,"7"] 
+       want ["darwin","<in>/sub/*.md",true,"1","7"] 
+FAIL change bug 1016: a search without fd finds the same files and reads no folder that the pattern can't reach
+       AssertionError got ["<in>/sub/*.md",["sub/a.md","sub/deep/a.md","sub/deep/b.md"]] 
+       want ["<in>/sub/*.md",["sub/a.md"]] 
+FAIL change bug 1016: a pattern at the top of a disk makes fd read that folder and not the disk
+       AssertionError got ["/*.md","/",null,"*.md"] 
+       want ["/*.md","/","1","^(?-u:.){1}"] 
+FAIL change bug 1016: of the folders that macOS protects, the answer names only those where the pattern can find something
+       AssertionError got ["*.md",false,["sub","other/sub"]] 
+       want ["*.md",false,[]] 
+FAIL change bug 1013: '?' and '[...]' stand for one letter of any language, and an empty branch counts, with fd on every platform
+       AssertionError got ["darwin","메?.md",true,false,null] 
+       want ["darwin","메?.md",false,true,null] 
+FAIL change bug 1013: a search without fd reads patterns the same way
+       AssertionError got ["[😀].md",[]] 
+       want ["[😀].md",["한글/😀.md"]] 
+FAIL change bug 1013: a star still takes any byte, as a name on Linux need not be UTF-8
+       AssertionError got ["darwin",null,null] 
+       want ["darwin",3,null] 
+PASS kept   fd still lists hidden files, obeys .gitignore outside a repository, and stops at the limit
+PASS kept   a pattern that fd can't read goes to it as it is, so the search ends with fd's error and not with no files
+PASS kept   a folder that isn't there is an error
+PASS kept   a search without fd stops at the limit and skips .git and node_modules
+PASS kept   a caller that says nothing about the start of a pattern gets every depth
+GUARDS before: 5 pass, 7 fail
+        0.18 real         0.10 user         0.12 sys
+
+== glob-exact를 올린 엔진
+PASS change bug 1016: a pattern with a full path or '..' finds with fd only what is right below its folder, and fd goes no deeper
+PASS change bug 1016: a search without fd finds the same files and reads no folder that the pattern can't reach
+PASS change bug 1016: a pattern at the top of a disk makes fd read that folder and not the disk
+PASS change bug 1016: of the folders that macOS protects, the answer names only those where the pattern can find something
+PASS change bug 1013: '?' and '[...]' stand for one letter of any language, and an empty branch counts, with fd on every platform
+PASS change bug 1013: a search without fd reads patterns the same way
+PASS change bug 1013: a star still takes any byte, as a name on Linux need not be UTF-8
+PASS kept   fd still lists hidden files, obeys .gitignore outside a repository, and stops at the limit
+PASS kept   a pattern that fd can't read goes to it as it is, so the search ends with fd's error and not with no files
+PASS kept   a folder that isn't there is an error
+PASS kept   a search without fd stops at the limit and skips .git and node_modules
+PASS kept   a caller that says nothing about the start of a pattern gets every depth
+GUARDS after: 12 pass, 0 fail
+        2.03 real         1.69 user         0.66 sys
