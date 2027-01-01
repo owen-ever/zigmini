@@ -1,0 +1,34 @@
+== 2027-01-02 00:46 KST, before the new text: ui-language, scheduled-runs-web, server-text (the two new expectations fail)
+error: schedules.js:en:schedules.error.secret_in_script
+Received: "Not saved: the content looks like it holds a secret. Let the script read secrets from a file or the keychain when it runs."
+(fail) improvement 700: every dictionary text is unchanged on a Mac, and on a Windows PC no text it can show names the Mac [4.50ms]
+error: en
+Received: "Not saved: the content looks like it holds a secret. Let the script read secrets from a file or the keychain when it runs. Found: token (2)."
+(fail) on a Windows PC, which takes no scripts, the refusal of a secret does not send the user to a script [0.23ms]
+(fail) improvement 700: every dictionary text is unchanged on a Mac, and on a Windows PC no text it can show names the Mac [4.50ms]
+(fail) on a Windows PC, which takes no scripts, the refusal of a secret does not send the user to a script [0.23ms]
+ 72 pass
+ 2 fail
+Ran 74 tests across 3 files. [129.00ms]
+
+== 2027-01-02 00:54 KST, after: every test of the texts, the schedules, the tour, the packages and the manual
+test/unit/onboarding-web.test.ts:
+test/unit/ui-language.test.ts:
+test/unit/web-i18n-c.test.ts:
+test/unit/scheduled-runs-api.test.ts:
+test/unit/introduction.test.ts:
+test/unit/heavy-slots-web.test.ts:
+test/unit/server-text.test.ts:
+test/unit/doc-tests.test.ts:
+test/unit/scheduled-runs-proposal.test.ts:
+test/unit/manual.test.ts:
+test/unit/package-shape.test.ts:
+test/unit/scheduled-runs-web.test.ts:
+test/unit/tour-web.test.ts:
+test/unit/diagram-format.test.ts:
+test/contract/manual.contract.test.ts:
+ 258 pass
+ 0 fail
+Ran 258 tests across 15 files. [8.35s]
+
+== typecheck (tsc --noEmit): exit 0
