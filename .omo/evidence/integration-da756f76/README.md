@@ -10,6 +10,8 @@
 | 2 | fix/seven-bugs-89140b4e | `58eafc1e9` | `633274a77` | 없음 |
 | 3 | fix/three-small-b50d8c68 | `beb9e9923` | `4bd968211` | 노트의 표. 양쪽을 모두 남김 |
 | 4 | feat/easy-setup-47ca2c5d | `98aed7b09` | `58f292c00` | 노트, CHANGELOG, `src/accounts/api.ts`, `AppModel.kt`. 양쪽을 모두 남김 |
+| 5 | fix/sign-in-screens-da756f76 | `143eae14e` | `e15165c30` | 없음. 이 작업이 고친 로그인 화면 |
+| 6 | fix/three-more-fda6c2bd | `f5701f821` | `4d9dadaa2` | 노트의 표와 CHANGELOG. 양쪽을 모두 남김 |
 
 노트의 표에서 1013, 1016, 1017은 고친 브랜치의 줄을, 1014는 47ca2c5d의 줄을 남겼습니다.
 
@@ -47,6 +49,18 @@ npm에서 받는 꾸러미는 0.0.7-beta와 모두 같습니다. 번호와 해�
 
 - 파일 찾기 표의 기대값 27개는 새로 계산했습니다. 1019의 결정으로 폴더가 든 패턴의 맞는 답이 바뀌었기 때문입니다. 계산은 작업 89140b4e의 방법(`search-check.ts`의 `startsHere`)과 같고, 엔진이 아니라 Bun의 글로브를 씁니다.
 - 진짜 윈도우, 진짜 화면, Intel 맥, 리눅스는 이 작업에서 확인하지 않았습니다.
+
+## 전체 시험이 찾은 것
+
+| 처음 나온 커밋 | 시험 | 까닭 | 고친 것 |
+| --- | --- | --- | --- |
+| `4d9dadaa2` | `test/unit/local-request-callers.test.ts` | 제품의 결함. 설치 간소화가 더한 `askPage`가 `localRequest` 대신 `fetch`로 POST를 보냄(버그 716의 규칙) | `553c1c332`: `src/cli/onboarding-server.ts` |
+| `553c1c332` | `test/contract/accounts-service.contract.test.ts` | 옛 시험. 1061이 게이트웨이가 대신 답하게 한 물음을 기다림 | 이 기록과 같은 커밋: 로그인 주소를 기다리고, 그 물음이 보이지 않는 것과 취소한 뒤의 상태를 견줌 |
+
+- 두 번의 `test:all`은 실패를 확인한 뒤 멈췄습니다. 멈출 때까지 처음은 7,061개, 다음은 11,022개가 통과했고 실패는 하나씩이었습니다. 단위 시험은 두 번째에서 596개 파일이 모두 통과했습니다.
+- 앱 전체 시험은 `4d9dadaa2`에서 2,028개를 돌려 실패 0개, 건너뜀 11개입니다. 그 뒤로 `android` 폴더는 바뀌지 않았습니다.
+- 1063~1065가 들어온 줄의 뮤테이션은 `4d9dadaa2`에서 42개 중 42개를 잡았습니다.
+- `test:parked`는 다시 돌리지 않았습니다. `8c2be601b` 뒤에 바뀐 것 중 그 시험이 불러오는 파일은 `src/usage.ts`와 `src/cli/onboarding-server.ts`이고, 바뀐 부분을 부르는 시험은 없습니다.
 
 ## 찾은 것
 
