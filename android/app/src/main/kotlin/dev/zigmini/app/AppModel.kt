@@ -292,7 +292,7 @@ data class UiState(
     val connection: GatewaySocket.State = GatewaySocket.State.CLOSED,
     val chat: ChatState = ChatState(),
     val ttsEnabled: Boolean = false,
-    /** The gateway's voice setting (`/api/settings/voice`, `voice.updated`); false hides the voice controls. Unknown is true. */
+    /** The gateway's voice setting, by its last answer (`/api/settings/voice`, `voice.updated`); false hides the voice controls. True before the first answer. */
     val voiceAvailable: Boolean = true,
     val notificationMode: NotificationMode? = null,
     /** The language of the screens: the gateway's, by its last answer, and the phone's before the first one. */
@@ -753,6 +753,7 @@ class AppModel internal constructor(
             serverUrl = defaultServer(entry?.baseUrl),
             ttsEnabled = settings?.getBoolean(KEY_TTS, false) ?: false,
             uiLanguage = languageWith(entry?.gatewayId),
+            voiceAvailable = settings?.getBoolean(GatewayStore.KEY_VOICE, true) ?: true,
             onWindows = settings?.getBoolean(GatewayStore.KEY_WINDOWS, false) ?: false,
             gateways = list.entries,
             activeGateway = list.active,
@@ -1404,7 +1405,7 @@ class AppModel internal constructor(
             }
             "voice.updated" -> voiceUpdateOf(e.data)?.let { enabled ->
                 voiceEvents++
-                applyVoiceAvailable(voiceAvailableOf(enabled))
+                applyVoiceAvailable(enabled)
             }
             "security-check.updated" -> settingEnabledOf(e.data)?.let { enabled -> applySettingEvent(SettingId.ENGINE) { it.withEnabled(SettingId.ENGINE, enabled) } }
             "repo-security-check.updated" -> settingEnabledOf(e.data)?.let { enabled -> applySettingEvent(SettingId.OUTPUT) { it.withEnabled(SettingId.OUTPUT, enabled) } }
@@ -3366,6 +3367,7 @@ class AppModel internal constructor(
     }
 
     private fun loadVoiceSetting() = scope.launch {
+        val s = session
         val before = voiceEvents
         val enabled = try {
             if (testHooks != null) testHooks.voiceSetting() else remote { voiceEnabled() }
@@ -3375,7 +3377,9 @@ class AppModel internal constructor(
             Log.w("AppModel", "could not read the voice setting", e)
             null
         }
-        if (appliesVoiceRead(before, voiceEvents)) applyVoiceAvailable(voiceAvailableOf(enabled))
+        // The answer is that of the gateway that was asked, not of one chosen meanwhile.
+        if (s !== session) return@launch
+        if (appliesVoiceRead(before, voiceEvents)) applyVoiceAvailable(voiceAvailableOf(enabled, _ui.value.voiceAvailable))
     }
 
     /** Counts `version.available` frames so a slower `GET /api/update/status` never overwrites a newer notice. */
@@ -3498,9 +3502,11 @@ class AppModel internal constructor(
 
     /**
      * Off stops a reply being played and discards a recording without sending it; the user's voice-reply choice
-     * ([UiState.ttsEnabled], [KEY_TTS]) is kept, so turning voice on again restores it.
+     * ([UiState.ttsEnabled], [KEY_TTS]) is kept, so turning voice on again restores it. The setting is stored with its
+     * gateway, so the next start and the next switch begin with it (bug 1074).
      */
     private fun applyVoiceAvailable(available: Boolean) {
+        session.entry?.let { gateways.settings(it.gatewayId).edit().putBoolean(GatewayStore.KEY_VOICE, available).apply() }
         if (!available) {
             player.stop()
             pendingReportSpeech.clear()

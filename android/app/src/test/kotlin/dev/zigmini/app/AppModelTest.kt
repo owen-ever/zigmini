@@ -1787,22 +1787,24 @@ class AppModelTest {
     }
 
     @Test
-    fun anUnknownOrFailedVoiceSettingReadKeepsVoiceOn() {
-        val answers = ArrayDeque<() -> Boolean?>(listOf({ throw IOException("down") }, { null }))
-        val model = voiceModel(
-            state = initialState(ChatState(omo = "ready"), InboxState()).copy(voiceAvailable = false),
-            voiceSetting = { answers.removeFirst()() },
-        )
-        model.onSocketState(GatewaySocket.State.OPEN)
-        drainMain()
-        assertTrue("a failed read is on", model.ui.value.voiceAvailable)
-        model.handleEnvelope(Envelope("voice.updated", "*", "2026-10-13T00:00:00.000Z", buildJsonObject { put("enabled", "false") }))
-        assertTrue("a frame without a boolean is ignored", model.ui.value.voiceAvailable)
-        model.handleEnvelope(voiceUpdated(false))
-        model.onSocketState(GatewaySocket.State.CLOSED)
-        model.onSocketState(GatewaySocket.State.OPEN)
-        drainMain()
-        assertTrue("an older gateway's unknown answer is on", model.ui.value.voiceAvailable)
-        assertTrue(answers.isEmpty())
+    fun anUnknownOrFailedVoiceSettingReadKeepsTheLastAnswer() {
+        for (last in listOf(true, false)) {
+            val answers = ArrayDeque<() -> Boolean?>(listOf({ throw IOException("down") }, { null }))
+            val model = voiceModel(
+                state = initialState(ChatState(omo = "ready"), InboxState()).copy(voiceAvailable = last),
+                voiceSetting = { answers.removeFirst()() },
+            )
+            model.onSocketState(GatewaySocket.State.OPEN)
+            drainMain()
+            assertEquals("a failed read", last, model.ui.value.voiceAvailable)
+            model.handleEnvelope(Envelope("voice.updated", "*", "2026-10-13T00:00:00.000Z", buildJsonObject { put("enabled", (!last).toString()) }))
+            assertEquals("a frame without a boolean is ignored", last, model.ui.value.voiceAvailable)
+            model.handleEnvelope(voiceUpdated(!last))
+            model.onSocketState(GatewaySocket.State.CLOSED)
+            model.onSocketState(GatewaySocket.State.OPEN)
+            drainMain()
+            assertEquals("an older gateway's unknown answer keeps the frame's", !last, model.ui.value.voiceAvailable)
+            assertTrue(answers.isEmpty())
+        }
     }
 }

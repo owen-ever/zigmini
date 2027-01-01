@@ -76,12 +76,15 @@ class GatewayStoreTest {
     fun renamingMovesTheCredentialAndSettingsAndDropsTheOldCopies() {
         val store = GatewayStore(app, testKey)
         store.secrets("old").save("dev.secret")
-        store.settings("old").edit().putBoolean("tts", true).commit()
+        store.settings("old").edit().putBoolean("tts", true).putBoolean("voice", false).commit()
         store.rename("old", "new")
         assertEquals("dev.secret", store.secrets("new").load())
         assertTrue(store.settings("new").getBoolean("tts", false))
+        assertFalse("the last voice answer moves with it", store.settings("new").getBoolean("voice", true))
         assertNull(store.secrets("old").load())
         assertFalse(store.settings("old").contains("tts"))
+        store.rename("unanswered", "named")
+        assertFalse("no answer stays no answer", store.settings("named").contains("voice"))
     }
 
     @Test
