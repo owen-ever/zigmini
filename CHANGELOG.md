@@ -37,6 +37,10 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
   - The goal goes on when you answer, cancel or delete the question, or when it expires. New instructions and the results of the work's own commands still start the work right away. A question that the work asked without waiting for it holds nothing.
   - The gateway sends this number again when the session didn't get it, so that no work rests forever. That also applies to Zig, whose goal rests in the same way while its works run.
   - There's nothing to set. A work that is open during the update gets this as soon as its session is opened with the new version.
+- **The cleanup list leaves out temporary folders with Git work that exists nowhere else** (bug 1025, work 89140b4e). A temporary folder that was older than 7 days appeared in the list even when it held a Git worktree with unmerged commits or files that were never committed, and the list didn't say so. Nobody lost anything that we know of: the list deletes nothing by itself, and a folder goes to the Trash.
+  - Now such a worktree stays out of the list, by the same rules that the list already had for worktrees elsewhere. A copy of a repository with changes or commits that its remote doesn't have stays out as well. When Git can't answer, the folder isn't listed.
+  - Temporary repositories without a remote, which tests leave behind, are still listed.
+  - When you remove a folder with a merged worktree, the gateway also takes it off the list of worktrees in its repository. There's nothing to set.
 - Patch notes: three open items are written down in `docs/patch-notes-next.md` (work 75ccb18d). Bug 1024: a work that waits for an answer keeps starting turns, and uses tokens, after main sends it an instruction. Bug 1025: the cleanup list of the temporary folder can offer a Git worktree with unmerged or uncommitted work. Item 1040: six code mutants survived the full mutation run; five are gaps in the tests and one is a line that isn't needed. Why: so that the causes and the places in the code are known when somebody fixes them. Docs only; no behavior change.
 
 ## 4.2.1-beta - 2027-01-01

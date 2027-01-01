@@ -65,6 +65,7 @@ export function fakeDeps(world: {
 		rpcUnits: () => { calls.rpcUnits++; return world.units === undefined ? [] : world.units; },
 		remove: (path) => { if (path === world.failRemove) throw new Error("busy"); removed.push(path); },
 		terminate: (pid) => { terminated.push(pid); },
+		gitWork: { registered: async () => [], prune: async () => true },
 	};
 }
 
@@ -97,6 +98,13 @@ async function omoWorld(m: Modules, extra: Parameters<typeof fakeDeps>[0] = {}) 
 }
 
 export const GUARDS: readonly Guard<Modules>[] = [
+	{ name: "bug1025-a-temp-candidate-names-the-repositories-to-prune", run: async (m) => {
+		const found: Record<string, readonly string[] | null> = { "zgw-kept": null, "zgw-plain": [], "zgw-worktree": ["/r"] };
+		const fake = fakeDeps({ dirs: { [ROOTS.tmp]: Object.keys(found).map((name) => dir(name, 8 * DAY)) } });
+		const listed = await m.tempCandidates(ROOTS, { ...fake, gitWork: { ...fake.gitWork, registered: async (path) => found[basename(path)]! } });
+		deepStrictEqual(listed.map((c) => [basename(c.target), c.repos]), [["zgw-plain", undefined], ["zgw-worktree", ["/r"]]]);
+		deepStrictEqual("repos" in listed[0]!, false);
+	} },
 	...[0, 30 * DAY, 30 * DAY + 60_000].map((elapsed) => ({
 		name: `agent-trash-writer-round-trip-age-${elapsed}`,
 		run(m: Modules) {
