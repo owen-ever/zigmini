@@ -4,18 +4,18 @@ English | [한국어](manual.ko.md)
 
 ## 1. Introduction
 
-zigmini is a personal AI agent gateway that runs on your Mac. You talk with the agent, give it work, and get notifications. The default agent is called "Zig". You can change that name in the profile. The name stays the same when you change the screen language.
+zigmini is a personal AI agent gateway that runs on your computer, a Mac or a Windows PC. You talk with the agent, give it work, and get notifications. The default agent is called "Zig". You can change that name in the profile. The name stays the same when you change the screen language.
 
 zigmini has two surfaces.
 
 | Surface | Description |
 | --- | --- |
-| Web screen | Open it in a browser on the Mac. It has chat, the inbox, work status and settings. |
+| Web screen | Open it in a browser on the computer. It has chat, the inbox, work status and settings. |
 | Android app | Use it on your phone. It has chat, the inbox, work status and notifications. Register the phone with the gateway first. |
 
 ### 1.1 Getting started
 
-When the installation is done, the "Set up zigmini" page opens in the Mac's browser. Follow these steps and you're ready to go.
+When the installation is done, the "zigmini setup" page opens in the computer's browser. Follow these steps and you're ready to go.
 
 1. **Sign in to a model account.** zigmini answers with this account. Press **Sign in** in the Claude or ChatGPT row. The steps for each kind of account are in [2.8 under "Model accounts"](#model-accounts). Once you're signed in, press **Next**. You can press **Skip for now**, but zigmini can't answer until you sign in.
 2. **Connect your phone (optional).** To use zigmini on your phone, too, choose how the phone connects, install the app and enroll the phone. A QR code shows only after you click **Create**. With **Home Wi-Fi only**, you then allow the phone on the computer. The steps are in [2.8 under "Device enrollment"](#device-enrollment). You can also do this later in Settings. Press **Next**.
@@ -212,8 +212,8 @@ Web Zig commands:
 | `/voice on`, `/voice off` | Turns the voice feature (voice servers) on or off. |
 | `/옵션` | Shows the state of voice, spoken answers, wake word and clap detection. |
 | `/read` | Reads the whole last answer aloud. |
-| `/기기` | Lists registered devices. Mac only. |
-| `/기기 삭제 <number>` | Deletes the registered device with that number. Mac only. |
+| `/기기` | Lists registered devices. On the computer only. |
+| `/기기 삭제 <number>` | Deletes the registered device with that number. On the computer only. |
 
 With voice off, the voice commands leave the menu. Typed by hand, they get the reply "Voice is off".
 
@@ -369,7 +369,7 @@ In the phone app the open memo takes the whole chat area and hides the chat inpu
 
 Drag over text with the mouse on any screen and it's copied right away. This works in the chat, the memo, the settings, the inbox, the work status, the manual and windows that open over a page. A short "Copied" notice appears.
 
-In places where you type, such as the memo or the input box, only a drag copies. A word you pick with a double click isn't copied, so you can replace it with something you copied earlier. Text you select with the keyboard (Cmd+A, Shift with an arrow key) and text in hidden fields, such as an API key, is never auto copied.
+In places where you type, such as the memo or the input box, only a drag copies. A word you pick with a double click isn't copied, so you can replace it with something you copied earlier. Text you select with the keyboard (Cmd+A or Ctrl+A, Shift with an arrow key) and text in hidden fields, such as an API key, is never auto copied.
 
 Code blocks and quotes in messages have a **Copy** button that copies only that block. Code comes without its backtick lines and language name, and a quote comes without the `>` in front of its lines. A quote inside a quote has no button of its own. Copy the outer quote and you get both. The buttons stay hidden while an answer is being written and appear when it ends.
 
@@ -607,8 +607,8 @@ The git security guard keeps private values from leaving with a commit or a push
 - The allowed-value list is private to this installation and survives gateway restarts. On the web, the list is under **Remembered exact values** in the Security check settings. On Android, open the gateway settings screen that contains Manual, then open the allowed values.
 - Each entry shows its full value, type, approval time and approving client. Remove one entry or clear the list to check those values again on future transmissions. Removal does not cancel a transmission already approved or erase a sent message.
 - An older app's send-only approval still sends once without remembering values. To remember them, click **Send the original and remember the values** on the web or tap **Send and remember** in a newer app. Unapproved original messages are not saved in ordinary question records or history; pending originals are lost on gateway restart.
-- By default a remembered value is allowed only for transmission. Each entry has a switch that reads **Also allowed in repository checks: on** or **Also allowed in repository checks: off**. Only values with the switch on pass `zigmini scan`. A value equal to this Mac's home path or account name can't be switched on.
-- **Security baseline** lists the terms that the repository scan always looks for. Add a term on the web with **Add**; the web and Android can remove one after a confirmation. Rows for this Mac's home path and account name are automatic and read-only. The status line shows when the gateway last exported the baseline file.
+- By default a remembered value is allowed only for transmission. Each entry has a switch that reads **Also allowed in repository checks: on** or **Also allowed in repository checks: off**. Only values with the switch on pass `zigmini scan`. A value equal to this computer's home path or account name can't be switched on.
+- **Security baseline** lists the terms that the repository scan always looks for. Add a term on the web with **Add**; the web and Android can remove one after a confirmation. Rows for this computer's home path and account name are automatic and read-only. The status line shows when the gateway last exported the baseline file.
 
 #### Update
 
@@ -622,8 +622,8 @@ The update button is held, or asks for more, in these cases.
 | Condition | What you see |
 | --- | --- |
 | Inbox questions are waiting for you | The button is disabled. A line says N questions are waiting, with an **Open the inbox** button. Answer them, then update. |
-| The permission notice changed | The new notice shows. Type the consent word 동의 in the field to go on. This works only in the web page on the Mac itself; a page opened through a remote address can't answer it. |
-| Shared data format change | The changes are shown and you confirm them, in the web page on the Mac itself. |
+| The permission notice changed | The new notice shows. Type the consent word 동의 in the field to go on. This works only in the web page on the computer itself; a page opened through a remote address can't answer it. |
+| Shared data format change | The changes are shown and you confirm them, in the web page on the computer itself. |
 | Stored data is newer than the target engine supports | The update stops before installation. The error names the stored and supported formats. Confirmation or forcing the update cannot bypass this refusal. |
 | The previous update is still cleaning up | The update doesn't start, a notice says why, and nothing changes. The cleanup usually takes less than a minute. If work is still running in the old engine, it can take up to 15 minutes, or up to 6 hours with an older engine. Update again when it's done. If it never finishes, restart the computer, then update. |
 | Work is running | The notice "Running turns will be cut off" may show. Click **Update anyway** to go on. If the new version can take over without cutting turns off, you aren't asked. |
@@ -640,7 +640,7 @@ thread storage works.
 
 #### Model accounts
 
-zigmini answers with the model accounts you sign in to here. The same section is the first step of the "Set up zigmini" page that opens after the installation (http://127.0.0.1:8700/setup). The accounts are stored in the engine's agent folder on this Mac (default `~/.omo/agent`).
+zigmini answers with the model accounts you sign in to here. The same section is the first step of the "zigmini setup" page that opens after the installation (http://127.0.0.1:8700/setup). The accounts are stored in the engine's agent folder on this computer (default `~/.omo/agent`, on Windows `.omo\agent` in your user folder).
 
 The Claude row (Anthropic Subscription) and the ChatGPT row (ChatGPT Subscription) come first. Every other provider is under **Other providers**. When a provider already has an account, you see **Add an account** instead of **Sign in**.
 
@@ -691,8 +691,8 @@ On Plus or a higher plan you can see the limit in zigmini, too. Press **Sign in 
 - Each account has **Sign in again**, **Pin**, **↑**/**↓** to change the order, and **Remove**. ChatGPT accounts and some Claude accounts also have **Test (uses one short request)**. It sends one short request with that very account and shows whether an answer came, or why not. No other account steps in. An account set by an environment variable has no buttons.
 - **Remove** asks once more. Press **Remove** to delete the account or **Keep** to go back. OMO in the terminal that uses the same folder loses the sign-in, too.
 - Under the account's name you see its state, such as **Pinned**, **Blocked** or **Not used**. The reason for a block is in the brackets.
-- **Terminal only (planned)** marks some providers (for example GitHub Copilot). Their sign-in shows a device code, which the gateway can't show yet. Use the Terminal app on the Mac for it. Click the button with this mark to see the command for this Mac and a **Copy the command** button. Copy the command, paste it into the Terminal app and press Return. When the screen opens, type `/login` and choose the account. If it shows a code, enter that code in your browser. If the provider also takes an API key, the page says so.
-- Sign-in, keys and account changes are accepted only in this web page on the Mac itself (http://127.0.0.1) and, with the limits in 4.11, in the phone app. A page opened through a remote address (Tailscale Serve or your own domain) shows the account state only, with **Sign in on the Mac or in the phone app**.
+- **Terminal only (planned)** marks some providers (for example GitHub Copilot). Their sign-in shows a device code, which the gateway can't show yet. Use the computer's terminal for it: the Terminal app on a Mac, PowerShell on Windows. Click the button with this mark to see the command for this computer and a **Copy the command** button. Copy the command, paste it into that terminal and press Return (Enter on Windows). When the screen opens, type `/login` and choose the account. If it shows a code, enter that code in your browser. If the provider also takes an API key, the page says so.
+- Sign-in, keys and account changes are accepted only in this web page on the computer itself (http://127.0.0.1) and, with the limits in 4.11, in the phone app. A page opened through a remote address (Tailscale Serve or your own domain) shows the account state only, with **Sign in on the Mac or in the phone app** (on Windows **Sign in on the PC or in the phone app**).
 
 The section's first line says whether an account is ready. When an account needs a new sign-in (for example after an engine update), it says **An account needs a new sign-in. Press Sign in again on it.** and that account shows **Needs a new sign-in**. When another account of the same provider still works, the first line stays ready and only the blocked account's own row shows its state. The chat header shows no sign-in notice. Sending is never refused; a chat error that a new sign-in fixes shows **Sign in again**.
 
@@ -728,12 +728,12 @@ With Tailscale or your own domain, the phone connects without this step.
 
 #### External access
 
-Pick how the phone reaches the gateway. Do this before you register a phone. You can change it only in the web page opened on the Mac itself (http://127.0.0.1).
+Pick how the phone reaches the gateway. Do this before you register a phone. You can change it only in the web page opened on the computer itself (http://127.0.0.1).
 
 | Choice | Meaning |
 | --- | --- |
 | Home Wi-Fi only | Only on the same Wi-Fi. The connection is encrypted and the phone checks that it is your computer. A new phone connects only after you allow it on this computer. |
-| Tailscale | Install Tailscale on the Mac and the phone, logged in to the same account. |
+| Tailscale | Install Tailscale on the computer and the phone, logged in to the same account. |
 | Your own domain (https) | Enter your https address. |
 
 Then click **Change**. If the app port was off, this turns it on, and the gateway restarts for a few seconds. After a change, the QRs that were showing go away. Click **Create** for a QR with the new address.
@@ -777,7 +777,7 @@ While a work runs and Zig has nothing to do, the gateway may send Zig's model on
 
 #### Cleanup
 
-The gateway shows two groups. "Work state" lists unfinished works that the gateway closed on evidence or that need a decision; these rows are read only. A row that needs a decision shows the note "Main will ask you to confirm", and a row the gateway closed shows "Closed from evidence". "Reclaim" lists things that are safe to remove: DB backups, engine version folders, leftover update files (old update logs and update packages; the newest saved package of an earlier version stays), temp folders, archived agent folders, merged worktrees, old gateway Docker images, deleted agent knowledge files, agent drafts and unused attachments. A temp folder with git work that exists nowhere else (unmerged or uncommitted) isn't listed. Tick the ones to remove and click "Clean the selected items". Files and folders go to the macOS Trash. The gateway removes the worktree of a work that merged and finished by itself; while a rule keeps one (for example a new file or a process inside), it shows as "Worktree of a finished work" with the reason. Docker images carry the "Cannot be undone" badge. "Select all" ticks every row you can pick, or clears them all; information rows such as the Docker build cache size can't be picked. "View log" shows the last 20 cleanup records. Old RPC daemons and orphaned test processes are stopped automatically. Details: [Housekeeping](operator.md#housekeeping).
+The gateway shows two groups. "Work state" lists unfinished works that the gateway closed on evidence or that need a decision; these rows are read only. A row that needs a decision shows the note "Main will ask you to confirm", and a row the gateway closed shows "Closed from evidence". "Reclaim" lists things that are safe to remove: DB backups, engine version folders, leftover update files (old update logs and update packages; the newest saved package of an earlier version stays), temp folders, archived agent folders, merged worktrees, old gateway Docker images, deleted agent knowledge files, agent drafts and unused attachments. A temp folder with git work that exists nowhere else (unmerged or uncommitted) isn't listed. Tick the ones to remove and click "Clean the selected items". Files and folders go to the computer's Trash (the Recycle Bin on Windows). The gateway removes the worktree of a work that merged and finished by itself; while a rule keeps one (for example a new file or a process inside), it shows as "Worktree of a finished work" with the reason. Docker images carry the "Cannot be undone" badge. "Select all" ticks every row you can pick, or clears them all; information rows such as the Docker build cache size can't be picked. "View log" shows the last 20 cleanup records. On a Mac, old RPC daemons and orphaned test processes are stopped automatically. Details: [Housekeeping](operator.md#housekeeping).
 
 Under the list, "Clean leftover update files automatically" moves the "Leftover update files" items to the Trash on its own, once per period: every day, every 7 days (the default), every 30 days, or a custom whole number of days from 1 to 365. It is off until you turn it on. The first run comes one period after you turn it on, and each later run one period after the last one; a gateway restart keeps the count. It never runs during an update, and the same rules keep the newest saved package of an earlier version and the files of a running update. Nothing else in the list is cleaned automatically.
 
@@ -793,7 +793,7 @@ What happens at the set time:
 
 - The script's output becomes the instruction of one new work. The work's title is "Scheduled: " followed by the schedule name.
 - No output means nothing to do, so that run is skipped and no work starts.
-- If the gateway was off or asleep at the set time, a run that is at most 30 minutes late still runs. Anything later is recorded as missed, and the phone gets a notice. When several runs were missed while the gateway was off, only the latest one is recorded, with one notice.
+- If the gateway was off or the computer was asleep at the set time, a run that is at most 30 minutes late still runs. Anything later is recorded as missed, and the phone gets a notice. When several runs were missed while the gateway was off, only the latest one is recorded, with one notice.
 - If the work from the earlier run hasn't finished, the next run is skipped. The row then shows "Previous work not finished" with that work's title.
 - The phone also gets a notice when a run fails or is interrupted, when a run is first skipped because of an earlier work, and when a work goes over its time limit.
 - Main keeps answering you in chat while scripts run.
@@ -1280,7 +1280,7 @@ The conversation may keep going while a question waits. If you can't tell whethe
 ### 5.3 How to update
 
 - Web: click **Update** in settings (2.8).
-- Mac terminal: run `zigmini update`. For a given version, run `zigmini update <version>`.
+- The computer's terminal (PowerShell on Windows): run `zigmini update`. For a given version, run `zigmini update <version>`.
 
 If main is using a tool when you update, main goes on with that work on the new version. Until the answer is there, main shows as answering, and you can stop it. A message you send in the meantime waits until the tool has ended, about two minutes at most. It stays in the chat, and a gray line says why it waits. Main reads it after what it's writing. **Stop** ends only the older work, so main still answers the message that waits.
 
@@ -1292,9 +1292,9 @@ A new version can replace something that main's memories or your rule files stil
 | --- | --- |
 | The agent does not answer, or "Model accounts" shows **Needs a new sign-in**. | Sign in under "Model accounts" in settings (2.8). In the phone app, use "Model accounts" (4.11). |
 | A schema notice shows in the header. | The agent engine uses a newer data format than the gateway. Follow the notice text. |
-| The connection dropped. | On the Mac, check with `zigmini status`. Run `zigmini doctor`, and `zigmini doctor --fix` to restart only what's broken. |
+| The connection dropped. | On the computer, check with `zigmini status`. Run `zigmini doctor`, and `zigmini doctor --fix` to restart only what's broken. |
 | The update button is disabled. | Inbox questions are waiting. Click **Open the inbox** and answer them first. |
-| The gateway won't start and says consent is missing. | Run `zigmini consent` in the Mac terminal. |
+| The gateway won't start and says consent is missing. | Run `zigmini consent` in the computer's terminal. |
 | The app can't connect. | Check **External access** in web settings. Without a choice, the phone can't connect. If the app shows "authentication refused, enroll again", or the web list marks the phone **Enroll again**, register the phone again (4.2). |
 | The app says the computer is not the one the phone was enrolled with. | If you installed zigmini anew on that computer, register the phone again. |
 | The app says "This is not a Zigmini device enrollment QR code." | Update the app, then scan the QR again. |
@@ -1329,7 +1329,7 @@ Good to know:
 
 ## 6. CLI
 
-Main commands for the Mac terminal:
+Main commands for the computer's terminal (PowerShell on Windows):
 
 - `zigmini setup`: installs. `zigmini setup --access <choice>` sets how the phone connects: `tailscale`, `lan` or `domain`.
 - `zigmini start`: starts the gateway and the bridge.
