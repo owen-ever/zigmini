@@ -1,0 +1,96 @@
+The package of 6b8e39644 on a real PC with Windows 10 (22H2, ko-KR), 2027-01-02 01:35 KST. setup.ts, then person.ps1 twice.
+
+isolation home=<T>\zgw-96123455\home port=30961 prefix=com.zigmini-test-96123455 bun=<T>\zgw-96123455\bun withgit=
+git works before: false own git: false
+downloads the pinned Git
+own git now: <T>\home\tools\git\cmd 27 s
+zigmini.cmd "@(goto) 2>nul & \"%~dp0..\\..\\bun\\bin\\bun.exe\" \"%~dp0..\\..\\old\\src\\cli\\main.ts\" %*\r\n"
+WIN_EXIT 0
+##### a terminal without Git
+isolation home=<T>\zgw-96123455\home port=30961 prefix=com.zigmini-test-96123455 bun=<T>\zgw-96123455\bun withgit=
+git in this terminal: none
+PS> zigmini --version
+4.3.0-beta
+EXIT 0
+
+PS> zigmini scan . --scope tracked
+Scan error: scan_input_failed
+SECURITY_FINDING_COUNTS null
+SECURITY_SCAN_SUMMARY {"type":"summary","status":"not_scanned","didScan":false,"source":null,"revision":null,"freshness":null,"counts":null,"error":"scan_input_failed","probe":null,"allowedRepo":null,"hashes":null}
+EXIT 2
+
+PS> zigmini scan . --scope git
+Scan error: scan_input_failed
+SECURITY_FINDING_COUNTS null
+SECURITY_SCAN_SUMMARY {"type":"summary","status":"not_scanned","didScan":false,"source":null,"revision":null,"freshness":null,"counts":null,"error":"scan_input_failed","probe":null,"allowedRepo":null,"hashes":null}
+EXIT 2
+
+PS> zigmini merge-check --tested HEAD --target dev
+merge-check: Executable not found in $PATH: "git"
+EXIT 2
+
+PS> zigmini heavy check -- cmd /c echo hi
+no record: no run of this command was measured to its end in the last 7 days. Run it once in a heavy slot to measure it: zigmini heavy <kind> -- <command>
+EXIT 3
+
+PS> zigmini heavy test -- where.exe git
+INFO: Could not find files for the given pattern(s).
+EXIT 1
+
+PS> zigmini heavy mutation -- cmd /c echo hi
+hi
+EXIT 0
+
+PS> zigmini status
+권한 동의: 검사 안 함(checkout 실행)
+gateway: not running (last exit code -)
+bridge: not running (last exit code -)
+health: 응답 없음 (http://127.0.0.1:30961/api/health)
+EXIT 1
+
+WIN_EXIT 0
+##### a terminal with the PC's own Git
+isolation home=<T>\zgw-96123455\home port=30961 prefix=com.zigmini-test-96123455 bun=<T>\zgw-96123455\bun withgit=1
+git in this terminal: C:\Program Files\Git\cmd\git.exe
+PS> zigmini --version
+4.3.0-beta
+EXIT 0
+
+PS> zigmini scan . --scope tracked
+Warning: using the legacy private list; import it into the security baseline.
+SECURITY_FINDING_COUNTS {"total":0,"byRule":{}}
+SECURITY_SCAN_SUMMARY {"type":"summary","status":"complete","didScan":true,"source":"legacy-list","revision":null,"freshness":"unchecked_offline","counts":{"total":0,"byRule":{}},"error":null,"probe":{"reason":"connection_error","status":null,"code":"ECONNREFUSED","startMs":336.6,"connectMs":null,"responseMs":null,"elapsedMs":11.4},"allowedRepo":0,"hashes":"absent"}
+EXIT 0
+
+PS> zigmini scan . --scope git
+Warning: using the legacy private list; import it into the security baseline.
+SCAN_CACHE {"state":"missing","entries":0,"hits":0,"skippedBytes":0,"read":5,"readBytes":380,"reused":0,"added":5,"saved":true,"error":null}
+SECURITY_FINDING_COUNTS {"total":0,"byRule":{}}
+SECURITY_SCAN_SUMMARY {"type":"summary","status":"complete","didScan":true,"source":"legacy-list","revision":null,"freshness":"unchecked_offline","counts":{"total":0,"byRule":{}},"error":null,"probe":{"reason":"connection_error","status":null,"code":"ECONNREFUSED","startMs":393.6,"connectMs":null,"responseMs":null,"elapsedMs":10.5},"allowedRepo":0,"hashes":"absent"}
+EXIT 0
+
+PS> zigmini merge-check --tested HEAD --target dev
+MERGE_CHECK_SUMMARY {"verdict":"same","files":0,"docs":0,"code":[],"versions":[],"docTests":[],"tests":[]}
+다시 시험하지 않아도 됩니다. dev 머지 전 zigmini scan은 그대로 합니다.
+EXIT 0
+
+PS> zigmini heavy check -- cmd /c echo hi
+no record: no run of this command was measured to its end in the last 7 days. Run it once in a heavy slot to measure it: zigmini heavy <kind> -- <command>
+EXIT 3
+
+PS> zigmini heavy test -- where.exe git
+C:\Program Files\Git\cmd\git.exe
+EXIT 0
+
+PS> zigmini heavy mutation -- cmd /c echo hi
+hi
+EXIT 0
+
+PS> zigmini status
+권한 동의: 검사 안 함(checkout 실행)
+gateway: not running (last exit code -)
+bridge: not running (last exit code -)
+health: 응답 없음 (http://127.0.0.1:30961/api/health)
+EXIT 1
+
+WIN_EXIT 0
