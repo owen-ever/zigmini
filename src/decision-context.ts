@@ -30,17 +30,26 @@ export function citedSeqs(payload: Record<string, unknown>): number[] {
 }
 
 /**
- * Quoted chat context for an inbox item: the messages the question cites, or for a main-conversation question
- * without a citation, the last assistant reply and the user message it answers. Each seq is checked by the same
- * rule as a message reference (stored, same conversation, a chat message); an unusable one is skipped, never
- * guessed. The result is a quotation only: it grants nothing and answers nothing.
+ * Bug 987: only the words that started a turn belong to its question. A card answer is a command, not chat; a work
+ * report, an agent collaboration and an unknown start have no such words.
  */
-export function decisionContext(store: Store, conv: string, payload: Record<string, unknown>, fallbackUserSeq: number | null): MessageReference[] {
+function turnUserSeqs(store: Store, conv: string): number[] {
+	const source = store.mainConsumedSource(conv);
+	if (source?.origin !== "user") return [];
+	const seq = source.input_ref.message_seq;
+	const data = store.getEvent(seq)?.data;
+	return record(data) && data.decision_operation !== undefined ? [] : [seq];
+}
+
+/**
+ * Quoted chat context for an inbox item: the messages the question cites, or for a main-conversation question
+ * without a citation, the user message that started the turn, if the user's words started it. Each seq is checked
+ * by the same rule as a message reference (stored, same conversation, a chat message); an unusable one is skipped,
+ * never guessed. The result is a quotation only: it grants nothing and answers nothing.
+ */
+export function decisionContext(store: Store, conv: string, payload: Record<string, unknown>, mainQuestion: boolean): MessageReference[] {
 	let seqs = citedSeqs(payload);
-	if (!seqs.length && fallbackUserSeq !== null) {
-		seqs = [store.lastSeq(conv, "message.final"), fallbackUserSeq].filter((seq) => seq > 0);
-		seqs = [...new Set(seqs)].sort((a, b) => a - b);
-	}
+	if (!seqs.length && mainQuestion) seqs = turnUserSeqs(store, conv);
 	const context: MessageReference[] = [];
 	for (const seq of seqs) {
 		let reference: MessageReference | undefined;

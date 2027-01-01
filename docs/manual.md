@@ -404,7 +404,7 @@ Each item shows some of these buttons, depending on its state.
 | Delete | Removes the item from the inbox. A second confirm step follows. **Keep** keeps it. |
 | View original | Jumps to the original question card in chat. |
 
-Expand **Conversation context** to see the related chat. Deleting a question that's still waiting sends a cancel to the work that asked it. With a long list, click **Show more**.
+When a question has related chat, its card shows **Conversation context**. Expand it to read that chat. Deleting a question that's still waiting sends a cancel to the work that asked it. With a long list, click **Show more**.
 
 Tool access and security check cards have their own buttons. A tool access card has **Allow this tool** and **Do not allow**. A security check card has **Send the original and remember the values** and **Cancel this transfer**.
 
