@@ -5,13 +5,17 @@
 // nativeMaintenanceBlocker answer native_owner_unverified (src/maintenance.ts, todo 1 fact 1d), so bridge maintenance and
 // updates would wait on it.
 // Secrets: keys and pasted codes pass through to the engine and never into the view, logs, errors or the settings store;
-// account rows lose e-mail addresses and organization names; auth.json is never read.
+// account rows lose e-mail addresses and organization names; auth.json is only compared, for improvement 1061 (successor.ts).
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 import type { OmoEvent } from "../omo/client.ts";
 import { whileAttached } from "../omo/generations.ts";
 import type { HelperJob } from "../update/state.ts";
-import { CLAUDE_ACCOUNT_NAME_PROMPT_PREFIX, CLAUDE_LOGIN_METHODS, CLAUDE_PROVIDER, type ClaudeLoginMethod, PRIMARY_PROVIDERS } from "./engine-methods.ts";
+import {
+	CHATGPT_PROVIDER, CLAUDE_ACCOUNT_NAME_PROMPT_PREFIX, CLAUDE_LOGIN_METHODS, CLAUDE_PROVIDER, type ClaudeLoginMethod, NEWER_WAY_OPEN, newerWayFor,
+	ownAnswer, PRIMARY_PROVIDERS,
+} from "./engine-methods.ts";
+import { chatgptAccounts, isNewer, type NewerWayAccounts, planOf, type Replaced, replaced, successor } from "./successor.ts";
 import {
 	AccountsError, type AccountRow, type AccountsStatus, type AuthProvider, type LoginAnswer, type LoginOwner, type LoginPhase,
 	type LoginPrompt, type LoginView, type ProviderState,
@@ -73,6 +77,10 @@ export interface AccountsDeps {
 	readonly onStatus?: (status: AccountsStatus) => void;
 	/** The gateway's saved model choice (settings key omo.model), the model hub and work sessions open with. */
 	readonly savedModel?: () => string | null;
+	/** The engine's auth.json, or null (src/usage.ts readAuth). Improvement 1061 compares the accounts before and after a ChatGPT sign-in with it. */
+	readonly readAuth?: () => unknown;
+	/** Improvement 1061: the newer-way ChatGPT accounts that stay with that way. */
+	readonly newerWay?: Pick<NewerWayAccounts, "has" | "add">;
 }
 
 interface Model {
@@ -84,11 +92,17 @@ interface Login {
 	readonly provider: string;
 	readonly owner: LoginOwner;
 	readonly slotId?: string;
+	/** Improvement 1061: the one more sign-in of a ChatGPT Free or Go account, which goes the newer way. */
+	readonly oneMore?: boolean;
+	/** Improvement 1061: the ChatGPT account this sign-in takes the place of when it succeeds. */
+	replaces?: Replaced;
 	phase: LoginPhase;
 	url?: string;
 	progress?: string;
 	prompt?: LoginPrompt;
 	method?: ClaudeLoginMethod;
+	opened?: true;
+	seen?: true;
 	error?: string;
 	message?: string;
 	stopDeadline?: () => void;
@@ -222,6 +236,8 @@ export class AccountsService {
 	/** The model the engine gave the accounts session when it was opened: its own pick for a new session. */
 	private openedModel: Model | null = null;
 	private handoffs: Promise<void> = Promise.resolve();
+	/** Improvement 1061: the newer-way account whose sign-in again showed a plan that needs one more sign-in. After a restart its Sign in again goes that way by itself. */
+	private asked: string | null = null;
 	/** A model pick that waited for a running login (verifier finding 1); release() or engine ready runs it. */
 	private pickDeferred = false;
 
@@ -240,7 +256,18 @@ export class AccountsService {
 	}
 
 	async accounts(provider: string): Promise<AccountRow[]> {
-		return this.use(async (sessionId) => (await this.accountRows(sessionId, provider)).map((row) => accountView(provider, row)));
+		return this.use(async (sessionId) => (await this.accountRows(sessionId, provider)).map((row) =>
+			({ ...accountView(provider, row), ...(this.offersOneMore(provider, row.name) ? { oneMoreSignIn: true } : {}) })));
+	}
+
+	/**
+	 * Improvement 1061: whether the account is offered one more sign-in, the newer way: an older-way ChatGPT account whose own token names
+	 * a plan that needs it, or a newer-way one that was found to have such a plan when its owner signed in again.
+	 */
+	offersOneMore(provider: string, name: unknown): boolean {
+		if (provider !== CHATGPT_PROVIDER) return false;
+		const account = chatgptAccounts(this.deps.readAuth?.()).find((candidate) => candidate.name === name);
+		return account !== undefined && (isNewer(account) ? name === this.asked : newerWayFor(planOf(account)));
 	}
 
 	/** Plan G32: ready when one provider is configured and does not need the user (needsAttention). Opens the session when needed. */
@@ -286,7 +313,7 @@ export class AccountsService {
 	 * switch provider; the running login is then cancelled explicitly first, because the engine aborts only a login of the
 	 * same provider (connection-handler.js:942). A re-login always passes `slotId`: without it the engine adds an account.
 	 */
-	async startLogin(provider: string, options: LoginOwner & { readonly slotId?: string }): Promise<LoginView> {
+	async startLogin(provider: string, options: LoginOwner & { readonly slotId?: string; readonly oneMore?: boolean }): Promise<LoginView> {
 		await this.refuseBusy();
 		const owner: LoginOwner = { surface: options.surface, deviceId: options.deviceId };
 		this.users += 1;
@@ -296,14 +323,18 @@ export class AccountsService {
 				if (!sameOwner(running.owner, owner)) throw new AccountsError("login_in_progress", 409);
 				await this.cancelRunning(running);
 			}
-			const login: Login = { provider, owner, ...(options.slotId === undefined ? {} : { slotId: options.slotId }), phase: "starting", ended: Promise.withResolvers<void>() };
+			const login: Login = {
+				provider, owner, ...(options.slotId === undefined ? {} : { slotId: options.slotId }), ...(options.oneMore === true ? { oneMore: true } : {}),
+				phase: "starting", ended: Promise.withResolvers<void>(),
+			};
 			this.login = login;
 			this.deps.settings.set(LOGIN_SETTING, JSON.stringify({ provider, surface: owner.surface, deviceId: owner.deviceId }));
 			login.stopDeadline = this.deps.schedule(LOGIN_DEADLINE_MS, () => this.expire(login));
 			this.changed();
 			try {
 				const sessionId = await this.session();
-				await this.deps.rpc.command("login_start", { sessionId, provider, ...(options.slotId === undefined ? {} : { slotId: options.slotId }) });
+				const slotId = await this.signInSlot(login, sessionId);
+				await this.deps.rpc.command("login_start", { sessionId, provider, ...(slotId === undefined ? {} : { slotId }) });
 			} catch (error) {
 				const failure = this.engineError(error, false);
 				this.finish(login, { phase: "failed", error: failure.code });
@@ -314,6 +345,32 @@ export class AccountsService {
 			this.users -= 1;
 			await this.release();
 		}
+	}
+
+	/**
+	 * The `slotId` the engine gets. The engine signs a ChatGPT account in again the way it was signed in before, and refuses another way
+	 * in its place (pi-ai auth/pool/slots.js assertSameReauthorizedAccount). Improvement 1061: an account that has to change its way gets
+	 * the new sign-in beside it, which takes its place at the end (takePlace). A newer-way account known to need that way keeps it.
+	 */
+	private async signInSlot(login: Login, sessionId: string): Promise<string | undefined> {
+		const { provider, slotId } = login;
+		if (NEWER_WAY_OPEN || provider !== CHATGPT_PROVIDER) return slotId;
+		const accounts = await this.accountRows(sessionId, provider);
+		const before = slotId === undefined ? undefined : replaced(this.deps.readAuth?.(), slotId);
+		const newer = accounts.filter(isNewer).map((account) => account.name);
+		const again = newer.includes(slotId);
+		if (again && this.deps.newerWay?.has(before?.account.clientId) === true) return slotId;
+		// With every account signed out, the engine writes the new tokens over the fields of the old account and keeps its `route`
+		// (appendLoginSlot), so it would send them the newer way and every turn would fail. Those accounts hold no tokens: they go first.
+		if (accounts.every((account) => account.signedOut === true)) {
+			for (const name of newer) await this.deps.rpc.command("account_remove", { sessionId, provider, name });
+			return again ? undefined : slotId;
+		}
+		if (again || login.oneMore === true) {
+			login.replaces = before;
+			return undefined;
+		}
+		return slotId;
 	}
 
 	/** The running or last login, only for the surface and device that started it. */
@@ -335,6 +392,23 @@ export class AccountsService {
 		await this.respond(dialogId, typeof answer === "string" ? { value: answer } : { cancelled: true });
 		this.changed();
 		return this.snapshot(login);
+	}
+
+	/**
+	 * Work 47ca2c5d: the starter pressed what opens the sign-in address (types.ts LoginView.opened). Only a running login that
+	 * has an address takes the mark; the engine hears nothing of it.
+	 */
+	markOpened(owner: LoginOwner): LoginView | null {
+		const login = this.running();
+		if (login !== null && sameOwner(login.owner, owner) && login.url !== undefined) login.opened = true;
+		return this.view(owner);
+	}
+
+	/** Work 47ca2c5d: the starter's page showed how the login ended (types.ts LoginView.seen). A running login has no end to mark. */
+	markSeen(owner: LoginOwner): LoginView | null {
+		const login = this.login;
+		if (login !== null && sameOwner(login.owner, owner) && !RUNNING.has(login.phase)) login.seen = true;
+		return this.view(owner);
 	}
 
 	/** Ends the running login (D6: only its starter). Its end event then marks it failed/cancelled. */
@@ -475,9 +549,41 @@ export class AccountsService {
 		login.ending = true;
 		// Verifier finding 2 (v2b-2): the login succeeded; its deadline must not fail it while the handoff below runs.
 		login.stopDeadline?.();
+		await this.takePlace(login);
 		await this.handOff();
 		if (this.login === login && RUNNING.has(login.phase)) this.finish(login, { phase: "done" });
 		await this.release();
+	}
+
+	/**
+	 * Improvement 1061: the new sign-in gets the pin and the place of the account it was started for, which then goes. On any doubt or error
+	 * both stay. When the older way shows that a newer-way account has a plan that needs the newer one, the account before was the right
+	 * one: it stays, is offered one more sign-in, and the sign-in that only told the plan goes.
+	 */
+	private async takePlace(login: Login): Promise<void> {
+		const { provider, replaces } = login;
+		// Its Sign in again ends the offer too: the account is known by then, so that button goes the newer way as well.
+		if (provider === CHATGPT_PROVIDER && login.slotId === this.asked) this.asked = null;
+		if (replaces === undefined) return;
+		const name = String(replaces.account.name);
+		try {
+			const next = successor(this.deps.readAuth?.(), replaces);
+			if (next === null) return this.record(login.owner, provider, "replace", "kept_both");
+			const sessionId = await this.session();
+			if (newerWayFor(planOf(next.account))) {
+				this.deps.newerWay?.add(replaces.account.clientId);
+				this.asked = name;
+				if (next.added) await this.deps.rpc.command("account_remove", { sessionId, provider, name: next.name });
+				return this.record(login.owner, provider, "replace", "one_more");
+			}
+			if (isNewer(next.account)) this.deps.newerWay?.add(next.account.clientId);
+			if (next.pinned) await this.deps.rpc.command("account_pin", { sessionId, provider, name: next.name });
+			if (next.order !== null) await this.deps.rpc.command("account_order", { sessionId, provider, names: next.order });
+			await this.deps.rpc.command("account_remove", { sessionId, provider, name });
+			this.record(login.owner, provider, "replace", "ok");
+		} catch (error) {
+			this.deps.log(`accounts replace failed: ${this.text(error)}`);
+		}
 	}
 
 	/**
@@ -552,11 +658,17 @@ export class AccountsService {
 			void this.respond(event.id, { value: login.slotId }).catch((error: unknown) => this.deps.log(`accounts name answer failed: ${this.text(error)}`));
 			return;
 		}
+		const options = method === "select" && Array.isArray(event.options) ? event.options.map(String) : undefined;
+		const own = options === undefined ? undefined : ownAnswer(login.provider, options, login.oneMore === true);
+		if (own !== undefined) {
+			void this.respond(event.id, { value: own }).catch((error: unknown) => this.deps.log(`accounts method answer failed: ${this.text(error)}`));
+			return;
+		}
 		login.prompt = {
 			dialogId: event.id, method, title,
 			...(typeof event.message === "string" ? { message: event.message } : {}),
 			...(typeof event.placeholder === "string" ? { placeholder: event.placeholder } : {}),
-			...(method === "select" && Array.isArray(event.options) ? { options: event.options.map(String) } : {}),
+			...(options === undefined ? {} : { options }),
 			secret: method === "input" || method === "editor",
 		};
 		login.phase = "prompt";
@@ -758,6 +870,8 @@ export class AccountsService {
 			...(login.progress === undefined ? {} : { progress: login.progress }),
 			...(login.prompt === undefined ? {} : { prompt: { ...login.prompt } }),
 			...(login.method === undefined ? {} : { method: login.method }),
+			...(login.opened === undefined ? {} : { opened: login.opened }),
+			...(login.seen === undefined ? {} : { seen: login.seen }),
 			...(login.error === undefined ? {} : { error: login.error }),
 			...(login.message === undefined ? {} : { message: login.message }),
 		};

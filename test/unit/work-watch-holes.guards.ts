@@ -172,6 +172,25 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			ok(w.alertText(work).endsWith("A card this work raised is still open in the operator's inbox."), w.alertText(work));
 		}
 	}),
+	guard("bug 1024: a question that an instruction without a report released explains the rest of the work, but no run that hangs, no missing report and no other lost wait", (w) => {
+		const note = { instructions: "note", report: "none" };
+		const ends: Record<string, (work: Work, card: string) => void> = {
+			rests: (work, card) => { w.send(work, note); bind(w, card, "closed", "instruction_released"); stop(w, work); },
+			hangs: (work, card) => { w.send(work, note); bind(w, card, "closed", "instruction_released"); },
+			owes: (work, card) => { w.send(work, { instructions: "next" }); bind(w, card, "closed", "instruction_released"); stop(w, work); },
+			lost: (work, card) => { bind(w, card, "closed", "engine_wait_closed"); stop(w, work); },
+		};
+		const works = Object.entries(ends).map(([name, end]) => {
+			const work = w.work(name);
+			w.event(work, "agent_start");
+			return { name, end, work, card: question(w, work) };
+		});
+		w.clock(5);
+		for (const { end, work, card } of works) end(work, card);
+		for (const minute of [5, 15, 25, 35, 45, DAY]) w.at(minute);
+		deepStrictEqual(works.map(({ name, work }) => [name, told(w, work).length > 0, w.requests.some((text) => text.includes(work.id))]),
+			[["rests", false, false], ["hangs", true, false], ["owes", true, true], ["lost", true, true]]);
+	}),
 	guard("bug 847 pair: a work that waits for its card stays silent, whatever ran before, and across a gateway restart", async (w) => {
 		const [plain, restarted] = [await w.connected("plain"), await w.connected("restarted")];
 		w.clock(1);

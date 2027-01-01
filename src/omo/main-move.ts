@@ -4,8 +4,11 @@ import type { OmoEvent } from "./client.ts";
  * Bug 704: an update moves main to the new engine first and checks it there; running work follows only when this says `moved`
  * (src/update/handoff.ts). The check calls no model of its own: main must open from the same file with the same model, and a turn
  * that was running must get an answer from the model on the new engine. An idle main is checked by its open and its state alone.
+ *
+ * Bug 1017: `connecting` says that this gateway has no link to the engines yet, as after a restart, so the move has not begun and nothing
+ * is known about main. It is a mark on `moving`, because an update that does not know it then asks again instead of taking it for an end.
  */
-export type MainMove = { readonly state: "moving" | "moved" | "unsupported" } | { readonly state: "failed"; readonly reason: string };
+export type MainMove = { readonly state: "moving"; readonly connecting?: true } | { readonly state: "moved" | "unsupported" } | { readonly state: "failed"; readonly reason: string };
 
 export interface MainState {
 	readonly sessionId?: unknown;
@@ -16,8 +19,8 @@ export interface MainState {
 export interface MainMoveDeps {
 	/** True when the active generation holds this session. */
 	readonly onActive: (sessionId: string) => boolean;
-	/** False when an old generation's engine cannot release a session at a step boundary: it drains its turns to their end. */
-	readonly supported: () => boolean;
+	/** False when an old generation's engine cannot release a session at a step boundary: it drains its turns to their end. Null: not known yet. */
+	readonly supported: () => boolean | null;
 	/** Asks the generation that holds the session to release it at its next step boundary. */
 	readonly handOff: (sessionId: string) => Promise<unknown>;
 	/** Opens main where its session is, else on the active generation; null when main has no conversation file yet. */
@@ -45,8 +48,10 @@ export class MainMover {
 	 */
 	poll(): MainMove {
 		if (this.result === null) {
+			const supported = this.deps.supported();
+			if (supported === null) return { state: "moving", connecting: true };
 			this.result = { state: "moving" };
-			void this.move()
+			void this.move(supported)
 				.catch((error: unknown): MainMove => ({ state: "failed", reason: error instanceof Error ? error.message : String(error) }))
 				.then((result) => { this.result = result; });
 		}
@@ -74,9 +79,9 @@ export class MainMover {
 		});
 	}
 
-	private async move(): Promise<MainMove> {
+	private async move(supported: boolean): Promise<MainMove> {
 		for (const seen of [this.closed, this.answered, this.settled]) seen.clear();
-		if (!this.deps.supported()) return { state: "unsupported" };
+		if (!supported) return { state: "unsupported" };
 		let main = await this.deps.open();
 		if (main === null) return { state: "moved" };
 		let before: MainState | null = null;

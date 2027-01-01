@@ -1,0 +1,3474 @@
+{
+	"phase": "after",
+	"page": "this checkout",
+	"browser": "Chrome/159.0.8154.113",
+	"at": "2027-01-01T06:57:48.993Z",
+	"failures": [
+		"settings/idle/ko/1440: Error: timeout waiting for the accounts section",
+		"settings/choose-claude/ko/390: Error: timeout waiting for the accounts section",
+		"settings/open-claude/ko/1440: Error: timeout waiting for the accounts section",
+		"settings/done/ko/1440: Error: timeout waiting for the accounts section",
+		"settings/done/ko/390: Error: timeout waiting for the accounts section",
+		"settings/failed-cancelled/ko/1440: Error: timeout waiting for the accounts section",
+		"real sign-in: a check did not hold (see facts-after.json, real.checks)"
+	],
+	"captures": [
+		{
+			"name": "setup-idle-1440-light-ko-after",
+			"lang": "ko",
+			"stage": null,
+			"text": null,
+			"mains": [
+				"로그인",
+				"로그인"
+			],
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": [],
+			"next": false,
+			"sent": [],
+			"tabs": []
+		},
+		{
+			"name": "setup-idle-390-light-ko-after",
+			"lang": "ko",
+			"stage": null,
+			"text": null,
+			"mains": [
+				"로그인",
+				"로그인"
+			],
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": [],
+			"next": false,
+			"sent": [],
+			"tabs": []
+		},
+		{
+			"name": "setup-starting-1440-light-ko-after",
+			"lang": "ko",
+			"stage": "starting",
+			"text": "로그인을 시작하는 중… 로그인 취소",
+			"mains": [],
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": [],
+			"next": false,
+			"sent": [
+				"POST /api/accounts/login"
+			],
+			"tabs": []
+		},
+		{
+			"name": "setup-starting-390-light-ko-after",
+			"lang": "ko",
+			"stage": "starting",
+			"text": "로그인을 시작하는 중… 로그인 취소",
+			"mains": [],
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": [],
+			"next": false,
+			"sent": [
+				"POST /api/accounts/login"
+			],
+			"tabs": []
+		},
+		{
+			"name": "setup-choose-claude-1440-light-ko-after",
+			"lang": "ko",
+			"stage": "choose",
+			"text": "로그인 방법을 고르세요 브라우저로 로그인 권장 버튼을 누르고 승인하면 끝납니다. 복사할 코드가 없습니다. 코드로 로그인 Claude 페이지에 나오는 코드를 복사해 여기에 붙여 넣습니다. 로그인 취소",
+			"mains": [
+				"브라우저로 로그인"
+			],
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": [],
+			"next": false,
+			"sent": [
+				"POST /api/accounts/login"
+			],
+			"tabs": []
+		},
+		{
+			"name": "setup-choose-claude-1440-dark-ko-after",
+			"lang": "ko",
+			"stage": "choose",
+			"text": "로그인 방법을 고르세요 브라우저로 로그인 권장 버튼을 누르고 승인하면 끝납니다. 복사할 코드가 없습니다. 코드로 로그인 Claude 페이지에 나오는 코드를 복사해 여기에 붙여 넣습니다. 로그인 취소",
+			"mains": [
+				"브라우저로 로그인"
+			],
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": [],
+			"next": false,
+			"sent": [
+				"POST /api/accounts/login"
+			],
+			"tabs": []
+		},
+		{
+			"name": "setup-choose-claude-390-light-ko-after",
+			"lang": "ko",
+			"stage": "choose",
+			"text": "로그인 방법을 고르세요 브라우저로 로그인 권장 버튼을 누르고 승인하면 끝납니다. 복사할 코드가 없습니다. 코드로 로그인 Claude 페이지에 나오는 코드를 복사해 여기에 붙여 넣습니다. 로그인 취소",
+			"mains": [
+				"브라우저로 로그인"
+			],
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": [],
+			"next": false,
+			"sent": [
+				"POST /api/accounts/login"
+			],
+			"tabs": []
+		},
+		{
+			"name": "setup-choose-claude-390-dark-ko-after",
+			"lang": "ko",
+			"stage": "choose",
+			"text": "로그인 방법을 고르세요 브라우저로 로그인 권장 버튼을 누르고 승인하면 끝납니다. 복사할 코드가 없습니다. 코드로 로그인 Claude 페이지에 나오는 코드를 복사해 여기에 붙여 넣습니다. 로그인 취소",
+			"mains": [
+				"브라우저로 로그인"
+			],
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": [],
+			"next": false,
+			"sent": [
+				"POST /api/accounts/login"
+			],
+			"tabs": []
+		},
+		{
+			"name": "setup-choose-claude-1440-light-en-after",
+			"lang": "en",
+			"stage": "choose",
+			"text": "Choose how to sign in Sign in with the browser Recommended Press a button, approve, and you are done. There is no code to copy. Sign in with a code The Claude page shows a code. You copy it and paste it here. Cancel sign-in",
+			"mains": [
+				"Sign in with the browser"
+			],
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": [],
+			"next": false,
+			"sent": [
+				"POST /api/accounts/login"
+			],
+			"tabs": []
+		},
+		{
+			"name": "setup-choose-claude-1440-dark-en-after",
+			"lang": "en",
+			"stage": "choose",
+			"text": "Choose how to sign in Sign in with the browser Recommended Press a button, approve, and you are done. There is no code to copy. Sign in with a code The Claude page shows a code. You copy it and paste it here. Cancel sign-in",
+			"mains": [
+				"Sign in with the browser"
+			],
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": [],
+			"next": false,
+			"sent": [
+				"POST /api/accounts/login"
+			],
+			"tabs": []
+		},
+		{
+			"name": "setup-choose-claude-390-light-en-after",
+			"lang": "en",
+			"stage": "choose",
+			"text": "Choose how to sign in Sign in with the browser Recommended Press a button, approve, and you are done. There is no code to copy. Sign in with a code The Claude page shows a code. You copy it and paste it here. Cancel sign-in",
+			"mains": [
+				"Sign in with the browser"
+			],
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": [],
+			"next": false,
+			"sent": [
+				"POST /api/accounts/login"
+			],
+			"tabs": []
+		},
+		{
+			"name": "setup-choose-claude-390-dark-en-after",
+			"lang": "en",
+			"stage": "choose",
+			"text": "Choose how to sign in Sign in with the browser Recommended Press a button, approve, and you are done. There is no code to copy. Sign in with a code The Claude page shows a code. You copy it and paste it here. Cancel sign-in",
+			"mains": [
+				"Sign in with the browser"
+			],
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": [],
+			"next": false,
+			"sent": [
+				"POST /api/accounts/login"
+			],
+			"tabs": []
+		},
+		{
+			"name": "setup-open-claude-1440-light-ko-after",
+			"lang": "ko",
+			"stage": "open",
+			"text": "로그인하는 방법 아래 버튼을 누르세요. 새 탭에서 로그인하고 승인하세요. 이 화면으로 돌아와 기다리세요. 더 누를 것은 없습니다. 로그인 페이지 열기 잘 안 될 때 로그인 취소",
+			"mains": [
+				"로그인 페이지 열기"
+			],
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": [],
+			"next": false,
+			"sent": [
+				"POST /api/accounts/login",
+				"POST /api/accounts/login/answer"
+			],
+			"tabs": []
+		},
+		{
+			"name": "setup-open-claude-1440-dark-ko-after",
+			"lang": "ko",
+			"stage": "open",
+			"text": "로그인하는 방법 아래 버튼을 누르세요. 새 탭에서 로그인하고 승인하세요. 이 화면으로 돌아와 기다리세요. 더 누를 것은 없습니다. 로그인 페이지 열기 잘 안 될 때 로그인 취소",
+			"mains": [
+				"로그인 페이지 열기"
+			],
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": [],
+			"next": false,
+			"sent": [
+				"POST /api/accounts/login",
+				"POST /api/accounts/login/answer"
+			],
+			"tabs": []
+		},
+		{
+			"name": "setup-open-claude-390-light-ko-after",
+			"lang": "ko",
+			"stage": "open",
+			"text": "로그인하는 방법 아래 버튼을 누르세요. 새 탭에서 로그인하고 승인하세요. 이 화면으로 돌아와 기다리세요. 더 누를 것은 없습니다. 로그인 페이지 열기 잘 안 될 때 로그인 취소",
+			"mains": [
+				"로그인 페이지 열기"
+			],
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": [],
+			"next": false,
+			"sent": [
+				"POST /api/accounts/login",
+				"POST /api/accounts/login/answer"
+			],
+			"tabs": []
+		},
+		{
+			"name": "setup-open-claude-390-dark-ko-after",
+			"lang": "ko",
+			"stage": "open",
+			"text": "로그인하는 방법 아래 버튼을 누르세요. 새 탭에서 로그인하고 승인하세요. 이 화면으로 돌아와 기다리세요. 더 누를 것은 없습니다. 로그인 페이지 열기 잘 안 될 때 로그인 취소",
+			"mains": [
+				"로그인 페이지 열기"
+			],
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": [],
+			"next": false,
+			"sent": [
+				"POST /api/accounts/login",
+				"POST /api/accounts/login/answer"
+			],
+			"tabs": []
+		},
+		{
+			"name": "setup-open-claude-1440-light-en-after",
+			"lang": "en",
+			"stage": "open",
+			"text": "How to sign in Press the button below. Sign in and approve in the new tab. Come back to this page and wait. There is nothing else to press. Open the sign-in page If it does not work Cancel sign-in",
+			"mains": [
+				"Open the sign-in page"
+			],
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": [],
+			"next": false,
+			"sent": [
+				"POST /api/accounts/login",
+				"POST /api/accounts/login/answer"
+			],
+			"tabs": []
+		},
+		{
+			"name": "setup-open-claude-1440-dark-en-after",
+			"lang": "en",
+			"stage": "open",
+			"text": "How to sign in Press the button below. Sign in and approve in the new tab. Come back to this page and wait. There is nothing else to press. Open the sign-in page If it does not work Cancel sign-in",
+			"mains": [
+				"Open the sign-in page"
+			],
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": [],
+			"next": false,
+			"sent": [
+				"POST /api/accounts/login",
+				"POST /api/accounts/login/answer"
+			],
+			"tabs": []
+		},
+		{
+			"name": "setup-open-claude-390-light-en-after",
+			"lang": "en",
+			"stage": "open",
+			"text": "How to sign in Press the button below. Sign in and approve in the new tab. Come back to this page and wait. There is nothing else to press. Open the sign-in page If it does not work Cancel sign-in",
+			"mains": [
+				"Open the sign-in page"
+			],
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": [],
+			"next": false,
+			"sent": [
+				"POST /api/accounts/login",
+				"POST /api/accounts/login/answer"
+			],
+			"tabs": []
+		},
+		{
+			"name": "setup-open-claude-390-dark-en-after",
+			"lang": "en",
+			"stage": "open",
+			"text": "How to sign in Press the button below. Sign in and approve in the new tab. Come back to this page and wait. There is nothing else to press. Open the sign-in page If it does not work Cancel sign-in",
+			"mains": [
+				"Open the sign-in page"
+			],
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": [],
+			"next": false,
+			"sent": [
+				"POST /api/accounts/login",
+				"POST /api/accounts/login/answer"
+			],
+			"tabs": []
+		},
+		{
+			"name": "setup-waiting-claude-1440-light-ko-after",
+			"lang": "ko",
+			"stage": "waiting",
+			"text": "다른 탭에서 로그인이 끝나기를 기다리는 중… 여기서는 아무것도 누르지 않아도 됩니다. 끝나면 저절로 “로그인됨”으로 바뀝니다. 페이지 다시 열기 잘 안 될 때 로그인 취소",
+			"mains": [],
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": [],
+			"next": false,
+			"sent": [
+				"POST /api/accounts/login",
+				"POST /api/accounts/login/answer",
+				"POST /api/accounts/login/opened"
+			],
+			"tabs": [
+				"about:blank",
+				"https://example.com/oauth/authorize?response_type=code&client_id=capture-client&redirect_uri=http%3A%2F%2Flocalhost%3A1455%2Fauth%2Fcallback&scope=profile+offline_access&code_challenge_method=S256&code_challenge=capture-challenge-capture-challenge-capture&state=capture-state-capture-state"
+			]
+		},
+		{
+			"name": "setup-waiting-claude-1440-dark-ko-after",
+			"lang": "ko",
+			"stage": "waiting",
+			"text": "다른 탭에서 로그인이 끝나기를 기다리는 중… 여기서는 아무것도 누르지 않아도 됩니다. 끝나면 저절로 “로그인됨”으로 바뀝니다. 페이지 다시 열기 잘 안 될 때 로그인 취소",
+			"mains": [],
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": [],
+			"next": false,
+			"sent": [
+				"POST /api/accounts/login",
+				"POST /api/accounts/login/answer",
+				"POST /api/accounts/login/opened"
+			],
+			"tabs": [
+				"about:blank",
+				"https://example.com/oauth/authorize?response_type=code&client_id=capture-client&redirect_uri=http%3A%2F%2Flocalhost%3A1455%2Fauth%2Fcallback&scope=profile+offline_access&code_challenge_method=S256&code_challenge=capture-challenge-capture-challenge-capture&state=capture-state-capture-state"
+			]
+		},
+		{
+			"name": "setup-waiting-claude-390-light-ko-after",
+			"lang": "ko",
+			"stage": "waiting",
+			"text": "다른 탭에서 로그인이 끝나기를 기다리는 중… 여기서는 아무것도 누르지 않아도 됩니다. 끝나면 저절로 “로그인됨”으로 바뀝니다. 페이지 다시 열기 잘 안 될 때 로그인 취소",
+			"mains": [],
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": [],
+			"next": false,
+			"sent": [
+				"POST /api/accounts/login",
+				"POST /api/accounts/login/answer",
+				"POST /api/accounts/login/opened"
+			],
+			"tabs": [
+				"https://example.com/oauth/authorize?response_type=code&client_id=capture-client&redirect_uri=http%3A%2F%2Flocalhost%3A1455%2Fauth%2Fcallback&scope=profile+offline_access&code_challenge_method=S256&code_challenge=capture-challenge-capture-challenge-capture&state=capture-state-capture-state"
+			]
+		},
+		{
+			"name": "setup-waiting-claude-390-dark-ko-after",
+			"lang": "ko",
+			"stage": "waiting",
+			"text": "다른 탭에서 로그인이 끝나기를 기다리는 중… 여기서는 아무것도 누르지 않아도 됩니다. 끝나면 저절로 “로그인됨”으로 바뀝니다. 페이지 다시 열기 잘 안 될 때 로그인 취소",
+			"mains": [],
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": [],
+			"next": false,
+			"sent": [
+				"POST /api/accounts/login",
+				"POST /api/accounts/login/answer",
+				"POST /api/accounts/login/opened"
+			],
+			"tabs": [
+				"https://example.com/oauth/authorize?response_type=code&client_id=capture-client&redirect_uri=http%3A%2F%2Flocalhost%3A1455%2Fauth%2Fcallback&scope=profile+offline_access&code_challenge_method=S256&code_challenge=capture-challenge-capture-challenge-capture&state=capture-state-capture-state"
+			]
+		},
+		{
+			"name": "setup-waiting-claude-1440-light-en-after",
+			"lang": "en",
+			"stage": "waiting",
+			"text": "Waiting for you to finish in the other tab… You do not need to press anything here. This changes to “Signed in” by itself. Open the page again If it does not work Cancel sign-in",
+			"mains": [],
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": [],
+			"next": false,
+			"sent": [
+				"POST /api/accounts/login",
+				"POST /api/accounts/login/answer",
+				"POST /api/accounts/login/opened"
+			],
+			"tabs": [
+				"https://example.com/oauth/authorize?response_type=code&client_id=capture-client&redirect_uri=http%3A%2F%2Flocalhost%3A1455%2Fauth%2Fcallback&scope=profile+offline_access&code_challenge_method=S256&code_challenge=capture-challenge-capture-challenge-capture&state=capture-state-capture-state"
+			]
+		},
+		{
+			"name": "setup-waiting-claude-1440-dark-en-after",
+			"lang": "en",
+			"stage": "waiting",
+			"text": "Waiting for you to finish in the other tab… You do not need to press anything here. This changes to “Signed in” by itself. Open the page again If it does not work Cancel sign-in",
+			"mains": [],
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": [],
+			"next": false,
+			"sent": [
+				"POST /api/accounts/login",
+				"POST /api/accounts/login/answer",
+				"POST /api/accounts/login/opened"
+			],
+			"tabs": [
+				"https://example.com/oauth/authorize?response_type=code&client_id=capture-client&redirect_uri=http%3A%2F%2Flocalhost%3A1455%2Fauth%2Fcallback&scope=profile+offline_access&code_challenge_method=S256&code_challenge=capture-challenge-capture-challenge-capture&state=capture-state-capture-state"
+			]
+		},
+		{
+			"name": "setup-waiting-claude-390-light-en-after",
+			"lang": "en",
+			"stage": "waiting",
+			"text": "Waiting for you to finish in the other tab… You do not need to press anything here. This changes to “Signed in” by itself. Open the page again If it does not work Cancel sign-in",
+			"mains": [],
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": [],
+			"next": false,
+			"sent": [
+				"POST /api/accounts/login",
+				"POST /api/accounts/login/answer",
+				"POST /api/accounts/login/opened"
+			],
+			"tabs": [
+				"https://example.com/oauth/authorize?response_type=code&client_id=capture-client&redirect_uri=http%3A%2F%2Flocalhost%3A1455%2Fauth%2Fcallback&scope=profile+offline_access&code_challenge_method=S256&code_challenge=capture-challenge-capture-challenge-capture&state=capture-state-capture-state"
+			]
+		},
+		{
+			"name": "setup-waiting-claude-390-dark-en-after",
+			"lang": "en",
+			"stage": "waiting",
+			"text": "Waiting for you to finish in the other tab… You do not need to press anything here. This changes to “Signed in” by itself. Open the page again If it does not work Cancel sign-in",
+			"mains": [],
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": [],
+			"next": false,
+			"sent": [
+				"POST /api/accounts/login",
+				"POST /api/accounts/login/answer",
+				"POST /api/accounts/login/opened"
+			],
+			"tabs": [
+				"https://example.com/oauth/authorize?response_type=code&client_id=capture-client&redirect_uri=http%3A%2F%2Flocalhost%3A1455%2Fauth%2Fcallback&scope=profile+offline_access&code_challenge_method=S256&code_challenge=capture-challenge-capture-challenge-capture&state=capture-state-capture-state"
+			]
+		},
+		{
+			"name": "setup-waiting-claude-reloaded-1440-light-ko-after",
+			"lang": "ko",
+			"stage": "waiting",
+			"text": "다른 탭에서 로그인이 끝나기를 기다리는 중… 여기서는 아무것도 누르지 않아도 됩니다. 끝나면 저절로 “로그인됨”으로 바뀝니다. 페이지 다시 열기 잘 안 될 때 로그인 취소",
+			"mains": [],
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": [],
+			"next": false,
+			"sent": [
+				"POST /api/accounts/login",
+				"POST /api/accounts/login/answer",
+				"POST /api/accounts/login/opened"
+			],
+			"tabs": [
+				"https://example.com/oauth/authorize?response_type=code&client_id=capture-client&redirect_uri=http%3A%2F%2Flocalhost%3A1455%2Fauth%2Fcallback&scope=profile+offline_access&code_challenge_method=S256&code_challenge=capture-challenge-capture-challenge-capture&state=capture-state-capture-state"
+			]
+		},
+		{
+			"name": "setup-waiting-claude-reloaded-1440-dark-ko-after",
+			"lang": "ko",
+			"stage": "waiting",
+			"text": "다른 탭에서 로그인이 끝나기를 기다리는 중… 여기서는 아무것도 누르지 않아도 됩니다. 끝나면 저절로 “로그인됨”으로 바뀝니다. 페이지 다시 열기 잘 안 될 때 로그인 취소",
+			"mains": [],
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": [],
+			"next": false,
+			"sent": [
+				"POST /api/accounts/login",
+				"POST /api/accounts/login/answer",
+				"POST /api/accounts/login/opened"
+			],
+			"tabs": [
+				"https://example.com/oauth/authorize?response_type=code&client_id=capture-client&redirect_uri=http%3A%2F%2Flocalhost%3A1455%2Fauth%2Fcallback&scope=profile+offline_access&code_challenge_method=S256&code_challenge=capture-challenge-capture-challenge-capture&state=capture-state-capture-state"
+			]
+		},
+		{
+			"name": "setup-waiting-claude-reloaded-390-light-ko-after",
+			"lang": "ko",
+			"stage": "waiting",
+			"text": "다른 탭에서 로그인이 끝나기를 기다리는 중… 여기서는 아무것도 누르지 않아도 됩니다. 끝나면 저절로 “로그인됨”으로 바뀝니다. 페이지 다시 열기 잘 안 될 때 로그인 취소",
+			"mains": [],
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": [],
+			"next": false,
+			"sent": [
+				"POST /api/accounts/login",
+				"POST /api/accounts/login/answer",
+				"POST /api/accounts/login/opened"
+			],
+			"tabs": [
+				"https://example.com/oauth/authorize?response_type=code&client_id=capture-client&redirect_uri=http%3A%2F%2Flocalhost%3A1455%2Fauth%2Fcallback&scope=profile+offline_access&code_challenge_method=S256&code_challenge=capture-challenge-capture-challenge-capture&state=capture-state-capture-state"
+			]
+		},
+		{
+			"name": "setup-waiting-claude-reloaded-390-dark-ko-after",
+			"lang": "ko",
+			"stage": "waiting",
+			"text": "다른 탭에서 로그인이 끝나기를 기다리는 중… 여기서는 아무것도 누르지 않아도 됩니다. 끝나면 저절로 “로그인됨”으로 바뀝니다. 페이지 다시 열기 잘 안 될 때 로그인 취소",
+			"mains": [],
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": [],
+			"next": false,
+			"sent": [
+				"POST /api/accounts/login",
+				"POST /api/accounts/login/answer",
+				"POST /api/accounts/login/opened"
+			],
+			"tabs": [
+				"https://example.com/oauth/authorize?response_type=code&client_id=capture-client&redirect_uri=http%3A%2F%2Flocalhost%3A1455%2Fauth%2Fcallback&scope=profile+offline_access&code_challenge_method=S256&code_challenge=capture-challenge-capture-challenge-capture&state=capture-state-capture-state"
+			]
+		},
+		{
+			"name": "setup-waiting-claude-reloaded-1440-light-en-after",
+			"lang": "en",
+			"stage": "waiting",
+			"text": "Waiting for you to finish in the other tab… You do not need to press anything here. This changes to “Signed in” by itself. Open the page again If it does not work Cancel sign-in",
+			"mains": [],
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": [],
+			"next": false,
+			"sent": [
+				"POST /api/accounts/login",
+				"POST /api/accounts/login/answer",
+				"POST /api/accounts/login/opened"
+			],
+			"tabs": [
+				"https://example.com/oauth/authorize?response_type=code&client_id=capture-client&redirect_uri=http%3A%2F%2Flocalhost%3A1455%2Fauth%2Fcallback&scope=profile+offline_access&code_challenge_method=S256&code_challenge=capture-challenge-capture-challenge-capture&state=capture-state-capture-state"
+			]
+		},
+		{
+			"name": "setup-waiting-claude-reloaded-1440-dark-en-after",
+			"lang": "en",
+			"stage": "waiting",
+			"text": "Waiting for you to finish in the other tab… You do not need to press anything here. This changes to “Signed in” by itself. Open the page again If it does not work Cancel sign-in",
+			"mains": [],
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": [],
+			"next": false,
+			"sent": [
+				"POST /api/accounts/login",
+				"POST /api/accounts/login/answer",
+				"POST /api/accounts/login/opened"
+			],
+			"tabs": [
+				"https://example.com/oauth/authorize?response_type=code&client_id=capture-client&redirect_uri=http%3A%2F%2Flocalhost%3A1455%2Fauth%2Fcallback&scope=profile+offline_access&code_challenge_method=S256&code_challenge=capture-challenge-capture-challenge-capture&state=capture-state-capture-state"
+			]
+		},
+		{
+			"name": "setup-waiting-claude-reloaded-390-light-en-after",
+			"lang": "en",
+			"stage": "waiting",
+			"text": "Waiting for you to finish in the other tab… You do not need to press anything here. This changes to “Signed in” by itself. Open the page again If it does not work Cancel sign-in",
+			"mains": [],
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": [],
+			"next": false,
+			"sent": [
+				"POST /api/accounts/login",
+				"POST /api/accounts/login/answer",
+				"POST /api/accounts/login/opened"
+			],
+			"tabs": [
+				"https://example.com/oauth/authorize?response_type=code&client_id=capture-client&redirect_uri=http%3A%2F%2Flocalhost%3A1455%2Fauth%2Fcallback&scope=profile+offline_access&code_challenge_method=S256&code_challenge=capture-challenge-capture-challenge-capture&state=capture-state-capture-state"
+			]
+		},
+		{
+			"name": "setup-waiting-claude-reloaded-390-dark-en-after",
+			"lang": "en",
+			"stage": "waiting",
+			"text": "Waiting for you to finish in the other tab… You do not need to press anything here. This changes to “Signed in” by itself. Open the page again If it does not work Cancel sign-in",
+			"mains": [],
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": [],
+			"next": false,
+			"sent": [
+				"POST /api/accounts/login",
+				"POST /api/accounts/login/answer",
+				"POST /api/accounts/login/opened"
+			],
+			"tabs": [
+				"https://example.com/oauth/authorize?response_type=code&client_id=capture-client&redirect_uri=http%3A%2F%2Flocalhost%3A1455%2Fauth%2Fcallback&scope=profile+offline_access&code_challenge_method=S256&code_challenge=capture-challenge-capture-challenge-capture&state=capture-state-capture-state"
+			]
+		},
+		{
+			"name": "setup-open-chatgpt-1440-light-ko-after",
+			"lang": "ko",
+			"stage": "open",
+			"text": "로그인하는 방법 아래 버튼을 누르세요. 새 탭에서 로그인하고 승인하세요. 이 화면으로 돌아와 기다리세요. 더 누를 것은 없습니다. 로그인 페이지 열기 잘 안 될 때 로그인 취소",
+			"mains": [
+				"로그인 페이지 열기"
+			],
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": [],
+			"next": false,
+			"sent": [
+				"POST /api/accounts/login"
+			],
+			"tabs": []
+		},
+		{
+			"name": "setup-open-chatgpt-390-light-ko-after",
+			"lang": "ko",
+			"stage": "open",
+			"text": "로그인하는 방법 아래 버튼을 누르세요. 새 탭에서 로그인하고 승인하세요. 이 화면으로 돌아와 기다리세요. 더 누를 것은 없습니다. 로그인 페이지 열기 잘 안 될 때 로그인 취소",
+			"mains": [
+				"로그인 페이지 열기"
+			],
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": [],
+			"next": false,
+			"sent": [
+				"POST /api/accounts/login"
+			],
+			"tabs": []
+		},
+		{
+			"name": "setup-waiting-chatgpt-1440-light-ko-after",
+			"lang": "ko",
+			"stage": "waiting",
+			"text": "다른 탭에서 로그인이 끝나기를 기다리는 중… 여기서는 아무것도 누르지 않아도 됩니다. 끝나면 저절로 “로그인됨”으로 바뀝니다. 페이지 다시 열기 잘 안 될 때 로그인 취소",
+			"mains": [],
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": [],
+			"next": false,
+			"sent": [
+				"POST /api/accounts/login",
+				"POST /api/accounts/login/opened"
+			],
+			"tabs": [
+				"https://example.com/oauth/authorize?response_type=code&client_id=capture-client&redirect_uri=http%3A%2F%2Flocalhost%3A1455%2Fauth%2Fcallback&scope=profile+offline_access&code_challenge_method=S256&code_challenge=capture-challenge-capture-challenge-capture&state=capture-state-capture-state"
+			]
+		},
+		{
+			"name": "setup-waiting-chatgpt-390-light-ko-after",
+			"lang": "ko",
+			"stage": "waiting",
+			"text": "다른 탭에서 로그인이 끝나기를 기다리는 중… 여기서는 아무것도 누르지 않아도 됩니다. 끝나면 저절로 “로그인됨”으로 바뀝니다. 페이지 다시 열기 잘 안 될 때 로그인 취소",
+			"mains": [],
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": [],
+			"next": false,
+			"sent": [
+				"POST /api/accounts/login",
+				"POST /api/accounts/login/opened"
+			],
+			"tabs": [
+				"https://example.com/oauth/authorize?response_type=code&client_id=capture-client&redirect_uri=http%3A%2F%2Flocalhost%3A1455%2Fauth%2Fcallback&scope=profile+offline_access&code_challenge_method=S256&code_challenge=capture-challenge-capture-challenge-capture&state=capture-state-capture-state"
+			]
+		},
+		{
+			"name": "setup-ask-code-1440-light-ko-after",
+			"lang": "ko",
+			"stage": "ask",
+			"text": "로그인 과정에서 묻습니다: 아래 버튼을 누르세요. 새 탭에서 로그인하세요. 이 화면으로 돌아와 아래 질문에 답하세요. 로그인 페이지 열기 Paste the code Anthropic shows after you sign in: Claude 페이지에서 로그인한 뒤 화면에 나온 코드를 붙여 넣으세요. 보내기 잘 안 될 때 로그인 취소",
+			"mains": [
+				"로그인 페이지 열기"
+			],
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": [],
+			"next": false,
+			"sent": [
+				"POST /api/accounts/login",
+				"POST /api/accounts/login/answer"
+			],
+			"tabs": []
+		},
+		{
+			"name": "setup-ask-code-390-light-ko-after",
+			"lang": "ko",
+			"stage": "ask",
+			"text": "로그인 과정에서 묻습니다: 아래 버튼을 누르세요. 새 탭에서 로그인하세요. 이 화면으로 돌아와 아래 질문에 답하세요. 로그인 페이지 열기 Paste the code Anthropic shows after you sign in: Claude 페이지에서 로그인한 뒤 화면에 나온 코드를 붙여 넣으세요. 보내기 잘 안 될 때 로그인 취소",
+			"mains": [
+				"로그인 페이지 열기"
+			],
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": [],
+			"next": false,
+			"sent": [
+				"POST /api/accounts/login",
+				"POST /api/accounts/login/answer"
+			],
+			"tabs": []
+		},
+		{
+			"name": "setup-ask-name-1440-light-ko-after",
+			"lang": "ko",
+			"stage": "ask",
+			"text": "로그인 과정에서 묻습니다: Name for this account (existing: default; press Enter to add account-2, or type an existing name to refresh it) 새 계정의 이름을 입력하세요. 비워 두면 제안된 이름을 씁니다. 보내기 로그인 취소",
+			"mains": [
+				"보내기",
+				"다음"
+			],
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": [],
+			"next": true,
+			"sent": [
+				"POST /api/accounts/login"
+			],
+			"tabs": []
+		},
+		{
+			"name": "setup-ask-name-390-light-ko-after",
+			"lang": "ko",
+			"stage": "ask",
+			"text": "로그인 과정에서 묻습니다: Name for this account (existing: default; press Enter to add account-2, or type an existing name to refresh it) 새 계정의 이름을 입력하세요. 비워 두면 제안된 이름을 씁니다. 보내기 로그인 취소",
+			"mains": [
+				"보내기",
+				"다음"
+			],
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": [],
+			"next": true,
+			"sent": [
+				"POST /api/accounts/login"
+			],
+			"tabs": []
+		},
+		{
+			"name": "setup-ask-other-1440-light-ko-after",
+			"lang": "ko",
+			"stage": "other",
+			"text": "로그인 과정에서 묻습니다: Replace the sign-in that is stored for this account? Claude 페이지에서 로그인한 뒤 화면에 나온 코드를 붙여 넣으세요. 이 화면에서는 이런 질문에 답할 수 없습니다. 취소한 뒤 터미널에서 로그인하세요. 로그인 취소",
+			"mains": [],
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": [],
+			"next": false,
+			"sent": [
+				"POST /api/accounts/login"
+			],
+			"tabs": []
+		},
+		{
+			"name": "setup-ask-other-390-light-ko-after",
+			"lang": "ko",
+			"stage": "other",
+			"text": "로그인 과정에서 묻습니다: Replace the sign-in that is stored for this account? Claude 페이지에서 로그인한 뒤 화면에 나온 코드를 붙여 넣으세요. 이 화면에서는 이런 질문에 답할 수 없습니다. 취소한 뒤 터미널에서 로그인하세요. 로그인 취소",
+			"mains": [],
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": [],
+			"next": false,
+			"sent": [
+				"POST /api/accounts/login"
+			],
+			"tabs": []
+		},
+		{
+			"name": "setup-done-1440-light-ko-after",
+			"lang": "ko",
+			"stage": "done",
+			"text": "로그인됨",
+			"mains": [
+				"로그인",
+				"다음"
+			],
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": [],
+			"next": true,
+			"sent": [
+				"POST /api/accounts/login",
+				"POST /api/accounts/login/answer",
+				"POST /api/accounts/login/opened",
+				"POST /api/accounts/login/seen"
+			],
+			"tabs": [
+				"https://example.com/oauth/authorize?response_type=code&client_id=capture-client&redirect_uri=http%3A%2F%2Flocalhost%3A1455%2Fauth%2Fcallback&scope=profile+offline_access&code_challenge_method=S256&code_challenge=capture-challenge-capture-challenge-capture&state=capture-state-capture-state"
+			]
+		},
+		{
+			"name": "setup-done-1440-dark-ko-after",
+			"lang": "ko",
+			"stage": "done",
+			"text": "로그인됨",
+			"mains": [
+				"로그인",
+				"다음"
+			],
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": [],
+			"next": true,
+			"sent": [
+				"POST /api/accounts/login",
+				"POST /api/accounts/login/answer",
+				"POST /api/accounts/login/opened",
+				"POST /api/accounts/login/seen"
+			],
+			"tabs": [
+				"https://example.com/oauth/authorize?response_type=code&client_id=capture-client&redirect_uri=http%3A%2F%2Flocalhost%3A1455%2Fauth%2Fcallback&scope=profile+offline_access&code_challenge_method=S256&code_challenge=capture-challenge-capture-challenge-capture&state=capture-state-capture-state"
+			]
+		},
+		{
+			"name": "setup-done-390-light-ko-after",
+			"lang": "ko",
+			"stage": "done",
+			"text": "로그인됨",
+			"mains": [
+				"로그인",
+				"다음"
+			],
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": [],
+			"next": true,
+			"sent": [
+				"POST /api/accounts/login",
+				"POST /api/accounts/login/answer",
+				"POST /api/accounts/login/opened",
+				"POST /api/accounts/login/seen"
+			],
+			"tabs": [
+				"https://example.com/oauth/authorize?response_type=code&client_id=capture-client&redirect_uri=http%3A%2F%2Flocalhost%3A1455%2Fauth%2Fcallback&scope=profile+offline_access&code_challenge_method=S256&code_challenge=capture-challenge-capture-challenge-capture&state=capture-state-capture-state"
+			]
+		},
+		{
+			"name": "setup-done-390-dark-ko-after",
+			"lang": "ko",
+			"stage": "done",
+			"text": "로그인됨",
+			"mains": [
+				"로그인",
+				"다음"
+			],
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": [],
+			"next": true,
+			"sent": [
+				"POST /api/accounts/login",
+				"POST /api/accounts/login/answer",
+				"POST /api/accounts/login/opened",
+				"POST /api/accounts/login/seen"
+			],
+			"tabs": [
+				"https://example.com/oauth/authorize?response_type=code&client_id=capture-client&redirect_uri=http%3A%2F%2Flocalhost%3A1455%2Fauth%2Fcallback&scope=profile+offline_access&code_challenge_method=S256&code_challenge=capture-challenge-capture-challenge-capture&state=capture-state-capture-state"
+			]
+		},
+		{
+			"name": "setup-done-1440-light-en-after",
+			"lang": "en",
+			"stage": "done",
+			"text": "Signed in",
+			"mains": [
+				"Sign in",
+				"Next"
+			],
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": [],
+			"next": true,
+			"sent": [
+				"POST /api/accounts/login",
+				"POST /api/accounts/login/answer",
+				"POST /api/accounts/login/opened",
+				"POST /api/accounts/login/seen"
+			],
+			"tabs": [
+				"https://example.com/oauth/authorize?response_type=code&client_id=capture-client&redirect_uri=http%3A%2F%2Flocalhost%3A1455%2Fauth%2Fcallback&scope=profile+offline_access&code_challenge_method=S256&code_challenge=capture-challenge-capture-challenge-capture&state=capture-state-capture-state"
+			]
+		},
+		{
+			"name": "setup-done-1440-dark-en-after",
+			"lang": "en",
+			"stage": "done",
+			"text": "Signed in",
+			"mains": [
+				"Sign in",
+				"Next"
+			],
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": [],
+			"next": true,
+			"sent": [
+				"POST /api/accounts/login",
+				"POST /api/accounts/login/answer",
+				"POST /api/accounts/login/opened",
+				"POST /api/accounts/login/seen"
+			],
+			"tabs": [
+				"https://example.com/oauth/authorize?response_type=code&client_id=capture-client&redirect_uri=http%3A%2F%2Flocalhost%3A1455%2Fauth%2Fcallback&scope=profile+offline_access&code_challenge_method=S256&code_challenge=capture-challenge-capture-challenge-capture&state=capture-state-capture-state"
+			]
+		},
+		{
+			"name": "setup-done-390-light-en-after",
+			"lang": "en",
+			"stage": "done",
+			"text": "Signed in",
+			"mains": [
+				"Sign in",
+				"Next"
+			],
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": [],
+			"next": true,
+			"sent": [
+				"POST /api/accounts/login",
+				"POST /api/accounts/login/answer",
+				"POST /api/accounts/login/opened",
+				"POST /api/accounts/login/seen"
+			],
+			"tabs": [
+				"https://example.com/oauth/authorize?response_type=code&client_id=capture-client&redirect_uri=http%3A%2F%2Flocalhost%3A1455%2Fauth%2Fcallback&scope=profile+offline_access&code_challenge_method=S256&code_challenge=capture-challenge-capture-challenge-capture&state=capture-state-capture-state"
+			]
+		},
+		{
+			"name": "setup-done-390-dark-en-after",
+			"lang": "en",
+			"stage": "done",
+			"text": "Signed in",
+			"mains": [
+				"Sign in",
+				"Next"
+			],
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": [],
+			"next": true,
+			"sent": [
+				"POST /api/accounts/login",
+				"POST /api/accounts/login/answer",
+				"POST /api/accounts/login/opened",
+				"POST /api/accounts/login/seen"
+			],
+			"tabs": [
+				"https://example.com/oauth/authorize?response_type=code&client_id=capture-client&redirect_uri=http%3A%2F%2Flocalhost%3A1455%2Fauth%2Fcallback&scope=profile+offline_access&code_challenge_method=S256&code_challenge=capture-challenge-capture-challenge-capture&state=capture-state-capture-state"
+			]
+		},
+		{
+			"name": "setup-done-returned-1440-light-ko-after",
+			"lang": "ko",
+			"stage": "done",
+			"text": "로그인됨",
+			"mains": [
+				"로그인",
+				"다음"
+			],
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": [],
+			"next": true,
+			"sent": [
+				"POST /api/accounts/login/seen"
+			],
+			"tabs": []
+		},
+		{
+			"name": "setup-done-returned-390-light-ko-after",
+			"lang": "ko",
+			"stage": "done",
+			"text": "로그인됨",
+			"mains": [
+				"로그인",
+				"다음"
+			],
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": [],
+			"next": true,
+			"sent": [
+				"POST /api/accounts/login/seen"
+			],
+			"tabs": []
+		},
+		{
+			"name": "setup-failed-cancelled-1440-light-ko-after",
+			"lang": "ko",
+			"stage": "failed",
+			"text": "로그인을 취소했습니다. 다시 로그인",
+			"mains": [
+				"다시 로그인",
+				"로그인"
+			],
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": [],
+			"next": false,
+			"sent": [
+				"POST /api/accounts/login",
+				"POST /api/accounts/login/answer",
+				"POST /api/accounts/login/opened",
+				"POST /api/accounts/login/cancel",
+				"POST /api/accounts/login/seen"
+			],
+			"tabs": [
+				"https://example.com/oauth/authorize?response_type=code&client_id=capture-client&redirect_uri=http%3A%2F%2Flocalhost%3A1455%2Fauth%2Fcallback&scope=profile+offline_access&code_challenge_method=S256&code_challenge=capture-challenge-capture-challenge-capture&state=capture-state-capture-state"
+			]
+		},
+		{
+			"name": "setup-failed-cancelled-1440-dark-ko-after",
+			"lang": "ko",
+			"stage": "failed",
+			"text": "로그인을 취소했습니다. 다시 로그인",
+			"mains": [
+				"다시 로그인",
+				"로그인"
+			],
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": [],
+			"next": false,
+			"sent": [
+				"POST /api/accounts/login",
+				"POST /api/accounts/login/answer",
+				"POST /api/accounts/login/opened",
+				"POST /api/accounts/login/cancel",
+				"POST /api/accounts/login/seen"
+			],
+			"tabs": [
+				"https://example.com/oauth/authorize?response_type=code&client_id=capture-client&redirect_uri=http%3A%2F%2Flocalhost%3A1455%2Fauth%2Fcallback&scope=profile+offline_access&code_challenge_method=S256&code_challenge=capture-challenge-capture-challenge-capture&state=capture-state-capture-state"
+			]
+		},
+		{
+			"name": "setup-failed-cancelled-390-light-ko-after",
+			"lang": "ko",
+			"stage": "failed",
+			"text": "로그인을 취소했습니다. 다시 로그인",
+			"mains": [
+				"다시 로그인",
+				"로그인"
+			],
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": [],
+			"next": false,
+			"sent": [
+				"POST /api/accounts/login",
+				"POST /api/accounts/login/answer",
+				"POST /api/accounts/login/opened",
+				"POST /api/accounts/login/cancel",
+				"POST /api/accounts/login/seen"
+			],
+			"tabs": [
+				"https://example.com/oauth/authorize?response_type=code&client_id=capture-client&redirect_uri=http%3A%2F%2Flocalhost%3A1455%2Fauth%2Fcallback&scope=profile+offline_access&code_challenge_method=S256&code_challenge=capture-challenge-capture-challenge-capture&state=capture-state-capture-state"
+			]
+		},
+		{
+			"name": "setup-failed-cancelled-390-dark-ko-after",
+			"lang": "ko",
+			"stage": "failed",
+			"text": "로그인을 취소했습니다. 다시 로그인",
+			"mains": [
+				"다시 로그인",
+				"로그인"
+			],
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": [],
+			"next": false,
+			"sent": [
+				"POST /api/accounts/login",
+				"POST /api/accounts/login/answer",
+				"POST /api/accounts/login/opened",
+				"POST /api/accounts/login/cancel",
+				"POST /api/accounts/login/seen"
+			],
+			"tabs": [
+				"https://example.com/oauth/authorize?response_type=code&client_id=capture-client&redirect_uri=http%3A%2F%2Flocalhost%3A1455%2Fauth%2Fcallback&scope=profile+offline_access&code_challenge_method=S256&code_challenge=capture-challenge-capture-challenge-capture&state=capture-state-capture-state"
+			]
+		},
+		{
+			"name": "setup-failed-cancelled-1440-light-en-after",
+			"lang": "en",
+			"stage": "failed",
+			"text": "The sign-in was cancelled. Sign in again",
+			"mains": [
+				"Sign in again",
+				"Sign in"
+			],
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": [],
+			"next": false,
+			"sent": [
+				"POST /api/accounts/login",
+				"POST /api/accounts/login/answer",
+				"POST /api/accounts/login/opened",
+				"POST /api/accounts/login/cancel",
+				"POST /api/accounts/login/seen"
+			],
+			"tabs": [
+				"https://example.com/oauth/authorize?response_type=code&client_id=capture-client&redirect_uri=http%3A%2F%2Flocalhost%3A1455%2Fauth%2Fcallback&scope=profile+offline_access&code_challenge_method=S256&code_challenge=capture-challenge-capture-challenge-capture&state=capture-state-capture-state"
+			]
+		},
+		{
+			"name": "setup-failed-cancelled-1440-dark-en-after",
+			"lang": "en",
+			"stage": "failed",
+			"text": "The sign-in was cancelled. Sign in again",
+			"mains": [
+				"Sign in again",
+				"Sign in"
+			],
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": [],
+			"next": false,
+			"sent": [
+				"POST /api/accounts/login",
+				"POST /api/accounts/login/answer",
+				"POST /api/accounts/login/opened",
+				"POST /api/accounts/login/cancel",
+				"POST /api/accounts/login/seen"
+			],
+			"tabs": [
+				"https://example.com/oauth/authorize?response_type=code&client_id=capture-client&redirect_uri=http%3A%2F%2Flocalhost%3A1455%2Fauth%2Fcallback&scope=profile+offline_access&code_challenge_method=S256&code_challenge=capture-challenge-capture-challenge-capture&state=capture-state-capture-state"
+			]
+		},
+		{
+			"name": "setup-failed-cancelled-390-light-en-after",
+			"lang": "en",
+			"stage": "failed",
+			"text": "The sign-in was cancelled. Sign in again",
+			"mains": [
+				"Sign in again",
+				"Sign in"
+			],
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": [],
+			"next": false,
+			"sent": [
+				"POST /api/accounts/login",
+				"POST /api/accounts/login/answer",
+				"POST /api/accounts/login/opened",
+				"POST /api/accounts/login/cancel",
+				"POST /api/accounts/login/seen"
+			],
+			"tabs": [
+				"https://example.com/oauth/authorize?response_type=code&client_id=capture-client&redirect_uri=http%3A%2F%2Flocalhost%3A1455%2Fauth%2Fcallback&scope=profile+offline_access&code_challenge_method=S256&code_challenge=capture-challenge-capture-challenge-capture&state=capture-state-capture-state"
+			]
+		},
+		{
+			"name": "setup-failed-cancelled-390-dark-en-after",
+			"lang": "en",
+			"stage": "failed",
+			"text": "The sign-in was cancelled. Sign in again",
+			"mains": [
+				"Sign in again",
+				"Sign in"
+			],
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": [],
+			"next": false,
+			"sent": [
+				"POST /api/accounts/login",
+				"POST /api/accounts/login/answer",
+				"POST /api/accounts/login/opened",
+				"POST /api/accounts/login/cancel",
+				"POST /api/accounts/login/seen"
+			],
+			"tabs": [
+				"https://example.com/oauth/authorize?response_type=code&client_id=capture-client&redirect_uri=http%3A%2F%2Flocalhost%3A1455%2Fauth%2Fcallback&scope=profile+offline_access&code_challenge_method=S256&code_challenge=capture-challenge-capture-challenge-capture&state=capture-state-capture-state"
+			]
+		},
+		{
+			"name": "setup-failed-deadline-1440-light-ko-after",
+			"lang": "ko",
+			"stage": "failed",
+			"text": "로그인이 15분을 넘겨 멈췄습니다. 다시 로그인",
+			"mains": [
+				"다시 로그인",
+				"로그인"
+			],
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": [],
+			"next": false,
+			"sent": [
+				"POST /api/accounts/login",
+				"POST /api/accounts/login/answer",
+				"POST /api/accounts/login/opened",
+				"POST /api/accounts/login/seen"
+			],
+			"tabs": [
+				"https://example.com/oauth/authorize?response_type=code&client_id=capture-client&redirect_uri=http%3A%2F%2Flocalhost%3A1455%2Fauth%2Fcallback&scope=profile+offline_access&code_challenge_method=S256&code_challenge=capture-challenge-capture-challenge-capture&state=capture-state-capture-state"
+			]
+		},
+		{
+			"name": "setup-failed-deadline-390-light-ko-after",
+			"lang": "ko",
+			"stage": "failed",
+			"text": "로그인이 15분을 넘겨 멈췄습니다. 다시 로그인",
+			"mains": [
+				"다시 로그인",
+				"로그인"
+			],
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": [],
+			"next": false,
+			"sent": [
+				"POST /api/accounts/login",
+				"POST /api/accounts/login/answer",
+				"POST /api/accounts/login/opened",
+				"POST /api/accounts/login/seen"
+			],
+			"tabs": [
+				"https://example.com/oauth/authorize?response_type=code&client_id=capture-client&redirect_uri=http%3A%2F%2Flocalhost%3A1455%2Fauth%2Fcallback&scope=profile+offline_access&code_challenge_method=S256&code_challenge=capture-challenge-capture-challenge-capture&state=capture-state-capture-state"
+			]
+		},
+		{
+			"name": "setup-failed-refused-1440-light-ko-after",
+			"lang": "ko",
+			"stage": "failed",
+			"text": "로그인에 실패했습니다. The authorization was denied on the sign-in page 다시 로그인",
+			"mains": [
+				"다시 로그인",
+				"로그인"
+			],
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": [],
+			"next": false,
+			"sent": [
+				"POST /api/accounts/login",
+				"POST /api/accounts/login/answer",
+				"POST /api/accounts/login/opened",
+				"POST /api/accounts/login/seen"
+			],
+			"tabs": [
+				"https://example.com/oauth/authorize?response_type=code&client_id=capture-client&redirect_uri=http%3A%2F%2Flocalhost%3A1455%2Fauth%2Fcallback&scope=profile+offline_access&code_challenge_method=S256&code_challenge=capture-challenge-capture-challenge-capture&state=capture-state-capture-state"
+			]
+		},
+		{
+			"name": "setup-failed-refused-390-light-ko-after",
+			"lang": "ko",
+			"stage": "failed",
+			"text": "로그인에 실패했습니다. The authorization was denied on the sign-in page 다시 로그인",
+			"mains": [
+				"다시 로그인",
+				"로그인"
+			],
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": [],
+			"next": false,
+			"sent": [
+				"POST /api/accounts/login",
+				"POST /api/accounts/login/answer",
+				"POST /api/accounts/login/opened",
+				"POST /api/accounts/login/seen"
+			],
+			"tabs": [
+				"https://example.com/oauth/authorize?response_type=code&client_id=capture-client&redirect_uri=http%3A%2F%2Flocalhost%3A1455%2Fauth%2Fcallback&scope=profile+offline_access&code_challenge_method=S256&code_challenge=capture-challenge-capture-challenge-capture&state=capture-state-capture-state"
+			]
+		},
+		{
+			"name": "setup-failed-interrupted-1440-light-ko-after",
+			"lang": "ko",
+			"stage": "failed",
+			"text": "zigmini가 다시 시작되거나 업데이트되어 로그인이 멈췄습니다. 다시 로그인",
+			"mains": [
+				"다시 로그인",
+				"로그인"
+			],
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": [],
+			"next": false,
+			"sent": [
+				"POST /api/accounts/login",
+				"POST /api/accounts/login/answer",
+				"POST /api/accounts/login/opened",
+				"POST /api/accounts/login/seen"
+			],
+			"tabs": [
+				"https://example.com/oauth/authorize?response_type=code&client_id=capture-client&redirect_uri=http%3A%2F%2Flocalhost%3A1455%2Fauth%2Fcallback&scope=profile+offline_access&code_challenge_method=S256&code_challenge=capture-challenge-capture-challenge-capture&state=capture-state-capture-state"
+			]
+		},
+		{
+			"name": "setup-failed-interrupted-390-light-ko-after",
+			"lang": "ko",
+			"stage": "failed",
+			"text": "zigmini가 다시 시작되거나 업데이트되어 로그인이 멈췄습니다. 다시 로그인",
+			"mains": [
+				"다시 로그인",
+				"로그인"
+			],
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": [],
+			"next": false,
+			"sent": [
+				"POST /api/accounts/login",
+				"POST /api/accounts/login/answer",
+				"POST /api/accounts/login/opened",
+				"POST /api/accounts/login/seen"
+			],
+			"tabs": [
+				"https://example.com/oauth/authorize?response_type=code&client_id=capture-client&redirect_uri=http%3A%2F%2Flocalhost%3A1455%2Fauth%2Fcallback&scope=profile+offline_access&code_challenge_method=S256&code_challenge=capture-challenge-capture-challenge-capture&state=capture-state-capture-state"
+			]
+		},
+		{
+			"name": "setup-failed-lost-1440-light-ko-after",
+			"lang": "ko",
+			"stage": "failed",
+			"text": "zigmini가 다시 시작되거나 업데이트되어 로그인이 멈췄습니다. 다시 로그인",
+			"mains": [
+				"다시 로그인",
+				"로그인"
+			],
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": [],
+			"next": false,
+			"sent": [
+				"POST /api/accounts/login",
+				"POST /api/accounts/login/answer",
+				"POST /api/accounts/login/opened"
+			],
+			"tabs": [
+				"https://example.com/oauth/authorize?response_type=code&client_id=capture-client&redirect_uri=http%3A%2F%2Flocalhost%3A1455%2Fauth%2Fcallback&scope=profile+offline_access&code_challenge_method=S256&code_challenge=capture-challenge-capture-challenge-capture&state=capture-state-capture-state"
+			]
+		},
+		{
+			"name": "setup-failed-lost-390-light-ko-after",
+			"lang": "ko",
+			"stage": "failed",
+			"text": "zigmini가 다시 시작되거나 업데이트되어 로그인이 멈췄습니다. 다시 로그인",
+			"mains": [
+				"다시 로그인",
+				"로그인"
+			],
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": [],
+			"next": false,
+			"sent": [
+				"POST /api/accounts/login",
+				"POST /api/accounts/login/answer",
+				"POST /api/accounts/login/opened"
+			],
+			"tabs": [
+				"https://example.com/oauth/authorize?response_type=code&client_id=capture-client&redirect_uri=http%3A%2F%2Flocalhost%3A1455%2Fauth%2Fcallback&scope=profile+offline_access&code_challenge_method=S256&code_challenge=capture-challenge-capture-challenge-capture&state=capture-state-capture-state"
+			]
+		},
+		{
+			"name": "setup-failed-returned-1440-light-ko-after",
+			"lang": "ko",
+			"stage": "failed",
+			"text": "로그인이 15분을 넘겨 멈췄습니다. 다시 로그인",
+			"mains": [
+				"다시 로그인",
+				"로그인"
+			],
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": [],
+			"next": false,
+			"sent": [
+				"POST /api/accounts/login/seen"
+			],
+			"tabs": []
+		},
+		{
+			"name": "setup-failed-returned-390-light-ko-after",
+			"lang": "ko",
+			"stage": "failed",
+			"text": "로그인이 15분을 넘겨 멈췄습니다. 다시 로그인",
+			"mains": [
+				"다시 로그인",
+				"로그인"
+			],
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": [],
+			"next": false,
+			"sent": [
+				"POST /api/accounts/login/seen"
+			],
+			"tabs": []
+		},
+		{
+			"name": "settings-idle-390-light-ko-after",
+			"lang": "ko",
+			"stage": null,
+			"text": null,
+			"mains": [
+				"로그인",
+				"로그인"
+			],
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": [],
+			"next": null,
+			"sent": [],
+			"tabs": []
+		},
+		{
+			"name": "settings-idle-390-dark-ko-after",
+			"lang": "ko",
+			"stage": null,
+			"text": null,
+			"mains": [
+				"로그인",
+				"로그인"
+			],
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": [],
+			"next": null,
+			"sent": [],
+			"tabs": []
+		},
+		{
+			"name": "settings-choose-claude-1440-light-ko-after",
+			"lang": "ko",
+			"stage": "choose",
+			"text": "로그인 방법을 고르세요 브라우저로 로그인 권장 버튼을 누르고 승인하면 끝납니다. 복사할 코드가 없습니다. 코드로 로그인 Claude 페이지에 나오는 코드를 복사해 여기에 붙여 넣습니다. 로그인 취소",
+			"mains": [
+				"브라우저로 로그인"
+			],
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": [],
+			"next": null,
+			"sent": [
+				"POST /api/accounts/login"
+			],
+			"tabs": []
+		},
+		{
+			"name": "settings-choose-claude-1440-dark-ko-after",
+			"lang": "ko",
+			"stage": "choose",
+			"text": "로그인 방법을 고르세요 브라우저로 로그인 권장 버튼을 누르고 승인하면 끝납니다. 복사할 코드가 없습니다. 코드로 로그인 Claude 페이지에 나오는 코드를 복사해 여기에 붙여 넣습니다. 로그인 취소",
+			"mains": [
+				"브라우저로 로그인"
+			],
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": [],
+			"next": null,
+			"sent": [
+				"POST /api/accounts/login"
+			],
+			"tabs": []
+		},
+		{
+			"name": "settings-open-claude-390-light-ko-after",
+			"lang": "ko",
+			"stage": "open",
+			"text": "로그인하는 방법 아래 버튼을 누르세요. 새 탭에서 로그인하고 승인하세요. 이 화면으로 돌아와 기다리세요. 더 누를 것은 없습니다. 로그인 페이지 열기 잘 안 될 때 로그인 취소",
+			"mains": [
+				"로그인 페이지 열기"
+			],
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": [],
+			"next": null,
+			"sent": [
+				"POST /api/accounts/login",
+				"POST /api/accounts/login/answer"
+			],
+			"tabs": []
+		},
+		{
+			"name": "settings-open-claude-390-dark-ko-after",
+			"lang": "ko",
+			"stage": "open",
+			"text": "로그인하는 방법 아래 버튼을 누르세요. 새 탭에서 로그인하고 승인하세요. 이 화면으로 돌아와 기다리세요. 더 누를 것은 없습니다. 로그인 페이지 열기 잘 안 될 때 로그인 취소",
+			"mains": [
+				"로그인 페이지 열기"
+			],
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": [],
+			"next": null,
+			"sent": [
+				"POST /api/accounts/login",
+				"POST /api/accounts/login/answer"
+			],
+			"tabs": []
+		},
+		{
+			"name": "settings-waiting-claude-1440-light-ko-after",
+			"lang": "ko",
+			"stage": "waiting",
+			"text": "다른 탭에서 로그인이 끝나기를 기다리는 중… 여기서는 아무것도 누르지 않아도 됩니다. 끝나면 저절로 “로그인됨”으로 바뀝니다. 페이지 다시 열기 잘 안 될 때 로그인 취소",
+			"mains": [],
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": [],
+			"next": null,
+			"sent": [
+				"POST /api/accounts/login",
+				"POST /api/accounts/login/answer",
+				"POST /api/accounts/login/opened"
+			],
+			"tabs": [
+				"https://example.com/oauth/authorize?response_type=code&client_id=capture-client&redirect_uri=http%3A%2F%2Flocalhost%3A1455%2Fauth%2Fcallback&scope=profile+offline_access&code_challenge_method=S256&code_challenge=capture-challenge-capture-challenge-capture&state=capture-state-capture-state"
+			]
+		},
+		{
+			"name": "settings-waiting-claude-1440-dark-ko-after",
+			"lang": "ko",
+			"stage": "waiting",
+			"text": "다른 탭에서 로그인이 끝나기를 기다리는 중… 여기서는 아무것도 누르지 않아도 됩니다. 끝나면 저절로 “로그인됨”으로 바뀝니다. 페이지 다시 열기 잘 안 될 때 로그인 취소",
+			"mains": [],
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": [],
+			"next": null,
+			"sent": [
+				"POST /api/accounts/login",
+				"POST /api/accounts/login/answer",
+				"POST /api/accounts/login/opened"
+			],
+			"tabs": [
+				"https://example.com/oauth/authorize?response_type=code&client_id=capture-client&redirect_uri=http%3A%2F%2Flocalhost%3A1455%2Fauth%2Fcallback&scope=profile+offline_access&code_challenge_method=S256&code_challenge=capture-challenge-capture-challenge-capture&state=capture-state-capture-state"
+			]
+		},
+		{
+			"name": "settings-waiting-claude-390-light-ko-after",
+			"lang": "ko",
+			"stage": "waiting",
+			"text": "다른 탭에서 로그인이 끝나기를 기다리는 중… 여기서는 아무것도 누르지 않아도 됩니다. 끝나면 저절로 “로그인됨”으로 바뀝니다. 페이지 다시 열기 잘 안 될 때 로그인 취소",
+			"mains": [],
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": [],
+			"next": null,
+			"sent": [
+				"POST /api/accounts/login",
+				"POST /api/accounts/login/answer",
+				"POST /api/accounts/login/opened"
+			],
+			"tabs": [
+				"https://example.com/oauth/authorize?response_type=code&client_id=capture-client&redirect_uri=http%3A%2F%2Flocalhost%3A1455%2Fauth%2Fcallback&scope=profile+offline_access&code_challenge_method=S256&code_challenge=capture-challenge-capture-challenge-capture&state=capture-state-capture-state"
+			]
+		},
+		{
+			"name": "settings-waiting-claude-390-dark-ko-after",
+			"lang": "ko",
+			"stage": "waiting",
+			"text": "다른 탭에서 로그인이 끝나기를 기다리는 중… 여기서는 아무것도 누르지 않아도 됩니다. 끝나면 저절로 “로그인됨”으로 바뀝니다. 페이지 다시 열기 잘 안 될 때 로그인 취소",
+			"mains": [],
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": [],
+			"next": null,
+			"sent": [
+				"POST /api/accounts/login",
+				"POST /api/accounts/login/answer",
+				"POST /api/accounts/login/opened"
+			],
+			"tabs": [
+				"https://example.com/oauth/authorize?response_type=code&client_id=capture-client&redirect_uri=http%3A%2F%2Flocalhost%3A1455%2Fauth%2Fcallback&scope=profile+offline_access&code_challenge_method=S256&code_challenge=capture-challenge-capture-challenge-capture&state=capture-state-capture-state"
+			]
+		},
+		{
+			"name": "settings-failed-cancelled-390-light-ko-after",
+			"lang": "ko",
+			"stage": "failed",
+			"text": "로그인을 취소했습니다. 다시 로그인",
+			"mains": [
+				"다시 로그인",
+				"로그인"
+			],
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": [],
+			"next": null,
+			"sent": [
+				"POST /api/accounts/login",
+				"POST /api/accounts/login/answer",
+				"POST /api/accounts/login/opened",
+				"POST /api/accounts/login/cancel",
+				"POST /api/accounts/login/seen"
+			],
+			"tabs": [
+				"https://example.com/oauth/authorize?response_type=code&client_id=capture-client&redirect_uri=http%3A%2F%2Flocalhost%3A1455%2Fauth%2Fcallback&scope=profile+offline_access&code_challenge_method=S256&code_challenge=capture-challenge-capture-challenge-capture&state=capture-state-capture-state"
+			]
+		},
+		{
+			"name": "settings-failed-cancelled-390-dark-ko-after",
+			"lang": "ko",
+			"stage": "failed",
+			"text": "로그인을 취소했습니다. 다시 로그인",
+			"mains": [
+				"다시 로그인",
+				"로그인"
+			],
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": [],
+			"next": null,
+			"sent": [
+				"POST /api/accounts/login",
+				"POST /api/accounts/login/answer",
+				"POST /api/accounts/login/opened",
+				"POST /api/accounts/login/cancel",
+				"POST /api/accounts/login/seen"
+			],
+			"tabs": [
+				"https://example.com/oauth/authorize?response_type=code&client_id=capture-client&redirect_uri=http%3A%2F%2Flocalhost%3A1455%2Fauth%2Fcallback&scope=profile+offline_access&code_challenge_method=S256&code_challenge=capture-challenge-capture-challenge-capture&state=capture-state-capture-state"
+			]
+		}
+	],
+	"measures": [
+		{
+			"case": "idle",
+			"lang": "ko",
+			"width": 1024,
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": []
+		},
+		{
+			"case": "idle",
+			"lang": "ko",
+			"width": 720,
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": []
+		},
+		{
+			"case": "idle",
+			"lang": "ko",
+			"width": 641,
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": []
+		},
+		{
+			"case": "idle",
+			"lang": "ko",
+			"width": 320,
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": []
+		},
+		{
+			"case": "idle",
+			"lang": "en",
+			"width": 1024,
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": []
+		},
+		{
+			"case": "idle",
+			"lang": "en",
+			"width": 720,
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": []
+		},
+		{
+			"case": "idle",
+			"lang": "en",
+			"width": 641,
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": []
+		},
+		{
+			"case": "idle",
+			"lang": "en",
+			"width": 320,
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": []
+		},
+		{
+			"case": "starting",
+			"lang": "ko",
+			"width": 1024,
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": []
+		},
+		{
+			"case": "starting",
+			"lang": "ko",
+			"width": 720,
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": []
+		},
+		{
+			"case": "starting",
+			"lang": "ko",
+			"width": 641,
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": []
+		},
+		{
+			"case": "starting",
+			"lang": "ko",
+			"width": 320,
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": []
+		},
+		{
+			"case": "starting",
+			"lang": "en",
+			"width": 1024,
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": []
+		},
+		{
+			"case": "starting",
+			"lang": "en",
+			"width": 720,
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": []
+		},
+		{
+			"case": "starting",
+			"lang": "en",
+			"width": 641,
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": []
+		},
+		{
+			"case": "starting",
+			"lang": "en",
+			"width": 320,
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": []
+		},
+		{
+			"case": "choose-claude",
+			"lang": "ko",
+			"width": 1024,
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": []
+		},
+		{
+			"case": "choose-claude",
+			"lang": "ko",
+			"width": 720,
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": []
+		},
+		{
+			"case": "choose-claude",
+			"lang": "ko",
+			"width": 641,
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": []
+		},
+		{
+			"case": "choose-claude",
+			"lang": "ko",
+			"width": 320,
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": []
+		},
+		{
+			"case": "choose-claude",
+			"lang": "en",
+			"width": 1024,
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": []
+		},
+		{
+			"case": "choose-claude",
+			"lang": "en",
+			"width": 720,
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": []
+		},
+		{
+			"case": "choose-claude",
+			"lang": "en",
+			"width": 641,
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": []
+		},
+		{
+			"case": "choose-claude",
+			"lang": "en",
+			"width": 320,
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": []
+		},
+		{
+			"case": "open-claude",
+			"lang": "ko",
+			"width": 1024,
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": []
+		},
+		{
+			"case": "open-claude",
+			"lang": "ko",
+			"width": 720,
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": []
+		},
+		{
+			"case": "open-claude",
+			"lang": "ko",
+			"width": 641,
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": []
+		},
+		{
+			"case": "open-claude",
+			"lang": "ko",
+			"width": 320,
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": []
+		},
+		{
+			"case": "open-claude",
+			"lang": "en",
+			"width": 1024,
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": []
+		},
+		{
+			"case": "open-claude",
+			"lang": "en",
+			"width": 720,
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": []
+		},
+		{
+			"case": "open-claude",
+			"lang": "en",
+			"width": 641,
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": []
+		},
+		{
+			"case": "open-claude",
+			"lang": "en",
+			"width": 320,
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": []
+		},
+		{
+			"case": "waiting-claude",
+			"lang": "ko",
+			"width": 1024,
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": []
+		},
+		{
+			"case": "waiting-claude",
+			"lang": "ko",
+			"width": 720,
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": []
+		},
+		{
+			"case": "waiting-claude",
+			"lang": "ko",
+			"width": 641,
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": []
+		},
+		{
+			"case": "waiting-claude",
+			"lang": "ko",
+			"width": 320,
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": []
+		},
+		{
+			"case": "waiting-claude",
+			"lang": "en",
+			"width": 1024,
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": []
+		},
+		{
+			"case": "waiting-claude",
+			"lang": "en",
+			"width": 720,
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": []
+		},
+		{
+			"case": "waiting-claude",
+			"lang": "en",
+			"width": 641,
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": []
+		},
+		{
+			"case": "waiting-claude",
+			"lang": "en",
+			"width": 320,
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": []
+		},
+		{
+			"case": "waiting-claude-reloaded",
+			"lang": "ko",
+			"width": 1024,
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": []
+		},
+		{
+			"case": "waiting-claude-reloaded",
+			"lang": "ko",
+			"width": 720,
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": []
+		},
+		{
+			"case": "waiting-claude-reloaded",
+			"lang": "ko",
+			"width": 641,
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": []
+		},
+		{
+			"case": "waiting-claude-reloaded",
+			"lang": "ko",
+			"width": 320,
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": []
+		},
+		{
+			"case": "waiting-claude-reloaded",
+			"lang": "en",
+			"width": 1024,
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": []
+		},
+		{
+			"case": "waiting-claude-reloaded",
+			"lang": "en",
+			"width": 720,
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": []
+		},
+		{
+			"case": "waiting-claude-reloaded",
+			"lang": "en",
+			"width": 641,
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": []
+		},
+		{
+			"case": "waiting-claude-reloaded",
+			"lang": "en",
+			"width": 320,
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": []
+		},
+		{
+			"case": "open-chatgpt",
+			"lang": "ko",
+			"width": 1024,
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": []
+		},
+		{
+			"case": "open-chatgpt",
+			"lang": "ko",
+			"width": 720,
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": []
+		},
+		{
+			"case": "open-chatgpt",
+			"lang": "ko",
+			"width": 641,
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": []
+		},
+		{
+			"case": "open-chatgpt",
+			"lang": "ko",
+			"width": 320,
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": []
+		},
+		{
+			"case": "open-chatgpt",
+			"lang": "en",
+			"width": 1024,
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": []
+		},
+		{
+			"case": "open-chatgpt",
+			"lang": "en",
+			"width": 720,
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": []
+		},
+		{
+			"case": "open-chatgpt",
+			"lang": "en",
+			"width": 641,
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": []
+		},
+		{
+			"case": "open-chatgpt",
+			"lang": "en",
+			"width": 320,
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": []
+		},
+		{
+			"case": "waiting-chatgpt",
+			"lang": "ko",
+			"width": 1024,
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": []
+		},
+		{
+			"case": "waiting-chatgpt",
+			"lang": "ko",
+			"width": 720,
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": []
+		},
+		{
+			"case": "waiting-chatgpt",
+			"lang": "ko",
+			"width": 641,
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": []
+		},
+		{
+			"case": "waiting-chatgpt",
+			"lang": "ko",
+			"width": 320,
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": []
+		},
+		{
+			"case": "waiting-chatgpt",
+			"lang": "en",
+			"width": 1024,
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": []
+		},
+		{
+			"case": "waiting-chatgpt",
+			"lang": "en",
+			"width": 720,
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": []
+		},
+		{
+			"case": "waiting-chatgpt",
+			"lang": "en",
+			"width": 641,
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": []
+		},
+		{
+			"case": "waiting-chatgpt",
+			"lang": "en",
+			"width": 320,
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": []
+		},
+		{
+			"case": "ask-code",
+			"lang": "ko",
+			"width": 1024,
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": []
+		},
+		{
+			"case": "ask-code",
+			"lang": "ko",
+			"width": 720,
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": []
+		},
+		{
+			"case": "ask-code",
+			"lang": "ko",
+			"width": 641,
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": []
+		},
+		{
+			"case": "ask-code",
+			"lang": "ko",
+			"width": 320,
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": []
+		},
+		{
+			"case": "ask-code",
+			"lang": "en",
+			"width": 1024,
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": []
+		},
+		{
+			"case": "ask-code",
+			"lang": "en",
+			"width": 720,
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": []
+		},
+		{
+			"case": "ask-code",
+			"lang": "en",
+			"width": 641,
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": []
+		},
+		{
+			"case": "ask-code",
+			"lang": "en",
+			"width": 320,
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": []
+		},
+		{
+			"case": "ask-name",
+			"lang": "ko",
+			"width": 1024,
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": []
+		},
+		{
+			"case": "ask-name",
+			"lang": "ko",
+			"width": 720,
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": []
+		},
+		{
+			"case": "ask-name",
+			"lang": "ko",
+			"width": 641,
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": []
+		},
+		{
+			"case": "ask-name",
+			"lang": "ko",
+			"width": 320,
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": []
+		},
+		{
+			"case": "ask-name",
+			"lang": "en",
+			"width": 1024,
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": []
+		},
+		{
+			"case": "ask-name",
+			"lang": "en",
+			"width": 720,
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": []
+		},
+		{
+			"case": "ask-name",
+			"lang": "en",
+			"width": 641,
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": []
+		},
+		{
+			"case": "ask-name",
+			"lang": "en",
+			"width": 320,
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": []
+		},
+		{
+			"case": "ask-other",
+			"lang": "ko",
+			"width": 1024,
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": []
+		},
+		{
+			"case": "ask-other",
+			"lang": "ko",
+			"width": 720,
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": []
+		},
+		{
+			"case": "ask-other",
+			"lang": "ko",
+			"width": 641,
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": []
+		},
+		{
+			"case": "ask-other",
+			"lang": "ko",
+			"width": 320,
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": []
+		},
+		{
+			"case": "ask-other",
+			"lang": "en",
+			"width": 1024,
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": []
+		},
+		{
+			"case": "ask-other",
+			"lang": "en",
+			"width": 720,
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": []
+		},
+		{
+			"case": "ask-other",
+			"lang": "en",
+			"width": 641,
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": []
+		},
+		{
+			"case": "ask-other",
+			"lang": "en",
+			"width": 320,
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": []
+		},
+		{
+			"case": "done",
+			"lang": "ko",
+			"width": 1024,
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": []
+		},
+		{
+			"case": "done",
+			"lang": "ko",
+			"width": 720,
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": []
+		},
+		{
+			"case": "done",
+			"lang": "ko",
+			"width": 641,
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": []
+		},
+		{
+			"case": "done",
+			"lang": "ko",
+			"width": 320,
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": []
+		},
+		{
+			"case": "done",
+			"lang": "en",
+			"width": 1024,
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": []
+		},
+		{
+			"case": "done",
+			"lang": "en",
+			"width": 720,
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": []
+		},
+		{
+			"case": "done",
+			"lang": "en",
+			"width": 641,
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": []
+		},
+		{
+			"case": "done",
+			"lang": "en",
+			"width": 320,
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": []
+		},
+		{
+			"case": "done-returned",
+			"lang": "ko",
+			"width": 1024,
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": []
+		},
+		{
+			"case": "done-returned",
+			"lang": "ko",
+			"width": 720,
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": []
+		},
+		{
+			"case": "done-returned",
+			"lang": "ko",
+			"width": 641,
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": []
+		},
+		{
+			"case": "done-returned",
+			"lang": "ko",
+			"width": 320,
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": []
+		},
+		{
+			"case": "done-returned",
+			"lang": "en",
+			"width": 1024,
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": []
+		},
+		{
+			"case": "done-returned",
+			"lang": "en",
+			"width": 720,
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": []
+		},
+		{
+			"case": "done-returned",
+			"lang": "en",
+			"width": 641,
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": []
+		},
+		{
+			"case": "done-returned",
+			"lang": "en",
+			"width": 320,
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": []
+		},
+		{
+			"case": "failed-cancelled",
+			"lang": "ko",
+			"width": 1024,
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": []
+		},
+		{
+			"case": "failed-cancelled",
+			"lang": "ko",
+			"width": 720,
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": []
+		},
+		{
+			"case": "failed-cancelled",
+			"lang": "ko",
+			"width": 641,
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": []
+		},
+		{
+			"case": "failed-cancelled",
+			"lang": "ko",
+			"width": 320,
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": []
+		},
+		{
+			"case": "failed-cancelled",
+			"lang": "en",
+			"width": 1024,
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": []
+		},
+		{
+			"case": "failed-cancelled",
+			"lang": "en",
+			"width": 720,
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": []
+		},
+		{
+			"case": "failed-cancelled",
+			"lang": "en",
+			"width": 641,
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": []
+		},
+		{
+			"case": "failed-cancelled",
+			"lang": "en",
+			"width": 320,
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": []
+		},
+		{
+			"case": "failed-deadline",
+			"lang": "ko",
+			"width": 1024,
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": []
+		},
+		{
+			"case": "failed-deadline",
+			"lang": "ko",
+			"width": 720,
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": []
+		},
+		{
+			"case": "failed-deadline",
+			"lang": "ko",
+			"width": 641,
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": []
+		},
+		{
+			"case": "failed-deadline",
+			"lang": "ko",
+			"width": 320,
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": []
+		},
+		{
+			"case": "failed-deadline",
+			"lang": "en",
+			"width": 1024,
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": []
+		},
+		{
+			"case": "failed-deadline",
+			"lang": "en",
+			"width": 720,
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": []
+		},
+		{
+			"case": "failed-deadline",
+			"lang": "en",
+			"width": 641,
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": []
+		},
+		{
+			"case": "failed-deadline",
+			"lang": "en",
+			"width": 320,
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": []
+		},
+		{
+			"case": "failed-refused",
+			"lang": "ko",
+			"width": 1024,
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": []
+		},
+		{
+			"case": "failed-refused",
+			"lang": "ko",
+			"width": 720,
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": []
+		},
+		{
+			"case": "failed-refused",
+			"lang": "ko",
+			"width": 641,
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": []
+		},
+		{
+			"case": "failed-refused",
+			"lang": "ko",
+			"width": 320,
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": []
+		},
+		{
+			"case": "failed-refused",
+			"lang": "en",
+			"width": 1024,
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": []
+		},
+		{
+			"case": "failed-refused",
+			"lang": "en",
+			"width": 720,
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": []
+		},
+		{
+			"case": "failed-refused",
+			"lang": "en",
+			"width": 641,
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": []
+		},
+		{
+			"case": "failed-refused",
+			"lang": "en",
+			"width": 320,
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": []
+		},
+		{
+			"case": "failed-interrupted",
+			"lang": "ko",
+			"width": 1024,
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": []
+		},
+		{
+			"case": "failed-interrupted",
+			"lang": "ko",
+			"width": 720,
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": []
+		},
+		{
+			"case": "failed-interrupted",
+			"lang": "ko",
+			"width": 641,
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": []
+		},
+		{
+			"case": "failed-interrupted",
+			"lang": "ko",
+			"width": 320,
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": []
+		},
+		{
+			"case": "failed-interrupted",
+			"lang": "en",
+			"width": 1024,
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": []
+		},
+		{
+			"case": "failed-interrupted",
+			"lang": "en",
+			"width": 720,
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": []
+		},
+		{
+			"case": "failed-interrupted",
+			"lang": "en",
+			"width": 641,
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": []
+		},
+		{
+			"case": "failed-interrupted",
+			"lang": "en",
+			"width": 320,
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": []
+		},
+		{
+			"case": "failed-lost",
+			"lang": "ko",
+			"width": 1024,
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": []
+		},
+		{
+			"case": "failed-lost",
+			"lang": "ko",
+			"width": 720,
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": []
+		},
+		{
+			"case": "failed-lost",
+			"lang": "ko",
+			"width": 641,
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": []
+		},
+		{
+			"case": "failed-lost",
+			"lang": "ko",
+			"width": 320,
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": []
+		},
+		{
+			"case": "failed-lost",
+			"lang": "en",
+			"width": 1024,
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": []
+		},
+		{
+			"case": "failed-lost",
+			"lang": "en",
+			"width": 720,
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": []
+		},
+		{
+			"case": "failed-lost",
+			"lang": "en",
+			"width": 641,
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": []
+		},
+		{
+			"case": "failed-lost",
+			"lang": "en",
+			"width": 320,
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": []
+		},
+		{
+			"case": "failed-returned",
+			"lang": "ko",
+			"width": 1024,
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": []
+		},
+		{
+			"case": "failed-returned",
+			"lang": "ko",
+			"width": 720,
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": []
+		},
+		{
+			"case": "failed-returned",
+			"lang": "ko",
+			"width": 641,
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": []
+		},
+		{
+			"case": "failed-returned",
+			"lang": "ko",
+			"width": 320,
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": []
+		},
+		{
+			"case": "failed-returned",
+			"lang": "en",
+			"width": 1024,
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": []
+		},
+		{
+			"case": "failed-returned",
+			"lang": "en",
+			"width": 720,
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": []
+		},
+		{
+			"case": "failed-returned",
+			"lang": "en",
+			"width": 641,
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": []
+		},
+		{
+			"case": "failed-returned",
+			"lang": "en",
+			"width": 320,
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": []
+		}
+	],
+	"probes": {
+		"keyboard": {
+			"tabPresses": 1,
+			"ring": {
+				"onMainButton": true,
+				"focusVisible": true,
+				"outline": "solid 2px rgb(85, 56, 209)",
+				"offset": "2px",
+				"shadow": "rgba(109, 74, 224, 0.45) 0px 0px 0px 1px inset, rgba(255, 255, 255, 0.9) 0px 2px 0px 0px inset, rgba(255, 255, 255, 0.7)"
+			},
+			"enterOpened": [
+				"https://example.com/oauth/authorize?response_type=code&client_id=capture-client&redirect_uri=http%3A%2F%2Flocalhost%3A1455%2Fauth%2Fcallback&scope=profile+offline_access&code_challenge_method=S256&code_challenge=capture-challenge-capture-challenge-capture&state=capture-state-capture-state"
+			],
+			"sent": [
+				"POST /api/accounts/login",
+				"POST /api/accounts/login/answer",
+				"POST /api/accounts/login/opened"
+			]
+		},
+		"openAgain": {
+			"opened": [
+				"https://example.com/oauth/authorize?response_type=code&client_id=capture-client&redirect_uri=http%3A%2F%2Flocalhost%3A1455%2Fauth%2Fcallback&scope=profile+offline_access&code_challenge_method=S256&code_challenge=capture-challenge-capture-challenge-capture&state=capture-state-capture-state"
+			],
+			"newRequests": [],
+			"stage": "waiting",
+			"label": "페이지 다시 열기"
+		},
+		"motion": {
+			"turning": "account-turn",
+			"reducedMotion": "none",
+			"lowSpec": "none"
+		},
+		"targets": {
+			"choose-claude-1440": {
+				"least": 24,
+				"count": 9,
+				"under": [
+					{
+						"what": "summary",
+						"text": "기타 제공자 (2)",
+						"width": 728,
+						"height": 19
+					}
+				]
+			},
+			"choose-claude-390": {
+				"least": 44,
+				"count": 9,
+				"under": []
+			},
+			"open-claude-1440": {
+				"least": 24,
+				"count": 12,
+				"under": [
+					{
+						"what": "summary",
+						"text": "잘 안 될 때",
+						"width": 68,
+						"height": 19
+					},
+					{
+						"what": "summary",
+						"text": "기타 제공자 (2)",
+						"width": 728,
+						"height": 19
+					}
+				]
+			},
+			"open-claude-390": {
+				"least": 44,
+				"count": 12,
+				"under": []
+			},
+			"waiting-claude-1440": {
+				"least": 24,
+				"count": 12,
+				"under": [
+					{
+						"what": "summary",
+						"text": "잘 안 될 때",
+						"width": 68,
+						"height": 19
+					},
+					{
+						"what": "summary",
+						"text": "기타 제공자 (2)",
+						"width": 728,
+						"height": 19
+					}
+				]
+			},
+			"waiting-claude-390": {
+				"least": 44,
+				"count": 12,
+				"under": []
+			},
+			"ask-code-1440": {
+				"least": 24,
+				"count": 12,
+				"under": [
+					{
+						"what": "summary",
+						"text": "잘 안 될 때",
+						"width": 68,
+						"height": 19
+					},
+					{
+						"what": "summary",
+						"text": "기타 제공자 (2)",
+						"width": 728,
+						"height": 19
+					}
+				]
+			},
+			"ask-code-390": {
+				"least": 44,
+				"count": 12,
+				"under": []
+			},
+			"failed-cancelled-1440": {
+				"least": 24,
+				"count": 8,
+				"under": [
+					{
+						"what": "summary",
+						"text": "기타 제공자 (2)",
+						"width": 728,
+						"height": 19
+					}
+				]
+			},
+			"failed-cancelled-390": {
+				"least": 44,
+				"count": 8,
+				"under": []
+			},
+			"done-1440": {
+				"least": 24,
+				"count": 11,
+				"under": [
+					{
+						"what": "summary",
+						"text": "기타 제공자 (2)",
+						"width": 728,
+						"height": 19
+					}
+				]
+			},
+			"done-390": {
+				"least": 44,
+				"count": 11,
+				"under": []
+			}
+		},
+		"textSpacing": {
+			"open-claude-1440": {
+				"pageOverflow": false,
+				"cut": [],
+				"beyond": []
+			},
+			"open-claude-390": {
+				"pageOverflow": false,
+				"cut": [],
+				"beyond": []
+			},
+			"waiting-claude-1440": {
+				"pageOverflow": false,
+				"cut": [],
+				"beyond": []
+			},
+			"waiting-claude-390": {
+				"pageOverflow": false,
+				"cut": [],
+				"beyond": []
+			},
+			"failed-cancelled-1440": {
+				"pageOverflow": false,
+				"cut": [],
+				"beyond": []
+			},
+			"failed-cancelled-390": {
+				"pageOverflow": false,
+				"cut": [],
+				"beyond": []
+			}
+		},
+		"scrollOwners": {
+			"setup-1440": [],
+			"setup-390": [
+				"div.settings-main"
+			]
+		},
+		"setupNext": {
+			"action": "setup-next",
+			"disabled": false,
+			"main": true,
+			"text": "다음"
+		},
+		"lint": {
+			"choose-claude-1440-light": {
+				"all": 1,
+				"insideAccounts": [],
+				"wholePage": [
+					{
+						"ruleId": "script-error",
+						"severity": "advisory",
+						"message": "Script errors were not captured: this renderer could not install its error probe before the page's scripts"
+					}
+				]
+			},
+			"choose-claude-1440-dark": {
+				"all": 1,
+				"insideAccounts": [],
+				"wholePage": [
+					{
+						"ruleId": "script-error",
+						"severity": "advisory",
+						"message": "Script errors were not captured: this renderer could not install its error probe before the page's scripts"
+					}
+				]
+			},
+			"choose-claude-390-light": {
+				"all": 1,
+				"insideAccounts": [],
+				"wholePage": [
+					{
+						"ruleId": "script-error",
+						"severity": "advisory",
+						"message": "Script errors were not captured: this renderer could not install its error probe before the page's scripts"
+					}
+				]
+			},
+			"choose-claude-390-dark": {
+				"all": 1,
+				"insideAccounts": [],
+				"wholePage": [
+					{
+						"ruleId": "script-error",
+						"severity": "advisory",
+						"message": "Script errors were not captured: this renderer could not install its error probe before the page's scripts"
+					}
+				]
+			},
+			"open-claude-1440-light": {
+				"all": 1,
+				"insideAccounts": [],
+				"wholePage": [
+					{
+						"ruleId": "script-error",
+						"severity": "advisory",
+						"message": "Script errors were not captured: this renderer could not install its error probe before the page's scripts"
+					}
+				]
+			},
+			"open-claude-1440-dark": {
+				"all": 1,
+				"insideAccounts": [],
+				"wholePage": [
+					{
+						"ruleId": "script-error",
+						"severity": "advisory",
+						"message": "Script errors were not captured: this renderer could not install its error probe before the page's scripts"
+					}
+				]
+			},
+			"open-claude-390-light": {
+				"all": 1,
+				"insideAccounts": [],
+				"wholePage": [
+					{
+						"ruleId": "script-error",
+						"severity": "advisory",
+						"message": "Script errors were not captured: this renderer could not install its error probe before the page's scripts"
+					}
+				]
+			},
+			"open-claude-390-dark": {
+				"all": 1,
+				"insideAccounts": [],
+				"wholePage": [
+					{
+						"ruleId": "script-error",
+						"severity": "advisory",
+						"message": "Script errors were not captured: this renderer could not install its error probe before the page's scripts"
+					}
+				]
+			},
+			"waiting-claude-1440-light": {
+				"all": 1,
+				"insideAccounts": [],
+				"wholePage": [
+					{
+						"ruleId": "script-error",
+						"severity": "advisory",
+						"message": "Script errors were not captured: this renderer could not install its error probe before the page's scripts"
+					}
+				]
+			},
+			"waiting-claude-1440-dark": {
+				"all": 1,
+				"insideAccounts": [],
+				"wholePage": [
+					{
+						"ruleId": "script-error",
+						"severity": "advisory",
+						"message": "Script errors were not captured: this renderer could not install its error probe before the page's scripts"
+					}
+				]
+			},
+			"waiting-claude-390-light": {
+				"all": 1,
+				"insideAccounts": [],
+				"wholePage": [
+					{
+						"ruleId": "script-error",
+						"severity": "advisory",
+						"message": "Script errors were not captured: this renderer could not install its error probe before the page's scripts"
+					}
+				]
+			},
+			"waiting-claude-390-dark": {
+				"all": 1,
+				"insideAccounts": [],
+				"wholePage": [
+					{
+						"ruleId": "script-error",
+						"severity": "advisory",
+						"message": "Script errors were not captured: this renderer could not install its error probe before the page's scripts"
+					}
+				]
+			},
+			"done-1440-light": {
+				"all": 1,
+				"insideAccounts": [],
+				"wholePage": [
+					{
+						"ruleId": "script-error",
+						"severity": "advisory",
+						"message": "Script errors were not captured: this renderer could not install its error probe before the page's scripts"
+					}
+				]
+			},
+			"done-1440-dark": {
+				"all": 1,
+				"insideAccounts": [],
+				"wholePage": [
+					{
+						"ruleId": "script-error",
+						"severity": "advisory",
+						"message": "Script errors were not captured: this renderer could not install its error probe before the page's scripts"
+					}
+				]
+			},
+			"done-390-light": {
+				"all": 1,
+				"insideAccounts": [],
+				"wholePage": [
+					{
+						"ruleId": "script-error",
+						"severity": "advisory",
+						"message": "Script errors were not captured: this renderer could not install its error probe before the page's scripts"
+					}
+				]
+			},
+			"done-390-dark": {
+				"all": 1,
+				"insideAccounts": [],
+				"wholePage": [
+					{
+						"ruleId": "script-error",
+						"severity": "advisory",
+						"message": "Script errors were not captured: this renderer could not install its error probe before the page's scripts"
+					}
+				]
+			},
+			"failed-cancelled-1440-light": {
+				"all": 1,
+				"insideAccounts": [],
+				"wholePage": [
+					{
+						"ruleId": "script-error",
+						"severity": "advisory",
+						"message": "Script errors were not captured: this renderer could not install its error probe before the page's scripts"
+					}
+				]
+			},
+			"failed-cancelled-1440-dark": {
+				"all": 1,
+				"insideAccounts": [],
+				"wholePage": [
+					{
+						"ruleId": "script-error",
+						"severity": "advisory",
+						"message": "Script errors were not captured: this renderer could not install its error probe before the page's scripts"
+					}
+				]
+			},
+			"failed-cancelled-390-light": {
+				"all": 1,
+				"insideAccounts": [],
+				"wholePage": [
+					{
+						"ruleId": "script-error",
+						"severity": "advisory",
+						"message": "Script errors were not captured: this renderer could not install its error probe before the page's scripts"
+					}
+				]
+			},
+			"failed-cancelled-390-dark": {
+				"all": 1,
+				"insideAccounts": [],
+				"wholePage": [
+					{
+						"ruleId": "script-error",
+						"severity": "advisory",
+						"message": "Script errors were not captured: this renderer could not install its error probe before the page's scripts"
+					}
+				]
+			}
+		},
+		"failed": []
+	},
+	"real": {
+		"pass": false,
+		"checks": [
+			{
+				"name": "a provider the page does not know asks the engine's own question with the engine's labels, recommends none, and shows no way to the address yet",
+				"pass": true,
+				"detail": {
+					"stage": "choose",
+					"title": "Select ZGW fake login method:",
+					"options": [
+						[
+							"Browser login (default)",
+							"text-btn",
+							null
+						],
+						[
+							"Paste code login (headless)",
+							"text-btn",
+							null
+						]
+					],
+					"linkShown": false
+				}
+			},
+			{
+				"name": "a code to paste beside an address: three steps, the link as the one main button, Submit plain",
+				"pass": true,
+				"detail": {
+					"stage": "ask",
+					"link": "update-run account-open",
+					"href": "https://example.com/fake-login?state=1",
+					"steps": 3,
+					"submit": "text-btn"
+				}
+			},
+			{
+				"name": "the press opens the address in one new tab, the gateway's own view says opened, and Submit becomes the way on",
+				"pass": true,
+				"detail": {
+					"tabs": [
+						"https://example.com/fake-login?state=1"
+					],
+					"pressed": {
+						"stage": "ask",
+						"link": "text-btn account-open",
+						"stepsHidden": true,
+						"submit": "text-btn primary"
+					}
+				}
+			},
+			{
+				"name": "after a reload the running sign-in is there again with its list open, and it still knows that the address was opened",
+				"pass": true,
+				"detail": {
+					"stage": "ask",
+					"listOpen": true,
+					"link": "text-btn account-open",
+					"label": "accounts.login.openAgain",
+					"stepsHidden": true
+				}
+			},
+			{
+				"name": "a wrong code ends the sign-in while no page is open, and no page has shown that end",
+				"pass": true,
+				"detail": {
+					"answer": 200,
+					"phase": "failed",
+					"error": "login_failed",
+					"message": "The pasted code was not accepted",
+					"seen": null
+				}
+			},
+			{
+				"name": "the page that comes back tells the failure in one sentence with the engine's message and one button, and the gateway marks it seen",
+				"pass": true,
+				"detail": {
+					"line": "로그인에 실패했습니다. The pasted code was not accepted",
+					"buttons": [
+						[
+							"sign-in-again",
+							"text-btn primary"
+						]
+					],
+					"listOpen": true,
+					"panels": 0
+				}
+			},
+			{
+				"name": "a second reload does not tell the same end again",
+				"pass": true,
+				"detail": {
+					"ends": 0,
+					"panels": 0
+				}
+			},
+			{
+				"name": "the right code ends as Signed in with nothing to press, the account is listed, Next is the way on, and the code is nowhere in the page",
+				"pass": false,
+				"detail": {
+					"line": "로그인됨",
+					"buttons": 0,
+					"accounts": [
+						"default"
+					],
+					"next": true,
+					"skipHidden": true,
+					"leaked": true,
+					"view": {
+						"phase": "done",
+						"seen": true
+					}
+				}
+			},
+			{
+				"name": "after a reload the end is not told again, the account stays listed and Next stays on",
+				"pass": true,
+				"detail": {
+					"ends": 0,
+					"accounts": 1,
+					"next": true
+				}
+			},
+			{
+				"name": "Cancel ends the sign-in with one sentence and the one button to sign in again",
+				"pass": true,
+				"detail": {
+					"line": "로그인을 취소했습니다.",
+					"buttons": [
+						"다시 로그인"
+					]
+				}
+			},
+			{
+				"name": "Sign in again starts the sign-in anew",
+				"pass": true
+			}
+		],
+		"openedTabs": [
+			"https://example.com/fake-login?state=1"
+		]
+	}
+}

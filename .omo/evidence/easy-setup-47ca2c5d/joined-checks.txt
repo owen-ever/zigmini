@@ -1,0 +1,161 @@
+# The checks of work 47ca2c5d on the joined tree, 2027-01-01, base 8de3a14ff. Each ran in a heavy slot of the Mac.
+# Android has its own record (android-recheck.txt), and so have the clean computers (after/joined-tree.txt) and the bad lines (after/mac-limits.txt).
+# test:all did not run: it runs once for the bundle that goes to dev.
+
+## 1. Type check, tests of the changed files and of the lanes, every state of the installer page, the walk through /setup, the sign-in in Settings
+
+$ tsc --noEmit
+UNIT_FILES      137
+(fail) web-access-form-sends-the-owner-proof [1.22ms]
+ 2808 pass
+ 1 fail
+Ran 2809 tests across 137 files. [89.66s]
+CONTRACT_FILES ./test/contract/accounts-api.contract.test.ts ./test/contract/main-thinking.contract.test.ts
+ 11 pass
+ 0 fail
+Ran 11 tests across 2 files. [51.33s]
+DRAFT_GUARD_OK
+SHOTS_RESULT checks=889 failed=0
+INSTALLER_SHOTS_OK
+PLAY_CLEANUP browser processes left=0 profile removed=true
+PLAY_CLEANUP gateway exit=143 temporary root removed=true errors=0
+PLAY_RESULT pictures=232 measured=290 states=28 missing=none failures=0
+REAL_CHECK pass a provider the page does not know asks the engine's own question with the engine's labels, recommends none, and shows no way to the address yet
+REAL_CHECK pass a code to paste beside an address: three steps, the link as the one main button, Submit plain
+REAL_CHECK pass the press opens the address in one new tab, the gateway's own view says opened, and Submit becomes the way on
+REAL_CHECK pass after a reload the running sign-in is there again with its list open, and it still knows that the address was opened
+REAL_CHECK pass a wrong code ends the sign-in while no page is open, and no page has shown that end
+REAL_CHECK pass the page that comes back tells the failure in one sentence with the engine's message and one button, and the gateway marks it seen
+REAL_CHECK pass a second reload does not tell the same end again
+REAL_CHECK pass the right code ends as Signed in with nothing to press, the account is listed, Next is the way on, and the code is nowhere in the page
+REAL_CHECK pass after a reload the end is not told again, the account stays listed and Next stays on
+REAL_CHECK pass Cancel ends the sign-in with one sentence and the one button to sign in again
+REAL_CHECK pass Sign in again starts the sign-in anew
+CAPTURE_CLEANUP gateway exit=143 temporary root removed=true errors=0
+CAPTURE_RESULT phase=after captures=24 measures=0 failures=0
+CAPTURE_CLEANUP browser processes left=0 profile removed=true
+
+The one failed test took the function that saves the access method out of web/app.js without the one it calls now (markAccess). The test
+gives it both since then, and checks the name of the state.
+
+## 2. The other unit tests that use a file this work changed, and a level picked on an enrolled phone
+
+First run:
+ 3605 pass
+ 8 skip
+ 30 fail
+Ran 3643 tests across 160 files. [312.10s]
+ 3 pass
+ 0 fail
+Ran 3 tests across 1 file. [17.46s]
+failed: 22 x T04 and T22: no engine given
+failed: 6 x package swap: a snapshot has no web/
+failed: 2 x bug 392: a snapshot has no web/
+
+The failures of bug 392 and of the package swap were a real defect of this work: src/app-download.ts loaded web/install-steps.js at its top,
+and a generation snapshot has no web/, so a `zigmini` command of a snapshot could not start. The module is loaded with the first page now.
+T04 and T22 want an engine, which test:all builds and this command did not give.
+
+Second run, after the correction and with the engine of the contract tests:
+ENGINE_GIVEN
+ 245 pass
+ 0 fail
+Ran 245 tests across 14 files. [31.50s]
+
+## 3. Each commit on its own
+
+COMMIT_TYPES_OK login
+ 206 pass
+ 0 fail
+Ran 206 tests across 9 files. [26.91s]
+COMMIT_TESTS_OK login
+COMMIT_TYPES_OK reasoning
+COMMIT_TYPES_OK attach
+COMMIT_TYPES_OK phone
+COMMIT_TYPES_OK setup
+
+The commits phone and setup changed after that, with the correction of part 2. Again, and the last one too:
+COMMIT_TYPES_OK phone
+COMMIT_TYPES_OK setup
+COMMIT_TYPES_OK docs
+
+## 4. Every mutation suite that watches a changed line, as `bun run test:mutation --list` selects them, with fresh seeds
+
+MUTATION_SELECT base=8de3a14ff4c31dae272c37118b60ec16d9ab71b6 changed=345 files=602 selected=72 outside=100 unwatched=430 unknown=0 pathOnly=10
+MUTATION_ANCHORS checked=5917 missing=0 asked=73 unread=0
+
+engine-install: seed=409431346 killed=50/50
+accounts-web: seed=1746695542 mutants=64 killed=64 survived=0
+app-download: seed=1193459356 killed=191/191 ms=25342
+app-download-web: seed=1397958458 killed=57/57 ms=5146
+install-steps-web: seed=210859388 killed=16/16 ms=1500
+tour-web: seed=944466702 killed=16/16 ms=4666
+default-font-web: seed=960830953 killed=20/20 ms=4339
+owner-guard: bundle=owner-guard seed=2105901004 killed=24/24 ms=5255 | bundle=owner-guard-web seed=2023411990 killed=12/12 ms=2691
+access-restart: seed=654235137 killed=20/20 ms=4771
+agent-collaboration-f3: passed (prints no count)
+agent-collaboration-f4: passed (prints no count)
+agent-collaboration-gaps-counterexample: {"seed":1026441252,"controls":1,"mutants":3,"kills":3,"survivors":0}
+agent-collaboration-gaps-http: passed (prints no count)
+agent-collaboration-gaps-restart: {"seed":3581771025,"control":0,"kills":4,"survivors":0,"watchers":4,"newCases":4}
+agent-collaboration-notice: passed (prints no count)
+agent-collaboration-read: passed (prints no count)
+agent-collaboration-stop: {"seed":602236305,"mutants":8,"kills":8,"survivors":0,"watchers":4,"unitCases":5}
+agent-collaboration-tool-permission: passed (prints no count)
+agent-isolation-t23: seed=274197876 killed=16/16 ms=23509
+agent-model-web: bundle=agent-model-web seed=1407133812 killed=12/12 ms=1621 | bundle=command21-header seed=852843833 killed=14/14 ms=32399
+attach-preview-web: seed=237529201 killed=12/12 ms=4995
+attach-windows-web: seed=28665235 killed=12/12 ms=2743
+attachment-api: passed (prints no count)
+attachment-api-b: passed (prints no count)
+attachment-compose: passed (prints no count)
+attachment-lifecycle: passed (prints no count)
+attachment-read-ocr: passed (prints no count)
+bridge-plist-sync: seed=707694666 killed=20/20 ms=4532
+chat-overflow-web: seed=1160292831 killed=10/10 ms=114
+cli-access: seed=597288096 killed=20/20 ms=4886
+cli-doctor: seed=1589694138 killed=20/20 ms=5533
+cli-launchd: seed=725804115 killed=20/20 ms=6184
+cli-pair: stopped before its first mutant
+cli-setup: seed=1243856464 killed=20/20 ms=15403
+consent: seed=1569303797 killed=16/16
+docker-timeout: passed (prints no count)
+doctor-active-slot: seed=500062572 killed=6/6
+enroll-web: seed=1731724023 killed=16/16 ms=2296
+enroll-web-page: seed=812586686 killed=12/12 ms=1548
+fresh-install-page: seed=2056255083 killed=27/27 ms=2802
+gateway-hosts: seed=287192565 killed=20/20 ms=18586
+harness-mcp-isolation: seed=210294888 killed=4/4 ms=23995
+harness-stop: seed=1097551928 killed=4/4 ms=85054
+hub-collaboration-closed: passed (prints no count)
+main-thinking: {"bundle":"main-thinking","seed":1252459811,"killed":14,"of":14,"survivors":[]} | {"bundle":"main-thinking-gateway","seed":4099496160,"killed":10,"of":10,"survivors":[]}
+own-git: bundle=own-git seed=1804122530 killed=13/13 ms=3405
+port-follow: seed=373240761 killed=24/24
+schema-guard: seed=823003797 killed=16/16 ms=3631
+service-watch: seed=443222416 killed=20/20 ms=3612
+settings-text: seed=126823270 killed=8/8 ms=3198
+setup-wizard: seed=1891720934 killed=24/24
+update-handoff-health: seed=336810049 killed=12/12 ms=92348
+updater-rerun: seed=676316604 killed=7/7 ms=7433
+voice-install: seed=979283595 killed=16/16 ms=6926
+windows-doctor: stopped before its first mutant
+windows-phone: seed=1156441455 killed=16/16
+windows-restore: seed=939674289 killed=16/16
+windows-services: seed=1574638000 killed=16/16
+windows-setup: seed=1624763691 killed=16/16
+workchat-web: seed=1349305737 killed=20/20 ms=3631
+zig-picture-web: seed=885786884 killed=16/16 ms=3249
+
+Eleven selected suites had run on these lines before: their records are in mutation/ (setup-window, desktop-shortcut, onboarding-server,
+setup-guide-steps, setup-guide-web, engine-artifact-install, bootstrap-page-web) and in ../mutation/ (accounts-api, accounts-service,
+accounts-change-notice, accounts-sign-in-language).
+
+Two suites stopped before their first mutant:
+- windows-doctor: the test wanted the address of git-scm.com; zigmini brings Git itself now. Test corrected, seed 758493796, 16 of 16 killed.
+- cli-pair: its copy of the code has no web/install-steps.js. This was the first sign of the defect of part 2; the test is as on dev again.
+
+After the correction of part 2:
+app-download: seed=326309863 killed=191/191 ms=24021
+cli-pair: seed=1135634449 killed=16/16 ms=2894
+generation-snapshot-load: seed=1266398425 killed=8/8 ms=4829
+update-package-swap: seed=2117533620 killed=5/5 ms=25126

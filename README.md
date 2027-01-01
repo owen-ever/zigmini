@@ -23,36 +23,56 @@ It works with the files and programs on your Mac or Windows PC. You talk with it
 
 ## Get started
 
-- **A computer:** a Mac with Apple Silicon (M chip), or an x64 PC with Windows 10 22H2 or Windows 11
-- **An AI account:** a subscription such as Claude or ChatGPT
-- **A phone (optional):** Android
+- **A computer:** a PC with Windows 10 (22H2) or Windows 11 and an Intel or AMD processor, or a Mac with an Apple chip (M1 or newer) and macOS 13 or newer, with 3 GB of free space
+- **An AI account:** a Claude or ChatGPT subscription, or an API key
+- **A phone (optional):** Android. [How to install the app](docs/phone-app.md) shows every window
 
-> **Read this before you install.** Zig can do everything on this computer that your own account can do. It can change or delete your files. It doesn't ask you each time, and nothing keeps it inside a closed-off area. A request from a phone that you registered runs the same way. It installs only after you agree. [Permission notice](docs/setup.md#permission-notice)
+> **Read this before you install.** Zig can do everything on this computer that your own account can do. It can change or delete your files. It doesn't ask you each time, and nothing keeps it inside a closed-off area. A request from a phone that you registered runs the same way. It starts only after you agree. [Permission notice](docs/setup.md#permission-notice)
 
-**Mac:** paste this into Claude Code on that Mac.
+### Windows PC
+
+1. **[Download the installation file](https://github.com/owen-ever/zigmini/releases/download/setup/zigmini-setup.cmd)**. If the browser says that the file could harm your device, press **Keep**.
+
+   ![The browser asks about the downloaded file. Keep is marked as the button to press.](docs/images/setup-windows-download.en.svg)
+
+2. Open the file and press **Run**. Windows asks because the file has no paid signature. **Cancel** is already selected, so don't press Enter.
+
+   ![The window Open File - Security Warning. Run is marked as the button to press, and Cancel is already selected.](docs/images/setup-windows-warning.en.svg)
+
+3. A window with text appears. Wait until your browser opens, and go on there.
+
+We haven't checked this on Windows 11 yet. Every step is in the [Windows guide](docs/setup-windows.md).
+
+### Mac
+
+1. Press Command and Space together, type `Terminal` and press Return.
+2. Paste this line and press Return:
+   ```sh
+   curl -fsSL https://raw.githubusercontent.com/owen-ever/zigmini/main/installer/mac/zigmini-setup.sh | bash
+   ```
+
+   Your Mac may show a window that blocks the paste. The [Mac guide](docs/setup.md#install) says why, and what to do.
+
+3. Wait until your browser opens, and go on there.
+
+Every step is in the [Mac guide](docs/setup.md).
+
+If anything stops, open the file or paste the line again. It goes on where it stopped.
+
+### With the help of an AI
+
+Paste this into the AI you use. A chat AI that can't run commands works, too.
 
 ```text
-Install zigmini (the npm package "zigmini") on this Mac.
-Follow this setup guide step by step:
-https://raw.githubusercontent.com/owen-ever/zigmini/main/docs/setup.md
-Do not run `zigmini setup` yourself, because I must give the permission consent.
-When the package is installed, tell me to run `zigmini setup` in Terminal.
+Help me install zigmini, an AI agent gateway, on my computer. I'm not a developer.
+Follow the part "Rules for the AI" in the guide for my computer.
+Windows: https://raw.githubusercontent.com/owen-ever/zigmini/main/docs/setup-windows.md
+Mac: https://raw.githubusercontent.com/owen-ever/zigmini/main/docs/setup.md
+If you can run commands on this computer, run the installation command from that part yourself.
+If you can't, tell me what to press, one window at a time.
+On Windows, don't ask me to open PowerShell or any other window for commands.
+The permission, the license and the sign-ins on the setup page are mine. Don't do them for me.
 ```
-
-**Windows PC:** paste this into the AI you use. A chat AI that can't run commands works too.
-
-```text
-Install zigmini (the npm package "zigmini", an AI agent gateway) on this Windows PC.
-Follow this setup guide step by step:
-https://raw.githubusercontent.com/owen-ever/zigmini/main/docs/setup-windows.md
-If you cannot run commands on this PC, tell me one command at a time.
-I will paste it into Windows PowerShell and send you the result.
-Do not run `zigmini setup` yourself, because I must give the permission consent.
-When everything before it is done, tell me to open a new PowerShell window
-and run `zigmini setup`.
-```
-
-To install it by hand, follow the [Mac guide](docs/setup.md) or the [Windows guide](docs/setup-windows.md).
 
 ## What you can do
 

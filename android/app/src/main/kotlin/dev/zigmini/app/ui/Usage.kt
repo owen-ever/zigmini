@@ -82,8 +82,10 @@ import dev.zigmini.core.usageAccounts
 import dev.zigmini.core.usageBarOf
 import dev.zigmini.core.usageCellSaid
 import dev.zigmini.core.usageGapOf
+import dev.zigmini.core.usageHasReset
 import dev.zigmini.core.usageLimitName
 import dev.zigmini.core.usageLimits
+import dev.zigmini.core.usageNextLook
 import dev.zigmini.core.usageNoticeOf
 import dev.zigmini.core.usagePaceText
 import dev.zigmini.core.usageTimeSaid
@@ -151,22 +153,21 @@ private val SMALL_PADDING = PaddingValues(horizontal = 8.dp, vertical = 3.dp)
 internal fun usagePanelShown(view: UsageView): Boolean = view.supported != false && (view.usage != null || view.failure != null)
 
 /**
- * The time of [clock], taken again every [LOOK_MS] while the screen is started. With each look the model hears that the usage
- * is seen ([AppActions.readUsage]) and reads it when a read is due; in the background neither happens. [changes] is the one of
- * [UsageView].
+ * The time of [clock], taken again every [LOOK_MS] while the screen is started, and at the moment a limit of [view] resets and is read anew. With each look
+ * the model hears that the usage is seen ([AppActions.readUsage]) and reads it when a read is due; in the background neither happens.
  */
 @Composable
-internal fun rememberUsageLook(online: Boolean, changes: Int, actions: AppActions, clock: () -> Long = System::currentTimeMillis): Long {
+internal fun rememberUsageLook(online: Boolean, view: UsageView, actions: AppActions, clock: () -> Long = System::currentTimeMillis): Long {
     val seen = screenStarted()
     var now by remember { mutableLongStateOf(clock()) }
     val look by rememberUpdatedState { actions.readUsage(false) }
     // A new connection and a change of the accounts ask at once: the model reads then without waiting for the ten minutes.
-    LaunchedEffect(seen, online, changes) {
+    LaunchedEffect(seen, online, view.changes, view.usage) {
         if (!seen) return@LaunchedEffect
         while (true) {
             now = clock()
             look()
-            delay(LOOK_MS)
+            delay(minOf(LOOK_MS, usageNextLook(view.usage, now)?.let { it - now } ?: LOOK_MS))
         }
     }
     return now
@@ -186,7 +187,7 @@ internal fun UsagePanel(
     view: UsageView, side: UsageSide, online: Boolean, actions: AppActions, modifier: Modifier = Modifier,
     compact: Boolean = false, clock: () -> Long = System::currentTimeMillis, foldRoom: Dp = 0.dp,
 ) {
-    val now = rememberUsageLook(online, view.changes, actions, clock)
+    val now = rememberUsageLook(online, view, actions, clock)
     val shown = usagePanelShown(view)
     val seen = lastWhile(shown, view)
     Unfolding(shown) {
@@ -309,11 +310,15 @@ private fun LimitRow(limit: UsageLimit, side: UsageSide, now: Long, compact: Boo
     Column(Modifier.fillMaxWidth().testTag("usage-limit"), verticalArrangement = Arrangement.spacedBy(if (compact) 1.dp else 2.dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                // On a narrow screen the side gives way first: the switch above says it too, and the name tells one limit from another.
                 Text(
                     name, color = Zig.text, fontSize = 12.sp, lineHeight = 17.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f, fill = false).semantics { heading() },
+                    modifier = Modifier.semantics { heading() },
                 )
-                Text(tr(UsageStrings, "usage.side.${side.wire}"), color = Zig.muted, fontSize = 12.sp, lineHeight = 17.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                Text(
+                    tr(UsageStrings, "usage.side.${side.wire}"), color = Zig.muted, fontSize = 12.sp, lineHeight = 17.sp, fontWeight = FontWeight.SemiBold, maxLines = 1,
+                    overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false),
+                )
             }
             // TalkBack hears the name of the row with the press; the words on screen are its picture.
             DisableSelection {
@@ -333,7 +338,7 @@ private fun LimitRow(limit: UsageLimit, side: UsageSide, now: Long, compact: Boo
         for (line in limit.cells.chunked(ACCOUNTS_IN_LINE)) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(gap)) {
                 for (cell in line) {
-                    // In a model's row an account without that limit keeps its place empty: the weekly row already says why.
+                    // In every row but the weekly one an account without that limit keeps its place empty: the weekly row already says why.
                     if (limit.isEmpty(cell)) Spacer(Modifier.weight(1f)) else AccountCell(cell, side, now, color, actions, Modifier.weight(1f))
                 }
                 repeat(columns - line.size) { Spacer(Modifier.weight(1f)) }
@@ -353,13 +358,18 @@ private fun AccountCell(cell: UsageCell, side: UsageSide, now: Long, color: Colo
     val account = cell.account
     val window = cell.window
     val gap = usageGapOf(account, window)
-    val bar = if (gap == null && window != null) usageBarOf(window, side, now) else null
+    val reset = gap == null && window != null && usageHasReset(window, now)
+    val bar = if (gap == null && window != null && !reset) usageBarOf(window, side, now) else null
     val said = usageCellSaid(cell, side, now, lang)
     Column(modifier) {
         Column(Modifier.fillMaxWidth().testTag("usage-cell").semantics { contentDescription = said }) {
             Row(Modifier.heightIn(min = 19.dp).clearAndSetSemantics { }, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                 AccountNumber(account.number, color)
-                if (bar != null) Text("${bar.percent}%", color = Zig.strong, fontSize = 13.sp, lineHeight = 19.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
+                // Five accounts on a narrow screen leave it a little less than its width: it then reaches into the gap to the next account.
+                if (bar != null) Text(
+                    "${bar.percent}%", color = Zig.strong, fontSize = 13.sp, lineHeight = 19.sp, fontWeight = FontWeight.ExtraBold,
+                    maxLines = 1, softWrap = false, overflow = TextOverflow.Visible,
+                )
             }
             UsageBarLine(bar, side, color)
             if (bar != null && window != null) {
@@ -377,7 +387,7 @@ private fun AccountCell(cell: UsageCell, side: UsageSide, now: Long, color: Colo
                 }
             } else if (gap != UsageGap.SignIn) {
                 Text(
-                    tr(UsageStrings, if (gap == UsageGap.Failed) "usage.state.failed" else "usage.state.none"),
+                    tr(UsageStrings, if (reset) "usage.state.reset" else if (gap == UsageGap.Failed) "usage.state.failed" else "usage.state.none"),
                     color = Zig.muted, fontSize = 12.sp, lineHeight = 17.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.clearAndSetSemantics { },
                 )
             }
@@ -571,15 +581,17 @@ private fun AccountLimits(account: UsageAccount, side: UsageSide, now: Long, act
 @Composable
 private fun WindowLine(window: UsageWindow, side: UsageSide, now: Long, color: Color) {
     val lang = LocalUiLanguage.current
-    val bar = usageBarOf(window, side, now)
+    val bar = if (usageHasReset(window, now)) null else usageBarOf(window, side, now)
     val until = usageUntilReset(window, now)
     val resetsAt = window.resetsAt
     val reset = if (until == null || resetsAt == null) tr(UsageStrings, "usage.noReset")
+        else if (bar == null) tr(UsageStrings, "usage.note.reset")
         else tr(UsageStrings, "usage.resetLine", "time" to usageTimeSaid(until, lang), "date" to stampOf(resetsAt, now, lang))
     Column(Modifier.fillMaxWidth().testTag("usage-window")) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(usageWindowName(window, lang), color = Zig.text, fontSize = 12.sp, lineHeight = 17.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-            Text(usageValueText(bar.percent, side, lang), color = Zig.strong, fontSize = 12.sp, lineHeight = 17.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
+            if (bar == null) Text(tr(UsageStrings, "usage.state.reset"), color = Zig.muted, fontSize = 12.sp, lineHeight = 17.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+            else Text(usageValueText(bar.percent, side, lang), color = Zig.strong, fontSize = 12.sp, lineHeight = 17.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
         }
         UsageBarLine(bar, side, color)
         Text(reset, color = Zig.muted, fontSize = 12.sp, lineHeight = 17.sp)

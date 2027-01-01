@@ -1,0 +1,48 @@
+T+0.0s ISOLATION ZIGMINI_HOME=<temp>/z ZGW_HOME=<temp>/z ZGW_PORT=54860 ZIGMINI_LAUNCHD_PREFIX=dev.zgwtest.89140b4e.b1018-66143 BUN_INSTALL=<temp>/bun
+T+4.1s $ zigmini start   exit 0
+    등록됨: dev.zgwtest.89140b4e.b1018-66143.bridge (<temp>/u/Library/LaunchAgents/dev.zgwtest.89140b4e.b1018-66143.bridge.plist)
+    등록됨: dev.zgwtest.89140b4e.b1018-66143.gateway (<temp>/u/Library/LaunchAgents/dev.zgwtest.89140b4e.b1018-66143.gateway.plist)
+    Waiting for the gateway (up to 600s): http://127.0.0.1:54860/api/health
+    Ready: http://127.0.0.1:54860
+T+6.8s a run of work waits in the engine; pids {"gateway":"66155","bridge":"66152"}
+T+6.8s the link of the gateway to the bridge is now: connecting
+T+11.0s only the gateway was restarted: gateway pid 66252, bridge pid 66152, health omo=connecting
+T+71.8s THE BRIDGE WAS STARTED AGAIN (pid 66152 -> 67830)
+T+71.8s the link of the gateway to the bridge is now: open
+T+73.9s $ zigmini doctor --fix   exit 1
+    게이트웨이가 엔진에 아직 연결되지 않았습니다. 연결하는 중일 수 있어 최대 60초 동안 기다립니다.
+    다시 띄움: dev.zgwtest.89140b4e.b1018-66143.bridge
+    zigmini 상태
+      [정상] dev.zgwtest.89140b4e.b1018-66143.gateway  pid 66252
+      [정상] dev.zgwtest.89140b4e.b1018-66143.bridge  pid 67830
+      [정상] 브리지 포트  127.0.0.1:54861
+      [정상] 게이트웨이  HTTP 200
+      [정상] 엔진 연결
+      [이상] STT  http://127.0.0.1:54862/health 응답 없음
+      [이상] TTS  http://127.0.0.1:54863/health 응답 없음
+      [경고] 새 버전 확인  레지스트리 조회 실패 (Unable to connect. Is the computer able to access the url?). 다음 주기에 다시 확인합니다
+      [정보] 게이트웨이 통계  승인된 기기 0, 대화 턴 1, 제공자 1
+      [경고] 엔진 버전  고정 없음, 전역 ?, npm 최신 5.1.164
+      [정보] 엔진 RPC 호스트 데몬  없음
+      [정보] thread gateway 스키마  저장소 22, 엔진 지원 ?
+      [정상] 디스크 여유  92.3GB
+      [정보] 정리 후보 (회수)  0개
+      [정보] 정리 후보 (상태 정리)  0개
+      [꺼짐(설정)] 외부 접속  고르지 않음(앱 포트 꺼짐)
+      [정상] 실행 세대 슬롯  남은 슬롯 없음
+      [꺼짐(설정)] 권한 동의  checkout 실행
+    
+    이상: STT, TTS. 경고: 새 버전 확인, 엔진 버전
+T+74.2s the run in the session file:
+    assistant stop=toolUse error=- [{"type":"toolCall","id":"call_1018","name":"eval","arguments":{"language":"js","summary":"waits","on_timeout"
+    assistant stop=stop error=- [{"type":"text","text":"ZGW_TOOL_RESULT Tool output unavailable (context compacted)"}]
+T+74.2s RESULT {"mode":"dead","args":["--fix"],"exit":1,"bridgePid":"changed","gatewayHealth":"ready","run":"cut"}
+T+75.4s $ zigmini stop --uninstall   exit 0
+    중지됨: dev.zgwtest.89140b4e.b1018-66143.gateway
+    삭제됨: <temp>/u/Library/LaunchAgents/dev.zgwtest.89140b4e.b1018-66143.gateway.plist
+    중지됨: dev.zgwtest.89140b4e.b1018-66143.watch
+    삭제됨: <temp>/u/Library/LaunchAgents/dev.zgwtest.89140b4e.b1018-66143.watch.plist
+    중지됨: dev.zgwtest.89140b4e.b1018-66143.bridge
+    삭제됨: <temp>/u/Library/LaunchAgents/dev.zgwtest.89140b4e.b1018-66143.bridge.plist
+T+75.5s CLEANUP jobs left: 0; processes left: 0; com.zigmini.* jobs unchanged: true; conversation or usage files: 13
+KEPT /private/tmp/zgwt-1018-VQ1GKN

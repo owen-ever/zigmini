@@ -124,8 +124,10 @@ import dev.zigmini.core.workTroubleCounts
 class AppActions(
     /** Enrolls by hand: the gateway address and the pasted enrollment token (or the whole `zigmini://enroll` text). */
     val addGateway: (String, String) -> Unit = { _, _ -> },
-    /** Opens the camera QR scanner; the scanned enrollment text goes to the model. */
+    /** Opens the camera QR scanner, after the phone's question for the camera; the scanned enrollment text goes to the model. */
     val scanQr: () -> Unit = {},
+    /** Opens the page of this app in the phone's settings, where the camera can be allowed. */
+    val openCameraSettings: () -> Unit = {},
     val cancelEnrollment: () -> Unit = {},
     val selectGateway: (String) -> Unit = {},
     val removeGateway: (String) -> Unit = {},
@@ -184,6 +186,7 @@ class AppActions(
     /** The hand that holds this device (ui/Hand.kt). */
     val setHand: (Hand) -> Unit = {},
     val setModel: (ModelChoice) -> Unit = {},
+    val setThinkingLevel: (String) -> Unit = {},
     val setNotificationMode: (dev.zigmini.core.NotificationMode) -> Unit = {},
     val reloadNotifications: () -> Unit = {},
     val pttStart: () -> Unit = {},
@@ -255,6 +258,8 @@ class AppActions(
     val reloadAccounts: () -> Unit = {},
     /** Starts a sign-in for a provider; the second value names an existing account to sign in again, null adds one. */
     val startAccountLogin: (String, String?) -> Unit = { _, _ -> },
+    /** Improvement 1061: the one more sign-in of an account that the gateway offers it to (provider, account name). */
+    val signInOnceMore: (String, String) -> Unit = { _, _ -> },
     val openAccountLoginPage: () -> Unit = {},
     val answerAccountLogin: (String) -> Unit = {},
     val cancelAccountLogin: () -> Unit = {},

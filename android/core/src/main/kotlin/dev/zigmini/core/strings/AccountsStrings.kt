@@ -53,6 +53,14 @@ val AccountsStrings: Map<String, Pair<String, String>> = mapOf(
             "쓸 수 있는 마지막 계정입니다. 다시 로그인할 때까지 zigmini가 답하지 못합니다."
         ),
     "accounts.keep" to ("Keep" to "그대로 두기"),
+    // The web's own texts too: a ChatGPT account on the Free or Go plan.
+    "accounts.oneMore.note" to (
+        "On the ChatGPT Free and Go plans, GPT answers only after you sign in once more. Press the button below and sign in to the same ChatGPT account. " +
+            "You can see how much you have left in the ChatGPT settings, under Usage." to
+            "ChatGPT 무료와 Go 요금제에서는 한 번 더 로그인해야 GPT가 답합니다. 아래 버튼을 누르고 같은 ChatGPT 계정으로 로그인하세요. " +
+            "남은 사용량은 ChatGPT 설정의 사용량에서 볼 수 있습니다."
+        ),
+    "accounts.oneMore.button" to ("Sign in once more" to "한 번 더 로그인"),
     "accounts.removed" to ("{name} was removed." to "{name} 계정을 제거했습니다."),
 
     "accounts.other" to ("Other providers ({count})" to "다른 제공자 ({count})"),

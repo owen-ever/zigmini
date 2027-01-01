@@ -175,7 +175,7 @@ const signInStep = `
 	await click(OAUTH + ' [data-action="sign-in"]');
 	await visible(LOGIN + " [data-option]", 60000);
 	const login = await ev("({ href: " + one(LOGIN + ' [data-part="login-link"]') + ".getAttribute('href'), title: " + one(TITLE) + ".textContent })");
-	check("the fake OAuth sign-in shows its https address and the engine's method question", login.href.startsWith("https://example.com/fake-login?state=") && login.title === "Select ZGW fake login method:", login);
+	check("the fake OAuth sign-in has its https address and asks the engine's method question", login.href.startsWith("https://example.com/fake-login?state=") && login.title === "Select ZGW fake login method:", login);
 	await into(LOGIN);
 	await shot("07-setup-oauth-method");
 	await click('#accounts [data-option="' + PASTE + '"]');
@@ -184,8 +184,8 @@ const signInStep = `
 	await fill(PROMPT + " input", await secret("code"));
 	await click(PROMPT + ' button[type="submit"]');
 	await visible(OAUTH + ' [data-account="default"]', 60000);
-	const done = await ev("({ note: " + one(OAUTH + ' [data-part="note"]') + "?.textContent ?? null, next: document.getElementById('setup-next').disabled, summary: " + one('#accounts [data-part="summary"]') + ".textContent })");
-	check("after the pasted code the account is listed and the setup may go on", done.note === "Signed in." && !done.next && done.summary === "A model account is ready.", done);
+	const done = await ev("({ note: " + one(OAUTH + ' [data-part="login-end-line"]') + "?.textContent ?? null, next: document.getElementById('setup-next').disabled, summary: " + one('#accounts [data-part="summary"]') + ".textContent })");
+	check("after the pasted code the page says Signed in, the account is listed and the setup may go on", done.note === "Signed in" && !done.next && done.summary === "A model account is ready.", done);
 	check("the pasted code is nowhere in the page, a field or browser storage", (await leaks(["code"])) === 0);
 	await into(OAUTH);
 	await shot("08-setup-signed-in");

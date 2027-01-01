@@ -114,6 +114,9 @@ export function mountSetup(deps) {
 
 	function render() {
 		const view = setupView(s.at, s.ready);
+		// What the guide of the first setup (web/setup-guide.js) reads here: the step, and whether zigmini can answer.
+		deps.settings.setAttribute("data-step", view.step);
+		deps.settings.setAttribute("data-ready", String(s.ready));
 		for (const step of SETUP_STEPS) for (const id of step.sections) deps.section(id).classList.toggle("setup-current", step.id === view.step);
 		say(deps.title, view.title);
 		say(deps.intro, view.intro);
@@ -149,6 +152,8 @@ export function mountSetup(deps) {
 		deps.steps.hidden = false;
 		deps.intro.hidden = false;
 		deps.foot.hidden = false;
+		// Work 47ca2c5d: a hook for a guide that points at the thing to press; it is the way on whenever it is not disabled.
+		deps.next.setAttribute("data-action", "setup-next");
 		deps.back.onclick = () => go("back");
 		deps.skip.onclick = () => go("skip");
 		deps.next.onclick = () => setupView(s.at, s.ready).finish ? deps.navigate("/") : go("next");

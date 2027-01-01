@@ -1,5 +1,5 @@
 // The AI subscription usage of the side column: one block for each limit with a column for each account, the details of one
-// provider's accounts in the place of the blocks, and the number of the folded strip. The values are the answer of
+// provider's accounts in the place of the blocks, and the number and the mark of the folded strip. The values are the answer of
 // GET /api/usage (src/usage-api.ts). The panel asks only when the page calls refresh(): it has no timer of its own.
 import { onLanguageChange, t } from "./i18n.js";
 import { button, el, heading, icon, keepFocus, locale, mute, PROVIDER_NAMES, record, stamp } from "./insight.js";
@@ -9,12 +9,17 @@ export const SIDE_KEY = "zgw.usage.side";
 const SIDES = ["used", "left"];
 const PROVIDERS = ["claude", "chatgpt"];
 const STATES = ["ok", "stale", "failed", "sign_in", "not_shared"];
+const SESSION_SECONDS = 18_000;
 const WEEK_SECONDS = 604_800;
 const ACCOUNTS_IN_ROW = 5;
 /** A loading panel keeps the room of this many blocks: a usual answer has three limits. */
 const GHOSTS = 3;
 /** Refusals that pass by themselves: the gateway holds requests during an update (503) and while a session changes (409). */
 const TEMPORARY = { 503: "maintenance_held", 409: "session_rotating" };
+/** The gateway looks again for a reset when its last look is this old (src/usage.ts RESET_LOOK_MS), so asking it sooner gives nothing new. */
+const RESET_LOOK_MS = 60_000;
+/** The clocks of the page, the gateway and the provider differ a little: a page that asks this much after a reset finds it has come for all. */
+const CLOCKS_DIFFER_MS = 5_000;
 const UNIT_LETTERS = { day: "d", hour: "h", minute: "m" };
 
 function timeOf(value) {
@@ -36,7 +41,7 @@ function parseAccount(value) {
 	if (!record(value) || !PROVIDERS.includes(value.provider) || !Number.isInteger(value.number) || value.number < 1) return null;
 	if (typeof value.name !== "string" || !STATES.includes(value.state)) return null;
 	const windows = Array.isArray(value.windows) ? value.windows.map(parseWindow).filter((window) => window !== null) : [];
-	return { provider: value.provider, number: value.number, name: value.name, pinned: value.pinned === true, state: value.state, windows, readAt: timeOf(value.readAt), lastUsedAt: timeOf(value.lastUsedAt) };
+	return { provider: value.provider, number: value.number, name: value.name, pinned: value.pinned === true, state: value.state, ...(value.signInAgain === true ? { signInAgain: true } : {}), windows, readAt: timeOf(value.readAt), lastUsedAt: timeOf(value.lastUsedAt) };
 }
 
 /** Protocol boundary: a malformed answer is no answer; a malformed account or window is left out. */
@@ -45,24 +50,30 @@ export function parseUsage(body) {
 	return { accounts: body.accounts.map(parseAccount).filter((account) => account !== null), readAt: timeOf(body.readAt) };
 }
 
-/** An account's week of [model], or with null the week that belongs to no single model. */
-function weekOf(account, model) {
-	return account.windows.find((window) => window.model === model && window.seconds === WEEK_SECONDS) ?? null;
+/** An account's limit of [seconds] for [model], or with null the one that belongs to no single model. */
+function limitOf(account, model, seconds) {
+	return account.windows.find((window) => window.model === model && window.seconds === seconds) ?? null;
+}
+
+/** Whether a block is the weekly limit of its provider: the one that stays without a value, and says there why an account shows none. */
+function weekly({ model, session }) {
+	return model === null && !session;
 }
 
 /**
- * The blocks in their order: for each provider its weekly limit, then the week of each model as the accounts name them. Every
- * block has a place for each account of the provider, so the columns of one account stand under each other; `window` is null
- * where the account has no such limit. A model's block needs one account that has it; the weekly block stays without one, and
- * says there why an account shows no value.
+ * The blocks in their order: for each provider its five-hour limit (`session`), which an account reaches first, its weekly limit,
+ * then the week of each model as the accounts name them. Every block has a place for each account of the provider, so the columns
+ * of one account stand under each other; `window` is null where the account has no such limit. A block other than the weekly one
+ * needs one account that has the limit: one that nobody has, as with verified Claude Ultra accounts, takes no room (improvement 1060).
  */
 export function usageLimits(data) {
 	return PROVIDERS.flatMap((provider) => {
 		const accounts = data.accounts.filter((account) => account.provider === provider);
+		if (accounts.length === 0) return [];
 		const models = new Set(accounts.flatMap((account) => account.windows.flatMap((window) => (window.model === null ? [] : [window.model]))));
-		const block = (model) => ({ provider, model, columns: accounts.map((account) => ({ account, window: weekOf(account, model) })) });
-		const ofModels = [...models].map(block).filter(({ columns }) => columns.some(({ window }) => window !== null));
-		return [block(null), ...ofModels].filter(({ columns }) => columns.length > 0);
+		const block = (model, session) => ({ provider, model, session, columns: accounts.map((account) => ({ account, window: limitOf(account, model, session ? SESSION_SECONDS : WEEK_SECONDS) })) });
+		const blocks = [block(null, true), block(null, false), ...[...models].map((model) => block(model, false))];
+		return blocks.filter((limit) => weekly(limit) || limit.columns.some(({ window }) => window !== null));
 	});
 }
 
@@ -114,7 +125,7 @@ function untilSaid(ms) {
 export function usageSummary(data, side, provider) {
 	if (data === null) return null;
 	const weeks = data.accounts.flatMap((account) => {
-		const week = account.provider === provider ? weekOf(account, null) : null;
+		const week = account.provider === provider ? limitOf(account, null, WEEK_SECONDS) : null;
 		return week === null ? [] : [{ account, used: week.used }];
 	});
 	if (weeks.length === 0) return null;
@@ -126,6 +137,45 @@ export function usageSummary(data, side, provider) {
 	return { side, percent: side === "used" ? used : 100 - used, basis, provider, number: one === null ? null : one.account.number, accounts: weeks.length };
 }
 
+/** Whether the limit of [window] has reset by [now]: what was read of it before then is no fact any more. */
+function hasReset(window, now) {
+	return window.resetsAt !== null && Date.parse(window.resetsAt) <= now;
+}
+
+/** The first reset after [time] of any limit in [data], in ms; null when there is none. */
+function resetAfter(data, time) {
+	const resets = data.accounts.flatMap((account) => account.windows.flatMap(({ resetsAt }) => (resetsAt === null ? [] : [Date.parse(resetsAt)]))).filter((at) => at > time);
+	return resets.length === 0 ? null : Math.min(...resets);
+}
+
+/**
+ * When [data] is worth reading again before its ten minutes are over, in ms: a little after the first reset since it was read (bug 1065). Null when no
+ * limit resets after that read, so an answer that the reset did not change gives no second time to ask.
+ */
+export function usageAgainAt(data) {
+	if (data === null || data.readAt === null) return null;
+	const read = Date.parse(data.readAt);
+	const reset = resetAfter(data, read);
+	return reset === null ? null : Math.max(reset, read + RESET_LOOK_MS) + CLOCKS_DIFFER_MS;
+}
+
+/**
+ * The accounts that have used all of their five-hour limit at [now], of every provider and in the order of the answer. The number of the folded
+ * strip is about the week of one provider, so an account that its five hours have stopped could not be seen there: the strip marks its usage tile
+ * while this list has an entry (improvement 1062). An account counts as the panel shows it: with a value for that limit, also one of an earlier
+ * read, that leaves 0%. A limit whose reset has come is reached no more, so the mark goes at that moment without a new answer; one that names no
+ * reset counts until the next answer.
+ */
+export function usageReached(data, now) {
+	if (data === null) return [];
+	return data.accounts.flatMap((account) => {
+		const session = limitOf(account, null, SESSION_SECONDS);
+		if (gapOf(account, session) !== null || session.used < 100) return [];
+		if (hasReset(session, now)) return [];
+		return [{ provider: account.provider, number: account.number, resetsAt: session.resetsAt }];
+	});
+}
+
 export function firstSignIn(data) {
 	const account = data.accounts.find((entry) => entry.state === "sign_in");
 	return account === undefined ? null : { provider: account.provider, number: account.number };
@@ -133,8 +183,14 @@ export function firstSignIn(data) {
 
 /** Why an account shows no value for a limit, as the key of its words: its state, or `none` when it answered without that limit. */
 function gapOf(account, window) {
+	if (account.state === "not_shared" && account.signInAgain) return "not_shared.again";
 	if (account.state === "failed" || account.state === "sign_in" || account.state === "not_shared") return account.state;
 	return window === null ? "none" : null;
+}
+
+function limitName({ provider, model, session }) {
+	if (model !== null) return t("usage.model", { provider: PROVIDER_NAMES[provider], model: capital(model) });
+	return t(session ? "usage.session" : "usage.weekly", { provider: PROVIDER_NAMES[provider] });
 }
 
 function windowName(window) {
@@ -258,9 +314,9 @@ export function createUsagePanel({ section, storage, now, fetchUsage, openAccoun
 		const top = mute(el(doc, "div", "usage-account-top"));
 		top.append(el(doc, "span", "usage-number", String(account.number)));
 		const name = t("usage.account", { number: account.number });
-		const gap = gapOf(account, window);
+		const gap = gapOf(account, window) ?? (hasReset(window, now()) ? "reset" : null);
 		if (gap !== null) {
-			const words = gap === "sign_in" ? signIn(account) : mute(el(doc, "span", "usage-word", t(gap === "failed" ? "usage.state.failed" : "usage.state.none")));
+			const words = gap === "sign_in" ? signIn(account) : mute(el(doc, "span", "usage-word", t(gap === "failed" || gap === "reset" ? `usage.state.${gap}` : "usage.state.none")));
 			item.append(el(doc, "span", "sr-only", `${name}: ${t(`usage.note.${gap}`)}`), top, el(doc, "div", "usage-bar"), words);
 			return item;
 		}
@@ -274,13 +330,14 @@ export function createUsagePanel({ section, storage, now, fetchUsage, openAccoun
 		return item;
 	}
 
-	function limit({ provider, model, columns }) {
-		const name = model === null ? t("usage.weekly", { provider: PROVIDER_NAMES[provider] }) : t("usage.model", { provider: PROVIDER_NAMES[provider], model: capital(model) });
-		// In a model's block an account without that limit keeps its place empty: the weekly block already says why.
-		const empty = ({ window }) => model !== null && window === null;
+	function limit(row) {
+		const { provider, model, session, columns } = row;
+		const name = limitName(row);
+		// In every block but the weekly one an account without that limit keeps its place empty: the weekly block already says why.
+		const empty = ({ window }) => !weekly(row) && window === null;
 		const having = columns.filter((entry) => !empty(entry)).length;
 		const count = having === 1 ? t("usage.accounts.one") : t("usage.accounts", { count: having });
-		const more = button(doc, "insight-link", `details:${provider}:${model ?? ""}`, () => show(provider));
+		const more = button(doc, "insight-link", `details:${provider}:${session ? "5h" : model ?? ""}`, () => show(provider));
 		more.setAttribute("aria-label", `${name}: ${count} · ${t("usage.details")}`);
 		more.append(el(doc, "span", "", `${count} · ${t("usage.details")}`), icon(doc, "chevron-right", 12));
 		const top = el(doc, "div", "usage-limit-head");
@@ -295,12 +352,17 @@ export function createUsagePanel({ section, storage, now, fetchUsage, openAccoun
 	}
 
 	function windowRow(account, window) {
-		const shown = barOf(window, side, now());
 		const name = windowName(window);
 		const top = el(doc, "div", "usage-window-top");
+		const row = el(doc, "li", "usage-window");
+		if (hasReset(window, now())) {
+			top.append(el(doc, "span", "usage-window-name", name), el(doc, "span", "usage-word", t("usage.state.reset")));
+			row.append(top, el(doc, "div", "usage-bar"), el(doc, "span", "usage-window-reset", t("usage.note.reset")));
+			return row;
+		}
+		const shown = barOf(window, side, now());
 		top.append(el(doc, "span", "usage-window-name", name), el(doc, "span", "usage-window-value", t(`usage.value.${side}`, { percent: shown.percent })));
 		const reset = window.resetsAt === null ? t("usage.noReset") : t("usage.resetLine", { time: untilSaid(Date.parse(window.resetsAt) - now()), date: stamp(window.resetsAt, now()) });
-		const row = el(doc, "li", "usage-window");
 		row.append(top, bar(shown, account, window, name), el(doc, "span", "usage-window-reset", reset));
 		return row;
 	}
@@ -420,5 +482,8 @@ export function createUsagePanel({ section, storage, now, fetchUsage, openAccoun
 
 	onLanguageChange(() => redraw());
 	draw();
-	return { refresh, redraw: () => redraw(), summary: (provider) => usageSummary(data, side, provider) };
+	return {
+		refresh, redraw: () => redraw(), summary: (provider) => usageSummary(data, side, provider), reached: () => usageReached(data, now()),
+		nextReset: () => (data === null ? null : resetAfter(data, now())), againAt: () => usageAgainAt(data),
+	};
 }

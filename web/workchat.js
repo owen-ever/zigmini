@@ -429,8 +429,10 @@ export function mountWorkChat(element, page) {
 	function addPictures(files) {
 		if (!chat.view().offers.write) return;
 		const pictures = [...files].filter((picture) => PICTURE_TYPES.test(picture.type));
+		const others = [...files].filter((other) => !pictures.includes(other));
+		const wrongType = others.length > 0 && !page.refuseFiles(composer, others);
 		const room = MAX_PICTURES - chat.draft().images.length;
-		notice = pictures.length < files.length ? t("workchat.picture.types") : pictures.length > room ? t("workchat.picture.max", { max: MAX_PICTURES }) : "";
+		notice = wrongType ? t("workchat.picture.types") : pictures.length > room ? t("workchat.picture.max", { max: MAX_PICTURES }) : "";
 		chat.setDraft({ images: [...chat.draft().images, ...pictures.slice(0, room).map((picture) => ({ file: picture, url: URL.createObjectURL(picture) }))] });
 		drawTray();
 		render();

@@ -1,0 +1,66 @@
+New contract test (test/contract/update-gateway-restart.contract.test.ts) on the code before the fix, 2f336b07a
+
+BG704 T+4904ms main: {"state":"unsupported"}
+error: expect(received).toEqual(expected)
+
+  {
+    "last": {
+-     "state": "moved",
++     "state": "unsupported",
+    },
+    "result": "promoted",
+    "unlinked": [
+      {
+-       "connecting": true,
+        "state": "moving",
+      },
+      {
+-       "connecting": true,
+        "state": "moving",
+      },
+      {
+-       "connecting": true,
+        "state": "moving",
+      },
+    ],
+  }
+
+- Expected  - 4
++ Received  + 1
+(fail) a gateway that starts again while main moves is asked with no engine linked yet, and the update still moves main [11041.84ms]
+BG704 T+4417ms main: {"state":"failed","reason":"omo_not_ready"}
+BG704 T+4625ms main: {"state":"unsupported"}
+error: expect(received).toEqual(expected)
+
+  {
+    "last": {
+-     "state": "moved",
++     "state": "unsupported",
+    },
+-   "result": "promoted",
++   "result": "failure",
+    "unlinked": [
+      {
+-       "connecting": true,
+        "state": "moving",
+      },
+      {
+-       "connecting": true,
+-       "state": "moving",
++       "reason": "omo_not_ready",
++       "state": "failed",
+      },
+      {
+-       "connecting": true,
+        "state": "moving",
+      },
+    ],
+  }
+
+- Expected  - 6
++ Received  + 4
+(fail) a gateway that starts again while main moves is asked with only the old engine linked, and the update still moves main [7853.50ms]
+ 0 pass
+ 2 fail
+Ran 2 tests across 1 file. [18.93s]
+EXIT=1

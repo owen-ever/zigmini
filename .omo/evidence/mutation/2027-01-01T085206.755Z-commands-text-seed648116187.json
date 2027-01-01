@@ -1,0 +1,107 @@
+{
+  "target": "gateway command text",
+  "seed": 648116187,
+  "count": 8,
+  "candidates": 22,
+  "excluded": {},
+  "ms": 1673,
+  "results": [
+    {
+      "id": "src/version.ts#logical-flip#0#const own = install !== null && omo !== null && !install.startsWith(omo);",
+      "file": "src/version.ts",
+      "line": 146,
+      "operator": "logical-flip",
+      "before": "\t\tconst own = install !== null && omo !== null && !install.startsWith(omo);",
+      "after": "\t\tconst own = install !== null || omo !== null && !install.startsWith(omo);",
+      "killedBy": "version-reply-and-command-description-follow-language: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 97,
+      "peakBytes": 41615360
+    },
+    {
+      "id": "src/version.ts#equality-flip#1#const own = install !== null && omo !== null && !install.startsWith(omo);",
+      "file": "src/version.ts",
+      "line": 146,
+      "operator": "equality-flip",
+      "before": "\t\tconst own = install !== null && omo !== null && !install.startsWith(omo);",
+      "after": "\t\tconst own = install !== null && omo === null && !install.startsWith(omo);",
+      "killedBy": "version-reply-names-the-engine-and-the-omo-below-it-in-both-languages: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 92,
+      "peakBytes": 41402368
+    },
+    {
+      "id": "src/usage.ts#boolean-flip#0#else body = say(USAGE_TEXT[row.signInAgain === true ? \"notSharedAgain\" : row.status]);",
+      "file": "src/usage.ts",
+      "line": 571,
+      "operator": "boolean-flip",
+      "before": "\t\telse body = say(USAGE_TEXT[row.signInAgain === true ? \"notSharedAgain\" : row.status]);",
+      "after": "\t\telse body = say(USAGE_TEXT[row.signInAgain === false ? \"notSharedAgain\" : row.status]);",
+      "killedBy": "usage-reply-unavailable-text-and-command-description-follow-language: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 88,
+      "peakBytes": 41943040
+    },
+    {
+      "id": "src/usage.ts#equality-flip#0#} else if (row.status === \"failed\") body = say(USAGE_TEXT.failed, { detail: row.detail ?? say(USAGE_TEXT.unknown) });",
+      "file": "src/usage.ts",
+      "line": 570,
+      "operator": "equality-flip",
+      "before": "\t\t} else if (row.status === \"failed\") body = say(USAGE_TEXT.failed, { detail: row.detail ?? say(USAGE_TEXT.unknown) });",
+      "after": "\t\t} else if (row.status !== \"failed\") body = say(USAGE_TEXT.failed, { detail: row.detail ?? say(USAGE_TEXT.unknown) });",
+      "killedBy": "usage-reply-unavailable-text-and-command-description-follow-language: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 94,
+      "peakBytes": 42303488
+    },
+    {
+      "id": "src/version.ts#equality-flip#1#if (install !== null) current = omo === null || own ? omo : install;",
+      "file": "src/version.ts",
+      "line": 147,
+      "operator": "equality-flip",
+      "before": "\t\tif (install !== null) current = omo === null || own ? omo : install;",
+      "after": "\t\tif (install !== null) current = omo !== null || own ? omo : install;",
+      "killedBy": "version-reply-names-the-engine-and-the-omo-below-it-in-both-languages: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 94,
+      "peakBytes": 40468480
+    },
+    {
+      "id": "src/version.ts#equality-flip#0#const own = install !== null && omo !== null && !install.startsWith(omo);",
+      "file": "src/version.ts",
+      "line": 146,
+      "operator": "equality-flip",
+      "before": "\t\tconst own = install !== null && omo !== null && !install.startsWith(omo);",
+      "after": "\t\tconst own = install === null && omo !== null && !install.startsWith(omo);",
+      "killedBy": "version-reply-names-the-engine-and-the-omo-below-it-in-both-languages: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 90,
+      "peakBytes": 41418752
+    },
+    {
+      "id": "src/version.ts#statement-deletion#0#return lines.join(\"\\n\");",
+      "file": "src/version.ts",
+      "line": 158,
+      "operator": "statement-deletion",
+      "before": "\treturn lines.join(\"\\n\");",
+      "after": "",
+      "killedBy": "version-reply-names-the-engine-and-the-omo-below-it-in-both-languages: undefined is not an object (evaluating 'version.formatVersionReport(reported).split')",
+      "verdict": "killed",
+      "ms": 89,
+      "peakBytes": 40681472
+    },
+    {
+      "id": "src/version.ts#logical-flip#0#if (install !== null) current = omo === null || own ? omo : install;",
+      "file": "src/version.ts",
+      "line": 147,
+      "operator": "logical-flip",
+      "before": "\t\tif (install !== null) current = omo === null || own ? omo : install;",
+      "after": "\t\tif (install !== null) current = omo === null && own ? omo : install;",
+      "killedBy": "version-reply-names-the-engine-and-the-omo-below-it-in-both-languages: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 95,
+      "peakBytes": 41025536
+    }
+  ],
+  "survivors": []
+}

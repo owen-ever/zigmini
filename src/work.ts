@@ -35,6 +35,7 @@ import { WorkCheckError, type WorkChecks } from "./work-check.ts";
 import { idleProviderRetry, PROVIDER_RETRY_RPC, ProviderRetryQueue, providerRetry, sameProviderRetry, type ProviderRetry, type ProviderRetryDisplay } from "./engine/provider-retry.ts";
 import { parseWorkEnvelope, workEnvelope, workMode, workPrompt, type WorkMode } from "./work-envelope.ts";
 import { insideFolder } from "./runtime/platform.ts";
+import { MAIN_WAITS_WANTED } from "./main-waits.ts";
 
 const ACK_TIMEOUT_MS = 30_000;
 /** Bug 655: how long recovery and the queue of long reads wait for one engine answer before they go on without it. */
@@ -319,7 +320,7 @@ const INVALID_REPLACEMENT_DETAILS = "This report answers a recheck, so details m
 export function workUiEvent(event: OmoEvent): boolean {
 	return event.type === "extension_ui_request" || event.type === "question_resolved" ||
 		(event.type === "extension_event" && (event.name === "zgw.native_permission_asked" || event.name === "zgw.native_permission_replied" ||
-			event.name === "zgw.git_guard_cleared"));
+			event.name === "zgw.git_guard_cleared" || event.name === MAIN_WAITS_WANTED));
 }
 
 /**

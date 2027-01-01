@@ -27,7 +27,7 @@ const REASON: Text = { en: "Merged into dev, no changes, unused, older than {day
 const WORK_REASON: Text = { en: "Worktree of a work branch, removed when its works finish", ko: "작업 브랜치의 worktree, 작업이 끝나면 지움" };
 
 export interface GitRun { readonly code: number; readonly stdout: string }
-interface GitDeps {
+export interface GitDeps {
 	readonly git: (args: readonly string[]) => Promise<GitRun>;
 	/** Whether a process has its cwd, an open file or an argument inside `path`; null when lsof or ps failed. */
 	readonly usedByProcess: (path: string) => Promise<boolean | null>;
@@ -50,7 +50,7 @@ export interface WorkWorktreeDeps extends GitDeps {
 
 interface Entry { readonly path: string; readonly head: string | null; readonly branch: string | null; readonly bare: boolean; readonly locked: boolean; readonly prunable: boolean }
 
-function real(path: string): string {
+export function real(path: string): string {
 	try {
 		return realpathSync(path);
 	} catch {
@@ -58,7 +58,7 @@ function real(path: string): string {
 	}
 }
 
-function within(root: string, path: string): boolean {
+export function within(root: string, path: string): boolean {
 	const rel = relative(root, path);
 	return rel === "" || (rel.split(sep)[0] !== ".." && !isAbsolute(rel));
 }
@@ -76,7 +76,7 @@ function parse(porcelain: string): Entry[] {
 }
 
 /** The main worktree path and the linked worktrees of the repo that contains `cwd`, or null when git fails. */
-async function worktrees(cwd: string, deps: GitDeps): Promise<{ main: string; linked: Entry[] } | null> {
+export async function worktrees(cwd: string, deps: Pick<GitDeps, "git">): Promise<{ main: string; linked: Entry[] } | null> {
 	const run = await deps.git(["-C", cwd, "worktree", "list", "--porcelain"]);
 	if (run.code !== 0) return null;
 	const [main, ...linked] = parse(run.stdout);
@@ -97,14 +97,15 @@ export function remoteTarget(target: string): string {
 	return `refs/remotes/${MERGE_REMOTE}/${name}`;
 }
 
-async function merged(repo: string, rev: string, target: string, why: string, deps: GitDeps): Promise<Verdict | null> {
+export async function merged(repo: string, rev: string, target: string, why: string, deps: Pick<GitDeps, "git">): Promise<Verdict | null> {
 	const run = await deps.git(["-C", repo, "merge-base", "--is-ancestor", rev, remoteTarget(target)]);
 	if (run.code === 1) return keep(why);
 	if (run.code !== 0) return keep("git_failed");
 	return null;
 }
 
-async function cleanAndUnused(path: string, deps: GitDeps): Promise<Verdict | null> {
+/** Why the files of the work tree at `path` must stay: changes git does not hold, or ignored evidence and secrets. */
+export async function unsaved(path: string, deps: Pick<GitDeps, "git">): Promise<Verdict | null> {
 	const status = await deps.git(["-C", path, "status", "--porcelain", "--untracked-files=all"]);
 	if (status.code !== 0) return keep("git_failed");
 	const changes = status.stdout.split("\n").filter((line) => line.trim() !== "");
@@ -113,13 +114,19 @@ async function cleanAndUnused(path: string, deps: GitDeps): Promise<Verdict | nu
 	const kept = await deps.git(["-C", path, "status", "--porcelain", "--ignored", "--untracked-files=all", "--", ".omo/evidence", "secrets"]);
 	if (kept.code !== 0) return keep("git_failed");
 	if (kept.stdout.trim() !== "") return keep("evidence_or_secrets_present");
+	return null;
+}
+
+async function cleanAndUnused(path: string, deps: GitDeps): Promise<Verdict | null> {
+	const dirty = await unsaved(path, deps);
+	if (dirty !== null) return dirty;
 	const used = await deps.usedByProcess(path);
 	if (used === null) return keep("process_check_failed");
 	if (used) return keep("in_use_by_process");
 	return null;
 }
 
-function unfinishedInside(path: string, cwds: readonly string[]): boolean {
+export function unfinishedInside(path: string, cwds: readonly string[]): boolean {
 	const wt = real(path);
 	return cwds.some((cwd) => within(wt, real(cwd)));
 }
@@ -278,9 +285,9 @@ export const workWorktree: Collector<WorkWorktreeDeps> = {
 	},
 };
 
-async function output(argv: readonly string[], env?: Record<string, string | undefined>): Promise<{ code: number; out: string }> {
+async function output(argv: readonly string[], env?: Record<string, string | undefined>, timeoutMs?: number): Promise<{ code: number; out: string }> {
 	try {
-		const child = Bun.spawn([...argv], { env, stdin: "ignore", stdout: "pipe", stderr: "ignore", windowsHide: true });
+		const child = Bun.spawn([...argv], { env, stdin: "ignore", stdout: "pipe", stderr: "ignore", windowsHide: true, timeout: timeoutMs, killSignal: "SIGKILL" });
 		const [out, code] = await Promise.all([new Response(child.stdout).text(), child.exited]);
 		return { code, out };
 	} catch {
@@ -296,17 +303,22 @@ function namedIn(line: string, path: string): boolean {
 	return false;
 }
 
-export function systemWorktreeDeps(options: { workRepos: () => readonly string[]; unfinishedWorkCwds: () => readonly string[]; trash?: Trash }): WorktreeDeps {
+/** git as this process sees it; a run over `timeoutMs` is killed and reports a failure. */
+export function systemGit(timeoutMs?: number): GitDeps["git"] {
 	// GIT_OPTIONAL_LOCKS=0 keeps `git status` from refreshing the index, so find and judge stay read only.
-	const gitEnv = { ...process.env, GIT_OPTIONAL_LOCKS: "0" };
+	const env = { ...process.env, GIT_OPTIONAL_LOCKS: "0" };
+	return async (args) => {
+		const run = await output(["git", ...args], env, timeoutMs);
+		return { code: run.code, stdout: run.out };
+	};
+}
+
+export function systemWorktreeDeps(options: { workRepos: () => readonly string[]; unfinishedWorkCwds: () => readonly string[]; trash?: Trash }): WorktreeDeps {
 	return {
 		now: Date.now,
 		workRepos: options.workRepos,
 		unfinishedWorkCwds: options.unfinishedWorkCwds,
-		git: async (args) => {
-			const run = await output(["git", ...args], gitEnv);
-			return { code: run.code, stdout: run.out };
-		},
+		git: systemGit(),
 		mtimeMs: (path) => {
 			try {
 				return statSync(path).mtimeMs;

@@ -8,6 +8,7 @@ import { bunInstallDir, checkSchema, globalEngineVersion, globalEngineWarning, r
 import { HOUSEKEEPING_PATH } from "../housekeeping/api.ts";
 import { agentDir } from "../model-accounts.ts";
 import { findGitBash } from "../engine/git-bash.ts";
+import { ensureGit, gitWorks, ownGitPath } from "../engine/own-git.ts";
 import { type InstallKind } from "../runtime/install-kind.ts";
 import { isWindows } from "../runtime/platform.ts";
 import { readCapacity } from "../heavy-capacity.ts";
@@ -42,6 +43,7 @@ import { agentState, bootstrap, bridgeAgents, bunInstallRoot, healthUrl, type La
  * registry, no version change) and removes runtime slots an interrupted update left behind whose engine is gone. A version
  * change, a restart for the list, a DB restore, `bun remove -g` and engine or generation folders stay with the operator.
  * Improvement 700: on Windows the items and repairs that would need launchd come from src/cli/doctor-windows.ts.
+ * Improvement 1027: `--fix` also brings Git to an install from before setup did that, or whose Git has gone since.
  */
 
 const windowsDoctor = () => import("./doctor-windows.ts");
@@ -56,6 +58,8 @@ export interface DoctorItem { readonly id: string; readonly label: string; reado
 /** Open candidates per housekeeping role, or why they are not known. */
 export type HousekeepingScan = { readonly reconcile: number; readonly gc: number } | { readonly unchecked: string };
 export const HOUSEKEEPING_LIMIT_MS = 60_000;
+/** Bug 1018: longer than the 30 seconds a gateway pauses at most between two tries to connect (src/omo/client.ts). */
+export const CONNECT_WAIT_MS = 60_000;
 /** `encrypted`: whether a phone uses the encrypted port or waits there to be allowed (bug 825); an older gateway does not say. */
 export interface DoctorCounts { readonly devices: { readonly approved: number; readonly encrypted?: boolean }; readonly conversations: { readonly turns: number }; readonly providers: number }
 export interface ConsentView { readonly state: "valid" | "stale" | "missing" | "skipped"; readonly version: number | null; readonly noticeVersion: number | null }
@@ -106,6 +110,9 @@ export interface DoctorDeps extends LaunchdDeps {
 	/** Removes those slots and returns them; null when an update runs (its new slot may still be starting). */
 	readonly clearStaleSlots?: () => Promise<readonly string[] | null>;
 	readonly windowsChecks?: WindowsChecks;
+	/** Mac only: whether the agents have a Git that works. Windows has the item git.bash for it. */
+	readonly gitReady?: () => boolean;
+	readonly bringGit?: () => Promise<void>;
 }
 
 export const VOICE_NOT_INSTALLED = "음성 설정은 켜짐인데 음성이 설치되어 있지 않습니다. 웹 설정에서 '음성 설치'를 누르세요";
@@ -251,6 +258,7 @@ export async function collect(deps: DoctorDeps, ctx: LaunchdContext, platform: s
 
 	if (deps.access !== undefined) items.push(await deps.access());
 	if (deps.installList !== undefined) items.push(installListItem(deps.installList()));
+	if (deps.gitReady?.() === false) items.push({ id: "git", label: "Git", status: "warn", detail: message("ko", "doctorGitNone") });
 	const stale = deps.staleSlots === undefined ? null : await deps.staleSlots();
 	if (stale !== null) {
 		items.push(stale.length === 0 ? { id: "runtime.slots", label: "실행 세대 슬롯", status: "ok", detail: "남은 슬롯 없음" }
@@ -270,6 +278,15 @@ export async function collect(deps: DoctorDeps, ctx: LaunchdContext, platform: s
 
 	return { ok: !items.some((item) => item.status === "bad"), items, consent, omo: { status: health?.omo ?? null, pinned, global, latest },
 		counts, rpcDaemons: rpc ?? [], gcCandidates: found?.gc ?? null, reconcileCandidates: found?.reconcile ?? null };
+}
+
+/**
+ * Bug 1018: nothing but the gateway's link to the engine is missing. The gateway says `connecting` during a try, and `disconnected`
+ * between two tries, so one look cannot tell a link that is coming up from a broken one. A restart of the bridge cuts running work.
+ */
+function notConnectedYet(report: DoctorReport): boolean {
+	const broken = report.items.some((item) => item.status === "bad" && ["launchd.bridge", "service.bridge", "bridge.port", "gateway.health"].includes(item.id));
+	return !broken && (report.omo.status === "connecting" || report.omo.status === "disconnected");
 }
 
 /** Only the broken launchd agents; consent and a too-new schema are not fixed by a restart. */
@@ -325,6 +342,11 @@ async function tidy(deps: DoctorDeps, report: DoctorReport, note: (text: string)
 		if (repair.fixed) note(`설치 목록 정리: ${repair.command}\n`);
 		else deps.err(`설치 목록을 정리하지 못했습니다(${repair.command}: ${repair.detail}). 인터넷 연결을 확인하세요. .tgz 파일로 설치한 개발판이면 \`bun add -g <파일>\`로 그 파일을 다시 설치하세요.\n`);
 	}
+	if ((status("git") === "warn" || status("git.bash") === "bad") && deps.bringGit !== undefined) {
+		acted = true;
+		await deps.bringGit().then(() => note(message("ko", "doctorGitBrought")),
+			(error: unknown) => deps.err(message("ko", "doctorGitFailed", { error: error instanceof Error ? error.message : String(error) })));
+	}
 	if (status("runtime.slots") === "warn" && deps.clearStaleSlots !== undefined) {
 		acted = true;
 		const cleared = await deps.clearStaleSlots();
@@ -344,6 +366,11 @@ export async function doctorCommand(argv: readonly string[], deps: DoctorDeps, c
 	let report = await collect(deps, ctx, platform);
 	let fixed: DoctorReport["fix"];
 	const note = json ? deps.err : deps.out;
+	if (notConnectedYet(report)) {
+		note(`게이트웨이가 엔진에 아직 연결되지 않았습니다. 연결하는 중일 수 있어 최대 ${CONNECT_WAIT_MS / 1000}초 동안 기다립니다.\n`);
+		await waitReady({ ...deps, out: () => {} }, ctx, platform, CONNECT_WAIT_MS);
+		report = await collect(deps, ctx, platform);
+	}
 	const tidied = fix && await tidy(deps, report, note);
 	if (fix && isWindows(platform)) {
 		const done = await (await windowsDoctor()).fixWindows(deps, ctx, report, tidied, note);
@@ -505,8 +532,10 @@ export function systemDoctorDeps(base: LaunchdDeps, ctx: LaunchdContext, kind: I
 		},
 		access: () => phoneAccessItem(ctx.paths.home, ctx.paths.ports.appTls),
 		heavySlots: () => heavySlotsItem(heavySlotsDir(ctx.env), Date.now()),
+		bringGit: () => ensureGit({ home: ctx.paths.home, env: ctx.env }, platform),
+		...isWindows(platform) ? {} : { gitReady: () => ownGitPath(ctx.paths.home, platform) !== null || gitWorks(ctx.env, platform) },
 		...isWindows(platform) ? { windowsChecks: {
-			gitBash: () => findGitBash(ctx.env, existsSync) ?? null,
+			gitBash: () => findGitBash({ PATH: ownGitPath(ctx.paths.home, platform) ?? "" }, existsSync) ?? findGitBash(ctx.env, existsSync) ?? null,
 			installedVersion: () => installedVersion(ctx.packageRoot),
 			firewall: systemFirewallDeps(ctx.paths.run, platform),
 			access: () => readAccess(ctx.paths.home),

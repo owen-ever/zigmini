@@ -1,0 +1,69 @@
+{
+  "base": "f7cfe929d",
+  "suite": "insight-web",
+  "seed": 2061136387,
+  "excluded": {},
+  "results": [
+    {
+      "id": "web/insight.js#equality-flip#0#return resetsAt === null ? t(\"strip.usage.reached.open\", whose) : t(\"strip.usage.reached\", { ...whose, time: stamp(resetsAt, now()) });",
+      "file": "web/insight.js",
+      "line": 203,
+      "operator": "equality-flip",
+      "before": "\t\treturn resetsAt === null ? t(\"strip.usage.reached.open\", whose) : t(\"strip.usage.reached\", { ...whose, time: stamp(resetsAt, now()) });",
+      "after": "\t\treturn resetsAt !== null ? t(\"strip.usage.reached.open\", whose) : t(\"strip.usage.reached\", { ...whose, time: stamp(resetsAt, now()) });",
+      "killedBy": "an account at its five-hour limit puts one mark on the usage tile, and the tip and the name say after their own words which accounts and until when, in both languages: ko",
+      "verdict": "killed",
+      "ms": 139,
+      "peakBytes": 45137920
+    },
+    {
+      "id": "web/insight.js#equality-flip#1#const node = tile(\"usage\", \"usage\", t(\"strip.usage\"), usage === null ? \"-\" : `${usage.percent}%`, said(value === null ? t(\"strip.usage\") : `${t(\"strip.usage\")}: ${value}`));",
+      "file": "web/insight.js",
+      "line": 178,
+      "operator": "equality-flip",
+      "before": "\t\tconst node = tile(\"usage\", \"usage\", t(\"strip.usage\"), usage === null ? \"-\" : `${usage.percent}%`, said(value === null ? t(\"strip.usage\") : `${t(\"strip.usage\")}: ${value}`));",
+      "after": "\t\tconst node = tile(\"usage\", \"usage\", t(\"strip.usage\"), usage === null ? \"-\" : `${usage.percent}%`, said(value !== null ? t(\"strip.usage\") : `${t(\"strip.usage\")}: ${value}`));",
+      "killedBy": "the usage tile says in a tip whose weekly limit its number is; the other controls of the strip have no second reading: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 84,
+      "peakBytes": 42844160
+    },
+    {
+      "id": "web/insight.js#statement-deletion#0#return resetsAt === null ? t(\"strip.usage.reached.open\", whose) : t(\"strip.usage.reached\", { ...whose, time: stamp(resetsAt, now()) });",
+      "file": "web/insight.js",
+      "line": 203,
+      "operator": "statement-deletion",
+      "before": "\t\treturn resetsAt === null ? t(\"strip.usage.reached.open\", whose) : t(\"strip.usage.reached\", { ...whose, time: stamp(resetsAt, now()) });",
+      "after": "",
+      "killedBy": "an account at its five-hour limit puts one mark on the usage tile, and the tip and the name say after their own words which accounts and until when, in both languages: ko",
+      "verdict": "killed",
+      "ms": 78,
+      "peakBytes": 45432832
+    },
+    {
+      "id": "web/insight.js#number-shift#0#const mark = icon(doc, \"triangle-alert\", 14);",
+      "file": "web/insight.js",
+      "line": 183,
+      "operator": "number-shift",
+      "before": "\t\t\tconst mark = icon(doc, \"triangle-alert\", 14);",
+      "after": "\t\t\tconst mark = icon(doc, \"triangle-alert\", 15);",
+      "killedBy": "an account at its five-hour limit puts one mark on the usage tile, and the tip and the name say after their own words which accounts and until when, in both languages: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 61,
+      "peakBytes": 45236224
+    },
+    {
+      "id": "web/insight.js#equality-flip#0#const node = tile(\"usage\", \"usage\", t(\"strip.usage\"), usage === null ? \"-\" : `${usage.percent}%`, said(value === null ? t(\"strip.usage\") : `${t(\"strip.usage\")}: ${value}`));",
+      "file": "web/insight.js",
+      "line": 178,
+      "operator": "equality-flip",
+      "before": "\t\tconst node = tile(\"usage\", \"usage\", t(\"strip.usage\"), usage === null ? \"-\" : `${usage.percent}%`, said(value === null ? t(\"strip.usage\") : `${t(\"strip.usage\")}: ${value}`));",
+      "after": "\t\tconst node = tile(\"usage\", \"usage\", t(\"strip.usage\"), usage !== null ? \"-\" : `${usage.percent}%`, said(value === null ? t(\"strip.usage\") : `${t(\"strip.usage\")}: ${value}`));",
+      "killedBy": "the folded column has the button that unfolds it and three tiles that unfold it too, each naming what it shows: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 71,
+      "peakBytes": 43941888
+    }
+  ],
+  "survivors": []
+}

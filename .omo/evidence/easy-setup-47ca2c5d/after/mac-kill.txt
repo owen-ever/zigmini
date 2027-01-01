@@ -1,0 +1,35 @@
+# Setup killed in the middle of the engine download on a Mac and started again, beside the same installation without the kill.
+# 2027-01-01, commit 07883e9d8, a Mac with developer tools and a Git. Script: ../mac-runner/kill.sh. Home, port, launchd prefix and Bun folder of its own, no browser,
+# and the last step, which would register services, was not asked for. Without a browser the script gave the answers of the page.
+#
+# The same script failed before in a folder with a long name, without the kill as well as with it: "engine_smoke_exit:1" 12 and 13 s after the
+# start of the installation. The engine's check makes a socket below the install home. Its path had 125 characters there and macOS takes about
+# 104; here it has 59. A real install home (~/.zigmini) is as short as here.
+
+## whole
+18:13:30 isolation ZIGMINI_HOME=<temp>/home/.zigmini ZGW_PORT=18710 ZIGMINI_LAUNCHD_PREFIX=com.zigmini.qa-easykill BUN_INSTALL=<temp>/home/.bun
+18:13:30 setup --detach ended with 0
+18:13:30 PASS the page begins with the language (language)
+18:13:31   install download at 0 s
+18:13:40   install check at 9 s
+18:13:44   start ready at 13 s
+18:13:44 PASS the installation ends (start ready after 13 s)
+18:13:44 failed checks: 0
+## killed
+18:13:44 isolation ZIGMINI_HOME=<temp>/home/.zigmini ZGW_PORT=18710 ZIGMINI_LAUNCHD_PREFIX=com.zigmini.qa-easykill BUN_INSTALL=<temp>/home/.bun
+18:13:44 setup --detach ended with 0
+18:13:44 PASS the page begins with the language (language)
+18:13:48 PASS the engine is being downloaded (install download)
+18:13:49 PASS setup and what it started are gone
+18:13:49 PASS its page answers no more
+18:13:49 setup --detach ended with 0
+18:13:49 PASS started again, it goes on at the installation (install, language ko), another process
+18:13:49 PASS it asks neither the consent nor the license again
+18:13:49   install download at 0 s
+18:13:58   install check at 9 s
+18:14:04   start ready at 15 s
+18:14:04 PASS the installation ends (start ready after 15 s)
+services registered: 0
+18:14:05 PASS nothing of it runs any more
+18:14:05 failed checks: 0
+RESULT whole=0 killed=0

@@ -1,0 +1,3770 @@
+{
+	"engine": "0.0.7-beta",
+	"failures": [],
+	"presses": [
+		{
+			"build": "merged",
+			"target": "one-more",
+			"width": 390,
+			"mode": "early",
+			"wait": 0,
+			"sent": true,
+			"pointerdown": 550,
+			"mousedown": 550,
+			"mouseup": 550,
+			"pointerup": 550,
+			"click": 550,
+			"hit": "one-more",
+			"offAtDown": false,
+			"offAtUp": false,
+			"replaced": false,
+			"cancelAnswered": 53,
+			"cancelPhase": "failed",
+			"postSent": 552,
+			"postStatus": 200,
+			"postPhase": "starting",
+			"postError": null,
+			"gets": [
+				[
+					"/status",
+					54,
+					506
+				],
+				[
+					"/",
+					55,
+					517
+				]
+			],
+			"states": [
+				[
+					-76,
+					"gone"
+				],
+				[
+					520,
+					"4 off"
+				],
+				[
+					523,
+					"5 on"
+				],
+				[
+					551,
+					"6 off"
+				],
+				[
+					965,
+					"gone"
+				]
+			]
+		},
+		{
+			"build": "merged",
+			"target": "one-more",
+			"width": 390,
+			"mode": "early-held",
+			"wait": 67,
+			"sent": true,
+			"pointerdown": 535,
+			"mousedown": 535,
+			"mouseup": 616,
+			"pointerup": 616,
+			"click": 616,
+			"hit": "one-more",
+			"offAtDown": false,
+			"offAtUp": false,
+			"replaced": false,
+			"cancelAnswered": 34,
+			"cancelPhase": "failed",
+			"postSent": 619,
+			"postStatus": 200,
+			"postPhase": "starting",
+			"postError": null,
+			"gets": [
+				[
+					"/status",
+					35,
+					434
+				],
+				[
+					"/",
+					35,
+					440
+				]
+			],
+			"states": [
+				[
+					-13,
+					"gone"
+				],
+				[
+					443,
+					"7 off"
+				],
+				[
+					446,
+					"8 on"
+				],
+				[
+					619,
+					"9 off"
+				],
+				[
+					1009,
+					"gone"
+				]
+			]
+		},
+		{
+			"build": "merged",
+			"target": "one-more",
+			"width": 390,
+			"mode": "on-held",
+			"wait": 133,
+			"sent": true,
+			"pointerdown": 495,
+			"mousedown": 495,
+			"mouseup": 578,
+			"pointerup": 578,
+			"click": 578,
+			"hit": "one-more",
+			"offAtDown": false,
+			"offAtUp": false,
+			"replaced": false,
+			"cancelAnswered": 22,
+			"cancelPhase": "failed",
+			"postSent": 579,
+			"postStatus": 200,
+			"postPhase": "starting",
+			"postError": null,
+			"gets": [
+				[
+					"/status",
+					24,
+					426
+				],
+				[
+					"/",
+					24,
+					435
+				]
+			],
+			"states": [
+				[
+					-16,
+					"gone"
+				],
+				[
+					437,
+					"10 off"
+				],
+				[
+					441,
+					"11 on"
+				],
+				[
+					579,
+					"12 off"
+				],
+				[
+					975,
+					"gone"
+				]
+			]
+		},
+		{
+			"build": "merged",
+			"target": "one-more",
+			"width": 390,
+			"mode": "early",
+			"wait": 200,
+			"sent": true,
+			"pointerdown": 498,
+			"mousedown": 498,
+			"mouseup": 498,
+			"pointerup": 498,
+			"click": 498,
+			"hit": "one-more",
+			"offAtDown": false,
+			"offAtUp": false,
+			"replaced": false,
+			"cancelAnswered": 34,
+			"cancelPhase": "failed",
+			"postSent": 499,
+			"postStatus": 200,
+			"postPhase": "starting",
+			"postError": null,
+			"gets": [
+				[
+					"/status",
+					36,
+					449
+				],
+				[
+					"/",
+					36,
+					456
+				]
+			],
+			"states": [
+				[
+					-5,
+					"gone"
+				],
+				[
+					458,
+					"13 off"
+				],
+				[
+					461,
+					"14 on"
+				],
+				[
+					499,
+					"15 off"
+				],
+				[
+					912,
+					"gone"
+				]
+			]
+		},
+		{
+			"build": "merged",
+			"target": "one-more",
+			"width": 390,
+			"mode": "early-held",
+			"wait": 267,
+			"sent": true,
+			"pointerdown": 532,
+			"mousedown": 532,
+			"mouseup": 614,
+			"pointerup": 614,
+			"click": 614,
+			"hit": "one-more",
+			"offAtDown": false,
+			"offAtUp": false,
+			"replaced": false,
+			"cancelAnswered": 28,
+			"cancelPhase": "failed",
+			"postSent": 616,
+			"postStatus": 200,
+			"postPhase": "starting",
+			"postError": null,
+			"gets": [
+				[
+					"/status",
+					29,
+					470
+				],
+				[
+					"/",
+					29,
+					478
+				]
+			],
+			"states": [
+				[
+					-19,
+					"gone"
+				],
+				[
+					480,
+					"16 off"
+				],
+				[
+					483,
+					"17 on"
+				],
+				[
+					616,
+					"18 off"
+				],
+				[
+					1086,
+					"gone"
+				]
+			]
+		},
+		{
+			"build": "merged",
+			"target": "one-more",
+			"width": 390,
+			"mode": "on-held",
+			"wait": 333,
+			"sent": true,
+			"pointerdown": 597,
+			"mousedown": 597,
+			"mouseup": 679,
+			"pointerup": 679,
+			"click": 679,
+			"hit": "one-more",
+			"offAtDown": false,
+			"offAtUp": false,
+			"replaced": false,
+			"cancelAnswered": 33,
+			"cancelPhase": "failed",
+			"postSent": 680,
+			"postStatus": 200,
+			"postPhase": "starting",
+			"postError": null,
+			"gets": [
+				[
+					"/status",
+					42,
+					514
+				],
+				[
+					"/",
+					42,
+					521
+				]
+			],
+			"states": [
+				[
+					-42,
+					"gone"
+				],
+				[
+					523,
+					"19 off"
+				],
+				[
+					527,
+					"20 on"
+				],
+				[
+					680,
+					"21 off"
+				],
+				[
+					1113,
+					"gone"
+				]
+			]
+		},
+		{
+			"build": "merged",
+			"target": "one-more",
+			"width": 390,
+			"mode": "early",
+			"wait": 400,
+			"sent": true,
+			"pointerdown": 585,
+			"mousedown": 585,
+			"mouseup": 586,
+			"pointerup": 586,
+			"click": 586,
+			"hit": "one-more",
+			"offAtDown": false,
+			"offAtUp": false,
+			"replaced": false,
+			"cancelAnswered": 31,
+			"cancelPhase": "failed",
+			"postSent": 588,
+			"postStatus": 200,
+			"postPhase": "starting",
+			"postError": null,
+			"gets": [
+				[
+					"/status",
+					32,
+					480
+				],
+				[
+					"/",
+					32,
+					489
+				]
+			],
+			"states": [
+				[
+					-41,
+					"gone"
+				],
+				[
+					491,
+					"22 off"
+				],
+				[
+					495,
+					"23 on"
+				],
+				[
+					587,
+					"24 off"
+				],
+				[
+					1003,
+					"gone"
+				]
+			]
+		},
+		{
+			"build": "merged",
+			"target": "one-more",
+			"width": 390,
+			"mode": "early-held",
+			"wait": 467,
+			"sent": true,
+			"pointerdown": 528,
+			"mousedown": 528,
+			"mouseup": 610,
+			"pointerup": 610,
+			"click": 610,
+			"hit": "one-more",
+			"offAtDown": false,
+			"offAtUp": false,
+			"replaced": false,
+			"cancelAnswered": 29,
+			"cancelPhase": "failed",
+			"postSent": 611,
+			"postStatus": 200,
+			"postPhase": "starting",
+			"postError": null,
+			"gets": [
+				[
+					"/status",
+					30,
+					482
+				],
+				[
+					"/",
+					30,
+					489
+				]
+			],
+			"states": [
+				[
+					-33,
+					"gone"
+				],
+				[
+					491,
+					"25 off"
+				],
+				[
+					495,
+					"26 on"
+				],
+				[
+					611,
+					"27 off"
+				],
+				[
+					1020,
+					"gone"
+				]
+			]
+		},
+		{
+			"build": "merged",
+			"target": "one-more",
+			"width": 390,
+			"mode": "on-held",
+			"wait": 533,
+			"sent": true,
+			"pointerdown": 539,
+			"mousedown": 539,
+			"mouseup": 621,
+			"pointerup": 621,
+			"click": 621,
+			"hit": "one-more",
+			"offAtDown": false,
+			"offAtUp": false,
+			"replaced": false,
+			"cancelAnswered": 53,
+			"cancelPhase": "failed",
+			"postSent": 622,
+			"postStatus": 200,
+			"postPhase": "starting",
+			"postError": null,
+			"gets": [
+				[
+					"/status",
+					54,
+					468
+				],
+				[
+					"/",
+					54,
+					476
+				]
+			],
+			"states": [
+				[
+					-30,
+					"gone"
+				],
+				[
+					478,
+					"28 off"
+				],
+				[
+					482,
+					"29 on"
+				],
+				[
+					622,
+					"30 off"
+				],
+				[
+					1032,
+					"gone"
+				]
+			]
+		},
+		{
+			"build": "merged",
+			"target": "one-more",
+			"width": 390,
+			"mode": "early",
+			"wait": 600,
+			"sent": true,
+			"pointerdown": 497,
+			"mousedown": 497,
+			"mouseup": 497,
+			"pointerup": 497,
+			"click": 497,
+			"hit": "one-more",
+			"offAtDown": false,
+			"offAtUp": false,
+			"replaced": false,
+			"cancelAnswered": 33,
+			"cancelPhase": "failed",
+			"postSent": 499,
+			"postStatus": 200,
+			"postPhase": "starting",
+			"postError": null,
+			"gets": [
+				[
+					"/status",
+					34,
+					411
+				],
+				[
+					"/",
+					34,
+					421
+				]
+			],
+			"states": [
+				[
+					-13,
+					"gone"
+				],
+				[
+					423,
+					"31 off"
+				],
+				[
+					426,
+					"32 on"
+				],
+				[
+					499,
+					"33 off"
+				],
+				[
+					870,
+					"gone"
+				]
+			]
+		},
+		{
+			"build": "merged",
+			"target": "one-more",
+			"width": 390,
+			"mode": "early-held",
+			"wait": 667,
+			"sent": true,
+			"pointerdown": 489,
+			"mousedown": 489,
+			"mouseup": 571,
+			"pointerup": 571,
+			"click": 571,
+			"hit": "one-more",
+			"offAtDown": false,
+			"offAtUp": false,
+			"replaced": false,
+			"cancelAnswered": 23,
+			"cancelPhase": "failed",
+			"postSent": 572,
+			"postStatus": 200,
+			"postPhase": "starting",
+			"postError": null,
+			"gets": [
+				[
+					"/status",
+					25,
+					440
+				],
+				[
+					"/",
+					25,
+					451
+				]
+			],
+			"states": [
+				[
+					-14,
+					"gone"
+				],
+				[
+					453,
+					"34 off"
+				],
+				[
+					457,
+					"35 on"
+				],
+				[
+					572,
+					"36 off"
+				],
+				[
+					982,
+					"gone"
+				]
+			]
+		},
+		{
+			"build": "merged",
+			"target": "one-more",
+			"width": 390,
+			"mode": "on-held",
+			"wait": 733,
+			"sent": true,
+			"pointerdown": 479,
+			"mousedown": 479,
+			"mouseup": 560,
+			"pointerup": 560,
+			"click": 560,
+			"hit": "one-more",
+			"offAtDown": false,
+			"offAtUp": false,
+			"replaced": false,
+			"cancelAnswered": 53,
+			"cancelPhase": "failed",
+			"postSent": 562,
+			"postStatus": 200,
+			"postPhase": "starting",
+			"postError": null,
+			"gets": [
+				[
+					"/status",
+					55,
+					431
+				],
+				[
+					"/",
+					55,
+					441
+				]
+			],
+			"states": [
+				[
+					-77,
+					"gone"
+				],
+				[
+					443,
+					"37 off"
+				],
+				[
+					446,
+					"38 on"
+				],
+				[
+					562,
+					"39 off"
+				],
+				[
+					921,
+					"gone"
+				]
+			]
+		},
+		{
+			"build": "merged",
+			"target": "one-more",
+			"width": 390,
+			"mode": "early",
+			"wait": 800,
+			"sent": true,
+			"pointerdown": 522,
+			"mousedown": 523,
+			"mouseup": 523,
+			"pointerup": 523,
+			"click": 523,
+			"hit": "one-more",
+			"offAtDown": false,
+			"offAtUp": false,
+			"replaced": false,
+			"cancelAnswered": 54,
+			"cancelPhase": "failed",
+			"postSent": 524,
+			"postStatus": 200,
+			"postPhase": "starting",
+			"postError": null,
+			"gets": [
+				[
+					"/status",
+					56,
+					461
+				],
+				[
+					"/",
+					56,
+					471
+				]
+			],
+			"states": [
+				[
+					-72,
+					"gone"
+				],
+				[
+					473,
+					"40 off"
+				],
+				[
+					477,
+					"41 on"
+				],
+				[
+					524,
+					"42 off"
+				],
+				[
+					944,
+					"gone"
+				]
+			]
+		},
+		{
+			"build": "merged",
+			"target": "one-more",
+			"width": 390,
+			"mode": "early-held",
+			"wait": 867,
+			"sent": true,
+			"pointerdown": 523,
+			"mousedown": 523,
+			"mouseup": 605,
+			"pointerup": 605,
+			"click": 605,
+			"hit": "one-more",
+			"offAtDown": false,
+			"offAtUp": false,
+			"replaced": false,
+			"cancelAnswered": 43,
+			"cancelPhase": "failed",
+			"postSent": 606,
+			"postStatus": 200,
+			"postPhase": "starting",
+			"postError": null,
+			"gets": [
+				[
+					"/status",
+					44,
+					459
+				],
+				[
+					"/",
+					45,
+					470
+				]
+			],
+			"states": [
+				[
+					-47,
+					"gone"
+				],
+				[
+					472,
+					"43 off"
+				],
+				[
+					476,
+					"44 on"
+				],
+				[
+					606,
+					"45 off"
+				],
+				[
+					1001,
+					"gone"
+				]
+			]
+		},
+		{
+			"build": "merged",
+			"target": "one-more",
+			"width": 390,
+			"mode": "on-held",
+			"wait": 933,
+			"sent": true,
+			"pointerdown": 548,
+			"mousedown": 548,
+			"mouseup": 629,
+			"pointerup": 629,
+			"click": 629,
+			"hit": "one-more",
+			"offAtDown": false,
+			"offAtUp": false,
+			"replaced": false,
+			"cancelAnswered": 54,
+			"cancelPhase": "failed",
+			"postSent": 631,
+			"postStatus": 200,
+			"postPhase": "starting",
+			"postError": null,
+			"gets": [
+				[
+					"/login",
+					54,
+					55
+				],
+				[
+					"/status",
+					61,
+					487
+				],
+				[
+					"/",
+					61,
+					497
+				]
+			],
+			"states": [
+				[
+					-36,
+					"gone"
+				],
+				[
+					57,
+					"46 off"
+				],
+				[
+					499,
+					"47 off"
+				],
+				[
+					500,
+					"48 on"
+				],
+				[
+					631,
+					"49 off"
+				],
+				[
+					1034,
+					"gone"
+				]
+			]
+		},
+		{
+			"build": "merged",
+			"target": "one-more",
+			"width": 1440,
+			"mode": "early",
+			"wait": 0,
+			"sent": true,
+			"pointerdown": 471,
+			"mousedown": 472,
+			"mouseup": 472,
+			"pointerup": 472,
+			"click": 472,
+			"hit": "one-more",
+			"offAtDown": false,
+			"offAtUp": false,
+			"replaced": false,
+			"cancelAnswered": 6,
+			"cancelPhase": "failed",
+			"postSent": 473,
+			"postStatus": 200,
+			"postPhase": "starting",
+			"postError": null,
+			"gets": [
+				[
+					"/status",
+					7,
+					424
+				],
+				[
+					"/",
+					7,
+					433
+				]
+			],
+			"states": [
+				[
+					-35,
+					"gone"
+				],
+				[
+					435,
+					"3 off"
+				],
+				[
+					438,
+					"4 on"
+				],
+				[
+					472,
+					"5 off"
+				],
+				[
+					863,
+					"gone"
+				]
+			]
+		},
+		{
+			"build": "merged",
+			"target": "one-more",
+			"width": 1440,
+			"mode": "early-held",
+			"wait": 67,
+			"sent": true,
+			"pointerdown": 549,
+			"mousedown": 549,
+			"mouseup": 630,
+			"pointerup": 630,
+			"click": 630,
+			"hit": "one-more",
+			"offAtDown": false,
+			"offAtUp": false,
+			"replaced": false,
+			"cancelAnswered": 53,
+			"cancelPhase": "failed",
+			"postSent": 631,
+			"postStatus": 200,
+			"postPhase": "starting",
+			"postError": null,
+			"gets": [
+				[
+					"/status",
+					54,
+					492
+				],
+				[
+					"/",
+					54,
+					502
+				]
+			],
+			"states": [
+				[
+					-32,
+					"gone"
+				],
+				[
+					504,
+					"6 off"
+				],
+				[
+					507,
+					"7 on"
+				],
+				[
+					631,
+					"8 off"
+				],
+				[
+					1060,
+					"gone"
+				]
+			]
+		},
+		{
+			"build": "merged",
+			"target": "one-more",
+			"width": 1440,
+			"mode": "on-held",
+			"wait": 133,
+			"sent": true,
+			"pointerdown": 527,
+			"mousedown": 527,
+			"mouseup": 608,
+			"pointerup": 608,
+			"click": 608,
+			"hit": "one-more",
+			"offAtDown": false,
+			"offAtUp": false,
+			"replaced": false,
+			"cancelAnswered": 53,
+			"cancelPhase": "failed",
+			"postSent": 609,
+			"postStatus": 200,
+			"postPhase": "starting",
+			"postError": null,
+			"gets": [
+				[
+					"/status",
+					55,
+					447
+				],
+				[
+					"/",
+					55,
+					457
+				]
+			],
+			"states": [
+				[
+					-62,
+					"gone"
+				],
+				[
+					459,
+					"9 off"
+				],
+				[
+					462,
+					"10 on"
+				],
+				[
+					609,
+					"11 off"
+				],
+				[
+					993,
+					"gone"
+				]
+			]
+		},
+		{
+			"build": "merged",
+			"target": "one-more",
+			"width": 1440,
+			"mode": "early",
+			"wait": 200,
+			"sent": true,
+			"pointerdown": 480,
+			"mousedown": 480,
+			"mouseup": 481,
+			"pointerup": 481,
+			"click": 481,
+			"hit": "one-more",
+			"offAtDown": false,
+			"offAtUp": false,
+			"replaced": false,
+			"cancelAnswered": 55,
+			"cancelPhase": "failed",
+			"postSent": 482,
+			"postStatus": 200,
+			"postPhase": "starting",
+			"postError": null,
+			"gets": [
+				[
+					"/status",
+					58,
+					454
+				],
+				[
+					"/",
+					58,
+					463
+				]
+			],
+			"states": [
+				[
+					-13,
+					"gone"
+				],
+				[
+					465,
+					"12 off"
+				],
+				[
+					468,
+					"13 on"
+				],
+				[
+					482,
+					"14 off"
+				],
+				[
+					858,
+					"gone"
+				]
+			]
+		},
+		{
+			"build": "merged",
+			"target": "one-more",
+			"width": 1440,
+			"mode": "early-held",
+			"wait": 267,
+			"sent": true,
+			"pointerdown": 530,
+			"mousedown": 530,
+			"mouseup": 612,
+			"pointerup": 612,
+			"click": 612,
+			"hit": "one-more",
+			"offAtDown": false,
+			"offAtUp": false,
+			"replaced": false,
+			"cancelAnswered": 53,
+			"cancelPhase": "failed",
+			"postSent": 613,
+			"postStatus": 200,
+			"postPhase": "starting",
+			"postError": null,
+			"gets": [
+				[
+					"/status",
+					55,
+					435
+				],
+				[
+					"/",
+					55,
+					447
+				]
+			],
+			"states": [
+				[
+					-41,
+					"gone"
+				],
+				[
+					449,
+					"15 off"
+				],
+				[
+					451,
+					"16 on"
+				],
+				[
+					613,
+					"17 off"
+				],
+				[
+					1016,
+					"gone"
+				]
+			]
+		},
+		{
+			"build": "merged",
+			"target": "one-more",
+			"width": 1440,
+			"mode": "on-held",
+			"wait": 333,
+			"sent": true,
+			"pointerdown": 537,
+			"mousedown": 537,
+			"mouseup": 620,
+			"pointerup": 620,
+			"click": 620,
+			"hit": "one-more",
+			"offAtDown": false,
+			"offAtUp": false,
+			"replaced": false,
+			"cancelAnswered": 21,
+			"cancelPhase": "failed",
+			"postSent": 621,
+			"postStatus": 200,
+			"postPhase": "starting",
+			"postError": null,
+			"gets": [
+				[
+					"/status",
+					23,
+					433
+				],
+				[
+					"/",
+					23,
+					445
+				]
+			],
+			"states": [
+				[
+					-32,
+					"gone"
+				],
+				[
+					447,
+					"18 off"
+				],
+				[
+					449,
+					"19 on"
+				],
+				[
+					621,
+					"20 off"
+				],
+				[
+					1017,
+					"gone"
+				]
+			]
+		},
+		{
+			"build": "merged",
+			"target": "one-more",
+			"width": 1440,
+			"mode": "early",
+			"wait": 400,
+			"sent": true,
+			"pointerdown": 569,
+			"mousedown": 569,
+			"mouseup": 570,
+			"pointerup": 570,
+			"click": 570,
+			"hit": "one-more",
+			"offAtDown": false,
+			"offAtUp": false,
+			"replaced": false,
+			"cancelAnswered": 11,
+			"cancelPhase": "failed",
+			"postSent": 570,
+			"postStatus": 200,
+			"postPhase": "starting",
+			"postError": null,
+			"gets": [
+				[
+					"/status",
+					13,
+					501
+				],
+				[
+					"/",
+					13,
+					511
+				]
+			],
+			"states": [
+				[
+					-24,
+					"gone"
+				],
+				[
+					513,
+					"21 off"
+				],
+				[
+					516,
+					"22 on"
+				],
+				[
+					570,
+					"23 off"
+				],
+				[
+					993,
+					"gone"
+				]
+			]
+		},
+		{
+			"build": "merged",
+			"target": "one-more",
+			"width": 1440,
+			"mode": "early-held",
+			"wait": 467,
+			"sent": true,
+			"pointerdown": 476,
+			"mousedown": 476,
+			"mouseup": 558,
+			"pointerup": 558,
+			"click": 558,
+			"hit": "one-more",
+			"offAtDown": false,
+			"offAtUp": false,
+			"replaced": false,
+			"cancelAnswered": 54,
+			"cancelPhase": "failed",
+			"postSent": 559,
+			"postStatus": 200,
+			"postPhase": "starting",
+			"postError": null,
+			"gets": [
+				[
+					"/status",
+					55,
+					446
+				],
+				[
+					"/",
+					56,
+					456
+				]
+			],
+			"states": [
+				[
+					-20,
+					"gone"
+				],
+				[
+					458,
+					"24 off"
+				],
+				[
+					460,
+					"25 on"
+				],
+				[
+					559,
+					"26 off"
+				],
+				[
+					958,
+					"gone"
+				]
+			]
+		},
+		{
+			"build": "merged",
+			"target": "one-more",
+			"width": 1440,
+			"mode": "on-held",
+			"wait": 533,
+			"sent": true,
+			"pointerdown": 471,
+			"mousedown": 471,
+			"mouseup": 553,
+			"pointerup": 553,
+			"click": 553,
+			"hit": "one-more",
+			"offAtDown": false,
+			"offAtUp": false,
+			"replaced": false,
+			"cancelAnswered": 17,
+			"cancelPhase": "failed",
+			"postSent": 554,
+			"postStatus": 200,
+			"postPhase": "starting",
+			"postError": null,
+			"gets": [
+				[
+					"/status",
+					18,
+					403
+				],
+				[
+					"/",
+					18,
+					414
+				]
+			],
+			"states": [
+				[
+					-13,
+					"gone"
+				],
+				[
+					415,
+					"27 off"
+				],
+				[
+					418,
+					"28 on"
+				],
+				[
+					554,
+					"29 off"
+				],
+				[
+					937,
+					"gone"
+				]
+			]
+		},
+		{
+			"build": "merged",
+			"target": "one-more",
+			"width": 1440,
+			"mode": "early",
+			"wait": 600,
+			"sent": true,
+			"pointerdown": 478,
+			"mousedown": 478,
+			"mouseup": 479,
+			"pointerup": 479,
+			"click": 479,
+			"hit": "one-more",
+			"offAtDown": false,
+			"offAtUp": false,
+			"replaced": false,
+			"cancelAnswered": 16,
+			"cancelPhase": "failed",
+			"postSent": 480,
+			"postStatus": 200,
+			"postPhase": "starting",
+			"postError": null,
+			"gets": [
+				[
+					"/status",
+					17,
+					416
+				],
+				[
+					"/",
+					17,
+					427
+				]
+			],
+			"states": [
+				[
+					-42,
+					"gone"
+				],
+				[
+					429,
+					"30 off"
+				],
+				[
+					432,
+					"31 on"
+				],
+				[
+					480,
+					"32 off"
+				],
+				[
+					882,
+					"gone"
+				]
+			]
+		},
+		{
+			"build": "merged",
+			"target": "one-more",
+			"width": 1440,
+			"mode": "early-held",
+			"wait": 667,
+			"sent": true,
+			"pointerdown": 489,
+			"mousedown": 489,
+			"mouseup": 571,
+			"pointerup": 571,
+			"click": 571,
+			"hit": "one-more",
+			"offAtDown": false,
+			"offAtUp": false,
+			"replaced": false,
+			"cancelAnswered": 11,
+			"cancelPhase": "failed",
+			"postSent": 572,
+			"postStatus": 200,
+			"postPhase": "starting",
+			"postError": null,
+			"gets": [
+				[
+					"/status",
+					13,
+					389
+				],
+				[
+					"/",
+					13,
+					400
+				]
+			],
+			"states": [
+				[
+					-21,
+					"gone"
+				],
+				[
+					402,
+					"33 off"
+				],
+				[
+					404,
+					"34 on"
+				],
+				[
+					572,
+					"35 off"
+				],
+				[
+					943,
+					"gone"
+				]
+			]
+		},
+		{
+			"build": "merged",
+			"target": "one-more",
+			"width": 1440,
+			"mode": "on-held",
+			"wait": 733,
+			"sent": true,
+			"pointerdown": 470,
+			"mousedown": 470,
+			"mouseup": 551,
+			"pointerup": 551,
+			"click": 551,
+			"hit": "one-more",
+			"offAtDown": false,
+			"offAtUp": false,
+			"replaced": false,
+			"cancelAnswered": 46,
+			"cancelPhase": "failed",
+			"postSent": 552,
+			"postStatus": 200,
+			"postPhase": "starting",
+			"postError": null,
+			"gets": [
+				[
+					"/status",
+					47,
+					426
+				],
+				[
+					"/",
+					48,
+					435
+				]
+			],
+			"states": [
+				[
+					-32,
+					"gone"
+				],
+				[
+					437,
+					"36 off"
+				],
+				[
+					440,
+					"37 on"
+				],
+				[
+					552,
+					"38 off"
+				],
+				[
+					935,
+					"gone"
+				]
+			]
+		},
+		{
+			"build": "merged",
+			"target": "one-more",
+			"width": 1440,
+			"mode": "early",
+			"wait": 800,
+			"sent": true,
+			"pointerdown": 416,
+			"mousedown": 416,
+			"mouseup": 417,
+			"pointerup": 417,
+			"click": 417,
+			"hit": "one-more",
+			"offAtDown": false,
+			"offAtUp": false,
+			"replaced": false,
+			"cancelAnswered": 17,
+			"cancelPhase": "failed",
+			"postSent": 417,
+			"postStatus": 200,
+			"postPhase": "starting",
+			"postError": null,
+			"gets": [
+				[
+					"/status",
+					18,
+					395
+				],
+				[
+					"/",
+					18,
+					406
+				]
+			],
+			"states": [
+				[
+					-43,
+					"gone"
+				],
+				[
+					408,
+					"39 off"
+				],
+				[
+					411,
+					"40 on"
+				],
+				[
+					417,
+					"41 off"
+				],
+				[
+					787,
+					"gone"
+				]
+			]
+		},
+		{
+			"build": "merged",
+			"target": "one-more",
+			"width": 1440,
+			"mode": "early-held",
+			"wait": 867,
+			"sent": true,
+			"pointerdown": 496,
+			"mousedown": 496,
+			"mouseup": 577,
+			"pointerup": 577,
+			"click": 577,
+			"hit": "one-more",
+			"offAtDown": false,
+			"offAtUp": false,
+			"replaced": false,
+			"cancelAnswered": 17,
+			"cancelPhase": "failed",
+			"postSent": 578,
+			"postStatus": 200,
+			"postPhase": "starting",
+			"postError": null,
+			"gets": [
+				[
+					"/status",
+					18,
+					395
+				],
+				[
+					"/",
+					18,
+					408
+				]
+			],
+			"states": [
+				[
+					-20,
+					"gone"
+				],
+				[
+					410,
+					"42 off"
+				],
+				[
+					413,
+					"43 on"
+				],
+				[
+					578,
+					"44 off"
+				],
+				[
+					965,
+					"gone"
+				]
+			]
+		},
+		{
+			"build": "merged",
+			"target": "one-more",
+			"width": 1440,
+			"mode": "on-held",
+			"wait": 933,
+			"sent": true,
+			"pointerdown": 522,
+			"mousedown": 522,
+			"mouseup": 603,
+			"pointerup": 603,
+			"click": 603,
+			"hit": "one-more",
+			"offAtDown": false,
+			"offAtUp": false,
+			"replaced": false,
+			"cancelAnswered": 55,
+			"cancelPhase": "failed",
+			"postSent": 604,
+			"postStatus": 200,
+			"postPhase": "starting",
+			"postError": null,
+			"gets": [
+				[
+					"/login",
+					55,
+					56
+				],
+				[
+					"/status",
+					60,
+					427
+				],
+				[
+					"/",
+					60,
+					436
+				]
+			],
+			"states": [
+				[
+					-58,
+					"gone"
+				],
+				[
+					57,
+					"45 off"
+				],
+				[
+					438,
+					"46 off"
+				],
+				[
+					438,
+					"47 on"
+				],
+				[
+					604,
+					"48 off"
+				],
+				[
+					1005,
+					"gone"
+				]
+			]
+		},
+		{
+			"build": "merged",
+			"target": "sign-in-again",
+			"width": 390,
+			"mode": "early",
+			"wait": 0,
+			"sent": true,
+			"pointerdown": 534,
+			"mousedown": 534,
+			"mouseup": 535,
+			"pointerup": 535,
+			"click": 535,
+			"hit": "sign-in-again",
+			"offAtDown": false,
+			"offAtUp": false,
+			"replaced": false,
+			"cancelAnswered": 57,
+			"cancelPhase": "failed",
+			"postSent": 536,
+			"postStatus": 200,
+			"postPhase": "starting",
+			"postError": null,
+			"gets": [
+				[
+					"/status",
+					59,
+					478
+				],
+				[
+					"/",
+					59,
+					486
+				]
+			],
+			"states": [
+				[
+					-41,
+					"gone"
+				],
+				[
+					489,
+					"3 off"
+				],
+				[
+					492,
+					"4 on"
+				],
+				[
+					536,
+					"gone"
+				]
+			]
+		},
+		{
+			"build": "merged",
+			"target": "sign-in-again",
+			"width": 390,
+			"mode": "early-held",
+			"wait": 167,
+			"sent": true,
+			"pointerdown": 903,
+			"mousedown": 904,
+			"mouseup": 1028,
+			"pointerup": 1028,
+			"click": 1028,
+			"hit": "sign-in-again",
+			"offAtDown": false,
+			"offAtUp": false,
+			"replaced": false,
+			"cancelAnswered": 6,
+			"cancelPhase": "failed",
+			"postSent": 1030,
+			"postStatus": 200,
+			"postPhase": "starting",
+			"postError": null,
+			"gets": [
+				[
+					"/status",
+					8,
+					408
+				],
+				[
+					"/",
+					8,
+					799
+				]
+			],
+			"states": [
+				[
+					-30,
+					"gone"
+				],
+				[
+					801,
+					"5 off"
+				],
+				[
+					804,
+					"6 on"
+				],
+				[
+					1030,
+					"gone"
+				]
+			]
+		},
+		{
+			"build": "merged",
+			"target": "sign-in-again",
+			"width": 390,
+			"mode": "on-held",
+			"wait": 333,
+			"sent": true,
+			"pointerdown": 539,
+			"mousedown": 539,
+			"mouseup": 621,
+			"pointerup": 621,
+			"click": 621,
+			"hit": "sign-in-again",
+			"offAtDown": false,
+			"offAtUp": false,
+			"replaced": false,
+			"cancelAnswered": 10,
+			"cancelPhase": "failed",
+			"postSent": 622,
+			"postStatus": 200,
+			"postPhase": "starting",
+			"postError": null,
+			"gets": [
+				[
+					"/status",
+					12,
+					401
+				],
+				[
+					"/",
+					12,
+					412
+				]
+			],
+			"states": [
+				[
+					-30,
+					"gone"
+				],
+				[
+					415,
+					"7 off"
+				],
+				[
+					418,
+					"8 on"
+				],
+				[
+					622,
+					"gone"
+				]
+			]
+		},
+		{
+			"build": "merged",
+			"target": "sign-in-again",
+			"width": 390,
+			"mode": "early",
+			"wait": 500,
+			"sent": true,
+			"pointerdown": 513,
+			"mousedown": 513,
+			"mouseup": 513,
+			"pointerup": 513,
+			"click": 513,
+			"hit": "sign-in-again",
+			"offAtDown": false,
+			"offAtUp": false,
+			"replaced": false,
+			"cancelAnswered": 16,
+			"cancelPhase": "failed",
+			"postSent": 515,
+			"postStatus": 200,
+			"postPhase": "starting",
+			"postError": null,
+			"gets": [
+				[
+					"/status",
+					17,
+					403
+				],
+				[
+					"/",
+					17,
+					415
+				]
+			],
+			"states": [
+				[
+					-14,
+					"gone"
+				],
+				[
+					417,
+					"9 off"
+				],
+				[
+					420,
+					"10 on"
+				],
+				[
+					515,
+					"gone"
+				]
+			]
+		},
+		{
+			"build": "merged",
+			"target": "sign-in-again",
+			"width": 390,
+			"mode": "early-held",
+			"wait": 667,
+			"sent": true,
+			"pointerdown": 522,
+			"mousedown": 523,
+			"mouseup": 604,
+			"pointerup": 604,
+			"click": 604,
+			"hit": "sign-in-again",
+			"offAtDown": false,
+			"offAtUp": false,
+			"replaced": false,
+			"cancelAnswered": 46,
+			"cancelPhase": "failed",
+			"postSent": 606,
+			"postStatus": 200,
+			"postPhase": "starting",
+			"postError": null,
+			"gets": [
+				[
+					"/status",
+					48,
+					452
+				],
+				[
+					"/",
+					48,
+					463
+				]
+			],
+			"states": [
+				[
+					-44,
+					"gone"
+				],
+				[
+					465,
+					"11 off"
+				],
+				[
+					468,
+					"12 on"
+				],
+				[
+					606,
+					"gone"
+				]
+			]
+		},
+		{
+			"build": "merged",
+			"target": "sign-in-again",
+			"width": 390,
+			"mode": "on-held",
+			"wait": 833,
+			"sent": true,
+			"pointerdown": 506,
+			"mousedown": 506,
+			"mouseup": 588,
+			"pointerup": 588,
+			"click": 588,
+			"hit": "sign-in-again",
+			"offAtDown": false,
+			"offAtUp": false,
+			"replaced": false,
+			"cancelAnswered": 53,
+			"cancelPhase": "failed",
+			"postSent": 590,
+			"postStatus": 200,
+			"postPhase": "starting",
+			"postError": null,
+			"gets": [
+				[
+					"/status",
+					55,
+					439
+				],
+				[
+					"/",
+					55,
+					450
+				]
+			],
+			"states": [
+				[
+					-21,
+					"gone"
+				],
+				[
+					452,
+					"13 off"
+				],
+				[
+					455,
+					"14 on"
+				],
+				[
+					590,
+					"gone"
+				]
+			]
+		},
+		{
+			"build": "merged",
+			"target": "sign-in-again",
+			"width": 1440,
+			"mode": "early",
+			"wait": 0,
+			"sent": true,
+			"pointerdown": 567,
+			"mousedown": 567,
+			"mouseup": 567,
+			"pointerup": 567,
+			"click": 567,
+			"hit": "sign-in-again",
+			"offAtDown": false,
+			"offAtUp": false,
+			"replaced": false,
+			"cancelAnswered": 47,
+			"cancelPhase": "failed",
+			"postSent": 568,
+			"postStatus": 200,
+			"postPhase": "starting",
+			"postError": null,
+			"gets": [
+				[
+					"/status",
+					49,
+					507
+				],
+				[
+					"/",
+					49,
+					520
+				]
+			],
+			"states": [
+				[
+					-37,
+					"gone"
+				],
+				[
+					522,
+					"3 off"
+				],
+				[
+					525,
+					"4 on"
+				],
+				[
+					568,
+					"gone"
+				]
+			]
+		},
+		{
+			"build": "merged",
+			"target": "sign-in-again",
+			"width": 1440,
+			"mode": "early-held",
+			"wait": 167,
+			"sent": true,
+			"pointerdown": 545,
+			"mousedown": 545,
+			"mouseup": 627,
+			"pointerup": 627,
+			"click": 627,
+			"hit": "sign-in-again",
+			"offAtDown": false,
+			"offAtUp": false,
+			"replaced": false,
+			"cancelAnswered": 40,
+			"cancelPhase": "failed",
+			"postSent": 628,
+			"postStatus": 200,
+			"postPhase": "starting",
+			"postError": null,
+			"gets": [
+				[
+					"/status",
+					41,
+					454
+				],
+				[
+					"/",
+					41,
+					467
+				]
+			],
+			"states": [
+				[
+					-49,
+					"gone"
+				],
+				[
+					469,
+					"5 off"
+				],
+				[
+					472,
+					"6 on"
+				],
+				[
+					628,
+					"gone"
+				]
+			]
+		},
+		{
+			"build": "merged",
+			"target": "sign-in-again",
+			"width": 1440,
+			"mode": "on-held",
+			"wait": 333,
+			"sent": true,
+			"pointerdown": 477,
+			"mousedown": 477,
+			"mouseup": 559,
+			"pointerup": 559,
+			"click": 559,
+			"hit": "sign-in-again",
+			"offAtDown": false,
+			"offAtUp": false,
+			"replaced": false,
+			"cancelAnswered": 6,
+			"cancelPhase": "failed",
+			"postSent": 560,
+			"postStatus": 200,
+			"postPhase": "starting",
+			"postError": null,
+			"gets": [
+				[
+					"/status",
+					8,
+					441
+				],
+				[
+					"/",
+					8,
+					451
+				]
+			],
+			"states": [
+				[
+					-9,
+					"gone"
+				],
+				[
+					453,
+					"7 off"
+				],
+				[
+					455,
+					"8 on"
+				],
+				[
+					560,
+					"gone"
+				]
+			]
+		},
+		{
+			"build": "merged",
+			"target": "sign-in-again",
+			"width": 1440,
+			"mode": "early",
+			"wait": 500,
+			"sent": true,
+			"pointerdown": 483,
+			"mousedown": 483,
+			"mouseup": 483,
+			"pointerup": 483,
+			"click": 483,
+			"hit": "sign-in-again",
+			"offAtDown": false,
+			"offAtUp": false,
+			"replaced": false,
+			"cancelAnswered": 55,
+			"cancelPhase": "failed",
+			"postSent": 484,
+			"postStatus": 200,
+			"postPhase": "starting",
+			"postError": null,
+			"gets": [
+				[
+					"/status",
+					56,
+					453
+				],
+				[
+					"/",
+					56,
+					465
+				]
+			],
+			"states": [
+				[
+					-40,
+					"gone"
+				],
+				[
+					466,
+					"9 off"
+				],
+				[
+					469,
+					"10 on"
+				],
+				[
+					484,
+					"gone"
+				]
+			]
+		},
+		{
+			"build": "merged",
+			"target": "sign-in-again",
+			"width": 1440,
+			"mode": "early-held",
+			"wait": 667,
+			"sent": true,
+			"pointerdown": 514,
+			"mousedown": 514,
+			"mouseup": 596,
+			"pointerup": 595,
+			"click": 596,
+			"hit": "sign-in-again",
+			"offAtDown": false,
+			"offAtUp": false,
+			"replaced": false,
+			"cancelAnswered": 6,
+			"cancelPhase": "failed",
+			"postSent": 597,
+			"postStatus": 200,
+			"postPhase": "starting",
+			"postError": null,
+			"gets": [
+				[
+					"/status",
+					8,
+					416
+				],
+				[
+					"/",
+					8,
+					423
+				]
+			],
+			"states": [
+				[
+					-34,
+					"gone"
+				],
+				[
+					425,
+					"11 off"
+				],
+				[
+					428,
+					"12 on"
+				],
+				[
+					596,
+					"gone"
+				]
+			]
+		},
+		{
+			"build": "merged",
+			"target": "sign-in-again",
+			"width": 1440,
+			"mode": "on-held",
+			"wait": 833,
+			"sent": true,
+			"pointerdown": 510,
+			"mousedown": 510,
+			"mouseup": 592,
+			"pointerup": 592,
+			"click": 592,
+			"hit": "sign-in-again",
+			"offAtDown": false,
+			"offAtUp": false,
+			"replaced": false,
+			"cancelAnswered": 38,
+			"cancelPhase": "failed",
+			"postSent": 593,
+			"postStatus": 200,
+			"postPhase": "starting",
+			"postError": null,
+			"gets": [
+				[
+					"/status",
+					40,
+					429
+				],
+				[
+					"/",
+					40,
+					440
+				]
+			],
+			"states": [
+				[
+					-57,
+					"gone"
+				],
+				[
+					441,
+					"13 off"
+				],
+				[
+					444,
+					"14 on"
+				],
+				[
+					593,
+					"gone"
+				]
+			]
+		},
+		{
+			"build": "7ebfb0f48",
+			"target": "one-more",
+			"width": 390,
+			"mode": "early",
+			"wait": 0,
+			"sent": true,
+			"pointerdown": 586,
+			"mousedown": 586,
+			"mouseup": 586,
+			"pointerup": 586,
+			"click": 586,
+			"hit": "one-more",
+			"offAtDown": false,
+			"offAtUp": false,
+			"replaced": false,
+			"cancelAnswered": 54,
+			"cancelPhase": "failed",
+			"postSent": 587,
+			"postStatus": 200,
+			"postPhase": "starting",
+			"postError": null,
+			"gets": [
+				[
+					"/status",
+					54,
+					468
+				],
+				[
+					"/",
+					54,
+					495
+				]
+			],
+			"states": [
+				[
+					-7,
+					"gone"
+				],
+				[
+					523,
+					"4 off"
+				],
+				[
+					524,
+					"5 on"
+				],
+				[
+					587,
+					"6 off"
+				],
+				[
+					993,
+					"gone"
+				]
+			]
+		},
+		{
+			"build": "7ebfb0f48",
+			"target": "one-more",
+			"width": 390,
+			"mode": "early-held",
+			"wait": 125,
+			"sent": true,
+			"pointerdown": 475,
+			"mousedown": 475,
+			"mouseup": 556,
+			"pointerup": 556,
+			"click": 556,
+			"hit": "one-more",
+			"offAtDown": false,
+			"offAtUp": false,
+			"replaced": false,
+			"cancelAnswered": 12,
+			"cancelPhase": "failed",
+			"postSent": 557,
+			"postStatus": 200,
+			"postPhase": "starting",
+			"postError": null,
+			"gets": [
+				[
+					"/status",
+					12,
+					379
+				],
+				[
+					"/",
+					13,
+					389
+				]
+			],
+			"states": [
+				[
+					-5,
+					"gone"
+				],
+				[
+					391,
+					"7 off"
+				],
+				[
+					392,
+					"8 on"
+				],
+				[
+					557,
+					"9 off"
+				],
+				[
+					923,
+					"gone"
+				]
+			]
+		},
+		{
+			"build": "7ebfb0f48",
+			"target": "one-more",
+			"width": 390,
+			"mode": "on-held",
+			"wait": 250,
+			"sent": true,
+			"pointerdown": 543,
+			"mousedown": 543,
+			"mouseup": 624,
+			"pointerup": 624,
+			"click": 624,
+			"hit": "one-more",
+			"offAtDown": false,
+			"offAtUp": false,
+			"replaced": false,
+			"cancelAnswered": 54,
+			"cancelPhase": "failed",
+			"postSent": 625,
+			"postStatus": 200,
+			"postPhase": "starting",
+			"postError": null,
+			"gets": [
+				[
+					"/status",
+					54,
+					471
+				],
+				[
+					"/",
+					54,
+					481
+				]
+			],
+			"states": [
+				[
+					-3,
+					"gone"
+				],
+				[
+					483,
+					"10 off"
+				],
+				[
+					483,
+					"11 on"
+				],
+				[
+					625,
+					"12 off"
+				],
+				[
+					984,
+					"gone"
+				]
+			]
+		},
+		{
+			"build": "7ebfb0f48",
+			"target": "one-more",
+			"width": 390,
+			"mode": "early",
+			"wait": 375,
+			"sent": true,
+			"pointerdown": 558,
+			"mousedown": 558,
+			"mouseup": 558,
+			"pointerup": 558,
+			"click": 558,
+			"hit": "one-more",
+			"offAtDown": false,
+			"offAtUp": false,
+			"replaced": false,
+			"cancelAnswered": 56,
+			"cancelPhase": "failed",
+			"postSent": 559,
+			"postStatus": 200,
+			"postPhase": "starting",
+			"postError": null,
+			"gets": [
+				[
+					"/status",
+					56,
+					465
+				],
+				[
+					"/",
+					56,
+					472
+				]
+			],
+			"states": [
+				[
+					-9,
+					"gone"
+				],
+				[
+					474,
+					"13 off"
+				],
+				[
+					475,
+					"14 on"
+				],
+				[
+					559,
+					"15 off"
+				],
+				[
+					947,
+					"gone"
+				]
+			]
+		},
+		{
+			"build": "7ebfb0f48",
+			"target": "one-more",
+			"width": 390,
+			"mode": "early-held",
+			"wait": 500,
+			"sent": true,
+			"pointerdown": 478,
+			"mousedown": 478,
+			"mouseup": 560,
+			"pointerup": 560,
+			"click": 560,
+			"hit": "one-more",
+			"offAtDown": false,
+			"offAtUp": false,
+			"replaced": false,
+			"cancelAnswered": 55,
+			"cancelPhase": "failed",
+			"postSent": 561,
+			"postStatus": 200,
+			"postPhase": "starting",
+			"postError": null,
+			"gets": [
+				[
+					"/status",
+					55,
+					429
+				],
+				[
+					"/",
+					55,
+					435
+				]
+			],
+			"states": [
+				[
+					-5,
+					"gone"
+				],
+				[
+					437,
+					"16 off"
+				],
+				[
+					437,
+					"17 on"
+				],
+				[
+					560,
+					"18 off"
+				],
+				[
+					937,
+					"gone"
+				]
+			]
+		},
+		{
+			"build": "7ebfb0f48",
+			"target": "one-more",
+			"width": 390,
+			"mode": "on-held",
+			"wait": 625,
+			"sent": true,
+			"pointerdown": 513,
+			"mousedown": 513,
+			"mouseup": 594,
+			"pointerup": 594,
+			"click": 594,
+			"hit": "one-more",
+			"offAtDown": false,
+			"offAtUp": false,
+			"replaced": false,
+			"cancelAnswered": 30,
+			"cancelPhase": "failed",
+			"postSent": 595,
+			"postStatus": 200,
+			"postPhase": "starting",
+			"postError": null,
+			"gets": [
+				[
+					"/status",
+					30,
+					406
+				],
+				[
+					"/",
+					30,
+					415
+				]
+			],
+			"states": [
+				[
+					-5,
+					"gone"
+				],
+				[
+					417,
+					"19 off"
+				],
+				[
+					417,
+					"20 on"
+				],
+				[
+					595,
+					"21 off"
+				],
+				[
+					973,
+					"gone"
+				]
+			]
+		},
+		{
+			"build": "7ebfb0f48",
+			"target": "one-more",
+			"width": 390,
+			"mode": "early",
+			"wait": 750,
+			"sent": true,
+			"pointerdown": 509,
+			"mousedown": 509,
+			"mouseup": 509,
+			"pointerup": 509,
+			"click": 509,
+			"hit": "one-more",
+			"offAtDown": false,
+			"offAtUp": false,
+			"replaced": false,
+			"cancelAnswered": 54,
+			"cancelPhase": "failed",
+			"postSent": 510,
+			"postStatus": 200,
+			"postPhase": "starting",
+			"postError": null,
+			"gets": [
+				[
+					"/status",
+					54,
+					427
+				],
+				[
+					"/",
+					54,
+					433
+				]
+			],
+			"states": [
+				[
+					-61,
+					"gone"
+				],
+				[
+					435,
+					"22 off"
+				],
+				[
+					435,
+					"23 on"
+				],
+				[
+					510,
+					"24 off"
+				],
+				[
+					877,
+					"gone"
+				]
+			]
+		},
+		{
+			"build": "7ebfb0f48",
+			"target": "one-more",
+			"width": 390,
+			"mode": "early-held",
+			"wait": 875,
+			"sent": true,
+			"pointerdown": 503,
+			"mousedown": 503,
+			"mouseup": 585,
+			"pointerup": 585,
+			"click": 585,
+			"hit": "one-more",
+			"offAtDown": false,
+			"offAtUp": false,
+			"replaced": false,
+			"cancelAnswered": 54,
+			"cancelPhase": "failed",
+			"postSent": 586,
+			"postStatus": 200,
+			"postPhase": "starting",
+			"postError": null,
+			"gets": [
+				[
+					"/status",
+					54,
+					416
+				],
+				[
+					"/",
+					54,
+					426
+				]
+			],
+			"states": [
+				[
+					-5,
+					"gone"
+				],
+				[
+					427,
+					"25 off"
+				],
+				[
+					428,
+					"26 on"
+				],
+				[
+					586,
+					"27 off"
+				],
+				[
+					993,
+					"gone"
+				]
+			]
+		},
+		{
+			"build": "7ebfb0f48",
+			"target": "one-more",
+			"width": 1440,
+			"mode": "early",
+			"wait": 0,
+			"sent": true,
+			"pointerdown": 482,
+			"mousedown": 482,
+			"mouseup": 482,
+			"pointerup": 482,
+			"click": 482,
+			"hit": "one-more",
+			"offAtDown": false,
+			"offAtUp": false,
+			"replaced": false,
+			"cancelAnswered": 41,
+			"cancelPhase": "failed",
+			"postSent": 483,
+			"postStatus": 200,
+			"postPhase": "starting",
+			"postError": null,
+			"gets": [
+				[
+					"/status",
+					42,
+					421
+				],
+				[
+					"/",
+					42,
+					428
+				]
+			],
+			"states": [
+				[
+					-47,
+					"gone"
+				],
+				[
+					430,
+					"3 off"
+				],
+				[
+					430,
+					"4 on"
+				],
+				[
+					483,
+					"5 off"
+				],
+				[
+					858,
+					"gone"
+				]
+			]
+		},
+		{
+			"build": "7ebfb0f48",
+			"target": "one-more",
+			"width": 1440,
+			"mode": "early-held",
+			"wait": 125,
+			"sent": true,
+			"pointerdown": 503,
+			"mousedown": 503,
+			"mouseup": 585,
+			"pointerup": 585,
+			"click": 585,
+			"hit": "one-more",
+			"offAtDown": false,
+			"offAtUp": false,
+			"replaced": false,
+			"cancelAnswered": 53,
+			"cancelPhase": "failed",
+			"postSent": 586,
+			"postStatus": 200,
+			"postPhase": "starting",
+			"postError": null,
+			"gets": [
+				[
+					"/status",
+					53,
+					420
+				],
+				[
+					"/",
+					53,
+					428
+				]
+			],
+			"states": [
+				[
+					-3,
+					"gone"
+				],
+				[
+					430,
+					"6 off"
+				],
+				[
+					430,
+					"7 on"
+				],
+				[
+					586,
+					"8 off"
+				],
+				[
+					972,
+					"gone"
+				]
+			]
+		},
+		{
+			"build": "7ebfb0f48",
+			"target": "one-more",
+			"width": 1440,
+			"mode": "on-held",
+			"wait": 250,
+			"sent": true,
+			"pointerdown": 507,
+			"mousedown": 507,
+			"mouseup": 589,
+			"pointerup": 589,
+			"click": 589,
+			"hit": "one-more",
+			"offAtDown": false,
+			"offAtUp": false,
+			"replaced": false,
+			"cancelAnswered": 55,
+			"cancelPhase": "failed",
+			"postSent": 590,
+			"postStatus": 200,
+			"postPhase": "starting",
+			"postError": null,
+			"gets": [
+				[
+					"/status",
+					56,
+					433
+				],
+				[
+					"/",
+					56,
+					442
+				]
+			],
+			"states": [
+				[
+					-10,
+					"gone"
+				],
+				[
+					444,
+					"9 off"
+				],
+				[
+					444,
+					"10 on"
+				],
+				[
+					590,
+					"11 off"
+				],
+				[
+					964,
+					"gone"
+				]
+			]
+		},
+		{
+			"build": "7ebfb0f48",
+			"target": "one-more",
+			"width": 1440,
+			"mode": "early",
+			"wait": 375,
+			"sent": true,
+			"pointerdown": 434,
+			"mousedown": 434,
+			"mouseup": 435,
+			"pointerup": 435,
+			"click": 435,
+			"hit": "one-more",
+			"offAtDown": false,
+			"offAtUp": false,
+			"replaced": false,
+			"cancelAnswered": 9,
+			"cancelPhase": "failed",
+			"postSent": 436,
+			"postStatus": 200,
+			"postPhase": "starting",
+			"postError": null,
+			"gets": [
+				[
+					"/status",
+					9,
+					402
+				],
+				[
+					"/",
+					10,
+					409
+				]
+			],
+			"states": [
+				[
+					-3,
+					"gone"
+				],
+				[
+					411,
+					"12 off"
+				],
+				[
+					411,
+					"13 on"
+				],
+				[
+					436,
+					"14 off"
+				],
+				[
+					798,
+					"gone"
+				]
+			]
+		},
+		{
+			"build": "7ebfb0f48",
+			"target": "one-more",
+			"width": 1440,
+			"mode": "early-held",
+			"wait": 500,
+			"sent": true,
+			"pointerdown": 498,
+			"mousedown": 498,
+			"mouseup": 579,
+			"pointerup": 579,
+			"click": 579,
+			"hit": "one-more",
+			"offAtDown": false,
+			"offAtUp": false,
+			"replaced": false,
+			"cancelAnswered": 41,
+			"cancelPhase": "failed",
+			"postSent": 580,
+			"postStatus": 200,
+			"postPhase": "starting",
+			"postError": null,
+			"gets": [
+				[
+					"/status",
+					41,
+					417
+				],
+				[
+					"/",
+					41,
+					424
+				]
+			],
+			"states": [
+				[
+					-13,
+					"gone"
+				],
+				[
+					426,
+					"15 off"
+				],
+				[
+					426,
+					"16 on"
+				],
+				[
+					580,
+					"17 off"
+				],
+				[
+					981,
+					"gone"
+				]
+			]
+		},
+		{
+			"build": "7ebfb0f48",
+			"target": "one-more",
+			"width": 1440,
+			"mode": "on-held",
+			"wait": 625,
+			"sent": true,
+			"pointerdown": 434,
+			"mousedown": 434,
+			"mouseup": 516,
+			"pointerup": 516,
+			"click": 516,
+			"hit": "one-more",
+			"offAtDown": false,
+			"offAtUp": false,
+			"replaced": false,
+			"cancelAnswered": 9,
+			"cancelPhase": "failed",
+			"postSent": 517,
+			"postStatus": 200,
+			"postPhase": "starting",
+			"postError": null,
+			"gets": [
+				[
+					"/status",
+					10,
+					392
+				],
+				[
+					"/",
+					10,
+					399
+				]
+			],
+			"states": [
+				[
+					-5,
+					"gone"
+				],
+				[
+					401,
+					"18 off"
+				],
+				[
+					401,
+					"19 on"
+				],
+				[
+					517,
+					"20 off"
+				],
+				[
+					880,
+					"gone"
+				]
+			]
+		},
+		{
+			"build": "7ebfb0f48",
+			"target": "one-more",
+			"width": 1440,
+			"mode": "early",
+			"wait": 750,
+			"sent": true,
+			"pointerdown": 484,
+			"mousedown": 484,
+			"mouseup": 484,
+			"pointerup": 484,
+			"click": 484,
+			"hit": "one-more",
+			"offAtDown": false,
+			"offAtUp": false,
+			"replaced": false,
+			"cancelAnswered": 43,
+			"cancelPhase": "failed",
+			"postSent": 485,
+			"postStatus": 200,
+			"postPhase": "starting",
+			"postError": null,
+			"gets": [
+				[
+					"/status",
+					43,
+					419
+				],
+				[
+					"/",
+					43,
+					429
+				]
+			],
+			"states": [
+				[
+					-3,
+					"gone"
+				],
+				[
+					430,
+					"21 off"
+				],
+				[
+					431,
+					"22 on"
+				],
+				[
+					485,
+					"23 off"
+				],
+				[
+					863,
+					"gone"
+				]
+			]
+		},
+		{
+			"build": "7ebfb0f48",
+			"target": "one-more",
+			"width": 1440,
+			"mode": "early-held",
+			"wait": 875,
+			"sent": true,
+			"pointerdown": 462,
+			"mousedown": 462,
+			"mouseup": 544,
+			"pointerup": 544,
+			"click": 544,
+			"hit": "one-more",
+			"offAtDown": false,
+			"offAtUp": false,
+			"replaced": false,
+			"cancelAnswered": 30,
+			"cancelPhase": "failed",
+			"postSent": 544,
+			"postStatus": 200,
+			"postPhase": "starting",
+			"postError": null,
+			"gets": [
+				[
+					"/status",
+					30,
+					418
+				],
+				[
+					"/",
+					30,
+					429
+				]
+			],
+			"states": [
+				[
+					-5,
+					"gone"
+				],
+				[
+					431,
+					"24 off"
+				],
+				[
+					432,
+					"25 on"
+				],
+				[
+					544,
+					"26 off"
+				],
+				[
+					1147,
+					"gone"
+				]
+			]
+		},
+		{
+			"build": "7ebfb0f48",
+			"target": "relogin",
+			"width": 390,
+			"mode": "early",
+			"wait": 0,
+			"sent": true,
+			"pointerdown": 473,
+			"mousedown": 473,
+			"mouseup": 473,
+			"pointerup": 473,
+			"click": 473,
+			"hit": "relogin",
+			"offAtDown": false,
+			"offAtUp": false,
+			"replaced": false,
+			"cancelAnswered": 33,
+			"cancelPhase": "failed",
+			"postSent": 474,
+			"postStatus": 200,
+			"postPhase": "starting",
+			"postError": null,
+			"gets": [
+				[
+					"/status",
+					33,
+					417
+				],
+				[
+					"/",
+					33,
+					428
+				]
+			],
+			"states": [
+				[
+					-26,
+					"2 on"
+				],
+				[
+					0,
+					"4 off"
+				],
+				[
+					430,
+					"5 off"
+				],
+				[
+					431,
+					"6 on"
+				],
+				[
+					474,
+					"7 off"
+				],
+				[
+					860,
+					"8 on"
+				]
+			]
+		},
+		{
+			"build": "7ebfb0f48",
+			"target": "relogin",
+			"width": 390,
+			"mode": "early-held",
+			"wait": 250,
+			"sent": true,
+			"pointerdown": 508,
+			"mousedown": 508,
+			"mouseup": 589,
+			"pointerup": 589,
+			"click": 589,
+			"hit": "relogin",
+			"offAtDown": false,
+			"offAtUp": false,
+			"replaced": false,
+			"cancelAnswered": 53,
+			"cancelPhase": "failed",
+			"postSent": 590,
+			"postStatus": 200,
+			"postPhase": "starting",
+			"postError": null,
+			"gets": [
+				[
+					"/status",
+					53,
+					421
+				],
+				[
+					"/",
+					53,
+					430
+				]
+			],
+			"states": [
+				[
+					-3,
+					"8 on"
+				],
+				[
+					0,
+					"9 off"
+				],
+				[
+					431,
+					"10 off"
+				],
+				[
+					432,
+					"11 on"
+				],
+				[
+					590,
+					"12 off"
+				],
+				[
+					982,
+					"13 on"
+				]
+			]
+		},
+		{
+			"build": "7ebfb0f48",
+			"target": "relogin",
+			"width": 390,
+			"mode": "on-held",
+			"wait": 500,
+			"sent": true,
+			"pointerdown": 487,
+			"mousedown": 487,
+			"mouseup": 569,
+			"pointerup": 569,
+			"click": 569,
+			"hit": "relogin",
+			"offAtDown": false,
+			"offAtUp": false,
+			"replaced": false,
+			"cancelAnswered": 22,
+			"cancelPhase": "failed",
+			"postSent": 570,
+			"postStatus": 200,
+			"postPhase": "starting",
+			"postError": null,
+			"gets": [
+				[
+					"/status",
+					22,
+					408
+				],
+				[
+					"/",
+					22,
+					421
+				]
+			],
+			"states": [
+				[
+					-5,
+					"13 on"
+				],
+				[
+					0,
+					"14 off"
+				],
+				[
+					423,
+					"15 off"
+				],
+				[
+					423,
+					"16 on"
+				],
+				[
+					570,
+					"17 off"
+				],
+				[
+					939,
+					"18 on"
+				]
+			]
+		},
+		{
+			"build": "7ebfb0f48",
+			"target": "relogin",
+			"width": 390,
+			"mode": "early",
+			"wait": 750,
+			"sent": true,
+			"pointerdown": 524,
+			"mousedown": 524,
+			"mouseup": 525,
+			"pointerup": 525,
+			"click": 525,
+			"hit": "relogin",
+			"offAtDown": false,
+			"offAtUp": false,
+			"replaced": false,
+			"cancelAnswered": 53,
+			"cancelPhase": "failed",
+			"postSent": 525,
+			"postStatus": 200,
+			"postPhase": "starting",
+			"postError": null,
+			"gets": [
+				[
+					"/status",
+					53,
+					415
+				],
+				[
+					"/",
+					53,
+					425
+				]
+			],
+			"states": [
+				[
+					-4,
+					"18 on"
+				],
+				[
+					0,
+					"19 off"
+				],
+				[
+					427,
+					"20 off"
+				],
+				[
+					427,
+					"21 on"
+				],
+				[
+					525,
+					"22 off"
+				],
+				[
+					902,
+					"23 on"
+				]
+			]
+		},
+		{
+			"build": "7ebfb0f48",
+			"target": "relogin",
+			"width": 1440,
+			"mode": "early",
+			"wait": 0,
+			"sent": true,
+			"pointerdown": 540,
+			"mousedown": 540,
+			"mouseup": 540,
+			"pointerup": 540,
+			"click": 540,
+			"hit": "relogin",
+			"offAtDown": false,
+			"offAtUp": false,
+			"replaced": false,
+			"cancelAnswered": 33,
+			"cancelPhase": "failed",
+			"postSent": 541,
+			"postStatus": 200,
+			"postPhase": "starting",
+			"postError": null,
+			"gets": [
+				[
+					"/status",
+					33,
+					443
+				],
+				[
+					"/",
+					33,
+					454
+				]
+			],
+			"states": [
+				[
+					-37,
+					"2 on"
+				],
+				[
+					0,
+					"4 off"
+				],
+				[
+					456,
+					"5 off"
+				],
+				[
+					456,
+					"6 on"
+				],
+				[
+					541,
+					"7 off"
+				],
+				[
+					1054,
+					"8 on"
+				]
+			]
+		},
+		{
+			"build": "7ebfb0f48",
+			"target": "relogin",
+			"width": 1440,
+			"mode": "early-held",
+			"wait": 250,
+			"sent": true,
+			"pointerdown": 494,
+			"mousedown": 494,
+			"mouseup": 576,
+			"pointerup": 576,
+			"click": 576,
+			"hit": "relogin",
+			"offAtDown": false,
+			"offAtUp": false,
+			"replaced": false,
+			"cancelAnswered": 54,
+			"cancelPhase": "failed",
+			"postSent": 577,
+			"postStatus": 200,
+			"postPhase": "starting",
+			"postError": null,
+			"gets": [
+				[
+					"/status",
+					54,
+					416
+				],
+				[
+					"/",
+					54,
+					428
+				]
+			],
+			"states": [
+				[
+					-6,
+					"8 on"
+				],
+				[
+					0,
+					"9 off"
+				],
+				[
+					430,
+					"10 off"
+				],
+				[
+					430,
+					"11 on"
+				],
+				[
+					577,
+					"12 off"
+				],
+				[
+					973,
+					"13 on"
+				]
+			]
+		},
+		{
+			"build": "7ebfb0f48",
+			"target": "relogin",
+			"width": 1440,
+			"mode": "on-held",
+			"wait": 500,
+			"sent": true,
+			"pointerdown": 556,
+			"mousedown": 557,
+			"mouseup": 638,
+			"pointerup": 638,
+			"click": 638,
+			"hit": "relogin",
+			"offAtDown": false,
+			"offAtUp": false,
+			"replaced": false,
+			"cancelAnswered": 55,
+			"cancelPhase": "failed",
+			"postSent": 639,
+			"postStatus": 200,
+			"postPhase": "starting",
+			"postError": null,
+			"gets": [
+				[
+					"/status",
+					55,
+					474
+				],
+				[
+					"/",
+					55,
+					487
+				]
+			],
+			"states": [
+				[
+					-6,
+					"13 on"
+				],
+				[
+					0,
+					"14 off"
+				],
+				[
+					489,
+					"15 off"
+				],
+				[
+					489,
+					"16 on"
+				],
+				[
+					639,
+					"17 off"
+				],
+				[
+					1023,
+					"18 on"
+				]
+			]
+		},
+		{
+			"build": "7ebfb0f48",
+			"target": "relogin",
+			"width": 1440,
+			"mode": "early",
+			"wait": 750,
+			"sent": true,
+			"pointerdown": 494,
+			"mousedown": 494,
+			"mouseup": 494,
+			"pointerup": 494,
+			"click": 494,
+			"hit": "relogin",
+			"offAtDown": false,
+			"offAtUp": false,
+			"replaced": false,
+			"cancelAnswered": 29,
+			"cancelPhase": "failed",
+			"postSent": 495,
+			"postStatus": 200,
+			"postPhase": "starting",
+			"postError": null,
+			"gets": [
+				[
+					"/status",
+					29,
+					414
+				],
+				[
+					"/",
+					30,
+					427
+				]
+			],
+			"states": [
+				[
+					-9,
+					"18 on"
+				],
+				[
+					0,
+					"19 off"
+				],
+				[
+					428,
+					"20 off"
+				],
+				[
+					429,
+					"21 on"
+				],
+				[
+					495,
+					"22 off"
+				],
+				[
+					876,
+					"23 on"
+				]
+			]
+		}
+	]
+}

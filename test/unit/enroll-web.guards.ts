@@ -147,8 +147,8 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual([null, true, false].map((copied) => m.enrollView(shown, copied)), [ready("남은 시간 9:59"), ready("남은 시간 9:59", COPIED), ready("남은 시간 9:59", COPY_FAILED, true)]);
 		deepStrictEqual(m.enrollView(state("error", "access_url_unknown"), null), without("접속 주소를 알 수 없습니다. 맥이 Wi-Fi에 연결되어 있는지 확인한 뒤 생성을 다시 누르세요.", true, true));
 		deepStrictEqual(m.enrollView(state("error", "http_500"), null), without("QR을 만들지 못했습니다 (http_500). 생성을 다시 누르세요.", true, true));
-		strictEqual(m.errorLine("network"), "게이트웨이에 연결하지 못했습니다. 잠시 뒤 생성을 다시 누르세요.");
-		strictEqual(m.errorLine("qr_unavailable"), "QR 라이브러리를 불러오지 못했습니다. 페이지를 새로 고치세요.");
+		strictEqual(m.errorLine("network"), "지그미니에 연결하지 못했습니다. 잠시 뒤 생성을 다시 누르세요.");
+		strictEqual(m.errorLine("qr_unavailable"), "QR 코드를 그리지 못했습니다. 페이지를 새로 고치세요.");
 	} },
 	{ name: "the requests are POST /api/enroll/tokens as the web and DELETE /api/devices/<id>", run: (m) => {
 		deepStrictEqual(m.tokenRequest(), { path: "/api/enroll/tokens", init: { method: "POST", headers: { "content-type": "application/json" }, body: '{"createdBy":"web"}' } });

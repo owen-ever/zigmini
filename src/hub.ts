@@ -1,7 +1,7 @@
 import { scopedActionId, type DialogAnswer, type DialogGate, type DialogMethod, type DialogRequest, type DialogResolution } from "./approvals.ts";
 import { GIT_GUARD_CLEARED, PERMISSION_WITHDRAWN, type DecisionOwner, type DecisionService } from "./decisions.ts";
 import { judgeMainQuestion, openWorkQuestions } from "./main-question-guard.ts";
-import { MAIN_WAITS_HEARD_MS, MAIN_WAITS_RPC, MAIN_WAITS_WANTED } from "./main-waits.ts";
+import { MAIN_WAITS_ANSWER_MS, MAIN_WAITS_HEARD_MS, MAIN_WAITS_RETRY_MAX_MS, MAIN_WAITS_RETRY_MS, MAIN_WAITS_RPC, MAIN_WAITS_UNKNOWN, MAIN_WAITS_WANTED } from "./main-waits.ts";
 import { CACHE_WARM_RPC, cacheWarmPlan, hiddenAfter, PROMPT_CACHE_EVENT, promptCacheReport } from "./cache-warm.ts";
 import type { SttProvider } from "./adapters/voice/stt.ts";
 import { blockingCompaction, COMPACTION_FAILURE_KINDS, compactionOutcome, goesAgain, OmoCommandError, type CompactionFailureKind, type OmoEvent, type OmoStatus } from "./omo/client.ts";
@@ -18,6 +18,7 @@ import { CLEANUP_LOOK, type CleanupLook } from "./update/cleanup-look.ts";
 import { DecisionStoreError, heldGuard, releasedWorkQuestion, instructionDone, type Decision, type DecisionSubmission, type LedgerEntry, type LedgerEntryInput, type LedgerState, type MainInput, type MainInputSource, type Store, type StoredEvent, type WorkUpdate } from "./store.ts";
 import { type TranscriptLog, toRecord } from "./transcript.ts";
 import { MaintenanceError, nativeMaintenanceBlocker } from "./maintenance.ts";
+import { answered } from "./work-recovery.ts";
 import { isVersionCommand, VERSION_COMMAND } from "./version.ts";
 import { isUsageCommand, USAGE_COMMAND } from "./usage.ts";
 import { COMPACT_COMMAND, compactInstructions } from "./compact.ts";
@@ -933,6 +934,8 @@ export interface ModelChoice {
 export interface ModelInfo {
 	current: ModelChoice | null;
 	thinkingLevel: string | null;
+	/** Main only. An older engine can still offer models without offering levels. */
+	readonly thinkingLevels?: readonly string[];
 	options: ModelChoice[];
 	/** A chosen model senpi holds until the next send compacts the context enough for it; null when nothing waits. */
 	pending: ModelChoice | null;
@@ -979,6 +982,13 @@ function parseModelSetting(raw: string | null): { provider: string; modelId: str
 
 /** The model chosen from web/app, used by main and globally inheriting sessions. */
 const MODEL_SETTING = "omo.model";
+const LABELED_LEVELS = new Set(["off", "minimal", "low", "medium", "high", "xhigh", "max"]);
+
+async function availableThinkingLevels(omo: OmoRpc, sessionId: string): Promise<string[]> {
+	const answer = await omo.command<{ levels?: unknown }>("get_available_thinking_levels", { sessionId }).catch(() => null);
+	const levels: readonly unknown[] = Array.isArray(answer?.levels) ? answer.levels : [];
+	return levels.filter((level): level is string => typeof level === "string" && LABELED_LEVELS.has(level));
+}
 /** Command21 q2: per-conversation header choices, keyed by conversation id. */
 const CONVERSATION_MODEL_SETTING = "omo.model.conversation:";
 /** F1: "follow global" picked while the session was closed; the next open applies the global model once, then drops it. */
@@ -1021,8 +1031,11 @@ export class Hub {
 	private readonly collaborationGeneration = crypto.randomUUID();
 	private readonly collaborationIncarnations = new Map<string, string>();
 	private readonly runtime = new Map<string, ConvRuntime>();
-	/** Work 0f5a41be: how many works will wake a conversation by themselves, and whether its open session still has to hear it. */
-	private readonly mainWaits = new Map<string, { works: number; pending: boolean; sending: boolean; failure: string | null; readonly heard: (() => void)[] }>();
+	/**
+	 * Work 0f5a41be: how many works will wake a conversation by themselves, and whether its open session still has to hear it.
+	 * Bug 1024: also, by its scope, how many required questions of a work wait for the user.
+	 */
+	private readonly mainWaits = new Map<string, { works: number; pending: boolean; sending: boolean; failure: string | null; failures: number; retrying: boolean; readonly heard: (() => void)[] }>();
 	private warmTimer: ReturnType<typeof setTimeout> | undefined;
 	private reconnectProviderRetry = false;
 	private mainProviderRetryStopped = false;
@@ -1455,6 +1468,7 @@ export class Hub {
 	attachDecisions(decisions: DecisionService): void {
 		this.decisions = decisions;
 		decisions.useToolAnswered(decisionId => this.continueCollaborationPermission(decisionId));
+		decisions.onChangedIn(scope => this.setWorkWaits(scope));
 	}
 
 	/**
@@ -1848,9 +1862,10 @@ export class Hub {
 		}
 		const omo = this.requireOmo();
 		const { sessionId } = await this.ensureSession(conv);
-		const [available, state] = await Promise.all([
+		const [available, state, thinkingLevels] = await Promise.all([
 			omo.command<{ models?: OmoModel[] }>("get_available_models", { sessionId }),
 			omo.command<{ model?: OmoModel | null; thinkingLevel?: string; pendingModelSwitch?: { provider: string; id: string } | null }>("get_state", { sessionId }),
+			availableThinkingLevels(omo, sessionId),
 		]);
 		this.recordModelRegistry(available.models ?? []);
 		const options = modelOptions(available.models ?? []);
@@ -1864,16 +1879,47 @@ export class Hub {
 		return {
 			current: state.model ? modelChoice(state.model) : null,
 			thinkingLevel: state.thinkingLevel ?? null,
+			thinkingLevels,
 			options,
 			pending,
 		};
 	}
 
-	/** Switches main and proven-global sessions, remembering the choice for new inherited sessions. */
-	async setModel(provider: string, modelId: string): Promise<ModelInfo> {
+	// Admission excludes rotation, not another picker. Keep the model fixed between checking
+	// its levels and applying a choice, without waiting for or cancelling the current answer.
+	private mainModelWrite = Promise.resolve();
+	private async changeMainModel(change: () => Promise<void>): Promise<ModelInfo> {
 		const release = this.reserveAdmission();
 		if (!release) throw new Error("session_rotating");
+		const previous = this.mainModelWrite;
+		const next = Promise.withResolvers<void>();
+		this.mainModelWrite = next.promise;
 		try {
+			await previous;
+			await change();
+			const info = await this.models("main");
+			this.emit("*", "model.changed", info, false);
+			return info;
+		} finally {
+			next.resolve();
+			release();
+		}
+	}
+
+	setThinkingLevel(level: string): Promise<ModelInfo> {
+		return this.changeMainModel(async () => {
+			const conv = this.store.getConversation("main");
+			if (!conv) throw new Error("unknown_conversation");
+			const { sessionId } = await this.ensureSession(conv);
+			const omo = this.requireOmo();
+			if (!(await availableThinkingLevels(omo, sessionId)).includes(level)) throw new Error("unknown_thinking_level");
+			await omo.command("set_thinking_level", { sessionId, level });
+		});
+	}
+
+	/** Switches main and proven-global sessions, remembering the choice for new inherited sessions. */
+	setModel(provider: string, modelId: string): Promise<ModelInfo> {
+		return this.changeMainModel(async () => {
 			const offered = await this.models("main");
 			if (!offered.options.some((o) => o.provider === provider && o.id === modelId)) throw new Error(`unknown_model:${provider}/${modelId}`);
 			// A global model may remain usable for main/work while it is refused for registered agents (their sessions keep their model).
@@ -1892,12 +1938,7 @@ export class Hub {
 				}
 				if (rt.sessionId) await omo.command("extension_request", { sessionId: rt.sessionId, name: "zgw.set_model", data: { provider, modelId } });
 			}
-			const info = await this.models("main");
-			this.emit("*", "model.changed", info, false);
-			return info;
-		} finally {
-			release();
-		}
+		});
 	}
 
 	/** Command21 q1/q2: an undesignated agent conversation's header change reaches only that conversation's session. */
@@ -2119,11 +2160,11 @@ export class Hub {
 			}
 			this.closeRecoveries.clear();
 			this.sessionToConv.clear();
+			// The works are judged again after the reconnect, and that number goes to the sessions attached then.
+			this.mainWaits.clear();
 			for (const owner of this.uiOwners.values()) this.decisions?.release(owner);
 			this.uiOwners.clear();
 			this.uiSessionScopes.clear();
-			// The works are judged again after the reconnect, and that number goes to the sessions attached then.
-			this.mainWaits.clear();
 			for (const [conv, rt] of this.runtime) {
 				rt.sessionId = null;
 				this.endAnswerWaits(conv);
@@ -2556,12 +2597,20 @@ export class Hub {
 		const waits = this.mainWaits.get(convId);
 		// A registered agent starts no works, and its session has no such part.
 		if (!waits && this.store.getConversation(convId)?.agentId) return;
-		if (!waits) this.mainWaits.set(convId, { works, pending: true, sending: false, failure: null, heard: [] });
+		if (!waits) this.mainWaits.set(convId, { works, pending: true, sending: false, failure: null, failures: 0, retrying: false, heard: [] });
 		else if (waits.works !== works) {
 			waits.works = works;
 			waits.pending = true;
 		}
 		void this.sendMainWaits(convId);
+	}
+
+	/**
+	 * Bug 1024: the number of required questions of an attached work that wait for the user. An instruction ends the engine's wait of such a
+	 * question and leaves its card open, so the card says whether the work still waits, and the work's goal rests meanwhile.
+	 */
+	private setWorkWaits(scope: string): void {
+		if (this.decisions && this.mainWaits.has(scope)) this.setMainWaits(scope, this.decisions.waitingQuestions(scope));
 	}
 
 	/** Work 0f5a41be: the session opened, was attached again or asks after a reload (one conversation), or the goal switch changed (all): the bridge reads both again. */
@@ -2573,7 +2622,7 @@ export class Hub {
 		}
 	}
 
-	/** Sends the latest number once. A failure stays pending until the next evaluation of the works and never reaches a turn. */
+	/** Sends the latest number once. A failure stays pending, is tried again and never reaches a turn. */
 	private async sendMainWaits(convId: string): Promise<void> {
 		const waits = this.mainWaits.get(convId);
 		if (!waits || waits.sending) return;
@@ -2586,21 +2635,36 @@ export class Hub {
 					await rt.waking;
 					continue;
 				}
-				if (!rt?.sessionId) return;
+				const sessionId = rt?.sessionId ?? this.uiOwners.get(convId)?.sessionId;
+				if (!sessionId) return;
 				waits.pending = false;
-				await this.requireOmo().command("extension_request", { sessionId: rt.sessionId, name: MAIN_WAITS_RPC, data: { works: waits.works } });
+				await answered(this.requireOmo().command("extension_request", { sessionId, name: MAIN_WAITS_RPC, data: { works: waits.works } }), MAIN_WAITS_RPC, MAIN_WAITS_ANSWER_MS);
 				waits.failure = null;
+				waits.failures = 0;
 			}
 		} catch (error) {
 			waits.pending = true;
-			// Tried again at every evaluation, so the same failure is logged once.
-			const failure = errorMessage(error);
-			if (this.mainWaits.get(convId) === waits && waits.failure !== failure) console.error(`main waits send failed (${convId}): ${failure}`);
-			waits.failure = failure;
+			if (this.mainWaits.get(convId) === waits && !(error instanceof OmoCommandError && error.code === MAIN_WAITS_UNKNOWN)) {
+				// Tried again, so the same failure is logged once.
+				const failure = errorMessage(error);
+				if (waits.failure !== failure) console.error(`main waits send failed (${convId}): ${failure}`);
+				waits.failure = failure;
+				this.retryMainWaits(convId, waits);
+			}
 		} finally {
 			waits.sending = false;
 			for (const done of waits.heard.splice(0)) done();
 		}
+	}
+
+	/** Bug 1024: the last change can be the one that failed, and nothing else may come to send it. */
+	private retryMainWaits(convId: string, waits: { failures: number; retrying: boolean }): void {
+		if (waits.retrying) return;
+		waits.retrying = true;
+		setTimeout(() => {
+			waits.retrying = false;
+			if (this.mainWaits.get(convId) === waits) void this.sendMainWaits(convId);
+		}, Math.min(MAIN_WAITS_RETRY_MAX_MS, MAIN_WAITS_RETRY_MS * 2 ** waits.failures++)).unref();
 	}
 
 	/**
@@ -5149,6 +5213,10 @@ export class Hub {
 	handleScopedUiRequest(owner: ScopedUiOwner, event: OmoEvent): void {
 		if (event.sessionId !== owner.sessionId) return;
 		if (!this.isCurrentScopedUiOwner(owner)) return;
+		if (event.name === MAIN_WAITS_WANTED) {
+			this.resendMainWaits(owner.scope);
+			return;
+		}
 		const method = event.method as string;
 		const requestId = String(event.id);
 		if (method === "notify") {
@@ -5438,6 +5506,11 @@ export class Hub {
 		}
 		this.uiOwners.set(owner.scope, owner);
 		this.uiSessionScopes.set(owner.sessionId, owner.scope);
+		// Bug 1024: a session attached again may have heard another number, or none.
+		if (this.decisions && owner.scope.startsWith("work:")) {
+			this.mainWaits.delete(owner.scope);
+			this.setMainWaits(owner.scope, this.decisions.waitingQuestions(owner.scope));
+		}
 		return true;
 	}
 
@@ -5450,6 +5523,8 @@ export class Hub {
 	releaseScopedUiOwner(owner: ScopedUiOwner, moved = false): void {
 		const current = this.uiOwners.get(owner.scope);
 		if (!current || current.sessionId !== owner.sessionId || current.sessionPath !== owner.sessionPath) return;
+		// Bug 1024: a session that leaves hears no more, also not that its questions lost their wait. The next one starts with the number of then.
+		this.mainWaits.delete(owner.scope);
 		for (const decision of this.decisions?.release(owner, moved) ?? []) {
 			this.dialogs.cancel(scopedActionId(decision.scope, decision.sourceRequestId), say(PERMISSION_WITHDRAWN));
 		}

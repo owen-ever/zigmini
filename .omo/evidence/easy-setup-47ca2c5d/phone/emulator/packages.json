@@ -1,0 +1,23 @@
+[
+  {
+    "path": "platform-tools",
+    "version": "37.0.3",
+    "url": "https://dl.google.com/android/repository/platform-tools_r37.0.3-darwin.zip",
+    "bytes": 16597626,
+    "sha1": "d48920e2650321710b4d15d3acd9e277d59cd55b"
+  },
+  {
+    "path": "emulator",
+    "version": "37.3.10",
+    "url": "https://dl.google.com/android/repository/emulator-darwin_aarch64-16970787.zip",
+    "bytes": 420629851,
+    "sha1": "3ec739595d44092e835f006d806dd380bc8d6dd7"
+  },
+  {
+    "path": "system-images;android-37.2;google_apis_playstore;arm64-v8a",
+    "version": "8.0.0",
+    "url": "https://dl.google.com/android/repository/sys-img/google_apis_playstore/arm64-v8a-37.2_r08.zip",
+    "bytes": 2326003186,
+    "sha1": "b8a193f175c25f0bd2041380a23999ca66c182b5"
+  }
+]

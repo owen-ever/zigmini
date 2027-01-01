@@ -1,0 +1,32 @@
+# The first step on a Mac: the pasted line against a downloaded file, by what the person has to press
+#
+# RESULT: the line stays.
+#
+#   the line in Terminal                                   a downloaded file (.command)
+#   open Terminal: Command+Space, type, Return    3        press the link                                          1
+#   paste                                         1        open the .zip (a .command alone loses its right to run)  1
+#   [question "Possible malware, Paste blocked":           open the file                                           1
+#    Paste Anyway, only on a Mac that does not              window "Not Opened": Done                               1
+#    use Terminal, macOS 26.4 and later]         (1)       open System Settings, Privacy & Security                2
+#   Return                                        1        Open Anyway, and Open Anyway once more                  2
+#                                                          password or Touch ID                                    1
+#   together                                 5 (or 6)      together                                           about 9
+#
+# - The file: SEEN on the throwaway Mac (macOS 26.7.3). The window says "Not Opened. Apple could not verify ... is free of malware" and has
+#   only "Move to Trash" (the blue default button) and "Done". No button opens the file. Apple's own page (support.apple.com/102445)
+#   gives the way through System Settings, and its help calls that way the most common one by which a Mac gets malware.
+# - The line: Apple's page support.apple.com/127377 describes the question and its button "Paste Anyway" (Korean: "그래도 붙여넣기").
+#   NOT SEEN here: the throwaway Mac pasted the line without a question, although it had no developer tools, an old setup date and a
+#   Terminal that was never used. So the window in the guide is drawn after Apple's words and not after a capture.
+# - Pictures: mac-file-blocked.jpg, mac-file-settings.jpg (the window was still in front of the settings).
+
+
+05:14:34 macOS 26.7.3
+05:14:52 en copied from Safari: 
+05:15:04 en paste, windows: missing value, missing value, missing value|
+05:15:04 en paste, sheet: ,
+05:15:17 en file, window: missing value, Move to Trash, Done|
+05:15:45 ko copied from Safari: curl -fsSL https://raw.githubusercontent.com/owen-ever/zigmi
+05:15:57 ko paste, windows: missing value, missing value, missing value|
+05:15:57 ko paste, sheet: ,
+05:16:10 ko file, window: missing value, Move to Trash, Done, missing value, Move to Trash, Done|

@@ -1,0 +1,2 @@
+scanner-en: Sorry, the Android camera encountered a problem. You may need to restart the device.
+scanner-ko: 죄송합니다. 기기의 카메라에 오류가 생겼습니다. 기기를 재시작 해야될 수도 있습니다.

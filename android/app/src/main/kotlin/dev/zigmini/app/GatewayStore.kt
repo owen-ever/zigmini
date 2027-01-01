@@ -5,11 +5,13 @@ import android.content.SharedPreferences
 import dev.zigmini.core.GatewayList
 import dev.zigmini.core.MemoDraft
 import dev.zigmini.core.Outbox
+import dev.zigmini.core.UiLanguage
 import dev.zigmini.core.encoded
 import dev.zigmini.core.fontPath
 import dev.zigmini.core.legacyGatewayEntry
 import dev.zigmini.core.restoredMemoDraft
 import dev.zigmini.core.restoredOutbox
+import dev.zigmini.core.screenLanguage
 import javax.crypto.SecretKey
 
 /**
@@ -44,6 +46,18 @@ class GatewayStore(
     val fonts = GatewayFiles(java.io.File(context.noBackupFilesDir, "fonts"), ::fontPath)
 
     fun settings(gatewayId: String): SharedPreferences = context.getSharedPreferences("$PREFS.gw.$gatewayId", Context.MODE_PRIVATE)
+
+    /**
+     * The language of the screens with gateway [id] in use, or with none. The app's own resources have the phone's language, and the one
+     * that somebody picked for this app alone in the phone's settings where there is one.
+     */
+    fun languageWith(id: String?): UiLanguage = screenLanguage(
+        id?.let { settings(it).getString(KEY_UI_LANGUAGE, null) },
+        context.applicationContext.resources.configuration.locales[0].language,
+    )
+
+    /** The language of the screens now. The app's notifications have it too, whichever gateway they come from (bug 1063). */
+    fun language(): UiLanguage = languageWith(list().activeEntry?.gatewayId)
 
     /** Bug 717: the texts gateway [gatewayId] had not confirmed when the app last ran or last used it. */
     fun outbox(gatewayId: String): Outbox = restoredOutbox(settings(gatewayId).getString(KEY_OUTBOX, null))
@@ -101,6 +115,7 @@ class GatewayStore(
         internal const val KEY_SERVER = "server"
         internal const val KEY_TTS = "tts"
         internal const val KEY_UI_LANGUAGE = "ui_language"
+        internal const val KEY_WINDOWS = "windows"
         internal const val KEY_OUTBOX = "outbox"
         internal const val KEY_MEMO = "memo"
         internal const val KEY_FONTS = "fonts"

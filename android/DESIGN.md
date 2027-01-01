@@ -344,6 +344,11 @@ around a 16dp icon, memo text field filling the chat area, chat image max width 
     12dp corners, 등록 (large Plain button, usable by `enrollReady`). The first screen of a phone without a gateway
     (`PairingScreen`) shows the same two groups under a `TitleHead`, without the page bar and without a way back; its notice
     stands under the scroll.
+  - QR로 등록 has the phone ask for the camera and opens the scanner only once it is allowed, so the scanner's own words for a broken camera are left
+    for one. What is in the way otherwise (`cameraHelpOf`, improvement 1064) stands in the place of the hint, in a box on `deep` with 12dp corners and 14dp
+    inside: 카메라를 쓸 수 없습니다 (15sp SemiBold), why, and under it 카메라 허용하기 while the phone still asks or 폰의 설정 열기 when it does not;
+    a phone without a camera has neither. The words of the hint come last, over 카메라 없이 등록하기, which goes to the field for the enrollment text. The
+    box goes when the camera is allowed, and the scanner opens when that happened on the way of one of its buttons.
   - 버전: 게이트웨이 버전 over `current`, or "`current` · 새 버전 `latest`" while the gateway names a newer one, with 업데이트 at the end of
     the row (`gatewayUpdateOffer`: none for an install the gateway cannot update; 업데이트 중 and switched off while one runs;
     switched off with the line of the waiting questions and 확인함 열기 while inbox questions wait). The button opens the same
@@ -352,7 +357,7 @@ around a 16dp icon, memo text field filling the chat area, chat image max width 
   - 음성: the read-only row of the language screen, and here also the bar and the step of a running install and the reason of
     the last failure.
   Tags: `gateway-page`, `gateway-<id>`, `gateway-avatar-<id>`, `select-<id>`, `remove-<id>`, `confirm-remove-<id>`, `scan`,
-  `server`, `token`, `enroll`, `pairing-message`, `gateways-version`, `gateways-gateway-version`, `gateways-app-version`,
+  `camera-help`, `camera-ask`, `camera-settings`, `camera-manual`, `server`, `token`, `enroll`, `pairing-message`, `gateways-version`, `gateways-gateway-version`, `gateways-app-version`,
   `gateway-update`, `gateway-update-confirm-text`, `gateway-update-confirm`, `gateway-update-cancel`,
   `gateway-update-questions`, `gateway-update-open-inbox`, `gateway-update-line`, `voice-status`, `voice-status-state`,
   `voice-install-progress`, `voice-status-stage`, `voice-status-failure`, `voice-status-hint`, `close-gateways` (the back
@@ -735,8 +740,11 @@ around a 16dp icon, memo text field filling the chat area, chat image max width 
   Work page (padding 12dp / 18dp, rows at most 480dp wide) and in the side column (8 / 16 / 10dp, closer rows). Head:
   "AI 구독 사용량" (15sp / 21sp, ExtraBold), the switch 사용 / 남음 (two words of 12sp SemiBold in a 28dp frame on `deep`
   with a `neutral` line and 9dp corners; the chosen word on `input` with 7dp corners), which goes under a title that leaves
-  it no room (`switchBeside`). The fold button ends the first line. One row for each limit: its
-  name (12sp Bold) with the side that shows, and at its end "계정 N개 · 상세 보기 ›". Under it a place for each account
+  it no room (`switchBeside`). The fold button ends the first line. One row for each limit, in this order for each provider:
+  the five-hour limit ("Claude · 5시간"), which an account reaches first, the weekly limit, the week of each model. The first
+  and the last stand only while an account has that limit; an account without it keeps an empty place there, and no word says
+  that a limit does not exist (improvement 1060). The weekly row always stands and says why an account shows no value. A row: its
+  name (12sp Bold) with the side that shows, which gives way first on a narrow screen, and at its end "계정 N개 · 상세 보기 ›". Under it a place for each account
   of the provider, up to five in a line (14dp apart, 10dp from four accounts): the number on the provider's colour
   (`claude`, `chatgpt`; 16dp, 5dp corners), the percent (13sp ExtraBold), a 6dp bar on `track` with the 2x12dp `pace` mark
   where an even use would stand, and the time to the reset ("4d 19h", 12sp Bold). A press anywhere on a bar with a mark
@@ -745,7 +753,8 @@ around a 16dp icon, memo text field filling the chat area, chat image max width 
   over it where the screen ends, at least 8dp from the sides, with a 6dp point at the mark. A press on it or beside it, a
   swipe and Back close it. TalkBack finds the bar as a button with the same words. An account without a value says why
   ("읽지 못함", "한도 정보 없음") or has a 로그인 button that opens the model accounts; a value kept from an earlier
-  read says its time. "상세 보기" shows the accounts of that provider in the place of the rows, divided by lines, each
+  read says its time. From the moment a limit resets its old value is gone and "초기화됨" stands there, with an empty bar, until a new one
+  is read (`usageHasReset`, bug 1065). "상세 보기" shows the accounts of that provider in the place of the rows, divided by lines, each
   with every limit, when it resets and when it was read, under a 돌아가기 button. Words above the rows tell the other
   states: no account (with 모델 계정 열기), a failed read (with 다시 시도), reading again after that, and values kept from an
   earlier read. The first read of a gateway shows nothing: the panel unfolds once, when that read has ended (improvement 999),
@@ -753,7 +762,7 @@ around a 16dp icon, memo text field filling the chat area, chat image max width 
   or refused read keep the height of a button (44dp), so reading again moves nothing until the answer unfolds. The panel folds away
   when another gateway is chosen. New values, and the page that opens again, stand there at once. The side is a choice of this
   device. The panel asks only while the screen is started and the panel is composed: when it shows, on a new connection, and then
-  at most every ten minutes.
+  at most every ten minutes, and once more five seconds after a limit has reset (`usageRenewalOf`).
   Tags: `usage-panel`, `usage-title`, `usage-side-used`, `usage-side-left`, `usage-limit`, `usage-cell`,
   `usage-details-<provider>`, `usage-details`, `usage-account`, `usage-window`, `usage-back`, `usage-signin`,
   `usage-notice`, `usage-retry`, `usage-accounts`, `usage-bar`, `usage-pace-bubble`.
@@ -865,7 +874,7 @@ screen. What is open when it first shows stands there without a glide.
 | Sideways, like a curtain: only the left edge moves; column and strip stay where they are and fade into each other only in the last third before the strip | `PageSide` | The side column of the unfolded phone |
 | Floats: fades in while it rises 12dp to its place | `Floating`, `Modifier.floats` | Memo panel, slash menu, Mac file sheet, the clip's menu, the bubble of a usage bar, the conversation and the detail of a work, the button to the bookmark |
 | Unfolds in place: its height grows and what stands under it moves along | `Unfolding`, `Modifier.unfolds` | Other providers, key field, the conversation before a question, a long detail, the source of a diagram, the revoke confirmation of a document, the question before an account is removed, the subscription usage with the words above its rows, its number in the strip |
-| Takes the place of another: the height goes from the old one's to its own | `Swapping` | The accounts of one provider, the delete confirmation of an inbox item, a tool grant |
+| Takes the place of another: the height goes from the old one's to its own | `Swapping` | The accounts of one provider, the delete confirmation of an inbox item, a tool grant, the hint of the enrollment and what is in the way of the camera |
 | Goes to its new place, in 240 ms either way | `glidingMark` | The mark of the chosen page, sideways in the bar of a phone and up or down in the rail of a wide screen, the knob of a switch (`ZigSwitch`), the ground of the chosen word (`WordSwitch`) |
 | Goes down below the screen in 180 ms and comes up in 240 ms | `Modifier.makesWay` | The page bar of a phone, for the keyboard |
 
@@ -1036,7 +1045,11 @@ line while they fit; else the switch goes to the left end of the next line (`swi
 sides, 8dp above, 12dp between its parts) has the button that unfolds it (`panel-right-open`, tag `side-unfold`) and two numbers,
 each a 52dp tile on `deep` with 12dp corners: an 18dp icon, a 12sp SemiBold `muted` name and a 12sp Bold `strong` value. 사용량 (`side-usage`) is the
 weekly limit that the default agent's model draws on (core `usageSummaryOf`: the pinned account, else the one used last, else the
-average; "-" without one; no tile on a gateway without the usage) on the side that the usage shows. 작업 (`side-works`) is the number
+average; "-" without one; no tile on a gateway without the usage) on the side that the usage shows. While an account of any
+provider has used all of its 5-hour limit, one 14dp `triangle-alert` in `warn` stands in the upper right corner of that tile, 3dp from
+its edges (core `usageReachedOf`, improvement 1062). It is painted over the tile, so nothing moves when it comes or goes, it goes by
+itself at the reset, and it has no motion. TalkBack hears after the sentence of the number which accounts they are and when they
+reset. 작업 (`side-works`) is the number
 of works on the board. A number unfolds the column with its part on screen. The web's third number, the items to check, is left
 out: the column has no such part and the rail shows that count at the inbox. While the column is folded the drawing does not exist,
 so nothing of it moves, and the chat has 652dp at a width of 800dp. The choice belongs to the device (`UiState.sideFolded`) and

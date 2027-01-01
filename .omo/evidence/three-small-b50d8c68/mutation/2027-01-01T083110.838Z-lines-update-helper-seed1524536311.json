@@ -1,0 +1,131 @@
+{
+  "base": "f7cfe929d",
+  "suite": "update-helper",
+  "seed": 1524536311,
+  "excluded": {
+    "src/update/cli.ts#boolean-flip#0#const child = Bun.spawn([...args], { cwd, env: { ...process.env, ...BUN_IDLE, ...env }, stdin: \"ignore\", stdout: \"pipe\", stderr: \"pipe\", windowsHide: true });": "windowsHide only keeps a console window from showing on Windows; a Mac ignores the option (test/unit/windows-hide.test.ts requires it at every site)"
+  },
+  "results": [
+    {
+      "id": "src/engine/idle-line.ts#dead-line-not-known#0#return /^error: (?:Timeout|Connection\\w+|DNSResolveFailed|FailedToOpenSocket) downloading |stalled: nothing arrived for /m.test(output);",
+      "file": "src/engine/idle-line.ts",
+      "line": 15,
+      "operator": "dead-line-not-known",
+      "before": "\treturn /^error: (?:Timeout|Connection\\w+|DNSResolveFailed|FailedToOpenSocket) downloading |stalled: nothing arrived for /m.test(output);",
+      "after": "\treturn /^error: (?:Timeout|DNSResolveFailed|FailedToOpenSocket) downloading |stalled: nothing arrived for /m.test(output);",
+      "killedBy": "bug-1038-a-line-that-died-in-an-install-is-told-with-what-to-do-and-the-old-version-comes-back: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 533,
+      "peakBytes": 61767680
+    },
+    {
+      "id": "src/update/cli.ts#idle-line-never-ends#0#const child = Bun.spawn([...args], { cwd, env: { ...process.env, ...BUN_IDLE, ...env }, stdin: \"ignore\", stdout: \"pipe\", stderr: \"pipe\", windowsHide: true });",
+      "file": "src/update/cli.ts",
+      "line": 155,
+      "operator": "idle-line-never-ends",
+      "before": "\tconst child = Bun.spawn([...args], { cwd, env: { ...process.env, ...BUN_IDLE, ...env }, stdin: \"ignore\", stdout: \"pipe\", stderr: \"pipe\", windowsHide: true });",
+      "after": "\tconst child = Bun.spawn([...args], { cwd, env: { ...process.env, ...env }, stdin: \"ignore\", stdout: \"pipe\", stderr: \"pipe\", windowsHide: true });",
+      "killedBy": "bug-1038-every-command-of-an-update-gives-up-a-connection-that-brings-nothing-for-30-seconds: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 502,
+      "peakBytes": 61734912
+    },
+    {
+      "id": "src/update/helper.ts#equality-flip#0#if (out.code === 0) return;",
+      "file": "src/update/helper.ts",
+      "line": 174,
+      "operator": "equality-flip",
+      "before": "\t\tif (out.code === 0) return;",
+      "after": "\t\tif (out.code !== 0) return;",
+      "killedBy": "an-installer-schema-refusal-is-an-untouched-rollback-without-stop-start-or-db-restore: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 93,
+      "peakBytes": 47939584
+    },
+    {
+      "id": "src/update/target.ts#statement-deletion#0#if (error instanceof TargetError) throw error;",
+      "file": "src/update/target.ts",
+      "line": 154,
+      "operator": "statement-deletion",
+      "before": "\t\tif (error instanceof TargetError) throw error;",
+      "after": "",
+      "killedBy": "resolveTarget-uses-the-local-source-or-a-verified-registry-download: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 291,
+      "peakBytes": 55885824
+    },
+    {
+      "id": "src/update/target.ts#boolean-flip#0#rmSync(file, { force: true });",
+      "file": "src/update/target.ts",
+      "line": 153,
+      "operator": "boolean-flip",
+      "before": "\t\trmSync(file, { force: true });",
+      "after": "\t\trmSync(file, { force: false });",
+      "killedBy": "resolveTarget-uses-the-local-source-or-a-verified-registry-download: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 292,
+      "peakBytes": 56852480
+    },
+    {
+      "id": "src/engine/idle-line.ts#statement-deletion#0#return /^error: (?:Timeout|Connection\\w+|DNSResolveFailed|FailedToOpenSocket) downloading |stalled: nothing arrived for /m.test(output);",
+      "file": "src/engine/idle-line.ts",
+      "line": 15,
+      "operator": "statement-deletion",
+      "before": "\treturn /^error: (?:Timeout|Connection\\w+|DNSResolveFailed|FailedToOpenSocket) downloading |stalled: nothing arrived for /m.test(output);",
+      "after": "",
+      "killedBy": "bug-1038-a-line-that-died-in-an-install-is-told-with-what-to-do-and-the-old-version-comes-back: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 498,
+      "peakBytes": 59867136
+    },
+    {
+      "id": "src/update/target.ts#statement-deletion#0#if (!integrityMatches(readFileSync(file), dist.integrity)) throw new TargetError(say(BAD_INTEGRITY, { version }));",
+      "file": "src/update/target.ts",
+      "line": 151,
+      "operator": "statement-deletion",
+      "before": "\t\tif (!integrityMatches(readFileSync(file), dist.integrity)) throw new TargetError(say(BAD_INTEGRITY, { version }));",
+      "after": "",
+      "killedBy": "resolveTarget-uses-the-local-source-or-a-verified-registry-download: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 346,
+      "peakBytes": 56180736
+    },
+    {
+      "id": "src/update/target.ts#negation-removal#0#if (!integrityMatches(readFileSync(file), dist.integrity)) throw new TargetError(say(BAD_INTEGRITY, { version }));",
+      "file": "src/update/target.ts",
+      "line": 151,
+      "operator": "negation-removal",
+      "before": "\t\tif (!integrityMatches(readFileSync(file), dist.integrity)) throw new TargetError(say(BAD_INTEGRITY, { version }));",
+      "after": "\t\tif (integrityMatches(readFileSync(file), dist.integrity)) throw new TargetError(say(BAD_INTEGRITY, { version }));",
+      "killedBy": "resolveTarget-uses-the-local-source-or-a-verified-registry-download: 1.0.1 패키지의 무결성 값이 맞지 않습니다",
+      "verdict": "killed",
+      "ms": 287,
+      "peakBytes": 56229888
+    },
+    {
+      "id": "src/update/helper.ts#logical-flip#0#const output = out.stderr || out.stdout;",
+      "file": "src/update/helper.ts",
+      "line": 175,
+      "operator": "logical-flip",
+      "before": "\t\tconst output = out.stderr || out.stdout;",
+      "after": "\t\tconst output = out.stderr && out.stdout;",
+      "killedBy": "an-installer-schema-refusal-is-an-untouched-rollback-without-stop-start-or-db-restore: 업데이트에 실패했습니다: 새 엔진 설치 실패: . 실행 중인 게이트웨이와 브리지는 다시 시작하지 않았고, 설치를 1.0.0 버전으로 되돌렸습니다.",
+      "verdict": "killed",
+      "ms": 113,
+      "peakBytes": 49905664
+    },
+    {
+      "id": "src/engine/idle-line.ts#idle-line-in-milliseconds#0#export const BUN_IDLE = { BUN_CONFIG_HTTP_IDLE_TIMEOUT: String(STALL_MS / 1000) };",
+      "file": "src/engine/idle-line.ts",
+      "line": 11,
+      "operator": "idle-line-in-milliseconds",
+      "before": "export const BUN_IDLE = { BUN_CONFIG_HTTP_IDLE_TIMEOUT: String(STALL_MS / 1000) };",
+      "after": "export const BUN_IDLE = { BUN_CONFIG_HTTP_IDLE_TIMEOUT: String(STALL_MS) };",
+      "killedBy": "bug-1038-every-command-of-an-update-gives-up-a-connection-that-brings-nothing-for-30-seconds: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 569,
+      "peakBytes": 54149120
+    }
+  ],
+  "survivors": []
+}

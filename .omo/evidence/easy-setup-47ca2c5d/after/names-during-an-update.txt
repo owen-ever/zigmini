@@ -1,0 +1,28 @@
+# An update while the old version runs: can the new files load on top of the old ones in memory? (as in bug 970 and bug 998)
+# Names: every import of a file that is loaded late, against the exports of the old file that is already in memory. Real load: .omo/evidence/next-after-410-567ad14c/swap.ts.txt.
+# No gateway and no service was started.
+
+## Before the fix (first version of this work), real load
+v4.2.1-beta late src/supervisor/commands.ts with src/cli/launchd.ts: FAILED Export named 'shortcutAway' not found in module '<pkg>/src/cli/launchd.ts'.
+v4.2.1-beta late src/cli/setup.ts with src/engine/install.ts, src/cli/launchd.ts: FAILED Export named 'fetchPinned' not found in module '<pkg>/src/engine/artifact-install.ts'.
+src/engine/install.ts of 4.0.1-beta and older has no recordEngineLicense, wanted by the new src/cli/setup.ts.
+
+## After the fix, names
+v4.2.1-beta: names compared 425, missing 0 (dev 8de3a14ff: 0), new with this work 0
+v4.2.0-beta: names compared 425, missing 0 (dev 8de3a14ff: 0), new with this work 0
+v4.1.0-beta: names compared 415, missing 0 (dev 8de3a14ff: 0), new with this work 0
+v4.0.1-beta: names compared 414, missing 0 (dev 8de3a14ff: 0), new with this work 0
+v4.0.0-beta: names compared 414, missing 0 (dev 8de3a14ff: 0), new with this work 0
+v3.3.2-beta: names compared 414, missing 0 (dev 8de3a14ff: 0), new with this work 0
+v3.3.1-beta: names compared 412, missing 0 (dev 8de3a14ff: 0), new with this work 0
+v3.3.0-beta: names compared 412, missing 17 (dev 8de3a14ff: 17), new with this work 0
+v3.2.0-beta: names compared 74, missing 4 (dev 8de3a14ff: 4), new with this work 0
+v3.1.0-beta: names compared 75, missing 4 (dev 8de3a14ff: 4), new with this work 0
+v3.0.2-beta: names compared 74, missing 4 (dev 8de3a14ff: 4), new with this work 0
+v3.0.1-beta: names compared 74, missing 4 (dev 8de3a14ff: 4), new with this work 0
+
+## After the fix, real load
+v4.2.1-beta late src/supervisor/commands.ts with src/cli/launchd.ts: loaded
+v4.2.1-beta late src/cli/setup.ts with src/engine/install.ts, src/cli/launchd.ts: loaded
+v4.0.1-beta late src/cli/setup.ts with src/engine/install.ts: loaded
+v4.2.1-beta late src/cli/doctor-windows.ts with src/cli/doctor.ts, src/cli/launchd.ts: loaded

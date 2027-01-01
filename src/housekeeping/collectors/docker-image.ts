@@ -1,4 +1,6 @@
 import type { InstallKind } from "../../runtime/install-kind.ts";
+import { isWindows } from "../../runtime/platform.ts";
+import { endTree } from "../../runtime/windows-process.ts";
 import type { Candidate, Collector, Verdict } from "../types.ts";
 
 /** Runs `docker <args>` as an argument array (no shell). `null` = no docker CLI on PATH. */
@@ -17,19 +19,25 @@ export const DOCKER_TIMEOUT_CODE = 124;
 /**
  * Runs the docker CLI in its own process group. After `timeoutMs` the whole group gets SIGKILL (no orphan
  * docker child stays behind) and the call answers exit code 124, which every caller reads as "docker unusable".
+ * Not on Windows (bug 1030): a program in a group of its own has no console there, and each plugin that docker starts then opened a black
+ * window, the first right after setup. There it keeps the console that windowsHide hides, and endTree() stops what it started.
  */
-export function dockerRunner(bin = "docker", timeoutMs = DOCKER_TIMEOUT_MS): DockerRun {
+export function dockerRunner(bin = "docker", timeoutMs = DOCKER_TIMEOUT_MS, platform: string = process.platform): DockerRun {
+	const group = isWindows(platform) ? {} : { detached: true };
 	return async (args) => {
 		let proc;
 		try {
-			proc = Bun.spawn([bin, ...args], { stdin: "ignore", stdout: "pipe", stderr: "pipe", detached: true, windowsHide: true });
+			proc = Bun.spawn([bin, ...args], { stdin: "ignore", stdout: "pipe", stderr: "pipe", windowsHide: true, ...group });
 		} catch {
 			return null;
 		}
 		let timedOut = false;
 		const timer = setTimeout(() => {
 			timedOut = true;
-			try { process.kill(-proc.pid, "SIGKILL"); } catch {}
+			try {
+				if (isWindows(platform)) endTree(proc.pid);
+				else process.kill(-proc.pid, "SIGKILL");
+			} catch {}
 		}, timeoutMs);
 		try {
 			const [stdout, stderr, code] = await Promise.all([new Response(proc.stdout).text(), new Response(proc.stderr).text(), proc.exited]);

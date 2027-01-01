@@ -6,7 +6,8 @@ import { cliGate, consentCommand, consentSummary, EXIT_DECLINED, loadNotice, typ
 import { type InstallKind, installKind } from "../runtime/install-kind.ts";
 import { rulesCommand } from "./rules.ts";
 import { doctorCommand, systemDoctorDeps } from "./doctor.ts";
-import { setupCommand, stdinPrompt, systemSetupDeps } from "./setup.ts";
+import { stdinPrompt, systemSetupDeps } from "./setup.ts";
+import { SETUP_PROGRAM, setupEntry, setupProgram } from "./setup-window.ts";
 import { systemFirewallDeps } from "./windows-firewall.ts";
 import { pairCommand } from "./pair.ts";
 import { message, resolveLanguage } from "./messages.ts";
@@ -183,7 +184,8 @@ async function runService({ argv, deps, ctx, kind, notice }: Invocation): Promis
 
 /** Every command there is, the internal ones too: runSystem starts nothing else. */
 export const COMMANDS: ReadonlyMap<string, Command> = new Map(Object.entries({
-	setup: { webPort: true, early: true, run: ({ argv }) => setupCommand(argv.slice(1), () => systemSetupDeps(packageVersion()), HELP) },
+	setup: { webPort: true, early: true, run: ({ argv }) => setupEntry(argv.slice(1), () => systemSetupDeps(packageVersion()), HELP) },
+	[SETUP_PROGRAM]: { webPort: true, early: true, run: ({ argv }) => setupProgram(argv.slice(1), () => systemSetupDeps(packageVersion()), HELP) },
 	start: { webPort: true, run: runService },
 	stop: { webPort: false, run: runService },
 	restart: { webPort: true, run: runService },

@@ -23,6 +23,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -31,12 +32,16 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.testTag
@@ -56,12 +61,19 @@ import androidx.compose.ui.zIndex
 import dev.zigmini.app.SideLook
 import dev.zigmini.app.UiState
 import dev.zigmini.core.GatewaySocket
+import dev.zigmini.core.Usage
+import dev.zigmini.core.UsageReached
 import dev.zigmini.core.strings.UsageStrings
 import dev.zigmini.core.usageProviderOf
+import dev.zigmini.core.usageReachedOf
+import dev.zigmini.core.usageReachedSaid
 import dev.zigmini.core.usageSummaryOf
 import dev.zigmini.core.usageSummarySaid
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
+import java.time.Instant
+import java.time.ZoneId
 
 /*
  * What stands at the right of the chat and the inbox on an unfolded phone (work 52664c6d; Pages.kt sideLookOf says when): the
@@ -78,6 +90,9 @@ private val COLUMN_WIDTH = 364.dp
 private val STRIP_WIDTH = 72.dp
 private val STRIP_GAP = 12.dp
 private val TILE_CORNER = 12.dp
+/** The mark of a tile, and how far it stays from the two edges of its corner: so it begins where the icon in the middle ends. */
+private val MARK_SIZE = 14.dp
+private val MARK_INSET = 3.dp
 
 /**
  * The side of a page in its [look]. A number of the strip unfolds the column and puts its part on screen. The button that was
@@ -191,7 +206,7 @@ private fun SideButton(icon: ImageVector, label: String, tag: String, undo: Focu
 private fun SideStrip(state: UiState, actions: AppActions, undo: FocusRequester, unfold: (SidePart?) -> Unit) {
     val lang = LocalUiLanguage.current
     // The number needs the usage like the panel does.
-    rememberUsageLook(state.connection == GatewaySocket.State.OPEN, state.usage.changes, actions)
+    val now = rememberUsageLook(state.connection == GatewaySocket.State.OPEN, state.usage, actions)
     val shown = usagePanelShown(state.usage)
     val usage = lastWhile(shown, state.usage).usage
     Column(
@@ -201,9 +216,11 @@ private fun SideStrip(state: UiState, actions: AppActions, undo: FocusRequester,
         SideButton(ZigIcons.PanelRightOpen, tr(UsageStrings, "strip.unfold"), "side-unfold", undo, { expand { unfold(null); true } }) { unfold(null) }
         Unfolding(shown, gap = STRIP_GAP) {
             val summary = usageSummaryOf(usage, usageProviderOf(state.models?.current?.provider), state.usageSide)
+            val reached = rememberReached(usage, now)
+            val said = usageSummarySaid(summary, state.usageSide, lang)
             StripTile(
                 ZigIcons.ChartNoAxesColumnIncreasing, tr(UsageStrings, "strip.usage"), summary?.let { "${it.percent}%" } ?: "-",
-                usageSummarySaid(summary, state.usageSide, lang), "side-usage",
+                if (reached.isEmpty()) said else "$said. ${usageReachedSaid(reached, now, lang, ZoneId.systemDefault())}", "side-usage", marked = reached.isNotEmpty(),
             ) { unfold(SidePart.Usage) }
         }
         Spacer(Modifier.height(STRIP_GAP))
@@ -212,13 +229,44 @@ private fun SideStrip(state: UiState, actions: AppActions, undo: FocusRequester,
     }
 }
 
-/** A number of the strip under its icon and its name. TalkBack reads [said] instead of the three. */
+/**
+ * The accounts at their 5-hour limit at [look], the last look at the clock. While there is one it waits for the nearest reset, so the mark goes at that
+ * moment and not with the next look. What it waited for has passed then, even where the clock of the device is a little behind the wait.
+ */
 @Composable
-private fun StripTile(icon: ImageVector, label: String, value: String, said: String, tag: String, open: () -> Unit) {
+private fun rememberReached(usage: Usage?, look: Long): List<UsageReached> {
+    var passed by remember { mutableLongStateOf(0L) }
+    val reached = usageReachedOf(usage, maxOf(look, passed))
+    val next = reached.mapNotNull { it.resetsAt }.minOfOrNull { Instant.parse(it).toEpochMilli() }
+    if (next != null) {
+        LaunchedEffect(next) {
+            delay(next - System.currentTimeMillis())
+            passed = next
+        }
+    }
+    return reached
+}
+
+/** A warning in the upper right corner of a tile. It is painted over the finished tile and is no part of its layout, so nothing moves when it comes and goes. */
+@Composable
+private fun Modifier.warned(): Modifier {
+    val icon = rememberVectorPainter(ZigIcons.TriangleAlert)
+    val tint = ColorFilter.tint(Zig.warn)
+    return drawWithContent {
+        drawContent()
+        val side = MARK_SIZE.toPx()
+        val inset = MARK_INSET.toPx()
+        translate(size.width - side - inset, inset) { with(icon) { draw(Size(side, side), colorFilter = tint) } }
+    }
+}
+
+/** A number of the strip under its icon and its name. TalkBack reads [said] instead of the three, and of a [marked] one what its mark means. */
+@Composable
+private fun StripTile(icon: ImageVector, label: String, value: String, said: String, tag: String, marked: Boolean = false, open: () -> Unit) {
     DisableSelection {
         Column(
             Modifier.fillMaxWidth().background(Zig.deep, RoundedCornerShape(TILE_CORNER)).pressable(TILE_CORNER, onClick = open)
-                .semantics { contentDescription = said }.padding(vertical = 8.dp).testTag(tag),
+                .semantics { contentDescription = said }.then(if (marked) Modifier.warned() else Modifier).padding(vertical = 8.dp).testTag(tag),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(3.dp),
         ) {

@@ -5,6 +5,7 @@ import { localRequest } from "../local-request.ts";
 import { UPDATE_STATUS_PATH } from "./check.ts";
 import { type CommandOutput, type HelperDeps, type Probe, runHelper } from "./helper.ts";
 import { PHASE_LABELS, parseRequest, parseState, readJson, readState, REQUEST_FILE, UPDATE_CONSENT_PATH, UPDATE_PATH, UPDATE_STATE_PATH, type UpdateState, updateDir } from "./state.ts";
+import { BUN_IDLE } from "../engine/idle-line.ts";
 import { isWindows } from "../runtime/platform.ts";
 import { activeRecord, readRegistry } from "../runtime/slots.ts";
 import { slotLabel } from "../cli/launchd.ts";
@@ -38,9 +39,10 @@ export function parseUpdateArgs(argv: readonly string[]): UpdateArgs | string {
 	return { version: version ?? "latest", force };
 }
 
+/** Without Bun's own limit of six minutes: the gateway answers once it has the whole package of the new version, and a slow line needs longer. */
 async function post(deps: UpdateCliDeps, path: string, body: unknown): Promise<{ status: number; body: Record<string, unknown> } | null> {
 	try {
-		const res = await localRequest(`http://127.0.0.1:${deps.webPort}${path}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) }, deps.fetch);
+		const res = await localRequest(`http://127.0.0.1:${deps.webPort}${path}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body), timeout: false } as BunFetchRequestInit, deps.fetch);
 		return { status: res.status, body: await res.json().catch(() => ({})) as Record<string, unknown> };
 	} catch {
 		return null;
@@ -148,8 +150,9 @@ export async function probe(webPort: number): Promise<Probe | null> {
 	}
 }
 
+/** The commands of an update and the repair of `zigmini doctor --fix`. They load packages: no limit in all, but one for a line that brings nothing. */
 export async function runCommand(args: readonly string[], cwd: string, env: Readonly<Record<string, string>>): Promise<CommandOutput> {
-	const child = Bun.spawn([...args], { cwd, env: { ...process.env, ...env }, stdin: "ignore", stdout: "pipe", stderr: "pipe", windowsHide: true });
+	const child = Bun.spawn([...args], { cwd, env: { ...process.env, ...BUN_IDLE, ...env }, stdin: "ignore", stdout: "pipe", stderr: "pipe", windowsHide: true });
 	const [stdout, stderr] = await Promise.all([new Response(child.stdout).text(), new Response(child.stderr).text()]);
 	return { code: await child.exited, stdout, stderr };
 }

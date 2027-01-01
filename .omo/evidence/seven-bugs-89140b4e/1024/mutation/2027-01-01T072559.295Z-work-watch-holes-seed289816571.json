@@ -1,0 +1,94 @@
+{
+  "target": "work 0f5a41be closed holes of the work watcher (src/work-watch.ts)",
+  "seed": 289816571,
+  "candidates": 119,
+  "excluded": {},
+  "ms": 8927,
+  "results": [
+    {
+      "id": "src/work-watch.ts#statement-deletion#0#if (command && !live.streaming && open.some((card) => card.reason === INSTRUCTION_RELEASED && (card.commandSeq ?? 0) >= command.seq)) return \"yes\";",
+      "file": "src/work-watch.ts",
+      "line": 621,
+      "operator": "statement-deletion",
+      "before": "\tif (command && !live.streaming && open.some((card) => card.reason === INSTRUCTION_RELEASED && (card.commandSeq ?? 0) >= command.seq)) return \"yes\";",
+      "after": "",
+      "killedBy": "bug 1024: a question that an instruction without a report released explains the rest of the work, but no run that hangs, no missing report and no other lost wait: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 773,
+      "peakBytes": 85671936
+    },
+    {
+      "id": "src/work-watch.ts#logical-flip#0#if (command && !live.streaming && open.some((card) => card.reason === INSTRUCTION_RELEASED && (card.commandSeq ?? 0) >= command.seq)) return \"yes\";",
+      "file": "src/work-watch.ts",
+      "line": 621,
+      "operator": "logical-flip",
+      "before": "\tif (command && !live.streaming && open.some((card) => card.reason === INSTRUCTION_RELEASED && (card.commandSeq ?? 0) >= command.seq)) return \"yes\";",
+      "after": "\tif (command || !live.streaming && open.some((card) => card.reason === INSTRUCTION_RELEASED && (card.commandSeq ?? 0) >= command.seq)) return \"yes\";",
+      "killedBy": "bug 847: a work that stopped beside a card it does not wait for is told ten minutes later and once more, whether the screen still counts that card or not: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 472,
+      "peakBytes": 77185024
+    },
+    {
+      "id": "src/work-watch.ts#relational-flip#0#if (command && !live.streaming && open.some((card) => card.reason === INSTRUCTION_RELEASED && (card.commandSeq ?? 0) >= command.seq)) return \"yes\";",
+      "file": "src/work-watch.ts",
+      "line": 621,
+      "operator": "relational-flip",
+      "before": "\tif (command && !live.streaming && open.some((card) => card.reason === INSTRUCTION_RELEASED && (card.commandSeq ?? 0) >= command.seq)) return \"yes\";",
+      "after": "\tif (command && !live.streaming && open.some((card) => card.reason === INSTRUCTION_RELEASED && (card.commandSeq ?? 0) > command.seq)) return \"yes\";",
+      "killedBy": "bug 1024: a question that an instruction without a report released explains the rest of the work, but no run that hangs, no missing report and no other lost wait: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 674,
+      "peakBytes": 85934080
+    },
+    {
+      "id": "src/work-watch.ts#logical-flip#2#if (command && !live.streaming && open.some((card) => card.reason === INSTRUCTION_RELEASED && (card.commandSeq ?? 0) >= command.seq)) return \"yes\";",
+      "file": "src/work-watch.ts",
+      "line": 621,
+      "operator": "logical-flip",
+      "before": "\tif (command && !live.streaming && open.some((card) => card.reason === INSTRUCTION_RELEASED && (card.commandSeq ?? 0) >= command.seq)) return \"yes\";",
+      "after": "\tif (command && !live.streaming && open.some((card) => card.reason === INSTRUCTION_RELEASED || (card.commandSeq ?? 0) >= command.seq)) return \"yes\";",
+      "killedBy": "bug 847: a work that stopped beside a card it does not wait for is told ten minutes later and once more, whether the screen still counts that card or not: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 457,
+      "peakBytes": 79446016
+    },
+    {
+      "id": "src/work-watch.ts#negation-removal#0#if (command && !live.streaming && open.some((card) => card.reason === INSTRUCTION_RELEASED && (card.commandSeq ?? 0) >= command.seq)) return \"yes\";",
+      "file": "src/work-watch.ts",
+      "line": 621,
+      "operator": "negation-removal",
+      "before": "\tif (command && !live.streaming && open.some((card) => card.reason === INSTRUCTION_RELEASED && (card.commandSeq ?? 0) >= command.seq)) return \"yes\";",
+      "after": "\tif (command && live.streaming && open.some((card) => card.reason === INSTRUCTION_RELEASED && (card.commandSeq ?? 0) >= command.seq)) return \"yes\";",
+      "killedBy": "bug 1024: a question that an instruction without a report released explains the rest of the work, but no run that hangs, no missing report and no other lost wait: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 684,
+      "peakBytes": 86016000
+    },
+    {
+      "id": "src/work-watch.ts#equality-flip#0#if (command && !live.streaming && open.some((card) => card.reason === INSTRUCTION_RELEASED && (card.commandSeq ?? 0) >= command.seq)) return \"yes\";",
+      "file": "src/work-watch.ts",
+      "line": 621,
+      "operator": "equality-flip",
+      "before": "\tif (command && !live.streaming && open.some((card) => card.reason === INSTRUCTION_RELEASED && (card.commandSeq ?? 0) >= command.seq)) return \"yes\";",
+      "after": "\tif (command && !live.streaming && open.some((card) => card.reason !== INSTRUCTION_RELEASED && (card.commandSeq ?? 0) >= command.seq)) return \"yes\";",
+      "killedBy": "bug 1024: a question that an instruction without a report released explains the rest of the work, but no run that hangs, no missing report and no other lost wait: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 786,
+      "peakBytes": 87703552
+    },
+    {
+      "id": "src/work-watch.ts#logical-flip#1#if (command && !live.streaming && open.some((card) => card.reason === INSTRUCTION_RELEASED && (card.commandSeq ?? 0) >= command.seq)) return \"yes\";",
+      "file": "src/work-watch.ts",
+      "line": 621,
+      "operator": "logical-flip",
+      "before": "\tif (command && !live.streaming && open.some((card) => card.reason === INSTRUCTION_RELEASED && (card.commandSeq ?? 0) >= command.seq)) return \"yes\";",
+      "after": "\tif (command && !live.streaming || open.some((card) => card.reason === INSTRUCTION_RELEASED && (card.commandSeq ?? 0) >= command.seq)) return \"yes\";",
+      "killedBy": "bug 847: a work that stopped beside a card it does not wait for is told ten minutes later and once more, whether the screen still counts that card or not: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 417,
+      "peakBytes": 85049344
+    }
+  ],
+  "survivors": []
+}

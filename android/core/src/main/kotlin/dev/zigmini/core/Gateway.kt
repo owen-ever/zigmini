@@ -265,6 +265,12 @@ class GatewayApi(
         return GatewayJson.decodeFromJsonElement(ModelInfo.serializer(), ok(request("api/model").put(body.toString().toRequestBody(JSON_TYPE))))
     }
 
+    /** `PUT /api/model/thinking`: the main chat answers its next messages at [level], one of [ModelInfo.thinkingLevels]. */
+    fun setThinkingLevel(level: String): ModelInfo {
+        val body = buildJsonObject { put("level", level) }
+        return GatewayJson.decodeFromJsonElement(ModelInfo.serializer(), ok(request("api/model/thinking").put(body.toString().toRequestBody(JSON_TYPE))))
+    }
+
     /** Uploads a recording; the gateway transcribes it and sends the text to [conv] as a voice message. Returns the transcript. */
     fun voice(conv: String, audio: ByteArray, filename: String, mime: String): String {
         val form = MultipartBody.Builder().setType(MultipartBody.FORM)

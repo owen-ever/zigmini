@@ -1,0 +1,418 @@
+diff --git a/packages/coding-agent/docs/usage.md b/packages/coding-agent/docs/usage.md
+index 23b9b6a..997eb2e 100644
+--- a/packages/coding-agent/docs/usage.md
++++ b/packages/coding-agent/docs/usage.md
+@@ -267,7 +267,7 @@ Built-in tools: `read`, `bash`, `edit`, `write`, `grep`, `find`, `ls`.
+ 
+ #### `grep` tool contract
+ 
+-Use `tool.grep({ pattern, path, glob, ignoreCase, literal, context, before, after, mode, limit, skip, timeoutMs, resume, hidden, gitignore })` inside eval. `pattern` is required; `path` accepts a file, directory, array, or a `<file>:L1-L2` selector. `glob` accepts positive patterns and `!` exclusions. `mode` is `content` (default), `count`, or `files`; `limit` and `skip` paginate file results. `before`/`after` override `context`.
++Use `tool.grep({ pattern, path, glob, ignoreCase, literal, context, before, after, mode, limit, skip, timeoutMs, resume, hidden, gitignore })` inside eval. `pattern` is required; `path` accepts a file, directory, array, or a `<file>:L1-L2` selector. `glob` accepts positive patterns and `!` exclusions, and reads them like `tool.glob` below. `mode` is `content` (default), `count`, or `files`; `limit` and `skip` paginate file results. `before`/`after` override `context`.
+ 
+ Find files by name with `tool.glob({ pattern, path, limit })` inside eval, for example `tool.glob({ pattern: "**/*.ts", path: "src" })`. A pattern without `/`, such as `*.ts`, matches names at any depth; one with `/` starts at `path`, so `src/*.ts` needs `**/` in front to match below other folders. It returns matching paths relative to `path`, respects `.gitignore`, and is never offered as a top-level tool.
+ 
+diff --git a/packages/coding-agent/src/core/tools/grep/engine.ts b/packages/coding-agent/src/core/tools/grep/engine.ts
+index 3fccb05..f9a7108 100644
+--- a/packages/coding-agent/src/core/tools/grep/engine.ts
++++ b/packages/coding-agent/src/core/tools/grep/engine.ts
+@@ -4,7 +4,7 @@ export interface GrepEngineRequest {
+ 	pattern: string; // required, non-empty (whitespace-only is a valid pattern)
+ 	paths: string[]; // required, >= 1 absolute path (files or directories); no globs inside
+ 	cwd: string; // for display-relative paths
+-	glob?: string[]; // positive globs OR-ed; entries starting with "!" exclude and win; slashless = basename match
++	glob?: string[]; // what the file search takes (machine-ops globFilter), from each search path or from cwd; positive globs OR-ed; entries starting with "!" exclude and win. The native engine may answer with more files than they name (byteGlobs)
+ 	type?: string; // ripgrep type name via ignore::types defaults; unknown -> UNKNOWN_TYPE
+ 	ignoreCase?: boolean; // default false
+ 	literal?: boolean; // default false (fixed-string search)
+diff --git a/packages/coding-agent/src/core/tools/grep/index.ts b/packages/coding-agent/src/core/tools/grep/index.ts
+index 3758867..d72ae55 100644
+--- a/packages/coding-agent/src/core/tools/grep/index.ts
++++ b/packages/coding-agent/src/core/tools/grep/index.ts
+@@ -1,4 +1,5 @@
+-import { resolve } from "node:path";
++import { relative, resolve } from "node:path";
++import { byteGlobs, globFilter } from "@code-yeongyu/senpi-machine-ops";
+ import type { AgentTool } from "@earendil-works/pi-agent-core";
+ import { type Static, Type } from "typebox";
+ import type { FilesystemPolicyChecker, ToolDefinition } from "../../extensions/types.ts";
+@@ -10,7 +11,7 @@ import { admitContent } from "./admit.ts";
+ import type { GrepEngineMatch, GrepEngineRequest, GrepEngineResult } from "./engine.ts";
+ import { formatGrepContent } from "./format.ts";
+ import { searchPattern } from "./pattern.ts";
+-import { pathOrder } from "./rg/paths.ts";
++import { pathOrder, slashPath } from "./rg/paths.ts";
+ import { resolveGrepRoots } from "./roots.ts";
+ import { createRgEngine } from "./rg-engine.ts";
+ import { resolveGrepEngine } from "./select-engine.ts";
+@@ -95,7 +96,7 @@ export function createGrepToolDefinition(
+ 		label: "grep",
+ 		exposure: "eval",
+ 		description:
+-			"Search file contents by pattern and path (from eval, call it as tool.grep({ pattern, path })). Supports regex/literal patterns, file pages with skip, context, count/files modes, and structured results. Respects .gitignore. Defaults: limit 100 (matches per page in total, dealt round-robin across that page's files, so 20 files get 5 each), timeoutMs 30000. A page holds at most min(20, limit) files, and content mode stops at 20 matches per file (200 when path is one file); skip pages through files and is ignored when path is one file. A search that timed out or could not cover every file is never a no-match answer: its first line starts with INCOMPLETE, states why and how many candidate files were searched, and details.complete is false; pass the resume value it gives as resume (same pattern and path) to continue the ordered walk after the last file it covered.",
++			"Search file contents by pattern and path (from eval, call it as tool.grep({ pattern, path })). glob names files as the glob tool does: '*.ts' at any depth, 'src/*.ts' from path or from the working directory, '**/src/*.ts' everywhere; '!' in front leaves files out. Supports regex/literal patterns, file pages with skip, context, count/files modes, and structured results. Respects .gitignore. Defaults: limit 100 (matches per page in total, dealt round-robin across that page's files, so 20 files get 5 each), timeoutMs 30000. A page holds at most min(20, limit) files, and content mode stops at 20 matches per file (200 when path is one file); skip pages through files and is ignored when path is one file. A search that timed out or could not cover every file is never a no-match answer: its first line starts with INCOMPLETE, states why and how many candidate files were searched, and details.complete is false; pass the resume value it gives as resume (same pattern and path) to continue the ordered walk after the last file it covered.",
+ 		promptSnippet: grepToolSystemPromptContribution.snippet,
+ 		promptGuidelines: grepToolSystemPromptContribution.guidelines,
+ 		fullPromptGuidelines: grepToolSystemPromptContribution.fullGuidelines,
+@@ -156,21 +157,40 @@ export function createGrepToolDefinition(
+ 			let selected: string[] = [];
+ 			let more = false;
+ 			if (!singleFile) {
++				// zigmini grep-globs: when the native engine may have found more files than the globs name, all of them are looked at again.
++				const globs = request.glob ?? [];
++				const folders = paths.map((path) => slashPath(relative(workingCwd, path)));
++				const exact = engine.name === "rg" || byteGlobs(globs, folders).exact;
+ 				const first = await searchPattern(
+ 					engine,
+ 					// Keep part of the budget so a walk that times out still leaves time to read the files it found.
+ 					{
+ 						...request,
+ 						mode: "files",
+-						maxCount: skip + pageSize + 1,
++						maxCount: exact ? skip + pageSize + 1 : undefined,
+ 						timeoutMs: mode === "files" ? timeoutMs : timeoutMs - Math.min(3000, Math.floor(timeoutMs / 10)),
+ 					},
+ 					signal,
+ 				);
+ 				engine = first.engine;
+ 				preselection = first.result;
+-				selected = first.result.fileCounts.slice(skip, skip + pageSize).map((file) => file.path);
+-				more = first.result.fileCounts.length > skip + selected.length;
++				if (!exact) {
++					const named = globFilter(globs);
++					const fileCounts = first.result.fileCounts.filter(({ path }) => {
++						const full = resolve(workingCwd, path);
++						const below = paths
++							.map((folder) => relative(folder, full))
++							.filter((place) => !/^\.\.(?:[\\/]|$)/.test(place));
++						return named({ from: [path, ...below], full: [full] });
++					});
++					preselection = {
++						...first.result,
++						fileCounts,
++						counts: { ...first.result.counts, files: fileCounts.length },
++					};
++				}
++				selected = preselection.fileCounts.slice(skip, skip + pageSize).map((file) => file.path);
++				more = preselection.fileCounts.length > skip + selected.length;
+ 			}
+ 			let result: GrepEngineResult;
+ 			if (!singleFile && !selected.length) result = preselection!;
+@@ -182,6 +202,8 @@ export function createGrepToolDefinition(
+ 					{
+ 						...request,
+ 						paths: singleFile ? paths : selected.map((path) => resolve(workingCwd, path)),
++						// zigmini grep-globs: the globs have chosen these files, by their place below a folder that is no longer named here.
++						glob: singleFile ? request.glob : undefined,
+ 						resumeAfter: undefined,
+ 						maxCountPerFile: mode === "content" ? cap + 1 : undefined,
+ 						timeoutMs: Math.max(0, timeoutMs - (Date.now() - started)),
+diff --git a/packages/coding-agent/src/core/tools/grep/native-engine.ts b/packages/coding-agent/src/core/tools/grep/native-engine.ts
+index 5529694..cb06152 100644
+--- a/packages/coding-agent/src/core/tools/grep/native-engine.ts
++++ b/packages/coding-agent/src/core/tools/grep/native-engine.ts
+@@ -1,4 +1,5 @@
+-import { resolve } from "node:path";
++import { relative, resolve } from "node:path";
++import { byteGlobs } from "@code-yeongyu/senpi-machine-ops";
+ import {
+ 	type GrepEngine,
+ 	GrepEngineError,
+@@ -7,6 +8,7 @@ import {
+ 	type GrepEngineResult,
+ } from "./engine.ts";
+ import type { NativeGrepBinding } from "./native-loader.ts";
++import { slashPath } from "./rg/paths.ts";
+ 
+ export class NativeGrepEngine implements GrepEngine {
+ 	readonly name = "native";
+@@ -20,11 +22,17 @@ export class NativeGrepEngine implements GrepEngine {
+ 		if (signal?.aborted) throw new GrepEngineError("ABORTED", "Grep search aborted");
+ 		if (request.pcre2) throw new GrepEngineError("UNSUPPORTED_REGEX", "Native grep does not support PCRE2");
+ 		const cwd = resolve(request.cwd);
++		const paths = request.paths.map((path) => resolve(cwd, path));
++		// zigmini grep-globs: this engine misses names beyond ASCII for some globs (bug 1021). It gets wider ones then, and the tool looks again.
++		const { globs } = byteGlobs(
++			request.glob ?? [],
++			paths.map((path) => slashPath(relative(cwd, path))),
++		);
+ 		try {
+ 			// Glob arrays, type, caps, ranges and defaults already use the napi shape.
+ 			// Pattern recovery and UNSUPPORTED_REGEX delegation belong to the facade.
+ 			return await this.binding.grep(
+-				{ ...request, cwd, paths: request.paths.map((path) => resolve(cwd, path)) },
++				{ ...request, cwd, paths, glob: globs.length === 0 ? undefined : globs },
+ 				signal,
+ 			);
+ 		} catch (error) {
+diff --git a/packages/coding-agent/src/core/tools/grep/rg-engine.ts b/packages/coding-agent/src/core/tools/grep/rg-engine.ts
+index 3780193..d0105df 100644
+--- a/packages/coding-agent/src/core/tools/grep/rg-engine.ts
++++ b/packages/coding-agent/src/core/tools/grep/rg-engine.ts
+@@ -1,4 +1,5 @@
+ import { spawn } from "node:child_process";
++import { globFilter } from "@code-yeongyu/senpi-machine-ops";
+ import { ensureTool } from "../../../utils/tools-manager.ts";
+ import { type GrepEngine, GrepEngineError, type GrepEngineRequest, type GrepEngineResult } from "./engine.ts";
+ import { matcherFlags, walkerFlags } from "./rg/args.ts";
+@@ -10,6 +11,14 @@ import { searchSegments } from "./rg/segments.ts";
+ 
+ export type { RgEngineOptions } from "./rg/process.ts";
+ 
++function filterOf(globs: readonly string[]) {
++	try {
++		return globFilter(globs);
++	} catch (error) {
++		throw new GrepEngineError("INVALID_GLOB", error instanceof Error ? error.message : String(error));
++	}
++}
++
+ /** A recursive rg walk per ordered segment, never a second implementation of ignore rules. */
+ class RgGrepEngine implements GrepEngine {
+ 	readonly name = "rg" as const;
+@@ -54,6 +63,7 @@ class RgGrepEngine implements GrepEngine {
+ 				"INVALID_PATTERN",
+ 				`Pattern is too long to pass to ripgrep: ${overflow}. Shorten it.`,
+ 			);
++		const named = request.glob === undefined ? undefined : filterOf(request.glob);
+ 		let ordered: Candidate[] | undefined;
+ 		let skipped = 0;
+ 		try {
+@@ -81,6 +91,7 @@ class RgGrepEngine implements GrepEngine {
+ 				check,
+ 				result,
+ 				excludes: request.excludeEntry,
++				named,
+ 			});
+ 			const cursor = request.resumeAfter;
+ 			const candidates =
+diff --git a/packages/coding-agent/src/core/tools/grep/rg/args.ts b/packages/coding-agent/src/core/tools/grep/rg/args.ts
+index 2b2c6ec..3e2c394 100644
+--- a/packages/coding-agent/src/core/tools/grep/rg/args.ts
++++ b/packages/coding-agent/src/core/tools/grep/rg/args.ts
+@@ -7,9 +7,8 @@ export function walkerFlags(request: GrepEngineRequest): string[] {
+ 	if (request.hidden ?? true) args.push("--hidden");
+ 	if (!(request.gitignore ?? true)) args.push("--no-ignore");
+ 	else args.push("--no-require-git");
+-	// The contract makes exclusions win regardless of their position in the request.
+-	for (const glob of request.glob?.filter((glob) => !glob.startsWith("!")) ?? []) args.push("-g", glob);
+-	for (const glob of request.glob?.filter((glob) => glob.startsWith("!")) ?? []) args.push("-g", glob);
++	// zigmini grep-globs: enumerate.ts chooses the files. Of the globs, rg gets only those that spare it whole folders and that it reads the same way.
++	for (const glob of request.glob ?? []) if (/^!(?!\.?\/)[\w.*/-]+(?<!\/)$/.test(glob)) args.push("-g", glob);
+ 	if (request.type) args.push("--type", request.type);
+ 	if (request.hidden ?? true) args.push("-g", "!.git");
+ 	return args;
+diff --git a/packages/coding-agent/src/core/tools/grep/rg/enumerate.ts b/packages/coding-agent/src/core/tools/grep/rg/enumerate.ts
+index 72bbe41..b09db03 100644
+--- a/packages/coding-agent/src/core/tools/grep/rg/enumerate.ts
++++ b/packages/coding-agent/src/core/tools/grep/rg/enumerate.ts
+@@ -1,5 +1,5 @@
+ import { realpath, stat } from "node:fs/promises";
+-import { identityWalk } from "@code-yeongyu/senpi-machine-ops";
++import { type GlobbedFile, identityWalk } from "@code-yeongyu/senpi-machine-ops";
+ import { basename, dirname, relative, resolve } from "node:path";
+ import { GrepEngineError, type GrepEngineRequest, type GrepEngineResult } from "../engine.ts";
+ import { containsNul } from "./pinned-files.ts";
+@@ -54,6 +54,7 @@ export async function enumerateCandidates({
+ 	check,
+ 	result,
+ 	excludes,
++	named,
+ }: {
+ 	roots: Root[];
+ 	cwd: string;
+@@ -63,6 +64,8 @@ export async function enumerateCandidates({
+ 	result: GrepEngineResult;
+ 	/** A file it excludes is dropped here, before ordinals, binary counts and the search see it (omo#12466). */
+ 	excludes?: ((canonicalPath: string) => boolean) | undefined;
++	/** zigmini grep-globs: whether the globs of the request name a file that the walk came to. */
++	named?: ((file: GlobbedFile) => boolean) | undefined;
+ }): Promise<Candidate[]> {
+ 	const candidates = new Map<string, Omit<Candidate, "ordinal" | "binary">>();
+ 	for (const root of roots) {
+@@ -81,6 +84,10 @@ export async function enumerateCandidates({
+ 		for (const path of listed) {
+ 			check();
+ 			const absolute = resolve(root.cwd, path);
++			const below = relative(root.path, absolute);
++			const alias = resolve(root.alias, below);
++			const display = slashPath(relative(cwd, alias)) || basename(alias);
++			if (!root.file && named?.({ from: [below, display], full: [alias, absolute] }) === false) continue;
+ 			const [canonical, info] = await Promise.all([realpath(absolute), stat(absolute)]).catch((error) => {
+ 				// A named file that vanished after root resolution fails like rg's own listing did.
+ 				if (root.file && (error as NodeJS.ErrnoException).code === "ENOENT")
+@@ -88,8 +95,6 @@ export async function enumerateCandidates({
+ 				throw error;
+ 			});
+ 			if (excludes?.(canonical)) continue;
+-			const alias = resolve(root.alias, relative(root.path, absolute));
+-			const display = slashPath(relative(cwd, alias)) || basename(alias);
+ 			const existing = candidates.get(canonical);
+ 			if (!existing || pathOrder(display, existing.display) < 0)
+ 				candidates.set(canonical, { absolute, canonical, display, root, size: info.size });
+diff --git a/packages/machine-ops/src/files/glob.ts b/packages/machine-ops/src/files/glob.ts
+index 714a442..77d0c34 100644
+--- a/packages/machine-ops/src/files/glob.ts
++++ b/packages/machine-ops/src/files/glob.ts
+@@ -121,7 +121,7 @@ function runFdGlob(
+ 		const syntax = process.platform === "win32" ? FD_ON_WINDOWS : FD;
+ 		const { source, closed, exact } = globSource(glob.normalize(), syntax);
+ 		// zigmini glob-name-forms: for the other patterns fd finds candidates, and this tells which of them the pattern names.
+-		const names = closed && !exact ? entryMatcher(pattern, /\p{Uppercase}/v.test(pattern) ? "v" : "vi") : undefined;
++		const names = closed && !exact ? entryMatcher(pattern, caseOf(pattern)) : undefined;
+ 		// Sorted order reads every match (fd has no sorted walk), keeping only the smallest `limit` of them.
+ 		if (order === "walk" && names === undefined) args.push("--max-results", String(limit));
+ 		let start = "";
+@@ -309,6 +309,9 @@ export function globToRegExp(glob: string, flags: "v" | "vi" = "v"): RegExp {
+ 	return new RegExp(`^${globSource(glob.normalize(), JAVASCRIPT).source}$`, flags);
+ }
+ 
++/** fd's rule: a capital letter in the glob makes the case count. */
++const caseOf = (glob: string): "v" | "vi" => (/\p{Uppercase}/v.test(glob) ? "v" : "vi");
++
+ /** zigmini glob-name-forms: whether a glob names an entry, by its path from where the glob starts. A name is the same in each form of its characters. */
+ function entryMatcher(glob: string, flags: "v" | "vi"): (entry: string) => boolean {
+ 	const matcher = globToRegExp(glob, flags);
+@@ -363,6 +366,114 @@ function reaches(glob: string, below: string): boolean {
+ 	return globToRegExp(glob, "vi").test(parts.join("/"));
+ }
+ 
++/** What a pattern says, before it is matched. */
++function readGlob(pattern: string, anchored: boolean): { glob: string; anchored: boolean } {
++	// zigmini glob-windows-fd: on Windows '\' separates folders in a pattern too. No file name there has one to escape or to match.
++	if (process.platform === "win32") pattern = pattern.replaceAll("\\", "/");
++	// zigmini glob-anchored: before, '**/' stood in front of 'src/*.ts' too, which then also found 'pkg/src/a.ts', and every file of a project
++	// that lies in a folder named src (bug 1019).
++	anchored ||= pattern.includes("/");
++	pattern = pattern.replace(/^(?:\.\/)+/, "");
++	// zigmini glob-exact: without fd, too, '<folder>/**.md' names files of that folder alone.
++	return { glob: anchored ? fdStars(pattern) : pattern, anchored };
++}
++
++/** A file that a content search came to: its path from the folder that is searched and from the working folder, and its full path, by each of its names. */
++export interface GlobbedFile {
++	readonly from: readonly string[];
++	readonly full: readonly string[];
++}
++
++/** One glob of a content search. It starts where its file search would, or at the working folder; '<folder>/' is everything in that folder. */
++function contentGlob(glob: string): { glob: string; anchored: boolean } {
++	const read = readGlob(glob, false);
++	return read.glob.endsWith("/") ? { ...read, glob: `${read.glob}**` } : read;
++}
++
++/**
++ * zigmini grep-globs: which files a content search reads by its globs, which mean what they mean to the file search (bug 1021). With '!' in
++ * front a glob leaves files out, and folders with all that is in them. Throws for a glob with an open bracket.
++ */
++export function globFilter(globs: readonly string[]): (file: GlobbedFile) => boolean {
++	const matcher = (pattern: string, flags?: "v") => {
++		const { glob, anchored } = contentGlob(pattern);
++		if (!globSource(glob, JAVASCRIPT).closed)
++			throw new Error(`error parsing glob '${pattern}': a bracket or a backslash has no partner`);
++		// The fixed folders of a full path don't decide whether upper and lower case differ, as in the file search.
++		const full = path.isAbsolute(glob),
++			own = full ? glob.slice(glob.search(/[^/]*(?:[*?[{\\].*)?$/)) : glob;
++		const names = entryMatcher(glob, flags ?? caseOf(own));
++		return ({ from, full: paths }: GlobbedFile) =>
++			(full ? paths : from).some((place) => names(anchored ? place : path.basename(place)));
++	};
++	const wanted = globs.filter((glob) => !glob.startsWith("!")).map((glob) => matcher(glob));
++	const unwanted = globs.filter((glob) => glob.startsWith("!")).map((glob) => matcher(glob.slice(1), "v"));
++	const above = (place: string): string[] => {
++		const parent = path.dirname(place);
++		return parent === place || parent === "." || path.basename(parent) === ".." ? [place] : [place, ...above(parent)];
++	};
++	return (file) => {
++		if (unwanted.length > 0) {
++			const inside = { from: file.from.flatMap(above), full: file.full.flatMap(above) };
++			if (unwanted.some((leaves) => leaves(inside))) return false;
++		}
++		return wanted.length === 0 || wanted.some((names) => names(file));
++	};
++}
++
++/**
++ * zigmini grep-globs: `globs` for an engine that reads them in bytes, tells upper from lower case and starts at the working folder, where
++ * `folders` are searched ('' for itself). They name every file that globFilter takes. `exact`: and no other.
++ */
++export function byteGlobs(globs: readonly string[], folders: readonly string[]): { globs: string[]; exact: boolean } {
++	const wanted: string[] = [],
++		unwanted: string[] = [];
++	let exact = true,
++		every = false;
++	for (const pattern of globs) {
++		const not = pattern.startsWith("!"),
++			{ glob, anchored } = contentGlob(pattern.slice(not ? 1 : 0));
++		// The engine has its own words for what is wrong with it.
++		if (!globSource(glob, JAVASCRIPT).closed) return { globs: [pattern], exact };
++		// A character that may have more than one byte, an empty branch, and places that only a full path or './' names.
++		if (/[^ -~]|[?\\]|\[[!^\]]|[{,][,}]/.test(glob) || path.isAbsolute(glob) || anchored !== glob.includes("/")) {
++			exact = false;
++			if (not) continue;
++			const wider = widerName(glob);
++			if (wider === undefined) every = true;
++			else wanted.push(wider);
++			continue;
++		}
++		const own = !not && caseOf(glob) === "vi" ? eitherCase(glob) : glob;
++		const places = [own];
++		if (anchored && !own.startsWith("**/"))
++			for (const folder of folders)
++				if (folder !== "") places.push(`${folder.replace(/[*?[\]{}\\]/g, "[$&]")}/${own}`);
++		if (not) unwanted.push(...places.map((place) => `!${place}`));
++		else wanted.push(...places);
++	}
++	// A folder can begin with the sign for what is left out.
++	if (wanted.some((glob) => glob.startsWith("!"))) return { globs: unwanted, exact: false };
++	return { globs: every ? unwanted : [...wanted, ...unwanted], exact };
++}
++
++/** A glob for the last part of a path alone, where '*' stands for all that bytes can't tell. Undefined when that says nothing. */
++function widerName(glob: string): string | undefined {
++	let name = glob.normalize().slice(glob.normalize().lastIndexOf("/") + 1);
++	if (name.includes("**") || !globSource(name, JAVASCRIPT).closed) return undefined;
++	name = name.replace(/\\.|\[[!^]?\]?[^\]]*\]|\?|[^ -~]+/gs, "*");
++	while (/\{[^{}]*\}/.test(name)) name = name.replace(/\{[^{}]*\}/g, "*");
++	return eitherCase(name.replace(/\*+/g, "*"));
++}
++
++/** A glob that tells upper from lower case, for both cases of its small letters. */
++const eitherCase = (glob: string): string =>
++	glob.replace(/\[[^\]]*\]|[a-z]/g, (part) =>
++		part.startsWith("[")
++			? part.replace(/[a-z](?:-[a-z])?/g, (own) => own + own.toUpperCase())
++			: `[${part}${part.toUpperCase()}]`,
++	);
++
+ /**
+  * zigmini glob-anchored: a pattern with a '/' starts right below `searchPath`, as in a shell, in ripgrep and in pi since its #12116. With '**\/'
+  * in front it matches at every depth, like the name patterns that have no '/'. `anchored`: this one starts there too, although it has none.
+@@ -377,14 +488,7 @@ export async function localGlob(
+ 	order: GlobOrder = "walk",
+ 	anchored = false,
+ ): Promise<GlobResult> {
+-	// zigmini glob-windows-fd: on Windows '\' separates folders in a pattern too. No file name there has one to escape or to match.
+-	if (process.platform === "win32") pattern = pattern.replaceAll("\\", "/");
+-	// zigmini glob-anchored: before, '**/' stood in front of 'src/*.ts' too, which then also found 'pkg/src/a.ts', and every file of a project
+-	// that lies in a folder named src (bug 1019).
+-	anchored ||= pattern.includes("/");
+-	pattern = pattern.replace(/^(?:\.\/)+/, "");
+-	// zigmini glob-exact: without fd, too, '<folder>/**.md' names files of that folder alone.
+-	if (anchored) pattern = fdStars(pattern);
++	({ glob: pattern, anchored } = readGlob(pattern, anchored));
+ 	const effectiveLimit = limit ?? DEFAULT_LIMIT;
+ 	const guard = walkGuard(searchPath, protectedDirs);
+ 	// zigmini find-unsearched: a search that left folders out says so, or its caller takes a file in them for missing.
+diff --git a/packages/machine-ops/src/index.ts b/packages/machine-ops/src/index.ts
+index 328b4c3..c3234f8 100644
+--- a/packages/machine-ops/src/index.ts
++++ b/packages/machine-ops/src/index.ts
+@@ -12,7 +12,7 @@ export {
+ 	filesystemAnswer,
+ 	openAnswered,
+ } from "./files/filesystem-answer.ts";
+-export { type FdResolver, globToRegExp } from "./files/glob.ts";
++export { type FdResolver, type GlobbedFile, byteGlobs, globFilter, globToRegExp } from "./files/glob.ts";
+ export { identityWalk } from "./files/identity-walk.ts";
+ export {
+ 	checkIdentityAccess,

@@ -6,6 +6,7 @@ import dev.zigmini.core.Envelope
 import dev.zigmini.core.GatewayApi
 import dev.zigmini.core.GatewayEntry
 import dev.zigmini.core.GatewaySocket
+import dev.zigmini.core.UiLanguage
 import dev.zigmini.core.connectionLine
 import dev.zigmini.core.connectionPlan
 import dev.zigmini.core.connectionSummary
@@ -119,9 +120,9 @@ internal class NotifyConnections(
 
     fun states(): Map<String, GatewaySocket.State> = synchronized(this) { links.mapValues { it.value.state } }
 
-    fun lines(): List<String> = synchronized(this) { links.values.map { connectionLine(it.profile.label, it.state) } }
+    fun lines(lang: UiLanguage): List<String> = synchronized(this) { links.values.map { connectionLine(it.profile.label, it.state, lang) } }
 
-    fun summary(): String = connectionSummary(states().values)
+    fun summary(lang: UiLanguage): String = connectionSummary(states().values, lang)
 
     fun keepsRunning(): Boolean = keepsRunning(states().values)
 

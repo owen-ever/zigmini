@@ -1,0 +1,2470 @@
+{
+	"browser": "Chrome/159.0.8154.113",
+	"failures": [],
+	"outside": [],
+	"processSamples": [
+		18,
+		18,
+		19,
+		20,
+		20,
+		20,
+		17,
+		16,
+		17
+	],
+	"facts": [
+		{
+			"name": "free-setup-1440-ko-light-1-start.png",
+			"run": "free-setup-1440-ko",
+			"moment": "1-start",
+			"scheme": "light",
+			"reached": true,
+			"expected": "accounts.provider",
+			"lang": "ko",
+			"state": "accounts.provider",
+			"guide": [
+				"하나를 고르세요",
+				"구독하고 있는 쪽을 누르세요. 브라우저에서 로그인합니다. 다른 회사는 아래 목록에 있습니다.",
+				null
+			],
+			"bubble": [
+				913,
+				167,
+				1273,
+				261
+			],
+			"ring": [
+				1057,
+				273,
+				1128,
+				401
+			],
+			"bubbleOutside": false,
+			"bubbleCovers": [
+				"아직 모델 계정이 없습니다. Claude나 ChatGPT에 로그인하거나, 기타 제공자에서 다른 제공자를 고르"
+			],
+			"oneMore": null,
+			"note": null,
+			"noteText": null,
+			"bubbleOnNote": false,
+			"bubbleOnButton": false,
+			"stage": null,
+			"panel": null,
+			"end": null,
+			"endBox": null,
+			"summary": "아직 모델 계정이 없습니다. Claude나 ChatGPT에 로그인하거나, 기타 제공자에서 다른 제공자를 고르세요.",
+			"provider": "ChatGPT Subscription (Plus/Pro) 로그인 안 됨 로그인 API 키 입력",
+			"accounts": [],
+			"mains": [
+				[
+					"로그인",
+					[
+						1063,
+						279,
+						1122,
+						315
+					]
+				],
+				[
+					"로그인",
+					[
+						1063,
+						359,
+						1122,
+						395
+					]
+				],
+				[
+					"",
+					[
+						1155,
+						458,
+						1214,
+						494
+					]
+				],
+				[
+					"",
+					[
+						1063,
+						506,
+						1122,
+						542
+					]
+				],
+				[
+					"",
+					[
+						1155,
+						554,
+						1214,
+						590
+					]
+				],
+				[
+					"",
+					[
+						1063,
+						746,
+						1122,
+						782
+					]
+				],
+				[
+					"",
+					[
+						1155,
+						794,
+						1214,
+						830
+					]
+				],
+				[
+					"",
+					[
+						1155,
+						890,
+						1214,
+						926
+					]
+				]
+			],
+			"oldWords": [],
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": []
+		},
+		{
+			"name": "free-setup-1440-ko-dark-1-start.png",
+			"run": "free-setup-1440-ko",
+			"moment": "1-start",
+			"scheme": "dark",
+			"reached": true,
+			"expected": "accounts.provider",
+			"lang": "ko",
+			"state": "accounts.provider",
+			"guide": [
+				"하나를 고르세요",
+				"구독하고 있는 쪽을 누르세요. 브라우저에서 로그인합니다. 다른 회사는 아래 목록에 있습니다.",
+				null
+			],
+			"bubble": [
+				913,
+				167,
+				1273,
+				261
+			],
+			"ring": [
+				1057,
+				273,
+				1128,
+				401
+			],
+			"bubbleOutside": false,
+			"bubbleCovers": [
+				"아직 모델 계정이 없습니다. Claude나 ChatGPT에 로그인하거나, 기타 제공자에서 다른 제공자를 고르"
+			],
+			"oneMore": null,
+			"note": null,
+			"noteText": null,
+			"bubbleOnNote": false,
+			"bubbleOnButton": false,
+			"stage": null,
+			"panel": null,
+			"end": null,
+			"endBox": null,
+			"summary": "아직 모델 계정이 없습니다. Claude나 ChatGPT에 로그인하거나, 기타 제공자에서 다른 제공자를 고르세요.",
+			"provider": "ChatGPT Subscription (Plus/Pro) 로그인 안 됨 로그인 API 키 입력",
+			"accounts": [],
+			"mains": [
+				[
+					"로그인",
+					[
+						1063,
+						279,
+						1122,
+						315
+					]
+				],
+				[
+					"로그인",
+					[
+						1063,
+						359,
+						1122,
+						395
+					]
+				],
+				[
+					"",
+					[
+						1155,
+						458,
+						1214,
+						494
+					]
+				],
+				[
+					"",
+					[
+						1063,
+						506,
+						1122,
+						542
+					]
+				],
+				[
+					"",
+					[
+						1155,
+						554,
+						1214,
+						590
+					]
+				],
+				[
+					"",
+					[
+						1063,
+						746,
+						1122,
+						782
+					]
+				],
+				[
+					"",
+					[
+						1155,
+						794,
+						1214,
+						830
+					]
+				],
+				[
+					"",
+					[
+						1155,
+						890,
+						1214,
+						926
+					]
+				]
+			],
+			"oldWords": [],
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": []
+		},
+		{
+			"name": "free-setup-1440-ko-light-2-starting.png",
+			"run": "free-setup-1440-ko",
+			"moment": "2-starting",
+			"scheme": "light",
+			"reached": true,
+			"expected": "accounts.starting",
+			"lang": "ko",
+			"state": "accounts.starting",
+			"guide": [
+				"기다려 주세요",
+				"로그인을 준비하고 있습니다.",
+				"아무것도 누르지 않아도 됩니다. 저절로 다음으로 넘어갑니다."
+			],
+			"bubble": [
+				382,
+				311,
+				742,
+				406
+			],
+			"ring": [
+				480,
+				418,
+				643,
+				450
+			],
+			"bubbleOutside": false,
+			"bubbleCovers": [
+				"ChatGPT Subscription (Plus/Pro)",
+				"로그인 안 됨"
+			],
+			"oneMore": null,
+			"note": null,
+			"noteText": null,
+			"bubbleOnNote": false,
+			"bubbleOnButton": false,
+			"stage": "starting",
+			"panel": "로그인을 시작하는 중… 로그인 취소",
+			"end": null,
+			"endBox": null,
+			"summary": "아직 모델 계정이 없습니다. Claude나 ChatGPT에 로그인하거나, 기타 제공자에서 다른 제공자를 고르세요.",
+			"provider": "ChatGPT Subscription (Plus/Pro) 로그인 안 됨 로그인 API 키 입력",
+			"accounts": [],
+			"mains": [],
+			"oldWords": [],
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": []
+		},
+		{
+			"name": "free-setup-1440-ko-dark-2-starting.png",
+			"run": "free-setup-1440-ko",
+			"moment": "2-starting",
+			"scheme": "dark",
+			"reached": true,
+			"expected": "accounts.starting",
+			"lang": "ko",
+			"state": "accounts.starting",
+			"guide": [
+				"기다려 주세요",
+				"로그인을 준비하고 있습니다.",
+				"아무것도 누르지 않아도 됩니다. 저절로 다음으로 넘어갑니다."
+			],
+			"bubble": [
+				382,
+				311,
+				742,
+				406
+			],
+			"ring": [
+				480,
+				418,
+				643,
+				450
+			],
+			"bubbleOutside": false,
+			"bubbleCovers": [
+				"ChatGPT Subscription (Plus/Pro)",
+				"로그인 안 됨"
+			],
+			"oneMore": null,
+			"note": null,
+			"noteText": null,
+			"bubbleOnNote": false,
+			"bubbleOnButton": false,
+			"stage": "starting",
+			"panel": "로그인을 시작하는 중… 로그인 취소",
+			"end": null,
+			"endBox": null,
+			"summary": "아직 모델 계정이 없습니다. Claude나 ChatGPT에 로그인하거나, 기타 제공자에서 다른 제공자를 고르세요.",
+			"provider": "ChatGPT Subscription (Plus/Pro) 로그인 안 됨 로그인 API 키 입력",
+			"accounts": [],
+			"mains": [],
+			"oldWords": [],
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": []
+		},
+		{
+			"name": "free-setup-1440-ko-light-3-open.png",
+			"run": "free-setup-1440-ko",
+			"moment": "3-open",
+			"scheme": "light",
+			"reached": true,
+			"expected": "accounts.open",
+			"lang": "ko",
+			"state": "accounts.open",
+			"guide": [
+				"이 버튼을 누르세요",
+				"새 탭에 로그인 페이지가 열립니다. 거기서 로그인하고 승인한 뒤 이 탭으로 돌아오세요.",
+				null
+			],
+			"bubble": [
+				386,
+				350,
+				746,
+				444
+			],
+			"ring": [
+				480,
+				538,
+				652,
+				594
+			],
+			"bubbleOutside": false,
+			"bubbleCovers": [
+				"ChatGPT Subscription (Plus/Pro)",
+				"로그인 안 됨",
+				"로그인하는 방법"
+			],
+			"oneMore": null,
+			"note": null,
+			"noteText": null,
+			"bubbleOnNote": false,
+			"bubbleOnButton": false,
+			"stage": "open",
+			"panel": "로그인하는 방법 아래 버튼을 누르세요. 새 탭에서 로그인하고 승인하세요. 이 화면으로 돌아와 기다리세요. 더 누를 것은 없습니다. 로그인 페이지 열기 잘 안 될 때 로그인 취소",
+			"end": null,
+			"endBox": null,
+			"summary": "아직 모델 계정이 없습니다. Claude나 ChatGPT에 로그인하거나, 기타 제공자에서 다른 제공자를 고르세요.",
+			"provider": "ChatGPT Subscription (Plus/Pro) 로그인 안 됨 로그인 API 키 입력",
+			"accounts": [],
+			"mains": [
+				[
+					"로그인 페이지 열기",
+					[
+						486,
+						544,
+						646,
+						588
+					]
+				]
+			],
+			"oldWords": [],
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": []
+		},
+		{
+			"name": "free-setup-1440-ko-dark-3-open.png",
+			"run": "free-setup-1440-ko",
+			"moment": "3-open",
+			"scheme": "dark",
+			"reached": true,
+			"expected": "accounts.open",
+			"lang": "ko",
+			"state": "accounts.open",
+			"guide": [
+				"이 버튼을 누르세요",
+				"새 탭에 로그인 페이지가 열립니다. 거기서 로그인하고 승인한 뒤 이 탭으로 돌아오세요.",
+				null
+			],
+			"bubble": [
+				386,
+				350,
+				746,
+				444
+			],
+			"ring": [
+				480,
+				538,
+				652,
+				594
+			],
+			"bubbleOutside": false,
+			"bubbleCovers": [
+				"ChatGPT Subscription (Plus/Pro)",
+				"로그인 안 됨",
+				"로그인하는 방법"
+			],
+			"oneMore": null,
+			"note": null,
+			"noteText": null,
+			"bubbleOnNote": false,
+			"bubbleOnButton": false,
+			"stage": "open",
+			"panel": "로그인하는 방법 아래 버튼을 누르세요. 새 탭에서 로그인하고 승인하세요. 이 화면으로 돌아와 기다리세요. 더 누를 것은 없습니다. 로그인 페이지 열기 잘 안 될 때 로그인 취소",
+			"end": null,
+			"endBox": null,
+			"summary": "아직 모델 계정이 없습니다. Claude나 ChatGPT에 로그인하거나, 기타 제공자에서 다른 제공자를 고르세요.",
+			"provider": "ChatGPT Subscription (Plus/Pro) 로그인 안 됨 로그인 API 키 입력",
+			"accounts": [],
+			"mains": [
+				[
+					"로그인 페이지 열기",
+					[
+						486,
+						544,
+						646,
+						588
+					]
+				]
+			],
+			"oldWords": [],
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": []
+		},
+		{
+			"name": "free-setup-1440-ko-light-3-waiting.png",
+			"run": "free-setup-1440-ko",
+			"moment": "3-waiting",
+			"scheme": "light",
+			"reached": true,
+			"expected": "accounts.waiting",
+			"lang": "ko",
+			"state": "accounts.waiting",
+			"guide": [
+				"기다려 주세요",
+				"다른 탭에서 승인하면 여기가 저절로 “로그인됨”으로 바뀝니다.",
+				"아무것도 누르지 않아도 됩니다. 저절로 다음으로 넘어갑니다."
+			],
+			"bubble": [
+				497,
+				290,
+				857,
+				406
+			],
+			"ring": [
+				480,
+				418,
+				875,
+				480
+			],
+			"bubbleOutside": false,
+			"bubbleCovers": [
+				"Anthropic Subscription (Claude Pro/Max)",
+				"로그인 안 됨",
+				"ChatGPT Subscription (Plus/Pro)"
+			],
+			"oneMore": null,
+			"note": null,
+			"noteText": null,
+			"bubbleOnNote": false,
+			"bubbleOnButton": false,
+			"stage": "waiting",
+			"panel": "다른 탭에서 로그인이 끝나기를 기다리는 중… 여기서는 아무것도 누르지 않아도 됩니다. 끝나면 저절로 “로그인됨”으로 바뀝니다. 페이지 다시 열기 잘 안 될 때 로그인 취소",
+			"end": null,
+			"endBox": null,
+			"summary": "아직 모델 계정이 없습니다. Claude나 ChatGPT에 로그인하거나, 기타 제공자에서 다른 제공자를 고르세요.",
+			"provider": "ChatGPT Subscription (Plus/Pro) 로그인 안 됨 로그인 API 키 입력",
+			"accounts": [],
+			"mains": [],
+			"oldWords": [],
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": []
+		},
+		{
+			"name": "free-setup-1440-ko-dark-3-waiting.png",
+			"run": "free-setup-1440-ko",
+			"moment": "3-waiting",
+			"scheme": "dark",
+			"reached": true,
+			"expected": "accounts.waiting",
+			"lang": "ko",
+			"state": "accounts.waiting",
+			"guide": [
+				"기다려 주세요",
+				"다른 탭에서 승인하면 여기가 저절로 “로그인됨”으로 바뀝니다.",
+				"아무것도 누르지 않아도 됩니다. 저절로 다음으로 넘어갑니다."
+			],
+			"bubble": [
+				497,
+				290,
+				857,
+				406
+			],
+			"ring": [
+				480,
+				418,
+				875,
+				480
+			],
+			"bubbleOutside": false,
+			"bubbleCovers": [
+				"Anthropic Subscription (Claude Pro/Max)",
+				"로그인 안 됨",
+				"ChatGPT Subscription (Plus/Pro)"
+			],
+			"oneMore": null,
+			"note": null,
+			"noteText": null,
+			"bubbleOnNote": false,
+			"bubbleOnButton": false,
+			"stage": "waiting",
+			"panel": "다른 탭에서 로그인이 끝나기를 기다리는 중… 여기서는 아무것도 누르지 않아도 됩니다. 끝나면 저절로 “로그인됨”으로 바뀝니다. 페이지 다시 열기 잘 안 될 때 로그인 취소",
+			"end": null,
+			"endBox": null,
+			"summary": "아직 모델 계정이 없습니다. Claude나 ChatGPT에 로그인하거나, 기타 제공자에서 다른 제공자를 고르세요.",
+			"provider": "ChatGPT Subscription (Plus/Pro) 로그인 안 됨 로그인 API 키 입력",
+			"accounts": [],
+			"mains": [],
+			"oldWords": [],
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": []
+		},
+		{
+			"name": "free-setup-1440-ko-light-4-end.png",
+			"run": "free-setup-1440-ko",
+			"moment": "4-end",
+			"scheme": "light",
+			"reached": true,
+			"expected": "accounts.oneMore",
+			"lang": "ko",
+			"state": "accounts.oneMore",
+			"guide": [
+				"이 버튼을 누르세요",
+				"이 요금제에서는 한 번 더 로그인해야 GPT가 답합니다. 같은 ChatGPT 계정으로 로그인하세요.",
+				null
+			],
+			"bubble": [
+				355,
+				713,
+				715,
+				807
+			],
+			"ring": [
+				480,
+				547,
+				591,
+				595
+			],
+			"bubbleOutside": false,
+			"bubbleCovers": [
+				"Cursor (Pro/Ultra/Teams)",
+				"로그인 안 됨",
+				"Cursor CLI (OAuth)"
+			],
+			"oneMore": [
+				486,
+				553,
+				585,
+				589
+			],
+			"note": [
+				486,
+				507,
+				1214,
+				545
+			],
+			"noteText": "ChatGPT 무료와 Go 요금제에서는 한 번 더 로그인해야 GPT가 답합니다. 아래 버튼을 누르고 같은 ChatGPT 계정으로 로그인하세요. 남은 사용량은 ChatGPT 설정의 사용량에서 볼 수 있습니다.",
+			"bubbleOnNote": false,
+			"bubbleOnButton": false,
+			"stage": null,
+			"panel": null,
+			"end": "로그인됨",
+			"endBox": [
+				486,
+				603,
+				1214,
+				638
+			],
+			"summary": "아래에서 한 번 더 로그인하면 GPT가 답할 수 있습니다.",
+			"provider": "ChatGPT Subscription (Plus/Pro) 로그인됨 계정 추가 API 키 입력",
+			"accounts": [
+				"1 default 로그인됨 다시 로그인 시험 (짧은 요청 1회 사용) 고정 제거"
+			],
+			"mains": [
+				[
+					"한 번 더 로그인",
+					[
+						486,
+						553,
+						585,
+						589
+					]
+				]
+			],
+			"oldWords": [],
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": []
+		},
+		{
+			"name": "free-setup-1440-ko-dark-4-end.png",
+			"run": "free-setup-1440-ko",
+			"moment": "4-end",
+			"scheme": "dark",
+			"reached": true,
+			"expected": "accounts.oneMore",
+			"lang": "ko",
+			"state": "accounts.oneMore",
+			"guide": [
+				"이 버튼을 누르세요",
+				"이 요금제에서는 한 번 더 로그인해야 GPT가 답합니다. 같은 ChatGPT 계정으로 로그인하세요.",
+				null
+			],
+			"bubble": [
+				355,
+				713,
+				715,
+				807
+			],
+			"ring": [
+				480,
+				547,
+				591,
+				595
+			],
+			"bubbleOutside": false,
+			"bubbleCovers": [
+				"Cursor (Pro/Ultra/Teams)",
+				"로그인 안 됨",
+				"Cursor CLI (OAuth)"
+			],
+			"oneMore": [
+				486,
+				553,
+				585,
+				589
+			],
+			"note": [
+				486,
+				507,
+				1214,
+				545
+			],
+			"noteText": "ChatGPT 무료와 Go 요금제에서는 한 번 더 로그인해야 GPT가 답합니다. 아래 버튼을 누르고 같은 ChatGPT 계정으로 로그인하세요. 남은 사용량은 ChatGPT 설정의 사용량에서 볼 수 있습니다.",
+			"bubbleOnNote": false,
+			"bubbleOnButton": false,
+			"stage": null,
+			"panel": null,
+			"end": "로그인됨",
+			"endBox": [
+				486,
+				603,
+				1214,
+				638
+			],
+			"summary": "아래에서 한 번 더 로그인하면 GPT가 답할 수 있습니다.",
+			"provider": "ChatGPT Subscription (Plus/Pro) 로그인됨 계정 추가 API 키 입력",
+			"accounts": [
+				"1 default 로그인됨 다시 로그인 시험 (짧은 요청 1회 사용) 고정 제거"
+			],
+			"mains": [
+				[
+					"한 번 더 로그인",
+					[
+						486,
+						553,
+						585,
+						589
+					]
+				]
+			],
+			"oldWords": [],
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": []
+		},
+		{
+			"name": "free-setup-1440-ko-light-5-again-open.png",
+			"run": "free-setup-1440-ko",
+			"moment": "5-again-open",
+			"scheme": "light",
+			"reached": true,
+			"expected": "accounts.open",
+			"lang": "ko",
+			"state": "accounts.open",
+			"guide": [
+				"이 버튼을 누르세요",
+				"새 탭에 로그인 페이지가 열립니다. 거기서 로그인하고 승인한 뒤 이 탭으로 돌아오세요.",
+				null
+			],
+			"bubble": [
+				386,
+				351,
+				746,
+				445
+			],
+			"ring": [
+				480,
+				636,
+				652,
+				692
+			],
+			"bubbleOutside": false,
+			"bubbleCovers": [
+				"ChatGPT Subscription (Plus/Pro)",
+				"로그인됨",
+				"1",
+				"default"
+			],
+			"oneMore": null,
+			"note": null,
+			"noteText": null,
+			"bubbleOnNote": false,
+			"bubbleOnButton": false,
+			"stage": "open",
+			"panel": "로그인하는 방법 아래 버튼을 누르세요. 새 탭에서 로그인하고 승인하세요. 이 화면으로 돌아와 기다리세요. 더 누를 것은 없습니다. 로그인 페이지 열기 잘 안 될 때 로그인 취소",
+			"end": null,
+			"endBox": null,
+			"summary": "아래에서 한 번 더 로그인하면 GPT가 답할 수 있습니다.",
+			"provider": "ChatGPT Subscription (Plus/Pro) 로그인됨 계정 추가 API 키 입력",
+			"accounts": [
+				"1 default 로그인됨 다시 로그인 시험 (짧은 요청 1회 사용) 고정 제거"
+			],
+			"mains": [
+				[
+					"로그인 페이지 열기",
+					[
+						486,
+						642,
+						646,
+						686
+					]
+				]
+			],
+			"oldWords": [],
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": []
+		},
+		{
+			"name": "free-setup-1440-ko-dark-5-again-open.png",
+			"run": "free-setup-1440-ko",
+			"moment": "5-again-open",
+			"scheme": "dark",
+			"reached": true,
+			"expected": "accounts.open",
+			"lang": "ko",
+			"state": "accounts.open",
+			"guide": [
+				"이 버튼을 누르세요",
+				"새 탭에 로그인 페이지가 열립니다. 거기서 로그인하고 승인한 뒤 이 탭으로 돌아오세요.",
+				null
+			],
+			"bubble": [
+				386,
+				351,
+				746,
+				445
+			],
+			"ring": [
+				480,
+				636,
+				652,
+				692
+			],
+			"bubbleOutside": false,
+			"bubbleCovers": [
+				"ChatGPT Subscription (Plus/Pro)",
+				"로그인됨",
+				"1",
+				"default"
+			],
+			"oneMore": null,
+			"note": null,
+			"noteText": null,
+			"bubbleOnNote": false,
+			"bubbleOnButton": false,
+			"stage": "open",
+			"panel": "로그인하는 방법 아래 버튼을 누르세요. 새 탭에서 로그인하고 승인하세요. 이 화면으로 돌아와 기다리세요. 더 누를 것은 없습니다. 로그인 페이지 열기 잘 안 될 때 로그인 취소",
+			"end": null,
+			"endBox": null,
+			"summary": "아래에서 한 번 더 로그인하면 GPT가 답할 수 있습니다.",
+			"provider": "ChatGPT Subscription (Plus/Pro) 로그인됨 계정 추가 API 키 입력",
+			"accounts": [
+				"1 default 로그인됨 다시 로그인 시험 (짧은 요청 1회 사용) 고정 제거"
+			],
+			"mains": [
+				[
+					"로그인 페이지 열기",
+					[
+						486,
+						642,
+						646,
+						686
+					]
+				]
+			],
+			"oldWords": [],
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": []
+		},
+		{
+			"name": "free-setup-1440-ko-light-5-again-waiting.png",
+			"run": "free-setup-1440-ko",
+			"moment": "5-again-waiting",
+			"scheme": "light",
+			"reached": true,
+			"expected": "accounts.waiting",
+			"lang": "ko",
+			"state": "accounts.waiting",
+			"guide": [
+				"기다려 주세요",
+				"다른 탭에서 승인하면 여기가 저절로 “로그인됨”으로 바뀝니다.",
+				"아무것도 누르지 않아도 됩니다. 저절로 다음으로 넘어갑니다."
+			],
+			"bubble": [
+				497,
+				329,
+				857,
+				445
+			],
+			"ring": [
+				480,
+				516,
+				875,
+				578
+			],
+			"bubbleOutside": false,
+			"bubbleCovers": [
+				"ChatGPT Subscription (Plus/Pro)",
+				"로그인됨",
+				"default"
+			],
+			"oneMore": null,
+			"note": null,
+			"noteText": null,
+			"bubbleOnNote": false,
+			"bubbleOnButton": false,
+			"stage": "waiting",
+			"panel": "다른 탭에서 로그인이 끝나기를 기다리는 중… 여기서는 아무것도 누르지 않아도 됩니다. 끝나면 저절로 “로그인됨”으로 바뀝니다. 페이지 다시 열기 잘 안 될 때 로그인 취소",
+			"end": null,
+			"endBox": null,
+			"summary": "아래에서 한 번 더 로그인하면 GPT가 답할 수 있습니다.",
+			"provider": "ChatGPT Subscription (Plus/Pro) 로그인됨 계정 추가 API 키 입력",
+			"accounts": [
+				"1 default 로그인됨 다시 로그인 시험 (짧은 요청 1회 사용) 고정 제거"
+			],
+			"mains": [],
+			"oldWords": [],
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": []
+		},
+		{
+			"name": "free-setup-1440-ko-dark-5-again-waiting.png",
+			"run": "free-setup-1440-ko",
+			"moment": "5-again-waiting",
+			"scheme": "dark",
+			"reached": true,
+			"expected": "accounts.waiting",
+			"lang": "ko",
+			"state": "accounts.waiting",
+			"guide": [
+				"기다려 주세요",
+				"다른 탭에서 승인하면 여기가 저절로 “로그인됨”으로 바뀝니다.",
+				"아무것도 누르지 않아도 됩니다. 저절로 다음으로 넘어갑니다."
+			],
+			"bubble": [
+				497,
+				329,
+				857,
+				445
+			],
+			"ring": [
+				480,
+				516,
+				875,
+				578
+			],
+			"bubbleOutside": false,
+			"bubbleCovers": [
+				"ChatGPT Subscription (Plus/Pro)",
+				"로그인됨",
+				"default"
+			],
+			"oneMore": null,
+			"note": null,
+			"noteText": null,
+			"bubbleOnNote": false,
+			"bubbleOnButton": false,
+			"stage": "waiting",
+			"panel": "다른 탭에서 로그인이 끝나기를 기다리는 중… 여기서는 아무것도 누르지 않아도 됩니다. 끝나면 저절로 “로그인됨”으로 바뀝니다. 페이지 다시 열기 잘 안 될 때 로그인 취소",
+			"end": null,
+			"endBox": null,
+			"summary": "아래에서 한 번 더 로그인하면 GPT가 답할 수 있습니다.",
+			"provider": "ChatGPT Subscription (Plus/Pro) 로그인됨 계정 추가 API 키 입력",
+			"accounts": [
+				"1 default 로그인됨 다시 로그인 시험 (짧은 요청 1회 사용) 고정 제거"
+			],
+			"mains": [],
+			"oldWords": [],
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": []
+		},
+		{
+			"name": "free-setup-1440-ko-light-6-cancelled.png",
+			"run": "free-setup-1440-ko",
+			"moment": "6-cancelled",
+			"scheme": "light",
+			"reached": true,
+			"expected": "accounts.oneMore",
+			"lang": "ko",
+			"state": "accounts.oneMore",
+			"guide": [
+				"이 버튼을 누르세요",
+				"이 요금제에서는 한 번 더 로그인해야 GPT가 답합니다. 같은 ChatGPT 계정으로 로그인하세요.",
+				null
+			],
+			"bubble": [
+				355,
+				713,
+				715,
+				807
+			],
+			"ring": [
+				480,
+				547,
+				591,
+				595
+			],
+			"bubbleOutside": false,
+			"bubbleCovers": [
+				"Cursor (Pro/Ultra/Teams)",
+				"로그인 안 됨",
+				"Cursor CLI (OAuth)"
+			],
+			"oneMore": [
+				486,
+				553,
+				585,
+				589
+			],
+			"note": [
+				486,
+				507,
+				1214,
+				545
+			],
+			"noteText": "ChatGPT 무료와 Go 요금제에서는 한 번 더 로그인해야 GPT가 답합니다. 아래 버튼을 누르고 같은 ChatGPT 계정으로 로그인하세요. 남은 사용량은 ChatGPT 설정의 사용량에서 볼 수 있습니다.",
+			"bubbleOnNote": false,
+			"bubbleOnButton": false,
+			"stage": null,
+			"panel": null,
+			"end": "로그인을 취소했습니다.",
+			"endBox": [
+				486,
+				603,
+				1214,
+				638
+			],
+			"summary": "아래에서 한 번 더 로그인하면 GPT가 답할 수 있습니다.",
+			"provider": "ChatGPT Subscription (Plus/Pro) 로그인됨 계정 추가 API 키 입력",
+			"accounts": [
+				"1 default 로그인됨 다시 로그인 시험 (짧은 요청 1회 사용) 고정 제거"
+			],
+			"mains": [
+				[
+					"한 번 더 로그인",
+					[
+						486,
+						553,
+						585,
+						589
+					]
+				]
+			],
+			"oldWords": [],
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": []
+		},
+		{
+			"name": "free-setup-1440-ko-dark-6-cancelled.png",
+			"run": "free-setup-1440-ko",
+			"moment": "6-cancelled",
+			"scheme": "dark",
+			"reached": true,
+			"expected": "accounts.oneMore",
+			"lang": "ko",
+			"state": "accounts.oneMore",
+			"guide": [
+				"이 버튼을 누르세요",
+				"이 요금제에서는 한 번 더 로그인해야 GPT가 답합니다. 같은 ChatGPT 계정으로 로그인하세요.",
+				null
+			],
+			"bubble": [
+				355,
+				713,
+				715,
+				807
+			],
+			"ring": [
+				480,
+				547,
+				591,
+				595
+			],
+			"bubbleOutside": false,
+			"bubbleCovers": [
+				"Cursor (Pro/Ultra/Teams)",
+				"로그인 안 됨",
+				"Cursor CLI (OAuth)"
+			],
+			"oneMore": [
+				486,
+				553,
+				585,
+				589
+			],
+			"note": [
+				486,
+				507,
+				1214,
+				545
+			],
+			"noteText": "ChatGPT 무료와 Go 요금제에서는 한 번 더 로그인해야 GPT가 답합니다. 아래 버튼을 누르고 같은 ChatGPT 계정으로 로그인하세요. 남은 사용량은 ChatGPT 설정의 사용량에서 볼 수 있습니다.",
+			"bubbleOnNote": false,
+			"bubbleOnButton": false,
+			"stage": null,
+			"panel": null,
+			"end": "로그인을 취소했습니다.",
+			"endBox": [
+				486,
+				603,
+				1214,
+				638
+			],
+			"summary": "아래에서 한 번 더 로그인하면 GPT가 답할 수 있습니다.",
+			"provider": "ChatGPT Subscription (Plus/Pro) 로그인됨 계정 추가 API 키 입력",
+			"accounts": [
+				"1 default 로그인됨 다시 로그인 시험 (짧은 요청 1회 사용) 고정 제거"
+			],
+			"mains": [
+				[
+					"한 번 더 로그인",
+					[
+						486,
+						553,
+						585,
+						589
+					]
+				]
+			],
+			"oldWords": [],
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": []
+		},
+		{
+			"name": "free-setup-1440-ko-light-7-again-end.png",
+			"run": "free-setup-1440-ko",
+			"moment": "7-again-end",
+			"scheme": "light",
+			"reached": true,
+			"expected": "accounts.ready",
+			"lang": "ko",
+			"state": "accounts.ready",
+			"guide": [
+				"로그인됐습니다",
+				"이제 지그미니가 답할 수 있습니다. “다음”을 누르세요.",
+				null
+			],
+			"bubble": [
+				1022,
+				501,
+				1382,
+				574
+			],
+			"ring": [
+				1168,
+				802,
+				1236,
+				858
+			],
+			"bubbleOutside": false,
+			"bubbleCovers": [],
+			"oneMore": null,
+			"note": null,
+			"noteText": null,
+			"bubbleOnNote": false,
+			"bubbleOnButton": false,
+			"stage": null,
+			"panel": null,
+			"end": "로그인됨",
+			"endBox": [
+				486,
+				507,
+				1214,
+				542
+			],
+			"summary": "쓸 수 있는 모델 계정이 있습니다.",
+			"provider": "ChatGPT Subscription (Plus/Pro) 로그인됨 계정 추가 API 키 입력",
+			"accounts": [
+				"1 login-2 로그인됨 다시 로그인 시험 (짧은 요청 1회 사용) 고정 제거"
+			],
+			"mains": [
+				[
+					"다음",
+					[
+						1174,
+						808,
+						1230,
+						852
+					]
+				]
+			],
+			"oldWords": [],
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": []
+		},
+		{
+			"name": "free-setup-1440-ko-dark-7-again-end.png",
+			"run": "free-setup-1440-ko",
+			"moment": "7-again-end",
+			"scheme": "dark",
+			"reached": true,
+			"expected": "accounts.ready",
+			"lang": "ko",
+			"state": "accounts.ready",
+			"guide": [
+				"로그인됐습니다",
+				"이제 지그미니가 답할 수 있습니다. “다음”을 누르세요.",
+				null
+			],
+			"bubble": [
+				1022,
+				501,
+				1382,
+				574
+			],
+			"ring": [
+				1168,
+				802,
+				1236,
+				858
+			],
+			"bubbleOutside": false,
+			"bubbleCovers": [],
+			"oneMore": null,
+			"note": null,
+			"noteText": null,
+			"bubbleOnNote": false,
+			"bubbleOnButton": false,
+			"stage": null,
+			"panel": null,
+			"end": "로그인됨",
+			"endBox": [
+				486,
+				507,
+				1214,
+				542
+			],
+			"summary": "쓸 수 있는 모델 계정이 있습니다.",
+			"provider": "ChatGPT Subscription (Plus/Pro) 로그인됨 계정 추가 API 키 입력",
+			"accounts": [
+				"1 login-2 로그인됨 다시 로그인 시험 (짧은 요청 1회 사용) 고정 제거"
+			],
+			"mains": [
+				[
+					"다음",
+					[
+						1174,
+						808,
+						1230,
+						852
+					]
+				]
+			],
+			"oldWords": [],
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": []
+		},
+		{
+			"run": "free-setup-1440-ko",
+			"ways": [
+				"older",
+				"auth.openai.com",
+				"about:blank",
+				"newer",
+				"auth.openai.com",
+				"newer",
+				"auth.openai.com"
+			],
+			"pressed": [
+				{
+					"selector": "#accounts [data-provider=\"chatgpt-subscription\"] [data-action=\"sign-in\"]",
+					"scrolled": 0,
+					"free": true,
+					"top": null
+				},
+				{
+					"selector": "#accounts [data-part=\"login\"] [data-part=\"login-link\"]",
+					"scrolled": 0,
+					"free": true,
+					"top": null
+				},
+				{
+					"selector": "#accounts [data-action=\"one-more\"]",
+					"scrolled": 0,
+					"free": true,
+					"top": null
+				},
+				{
+					"selector": "#accounts [data-part=\"login\"] [data-part=\"login-link\"]",
+					"scrolled": 0,
+					"free": true,
+					"top": null
+				},
+				{
+					"selector": "#accounts [data-part=\"login\"] [data-action=\"cancel-login\"]",
+					"scrolled": 0,
+					"free": true,
+					"top": null
+				},
+				{
+					"selector": "#accounts [data-action=\"one-more\"]",
+					"scrolled": 0,
+					"free": true,
+					"top": null
+				},
+				{
+					"selector": "#accounts [data-part=\"login\"] [data-part=\"login-link\"]",
+					"scrolled": 0,
+					"free": true,
+					"top": null
+				}
+			]
+		},
+		{
+			"name": "free-setup-390-en-light-1-start.png",
+			"run": "free-setup-390-en",
+			"moment": "1-start",
+			"scheme": "light",
+			"reached": true,
+			"expected": "accounts.provider",
+			"lang": "en",
+			"state": "accounts.provider",
+			"guide": [
+				"Choose one",
+				"Press the one you have a subscription for. You sign in to it in your browser. Other companies are in the list below.",
+				null
+			],
+			"bubble": [
+				22,
+				231,
+				382,
+				346
+			],
+			"ring": [
+				285,
+				358,
+				362,
+				572
+			],
+			"bubbleOutside": false,
+			"bubbleCovers": [
+				"Sign in so zigmini can answer. The account details are store",
+				"No model account yet. Sign in to Claude or ChatGPT, or pick "
+			],
+			"oneMore": null,
+			"note": null,
+			"noteText": null,
+			"bubbleOnNote": false,
+			"bubbleOnButton": false,
+			"stage": null,
+			"panel": null,
+			"end": null,
+			"endBox": null,
+			"summary": "No model account yet. Sign in to Claude or ChatGPT, or pick another provider under Other providers.",
+			"provider": "ChatGPT Subscription (Plus/Pro) Not signed in Sign in Enter API key",
+			"accounts": [],
+			"mains": [
+				[
+					"Sign in",
+					[
+						291,
+						364,
+						356,
+						408
+					]
+				],
+				[
+					"Sign in",
+					[
+						291,
+						522,
+						356,
+						566
+					]
+				],
+				[
+					"",
+					[
+						291,
+						708,
+						356,
+						752
+					]
+				],
+				[
+					"",
+					[
+						291,
+						765,
+						356,
+						809
+					]
+				],
+				[
+					"",
+					[
+						291,
+						873,
+						356,
+						917
+					]
+				],
+				[
+					"",
+					[
+						291,
+						1190,
+						356,
+						1234
+					]
+				],
+				[
+					"",
+					[
+						291,
+						1298,
+						356,
+						1342
+					]
+				],
+				[
+					"",
+					[
+						291,
+						1441,
+						356,
+						1485
+					]
+				]
+			],
+			"oldWords": [],
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": []
+		},
+		{
+			"name": "free-setup-390-en-light-2-starting.png",
+			"run": "free-setup-390-en",
+			"moment": "2-starting",
+			"scheme": "light",
+			"reached": true,
+			"expected": "accounts.starting",
+			"lang": "en",
+			"state": "accounts.starting",
+			"guide": [
+				"Please wait",
+				"The sign-in is getting ready.",
+				"You don't have to press anything. It goes on by itself."
+			],
+			"bubble": [
+				8,
+				257,
+				368,
+				352
+			],
+			"ring": [
+				28,
+				642,
+				201,
+				674
+			],
+			"bubbleOutside": false,
+			"bubbleCovers": [
+				"Sign in so zigmini can answer. The account details are store",
+				"No model account yet. Sign in to Claude or ChatGPT, or pick "
+			],
+			"oneMore": null,
+			"note": null,
+			"noteText": null,
+			"bubbleOnNote": false,
+			"bubbleOnButton": false,
+			"stage": "starting",
+			"panel": "Starting the sign-in… Cancel sign-in",
+			"end": null,
+			"endBox": null,
+			"summary": "No model account yet. Sign in to Claude or ChatGPT, or pick another provider under Other providers.",
+			"provider": "ChatGPT Subscription (Plus/Pro) Not signed in Sign in Enter API key",
+			"accounts": [],
+			"mains": [],
+			"oldWords": [],
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": []
+		},
+		{
+			"name": "free-setup-390-en-light-3-open.png",
+			"run": "free-setup-390-en",
+			"moment": "3-open",
+			"scheme": "light",
+			"reached": true,
+			"expected": "accounts.open",
+			"lang": "en",
+			"state": "accounts.open",
+			"guide": [
+				"Press this button",
+				"The sign-in page opens in a new tab. Sign in and approve there, then come back to this tab.",
+				null
+			],
+			"bubble": [
+				8,
+				183,
+				368,
+				277
+			],
+			"ring": [
+				28,
+				707,
+				243,
+				763
+			],
+			"bubbleOutside": false,
+			"bubbleCovers": [
+				"Sign in so zigmini can answer. The account details are store",
+				"No model account yet. Sign in to Claude or ChatGPT, or pick "
+			],
+			"oneMore": null,
+			"note": null,
+			"noteText": null,
+			"bubbleOnNote": false,
+			"bubbleOnButton": false,
+			"stage": "open",
+			"panel": "How to sign in Press the button below. Sign in and approve in the new tab. Come back to this page and wait. There is nothing else to press. Open the sign-in page If it does not work Cancel sign-in",
+			"end": null,
+			"endBox": null,
+			"summary": "No model account yet. Sign in to Claude or ChatGPT, or pick another provider under Other providers.",
+			"provider": "ChatGPT Subscription (Plus/Pro) Not signed in Sign in Enter API key",
+			"accounts": [],
+			"mains": [
+				[
+					"Open the sign-in page",
+					[
+						34,
+						713,
+						237,
+						757
+					]
+				]
+			],
+			"oldWords": [],
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": []
+		},
+		{
+			"name": "free-setup-390-en-light-3-waiting.png",
+			"run": "free-setup-390-en",
+			"moment": "3-waiting",
+			"scheme": "light",
+			"reached": true,
+			"expected": "accounts.waiting",
+			"lang": "en",
+			"state": "accounts.waiting",
+			"guide": [
+				"Please wait",
+				"When you have approved in the other tab, this changes to “Signed in” by itself.",
+				"You don't have to press anything. It goes on by itself."
+			],
+			"bubble": [
+				15,
+				161,
+				375,
+				277
+			],
+			"ring": [
+				28,
+				567,
+				362,
+				647
+			],
+			"bubbleOutside": false,
+			"bubbleCovers": [
+				"First, sign in to a model account. zigmini answers with it. ",
+				"Sign in so zigmini can answer. The account details are store",
+				"No model account yet. Sign in to Claude or ChatGPT, or pick "
+			],
+			"oneMore": null,
+			"note": null,
+			"noteText": null,
+			"bubbleOnNote": false,
+			"bubbleOnButton": false,
+			"stage": "waiting",
+			"panel": "Waiting for you to finish in the other tab… You do not need to press anything here. This changes to “Signed in” by itself. Open the page again If it does not work Cancel sign-in",
+			"end": null,
+			"endBox": null,
+			"summary": "No model account yet. Sign in to Claude or ChatGPT, or pick another provider under Other providers.",
+			"provider": "ChatGPT Subscription (Plus/Pro) Not signed in Sign in Enter API key",
+			"accounts": [],
+			"mains": [],
+			"oldWords": [],
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": []
+		},
+		{
+			"name": "free-setup-390-en-light-4-end.png",
+			"run": "free-setup-390-en",
+			"moment": "4-end",
+			"scheme": "light",
+			"reached": true,
+			"expected": "accounts.oneMore",
+			"lang": "en",
+			"state": "accounts.oneMore",
+			"guide": [
+				"Press this button",
+				"On this plan, GPT answers only after one more sign-in. Sign in to the same ChatGPT account.",
+				null
+			],
+			"bubble": [
+				8,
+				250,
+				368,
+				344
+			],
+			"ring": [
+				28,
+				563,
+				167,
+				619
+			],
+			"bubbleOutside": false,
+			"bubbleCovers": [
+				"Enter API key",
+				"1",
+				"default",
+				"Signed in"
+			],
+			"oneMore": [
+				34,
+				569,
+				161,
+				613
+			],
+			"note": [
+				34,
+				466,
+				356,
+				561
+			],
+			"noteText": "On the ChatGPT Free and Go plans, GPT answers only after you sign in once more. Press the button below and sign in to the same ChatGPT account. You can see how much you have left in the ChatGPT settings, under Usage.",
+			"bubbleOnNote": false,
+			"bubbleOnButton": false,
+			"stage": null,
+			"panel": null,
+			"end": "Signed in",
+			"endBox": [
+				34,
+				627,
+				356,
+				662
+			],
+			"summary": "Sign in once more below. Then GPT can answer.",
+			"provider": "ChatGPT Subscription (Plus/Pro) Signed in Add an account Enter API key",
+			"accounts": [
+				"1 default Signed in Sign in again Test (uses one short request) Pin Remove"
+			],
+			"mains": [
+				[
+					"Sign in once more",
+					[
+						34,
+						569,
+						161,
+						613
+					]
+				]
+			],
+			"oldWords": [],
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": []
+		},
+		{
+			"name": "free-setup-390-en-light-5-again-open.png",
+			"run": "free-setup-390-en",
+			"moment": "5-again-open",
+			"scheme": "light",
+			"reached": true,
+			"expected": "accounts.open",
+			"lang": "en",
+			"state": "accounts.open",
+			"guide": [
+				"Press this button",
+				"The sign-in page opens in a new tab. Sign in and approve there, then come back to this tab.",
+				null
+			],
+			"bubble": [
+				8,
+				199,
+				368,
+				293
+			],
+			"ring": [
+				28,
+				670,
+				243,
+				726
+			],
+			"bubbleOutside": false,
+			"bubbleCovers": [
+				"ChatGPT Subscription (Plus/Pro)",
+				"Signed in",
+				"Add an account"
+			],
+			"oneMore": null,
+			"note": null,
+			"noteText": null,
+			"bubbleOnNote": false,
+			"bubbleOnButton": false,
+			"stage": "open",
+			"panel": "How to sign in Press the button below. Sign in and approve in the new tab. Come back to this page and wait. There is nothing else to press. Open the sign-in page If it does not work Cancel sign-in",
+			"end": null,
+			"endBox": null,
+			"summary": "Sign in once more below. Then GPT can answer.",
+			"provider": "ChatGPT Subscription (Plus/Pro) Signed in Add an account Enter API key",
+			"accounts": [
+				"1 default Signed in Sign in again Test (uses one short request) Pin Remove"
+			],
+			"mains": [
+				[
+					"Open the sign-in page",
+					[
+						34,
+						676,
+						237,
+						720
+					]
+				]
+			],
+			"oldWords": [],
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": []
+		},
+		{
+			"name": "free-setup-390-en-light-5-again-waiting.png",
+			"run": "free-setup-390-en",
+			"moment": "5-again-waiting",
+			"scheme": "light",
+			"reached": true,
+			"expected": "accounts.waiting",
+			"lang": "en",
+			"state": "accounts.waiting",
+			"guide": [
+				"Please wait",
+				"When you have approved in the other tab, this changes to “Signed in” by itself.",
+				"You don't have to press anything. It goes on by itself."
+			],
+			"bubble": [
+				15,
+				177,
+				375,
+				293
+			],
+			"ring": [
+				28,
+				530,
+				362,
+				610
+			],
+			"bubbleOutside": false,
+			"bubbleCovers": [
+				"First, sign in to a model account. zigmini answers with it. ",
+				"ChatGPT Subscription (Plus/Pro)",
+				"Signed in",
+				"Add an account"
+			],
+			"oneMore": null,
+			"note": null,
+			"noteText": null,
+			"bubbleOnNote": false,
+			"bubbleOnButton": false,
+			"stage": "waiting",
+			"panel": "Waiting for you to finish in the other tab… You do not need to press anything here. This changes to “Signed in” by itself. Open the page again If it does not work Cancel sign-in",
+			"end": null,
+			"endBox": null,
+			"summary": "Sign in once more below. Then GPT can answer.",
+			"provider": "ChatGPT Subscription (Plus/Pro) Signed in Add an account Enter API key",
+			"accounts": [
+				"1 default Signed in Sign in again Test (uses one short request) Pin Remove"
+			],
+			"mains": [],
+			"oldWords": [],
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": []
+		},
+		{
+			"name": "free-setup-390-en-light-6-cancelled.png",
+			"run": "free-setup-390-en",
+			"moment": "6-cancelled",
+			"scheme": "light",
+			"reached": true,
+			"expected": "accounts.oneMore",
+			"lang": "en",
+			"state": "accounts.oneMore",
+			"guide": [
+				"Press this button",
+				"On this plan, GPT answers only after one more sign-in. Sign in to the same ChatGPT account.",
+				null
+			],
+			"bubble": [
+				8,
+				290,
+				368,
+				384
+			],
+			"ring": [
+				28,
+				603,
+				167,
+				659
+			],
+			"bubbleOutside": false,
+			"bubbleCovers": [
+				"Enter API key",
+				"1",
+				"default",
+				"Signed in"
+			],
+			"oneMore": [
+				34,
+				609,
+				161,
+				653
+			],
+			"note": [
+				34,
+				506,
+				356,
+				601
+			],
+			"noteText": "On the ChatGPT Free and Go plans, GPT answers only after you sign in once more. Press the button below and sign in to the same ChatGPT account. You can see how much you have left in the ChatGPT settings, under Usage.",
+			"bubbleOnNote": false,
+			"bubbleOnButton": false,
+			"stage": null,
+			"panel": null,
+			"end": "The sign-in was cancelled.",
+			"endBox": [
+				34,
+				667,
+				356,
+				702
+			],
+			"summary": "Sign in once more below. Then GPT can answer.",
+			"provider": "ChatGPT Subscription (Plus/Pro) Signed in Add an account Enter API key",
+			"accounts": [
+				"1 default Signed in Sign in again Test (uses one short request) Pin Remove"
+			],
+			"mains": [
+				[
+					"Sign in once more",
+					[
+						34,
+						609,
+						161,
+						653
+					]
+				]
+			],
+			"oldWords": [],
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": []
+		},
+		{
+			"name": "free-setup-390-en-light-7-again-end.png",
+			"run": "free-setup-390-en",
+			"moment": "7-again-end",
+			"scheme": "light",
+			"reached": true,
+			"expected": "accounts.ready",
+			"lang": "en",
+			"state": "accounts.ready",
+			"guide": [
+				"You are signed in",
+				"zigmini can answer now. Press “Next”.",
+				null
+			],
+			"bubble": [
+				15,
+				588,
+				375,
+				661
+			],
+			"ring": [
+				12,
+				776,
+				378,
+				832
+			],
+			"bubbleOutside": false,
+			"bubbleCovers": [
+				"Signed in"
+			],
+			"oneMore": null,
+			"note": null,
+			"noteText": null,
+			"bubbleOnNote": false,
+			"bubbleOnButton": false,
+			"stage": null,
+			"panel": null,
+			"end": "Signed in",
+			"endBox": [
+				34,
+				594,
+				356,
+				629
+			],
+			"summary": "A model account is ready.",
+			"provider": "ChatGPT Subscription (Plus/Pro) Signed in Add an account Enter API key",
+			"accounts": [
+				"1 login-2 Signed in Sign in again Test (uses one short request) Pin Remove"
+			],
+			"mains": [
+				[
+					"Next",
+					[
+						18,
+						782,
+						372,
+						826
+					]
+				]
+			],
+			"oldWords": [],
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": []
+		},
+		{
+			"run": "free-setup-390-en",
+			"ways": [
+				"older",
+				"auth.openai.com",
+				"newer",
+				"auth.openai.com",
+				"newer",
+				"auth.openai.com"
+			],
+			"pressed": [
+				{
+					"selector": "#accounts [data-provider=\"chatgpt-subscription\"] [data-action=\"sign-in\"]",
+					"scrolled": 0,
+					"free": true,
+					"top": null
+				},
+				{
+					"selector": "#accounts [data-part=\"login\"] [data-part=\"login-link\"]",
+					"scrolled": 0,
+					"free": true,
+					"top": null
+				},
+				{
+					"selector": "#accounts [data-action=\"one-more\"]",
+					"scrolled": 0,
+					"free": true,
+					"top": null
+				},
+				{
+					"selector": "#accounts [data-part=\"login\"] [data-part=\"login-link\"]",
+					"scrolled": 0,
+					"free": true,
+					"top": null
+				},
+				{
+					"selector": "#accounts [data-part=\"login\"] [data-action=\"cancel-login\"]",
+					"scrolled": 15,
+					"free": true,
+					"top": null
+				},
+				{
+					"selector": "#accounts [data-action=\"one-more\"]",
+					"scrolled": 0,
+					"free": true,
+					"top": null
+				},
+				{
+					"selector": "#accounts [data-part=\"login\"] [data-part=\"login-link\"]",
+					"scrolled": 0,
+					"free": true,
+					"top": null
+				}
+			]
+		},
+		{
+			"name": "free-settings-1440-ko-light-1-start.png",
+			"run": "free-settings-1440-ko",
+			"moment": "1-start",
+			"scheme": "light",
+			"reached": true,
+			"expected": "accounts.provider",
+			"lang": "ko",
+			"state": null,
+			"guide": null,
+			"bubble": null,
+			"ring": null,
+			"bubbleOutside": false,
+			"bubbleCovers": [],
+			"oneMore": null,
+			"note": null,
+			"noteText": null,
+			"bubbleOnNote": false,
+			"bubbleOnButton": false,
+			"stage": null,
+			"panel": null,
+			"end": null,
+			"endBox": null,
+			"summary": "아직 모델 계정이 없습니다. Claude나 ChatGPT에 로그인하거나, 기타 제공자에서 다른 제공자를 고르세요.",
+			"provider": "ChatGPT Subscription (Plus/Pro) 로그인 안 됨 로그인 API 키 입력",
+			"accounts": [],
+			"mains": [
+				[
+					"로그인",
+					[
+						1245,
+						213,
+						1304,
+						249
+					]
+				],
+				[
+					"로그인",
+					[
+						1245,
+						293,
+						1304,
+						329
+					]
+				],
+				[
+					"",
+					[
+						1337,
+						392,
+						1396,
+						428
+					]
+				],
+				[
+					"",
+					[
+						1245,
+						440,
+						1304,
+						476
+					]
+				],
+				[
+					"",
+					[
+						1337,
+						488,
+						1396,
+						524
+					]
+				],
+				[
+					"",
+					[
+						1245,
+						680,
+						1304,
+						716
+					]
+				],
+				[
+					"",
+					[
+						1337,
+						728,
+						1396,
+						764
+					]
+				],
+				[
+					"",
+					[
+						1337,
+						824,
+						1396,
+						860
+					]
+				]
+			],
+			"oldWords": [],
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": []
+		},
+		{
+			"name": "free-settings-1440-ko-light-2-starting.png",
+			"run": "free-settings-1440-ko",
+			"moment": "2-starting",
+			"scheme": "light",
+			"reached": true,
+			"expected": "accounts.starting",
+			"lang": "ko",
+			"state": null,
+			"guide": null,
+			"bubble": null,
+			"ring": null,
+			"bubbleOutside": false,
+			"bubbleCovers": [],
+			"oneMore": null,
+			"note": null,
+			"noteText": null,
+			"bubbleOnNote": false,
+			"bubbleOnButton": false,
+			"stage": "starting",
+			"panel": "로그인을 시작하는 중… 로그인 취소",
+			"end": null,
+			"endBox": null,
+			"summary": "아직 모델 계정이 없습니다. Claude나 ChatGPT에 로그인하거나, 기타 제공자에서 다른 제공자를 고르세요.",
+			"provider": "ChatGPT Subscription (Plus/Pro) 로그인 안 됨 로그인 API 키 입력",
+			"accounts": [],
+			"mains": [],
+			"oldWords": [],
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": []
+		},
+		{
+			"name": "free-settings-1440-ko-light-3-open.png",
+			"run": "free-settings-1440-ko",
+			"moment": "3-open",
+			"scheme": "light",
+			"reached": true,
+			"expected": "accounts.open",
+			"lang": "ko",
+			"state": null,
+			"guide": null,
+			"bubble": null,
+			"ring": null,
+			"bubbleOutside": false,
+			"bubbleCovers": [],
+			"oneMore": null,
+			"note": null,
+			"noteText": null,
+			"bubbleOnNote": false,
+			"bubbleOnButton": false,
+			"stage": "open",
+			"panel": "로그인하는 방법 아래 버튼을 누르세요. 새 탭에서 로그인하고 승인하세요. 이 화면으로 돌아와 기다리세요. 더 누를 것은 없습니다. 로그인 페이지 열기 잘 안 될 때 로그인 취소",
+			"end": null,
+			"endBox": null,
+			"summary": "아직 모델 계정이 없습니다. Claude나 ChatGPT에 로그인하거나, 기타 제공자에서 다른 제공자를 고르세요.",
+			"provider": "ChatGPT Subscription (Plus/Pro) 로그인 안 됨 로그인 API 키 입력",
+			"accounts": [],
+			"mains": [
+				[
+					"로그인 페이지 열기",
+					[
+						528,
+						478,
+						688,
+						522
+					]
+				]
+			],
+			"oldWords": [],
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": []
+		},
+		{
+			"name": "free-settings-1440-ko-light-3-waiting.png",
+			"run": "free-settings-1440-ko",
+			"moment": "3-waiting",
+			"scheme": "light",
+			"reached": true,
+			"expected": "accounts.waiting",
+			"lang": "ko",
+			"state": null,
+			"guide": null,
+			"bubble": null,
+			"ring": null,
+			"bubbleOutside": false,
+			"bubbleCovers": [],
+			"oneMore": null,
+			"note": null,
+			"noteText": null,
+			"bubbleOnNote": false,
+			"bubbleOnButton": false,
+			"stage": "waiting",
+			"panel": "다른 탭에서 로그인이 끝나기를 기다리는 중… 여기서는 아무것도 누르지 않아도 됩니다. 끝나면 저절로 “로그인됨”으로 바뀝니다. 페이지 다시 열기 잘 안 될 때 로그인 취소",
+			"end": null,
+			"endBox": null,
+			"summary": "아직 모델 계정이 없습니다. Claude나 ChatGPT에 로그인하거나, 기타 제공자에서 다른 제공자를 고르세요.",
+			"provider": "ChatGPT Subscription (Plus/Pro) 로그인 안 됨 로그인 API 키 입력",
+			"accounts": [],
+			"mains": [],
+			"oldWords": [],
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": []
+		},
+		{
+			"name": "free-settings-1440-ko-light-4-end.png",
+			"run": "free-settings-1440-ko",
+			"moment": "4-end",
+			"scheme": "light",
+			"reached": true,
+			"expected": "accounts.oneMore",
+			"lang": "ko",
+			"state": null,
+			"guide": null,
+			"bubble": null,
+			"ring": null,
+			"bubbleOutside": false,
+			"bubbleCovers": [],
+			"oneMore": [
+				528,
+				487,
+				627,
+				523
+			],
+			"note": [
+				528,
+				441,
+				1396,
+				479
+			],
+			"noteText": "ChatGPT 무료와 Go 요금제에서는 한 번 더 로그인해야 GPT가 답합니다. 아래 버튼을 누르고 같은 ChatGPT 계정으로 로그인하세요. 남은 사용량은 ChatGPT 설정의 사용량에서 볼 수 있습니다.",
+			"bubbleOnNote": false,
+			"bubbleOnButton": false,
+			"stage": null,
+			"panel": null,
+			"end": "로그인됨",
+			"endBox": [
+				528,
+				537,
+				1396,
+				572
+			],
+			"summary": "아래에서 한 번 더 로그인하면 GPT가 답할 수 있습니다.",
+			"provider": "ChatGPT Subscription (Plus/Pro) 로그인됨 계정 추가 API 키 입력",
+			"accounts": [
+				"1 default 로그인됨 다시 로그인 시험 (짧은 요청 1회 사용) 고정 제거"
+			],
+			"mains": [
+				[
+					"한 번 더 로그인",
+					[
+						528,
+						487,
+						627,
+						523
+					]
+				]
+			],
+			"oldWords": [],
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": []
+		},
+		{
+			"name": "free-settings-1440-ko-light-5-again-open.png",
+			"run": "free-settings-1440-ko",
+			"moment": "5-again-open",
+			"scheme": "light",
+			"reached": true,
+			"expected": "accounts.open",
+			"lang": "ko",
+			"state": null,
+			"guide": null,
+			"bubble": null,
+			"ring": null,
+			"bubbleOutside": false,
+			"bubbleCovers": [],
+			"oneMore": null,
+			"note": null,
+			"noteText": null,
+			"bubbleOnNote": false,
+			"bubbleOnButton": false,
+			"stage": "open",
+			"panel": "로그인하는 방법 아래 버튼을 누르세요. 새 탭에서 로그인하고 승인하세요. 이 화면으로 돌아와 기다리세요. 더 누를 것은 없습니다. 로그인 페이지 열기 잘 안 될 때 로그인 취소",
+			"end": null,
+			"endBox": null,
+			"summary": "아래에서 한 번 더 로그인하면 GPT가 답할 수 있습니다.",
+			"provider": "ChatGPT Subscription (Plus/Pro) 로그인됨 계정 추가 API 키 입력",
+			"accounts": [
+				"1 default 로그인됨 다시 로그인 시험 (짧은 요청 1회 사용) 고정 제거"
+			],
+			"mains": [
+				[
+					"로그인 페이지 열기",
+					[
+						528,
+						576,
+						688,
+						620
+					]
+				]
+			],
+			"oldWords": [],
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": []
+		},
+		{
+			"name": "free-settings-1440-ko-light-5-again-waiting.png",
+			"run": "free-settings-1440-ko",
+			"moment": "5-again-waiting",
+			"scheme": "light",
+			"reached": true,
+			"expected": "accounts.waiting",
+			"lang": "ko",
+			"state": null,
+			"guide": null,
+			"bubble": null,
+			"ring": null,
+			"bubbleOutside": false,
+			"bubbleCovers": [],
+			"oneMore": null,
+			"note": null,
+			"noteText": null,
+			"bubbleOnNote": false,
+			"bubbleOnButton": false,
+			"stage": "waiting",
+			"panel": "다른 탭에서 로그인이 끝나기를 기다리는 중… 여기서는 아무것도 누르지 않아도 됩니다. 끝나면 저절로 “로그인됨”으로 바뀝니다. 페이지 다시 열기 잘 안 될 때 로그인 취소",
+			"end": null,
+			"endBox": null,
+			"summary": "아래에서 한 번 더 로그인하면 GPT가 답할 수 있습니다.",
+			"provider": "ChatGPT Subscription (Plus/Pro) 로그인됨 계정 추가 API 키 입력",
+			"accounts": [
+				"1 default 로그인됨 다시 로그인 시험 (짧은 요청 1회 사용) 고정 제거"
+			],
+			"mains": [],
+			"oldWords": [],
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": []
+		},
+		{
+			"name": "free-settings-1440-ko-light-6-cancelled.png",
+			"run": "free-settings-1440-ko",
+			"moment": "6-cancelled",
+			"scheme": "light",
+			"reached": true,
+			"expected": "accounts.oneMore",
+			"lang": "ko",
+			"state": null,
+			"guide": null,
+			"bubble": null,
+			"ring": null,
+			"bubbleOutside": false,
+			"bubbleCovers": [],
+			"oneMore": [
+				528,
+				487,
+				627,
+				523
+			],
+			"note": [
+				528,
+				441,
+				1396,
+				479
+			],
+			"noteText": "ChatGPT 무료와 Go 요금제에서는 한 번 더 로그인해야 GPT가 답합니다. 아래 버튼을 누르고 같은 ChatGPT 계정으로 로그인하세요. 남은 사용량은 ChatGPT 설정의 사용량에서 볼 수 있습니다.",
+			"bubbleOnNote": false,
+			"bubbleOnButton": false,
+			"stage": null,
+			"panel": null,
+			"end": "로그인을 취소했습니다.",
+			"endBox": [
+				528,
+				537,
+				1396,
+				572
+			],
+			"summary": "아래에서 한 번 더 로그인하면 GPT가 답할 수 있습니다.",
+			"provider": "ChatGPT Subscription (Plus/Pro) 로그인됨 계정 추가 API 키 입력",
+			"accounts": [
+				"1 default 로그인됨 다시 로그인 시험 (짧은 요청 1회 사용) 고정 제거"
+			],
+			"mains": [
+				[
+					"한 번 더 로그인",
+					[
+						528,
+						487,
+						627,
+						523
+					]
+				]
+			],
+			"oldWords": [],
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": []
+		},
+		{
+			"name": "free-settings-1440-ko-light-7-again-end.png",
+			"run": "free-settings-1440-ko",
+			"moment": "7-again-end",
+			"scheme": "light",
+			"reached": true,
+			"expected": "accounts.ready",
+			"lang": "ko",
+			"state": null,
+			"guide": null,
+			"bubble": null,
+			"ring": null,
+			"bubbleOutside": false,
+			"bubbleCovers": [],
+			"oneMore": null,
+			"note": null,
+			"noteText": null,
+			"bubbleOnNote": false,
+			"bubbleOnButton": false,
+			"stage": null,
+			"panel": null,
+			"end": "로그인됨",
+			"endBox": [
+				528,
+				441,
+				1396,
+				476
+			],
+			"summary": "쓸 수 있는 모델 계정이 있습니다.",
+			"provider": "ChatGPT Subscription (Plus/Pro) 로그인됨 계정 추가 API 키 입력",
+			"accounts": [
+				"1 login-2 로그인됨 다시 로그인 시험 (짧은 요청 1회 사용) 고정 제거"
+			],
+			"mains": [],
+			"oldWords": [],
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": []
+		},
+		{
+			"run": "free-settings-1440-ko",
+			"ways": [
+				"older",
+				"auth.openai.com",
+				"newer",
+				"auth.openai.com",
+				"newer",
+				"auth.openai.com"
+			],
+			"pressed": [
+				{
+					"selector": "#accounts [data-provider=\"chatgpt-subscription\"] [data-action=\"sign-in\"]",
+					"scrolled": 0,
+					"free": true,
+					"top": null
+				},
+				{
+					"selector": "#accounts [data-part=\"login\"] [data-part=\"login-link\"]",
+					"scrolled": 0,
+					"free": true,
+					"top": null
+				},
+				{
+					"selector": "#accounts [data-action=\"one-more\"]",
+					"scrolled": 0,
+					"free": true,
+					"top": null
+				},
+				{
+					"selector": "#accounts [data-part=\"login\"] [data-part=\"login-link\"]",
+					"scrolled": 0,
+					"free": true,
+					"top": null
+				},
+				{
+					"selector": "#accounts [data-part=\"login\"] [data-action=\"cancel-login\"]",
+					"scrolled": 0,
+					"free": true,
+					"top": null
+				},
+				{
+					"selector": "#accounts [data-action=\"one-more\"]",
+					"scrolled": 0,
+					"free": true,
+					"top": null
+				},
+				{
+					"selector": "#accounts [data-part=\"login\"] [data-part=\"login-link\"]",
+					"scrolled": 0,
+					"free": true,
+					"top": null
+				}
+			]
+		}
+	]
+}

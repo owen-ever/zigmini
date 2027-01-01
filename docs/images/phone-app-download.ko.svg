@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 281" width="400" height="281" role="img" aria-label="내려받기 전에 묻는 창. 누를 글자는 무시하고 다운로드입니다.">
+<title>내려받기 전에 묻는 창. 누를 글자는 무시하고 다운로드입니다.</title>
+<style>text{font-family:Roboto,'Noto Sans KR','Apple SD Gothic Neo','Malgun Gothic','Segoe UI',system-ui,sans-serif}</style>
+<defs><marker id="a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="#c2260c"/></marker></defs>
+<rect x="0.5" y="0.5" width="399" height="280" rx="14" fill="#cfd5df" stroke="#98a2b1" stroke-width="1"/>
+<rect x="16" y="16" width="368" height="249" rx="26" fill="#f1f0f8" stroke="#8d93a5" stroke-width="1"/>
+<path d="M52 42l13 23H39z" fill="#5b5d6b"/>
+<text x="52" y="62" font-size="14" font-weight="600" fill="#fff" text-anchor="middle">!</text>
+<text x="78" y="61" font-size="20" fill="#2b2d36">유해한 파일일 수도 있음</text>
+<text x="40" y="98" font-size="14.5" fill="#555866">그래도 release-assets.githubusercontent.com에서</text>
+<text x="40" y="119" font-size="14.5" fill="#555866">"zigmini.apk"(17.09MB) 파일을</text>
+<text x="40" y="140" font-size="14.5" fill="#555866">다운로드하시겠습니까?</text>
+<text x="138" y="189" font-size="15" font-weight="600" fill="#4f5e8b" text-anchor="middle">취소</text>
+<text x="270" y="189" font-size="15" font-weight="600" fill="#4f5e8b" text-anchor="middle">무시하고 다운로드</text>
+<rect x="189" y="162" width="162" height="44" rx="22" fill="none" stroke="#c2260c" stroke-width="3"/>
+<path d="M270 222V211" stroke="#c2260c" stroke-width="3" marker-end="url(#a)"/><rect x="200" y="221" width="140" height="30" rx="15" fill="#c2260c"/><text x="270" y="241" font-size="14" font-weight="600" fill="#fff" text-anchor="middle">여기를 누릅니다</text>
+</svg>

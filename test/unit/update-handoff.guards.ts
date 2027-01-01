@@ -377,6 +377,31 @@ const KO_GUARDS: readonly Guard<Modules>[] = [
 		const failure = JSON.parse(lost.signals[0]!.slice(m.strategy.HANDOFF_FAILED.length));
 		deepStrictEqual([failure.untouched, failure.served, failure.engineKept, lost.calls.filter((call) => call.startsWith("main ")).length], [false, true, false, 1]);
 	} },
+	{ name: "bug-1017-a-gateway-that-starts-again-while-main-moves-is-asked-until-it-knows-and-a-failed-move-still-goes-back-at-once", run: async (m) => {
+		const connecting: MainMove = { state: "moving", connecting: true };
+		const many = (answer: MainMove | null) => Array.from({ length: 100 }, () => answer);
+		// Each time it knows something, a later restart gets the whole time again.
+		const f = fake(m, { main: [{ state: "moving" }, null, ...many(connecting), { state: "moving" }, ...many(null), connecting, { state: "moving" }, { state: "moved" }] });
+		strictEqual(await m.handoff.runHandoff(f.deps), "promoted");
+		ok(f.calls.includes("main moved"));
+		const broken = fake(m, { registry: { schema: 1, slots: [A_ACTIVE] }, main: [connecting, { state: "failed", reason: "omo_not_ready" }] });
+		strictEqual(await m.handoff.runHandoff(broken.deps), "failure");
+		deepStrictEqual([broken.now() - 1_000_000, broken.calls.filter((call) => call === "main failed").length], [m.handoff.POLL_MS, 2]);
+	} },
+	{ name: "bug-1017-a-gateway-that-does-not-come-back-while-main-moves-ends-the-update-after-the-time-of-a-restart-and-says-why", run: async (m) => {
+		for (const last of [null, { state: "moving", connecting: true }] satisfies (MainMove | null)[]) {
+			const f = fake(m, { registry: { schema: 1, slots: [A_ACTIVE] }, main: [{ state: "moving" }, { state: "moving" }, last] });
+			let asked = 0;
+			let wentBack = 0;
+			const reload = f.deps.reload;
+			strictEqual(await m.handoff.runHandoff({ ...f.deps, reload: async () => { if (++asked === 2) wentBack = f.now() - 1_000_000; return await reload(); } }), "failure");
+			strictEqual(wentBack, 2 * m.handoff.POLL_MS + m.handoff.GATEWAY_WAIT_MS);
+			deepStrictEqual(f.registry(), { schema: 1, slots: [A_ACTIVE] });
+			const failure = JSON.parse(f.signals[0]!.slice(m.strategy.HANDOFF_FAILED.length));
+			deepStrictEqual([failure.untouched, failure.served, failure.engineKept], [false, true, true]);
+			ok(failure.message.endsWith("게이트웨이가 120초 안에 다시 준비되지 않았습니다"), failure.message);
+		}
+	} },
 	{ name: "when-main-fails-after-the-new-engine-raised-the-shared-store-the-copy-comes-back-and-the-old-engine-does-not-count-as-kept", run: async (m) => {
 		const failed = async (putBack?: Script["putBack"]) => {
 			const f = fake(m, { registry: { schema: 1, slots: [A_ACTIVE] }, main: [{ state: "failed", reason: "x" }], putBack });

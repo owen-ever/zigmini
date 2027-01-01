@@ -55,7 +55,10 @@ export function settingsAnswer(path: string, lang: Lang, choices: URLSearchParam
 		case "/api/accounts": return accounts(choices.get("accounts") === "none");
 		case "/api/access": return { appPort: 8701, access: { choice: "domain", url: "https://zigmini.example.com" } };
 		case "/api/enroll/tokens": return { payload: "zigmini://enroll?v=1&url=https%3A%2F%2Fzigmini.example.com&token=preview", expiresAt: later, enrollmentId: "e1" };
-		case "/api/app/download-link": return { url: "https://zigmini.example.com/app/zigmini.apk?t=preview", expiresAt: later, versionName: "3.3.1-beta" };
+		// &link=release: the answer of Home Wi-Fi only, where the app comes from the GitHub release and the QR code opens no page of the gateway.
+		case "/api/app/download-link": return choices.get("link") === "release"
+			? { url: "https://github.com/example/zigmini/releases/download/v3.3.1-beta/zigmini.apk", expiresAt: later, versionName: "3.3.1-beta" }
+			: { url: "https://zigmini.example.com/app/zigmini.apk?t=preview", page: "https://zigmini.example.com/app/install?t=preview", expiresAt: later, versionName: "3.3.1-beta" };
 		case "/api/devices": return [
 			{ id: "p1", name: say(lang, "My phone", "내 폰"), status: "approved", createdAt: iso(40 * DAY), lastSeen: iso(0) },
 			{ id: "p2", name: say(lang, "New tablet", "새 태블릿"), status: "approved", createdAt: iso(3 * DAY), lastSeen: iso(2 * DAY) },

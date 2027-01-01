@@ -8,7 +8,7 @@ import { EXTRA_OPERATORS, MUTATION_REGIONS } from "../unit/default-font-web.guar
 
 const SPEC: GuardSpec = {
 	module: join(import.meta.dir, "../unit/default-font-web.guards.ts"),
-	copy: ["src", "web/font.css", "web/theme.css", "web/icons.css", "web/logo.css", "web/setup-steps.css", "web/style.css", "web/index.html", "web/onboarding-bootstrap", "web/vendor/pretendard-1.3.9"],
+	copy: ["src", "web/font.css", "web/theme.css", "web/icons.css", "web/logo.css", "web/setup-steps.css", "web/setup-guide.css", "web/style.css", "web/index.html", "web/onboarding-bootstrap", "web/vendor/pretendard-1.3.9"],
 };
 
 /** Mutants that cannot change behavior, with the reason. A surviving mutant not listed here fails the run. */

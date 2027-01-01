@@ -215,6 +215,52 @@ class AccountsFlowTest {
         rule.onNodeWithTag("gateways-manual").assertExists()
     }
 
+    /** Signs in with what the sign-in page gives, from the running sign-in to its end. */
+    private fun finishSignIn() {
+        pollOnce()
+        scrollAndTap("account-login-open")
+        pollOnce()
+        rule.onNodeWithTag("account-login-field").performScrollTo().performTextInput(ACCOUNTS_FAKE_CODE)
+        scrollAndTap("account-login-submit")
+        pollOnce()
+        rule.onNodeWithTag("account-login-done").performScrollTo().assertTextEquals(text("accounts.login.done"))
+    }
+
+    /** Improvement 1061: only an account that the gateway marks has the note and the one button, and a press goes on to the end of that sign-in. */
+    @Test
+    fun aFreeOrGoAccountSignsInOnceMoreAndNoOtherPlanIsAsked() {
+        launch()
+        tap("page-more")
+        scrollAndTap("settings-accounts")
+        val starts = { fake.seen.filter { it.route == "POST /api/app/accounts/login" }.map { it.body } }
+        for (plan in listOf("free", "go", "plus", "pro", "some_new_plan", null)) {
+            fake.plan = plan
+            fake.provider(CHATGPT_ACCOUNTS).needsSignInByAccount.clear()
+            model.loadAccounts()
+            settle()
+            scrollAndTap("account-sign-in-$CHATGPT_ACCOUNTS")
+            finishSignIn()
+            val note = rule.onNodeWithTag("account-one-more-note")
+            if (plan != "free" && plan != "go") {
+                note.assertDoesNotExist()
+                rule.onNodeWithTag("account-row-$CHATGPT_ACCOUNTS-default").assertExists()
+                continue
+            }
+            note.performScrollTo().assertTextEquals(text("accounts.oneMore.note"))
+            scrollAndTap("account-one-more-button-$CHATGPT_ACCOUNTS-default")
+            assertEquals(plan, """{"provider":"$CHATGPT_ACCOUNTS","slotId":"default","oneMore":true}""", starts().last())
+            rule.onNodeWithTag("account-one-more-note").assertDoesNotExist()
+            scrollAndTap("account-login-cancel")
+            pollOnce()
+            rule.onNodeWithTag("account-one-more-note").assertExists()
+            scrollAndTap("account-one-more-button-$CHATGPT_ACCOUNTS-default")
+            finishSignIn()
+            rule.onNodeWithTag("account-one-more-note").assertDoesNotExist()
+            rule.onNodeWithTag("account-row-$CHATGPT_ACCOUNTS-login-2").assertExists()
+            rule.onNodeWithTag("account-row-$CHATGPT_ACCOUNTS-default").assertDoesNotExist()
+        }
+    }
+
     /** Improvement 913: the presses of a removal reach the model through MainActivity, the question outlives a visit to another app, and leaving the screen closes it. */
     @Test
     fun anAccountIsRemovedAfterItsQuestionAndTheLastOneWarns() {

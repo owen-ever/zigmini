@@ -13,6 +13,8 @@ const OPERATORS: readonly MutationOperator[] = [RELATIONAL_FLIP, NUMBER_SHIFT,
 
 /** Mutants that cannot change behavior, with the reason. A surviving mutant not listed here fails the run. */
 const EQUIVALENT: Record<string, string> = {
+	"src/housekeeping/collectors/worktree.ts#boolean-flip#0#const child = Bun.spawn([...argv], { env, stdin: \"ignore\", stdout: \"pipe\", stderr: \"ignore\", windowsHide: true, timeout: timeoutMs, killSignal: \"SIGKILL\" });":
+		"output: windowsHide only decides whether Windows shows a console window for the child; its exit code and output, all that the function returns, are the same for every input",
 	"src/housekeeping/collectors/docker-image.ts#logical-flip#0#return m && unit ? Math.round(Number(m[1]) * unit) : null;":
 		"parseDockerSize: unit is truthy exactly when m matched (every [kMGT]?B suffix is a UNITS key, none is 0) and null when m is null, so m || unit and m && unit pick the same branch for every input",
 	// Exhaustive run (agent-ux int, seed 1073815448).

@@ -1,0 +1,34 @@
+# The new setup on a Mac without developer tools, Bun and zigmini (GitHub macOS runner, throwaway), from the line in Terminal to the uninstall
+# Script: ../mac-runner/after.sh. Times are UTC.
+
+05:07:54 macOS 26.7.3 arm64, SIP disabled.
+05:08:27 package zigmini-4.2.1-beta.tgz
+05:08:27 PASS the Mac has no developer tools and no Bun
+05:08:35 PASS the setup page came after 8 s
+05:08:47 mac-terminal: new windows: Safari #40;Terminal #32;
+05:08:48 PASS the page begins with the language
+05:08:48 PASS after the consent and the license only the installation is left
+05:09:18 the page started the installation by itself after 30 s
+05:09:22 PASS setup goes on after the Terminal window was closed
+05:09:24 phase download at 56 s
+05:09:36 phase check at 69 s
+05:09:44 phase ready at 77 s
+05:09:48 PASS the gateway's page answers 81 s after the line in Terminal
+05:09:57 mac-gateway: new windows: Safari #40;
+05:09:58 health: "omo":"ready"
+05:09:59 PASS the Git of zigmini works, https included (git version 2.56.1)
+05:09:59 PASS the shortcut is on the desktop
+05:10:04 macOS on the desktop during setup: 
+05:10:09 calls of missing developer tools: 2027-01-01 05:06:53.621 Df liveactivitiesd[448:a52] [com.apple.launchservices:db] Updating xcode-select version from  to 2416.|2027-01-01 05:07:21.797 Df TrialArchivingService[677:124b] [com.apple.launchservices:db] Updating xcode-select version from  to 2416.|2027-01-01 05:07:45.418 Df wifip2pd[495:d07] [com.apple.launchservices:db] Updating xcode-select version from  to 2416.|2027-01-01 05:10:04.261 Df log[3789:3b4b] [com.apple.log:] log run noninteractively, parent: 3788 (bash), args: 'log' 'show' '--last' '10m' '--style' 'compact' '--predicate' 'eventMessage CONTAINS "re|
+05:10:09 PASS Apple's window for the developer tools did not come
+05:10:18 mac-shortcut-opened: new windows: 
+05:10:20 == what macOS asks: reading the desktop, and putting a file there
+05:10:31 mac-desktop-write: new windows: 
+05:10:31 a program of launchd, write: written; macOS: 
+05:10:44 mac-desktop-read: new windows: 
+05:10:45 a program of launchd, read: read 4; macOS: 
+05:10:47 == a downloaded script, opened with a double click
+05:11:02 mac-double-click: new windows: CoreServicesUIAgent #55;
+05:11:07 uninstall: 중지됨: com.zigmini.gateway|삭제됨: ~/Library/LaunchAgents/com.zigmini.gateway.plist|중지됨: com.zigmini.watch|삭제됨: ~/Library/LaunchAgents/com.zigmini.watch.plist|중지됨: com.zigmini.bridge|삭제됨: ~/Library/LaunchAgents/com.zigmini.bridge.plist|Removed Zigmini from the desktop.|
+05:11:07 PASS the uninstall takes the shortcut away
+05:11:07 failed checks: 0

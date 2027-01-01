@@ -1,0 +1,16 @@
+# The guards run directly after the three late changes of work 47ca2c5d, lane "login" (2027-01-01), in a clean environment:
+#   env -i HOME PATH USER LOGNAME SHELL TMPDIR LANG=en_US.UTF-8 bun test ./test/unit/accounts-web.test.ts ./test/unit/accounts-sign-in-language.test.ts
+#     ./test/unit/onboarding-web.test.ts ./test/unit/look-web.test.ts ./test/unit/ui-language.test.ts ./test/unit/settings-i18n-web.test.ts --timeout 20000
+# The 130 lines of single passing tests and what the guards print while they compare the page are left out.
+
+test/unit/accounts-web.test.ts:
+test/unit/accounts-sign-in-language.test.ts:
+test/unit/onboarding-web.test.ts:
+test/unit/look-web.test.ts:
+test/unit/ui-language.test.ts:
+test/unit/settings-i18n-web.test.ts:
+ 130 pass
+ 0 fail
+ 14675 expect() calls
+Ran 130 tests across 6 files. [4.04s]
+EXIT=0

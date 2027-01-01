@@ -206,6 +206,7 @@ export async function startInboxServer(options: {
 	omoBin?: string;
 	modelFixture?: string;
 	modelGeometry?: { readonly contextWindow: number; readonly maxTokens: number };
+	secondModelThinkingLevelMap?: HarnessOptions["secondModelThinkingLevelMap"];
 	/** Input kinds the fake models declare (default: text only). */
 	modelInput?: HarnessOptions["modelInput"];
 	omoConfig?: HarnessOptions["omoConfig"];
@@ -342,7 +343,7 @@ export async function startInboxServer(options: {
 	};
 	try {
 		harness = await startHarness({ cleanupRoot: options.cleanupRoot, omoBin: options.omoBin, workUrl: webUrl, extensions: options.extensions, agentFiles: options.agentFiles,
-			modelFixture: options.modelFixture, modelGeometry: options.modelGeometry, modelInput: options.modelInput, omoConfig: options.omoConfig, inheritedEnv: options.inheritedEnv, gatewayPort: options.gatewayPort,
+			modelFixture: options.modelFixture, modelGeometry: options.modelGeometry, secondModelThinkingLevelMap: options.secondModelThinkingLevelMap, modelInput: options.modelInput, omoConfig: options.omoConfig, inheritedEnv: options.inheritedEnv, gatewayPort: options.gatewayPort,
 			q03: options.q03 });
 		const active = harness;
 		const mainPath = join(active.sessionDir, "zgw-main.jsonl");

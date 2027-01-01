@@ -3,6 +3,14 @@
 // account may offer, what a running sign-in shows, which line a refusal gets); mountAccounts binds them to the page
 // with the document, the fetches and the timer app.js hands in, so
 // test/unit/accounts-web.test.ts and the mutation run drive everything without a browser.
+// Work 47ca2c5d: a sign-in reads as a sequence a first-time user can follow. Its states (loginStage) are a method to choose, an
+// address to open with one button, waiting with nothing to press, a question to answer, and an end that says "Signed in" or what
+// happened. What the page did with the login (it opened the address, it showed the end) is kept by the gateway, not here.
+// Hooks for a later guide (data attributes, stable): the button of each provider [data-provider] [data-action="sign-in"]; the
+// recommended method [data-option][data-recommended]; the button that opens the provider's page [data-part="login-link"] (main in
+// [data-part="login"][data-stage="open"], quiet in [data-stage="waiting"]); the waiting line [data-stage="waiting"]
+// [data-part="login-line"]; the done line [data-part="login-end"][data-stage="done"] [data-part="login-end-line"]; the button to
+// try again [data-action="sign-in-again"].
 // Secrets: an API key or a pasted code lives only in its password field until it is sent; the field is emptied before the
 // request leaves, and nothing here writes a value to browser storage, to an attribute or to a text node.
 import { applyI18n, onLanguageChange, registerStrings, t } from "./i18n.js";
@@ -24,6 +32,15 @@ export const ACCOUNT_NAME_PROMPT_PREFIX = "Name for this account (existing: ";
 /** Bug 620: the gateway's name for the Claude Browser login method in a login view (`method`). */
 export const CLAUDE_BROWSER_METHOD = "browser";
 /**
+ * Work 47ca2c5d: the sign-in methods the page names itself, by the engine's label (src/accounts/engine-methods.ts
+ * CLAUDE_LOGIN_METHODS). `key` leads to the name and the reason of the dictionary (accounts.method.<key>), and the method that
+ * ends in the browser is the recommended one. Every other option, and every option of another provider, stays as the engine sends it.
+ */
+export const CLAUDE_METHODS = Object.freeze({
+	"Browser login (default)": Object.freeze({ key: "browser", recommended: true }),
+	"Copy code login (headless)": Object.freeze({ key: "code", recommended: false }),
+});
+/**
  * How often a running sign-in is read again. Cause: the gateway never publishes a sign-in's address, prompts or end
  * (plan: only the surface that started it may read them, by polling GET /api/accounts/login), so the page has no event
  * to wait on. One second is the step the access restart poll already uses (web/app.js ACCESS_POLL_MS).
@@ -31,8 +48,12 @@ export const CLAUDE_BROWSER_METHOD = "browser";
 export const LOGIN_POLL_MS = 1_000;
 
 const RUNNING = ["starting", "url", "prompt"];
-const PHASE_LINES = ["starting", "url", "prompt", "done", "interrupted"];
 const LOGIN_FAILURES = ["unsafe_url", "deadline", "cancelled", "login_failed", "engine_error"];
+/** The first line of each state of a sign-in that is neither a method to choose nor a failure. */
+const STAGE_LINES = {
+	starting: "accounts.login.starting", ask: "accounts.login.prompt", other: "accounts.login.prompt", open: "accounts.login.open", waiting: "accounts.login.waiting",
+	done: "accounts.login.done",
+};
 /** Refusals whose `message` is a field name or a reason word, so the page writes the sentence. */
 const REFUSALS = ["accounts_busy", "login_in_progress", "prompt_gone", "invalid_answer", "key_rejected", "test_unsupported", "engine_not_ready"];
 const HELPER_BRANDS = { [CLAUDE_PROVIDER]: "claude", [CHATGPT_PROVIDER]: "chatgpt" };
@@ -111,8 +132,22 @@ export function accountRows(provider) {
 			blocked: account.blocked === true ? account.blockedReason ?? "" : null, unused: account.unused === true,
 			canTest: account.canTest,
 			canUp: at > 0, canDown: at >= 0 && at < stored.length - 1,
+			...(account.oneMoreSignIn === true ? { oneMore: true } : {}),
 		};
 	});
+}
+
+/** Improvement 1061: signed in, but every account it could use still needs one more sign-in before GPT answers. A key answers without one. */
+function waitsForOneMore(row) {
+	const usable = accountRows(row).filter((account) => !account.unused && !account.needsSignIn);
+	return row.keyHint === null && usable.length > 0 && usable.every((account) => account.oneMore === true);
+}
+
+/** The status as the page goes by it: a provider that waits for one more sign-in does not make zigmini ready, so /setup does not go on as if it answered. */
+export function answeringStatus(status, rows) {
+	const waiting = rows.filter(waitsForOneMore).map((row) => row.id);
+	const providers = status.providers.map((entry) => waiting.includes(entry.id) ? { ...entry, state: "needs_attention" } : entry);
+	return { ...status, providers, ready: providers.some((entry) => entry.state === "ok") };
 }
 
 /** The stored accounts' order after `name` moved one place up (-1) or down (1): the body of POST /api/accounts/order. */
@@ -140,30 +175,87 @@ function namePrompt(provider, prompt) {
 	return provider === CLAUDE_PROVIDER && prompt.title.startsWith(ACCOUNT_NAME_PROMPT_PREFIX);
 }
 
-/** Plan G36: the engine's prompts stay verbatim; only Claude and ChatGPT get a helper line under them. */
+/**
+ * Plan G36: the engine's typed prompts stay verbatim; only Claude and ChatGPT get a helper line under them. A method question
+ * gets none: each method the page knows says itself why to take it (work 47ca2c5d).
+ */
 function helperKey(provider, prompt) {
 	const brand = HELPER_BRANDS[provider];
-	if (brand === undefined) return null;
-	if (prompt.method === "select") return `accounts.helper.${brand}.select`;
+	if (brand === undefined || prompt.method === "select") return null;
 	return namePrompt(provider, prompt) ? "accounts.helper.claude.name" : `accounts.helper.${brand}.paste`;
 }
 
 /**
- * Bug 620: a Claude Browser login ends when the user approves at its address. The engine still opens its code prompt, as a
- * spare way while it waits for the browser (oauth-login.js signInThroughCli), and closes that prompt itself at the end.
+ * A sign-in that ends when the user approves at its address: the engine hears of the approval by itself, and the typed prompt it
+ * still opens is only a spare way, which it closes itself at the end. Bug 620: a Claude Browser login (oauth-login.js
+ * signInThroughCli). Work 47ca2c5d: a ChatGPT sign-in once it has its address (pi-ai auth/oauth waitForCallbackOrManualInput, "or
+ * paste the redirect URL"); the gateway takes no device-code sign-in, so no other kind of it gets an address.
  */
 function browserLogin(login) {
-	return login.provider === CLAUDE_PROVIDER && login.method === CLAUDE_BROWSER_METHOD;
+	if (login.provider === CLAUDE_PROVIDER) return login.method === CLAUDE_BROWSER_METHOD;
+	return login.provider === CHATGPT_PROVIDER && typeof login.url === "string";
 }
 
-/** The code prompt of a Claude Browser login: any typed prompt but the account name, which the user answers before the method. */
+/** The spare prompt of such a sign-in: any typed prompt but the account name, which the user answers before the method. */
 function sparePrompt(login, prompt) {
 	return browserLogin(login) && prompt.method === "input" && !namePrompt(login.provider, prompt);
 }
 
-function loginLine(login, spare) {
-	if (browserLogin(login) && (login.phase === "url" || spare)) return t("accounts.login.browser");
-	if (PHASE_LINES.includes(login.phase)) return t(`accounts.login.${login.phase}`);
+function methodOf(provider, label) {
+	return provider === CLAUDE_PROVIDER && Object.hasOwn(CLAUDE_METHODS, label) ? CLAUDE_METHODS[label] : null;
+}
+
+/** One option of a method question: the engine's label, which is also the answer, with the page's own name and reason where it has them. */
+function optionView(provider, label) {
+	const method = methodOf(provider, label);
+	return {
+		label, name: method === null ? null : `accounts.method.${method.key}`, reason: method === null ? null : `accounts.method.${method.key}.reason`,
+		recommended: method !== null && method.recommended, terminalOnly: terminalOnlyOption(provider, label),
+	};
+}
+
+function promptView(login, prompt) {
+	const options = (prompt.options ?? []).map((label) => optionView(login.provider, label));
+	return {
+		dialogId: prompt.dialogId, title: prompt.title, message: prompt.message ?? null, placeholder: prompt.placeholder ?? null,
+		kind: prompt.method === "select" ? "select" : prompt.method === "input" || prompt.method === "editor" ? "input" : "other",
+		// The recommended method comes first; the others keep the engine's order.
+		options: [...options].sort((a, b) => Number(b.recommended) - Number(a.recommended)),
+		// The page asks a method question in its own words only when it names every method of it.
+		known: options.length > 0 && options.every((option) => option.name !== null),
+		helper: helperKey(login.provider, prompt),
+		// What is typed stays hidden (it may be a code or a key), except an account name, which the user has to read.
+		masked: !namePrompt(login.provider, prompt),
+		spare: sparePrompt(login, prompt),
+	};
+}
+
+/**
+ * Work 47ca2c5d: the state a sign-in shows. A question the user has to answer comes first. Without one the address is still to be
+ * opened, or, once the starter pressed it (`opened` of the gateway's view), waited on.
+ */
+function loginStage(login, prompt, link) {
+	if (login.phase === "done") return "done";
+	if (!loginRunning(login)) return "failed";
+	if (prompt !== null && !prompt.spare) return prompt.kind === "select" ? "choose" : prompt.kind === "input" ? "ask" : "other";
+	if (link === null) return "starting";
+	return login.opened === true ? "waiting" : "open";
+}
+
+/**
+ * The numbered steps of a state, as dictionary keys: three that end in waiting for an address to open, and three that end in the
+ * answer while a question stands beside an address not yet opened.
+ */
+function loginSteps(stage, link, opened) {
+	if (stage === "open") return ["accounts.login.step.press", "accounts.login.step.approve", "accounts.login.step.wait"];
+	if (stage === "ask" && link !== null && !opened) return ["accounts.login.step.press", "accounts.login.step.signIn", "accounts.login.step.answer"];
+	return [];
+}
+
+function loginLine(login, stage, known) {
+	if (stage === "choose") return t(known ? "accounts.login.choose" : "accounts.login.prompt");
+	if (stage !== "failed") return t(STAGE_LINES[stage]);
+	if (login.phase === "interrupted") return t("accounts.login.interrupted");
 	const line = LOGIN_FAILURES.includes(login.error) ? t(`accounts.login.failed.${login.error}`) : t("accounts.login.failed.other", { code: login.error });
 	return login.message === undefined ? line : `${line} ${login.message}`;
 }
@@ -174,22 +266,15 @@ function loginLine(login, spare) {
  */
 export function loginPanel(login) {
 	if (login === null) return null;
-	const prompt = login.prompt ?? null;
-	const spare = prompt !== null && sparePrompt(login, prompt);
+	const link = login.url?.startsWith("https://") ? login.url : null;
+	const asked = login.prompt ?? null;
+	const prompt = asked === null ? null : promptView(login, asked);
+	const stage = loginStage(login, prompt, link);
+	const opened = login.opened === true;
 	return {
-		provider: login.provider, phase: login.phase, running: loginRunning(login),
-		link: login.url?.startsWith("https://") ? login.url : null,
-		progress: login.progress ?? null,
-		prompt: prompt === null ? null : {
-			dialogId: prompt.dialogId, title: prompt.title, message: prompt.message ?? null, placeholder: prompt.placeholder ?? null,
-			kind: prompt.method === "select" ? "select" : prompt.method === "input" || prompt.method === "editor" ? "input" : "other",
-			options: (prompt.options ?? []).map((label) => ({ label, terminalOnly: terminalOnlyOption(login.provider, label) })),
-			helper: helperKey(login.provider, prompt),
-			// What is typed stays hidden (it may be a code or a key), except an account name, which the user has to read.
-			masked: !namePrompt(login.provider, prompt),
-			spare,
-		},
-		line: loginLine(login, spare), error: login.phase === "failed" || login.phase === "interrupted",
+		provider: login.provider, phase: login.phase, running: loginRunning(login), stage, link, opened, steps: loginSteps(stage, link, opened),
+		progress: login.progress ?? null, prompt,
+		line: loginLine(login, stage, prompt !== null && prompt.known), error: stage === "failed",
 	};
 }
 
@@ -209,7 +294,8 @@ export function failureLine(status, body) {
  */
 export function mountAccounts(deps) {
 	const doc = deps.document;
-	const s = { mode: "idle", rows: [], status: null, failure: null, login: null, watching: false, timer: null, busy: false, confirm: null, notes: new Map(), keys: new Map() };
+	// `ended` is the sign-in that is over and still told on the page; `pressed` the address the user opened from this page.
+	const s = { mode: "idle", rows: [], status: null, failure: null, login: null, watching: false, ended: null, pressed: null, timer: null, busy: false, confirm: null, notes: new Map(), keys: new Map() };
 	// Bug 758: the command that starts this Mac's engine in a terminal, read once when a help block first opens; `failed` is a refused or lost read.
 	const terminal = { command: null, failed: null, reading: false };
 	/** The help blocks: one per provider, "login" for the option of a running sign-in, "unsupported" for an engine without the sign-in commands. */
@@ -272,10 +358,21 @@ export function mountAccounts(deps) {
 
 	// These nodes live across redraws: "Other providers" keeps its open state, and a field keeps what the user types.
 	const other = part(make("details", "accounts-other"), "other");
-	const login = { el: part(make("div", "update-ask account-login"), "login"), line: part(make("p", "update-line"), "login-line"), link: part(make("a", "update-link"), "login-link"),
-		progress: part(make("p", "update-note"), "login-progress"), box: make("div", "account-prompt"), cancel: null, shown: undefined, controls: [] };
-	login.link.setAttribute("target", "_blank");
-	login.link.setAttribute("rel", "noopener noreferrer");
+	// The running sign-in, top to bottom: the line of its state, the numbered steps, what to know while it waits, the one button that
+	// opens the address, the engine's progress line, the question to answer, the fold with the ways for when the button does not do it
+	// (the address itself and the spare prompt), and Cancel.
+	const login = {
+		el: part(make("div", "update-ask account-login"), "login"), line: part(make("p", "update-line"), "login-line"), steps: part(make("ol", "account-steps"), "login-steps"),
+		wait: part(say(make("p", "update-note"), "accounts.login.waiting.note"), "login-wait"), link: part(make("a", "update-run account-open"), "login-link"),
+		progress: part(make("p", "update-note"), "login-progress"), box: make("div", "account-prompt"), more: part(make("details", "account-spare"), "login-more"),
+		address: part(make("a", "update-link"), "login-address"), spare: make("div", "account-prompt"), cancel: null, submit: null, shown: undefined, stepKeys: "", controls: [],
+	};
+	for (const link of [login.link, login.address]) {
+		link.setAttribute("target", "_blank");
+		link.setAttribute("rel", "noopener noreferrer");
+		link.onclick = () => opened();
+	}
+	login.more.append(say(make("summary"), "accounts.login.more"), part(say(make("p", "update-note"), "accounts.login.address"), "login-address-note"), login.address, login.spare);
 
 	const post = (path, body) => ask(deps.request, `${ACCOUNTS_PATH}${path}`,
 		{ method: "POST", ...(body === undefined ? {} : { headers: { "content-type": "application/json" }, body: JSON.stringify(body) }) });
@@ -299,6 +396,8 @@ export function mountAccounts(deps) {
 		const active = doc.activeElement;
 		const from = active?.getAttribute("data-action") ? place(active) : null;
 		s.busy = true;
+		// The end of the last sign-in has been read: the next thing the user does takes it off the page.
+		s.ended = null;
 		render();
 		try {
 			await run();
@@ -313,29 +412,62 @@ export function mountAccounts(deps) {
 		if (s.timer === null) s.timer = deps.setTimeout(poll, LOGIN_POLL_MS);
 	}
 
+	function stopWatching() {
+		s.watching = false;
+		s.login = null;
+		s.pressed = null;
+		// The question's nodes go with the login: a field that held a code is not kept.
+		login.shown = undefined;
+		login.controls = [];
+		login.submit = null;
+		login.box.replaceChildren();
+		login.spare.replaceChildren();
+		if (s.timer !== null) deps.clearTimeout(s.timer);
+		s.timer = null;
+	}
+
+	/** The end of a sign-in stays on the page (endView). The gateway hears that a page showed it, so no page shows it a second time. */
+	async function showEnd(view) {
+		s.ended = view;
+		if (view.seen !== true) await post("/login/seen");
+	}
+
 	/**
-	 * A login view from any answer. While it runs the page polls; its end is shown once, as a line, and the list is read
-	 * again. A login this page never saw running (it ended before the page loaded) shows nothing.
+	 * A login view from any answer. While it runs the page polls; its end is told on the page and the list is read again.
+	 * Work 47ca2c5d: an end that came while no page looked (the page was away, or loading again) is told once too, by the first page
+	 * that reads it; an end that a page has shown (`seen`) is not told again.
 	 */
 	async function acceptLogin(view) {
 		if (loginRunning(view)) {
-			s.login = view;
+			// A view that left the gateway before it heard of the press must not take the page back to "open the address".
+			s.login = view.url !== undefined && view.url === s.pressed ? { ...view, opened: true } : view;
+			s.ended = null;
 			s.watching = true;
 			schedule();
 			return;
 		}
-		if (!s.watching) return;
-		s.watching = false;
-		s.login = null;
-		// The question's nodes go with the login: a field that held a code is not kept.
-		login.shown = undefined;
-		login.controls = [];
-		login.box.replaceChildren();
-		if (s.timer !== null) deps.clearTimeout(s.timer);
-		s.timer = null;
-		if (view === null) return;
-		note(view.provider, () => loginPanel(view).line, view.phase !== "done");
-		await load();
+		if (s.watching) {
+			const last = s.login;
+			stopWatching();
+			// Without a view the gateway has no login any more: it restarted and lost the one this page watched.
+			await showEnd(view ?? { provider: last.provider, phase: "interrupted", ...(last.slotId === undefined ? {} : { slotId: last.slotId }), seen: true });
+			await load();
+			return;
+		}
+		if (view !== null && view.seen !== true && s.ended === null) await showEnd(view);
+	}
+
+	/**
+	 * The press that opens the sign-in address: the browser follows the link, and the page waits from now on. The gateway is told
+	 * once, so a page that loads again waits too. Opening the page again is the link alone: it sends nothing and starts nothing.
+	 */
+	async function opened() {
+		const url = s.login?.url;
+		if (url === undefined || s.login.opened === true) return;
+		s.pressed = url;
+		s.login = { ...s.login, opened: true };
+		loginView();
+		await post("/login/opened");
 	}
 
 	async function poll() {
@@ -350,6 +482,8 @@ export function mountAccounts(deps) {
 
 	async function loginReply(provider, reply) {
 		if (reply.status !== 200) return note(provider, () => failureLine(reply.status, reply.body), true);
+		// The gateway took it: an earlier refusal of this provider is over.
+		s.notes.delete(provider);
 		await acceptLogin(reply.body.login);
 	}
 
@@ -360,7 +494,7 @@ export function mountAccounts(deps) {
 	}
 
 	// A sign-in again names the account (`slotId`); without it the engine adds a new account.
-	const signIn = (provider, slotId) => act(async () => loginReply(provider, await post("/login", { provider, slotId })));
+	const signIn = (provider, slotId, oneMore) => act(async () => loginReply(provider, await post("/login", { provider, slotId, oneMore })));
 	const answer = (dialogId, value) => act(async () => loginReply(s.login.provider, await post("/login/answer", { dialogId, value })));
 	const cancel = () => act(async () => loginReply(s.login.provider, await post("/login/cancel")));
 	const change = (provider, path, body) => act(async () => changed(provider, await post(path, body)));
@@ -404,7 +538,8 @@ export function mountAccounts(deps) {
 		if (s.mode === "idle") show("loading");
 		const [read, list] = await Promise.all([ask(deps.fetch, ACCOUNTS_STATUS_PATH), ask(deps.request, ACCOUNTS_PATH)]);
 		if (read.status !== 200) return fail(read);
-		s.status = read.body;
+		const rows = list.status === 200 ? providerRows(list.body, read.body) : [];
+		s.status = answeringStatus(read.body, rows);
 		deps.onStatus(s.status);
 		if (s.status.unsupported) {
 			const reading = readCommand();
@@ -414,10 +549,17 @@ export function mountAccounts(deps) {
 		// The listing is the Mac's (src/owner-guard.ts): a page opened through a front host gets the status alone (plan D6).
 		if (list.status === 403 && list.body?.code === "mac_only") return show("status");
 		if (list.status !== 200) return fail(list);
-		s.rows = providerRows(list.body, s.status);
+		s.rows = rows;
 		s.mode = "full";
 		await acceptLogin(list.body.login);
+		reveal();
 		render();
+	}
+
+	/** A sign-in of a provider under "Other providers", or its end, must not stand in a closed list: a page that loads again would hide it. */
+	function reveal() {
+		const shown = s.login?.provider ?? s.ended?.provider;
+		if (providerGroups(s.rows).other.some((row) => row.id === shown)) other.open = true;
 	}
 
 	/** The accounts changed on the gateway. While a change of this page runs, that change reads the list itself. */
@@ -535,26 +677,36 @@ export function mountAccounts(deps) {
 		return group;
 	}
 
-	function optionButtons(prompt) {
-		const box = make("div", "update-buttons");
-		const nodes = [box];
+	/**
+	 * The methods of a sign-in as a list: each is a button, with its reason under it where the page knows the method.
+	 * Work 47ca2c5d: the recommended one is the main button and says so in a word; the choice stays the user's.
+	 */
+	function methodList(prompt) {
+		const list = part(make("ul", "account-methods"), "methods");
 		for (const option of prompt.options) {
+			const item = make("li", "account-method");
+			list.append(item);
 			if (option.terminalOnly) {
-				// It sends no answer: a press opens the help under the options.
-				const help = newHelp("login", option.label, "update-run");
+				// It sends no answer: a press opens the help under it.
+				const help = newHelp("login", option.label, "text-btn");
 				help.toggle.setAttribute("data-option", option.label);
-				box.append(terminalOnly(help.toggle));
-				nodes.push(help.place);
+				item.append(terminalOnly(help.toggle), help.place);
 				continue;
 			}
-			const pick = make("button", "update-run", option.label);
+			const pick = make("button", option.recommended ? "update-run" : "text-btn", option.label);
+			if (option.name !== null) say(pick, option.name);
 			pick.type = "button";
 			pick.setAttribute("data-option", option.label);
 			pick.onclick = () => answer(prompt.dialogId, option.label);
 			login.controls.push(pick);
-			box.append(pick);
+			item.append(pick);
+			if (option.recommended) {
+				pick.setAttribute("data-recommended", "true");
+				item.append(part(say(make("span", "account-recommended"), "accounts.login.recommended"), "recommended"));
+			}
+			if (option.reason !== null) item.append(part(say(make("p", "update-note"), option.reason), "method-reason"));
 		}
-		return nodes;
+		return list;
 	}
 
 	/**
@@ -576,46 +728,89 @@ export function mountAccounts(deps) {
 		};
 		form.append(input, send);
 		login.controls.push(send);
+		login.submit = send;
 		return form;
 	}
 
 	function promptNodes(prompt) {
-		const nodes = [part(make("p", "update-line", prompt.title), "prompt-title")];
+		// A method question whose every method the page names is asked in the page's own words: the line of the state.
+		const nodes = prompt.known ? [] : [part(make("p", "update-line", prompt.title), "prompt-title")];
 		if (prompt.message !== null) nodes.push(part(make("p", "update-note", prompt.message), "prompt-message"));
 		if (prompt.helper !== null) nodes.push(part(say(make("p", "update-note account-helper"), prompt.helper), "prompt-helper"));
-		if (prompt.kind === "select") nodes.push(...optionButtons(prompt));
+		if (prompt.kind === "select") nodes.push(methodList(prompt));
 		else if (prompt.kind === "input") nodes.push(promptForm(prompt));
 		else nodes.push(part(say(make("p", "update-note"), "accounts.login.unsupportedPrompt"), "prompt-unsupported"));
-		if (!prompt.spare) return nodes;
-		// Bug 620: the approval at the address ends a Browser login; the code prompt waits closed, for when it does not.
-		const fold = part(make("details", "account-spare"), "prompt-spare");
-		fold.append(say(make("summary"), "accounts.login.spare"), ...nodes);
-		return [fold];
+		// Bug 620: the approval at the address ends such a sign-in; its typed prompt waits in the fold, for when it does not.
+		return prompt.spare ? [part(say(make("p", "update-note"), "accounts.login.spare"), "login-spare-note"), ...nodes] : nodes;
 	}
 
 	/** The running sign-in, updated in place: the question's nodes are rebuilt only when the question changes. */
 	function loginView() {
 		const view = loginPanel(s.login);
+		// The way to the address stands where there is something to open: not before a method is chosen.
+		const linked = view.link !== null && view.stage !== "choose" && view.stage !== "other";
+		const asking = view.prompt !== null && !view.prompt.spare;
+		login.el.setAttribute("data-stage", view.stage);
 		login.line.textContent = view.line;
-		login.link.textContent = view.link ?? "";
-		login.link.setAttribute("href", view.link ?? "");
-		login.link.hidden = view.link === null;
+		login.line.classList.toggle("account-turning", view.stage === "starting" || view.stage === "waiting");
+		if (login.stepKeys !== view.steps.join(" ")) {
+			login.stepKeys = view.steps.join(" ");
+			login.steps.replaceChildren(...view.steps.map((key) => say(make("li"), key)));
+		}
+		login.steps.hidden = view.steps.length === 0;
+		login.wait.hidden = view.stage !== "waiting";
+		// One button opens the address. Once it was pressed it steps back: the user waits, and may open the page again.
+		say(login.link, view.opened ? "accounts.login.openAgain" : "accounts.login.openPage");
+		login.link.className = view.opened ? "text-btn account-open" : "update-run account-open";
+		for (const link of [login.link, login.address]) link.setAttribute("href", view.link ?? "");
+		login.address.textContent = view.link ?? "";
+		login.link.hidden = !linked;
+		login.more.hidden = !linked;
 		login.progress.textContent = view.progress ?? "";
 		login.progress.hidden = view.progress === null;
-		const shown = view.prompt?.dialogId ?? null;
+		const shown = view.prompt === null ? null : `${view.prompt.dialogId} ${view.prompt.spare}`;
 		if (login.shown !== shown) {
 			login.shown = shown;
 			login.controls = [];
-			login.box.replaceChildren(...(view.prompt === null ? [] : promptNodes(view.prompt)));
+			login.submit = null;
+			const nodes = view.prompt === null ? [] : promptNodes(view.prompt);
+			login.box.replaceChildren(...(asking ? nodes : []));
+			login.spare.replaceChildren(...(asking ? [] : nodes));
 		}
+		// The answer is the way on once nothing is left to open.
+		if (login.submit !== null) login.submit.className = asking && (view.link === null || view.opened) ? "text-btn primary" : "text-btn";
 		for (const control of login.controls) control.disabled = s.busy;
 		if (login.cancel === null) {
 			login.cancel = say(button("cancel-login"), "accounts.login.cancel");
 			login.cancel.onclick = () => cancel();
-			login.el.append(login.line, login.link, login.progress, login.box, login.cancel);
+			login.el.append(login.line, login.steps, login.wait, login.link, login.progress, login.box, login.more, login.cancel);
 		}
 		login.cancel.disabled = s.busy;
 		return login.el;
+	}
+
+	/** The account of this sign-in still needs one more, and its own button for that stands above (oneMoreBox). */
+	function hasOneMore(ended) {
+		return s.rows.some((row) => row.id === ended.provider && accountRows(row).some((account) => account.oneMore === true && account.name === ended.slotId));
+	}
+
+	/**
+	 * The end of a sign-in: "Signed in", or one sentence that says what happened with the one button that starts it again. An account that
+	 * needs one more sign-in has that button already, and the usual way again would leave GPT silent (improvement 1061).
+	 */
+	function endView(ended) {
+		const view = loginPanel(ended);
+		const box = part(make("div", "account-end"), "login-end");
+		box.setAttribute("data-stage", view.stage);
+		const line = part(make("p", "update-line", view.line), "login-end-line");
+		line.setAttribute("role", "status");
+		box.append(line);
+		if (view.stage === "done" || hasOneMore(ended)) return box;
+		const again = button("sign-in-again", t("accounts.relogin"), "text-btn primary");
+		// The same sign-in: with the account's name where it was one of an account, else the engine would add an account.
+		again.onclick = () => signIn(ended.provider, ended.slotId);
+		box.append(again);
+		return box;
 	}
 
 	/** The inline confirmation of the inbox (no dialog): what removal means, a danger button, and Keep, which takes the focus. */
@@ -676,6 +871,20 @@ export function mountAccounts(deps) {
 		return item;
 	}
 
+	/**
+	 * Improvement 1061: under an account that GPT answers only after one more sign-in, why that is and the one button for it. A guide
+	 * finds the block by [data-part="one-more"] and its button by [data-action="one-more"].
+	 */
+	function oneMoreBox(row, view) {
+		const box = part(make("div", "account-prompt account-one-more"), "one-more");
+		const why = make("p", "update-line", t("accounts.oneMore.note"));
+		why.setAttribute("role", "status");
+		const go = button("one-more", t("accounts.oneMore.button"), "text-btn primary");
+		go.onclick = () => signIn(row.id, view.name, true);
+		box.append(why, go);
+		return box;
+	}
+
 	function providerItem(row) {
 		const item = make("li", "account-provider");
 		item.setAttribute("data-provider", row.id);
@@ -691,7 +900,12 @@ export function mountAccounts(deps) {
 			head.append(terminalOnly(help.toggle));
 		} else if (row.signIn) {
 			const more = row.accounts.length > 0;
-			const enter = button("sign-in", t(more ? "accounts.addAccount" : "accounts.signIn"), more ? "text-btn" : "text-btn primary");
+			// The button is the way on only where nothing else is. Once an account can answer, nothing here has to be pressed (in setup the
+			// way on is then Next). While a sign-in runs, its panel has the one thing to press, or says that there is nothing to press. And
+			// while the end of a sign-in that failed stands, "Sign in again" is the one way on. An account that waits for one more sign-in
+			// has the button for it. In each of them no provider's own button looks like the way on, whoever the provider is.
+			const lead = !more && !s.status.ready && s.login === null && (s.ended === null || s.ended.phase === "done") && !s.rows.some(waitsForOneMore);
+			const enter = button("sign-in", t(more ? "accounts.addAccount" : "accounts.signIn"), lead ? "text-btn primary" : "text-btn");
 			// The provider whose sign-in runs offers Cancel instead of a second start.
 			enter.disabled = s.busy || s.login?.provider === row.id;
 			enter.onclick = () => signIn(row.id);
@@ -714,6 +928,7 @@ export function mountAccounts(deps) {
 		if (help !== null) item.append(help.place);
 		for (const [index, view] of accountRows(row).entries()) {
 			item.append(accountItem(row, view, index + 1));
+			if (view.oneMore && s.login?.provider !== row.id) item.append(oneMoreBox(row, view));
 			if (confirming?.name === view.name) item.append(confirmBox(row));
 		}
 		const keyForm = s.keys.get(row.id);
@@ -724,6 +939,7 @@ export function mountAccounts(deps) {
 			item.append(keyForm.form);
 		}
 		if (s.login?.provider === row.id) item.append(loginView());
+		if (s.ended?.provider === row.id) item.append(endView(s.ended));
 		const noted = s.notes.get(row.id);
 		if (noted) {
 			const line = part(make("p", noted.error ? "enroll-message error" : "enroll-message", noted.text()), "note");
@@ -735,7 +951,7 @@ export function mountAccounts(deps) {
 
 	function fullView() {
 		const groups = providerGroups(s.rows);
-		const summary = part(make("p", "update-line", t(`accounts.summary.${s.rows.some((row) => row.state === "needs_attention") ? "attention" : s.status.ready ? "ready" : "none"}`)), "summary");
+		const summary = part(make("p", "update-line", t(`accounts.summary.${s.rows.some((row) => row.state === "needs_attention") ? "attention" : s.status.ready ? "ready" : s.rows.some(waitsForOneMore) ? "oneMore" : "none"}`)), "summary");
 		summary.setAttribute("role", "status");
 		const primary = part(make("ul", "accounts-list"), "primary");
 		primary.append(...groups.primary.map(providerItem));

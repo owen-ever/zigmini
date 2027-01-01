@@ -1,5 +1,5 @@
 import { ClapDetector } from "./clap.js";
-import { hostFileRequest, mountHostFiles, replaceAttachmentQuery, sentDocumentBlock, validDocument, visibleOwnerText } from "./attachments.js";
+import { hostFileRequest, mountHostFiles, mountRefusalNotice, replaceAttachmentQuery, sentDocumentBlock, validDocument, visibleOwnerText } from "./attachments.js";
 import { renderDiagramMarkdown } from "./diagram.js";
 import { firewallView, mountPublicNetwork, mountUnusedPorts, untilAnswered } from "./access-firewall.js";
 import { setupMemo } from "./memo.js";
@@ -75,6 +75,7 @@ import { mountAccounts } from "./accounts.js";
 import { mountSetup } from "./onboarding.js";
 import { mountScheduledRuns } from "./schedules.js";
 import { createAppDownload } from "./app-download.js";
+import { mountInstallSteps } from "./install-steps.js";
 import { setupNotificationSettings } from "./notifications.js";
 import {
 	AUDIT_LINES, auditView, AUTO_CLEAN_PATH, autoCleanDays, autoCleanErrorLine, autoCleanRequest, autoCleanView, cleanRequest, cleanResultLine, formatBytes, gcLoader, gcView,
@@ -98,6 +99,8 @@ import { mountFontSettings, pageFonts } from "./fonts.js";
 import { getLanguage, isUiLanguage, onLanguageChange, registerStrings, sentenceOf, setLanguage, setWindows, t, UI_LANGUAGES } from "./i18n.js";
 import mainStrings from "./i18n/main.js";
 import { autoStartWanted, installTour } from "./tour.js";
+import { watchGuide } from "./setup-guide.js";
+import guideStrings from "./i18n/setup-guide.js";
 import { followPointer } from "./zig.js";
 
 installTooltips(document, window);
@@ -2443,6 +2446,7 @@ function setOmo(status) {
 		modelLoad += 1;
 		modelReady = false;
 		modelSelect.disabled = true;
+		thinkingSelect.disabled = true;
 	}
 }
 
@@ -2454,19 +2458,50 @@ function renderOmo() {
 	els.omo.classList.toggle("ok", ready);
 }
 
-// ---- omo model choice (GET/PUT /api/model; other clients follow via model.changed) ----
+// ---- omo model choice (GET/PUT /api/model) and main's thinking level (PUT /api/model/thinking); other clients follow via model.changed ----
 const modelSelect = $("model-select");
 const modelDesignated = $("model-designated");
 const modelPending = $("model-pending");
+const thinkingChoice = $("thinking-choice");
+const thinkingSelect = $("thinking-select");
 const PROVIDER_LABELS = { "anthropic-subscription": "Claude", "chatgpt-subscription": "GPT" };
 let modelInfo = null;
 let modelConv = null;
 let modelLoad = 0;
 let modelReady = false;
+/** The level the engine chose because the new model does not offer the old one: said until the next read or another level. */
+let thinkingMoved = null;
 const FOLLOW_GLOBAL = "follow-global";
+
+function renderThinking(info) {
+	const levels = state.current === "main" ? info.thinkingLevels ?? [] : [];
+	const level = levels.includes(info.thinkingLevel) ? info.thinkingLevel : "";
+	const options = levels.map(value => new Option(t(`model.thinking.${value}`), value));
+	if (!level) {
+		const unnamed = new Option(t("model.thinking.tip"), "");
+		unnamed.disabled = true;
+		options.unshift(unnamed);
+	}
+	thinkingSelect.replaceChildren(...options);
+	thinkingSelect.value = level;
+	thinkingSelect.title = level ? t("model.thinking.current", { level: t(`model.thinking.${level}`) }) : t("model.thinking.tip");
+	thinkingSelect.setAttribute("aria-label", thinkingSelect.title);
+	thinkingSelect.setAttribute("aria-describedby", "model-pending");
+	thinkingSelect.disabled = modelSelect.disabled;
+	thinkingChoice.hidden = levels.length < 2;
+}
+
+/** The thinking level to speak of after `before` became `after`, or null. The same answer can come twice, as an event and as a response. */
+function movedThinkingLevel(before, after) {
+	const level = after.thinkingLevel;
+	if (state.current !== "main" || !level || !before?.thinkingLevel || level === before.thinkingLevel) return level === thinkingMoved ? level : null;
+	const sameModel = before.current?.provider === after.current?.provider && before.current?.id === after.current?.id;
+	return sameModel || after.thinkingLevels?.includes(before.thinkingLevel) ? null : level;
+}
 
 function renderModels(info) {
 	if ((info.conv ?? "main") !== state.current) return;
+	thinkingMoved = movedThinkingLevel(modelInfo, info);
 	modelInfo = info;
 	modelConv = state.current;
 	modelReady = true;
@@ -2520,6 +2555,7 @@ function renderModels(info) {
 		notices.push(t("model.pending", { name: pending.name }));
 		modelSelect.title += t("model.pendingSuffix", { name: pending.name });
 	}
+	if (thinkingMoved) notices.push(t("model.thinkingChanged", { level: t(`model.thinking.${thinkingMoved}`) }));
 	modelPending.hidden = notices.length === 0;
 	modelPending.textContent = notices.join(" · ");
 	modelPending.title = pending
@@ -2529,6 +2565,7 @@ function renderModels(info) {
 	modelSelect.setAttribute("aria-label", modelSelect.title);
 	modelSelect.setAttribute("aria-describedby", "model-pending");
 	modelSelect.disabled = !changeable || info.options.length === 0 || omoStatus !== "ready";
+	renderThinking(info);
 	renderSide();
 }
 
@@ -2536,9 +2573,12 @@ async function loadModels(retry = true) {
 	const conv = state.current, load = ++modelLoad;
 	modelReady = false;
 	modelSelect.disabled = true;
+	thinkingSelect.disabled = true;
+	thinkingMoved = null;
 	if (modelConv !== conv) {
 		modelInfo = null;
 		modelConv = conv;
+		thinkingChoice.hidden = true;
 		modelDesignated.hidden = true;
 		modelSelect.replaceChildren(new Option(t("model.loading"), ""));
 		modelSelect.title = t("model.loading");
@@ -2583,29 +2623,49 @@ modelSelect.onchange = async () => {
 	const followGlobal = scopedPut && modelSelect.value === FOLLOW_GLOBAL;
 	const chosen = modelInfo.options.find(m => `${m.provider}/${m.id}` === modelSelect.value);
 	if (!chosen && !followGlobal) { renderModels(modelInfo); return; }
-	const load = ++modelLoad;
+	await saveModelChange(scopedPut ? `/api/model?conv=${encodeURIComponent(conv)}` : "/api/model", followGlobal ? { method: "DELETE" }
+		: { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ provider: chosen.provider, modelId: chosen.id }) }, {
+		select: modelSelect,
+		applied: body => conv === "main" || scopedPut ? renderModels(body) : loadModels(),
+		failed: error => t("model.changeFailed", { error: error instanceof Error ? error.message : String(error) }),
+	});
+};
+
+thinkingSelect.onchange = async () => {
+	if (!modelReady || modelConv !== state.current || thinkingSelect.disabled) return;
+	const level = thinkingSelect.value;
+	await saveModelChange("/api/model/thinking", { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ level }) }, {
+		select: thinkingSelect,
+		applied: renderModels,
+		failed: () => t("model.thinkingFailed"),
+	});
+};
+
+/** Saves a choice of either picker with both locked. A refused one reads the real state again and says so beside it. */
+async function saveModelChange(path, init, { select, applied, failed }) {
+	const conv = state.current, load = ++modelLoad;
 	modelReady = false;
 	modelSelect.disabled = true;
+	thinkingSelect.disabled = true;
+	thinkingMoved = null;
 	try {
-		const res = await fetch(scopedPut ? `/api/model?conv=${encodeURIComponent(conv)}` : "/api/model", followGlobal ? { method: "DELETE" }
-			: { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ provider: chosen.provider, modelId: chosen.id }) });
+		const res = await fetch(path, init);
 		const body = await res.json();
 		if (load !== modelLoad || conv !== state.current) return;
 		if (!res.ok) throw new Error(body.error ?? res.status);
-		if (conv === "main" || scopedPut) renderModels(body);
-		else await loadModels();
+		await applied(body);
 	} catch (error) {
 		if (load !== modelLoad || conv !== state.current) return;
 		const refresh = modelLoad + 1;
 		await loadModels();
 		if (refresh !== modelLoad || conv !== state.current) return;
-		const message = t("model.changeFailed", { error: error instanceof Error ? error.message : String(error) });
-		modelSelect.title = `${message} · ${modelSelect.title}`;
+		const message = failed(error);
+		select.title = `${message} · ${select.title}`;
 		modelPending.textContent = modelPending.hidden ? message : `${message} · ${modelPending.textContent}`;
 		modelPending.hidden = false;
 		modelPending.title = modelPending.textContent;
 	}
-};
+}
 
 function sendWebPresence(visible = document.visibilityState === "visible") {
 	if (state.ws?.readyState === WebSocket.OPEN) send({ type: "client.presence", data: { visible } });
@@ -2855,7 +2915,7 @@ const attach = { items: [], busy: false, tray: $("attach-tray"), input: $("attac
 const documentSources = new Map();
 const documentDraftViews = new Map();
 const documents = mountHostFiles({
-	input: els.input, menu: $("host-file-menu"), tray: $("document-tray"), note: $("document-note"),
+	input: els.input, menu: $("host-file-menu"), tray: $("document-tray"), note: $("document-note"), fileRow: $("attach-file"),
 }, {
 	conv: () => state.current,
 	conversations: () => state.conversations.map(c => c.id),
@@ -2891,6 +2951,7 @@ const documents = mountHostFiles({
 		els.input.dispatchEvent(new Event("input"));
 	},
 	retry: draft => void transmitDocumentSubmission(draft),
+	refuse: mountRefusalNotice(),
 });
 attach.interceptSend = (mode) => {
 	if (!documents.current().items.length && !documents.current().submission && !referencedDocuments().length) return false;
@@ -3049,7 +3110,8 @@ function addAttachments(files) {
 		return;
 	}
 	const images = [...files].filter((f) => /^image\/(png|jpeg|gif|webp)$/.test(f.type));
-	if (images.length < files.length) systemLine(t("attach.types"), true);
+	const others = [...files].filter((f) => !images.includes(f));
+	if (others.length > 0 && !documents.refuseFiles(els.composer, others)) systemLine(t("attach.types"), true);
 	for (const file of images) {
 		if (attach.items.length >= MAX_ATTACH) {
 			systemLine(t("attach.max", { max: MAX_ATTACH }), true);
@@ -3135,7 +3197,7 @@ function typeTrigger(character) {
 	els.input.dispatchEvent(new Event("input"));
 }
 mountMenu({ button: $("attach-open"), menu: $("attach-menu"), doc: document });
-$("attach-file").onclick = () => typeTrigger("@");
+$("attach-file").onclick = () => { if (!documents.refuseFiles(els.composer)) typeTrigger("@"); };
 $("attach-ref").onclick = pickReference;
 $("attach-command").onclick = () => typeTrigger("/");
 // A command is a draft of its own, so a draft with words has no command menu.
@@ -4881,7 +4943,10 @@ function renderSide(view = boardView()) {
 	side.todo.render([...waiting.map((decision) => ticket(decision, false)), ...answered.map((decision) => ticket(decision, true))]);
 	// The number of the folded column is about the accounts of the default agent's model, also while another conversation is open.
 	if (modelConv === "main" && modelInfo) mainProvider = USAGE_PROVIDERS[modelInfo.current?.provider] ?? null;
-	side.strip.render({ usage: side.usage.summary(mainProvider), works: view.slots.filter((slot) => slot !== null).length, decisions: badgeCount(inbox.state.counters) });
+	// Its mark is about every account at its five-hour limit, whatever the provider.
+	const reached = side.usage.reached();
+	side.strip.render({ usage: side.usage.summary(mainProvider), reached, works: view.slots.filter((slot) => slot !== null).length, decisions: badgeCount(inbox.state.counters) });
+	watchReset();
 	side.work.update({ view, online: connState !== "waiting", lastAt: lostAt, decisions: waiting.map((decision) => ({ id: decision.id, workId: askedWork(decision) })) });
 }
 
@@ -4889,19 +4954,42 @@ function renderSide(view = boardView()) {
 const USAGE_PROVIDERS = { "anthropic-subscription": "claude", "chatgpt-subscription": "chatgpt" };
 let mainProvider = null;
 
-// The gateway keeps what it read for ten minutes, so asking more often gives nothing new; a page nobody looks at does not ask.
+// The one wait of the page for a reset of a usage limit (watchReset), or null while it waits for none.
+let resetTimer = null;
+
+/**
+ * At a reset the old percent and the mark of the folded column are wrong at once, also when no new answer comes and nobody touches the page, and a little
+ * later the new value can be read (bug 1065). One timer waits for whichever comes first, the next reset on screen or the time to read again
+ * (web/usage.js usageAgainAt), and then draws the usage and asks if it is time; every draw of the side takes the timer of the draw before it away. Only a
+ * time still to come is waited for, so a page that is hidden or gets no new answer does not go round. A wait longer than a timer can hold comes due at
+ * once and then again and again, as on a device whose clock is far behind, so it is cut to the longest one.
+ */
+function watchReset() {
+	clearTimeout(resetTimer);
+	const now = Date.now();
+	const next = Math.min(...[side.usage.nextReset(), side.usage.againAt()].filter((time) => time !== null && time > now));
+	resetTimer = Number.isFinite(next) ? setTimeout(() => {
+		side.usage.redraw();
+		renderSide();
+		refreshUsage();
+	}, Math.min(next - now, 2 ** 31 - 1)) : null;
+}
+
+// The gateway keeps what it read for ten minutes or until a limit resets, so asking more often gives nothing new; a page nobody looks at does not ask.
 const USAGE_EVERY_MS = 600_000;
 let usageAskedAt = 0;
 
 /**
  * `now`: something changed what the last answer says (an account, the connection), so the ten minutes do not count. A hidden page asks
- * then as soon as someone looks at it.
+ * then as soon as someone looks at it. A limit that has reset since the last answer is asked for once: whatever comes back, the page has asked after it.
  */
 function refreshUsage(now = false) {
 	if (now) usageAskedAt = 0;
-	if (!side || document.hidden || Date.now() - usageAskedAt < USAGE_EVERY_MS) return;
-	usageAskedAt = Date.now();
-	// Ten minutes apart no read still runs, so one that does is from before a change.
+	if (!side || document.hidden) return;
+	const time = Date.now(), again = side.usage.againAt();
+	if (time - usageAskedAt < USAGE_EVERY_MS && (again === null || time < again || usageAskedAt >= again)) return;
+	usageAskedAt = time;
+	// Ten minutes apart no read still runs, so one that does is from before a change or a reset.
 	void side.usage.refresh(true).then(() => renderSide());
 }
 document.addEventListener("visibilitychange", () => refreshUsage());
@@ -6166,6 +6254,11 @@ function setPhoneAddress(address) {
 	appDownload.setAddress(address);
 }
 
+/** The state of the access method by name, for the guide of the first setup (web/setup-guide.js). */
+function markAccess(state) {
+	$("access-settings").dataset.access = state;
+}
+
 /** What follows from the method in the field: the domain box, the line that says what Home Wi-Fi only does, and what the switch for public networks says. */
 function renderAccessChoice() {
 	accessEls.domain.hidden = accessEls.choice.value !== "domain";
@@ -6195,6 +6288,7 @@ function renderAccess(body) {
 	if (body.access?.choice === "domain" && accessEls.domain.value === "") accessEls.domain.value = body.access.url;
 	renderAccessChoice();
 	unusedPorts.render(body);
+	markAccess(wall?.waiting ? "approval" : wall?.canAsk ? "denied" : problem !== null || body.invalid ? "problem" : off || !body.access ? "unset" : "set");
 }
 
 async function loadAccess() {
@@ -6205,6 +6299,7 @@ async function loadAccess() {
 		accessEls.body = null;
 		setPhoneAddress(undefined);
 		accessEls.current.textContent = t("settings.access.readFailed", { error: err.message });
+		markAccess("unread");
 		return;
 	}
 	renderAccess(body);
@@ -6234,8 +6329,9 @@ async function waitAppPortOn() {
 
 async function appPortOpens() {
 	showAccessMessage(t("settings.access.restarting"), false);
-	if (!(await waitAppPortOn())) showAccessMessage(t("settings.access.restartSlow", { seconds: ACCESS_RESTART_MS / 1000 }), true);
-	else accessSettled();
+	if (await waitAppPortOn()) return accessSettled();
+	showAccessMessage(t("settings.access.restartSlow", { seconds: ACCESS_RESTART_MS / 1000 }), true);
+	markAccess("problem");
 }
 
 /** After a change was drawn: says that it is done, or waits for the answer to the Windows approval window. */
@@ -6267,12 +6363,14 @@ accessEls.choice.onchange = renderAccessChoice;
 /** Sends a change and draws what the gateway says then; `done` is said when nothing is left to wait for. False when the gateway did not take it. */
 async function submitAccess(payload, done = t("settings.access.changed")) {
 	accessEls.save.disabled = accessEls.ask.disabled = true;
+	markAccess("saving");
 	showAccessMessage(t("settings.access.checking"), false);
 	try {
 		const res = await macOwnerFetch((owner) => fetch("/api/access", { method: "POST", headers: { "content-type": "application/json", ...owner }, body: JSON.stringify(payload) }));
 		const body = await res.json();
 		if (!res.ok) {
 			showAccessMessage(body.message ?? t("settings.access.failedHttp", { status: res.status }), true);
+			markAccess("problem");
 			return false;
 		}
 		if (res.status === 202 && body.restarting === true) await appPortOpens();
@@ -6283,6 +6381,7 @@ async function submitAccess(payload, done = t("settings.access.changed")) {
 		return true;
 	} catch (err) {
 		showAccessMessage(t("settings.access.failed", { error: err.message }), true);
+		markAccess("problem");
 		return false;
 	} finally {
 		accessEls.save.disabled = accessEls.ask.disabled = false;
@@ -6326,6 +6425,8 @@ const scheduledRuns = mountScheduledRuns({
 
 // 앱 내려받기 (plan Todo 20): the APK download QR. Like the enrollment QR, the link token lives only inside the drawing.
 const apkEls = { qr: $("apk-qr"), left: $("apk-left"), version: $("apk-version"), message: $("apk-message"), renew: $("apk-renew") };
+// The windows the phone shows during the installation stand under the QR code (web/install-steps.js).
+const apkSteps = mountInstallSteps($("apk-steps"), document);
 
 function renderAppDownload(view, svg) {
 	apkEls.qr.replaceChildren();
@@ -6337,6 +6438,7 @@ function renderAppDownload(view, svg) {
 	apkEls.message.textContent = view.message;
 	apkEls.message.classList.toggle("error", view.error);
 	apkEls.renew.hidden = !view.renew;
+	apkSteps.show(view.steps);
 }
 
 const appDownload = createAppDownload({
@@ -9399,8 +9501,12 @@ $("tour-replay").onclick = () => {
 };
 // Web onboarding todo 7: at /setup the setup steps take the page. The tour would cover them, so it starts on the normal page,
 // which setup loads when it ends.
-if (setup.active) setup.start();
-else if (autoStartWanted(localStorage)) tour.start();
+if (setup.active) {
+	setup.start();
+	// Only the first setup has this guide: who adds an account later in the settings knows the page.
+	registerStrings(guideStrings);
+	watchGuide(document, window, { page: "setup", say: t, storage: sessionStorage, now: Date.now });
+} else if (autoStartWanted(localStorage)) tour.start();
 
 side = {
 	usage: createUsagePanel({
@@ -9467,7 +9573,7 @@ const workChat = mountWorkChat(workChatHost, {
 		renderCardBody(card, decisionById(inbox.state, id));
 		return card;
 	},
-	upload: uploadImage, held: showHeldCard, clearSlot: dismissWorkSlot,
+	upload: uploadImage, refuseFiles: documents.refuseFiles, held: showHeldCard, clearSlot: dismissWorkSlot,
 	back: leaveWorkChat,
 	details: (id) => side.work.select(id),
 });

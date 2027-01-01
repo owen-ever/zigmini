@@ -56,7 +56,7 @@ class I18nTest {
     }
 
     @Test fun theLanguageIsReadWithTheGivenCredentialAndAnOlderGatewayGivesNull() {
-        assertEquals(UiLanguage.KO, api(200, """{"language":"ko"}""").uiLanguage(mapOf("Authorization" to "Bearer id.secret")))
+        assertEquals(GatewayLanguage(UiLanguage.KO, windows = false), api(200, """{"language":"ko"}""").uiLanguage(mapOf("Authorization" to "Bearer id.secret")))
         val request = seen.single()
         assertEquals("http://gateway.test/api/settings/language", request.url.toString())
         assertEquals("GET", request.method)
@@ -64,6 +64,13 @@ class I18nTest {
         assertEquals("zigmini-android/test", request.header("User-Agent"))
         assertNull(api(404, """{"error":"not_found"}""").uiLanguage(emptyMap()))
         assertNull(api(200, "not json").uiLanguage(emptyMap()))
+    }
+
+    @Test fun theLanguageAnswerSaysThatTheGatewayRunsOnWindows() {
+        assertEquals(GatewayLanguage(UiLanguage.EN, windows = true), api(200, """{"language":"en","windows":true}""").uiLanguage(emptyMap()))
+        for (other in listOf("false", "\"true\"", "1", "null", "{}"))
+            assertEquals(GatewayLanguage(UiLanguage.EN, windows = false), gatewayLanguageOf(Json.parseToJsonElement("""{"language":"en","windows":$other}""")), other)
+        assertNull(gatewayLanguageOf(Json.parseToJsonElement("""{"windows":true}""")))
     }
 
     @Test fun savingPutsTheWireValueAndARefusalThrows() {

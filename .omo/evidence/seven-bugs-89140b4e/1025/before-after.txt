@@ -1,0 +1,66 @@
+# 수정 전 코드(044b95e2c의 src)에 새 시험을 돌린 결과
+(fail) guard (unmutated): bug1025-a-worktree-with-unmerged-or-uncommitted-work-is-not-offered [542.73ms]
+(fail) guard (unmutated): bug1025-worktrees-further-down-are-found [342.48ms]
+(fail) guard (unmutated): bug1025-a-clone-somebody-works-in-is-offered-only-when-its-remote-has-everything [684.78ms]
+(fail) guard (unmutated): bug1025-a-remote-outside-the-folder-makes-it-a-clone [631.65ms]
+(fail) guard (unmutated): bug1025-a-repository-no-remote-outside-knows-is-a-fixture [1075.03ms]
+(fail) guard (unmutated): bug1025-git-that-cannot-tell-keeps-the-folder [274.51ms]
+(fail) guard (unmutated): bug1025-a-folder-too-big-unreadable-or-in-a-work-is-kept [152.11ms]
+(fail) guard (unmutated): bug1025-a-temp-repository-runs-no-command-from-its-config [254.97ms]
+(fail) guard (unmutated): bug1025-deleting-judges-again-and-prunes-the-registration [362.25ms]
+(fail) guard (unmutated): bug1025-a-temp-candidate-names-the-repositories-to-prune [0.51ms]
+(fail) guard (unmutated) collectors: bug1025-gc-collector-prunes-the-repositories-of-a-moved-folder [3.35ms]
+(fail) guard (unmutated) collectors: bug1025-a-git-run-over-its-time-limit-fails [0.69ms]
+ 0 pass
+ 12 fail
+EXIT old2 1
+
+# 수정 후 (bug 1025 git 시험 파일과 뮤테이션, 시드 1855147210)
+ 10 pass
+ 0 fail
+EXIT unit4 0
+MUTATION_RESULT seed=1855147210 killed=12/12 ms=56755
+ 1 pass
+ 0 fail
+EXIT gitslice1 0
+MUTATION_RESULT seed=1855147210 killed=12/12 ms=42614
+ 1 pass
+ 0 fail
+EXIT gitslice2 0
+MUTATION_RESULT seed=1855147210 killed=12/12 ms=45695
+ 1 pass
+ 0 fail
+EXIT gitslice3 0
+MUTATION_RESULT seed=1855147210 killed=12/12 ms=33894
+ 1 pass
+ 0 fail
+EXIT gitslice4 0
+MUTATION_RESULT seed=1855147210 killed=12/12 ms=66179
+ 1 pass
+ 0 fail
+EXIT gitslice5 0
+MUTATION_RESULT seed=1855147210 killed=12/12 ms=54879
+ 1 pass
+ 0 fail
+EXIT gitslice6 0
+MUTATION_RESULT seed=1855147210 killed=12/12 ms=38485
+ 1 pass
+ 0 fail
+EXIT gitslice7 0
+MUTATION_RESULT seed=1855147210 killed=12/12 ms=57889
+ 1 pass
+ 0 fail
+EXIT gitslice8 0
+MUTATION_RESULT seed=1855147210 killed=12/12 ms=39136
+ 1 pass
+ 0 fail
+EXIT gitslice9 0
+MUTATION_RESULT seed=1855147210 killed=11/11 ms=35406
+ 1 pass
+ 0 fail
+EXIT gitslice10 0
+EXIT mutall 0
+
+# 일반 폴더 200개, temp-dir 수집기 5회 (ms)
+MEASURE repo=before folders=200 candidates=200 ms=144,147,149,179,169
+MEASURE repo=after folders=200 candidates=200 ms=268,193,198,225,218

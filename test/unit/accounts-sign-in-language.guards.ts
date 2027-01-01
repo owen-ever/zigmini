@@ -255,7 +255,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		rig.script[`POST ${LOGIN}/cancel`] = [{ login: CANCELLED }];
 		await claude(rig);
 		await press(find(rig.body, '[data-action="cancel-login"]'));
-		ok(rig.body.querySelector('[data-part="note"]'), "no result line");
+		ok(rig.body.querySelector('[data-part="login-end"]'), "no result line");
 	} }),
 	step("around-the-panel-open-api-key-form", "around", { login: PASTE, drive: (rig) => press(find(row(rig, KEY), '[data-action="key"]')) }),
 	// The list is read again when a sign-in ends; here the gateway cannot answer by then, so the section shows the reason and Retry.

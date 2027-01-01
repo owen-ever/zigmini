@@ -40,8 +40,11 @@ const targets: readonly { readonly anchor: string; readonly pattern: RegExp; rea
 	// The answer of a failed read: its sentence kept in its place, or the answer kept without its reason.
 	{ anchor: "s.failure = reply;", pattern: literal("s.failure = reply;"),
 		values: [`s.failure = { status: reply.status, body: { message: ${REFUSAL} } };`, "s.failure = { status: reply.status, body: null };"] },
+	// Work 47ca2c5d: the end of a sign-in is kept as the gateway's view and its line is made at each draw (endView): the line
+	// without its sentence, or the sentence made at the first draw and kept with the end.
+	{ anchor: 'const line = part(make("p", "update-line", view.line), "login-end-line");', pattern: literal('make("p", "update-line", view.line)'),
+		values: ['make("p", "update-line")', 'make("p", "update-line", (ended.line ??= view.line))'] },
 	// Every place that stores a result line, in the order of the file.
-	{ anchor: "note(view.provider, () => loginPanel(view).line,", pattern: drawn("loginPanel(view).line"), values: once("loginPanel(view).line") },
 	{ anchor: "async function loginReply(provider, reply) {", pattern: drawn(REFUSAL), values: once(REFUSAL) },
 	{ anchor: "async function changed(provider, reply) {", pattern: drawn(REFUSAL), values: once(REFUSAL) },
 	{ anchor: 'const reply = await post("/key", { provider, key });', pattern: drawn(REFUSAL), values: once(REFUSAL) },

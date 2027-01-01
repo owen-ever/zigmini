@@ -1,0 +1,40 @@
+diff --git a/packages/machine-ops/src/files/local-files.ts b/packages/machine-ops/src/files/local-files.ts
+index 0d3e4bf..458879b 100644
+--- a/packages/machine-ops/src/files/local-files.ts
++++ b/packages/machine-ops/src/files/local-files.ts
+@@ -202,7 +202,7 @@ export function createLocalFileOps(options: { resolveFd?: FdResolver }): FileOps
+ 			let cwd = resolveOpPath(req.cwd ?? ".", ctx);
+ 			let pattern = req.pattern;
+ 			let anchored = false;
+-			if (isAbsolute(pattern) || pattern.split(/[\\/]/).includes("..")) {
++			if (isAbsolute(pattern) || segmentsOf(pattern).map(withoutEscapes).includes("..")) {
+ 				// An absolute or ".." pattern walks from where its fixed part resolves, scoped or not: from cwd, a base
+ 				// outside it is never found and a base under it costs a walk of all of cwd. Under a scope root the
+ 				// check below allows that base inside the root and refuses it outside.
+@@ -282,6 +282,9 @@ export function createLocalFileOps(options: { resolveFd?: FdResolver }): FileOps
+ }
+ 
+ const GLOB_SYNTAX = /[*?[\]{}]/;
++/** zigmini glob-escaped-folder: '\' separates folders on Windows only. Elsewhere it takes the next character as it is, and 'br\[1\]' is br[1] (bug 1022). */
++const segmentsOf = (pattern: string): string[] => pattern.split(process.platform === "win32" ? /[\\/]/ : "/");
++const withoutEscapes = (segment: string): string => segment.replace(/\\(.?)/gs, "$1");
+ 
+ /**
+  * Split a glob pattern into the directory its fixed leading segments name (resolved against `cwd`) and the rest,
+@@ -290,12 +293,12 @@ const GLOB_SYNTAX = /[*?[\]{}]/;
+  * Undefined when ".." follows a wildcard: where that lands is known only after matching.
+  */
+ function splitGlobBase(pattern: string, cwd: string): { base: string; rest: string } | undefined {
+-	const segments = pattern.split(/[\\/]/);
+-	const firstGlob = segments.findIndex((segment) => GLOB_SYNTAX.test(segment));
++	const segments = segmentsOf(pattern);
++	const firstGlob = segments.findIndex((segment) => GLOB_SYNTAX.test(segment.replace(/\\./gs, "")));
+ 	const cut = firstGlob === -1 ? segments.length - 1 : firstGlob;
+-	const fixed = segments.slice(0, cut);
++	const fixed = segments.slice(0, cut).map(withoutEscapes);
+ 	const rest = segments.slice(cut);
+-	if (rest.includes("..")) return undefined;
++	if (rest.map(withoutEscapes).includes("..")) return undefined;
+ 	// A pattern ending in a separator (`<root>/`, `../dir/`) names a directory: list its entries, as `*` would.
+ 	if (rest.join("/") === "")
+ 		return { base: isAbsolute(pattern) ? resolve(sep, ...fixed) : resolve(cwd, ...fixed), rest: "*" };

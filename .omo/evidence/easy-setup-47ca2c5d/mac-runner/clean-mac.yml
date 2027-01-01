@@ -1,0 +1,27 @@
+# Temporary (work 47ca2c5d): a Mac without developer tools. It stands in for .github/workflows/ci.yml on the branch tmp/easy-setup-47ca2c5d, for
+# the reason given in windows-runner/baseline.yml, and goes away with that branch.
+name: ci
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  mac:
+    # The standard Apple silicon runner, free for public repositories. No larger runner, no secret.
+    runs-on: macos-latest
+    timeout-minutes: 20
+    steps:
+      - name: Look at a Mac without developer tools
+        timeout-minutes: 15
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/clean-mac.sh" "https://raw.githubusercontent.com/$GITHUB_REPOSITORY/$GITHUB_SHA/.github/tmp-easy-setup/clean-mac.sh"
+          /bin/bash "$RUNNER_TEMP/clean-mac.sh"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: easy-setup-mac
+          path: ${{ runner.temp }}/easy-setup/*.png
+          retention-days: 3

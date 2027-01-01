@@ -1,0 +1,16 @@
+late     0.1 s  registry: asked for /zigmini (line: good)
+late     0.1 s  registry: asked for /zigmini/-/zigmini-1.0.0.tgz (line: good)
+late     0.1 s  zigmini 1.0.0 is installed (exit 0)
+late     0.1 s  $ bun pm pack --filename <home>/zigmini/update/prev-1.0.0.tgz --ignore-scripts --quiet
+late     0.2 s    exit 0 after 0.1 s: <home>/zigmini/update/prev-1.0.0.tgz
+late     0.2 s  $ bun add -g zigmini@2.0.0 --registry http://<registry>
+late     0.2 s  registry: asked for /zigmini (line: good)
+late     0.2 s  registry: asked for /zigmini/-/zigmini-2.0.0.tgz (line: good)
+late     0.2 s    exit 0 after 0.0 s: Resolving dependencies | Resolved, downloaded and extracted [4] | Saved lockfile
+late     0.2 s  $ bun <home>/.bun/install/global/node_modules/zigmini/src/cli/main.ts setup --non-interactive --engine-only
+late   310.2 s    exit 1 after 310.0 s: the engine could not be loaded
+late   310.2 s  $ bun add -g zigmini@1.0.0 --registry http://<registry>
+late   310.3 s    exit 0 after 0.0 s: Saved lockfile
+late   310.3 s  ENDED: ok=false rolledBack=true, installed 1.0.0, services touched: none
+late   310.3 s  MESSAGE: 업데이트에 실패했습니다: 새 엔진 설치 실패: the engine could not be loaded. 실행 중인 게이트웨이와 브리지는 다시 시작하지 않았고, 설치를 1.0.0 버전으로 되돌렸습니다.
+late   310.3 s  install list: { "dependencies": { "zigmini": "1.0.0" } } lock lines: 2

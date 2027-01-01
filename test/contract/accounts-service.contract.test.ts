@@ -156,13 +156,18 @@ test("the starter switching provider cancels the first login, another surface ge
 	await svc.startLogin(FAKE_OAUTH_PROVIDER, MAC);
 	await until("first select", () => view()?.prompt?.method === "select");
 	await expect(svc.startLogin(FAKE_KEY_PROVIDER, PHONE)).rejects.toThrow("login_in_progress");
+	const seen = views.length;
 	await svc.startLogin(CHATGPT_PROVIDER, MAC);
-	await until("chatgpt route", () => view()?.provider === CHATGPT_PROVIDER && view()?.prompt?.title === "Sign in to ChatGPT Subscription:");
+	// Improvement 1061: the gateway answers the engine's questions for the way to sign in itself, so the starter gets the address at once.
+	await until("chatgpt address", () => view()?.provider === CHATGPT_PROVIDER && view()?.url !== undefined);
+	expect(views.slice(seen).some((snapshot) => snapshot.includes("Sign in to ChatGPT Subscription:"))).toBe(false);
+	const address = view()?.url;
+	expect(address).toStartWith("https://auth.openai.com/oauth/authorize?");
 	expect(gwEvents.slice(from).find((e) => e.type === "auth_login_end" && e.provider === FAKE_OAUTH_PROVIDER)).toMatchObject({ success: false, error: "Login cancelled" });
 	expect(logs).toContain(`accounts_change ${JSON.stringify({ surface: "mac", provider: FAKE_OAUTH_PROVIDER, action: "login", outcome: "cancelled" })}`);
 	await svc.cancelLogin(MAC);
 	await until("chatgpt cancelled", () => view()?.phase === "failed");
-	expect(view()).toEqual({ provider: CHATGPT_PROVIDER, phase: "failed", error: "cancelled" });
+	expect(view()).toEqual({ provider: CHATGPT_PROVIDER, phase: "failed", error: "cancelled", url: address });
 	await until("accounts session closed", () => !svc.sessionOpen);
 	expect(await accountsSessions()).toEqual([]);
 	expect(await blocker()).toBeNull();

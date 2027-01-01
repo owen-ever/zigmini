@@ -152,9 +152,9 @@ export function createTodo({ section, open, openAll, now = Date.now }) {
 	};
 }
 
-export function createStrip({ el: root, unfold }) {
+export function createStrip({ el: root, unfold, now = Date.now }) {
 	const doc = root.ownerDocument;
-	let shown = { usage: null, works: 0, decisions: 0 };
+	let shown = { usage: null, reached: [], works: 0, decisions: 0 };
 
 	function tile(name, picture, label, value, said) {
 		const node = button(doc, "strip-tile", name, () => unfold(name));
@@ -163,13 +163,27 @@ export function createStrip({ el: root, unfold }) {
 		return node;
 	}
 
-	/** The number alone does not say whose it is, so this tile keeps its tip (web/tooltip.js), which names the account. */
-	function usageTile(usage) {
+	/**
+	 * The number alone does not say whose it is, so this tile keeps its tip (web/tooltip.js), which names the account. The number is about the week
+	 * alone: while an account is at its five-hour limit ([reached], web/usage.js usageReached) a warning stands in the tile's corner, one for any
+	 * number of them, and the tip and the name say after their own words which accounts they are, as a screen reader has no tip to read. The
+	 * stylesheet takes the mark out of the tile's flow, so nothing in the tile moves when it comes and goes, and without such an account the tile
+	 * is what it was before the mark (improvement 1062).
+	 */
+	function usageTile(usage, reached) {
 		const value = usage === null ? null : t(`usage.value.${usage.side}`, { percent: usage.percent });
-		const node = tile("usage", "usage", t("strip.usage"), usage === null ? "-" : `${usage.percent}%`, value === null ? t("strip.usage") : `${t("strip.usage")}: ${value}`);
+		const limits = reached.map(reachedSaid).join(" ");
+		// The words that the tile has without a mark end without a full stop.
+		const said = (words) => (limits ? `${words}. ${limits}` : words);
+		const node = tile("usage", "usage", t("strip.usage"), usage === null ? "-" : `${usage.percent}%`, said(value === null ? t("strip.usage") : `${t("strip.usage")}: ${value}`));
 		node.setAttribute("data-tip-keep", "");
 		node.setAttribute("data-tip-beside", "");
-		node.setAttribute("title", usageSaid(usage));
+		node.setAttribute("title", said(usageSaid(usage)));
+		if (limits) {
+			const mark = icon(doc, "triangle-alert", 14);
+			mark.classList.add("strip-reached");
+			node.append(mark);
+		}
 		return node;
 	}
 
@@ -180,15 +194,24 @@ export function createStrip({ el: root, unfold }) {
 		return t(`strip.usage.${basis}`, { value: t(`usage.value.${usage.side}`, { percent: usage.percent }), provider: PROVIDER_NAMES[usage.provider], number: usage.number, count: usage.accounts });
 	}
 
+	/**
+	 * One account at its five-hour limit in words. The time is the clock time of the reset, with the date on another day, and not the time that is
+	 * left: the words stay right while nothing is drawn again. A limit that names no reset has the sentence without one.
+	 */
+	function reachedSaid({ provider, number, resetsAt }) {
+		const whose = { provider: PROVIDER_NAMES[provider], number };
+		return resetsAt === null ? t("strip.usage.reached.open", whose) : t("strip.usage.reached", { ...whose, time: stamp(resetsAt, now()) });
+	}
+
 	function draw() {
-		const { usage, works, decisions } = shown;
+		const { usage, reached, works, decisions } = shown;
 		const open = button(doc, "glass strip-unfold", "unfold", unfold);
 		open.setAttribute("aria-label", t("strip.unfold"));
 		open.append(icon(doc, "panel-right-open", 18));
 		const box = el(doc, "div", "strip");
 		box.append(
 			open,
-			usageTile(usage),
+			usageTile(usage, reached),
 			tile("work", "activity", t("strip.works"), String(works), t("strip.works.label", { count: works })),
 			tile("todo", "inbox", t("strip.todo"), String(decisions), t("strip.todo.label", { count: decisions })),
 		);

@@ -1,0 +1,418 @@
+$ bun host/heavy-slot.ts run test --clean-env -- sh -c "bun test ./test/unit/main-waits.test.ts; echo OLD_UNIT_EXIT=\$?; bun test --preload <tmp>/bug1024-old.k3GaJY/iso1024.js ./test/contract/work-goal-ordinary.contract.test.ts; echo OLD_ORDINARY_EXIT=\$?"
+bun test v1.4.2 (744846f84)
+522 | 		t.event(id, "agent_start");
+523 | 		const card = t.store.createDecision({ ownerConv: "main", scope: `work:${id}`, workId: id, sourceSessionPath: "/sessions/main-work.jsonl", sourceRequestId: "q",
+524 | 			sourceCommandSeq: seq, method: "question", payload: {}, bindingState: "live" });
+525 | 		t.store.setDecisionBinding(card.id, card.revision, { state: "closed", reason: "instruction_released" });
+526 | 		t.event(id, "agent_settled");
+527 | 		deepStrictEqual(t.evaluate(24 * HOUR), { told: ["main 1", "other 0"], delay: null });
+        ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
+  {
+    delay: null,
+    told: [
++     'asked',
++     'main 0',
+-     'main 1',
+      'other 0'
+    ]
+  }
+
+ generatedMessage: true,
+     actual: {
+  told: [ "asked", "main 0", "other 0" ],
+  delay: null,
+},
+   expected: {
+  told: [ "main 1", "other 0" ],
+  delay: null,
+},
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at <tmp>/bug1024-old.k3GaJY/tree/test/unit/main-waits.guards.ts:527:3
+      at withWatcher (<tmp>/bug1024-old.k3GaJY/tree/test/unit/main-waits.guards.ts:479:8)
+(fail) main rests while its works run: bug 1024: a work that rests after an instruction without a report still counts as waiting for its card, without a time limit [56.02ms]
+697 | 			response: { answers }, liveBinding: { sourceSessionPath: q.owner.sessionPath, sourceRequestId: a.sourceRequestId } });
+698 | 		q.service.questionResolved(q.owner, { type: "question_resolved", id: a.sourceRequestId, outcome: "answered", answers, unanswered: [] });
+699 | 		await turns();
+700 | 		q.service.questionResolved(q.owner, { type: "question_resolved", id: b.sourceRequestId, outcome: "timed_out" });
+701 | 		await turns();
+702 | 		deepStrictEqual(q.got, [0, 2, 1, 0]);
+        ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
++ []
+- [
+-   0,
+-   2,
+-   1,
+-   0
+- ]
+
+ generatedMessage: true,
+     actual: [],
+   expected: [ 0, 2, 1, 0 ],
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at <tmp>/bug1024-old.k3GaJY/tree/test/unit/main-waits.guards.ts:702:3
+      at <tmp>/bug1024-old.k3GaJY/tree/test/unit/main-waits.guards.ts:662:15
+      at withRig (<tmp>/bug1024-old.k3GaJY/tree/test/fixtures/message-line.ts:235:14)
+      at withQuestions (<tmp>/bug1024-old.k3GaJY/tree/test/unit/main-waits.guards.ts:659:8)
+(fail) main rests while its works run: two required questions count separately; optional, detached and expired cards do not hold a goal [31.94ms]
+713 | 		q.store.transitionDecision(old.id, old.revision, { status: "closed", reason: "replaced" });
+714 | 		const next = q.ask("replacement");
+715 | 		await turns();
+716 | 		q.service.dismiss(next.id, { expectedRevision: next.revision });
+717 | 		await turns();
+718 | 		deepStrictEqual(q.got, [0, 1, 0, 1, 0]);
+        ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
++ []
+- [
+-   0,
+-   1,
+-   0,
+-   1,
+-   0
+- ]
+
+ generatedMessage: true,
+     actual: [],
+   expected: [ 0, 1, 0, 1, 0 ],
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at <tmp>/bug1024-old.k3GaJY/tree/test/unit/main-waits.guards.ts:718:3
+      at <tmp>/bug1024-old.k3GaJY/tree/test/unit/main-waits.guards.ts:662:15
+      at withRig (<tmp>/bug1024-old.k3GaJY/tree/test/fixtures/message-line.ts:235:14)
+      at withQuestions (<tmp>/bug1024-old.k3GaJY/tree/test/unit/main-waits.guards.ts:659:8)
+(fail) main rests while its works run: a replacement keeps the wait until dismissed; a native cancellation releases it [26.39ms]
+729 | 		q.hub.releaseScopedUiOwner(q.owner, true);
+730 | 		const second = { ...q.owner, sessionId: "second" };
+731 | 		q.hub.bindScopedUiOwner(second);
+732 | 		await turns();
+733 | 		const reload = { type: "extension_event", name: "zgw.main_waits_wanted", sessionId: "second" };
+734 | 		deepStrictEqual([reload, { ...reload, name: "zgw.git_guard_cleared" }, { ...reload, name: "zgw.other" }].map(m.work.workUiEvent), [true, true, false]);
+        ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
+  [
++   false,
+    true,
+-   true,
+    false
+  ]
+
+ generatedMessage: true,
+     actual: [ false, true, false ],
+   expected: [ true, true, false ],
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at <tmp>/bug1024-old.k3GaJY/tree/test/unit/main-waits.guards.ts:734:3
+      at <tmp>/bug1024-old.k3GaJY/tree/test/unit/main-waits.guards.ts:662:15
+      at withRig (<tmp>/bug1024-old.k3GaJY/tree/test/fixtures/message-line.ts:235:14)
+      at withQuestions (<tmp>/bug1024-old.k3GaJY/tree/test/unit/main-waits.guards.ts:659:8)
+(fail) main rests while its works run: a released wait survives gateway reconnect, generation handover and extension reload [28.22ms]
+743 | 		q.hub.releaseScopedUiOwner(q.owner);
+744 | 		q.hub.bindScopedUiOwner({ ...q.owner, sessionId: "second" });
+745 | 		await turns();
+746 | 		q.ask("a");
+747 | 		await turns();
+748 | 		deepStrictEqual(q.got, [0, 1, 0, 1]);
+        ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
++ []
+- [
+-   0,
+-   1,
+-   0,
+-   1
+- ]
+
+ generatedMessage: true,
+     actual: [],
+   expected: [ 0, 1, 0, 1 ],
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at <tmp>/bug1024-old.k3GaJY/tree/test/unit/main-waits.guards.ts:748:3
+      at <tmp>/bug1024-old.k3GaJY/tree/test/unit/main-waits.guards.ts:662:15
+      at withRig (<tmp>/bug1024-old.k3GaJY/tree/test/fixtures/message-line.ts:235:14)
+      at withQuestions (<tmp>/bug1024-old.k3GaJY/tree/test/unit/main-waits.guards.ts:659:8)
+(fail) main rests while its works run: bug 1024: a question the engine lost with its session holds the goal only once it is asked again [25.85ms]
+753 | 		ok(q.hub["uiOwners"].has("conv:main"), "main's session is attached too");
+754 | 		q.service.observe(q.owner, { actionId: `${q.owner.scope}::p`, sourceRequestId: "p", method: "confirm", permission: true, required: true, deadlineAt: null, payload: { title: "Allow?" } });
+755 | 		q.service.observe({ conv: "main", scope: "conv:main", sessionPath: MAIN }, { actionId: "conv:main::m", sourceRequestId: "m", method: "question", permission: false, required: true,
+756 | 			deadlineAt: null, payload: { questions: [] } });
+757 | 		await turns();
+758 | 		deepStrictEqual(q.got, [0]);
+        ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
++ []
+- [
+-   0
+- ]
+
+ generatedMessage: true,
+     actual: [],
+   expected: [ 0 ],
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at <tmp>/bug1024-old.k3GaJY/tree/test/unit/main-waits.guards.ts:758:3
+      at <tmp>/bug1024-old.k3GaJY/tree/test/unit/main-waits.guards.ts:662:15
+      at withRig (<tmp>/bug1024-old.k3GaJY/tree/test/fixtures/message-line.ts:235:14)
+      at withQuestions (<tmp>/bug1024-old.k3GaJY/tree/test/unit/main-waits.guards.ts:659:8)
+(fail) main rests while its works run: bug 1024: a permission card of a work and a question of main hold no goal of a work [40.91ms]
+764 | 		q.state.refuse = "fixture refusal";
+765 | 		q.service.questionResolved(q.owner, { type: "question_resolved", id: card.sourceRequestId, outcome: "timed_out" });
+766 | 		await turns();
+767 | 		q.hub.resendMainWaits(q.owner.scope);
+768 | 		await turns();
+769 | 		strictEqual(timers.delays.length, 1, "a send that failed beside the timer starts no second one");
+        ^
+AssertionError: a send that failed beside the timer starts no second one
+
+0 !== 1
+
+ generatedMessage: false,
+     actual: 0,
+   expected: 1,
+   operator: "strictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at <tmp>/bug1024-old.k3GaJY/tree/test/unit/main-waits.guards.ts:769:3
+      at withTimers (<tmp>/bug1024-old.k3GaJY/tree/test/unit/main-waits.guards.ts:654:9)
+      at <tmp>/bug1024-old.k3GaJY/tree/test/unit/main-waits.guards.ts:662:15
+      at withRig (<tmp>/bug1024-old.k3GaJY/tree/test/fixtures/message-line.ts:235:14)
+      at withQuestions (<tmp>/bug1024-old.k3GaJY/tree/test/unit/main-waits.guards.ts:659:8)
+(fail) main rests while its works run: bug 1024: a last number that failed is sent again by itself, later each time and a minute apart at most, and by one timer [33.56ms]
+789 | 		q.state.answer = new Promise<void>(() => {});
+790 | 		q.hub.bindScopedUiOwner(q.owner);
+791 | 		await turns();
+792 | 		q.ask("a");
+793 | 		await turns();
+794 | 		deepStrictEqual([q.got, timers.delays], [[0], []], "one send at a time");
+        ^
+AssertionError: one send at a time
++ actual - expected
+
+  [
+-   [
+-     0
+-   ],
+    [],
++   []
+  ]
+
+ generatedMessage: false,
+     actual: [
+  [], []
+],
+   expected: [
+  [ 0 ], []
+],
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at <tmp>/bug1024-old.k3GaJY/tree/test/unit/main-waits.guards.ts:794:3
+      at withTimers (<tmp>/bug1024-old.k3GaJY/tree/test/unit/main-waits.guards.ts:654:9)
+      at <tmp>/bug1024-old.k3GaJY/tree/test/unit/main-waits.guards.ts:662:15
+      at withRig (<tmp>/bug1024-old.k3GaJY/tree/test/fixtures/message-line.ts:235:14)
+      at withQuestions (<tmp>/bug1024-old.k3GaJY/tree/test/unit/main-waits.guards.ts:659:8)
+(fail) main rests while its works run: bug 1024: a number the session never answered counts as failed and is sent again [32.17ms]
+812 | 			const closing = Promise.withResolvers<void>();
+813 | 			q.state.answer = closing.promise;
+814 | 			q.hub.resendMainWaits(q.owner.scope);
+815 | 			await turns();
+816 | 			q.hub.releaseScopedUiOwner(q.owner);
+817 | 			closing.reject(new Error("session_closed"));
+                            ^
+error: session_closed
+      at <anonymous> (<tmp>/bug1024-old.k3GaJY/tree/test/unit/main-waits.guards.ts:817:23)
+      at async withTimers (<tmp>/bug1024-old.k3GaJY/tree/test/unit/main-waits.guards.ts:654:9)
+      at async <anonymous> (<tmp>/bug1024-old.k3GaJY/tree/test/unit/main-waits.guards.ts:662:15)
+      at async withRig (<tmp>/bug1024-old.k3GaJY/tree/test/fixtures/message-line.ts:235:14)
+      at async withQuestions (<tmp>/bug1024-old.k3GaJY/tree/test/unit/main-waits.guards.ts:659:8)
+(fail) main rests while its works run: bug 1024: a bridge without this part and a session that closed are neither tried again nor logged [25.35ms]
+376 | 	}) },
+377 | 	{ name: "a required question holds the work goal even with changing todos, but not a result turn or another instruction", run: (m) => withMain(m, async (_, allow) => {
+378 | 		const work = engine(m, "worker");
+379 | 		work.works(1);
+380 | 		await work.run("owner", () => work.todo(OPEN));
+381 | 		deepStrictEqual(work.pass(HOUR), []);
+        ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
++ [
++   'drained'
++ ]
+- []
+
+ generatedMessage: true,
+     actual: [ "drained" ],
+   expected: [],
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at <tmp>/bug1024-old.k3GaJY/tree/test/unit/main-waits.guards.ts:381:3
+      at withMain (<tmp>/bug1024-old.k3GaJY/tree/test/unit/main-waits.guards.ts:223:9)
+(fail) main rests while its works run: a required question holds the work goal even with changing todos, but not a result turn or another instruction [0.58ms]
+394 | 		const work = engine(m, "worker");
+395 | 		await work.restart();
+396 | 		deepStrictEqual(work.asked, ["zgw.main_waits_wanted"]);
+397 | 		work.works(1);
+398 | 		await work.run("owner", () => work.todo(OPEN));
+399 | 		strictEqual(work.holds.size, 1);
+        ^
+AssertionError: Expected values to be strictly equal:
+
+0 !== 1
+
+ generatedMessage: true,
+     actual: 0,
+   expected: 1,
+   operator: "strictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at <tmp>/bug1024-old.k3GaJY/tree/test/unit/main-waits.guards.ts:399:3
+      at withMain (<tmp>/bug1024-old.k3GaJY/tree/test/unit/main-waits.guards.ts:223:9)
+(fail) main rests while its works run: a work reload asks again; neither a cleared timer nor a person's Stop is restarted by the answer [0.61ms]
+agent rules: package=used(<tmp>/bug1024-old.k3GaJY/tree/assets/agent/gateway-rules.md) install=used(~/.zigmini/rules.md)
+agent rules: package=used(<tmp>/bug1024-old.k3GaJY/tree/assets/agent/gateway-rules.md) install=used(~/.zigmini/rules.md)
+406 | 			const names: string[] = [];
+407 | 			m.control.default({ sessionKind, sessionContext, rpc: { handle: (name: string) => { names.push(name); }, emit() {} },
+408 | 				events: { on: () => () => {}, emit() {} }, on() {}, registerTool() {}, appendEntry() {} } as never);
+409 | 			return names.includes("zgw.main_waits");
+410 | 		};
+411 | 		deepStrictEqual([has("interactive", { zgw_role: "main", zgw_conv: "main" }), has("worker", { zgw_role: "work", zgw_work: "w", zgw_conv: "main" }),
+        ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
+  [
+    true,
+-   true,
+    false,
+    false,
+    false,
++   false
+  ]
+
+      at innerFail (node:assert:50:32)
+      at deepStrictEqual (node:assert:154:14)
+      at run (<tmp>/bug1024-old.k3GaJY/tree/test/unit/main-waits.guards.ts:411:3)
+(fail) main rests while its works run: only gateway main and work sessions have the part [3.96ms]
+188 | 		w.every(1, 4);
+189 | 		w.clock(5);
+190 | 		for (const { end, work, card } of works) end(work, card);
+191 | 		w.every(5, 60);
+192 | 		w.at(DAY);
+193 | 		deepStrictEqual(works.map(({ name, work }) => [name, told(w, work).length > 0, w.requests.some((text) => text.includes(work.id))]),
+        ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
+  [
+    [
+      'rests',
++     true,
++     true
+-     false,
+-     false
+    ],
+    [
+      'hangs',
+      true,
+      false
+
+ generatedMessage: true,
+     actual: [
+  [ "rests", true, true ], [ "hangs", true, false ], [ "owes", true, true ], [ "lost",
+    true, true
+  ]
+],
+   expected: [
+  [ "rests", false, false ], [ "hangs", true, false ], [ "owes", true, true ], [
+    "lost", true, true
+  ]
+],
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at <tmp>/bug1024-old.k3GaJY/tree/test/unit/work-watch-holes.guards.ts:193:3
+      at <tmp>/bug1024-old.k3GaJY/tree/test/unit/work-watch-verdict.guards.ts:287:14
+(fail) work watch: bug 1024: a question that an instruction without a report released explains the rest of the work, but no run that hangs, no missing report and no other lost wait [216.72ms]
+
+13 tests failed:
+(fail) main rests while its works run: bug 1024: a work that rests after an instruction without a report still counts as waiting for its card, without a time limit [56.02ms]
+(fail) main rests while its works run: two required questions count separately; optional, detached and expired cards do not hold a goal [31.94ms]
+(fail) main rests while its works run: a replacement keeps the wait until dismissed; a native cancellation releases it [26.39ms]
+(fail) main rests while its works run: a released wait survives gateway reconnect, generation handover and extension reload [28.22ms]
+(fail) main rests while its works run: bug 1024: a question the engine lost with its session holds the goal only once it is asked again [25.85ms]
+(fail) main rests while its works run: bug 1024: a permission card of a work and a question of main hold no goal of a work [40.91ms]
+(fail) main rests while its works run: bug 1024: a last number that failed is sent again by itself, later each time and a minute apart at most, and by one timer [33.56ms]
+(fail) main rests while its works run: bug 1024: a number the session never answered counts as failed and is sent again [32.17ms]
+(fail) main rests while its works run: bug 1024: a bridge without this part and a session that closed are neither tried again nor logged [25.35ms]
+(fail) main rests while its works run: a required question holds the work goal even with changing todos, but not a result turn or another instruction [0.58ms]
+(fail) main rests while its works run: a work reload asks again; neither a cleared timer nor a person's Stop is restarted by the answer [0.61ms]
+(fail) main rests while its works run: only gateway main and work sessions have the part [3.96ms]
+(fail) work watch: bug 1024: a question that an instruction without a report released explains the rest of the work, but no run that hangs, no missing report and no other lost wait [216.72ms]
+
+ 38 pass
+ 13 fail
+ 1 error
+Ran 51 tests across 1 file. [1171.00ms]
+OLD_UNIT_EXIT=1
+bun test v1.4.2 (744846f84)
+
+test/contract/work-goal-ordinary.contract.test.ts:
+ISOLATED <tmp>/q1024-RbDFyd 9 test.q1024.83980 <tmp>/q1024-RbDFyd/bun
+CHILD <tmp>/q1024-RbDFyd 9 test.q1024.83980 <tmp>/q1024-RbDFyd/bun
+CHILD <tmp>/zgw-contract-o3vLen/gateway 63816 test.q1024.83980 <tmp>/q1024-RbDFyd/bun
+omo history read {"conv":"main","kind":"full","entries":19}
+WORK_GOAL window_s=45 goal_wakes=8
+ 95 | 				const first = events.slice(i + 1).find(next => next.type === "message_start" || next.type === "agent_end");
+ 96 | 				return (first?.message as { customType?: string } | undefined)?.customType === "goal-continuation";
+ 97 | 			}).length;
+ 98 | 		};
+ 99 | 		console.log(`WORK_GOAL window_s=45 goal_wakes=${wakes()}`);
+100 | 		expect(wakes()).toBe(0);
+                        ^
+error: expect(received).toBe(expected)
+
+Expected: 0
+Received: 8
+
+      at <anonymous> (<tmp>/bug1024-old.k3GaJY/tree/test/contract/work-goal-ordinary.contract.test.ts:100:19)
+(fail) a work handles instructions but its goal rests until the released question is answered [54562.04ms]
+ 0 pass
+ 1 fail
+ 5 expect() calls
+Ran 1 test across 1 file. [54.62s]
+OLD_ORDINARY_EXIT=1

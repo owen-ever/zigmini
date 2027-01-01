@@ -1,0 +1,12 @@
+connect     0.1 s  registry: asked for /zigmini (line: good)
+connect     0.1 s  registry: asked for /zigmini/-/zigmini-1.0.0.tgz (line: good)
+connect     0.1 s  zigmini 1.0.0 is installed (exit 0)
+connect     0.1 s  $ bun pm pack --filename <home>/zigmini/update/prev-1.0.0.tgz --ignore-scripts --quiet
+connect     0.2 s    exit 0 after 0.0 s: <home>/zigmini/update/prev-1.0.0.tgz
+connect     0.2 s  $ bun add -g zigmini@2.0.0 --registry http://192.0.2.1:8873
+connect   450.2 s    exit 1 after 450.0 s: Resolving dependencies | Resolved, downloaded and extracted [6] | error: ConnectionRefused downloading package manifest zigmini
+connect   450.2 s  $ bun add -g zigmini@1.0.0 --registry http://192.0.2.1:8873
+connect   450.2 s    exit 0 after 0.0 s: installed zigmini@1.0.0 |  | [2.00ms] done
+connect   450.2 s  ENDED: ok=false rolledBack=true, installed 1.0.0, services touched: none
+connect   450.2 s  MESSAGE: 업데이트에 실패했습니다: 새 버전 설치 실패: Resolving dependencies | Resolved, downloaded and extracted [6] | error: ConnectionRefused downloading package manifest zigmini. 실행 중인 게이트웨이와 브리지는 다시 시작하지 않았고, 설치를 1.0.0 버전으로 되돌렸습니다.
+connect   450.2 s  install list: { "dependencies": { "zigmini": "1.0.0" } } lock lines: 2

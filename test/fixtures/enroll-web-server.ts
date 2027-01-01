@@ -70,7 +70,9 @@ function downloadLink(): Response {
 	if (RELEASE_ERRORS.includes(scene.link)) return Response.json({ error: `apk_release_${scene.link}` }, { status: 503 });
 	const path = `/app/zigmini.apk?t=${TOKEN}`;
 	const url = scene.link === "release" ? `https://github.com/example/zigmini/releases/download/v${VERSION}/zigmini.apk` : `http://192.0.2.10:18301${path}`;
-	return Response.json({ url, path, expiresAt: inTenMinutes(), versionCode: 1, versionName: VERSION });
+	// On its own address the gateway also gives the page that the QR code shows a phone (work 47ca2c5d); a release has none.
+	const page = scene.link === "release" ? undefined : `http://192.0.2.10:18301/app/install?t=${TOKEN}`;
+	return Response.json({ url, page, path, expiresAt: inTenMinutes(), versionCode: 1, versionName: VERSION });
 }
 
 const server = Bun.serve<SocketData>({

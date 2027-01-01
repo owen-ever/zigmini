@@ -74,7 +74,7 @@ async function until(label: string, read: () => Promise<Reply>, done: (reply: Re
 	}
 }
 
-type Login = { phase?: string; prompt?: { dialogId: string; method: string; title: string; options?: string[]; secret: boolean }; error?: string };
+type Login = { phase?: string; prompt?: { dialogId: string; method: string; title: string; options?: string[]; secret: boolean }; error?: string; opened?: boolean; seen?: boolean };
 const loginOf = (reply: Reply) => (reply.json.login ?? null) as Login | null;
 const accountNames = (reply: Reply, provider: string) =>
 	((reply.json.providers as { id: string; authType: string; accounts: { name: string; pinned: boolean }[] }[]).find((row) => row.id === provider && row.authType === "oauth")?.accounts ?? []);
@@ -241,6 +241,41 @@ test("mac: a full fake OAuth login, a second account, then pin, order, reset and
 	expect([tested.status, tested.json.error]).toEqual([409, "test_unsupported"]);
 	expect(gatewayLog).toMatch(/accounts_change \{"surface":"mac","provider":"zgw-fake-oauth","action":"remove","outcome":"ok"\}/);
 }, 180_000);
+
+// Work 47ca2c5d: the web page keeps nothing of its own, so the gateway's login view holds what the page did with the login. A page
+// that loads again then waits instead of asking for the address to be opened again, and an end is told once.
+test("mac: the page's marks stay in the login view (the address it opened, the end it showed); a read marks nothing and only the Mac marks", async () => {
+	expect((await mac("marks", "POST", "/api/accounts/login", { provider: FAKE_OAUTH_PROVIDER })).status).toBe(200);
+	// The fake provider sends its address before its method question, so the running login has an address here.
+	await until("marks select", () => mac("marks", "GET", "/api/accounts/login"), (r) => loginOf(r)?.prompt?.method === "select");
+	expect(loginOf(await mac("marks", "GET", "/api/accounts/login"))?.opened).toBeUndefined();
+	const opened = await mac("marks", "POST", "/api/accounts/login/opened");
+	expect([opened.status, loginOf(opened)?.opened, loginOf(opened)?.phase]).toEqual([200, true, "prompt"]);
+	// A running login has no end that a page could have shown.
+	expect(loginOf(await mac("marks", "POST", "/api/accounts/login/seen"))?.seen).toBeUndefined();
+	expect((await mac("marks", "POST", "/api/accounts/login/cancel")).status).toBe(200);
+	const ended = loginOf(await until("marks cancelled", () => mac("marks", "GET", "/api/accounts/login"), (r) => loginOf(r)?.phase === "failed"))!;
+	expect([ended.error, ended.opened, ended.seen]).toEqual(["cancelled", true, undefined]);
+	// The listing every page reads is no mark either.
+	expect(loginOf(await mac("marks", "GET", "/api/accounts"))?.seen).toBeUndefined();
+	for (const [caller, headers, want] of [
+		["front-host", { host: FRONT, headers: { origin: `https://${FRONT}`, "sec-fetch-site": "same-origin" } }, [403, "mac_only"]],
+		["foreign-origin", { headers: { origin: "https://evil.example.com" } }, [403, undefined]],
+	] as const) {
+		const refused = await curl("marks refused", caller, webPort, "POST", "/api/accounts/login/seen", { ...headers, body: {} });
+		expect([refused.status, refused.json.code]).toEqual([...want]);
+	}
+	expect(loginOf(await mac("marks", "GET", "/api/accounts/login"))?.seen).toBeUndefined();
+	const seen = await mac("marks", "POST", "/api/accounts/login/seen");
+	expect([seen.status, loginOf(seen)?.seen]).toEqual([200, true]);
+	expect(loginOf(await mac("marks", "GET", "/api/accounts"))).toMatchObject({ phase: "failed", error: "cancelled", opened: true, seen: true });
+	// The next login is a new one: neither mark is on it.
+	expect((await mac("marks", "POST", "/api/accounts/login", { provider: FAKE_OAUTH_PROVIDER })).status).toBe(200);
+	const next = loginOf(await mac("marks", "GET", "/api/accounts/login"))!;
+	expect([next.opened, next.seen]).toEqual([undefined, undefined]);
+	expect((await mac("marks", "POST", "/api/accounts/login/cancel")).status).toBe(200);
+	await until("marks cancelled again", () => mac("marks", "GET", "/api/accounts/login"), (r) => loginOf(r)?.phase === "failed");
+}, 60_000);
 
 test("mac: a key is verified and stored, only its hint comes back; a wrong key is refused; a device-code-only provider is refused", async () => {
 	const wrong = await mac("key", "POST", "/api/accounts/key", { provider: FAKE_KEY_PROVIDER, key: "zgw-wrong-key" });

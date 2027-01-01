@@ -1,0 +1,20 @@
+slow:28     0.1 s  registry: asked for /zigmini (line: good)
+slow:28     0.1 s  registry: asked for /zigmini/-/zigmini-1.0.0.tgz (line: good)
+slow:28     0.1 s  zigmini 1.0.0 is installed (exit 0)
+slow:28     0.1 s  $ bun pm pack --filename <home>/zigmini/update/prev-1.0.0.tgz --ignore-scripts --quiet
+slow:28     0.2 s    exit 0 after 0.1 s: <home>/zigmini/update/prev-1.0.0.tgz
+slow:28     0.2 s  $ bun add -g zigmini@2.0.0 --registry http://<registry>
+slow:28     0.2 s  registry: asked for /zigmini (line: slow:28)
+slow:28     0.2 s  registry: asked for /zigmini/-/zigmini-2.0.0.tgz (line: slow:28)
+slow:28     0.2 s  registry: part 1 of 8 sent
+slow:28    28.2 s  registry: part 2 of 8 sent
+slow:28    56.2 s  registry: part 3 of 8 sent
+slow:28    84.2 s  registry: part 4 of 8 sent
+slow:28   112.2 s  registry: part 5 of 8 sent
+slow:28   140.2 s  registry: part 6 of 8 sent
+slow:28   168.2 s  registry: part 7 of 8 sent
+slow:28   196.2 s  registry: part 8 of 8 sent
+slow:28   196.2 s    exit 0 after 196.1 s: Resolving dependencies | Resolved, downloaded and extracted [4] | Saved lockfile
+slow:28   196.2 s  ENDED: ok=true rolledBack=false, installed 2.0.0, services touched: restart, supervisor
+slow:28   196.2 s  MESSAGE: 2.0.0 버전으로 업데이트했습니다
+slow:28   196.2 s  install list: { "dependencies": { "zigmini": "2.0.0" } } lock lines: 2
