@@ -2,6 +2,7 @@ package dev.zigmini.core
 
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import okhttp3.MediaType.Companion.toMediaType
@@ -49,6 +50,12 @@ object I18n {
 /** `{ "language": "en" | "ko" }` of the language API or the `ui-language.updated` event; null when malformed. */
 fun uiLanguageOf(json: JsonElement?): UiLanguage? = UiLanguage.fromWire((json as? JsonObject)?.str("language"))
 
+/** The answer of the language API. [windows]: the gateway runs on a Windows PC; a Mac leaves the field out (src/ui-language.ts). */
+data class GatewayLanguage(val language: UiLanguage, val windows: Boolean)
+
+fun gatewayLanguageOf(json: JsonElement?): GatewayLanguage? =
+    uiLanguageOf(json)?.let { GatewayLanguage(it, (json as? JsonObject)?.get("windows") == JsonPrimitive(true)) }
+
 private val LANGUAGE_JSON = "application/json".toMediaType()
 private const val LANGUAGE_PATH = "api/settings/language"
 
@@ -60,10 +67,10 @@ private fun GatewayApi.languageRequest(auth: Map<String, String>): Request.Build
  * `GET /api/settings/language`, or null when the gateway does not know the setting (an older gateway, 404) or answers
  * something else. [auth] carries the device credential headers; GatewayApi keeps its own credential private.
  */
-fun GatewayApi.uiLanguage(auth: Map<String, String>): UiLanguage? =
+fun GatewayApi.uiLanguage(auth: Map<String, String>): GatewayLanguage? =
     http.newCall(languageRequest(auth).get().build()).execute().use { res ->
         if (!res.isSuccessful) return null
-        uiLanguageOf(runCatching { GatewayJson.parseToJsonElement(res.body?.string().orEmpty()) }.getOrNull())
+        gatewayLanguageOf(runCatching { GatewayJson.parseToJsonElement(res.body?.string().orEmpty()) }.getOrNull())
     }
 
 /** `PUT /api/settings/language`: the saved language, or a [GatewayException] when the gateway refuses. */

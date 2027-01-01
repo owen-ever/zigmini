@@ -156,6 +156,11 @@ button:disabled { cursor: default; }
 .menu-item:hover, .menu-item:focus-visible { background: var(--accent-wash); }
 .menu-item:active { background: var(--press); }
 .menu-item:disabled { color: var(--ink-soft); background: none; }
+/* A row that only says why it does nothing. Its parts are dimmed and not the row, so the ring of the focus stays as strong as ever. */
+.menu-item[aria-disabled="true"] { cursor: default; }
+.menu-item[aria-disabled="true"] > * { opacity: 0.45; }
+/* The notice of a file that cannot be attached: a sentence, and no good news. */
+.attach-refusal { box-sizing: border-box; width: max-content; max-width: calc(100vw - 24px); border-color: var(--line-strong); text-align: center; }
 .chat-sub { padding: 6px 11px 4px; font-family: var(--mono); font-size: 12px; color: var(--ink-soft); overflow-wrap: anywhere; }
 .chat-sub:empty { display: none; }
 

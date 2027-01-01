@@ -28,6 +28,7 @@ import dev.zigmini.core.HostOperation
 import dev.zigmini.core.HostPreparationOperation
 import dev.zigmini.core.HostSubmission
 import dev.zigmini.core.HostDocument
+import dev.zigmini.core.GatewayLanguage
 import dev.zigmini.core.hostDocumentsSupported
 import dev.zigmini.core.SendMode
 import dev.zigmini.core.sendModesSupported
@@ -292,6 +293,8 @@ data class UiState(
     val notificationMode: NotificationMode? = null,
     /** The gateway-wide UI language, using the last known value until the gateway answers. */
     val uiLanguage: UiLanguage = UiLanguage.EN,
+    /** The gateway runs on a Windows PC, by its last language answer. */
+    val onWindows: Boolean = false,
     /** Improvement 250: the gateway's security and verification switches, as the gateway answers and broadcasts them. */
     val securitySettings: SecuritySettingsState = SecuritySettingsState(),
     val notificationsLoading: Boolean = false,
@@ -436,6 +439,8 @@ data class UiState(
 ) {
     val references: List<MessageReference> get() = draftReferences.takeIf { referenceConv == chat.conv }.orEmpty()
     val hostDraft: HostDraft? get() = hostDrafts[chat.conv]
+    /** A Windows PC has no file attachments yet: the row that attaches one is dimmed and says so when it is pressed. */
+    val filesRefused: Boolean get() = onWindows && !hostSupported
     /** The bookmark for the conversation that shows: only the main one has it. */
     val chatBookmark: Bookmark? get() = bookmark.takeIf { chat.conv == MAIN_CONV }
     /** Current gateways include opaque security rows in their generic counters; render each held identity only once. */
@@ -537,7 +542,7 @@ internal data class AppModelTestHooks(
     val notificationSettings: suspend () -> NotificationMode = { error("notification settings unavailable") },
     val saveNotificationSettings: suspend (NotificationMode) -> NotificationMode = { error("notification settings unavailable") },
     /** `GET /api/settings/language`: null when unknown; and the `PUT` that saves one. */
-    val uiLanguage: suspend () -> UiLanguage? = { null },
+    val uiLanguage: suspend () -> GatewayLanguage? = { null },
     val saveUiLanguage: suspend (UiLanguage) -> UiLanguage = { it },
     /** `GET /api/settings/fonts` as [GatewayApi.fonts] answers it; the default is an older gateway without fonts. */
     val fonts: suspend () -> GatewayFonts? = { null },
@@ -734,6 +739,7 @@ class AppModel internal constructor(
             serverUrl = defaultServer(entry?.baseUrl),
             ttsEnabled = settings?.getBoolean(KEY_TTS, false) ?: false,
             uiLanguage = UiLanguage.fromWire(settings?.getString(GatewayStore.KEY_UI_LANGUAGE, null)) ?: UiLanguage.EN,
+            onWindows = settings?.getBoolean(GatewayStore.KEY_WINDOWS, false) ?: false,
             gateways = list.entries,
             activeGateway = list.active,
             // The device's own choices are read here, so the fresh state of a gateway switch has them too.
@@ -2043,6 +2049,8 @@ class AppModel internal constructor(
 
     fun openHostFiles(query: String = "") {
         val state = _ui.value
+        // A typed @ comes here too. On Windows it is only text: the row of the clip's menu says why no file can be attached.
+        if (state.filesRefused) return
         if (!state.hostSupported || state.connection != GatewaySocket.State.OPEN) {
             _ui.update { it.copy(notice = hostNotice()) }
             return
@@ -2823,9 +2831,10 @@ class AppModel internal constructor(
     private fun languageAuth(): Map<String, String> = api.authHeaders()
 
     private fun loadUiLanguage() = scope.launch {
+        val s = session
         val before = languageEvents
         val auth = languageAuth()
-        val lang = try {
+        val answer = try {
             if (testHooks != null) testHooks.uiLanguage() else remote { uiLanguage(auth) }
         } catch (e: CancellationException) {
             throw e
@@ -2833,7 +2842,15 @@ class AppModel internal constructor(
             Log.w("AppModel", "could not read the UI language", e)
             null
         }
-        if (lang != null && before == languageEvents) applyUiLanguage(lang)
+        // The answer describes the computer of the gateway that was asked, not of one chosen meanwhile.
+        if (answer == null || s !== session) return@launch
+        applyWindows(answer.windows)
+        if (before == languageEvents) applyUiLanguage(answer.language)
+    }
+
+    private fun applyWindows(windows: Boolean) {
+        session.entry?.let { gateways.settings(it.gatewayId).edit().putBoolean(GatewayStore.KEY_WINDOWS, windows).apply() }
+        _ui.update { it.copy(onWindows = windows) }
     }
 
     private fun applyUiLanguage(lang: UiLanguage) {

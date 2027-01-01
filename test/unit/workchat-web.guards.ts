@@ -162,9 +162,9 @@ export function world(m: Modules, language: Language = "en") {
 	const doc = new Doc();
 	const host = doc.createElement("section");
 	doc.body.append(host);
-	const sent: unknown[] = [], details: string[] = [], arranged: [string, boolean][][] = [], held: unknown[] = [], cleared: string[] = [];
+	const sent: unknown[] = [], details: string[] = [], arranged: [string, boolean][][] = [], held: unknown[] = [], cleared: string[] = [], refused: [string, string[]][] = [];
 	const fetches = mailbox<Call>(), uploads = mailbox<Upload>();
-	const said = { language, ids: 0, backs: 0, clears: true, questions: [] as { readonly id: string; readonly at: string }[] };
+	const said = { language, ids: 0, backs: 0, clears: true, refuses: false, questions: [] as { readonly id: string; readonly at: string }[] };
 	let redrawn: (() => void)[] = [];
 	/** A text of the dictionary. A key that is not there fails the case, so the view can show no text the dictionary lacks. */
 	const text = (key: string, params: Readonly<Record<string, string | number>> = {}): string => {
@@ -240,6 +240,7 @@ export function world(m: Modules, language: Language = "en") {
 		question: (id) => high(part("approval", id)),
 		details: (id) => { details.push(id); },
 		upload: (file) => new Promise((resolve, reject) => uploads.put({ file, done: resolve, fail: (reason) => reject(new Error(reason)) })),
+		refuseFiles: (composer, files) => { refused.push([composer.className, files.map((file) => file.name)]); return said.refuses; },
 		held: (card) => { held.push(card); },
 		clearSlot: async (id) => { cleared.push(id); return said.clears; },
 		back: () => { said.backs++; },
@@ -261,7 +262,7 @@ export function world(m: Modules, language: Language = "en") {
 	const key = (target: FakeEl, name: string, more: Record<string, unknown> = {}) => doc.dispatch(target, Object.assign(new FakeEvent("keydown", { key: name, shiftKey: more.shiftKey === true }), more));
 	const frame = (type: string, data: unknown, id: string, ts = new Date(page.now()).toISOString()) => view.frame({ type: `work.chat.${type}`, conv: `work:${id}`, data, ts });
 	return {
-		doc, host, view, scroller, sent, details, arranged, held, cleared, fetches, uploads, said, text, shown, buttons, button, input, fire, key,
+		doc, host, view, scroller, sent, details, arranged, held, cleared, refused, fetches, uploads, said, text, shown, buttons, button, input, fire, key,
 		/** Whether a part that is on screen says this text of the dictionary. */
 		says: (name: string, params?: Readonly<Record<string, string | number>>) => ([...host.descendants(), ...beside.descendants()] as El[]).some((node) => node.isShown() && node.text === text(name, params)),
 		/** The list from top to bottom: a chat row as who wrote it, under which tag, and what is in it; anything else as its own text. */
@@ -373,6 +374,7 @@ function connected(m: Modules, { phone = false, clock = null as { now: number } 
 		renderInboxList: () => void calls.push("renderInboxList"),
 		dismissWorkSlot: (id: string) => void calls.push(`slot ${id}`),
 		showHeldCard: (card: { id: string }) => void calls.push(`held ${card.id}`),
+		documents: { refuseFiles: (_: El, files: readonly File[]) => { calls.push(`refuse ${files.map((file) => file.name).join()}`); return true; } },
 		uploadImage: async (file: File) => {
 			calls.push(`upload ${file.name}`);
 			return `upload of ${file.name}`;
@@ -1272,14 +1274,14 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		p.inboxDrawn();
 		deepStrictEqual([cards(), p.calls.includes("renderInboxList")], [["q2"], true]);
 	} },
-	{ name: "K05 the view's slot, upload and held text reach the page's own functions, under an id the gateway takes", async run(m) {
+	{ name: "K05 the view's slot, refused file, upload and held text reach the page's own functions, under an id the gateway takes", async run(m) {
 		const p = connected(m);
 		p.frame({ type: "state.snapshot", data: { workChat: true } });
 		p.press("a");
 		p.frame({ type: "work.chat.page", conv: "work:a", data: { workId: "a", before: null, live: null, rows: [], work: workOf({ state: "completed", ended: true, clearable: true }) } });
 		p.detail.talk!.controls("a")!.querySelectorAll("button").find((node) => node.textContent === "workchat.clearSlot")!.click();
 		const field = p.page.host.querySelector("input")!;
-		Reflect.set(field, "files", [png("1.png")]);
+		Reflect.set(field, "files", [png("1.png"), new File(["x"], "notes.pdf", { type: "application/pdf" })]);
 		p.doc.dispatch(field, new FakeEvent("change"));
 		p.page.host.querySelectorAll("button").find((node) => node.textContent === "workchat.send")!.click();
 		const call = await p.fetches.next();
@@ -1288,7 +1290,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		await told;
 		const { id, ...body } = call.body as { id: string };
 		deepStrictEqual([/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(id), body, p.calls],
-			[true, { text: "", images: ["upload of 1.png"] }, ["openWork", "select a", "slot a", "upload 1.png", "held held-1"]]);
+			[true, { text: "", images: ["upload of 1.png"] }, ["openWork", "select a", "slot a", "refuse notes.pdf", "upload 1.png", "held held-1"]]);
 	} },
 	{ name: "K06 a work that left the board takes its conversation with it, and a lost connection does not", run(m) {
 		for (const phone of [false, true]) {

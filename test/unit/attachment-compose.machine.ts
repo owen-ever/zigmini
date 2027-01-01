@@ -173,7 +173,9 @@ export interface Port {
 }
 export interface Call { readonly path: string; readonly body: unknown; }
 export interface Machine {
-	readonly ui: { input: FakeElement; menu: FakeElement; tray: FakeElement; note: FakeElement };
+	readonly ui: { input: FakeElement; menu: FakeElement; tray: FakeElement; note: FakeElement; fileRow: FakeElement };
+	/** The texts that were shown above a composer, each with that composer. */
+	readonly refusals: (readonly [text: string, composer: unknown])[];
 	readonly api: HostFileComposer;
 	readonly port: Port;
 	readonly calls: Call[];
@@ -195,11 +197,11 @@ export interface Machine {
 /** Mounts the real composer on the fake DOM with a synthetic port. */
 export function machine(m: Module, overrides: Partial<Port> = {}): Machine {
 	installDom();
-	const ui = { input: new FakeElement("textarea"), menu: new FakeElement("section"), tray: new FakeElement("ul"), note: new FakeElement("div") };
+	const ui = { input: new FakeElement("textarea"), menu: new FakeElement("section"), tray: new FakeElement("ul"), note: new FakeElement("div"), fileRow: new FakeElement("button") };
 	ui.menu.id = "host-file-menu";
 	active = ui.input;
 	let conv = "A", pending = 0;
-	const calls: Call[] = [], selected: string[] = [], spans: (AttachmentSpan | null)[] = [];
+	const calls: Call[] = [], selected: string[] = [], spans: (AttachmentSpan | null)[] = [], refusals: [string, unknown][] = [];
 	let rewriting = false;
 	const waiters: Array<() => void> = [], idlers: Array<() => void> = [];
 	const port: Port = {
@@ -213,7 +215,7 @@ export function machine(m: Module, overrides: Partial<Port> = {}): Machine {
 		...overrides,
 	};
 	const api = m.mountHostFiles(ui as unknown as HostFileUI, {
-		conv: () => conv, conversations: () => ["A", "B"], closeSlash() {}, retry() {},
+		conv: () => conv, conversations: () => ["A", "B"], closeSlash() {}, retry() {}, refuse: (text, composer) => { refusals.push([text, composer]); },
 		changed: () => { for (const waiter of [...waiters]) waiter(); },
 		selected: (draft, span) => { selected.push(draft.conv); spans.push(span); },
 		// The composer's rewrite as web/app.js does it: replace the span (or insert at the caret), then the input event.
@@ -251,7 +253,7 @@ export function machine(m: Module, overrides: Partial<Port> = {}): Machine {
 	};
 	const need = (el: FakeElement | undefined, what: string): FakeElement => { if (!el) throw new AssertionError({ message: `missing_${what}` }); return el; };
 	return {
-		ui, api, port, calls, selected, spans,
+		ui, api, port, calls, selected, spans, refusals,
 		draft: () => api.current(),
 		item: index => api.current().items[index],
 		chip(index) {

@@ -1,5 +1,5 @@
 import { ClapDetector } from "./clap.js";
-import { hostFileRequest, mountHostFiles, replaceAttachmentQuery, sentDocumentBlock, validDocument, visibleOwnerText } from "./attachments.js";
+import { hostFileRequest, mountHostFiles, mountRefusalNotice, replaceAttachmentQuery, sentDocumentBlock, validDocument, visibleOwnerText } from "./attachments.js";
 import { renderDiagramMarkdown } from "./diagram.js";
 import { firewallView, mountPublicNetwork, mountUnusedPorts, untilAnswered } from "./access-firewall.js";
 import { setupMemo } from "./memo.js";
@@ -2912,7 +2912,7 @@ const attach = { items: [], busy: false, tray: $("attach-tray"), input: $("attac
 const documentSources = new Map();
 const documentDraftViews = new Map();
 const documents = mountHostFiles({
-	input: els.input, menu: $("host-file-menu"), tray: $("document-tray"), note: $("document-note"),
+	input: els.input, menu: $("host-file-menu"), tray: $("document-tray"), note: $("document-note"), fileRow: $("attach-file"),
 }, {
 	conv: () => state.current,
 	conversations: () => state.conversations.map(c => c.id),
@@ -2948,6 +2948,7 @@ const documents = mountHostFiles({
 		els.input.dispatchEvent(new Event("input"));
 	},
 	retry: draft => void transmitDocumentSubmission(draft),
+	refuse: mountRefusalNotice(),
 });
 attach.interceptSend = (mode) => {
 	if (!documents.current().items.length && !documents.current().submission && !referencedDocuments().length) return false;
@@ -3106,7 +3107,8 @@ function addAttachments(files) {
 		return;
 	}
 	const images = [...files].filter((f) => /^image\/(png|jpeg|gif|webp)$/.test(f.type));
-	if (images.length < files.length) systemLine(t("attach.types"), true);
+	const others = [...files].filter((f) => !images.includes(f));
+	if (others.length > 0 && !documents.refuseFiles(els.composer, others)) systemLine(t("attach.types"), true);
 	for (const file of images) {
 		if (attach.items.length >= MAX_ATTACH) {
 			systemLine(t("attach.max", { max: MAX_ATTACH }), true);
@@ -3192,7 +3194,7 @@ function typeTrigger(character) {
 	els.input.dispatchEvent(new Event("input"));
 }
 mountMenu({ button: $("attach-open"), menu: $("attach-menu"), doc: document });
-$("attach-file").onclick = () => typeTrigger("@");
+$("attach-file").onclick = () => { if (!documents.refuseFiles(els.composer)) typeTrigger("@"); };
 $("attach-ref").onclick = pickReference;
 $("attach-command").onclick = () => typeTrigger("/");
 // A command is a draft of its own, so a draft with words has no command menu.
@@ -9524,7 +9526,7 @@ const workChat = mountWorkChat(workChatHost, {
 		renderCardBody(card, decisionById(inbox.state, id));
 		return card;
 	},
-	upload: uploadImage, held: showHeldCard, clearSlot: dismissWorkSlot,
+	upload: uploadImage, refuseFiles: documents.refuseFiles, held: showHeldCard, clearSlot: dismissWorkSlot,
 	back: leaveWorkChat,
 	details: (id) => side.work.select(id),
 });
