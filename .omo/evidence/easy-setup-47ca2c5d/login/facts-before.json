@@ -1,0 +1,490 @@
+{
+	"phase": "before",
+	"page": "base commit 8de3a14ff4c31dae272c37118b60ec16d9ab71b6",
+	"browser": "Chrome/159.0.8154.113",
+	"at": "2027-01-01T06:58:19.640Z",
+	"failures": [],
+	"captures": [
+		{
+			"name": "setup-choose-claude-1440-light-ko-before",
+			"lang": "ko",
+			"stage": null,
+			"text": "로그인 과정에서 묻습니다: Select Anthropic login method: Browser login은 이 맥의 브라우저에서 끝납니다. Copy code login은 Claude 페이지에 나오는 코드를 여기에 붙여 넣는 방식입니다. Browser login (default) Copy code login (headless) 로그인 취소",
+			"mains": [
+				"Browser login (default)",
+				"Copy code login (headless)",
+				"로그인"
+			],
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": [],
+			"next": false,
+			"sent": [
+				"POST /api/accounts/login"
+			],
+			"tabs": []
+		},
+		{
+			"name": "setup-choose-claude-1440-dark-ko-before",
+			"lang": "ko",
+			"stage": null,
+			"text": "로그인 과정에서 묻습니다: Select Anthropic login method: Browser login은 이 맥의 브라우저에서 끝납니다. Copy code login은 Claude 페이지에 나오는 코드를 여기에 붙여 넣는 방식입니다. Browser login (default) Copy code login (headless) 로그인 취소",
+			"mains": [
+				"Browser login (default)",
+				"Copy code login (headless)",
+				"로그인"
+			],
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": [],
+			"next": false,
+			"sent": [
+				"POST /api/accounts/login"
+			],
+			"tabs": []
+		},
+		{
+			"name": "setup-choose-claude-390-light-ko-before",
+			"lang": "ko",
+			"stage": null,
+			"text": "로그인 과정에서 묻습니다: Select Anthropic login method: Browser login은 이 맥의 브라우저에서 끝납니다. Copy code login은 Claude 페이지에 나오는 코드를 여기에 붙여 넣는 방식입니다. Browser login (default) Copy code login (headless) 로그인 취소",
+			"mains": [
+				"Browser login (default)",
+				"Copy code login (headless)",
+				"로그인"
+			],
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": [],
+			"next": false,
+			"sent": [
+				"POST /api/accounts/login"
+			],
+			"tabs": []
+		},
+		{
+			"name": "setup-choose-claude-390-dark-ko-before",
+			"lang": "ko",
+			"stage": null,
+			"text": "로그인 과정에서 묻습니다: Select Anthropic login method: Browser login은 이 맥의 브라우저에서 끝납니다. Copy code login은 Claude 페이지에 나오는 코드를 여기에 붙여 넣는 방식입니다. Browser login (default) Copy code login (headless) 로그인 취소",
+			"mains": [
+				"Browser login (default)",
+				"Copy code login (headless)",
+				"로그인"
+			],
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": [],
+			"next": false,
+			"sent": [
+				"POST /api/accounts/login"
+			],
+			"tabs": []
+		},
+		{
+			"name": "setup-open-claude-1440-light-ko-before",
+			"lang": "ko",
+			"stage": null,
+			"text": "아래 주소를 눌러 승인하면 끝납니다. 이 화면은 저절로 넘어갑니다. https://example.com/oauth/authorize?response_type=code&client_id=capture-client&redirect_uri=http%3A%2F%2Flocalhost%3A1455%2Fauth%2Fcallback&scope=profile+offline_access&code_challenge_method=S256&code_challenge=capture-challenge-capture-challenge-capture&state=",
+			"mains": [
+				"로그인"
+			],
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": [],
+			"next": false,
+			"sent": [
+				"POST /api/accounts/login",
+				"POST /api/accounts/login/answer"
+			],
+			"tabs": []
+		},
+		{
+			"name": "setup-open-claude-1440-dark-ko-before",
+			"lang": "ko",
+			"stage": null,
+			"text": "아래 주소를 눌러 승인하면 끝납니다. 이 화면은 저절로 넘어갑니다. https://example.com/oauth/authorize?response_type=code&client_id=capture-client&redirect_uri=http%3A%2F%2Flocalhost%3A1455%2Fauth%2Fcallback&scope=profile+offline_access&code_challenge_method=S256&code_challenge=capture-challenge-capture-challenge-capture&state=",
+			"mains": [
+				"로그인"
+			],
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": [],
+			"next": false,
+			"sent": [
+				"POST /api/accounts/login",
+				"POST /api/accounts/login/answer"
+			],
+			"tabs": []
+		},
+		{
+			"name": "setup-open-claude-390-light-ko-before",
+			"lang": "ko",
+			"stage": null,
+			"text": "아래 주소를 눌러 승인하면 끝납니다. 이 화면은 저절로 넘어갑니다. https://example.com/oauth/authorize?response_type=code&client_id=capture-client&redirect_uri=http%3A%2F%2Flocalhost%3A1455%2Fauth%2Fcallback&scope=profile+offline_access&code_challenge_method=S256&code_challenge=capture-challenge-capture-challenge-capture&state=",
+			"mains": [
+				"로그인"
+			],
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": [],
+			"next": false,
+			"sent": [
+				"POST /api/accounts/login",
+				"POST /api/accounts/login/answer"
+			],
+			"tabs": []
+		},
+		{
+			"name": "setup-open-claude-390-dark-ko-before",
+			"lang": "ko",
+			"stage": null,
+			"text": "아래 주소를 눌러 승인하면 끝납니다. 이 화면은 저절로 넘어갑니다. https://example.com/oauth/authorize?response_type=code&client_id=capture-client&redirect_uri=http%3A%2F%2Flocalhost%3A1455%2Fauth%2Fcallback&scope=profile+offline_access&code_challenge_method=S256&code_challenge=capture-challenge-capture-challenge-capture&state=",
+			"mains": [
+				"로그인"
+			],
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": [],
+			"next": false,
+			"sent": [
+				"POST /api/accounts/login",
+				"POST /api/accounts/login/answer"
+			],
+			"tabs": []
+		},
+		{
+			"name": "setup-waiting-claude-1440-light-ko-before",
+			"lang": "ko",
+			"stage": null,
+			"text": "아래 주소를 눌러 승인하면 끝납니다. 이 화면은 저절로 넘어갑니다. https://example.com/oauth/authorize?response_type=code&client_id=capture-client&redirect_uri=http%3A%2F%2Flocalhost%3A1455%2Fauth%2Fcallback&scope=profile+offline_access&code_challenge_method=S256&code_challenge=capture-challenge-capture-challenge-capture&state=",
+			"mains": [
+				"로그인"
+			],
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": [],
+			"next": false,
+			"sent": [
+				"POST /api/accounts/login",
+				"POST /api/accounts/login/answer"
+			],
+			"tabs": [
+				"https://example.com/oauth/authorize?response_type=code&client_id=capture-client&redirect_uri=http%3A%2F%2Flocalhost%3A1455%2Fauth%2Fcallback&scope=profile+offline_access&code_challenge_method=S256&code_challenge=capture-challenge-capture-challenge-capture&state=capture-state-capture-state"
+			]
+		},
+		{
+			"name": "setup-waiting-claude-1440-dark-ko-before",
+			"lang": "ko",
+			"stage": null,
+			"text": "아래 주소를 눌러 승인하면 끝납니다. 이 화면은 저절로 넘어갑니다. https://example.com/oauth/authorize?response_type=code&client_id=capture-client&redirect_uri=http%3A%2F%2Flocalhost%3A1455%2Fauth%2Fcallback&scope=profile+offline_access&code_challenge_method=S256&code_challenge=capture-challenge-capture-challenge-capture&state=",
+			"mains": [
+				"로그인"
+			],
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": [],
+			"next": false,
+			"sent": [
+				"POST /api/accounts/login",
+				"POST /api/accounts/login/answer"
+			],
+			"tabs": [
+				"https://example.com/oauth/authorize?response_type=code&client_id=capture-client&redirect_uri=http%3A%2F%2Flocalhost%3A1455%2Fauth%2Fcallback&scope=profile+offline_access&code_challenge_method=S256&code_challenge=capture-challenge-capture-challenge-capture&state=capture-state-capture-state"
+			]
+		},
+		{
+			"name": "setup-waiting-claude-390-light-ko-before",
+			"lang": "ko",
+			"stage": null,
+			"text": "아래 주소를 눌러 승인하면 끝납니다. 이 화면은 저절로 넘어갑니다. https://example.com/oauth/authorize?response_type=code&client_id=capture-client&redirect_uri=http%3A%2F%2Flocalhost%3A1455%2Fauth%2Fcallback&scope=profile+offline_access&code_challenge_method=S256&code_challenge=capture-challenge-capture-challenge-capture&state=",
+			"mains": [
+				"로그인"
+			],
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": [],
+			"next": false,
+			"sent": [
+				"POST /api/accounts/login",
+				"POST /api/accounts/login/answer"
+			],
+			"tabs": [
+				"https://example.com/oauth/authorize?response_type=code&client_id=capture-client&redirect_uri=http%3A%2F%2Flocalhost%3A1455%2Fauth%2Fcallback&scope=profile+offline_access&code_challenge_method=S256&code_challenge=capture-challenge-capture-challenge-capture&state=capture-state-capture-state"
+			]
+		},
+		{
+			"name": "setup-waiting-claude-390-dark-ko-before",
+			"lang": "ko",
+			"stage": null,
+			"text": "아래 주소를 눌러 승인하면 끝납니다. 이 화면은 저절로 넘어갑니다. https://example.com/oauth/authorize?response_type=code&client_id=capture-client&redirect_uri=http%3A%2F%2Flocalhost%3A1455%2Fauth%2Fcallback&scope=profile+offline_access&code_challenge_method=S256&code_challenge=capture-challenge-capture-challenge-capture&state=",
+			"mains": [
+				"로그인"
+			],
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": [],
+			"next": false,
+			"sent": [
+				"POST /api/accounts/login",
+				"POST /api/accounts/login/answer"
+			],
+			"tabs": [
+				"https://example.com/oauth/authorize?response_type=code&client_id=capture-client&redirect_uri=http%3A%2F%2Flocalhost%3A1455%2Fauth%2Fcallback&scope=profile+offline_access&code_challenge_method=S256&code_challenge=capture-challenge-capture-challenge-capture&state=capture-state-capture-state"
+			]
+		},
+		{
+			"name": "setup-waiting-claude-reloaded-1440-light-ko-before",
+			"lang": "ko",
+			"stage": null,
+			"text": "아래 주소를 눌러 승인하면 끝납니다. 이 화면은 저절로 넘어갑니다. https://example.com/oauth/authorize?response_type=code&client_id=capture-client&redirect_uri=http%3A%2F%2Flocalhost%3A1455%2Fauth%2Fcallback&scope=profile+offline_access&code_challenge_method=S256&code_challenge=capture-challenge-capture-challenge-capture&state=",
+			"mains": [
+				"로그인"
+			],
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": [],
+			"next": false,
+			"sent": [
+				"POST /api/accounts/login",
+				"POST /api/accounts/login/answer"
+			],
+			"tabs": [
+				"https://example.com/oauth/authorize?response_type=code&client_id=capture-client&redirect_uri=http%3A%2F%2Flocalhost%3A1455%2Fauth%2Fcallback&scope=profile+offline_access&code_challenge_method=S256&code_challenge=capture-challenge-capture-challenge-capture&state=capture-state-capture-state"
+			]
+		},
+		{
+			"name": "setup-waiting-claude-reloaded-1440-dark-ko-before",
+			"lang": "ko",
+			"stage": null,
+			"text": "아래 주소를 눌러 승인하면 끝납니다. 이 화면은 저절로 넘어갑니다. https://example.com/oauth/authorize?response_type=code&client_id=capture-client&redirect_uri=http%3A%2F%2Flocalhost%3A1455%2Fauth%2Fcallback&scope=profile+offline_access&code_challenge_method=S256&code_challenge=capture-challenge-capture-challenge-capture&state=",
+			"mains": [
+				"로그인"
+			],
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": [],
+			"next": false,
+			"sent": [
+				"POST /api/accounts/login",
+				"POST /api/accounts/login/answer"
+			],
+			"tabs": [
+				"https://example.com/oauth/authorize?response_type=code&client_id=capture-client&redirect_uri=http%3A%2F%2Flocalhost%3A1455%2Fauth%2Fcallback&scope=profile+offline_access&code_challenge_method=S256&code_challenge=capture-challenge-capture-challenge-capture&state=capture-state-capture-state"
+			]
+		},
+		{
+			"name": "setup-waiting-claude-reloaded-390-light-ko-before",
+			"lang": "ko",
+			"stage": null,
+			"text": "아래 주소를 눌러 승인하면 끝납니다. 이 화면은 저절로 넘어갑니다. https://example.com/oauth/authorize?response_type=code&client_id=capture-client&redirect_uri=http%3A%2F%2Flocalhost%3A1455%2Fauth%2Fcallback&scope=profile+offline_access&code_challenge_method=S256&code_challenge=capture-challenge-capture-challenge-capture&state=",
+			"mains": [
+				"로그인"
+			],
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": [],
+			"next": false,
+			"sent": [
+				"POST /api/accounts/login",
+				"POST /api/accounts/login/answer"
+			],
+			"tabs": [
+				"https://example.com/oauth/authorize?response_type=code&client_id=capture-client&redirect_uri=http%3A%2F%2Flocalhost%3A1455%2Fauth%2Fcallback&scope=profile+offline_access&code_challenge_method=S256&code_challenge=capture-challenge-capture-challenge-capture&state=capture-state-capture-state"
+			]
+		},
+		{
+			"name": "setup-waiting-claude-reloaded-390-dark-ko-before",
+			"lang": "ko",
+			"stage": null,
+			"text": "아래 주소를 눌러 승인하면 끝납니다. 이 화면은 저절로 넘어갑니다. https://example.com/oauth/authorize?response_type=code&client_id=capture-client&redirect_uri=http%3A%2F%2Flocalhost%3A1455%2Fauth%2Fcallback&scope=profile+offline_access&code_challenge_method=S256&code_challenge=capture-challenge-capture-challenge-capture&state=",
+			"mains": [
+				"로그인"
+			],
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": [],
+			"next": false,
+			"sent": [
+				"POST /api/accounts/login",
+				"POST /api/accounts/login/answer"
+			],
+			"tabs": [
+				"https://example.com/oauth/authorize?response_type=code&client_id=capture-client&redirect_uri=http%3A%2F%2Flocalhost%3A1455%2Fauth%2Fcallback&scope=profile+offline_access&code_challenge_method=S256&code_challenge=capture-challenge-capture-challenge-capture&state=capture-state-capture-state"
+			]
+		},
+		{
+			"name": "setup-done-1440-light-ko-before",
+			"lang": "ko",
+			"stage": null,
+			"text": null,
+			"mains": [
+				"로그인",
+				"다음"
+			],
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": [],
+			"next": true,
+			"sent": [
+				"POST /api/accounts/login",
+				"POST /api/accounts/login/answer"
+			],
+			"tabs": [
+				"https://example.com/oauth/authorize?response_type=code&client_id=capture-client&redirect_uri=http%3A%2F%2Flocalhost%3A1455%2Fauth%2Fcallback&scope=profile+offline_access&code_challenge_method=S256&code_challenge=capture-challenge-capture-challenge-capture&state=capture-state-capture-state"
+			]
+		},
+		{
+			"name": "setup-done-1440-dark-ko-before",
+			"lang": "ko",
+			"stage": null,
+			"text": null,
+			"mains": [
+				"로그인",
+				"다음"
+			],
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": [],
+			"next": true,
+			"sent": [
+				"POST /api/accounts/login",
+				"POST /api/accounts/login/answer"
+			],
+			"tabs": [
+				"https://example.com/oauth/authorize?response_type=code&client_id=capture-client&redirect_uri=http%3A%2F%2Flocalhost%3A1455%2Fauth%2Fcallback&scope=profile+offline_access&code_challenge_method=S256&code_challenge=capture-challenge-capture-challenge-capture&state=capture-state-capture-state"
+			]
+		},
+		{
+			"name": "setup-done-390-light-ko-before",
+			"lang": "ko",
+			"stage": null,
+			"text": null,
+			"mains": [
+				"로그인",
+				"다음"
+			],
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": [],
+			"next": true,
+			"sent": [
+				"POST /api/accounts/login",
+				"POST /api/accounts/login/answer"
+			],
+			"tabs": [
+				"https://example.com/oauth/authorize?response_type=code&client_id=capture-client&redirect_uri=http%3A%2F%2Flocalhost%3A1455%2Fauth%2Fcallback&scope=profile+offline_access&code_challenge_method=S256&code_challenge=capture-challenge-capture-challenge-capture&state=capture-state-capture-state"
+			]
+		},
+		{
+			"name": "setup-done-390-dark-ko-before",
+			"lang": "ko",
+			"stage": null,
+			"text": null,
+			"mains": [
+				"로그인",
+				"다음"
+			],
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": [],
+			"next": true,
+			"sent": [
+				"POST /api/accounts/login",
+				"POST /api/accounts/login/answer"
+			],
+			"tabs": [
+				"https://example.com/oauth/authorize?response_type=code&client_id=capture-client&redirect_uri=http%3A%2F%2Flocalhost%3A1455%2Fauth%2Fcallback&scope=profile+offline_access&code_challenge_method=S256&code_challenge=capture-challenge-capture-challenge-capture&state=capture-state-capture-state"
+			]
+		},
+		{
+			"name": "setup-failed-cancelled-1440-light-ko-before",
+			"lang": "ko",
+			"stage": null,
+			"text": null,
+			"mains": [
+				"로그인",
+				"로그인"
+			],
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": [],
+			"next": false,
+			"sent": [
+				"POST /api/accounts/login",
+				"POST /api/accounts/login/answer",
+				"POST /api/accounts/login/cancel"
+			],
+			"tabs": [
+				"https://example.com/oauth/authorize?response_type=code&client_id=capture-client&redirect_uri=http%3A%2F%2Flocalhost%3A1455%2Fauth%2Fcallback&scope=profile+offline_access&code_challenge_method=S256&code_challenge=capture-challenge-capture-challenge-capture&state=capture-state-capture-state"
+			]
+		},
+		{
+			"name": "setup-failed-cancelled-1440-dark-ko-before",
+			"lang": "ko",
+			"stage": null,
+			"text": null,
+			"mains": [
+				"로그인",
+				"로그인"
+			],
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": [],
+			"next": false,
+			"sent": [
+				"POST /api/accounts/login",
+				"POST /api/accounts/login/answer",
+				"POST /api/accounts/login/cancel"
+			],
+			"tabs": [
+				"https://example.com/oauth/authorize?response_type=code&client_id=capture-client&redirect_uri=http%3A%2F%2Flocalhost%3A1455%2Fauth%2Fcallback&scope=profile+offline_access&code_challenge_method=S256&code_challenge=capture-challenge-capture-challenge-capture&state=capture-state-capture-state"
+			]
+		},
+		{
+			"name": "setup-failed-cancelled-390-light-ko-before",
+			"lang": "ko",
+			"stage": null,
+			"text": null,
+			"mains": [
+				"로그인",
+				"로그인"
+			],
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": [],
+			"next": false,
+			"sent": [
+				"POST /api/accounts/login",
+				"POST /api/accounts/login/answer",
+				"POST /api/accounts/login/cancel"
+			],
+			"tabs": [
+				"https://example.com/oauth/authorize?response_type=code&client_id=capture-client&redirect_uri=http%3A%2F%2Flocalhost%3A1455%2Fauth%2Fcallback&scope=profile+offline_access&code_challenge_method=S256&code_challenge=capture-challenge-capture-challenge-capture&state=capture-state-capture-state"
+			]
+		},
+		{
+			"name": "setup-failed-cancelled-390-dark-ko-before",
+			"lang": "ko",
+			"stage": null,
+			"text": null,
+			"mains": [
+				"로그인",
+				"로그인"
+			],
+			"pageOverflow": false,
+			"cut": [],
+			"beyond": [],
+			"next": false,
+			"sent": [
+				"POST /api/accounts/login",
+				"POST /api/accounts/login/answer",
+				"POST /api/accounts/login/cancel"
+			],
+			"tabs": [
+				"https://example.com/oauth/authorize?response_type=code&client_id=capture-client&redirect_uri=http%3A%2F%2Flocalhost%3A1455%2Fauth%2Fcallback&scope=profile+offline_access&code_challenge_method=S256&code_challenge=capture-challenge-capture-challenge-capture&state=capture-state-capture-state"
+			]
+		}
+	],
+	"measures": []
+}

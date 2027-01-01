@@ -52,7 +52,7 @@ const REFUSALS: Readonly<Record<string, Text>> = {
 };
 
 export type AccountsApiService = Pick<AccountsService,
-	"providers" | "accounts" | "status" | "startLogin" | "view" | "answer" | "cancelLogin" | "setApiKey" | "logout" | "pin" | "remove" | "reset" | "order" | "test">;
+	"providers" | "accounts" | "status" | "startLogin" | "view" | "answer" | "cancelLogin" | "markOpened" | "markSeen" | "setApiKey" | "logout" | "pin" | "remove" | "reset" | "order" | "test">;
 
 export interface AccountsApiDeps {
 	readonly service: AccountsApiService;
@@ -194,6 +194,10 @@ export class AccountsApi {
 		"/login": { GET: async (owner) => ({ login: this.deps.service.view(owner) }), POST: (owner, body) => this.start(owner, body, false) },
 		"/login/answer": { POST: (owner, body) => this.answerMac(owner, body) },
 		"/login/cancel": { POST: (owner) => this.cancel(owner) },
+		// Work 47ca2c5d: what the Mac's page did with its login, kept in the login view because the page may load again: it opened the
+		// sign-in address, and it showed the end. Neither reaches the engine. A phone has no such route: the app keeps its own screen.
+		"/login/opened": { POST: async (owner) => ({ login: this.deps.service.markOpened(owner) }) },
+		"/login/seen": { POST: async (owner) => ({ login: this.deps.service.markSeen(owner) }) },
 		// Bug 758: read when the page opens its terminal help. Not in the status or health, which other callers read too.
 		"/terminal": { GET: async () => ({ command: await this.deps.loginCommand() }) },
 		"/key": { POST: (owner, body) => this.key(owner, body) },

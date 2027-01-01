@@ -19,7 +19,7 @@ const SERVICE = "src/accounts/service.ts";
 const region = (anchor: string): MutationRegion => ({ file: SERVICE, anchor });
 export const MUTATION_REGIONS: Readonly<Record<string, readonly MutationRegion[]>> = {
 	start: [region("async startLogin("), region("function sameOwner(")],
-	answer: [region("async answer("), region("function claudeMethod("), region("private snapshot(")],
+	answer: [region("async answer("), region("function claudeMethod("), region("private snapshot("), region("markOpened(owner: LoginOwner)"), region("markSeen(owner: LoginOwner)")],
 	cancel: [region("async cancelLogin("), region("private async cancelRunning(")],
 	dispatch: [region("onEvent(event: AccountsEvent): boolean {")],
 	login: [region("private loginEvent("), region("function httpsUrl(")],
@@ -158,6 +158,51 @@ const lastLog = (r: Rig) => JSON.parse((r.logs.at(-1) ?? "").replace(/^accounts_
 const params = (r: Rig, type: string) => r.calls.filter((call) => call.type === type).map((call) => call.params);
 
 export const GUARDS: readonly Guard<Modules>[] = [
+	{
+		name: "answer: the starter's press on the sign-in address stays in the view, only for a running login that has an address",
+		async run(m) {
+			const r = rig(m);
+			strictEqual(r.svc.markOpened(MAC), null);
+			await r.svc.startLogin("zgw-fake-oauth", MAC);
+			// Before the address there is nothing the starter could have opened.
+			deepStrictEqual(r.svc.markOpened(MAC), { provider: "zgw-fake-oauth", phase: "starting" });
+			r.emit("auth_login_url", { provider: "zgw-fake-oauth", url: "https://example.com/a" });
+			const waiting = { provider: "zgw-fake-oauth", phase: "url", url: "https://example.com/a" };
+			// Another surface neither marks the login nor sees it.
+			strictEqual(r.svc.markOpened(PHONE), null);
+			deepStrictEqual(r.svc.view(MAC), waiting);
+			const sent = r.calls.length;
+			deepStrictEqual(r.svc.markOpened(MAC), { ...waiting, opened: true });
+			// The mark stays while the login goes on, a second press changes nothing, and the engine hears of neither.
+			r.emit("extension_ui_request", { id: "d1", method: "input", title: "Paste the code" });
+			deepStrictEqual([r.svc.view(MAC)?.phase, r.svc.view(MAC)?.opened, r.svc.markOpened(MAC)?.opened, r.calls.length], ["prompt", true, true, sent]);
+			// The next login is a new one: its address has not been opened.
+			r.emit("auth_login_end", { provider: "zgw-fake-oauth", success: false, error: "Login cancelled" });
+			await settle();
+			deepStrictEqual(await r.svc.startLogin("zgw-fake-oauth", MAC), { provider: "zgw-fake-oauth", phase: "starting" });
+		},
+	},
+	{
+		name: "answer: the end of a login is marked seen by its starter alone and only once it has ended; a read marks nothing",
+		async run(m) {
+			const r = rig(m);
+			strictEqual(r.svc.markSeen(MAC), null);
+			await r.svc.startLogin("zgw-fake-oauth", MAC);
+			// A running login has no end that a page could have shown.
+			deepStrictEqual(r.svc.markSeen(MAC), { provider: "zgw-fake-oauth", phase: "starting" });
+			r.emit("auth_login_end", { provider: "zgw-fake-oauth", success: false, error: "Login cancelled" });
+			await settle();
+			const ended = { provider: "zgw-fake-oauth", phase: "failed", error: "cancelled" };
+			// Every page reads the view; reading it twice leaves the end untold.
+			deepStrictEqual([r.svc.view(MAC), r.svc.view(MAC)], [ended, ended]);
+			strictEqual(r.svc.markSeen(PHONE), null);
+			deepStrictEqual(r.svc.view(MAC), ended);
+			const sent = r.calls.length;
+			deepStrictEqual([r.svc.markSeen(MAC), r.svc.view(MAC), r.calls.length], [{ ...ended, seen: true }, { ...ended, seen: true }, sent]);
+			// The next login starts untold again.
+			deepStrictEqual(await r.svc.startLogin("zgw-fake-oauth", MAC), { provider: "zgw-fake-oauth", phase: "starting" });
+		},
+	},
 	{
 		name: "start: a login opens the accounts session without zgw_conv and only its starter sees the view",
 		async run(m) {

@@ -1,0 +1,143 @@
+{
+	"base": "8de3a14ff4c31dae272c37118b60ec16d9ab71b6",
+	"at": "2027-01-01T06:50:06.087Z",
+	"failBefore": 25,
+	"failNow": 0,
+	"suites": [
+		{
+			"suite": "test/unit/accounts-web.guards.ts",
+			"guards": 46,
+			"failBefore": [
+				{
+					"guard": "constants-the-engine-facts-and-paths-the-page-repeats-equal-the-gateways",
+					"failure": "Object.entries requires that input parameter not be null or undefined"
+				},
+				{
+					"guard": "login-the-view-keeps-prompts-verbatim-links-only-https-and-marks-the-device-code-option",
+					"failure": "Expected values to be strictly deep-equal:"
+				},
+				{
+					"guard": "login-a-sign-in-that-ends-in-the-browser-keeps-its-typed-question-as-the-spare-way-and-any-other-asks-it",
+					"failure": "Expected values to be strictly deep-equal:"
+				},
+				{
+					"guard": "login-the-state-a-sign-in-shows-follows-the-gateways-view-and-whether-its-address-was-opened",
+					"failure": "{\"provider\":\"zgw-fake-oauth\",\"phase\":\"starting\"}"
+				},
+				{
+					"guard": "login-the-browser-method-of-claude-comes-first-as-recommended-and-every-other-option-stays-as-the-engine-sends-it",
+					"failure": "Expected values to be strictly deep-equal:"
+				},
+				{
+					"guard": "login-every-end-has-its-own-line-and-a-failure-carries-the-engines-message",
+					"failure": "Expected values to be strictly equal:"
+				},
+				{
+					"guard": "panel-the-chatgpt-device-code-option-opens-the-same-help-inside-the-sign-in-and-never-sends-an-answer",
+					"failure": "Expected values to be strictly deep-equal:"
+				},
+				{
+					"guard": "panel-an-oauth-sign-in-asks-its-method-opens-its-address-polls-once-a-second-and-ends-with-the-account-listed",
+					"failure": "missing [data-part=\"login-more\"]"
+				},
+				{
+					"guard": "panel-the-address-state-shows-three-steps-and-one-main-button-and-keeps-the-address-and-the-spare-field-in-a-fold",
+					"failure": "Expected values to be strictly deep-equal:"
+				},
+				{
+					"guard": "panel-the-method-question-of-claude-offers-the-browser-method-first-as-the-recommended-main-button-with-a-reason-under-each",
+					"failure": "Expected values to be strictly deep-equal:"
+				},
+				{
+					"guard": "panel-a-press-on-the-button-turns-the-sign-in-to-waiting-tells-the-gateway-once-and-opening-the-page-again-sends-nothing",
+					"failure": "missing [data-part=\"login-more\"]"
+				},
+				{
+					"guard": "panel-a-page-that-loads-again-shows-the-waiting-state-from-the-gateways-view-without-a-press",
+					"failure": "missing [data-part=\"login-steps\"]"
+				},
+				{
+					"guard": "panel-cancel-ends-the-sign-in-with-one-sentence-and-one-button-to-sign-in-again-and-a-refused-start-reads-as-an-error-line",
+					"failure": "missing [data-part=\"login-end\"]"
+				},
+				{
+					"guard": "panel-an-end-no-page-has-shown-is-told-once-when-the-page-comes-back-and-a-running-sign-in-keeps-exactly-one-poll",
+					"failure": "missing [data-part=\"login-end\"]"
+				},
+				{
+					"guard": "panel-sign-in-again-starts-the-same-sign-in-anew-and-the-end-goes-with-the-users-next-action",
+					"failure": "undefined is not an object (evaluating 'root.querySelector')"
+				},
+				{
+					"guard": "panel-the-providers-own-button-steps-back-while-the-panel-has-the-way-on-and-a-sign-in-under-other-opens-that-list",
+					"failure": "Expected values to be strictly deep-equal:"
+				},
+				{
+					"guard": "panel-a-language-change-writes-every-text-of-the-page-in-an-open-question-again",
+					"failure": "missing [data-part=\"login-address-note\"]"
+				},
+				{
+					"guard": "panel-a-language-change-keeps-the-questions-field-with-what-was-typed-its-fold-and-the-engines-texts",
+					"failure": "missing [data-part=\"login-more\"]"
+				},
+				{
+					"guard": "panel-a-language-change-makes-every-result-line-again-and-keeps-a-sentence-the-gateway-wrote",
+					"failure": "missing [data-part=\"login-end-line\"]"
+				}
+			],
+			"failNow": []
+		},
+		{
+			"suite": "test/unit/onboarding-web.guards.ts",
+			"guards": 13,
+			"failBefore": [
+				{
+					"guard": "mount-setup-opens-the-settings-on-the-accounts-step-with-its-title-and-puts-the-enrollment-behind-the-app",
+					"failure": "Expected values to be strictly equal:"
+				}
+			],
+			"failNow": []
+		},
+		{
+			"suite": "test/unit/accounts-service.guards.ts",
+			"guards": 51,
+			"failBefore": [
+				{
+					"guard": "answer: the starter's press on the sign-in address stays in the view, only for a running login that has an address",
+					"failure": "r.svc.markOpened is not a function. (In 'r.svc.markOpened(MAC)', 'r.svc.markOpened' is undefined)"
+				},
+				{
+					"guard": "answer: the end of a login is marked seen by its starter alone and only once it has ended; a read marks nothing",
+					"failure": "r.svc.markSeen is not a function. (In 'r.svc.markSeen(MAC)', 'r.svc.markSeen' is undefined)"
+				}
+			],
+			"failNow": []
+		},
+		{
+			"suite": "test/unit/accounts-api.guards.ts",
+			"guards": 27,
+			"failBefore": [
+				{
+					"guard": "routing: every route x caller class x install kind answers its exact status, no-store, and no secret",
+					"failure": "npm POST /api/accounts/login/opened as mac-loopback: {\"error\":\"not_found\"}"
+				},
+				{
+					"guard": "writes: the Mac's page marks its sign-in address opened and the end seen and gets the view back; nothing else does",
+					"failure": "Expected values to be strictly deep-equal:"
+				}
+			],
+			"failNow": []
+		},
+		{
+			"suite": "test/unit/accounts-sign-in-language.guards.ts",
+			"guards": 16,
+			"failBefore": [
+				{
+					"guard": "around-the-panel-result-line-after-cancel",
+					"failure": "no result line"
+				}
+			],
+			"failNow": []
+		}
+	]
+}

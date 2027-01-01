@@ -89,6 +89,8 @@ interface Login {
 	progress?: string;
 	prompt?: LoginPrompt;
 	method?: ClaudeLoginMethod;
+	opened?: true;
+	seen?: true;
 	error?: string;
 	message?: string;
 	stopDeadline?: () => void;
@@ -335,6 +337,23 @@ export class AccountsService {
 		await this.respond(dialogId, typeof answer === "string" ? { value: answer } : { cancelled: true });
 		this.changed();
 		return this.snapshot(login);
+	}
+
+	/**
+	 * Work 47ca2c5d: the starter pressed what opens the sign-in address (types.ts LoginView.opened). Only a running login that
+	 * has an address takes the mark; the engine hears nothing of it.
+	 */
+	markOpened(owner: LoginOwner): LoginView | null {
+		const login = this.running();
+		if (login !== null && sameOwner(login.owner, owner) && login.url !== undefined) login.opened = true;
+		return this.view(owner);
+	}
+
+	/** Work 47ca2c5d: the starter's page showed how the login ended (types.ts LoginView.seen). A running login has no end to mark. */
+	markSeen(owner: LoginOwner): LoginView | null {
+		const login = this.login;
+		if (login !== null && sameOwner(login.owner, owner) && !RUNNING.has(login.phase)) login.seen = true;
+		return this.view(owner);
 	}
 
 	/** Ends the running login (D6: only its starter). Its end event then marks it failed/cancelled. */
@@ -758,6 +777,8 @@ export class AccountsService {
 			...(login.progress === undefined ? {} : { progress: login.progress }),
 			...(login.prompt === undefined ? {} : { prompt: { ...login.prompt } }),
 			...(login.method === undefined ? {} : { method: login.method }),
+			...(login.opened === undefined ? {} : { opened: login.opened }),
+			...(login.seen === undefined ? {} : { seen: login.seen }),
 			...(login.error === undefined ? {} : { error: login.error }),
 			...(login.message === undefined ? {} : { message: login.message }),
 		};

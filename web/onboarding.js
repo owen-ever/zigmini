@@ -149,6 +149,8 @@ export function mountSetup(deps) {
 		deps.steps.hidden = false;
 		deps.intro.hidden = false;
 		deps.foot.hidden = false;
+		// Work 47ca2c5d: a hook for a guide that points at the thing to press; it is the way on whenever it is not disabled.
+		deps.next.setAttribute("data-action", "setup-next");
 		deps.back.onclick = () => go("back");
 		deps.skip.onclick = () => go("skip");
 		deps.next.onclick = () => setupView(s.at, s.ready).finish ? deps.navigate("/") : go("next");

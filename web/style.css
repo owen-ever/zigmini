@@ -984,7 +984,7 @@ select option { background: var(--pop); color: var(--ink); }
 .account-provider[data-provider="chatgpt-subscription"] > .account-head .device-main::before { background: var(--chatgpt); }
 .accounts-body:has([data-state="needs_attention"]) > [data-part="summary"] { color: var(--danger-ink); }
 .accounts-body [data-action="retry"], .schedules-body [data-action="retry"] { align-self: flex-start; }
-.account-row, .schedule-record, .account-login { padding-top: 14px; border-top: 1px solid var(--line); }
+.account-row, .schedule-record, .account-login, .account-end { padding-top: 14px; border-top: 1px solid var(--line); }
 :is(.account-head, .schedule-head, .schedule-record) .device-main { flex: 1 1 180px; }
 .account-row .device-main { flex: none; }
 .account-actions { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -995,6 +995,35 @@ select option { background: var(--pop); color: var(--ink); }
 .account-prompt .update-ask-text, .account-login .update-link { overflow-wrap: anywhere; }
 .account-spare { display: flex; flex-direction: column; gap: 0; transition: gap var(--move-close) var(--move-ease); }
 .account-spare[open] { gap: 8px; transition-duration: var(--move-open); }
+/* A sign-in (work 47ca2c5d), top to bottom: the line of its state, the numbered steps, the one button that opens the provider's
+   page, then the ways for when that does not work. Each state has its own words and its own mark (a turning mark while it starts
+   or waits, a check when it is over, an alert when it failed), so no state differs from another by its colour alone. The mark
+   turns only while a sign-in runs, and stands still in the low-spec look and with reduced motion (DESIGN.md 6). */
+.account-login { gap: 12px; }
+.account-login > .update-line, .account-end > .update-line { display: flex; align-items: flex-start; gap: 8px; font-size: 14px; line-height: 20px; color: var(--ink-strong); }
+.account-turning::before { content: ""; flex: none; width: 16px; height: 16px; margin-top: 2px; background: var(--accent-ink); mask: var(--i-loader) center / contain no-repeat; animation: account-turn 1.6s linear infinite; }
+@keyframes account-turn { to { rotate: 360deg; } }
+:root[data-lite] .account-turning::before { animation: none; }
+@media (prefers-reduced-motion: reduce) { .account-turning::before { animation: none; } }
+/* The stylesheet draws the number of a step, so a step's text is its words alone. */
+.account-steps { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; counter-reset: account-step; }
+.account-steps > li { display: flex; align-items: flex-start; gap: 10px; font-size: 13px; line-height: 20px; color: var(--ink); counter-increment: account-step; }
+.account-steps > li::before { content: counter(account-step); flex: none; display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--chip); font-size: 12px; font-weight: 700; line-height: 17px; color: var(--ink); font-variant-numeric: tabular-nums; }
+/* The link that opens the provider's page: the main button while it is the thing to press, a plain one once it was pressed. */
+.account-open { text-decoration: none; }
+.account-open.update-run { min-height: 44px; padding: 0 18px; border-radius: var(--r-row); font-size: 14px; line-height: 20px; }
+.account-open::after { content: ""; flex: none; width: 15px; height: 15px; background: currentColor; mask: var(--i-arrow-up-right) center / contain no-repeat; }
+/* The methods to choose from: a method with its reason takes a line of its own; methods without one stand beside each other. */
+.account-methods { align-self: stretch; display: flex; flex-wrap: wrap; gap: 12px 8px; margin: 0; padding: 0; list-style: none; }
+.account-method { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; min-width: 0; }
+.account-method:has(> .update-note, > .account-prompt:not(:empty)) { flex: 1 0 100%; }
+.account-method > :is(.update-note, .account-prompt) { flex: 1 0 100%; }
+.account-recommended { font-size: 12px; font-weight: 700; line-height: 17px; color: var(--accent-ink); }
+.account-end { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
+.account-end > .update-line::before { content: ""; flex: none; width: 18px; height: 18px; margin-top: 1px; background: var(--danger-ink); mask: var(--i-circle-alert) center / contain no-repeat; }
+.account-end[data-stage="done"] > .update-line { font-weight: 700; color: var(--ok-ink); }
+.account-end[data-stage="done"] > .update-line::before { background: var(--ok-ink); mask-image: var(--i-circle-check); }
+.account-end[data-stage="failed"] > .update-line { color: var(--danger-ink); }
 .accounts-body [data-part="front-host"] { display: flex; align-items: center; gap: 8px; }
 .accounts-body > .update-note.warn, .schedule-blocked { color: var(--danger-ink); }
 /* The runs share one card, with a line between them; the button that adds one stands beside the title. */

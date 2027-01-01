@@ -4,6 +4,12 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- **Signing in to a model account says at each moment what to press, when to wait, and when it's over** (improvement 1032, work 47ca2c5d). People who aren't developers didn't know that they had to press the address, or that they had to come back and wait, and pressed something else meanwhile.
+  - Claude asks for the way to sign in. **Sign in with the browser** comes first with the word **Recommended** and the reason: you only approve, and there's no code to copy. The other way stays.
+  - Then there's one button, **Open the sign-in page**, with three numbered steps. After the press the page says that it waits and that you don't have to press anything, with a turning mark. At the end it shows **Signed in** with a check. If it failed, or you cancelled, it says so in one sentence with one button to sign in again.
+  - If you load the page again while it waits, it still waits and doesn't start over. An end that came while no page looked is told once.
+  - The address itself and the field for a code are under **If it does not work**. It's the same in the settings. ChatGPT goes straight to its sign-in page.
+  - Compatibility: nothing to do. The gateway has two new paths for its own page, `POST /api/accounts/login/opened` and `/seen`; a phone can't use them.
 ## 4.2.1-beta - 2027-01-01
 
 Regular release, Android versionCode 71, new engine `0.0.7-beta` (before: `0.0.6-beta`, still based on OMO 5.1.188). The last number goes up, because this version brings fixes only. The one new button, **Close the port**, belongs to the fix of 825. Fixed in the engine: 1002 (computer use gets its program again, and the comment checker is checked before it starts), 1003 (finding files in folders on Windows) and 1004 to 1007 (four things that didn't work on a computer without programs for developers). Fixed in the gateway: 1001 (main shows as answering until its answer is there when you update while it uses a tool) and 825 (an old phone port in the Windows firewall is shown and can be closed). Development only: 990 and 1015. The release notes are in `docs/releases/4.2.1-beta.md` and `docs/releases/4.2.1-beta.ko.md`.

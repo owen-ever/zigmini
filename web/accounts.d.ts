@@ -6,6 +6,8 @@ export const PRIMARY_PROVIDERS: readonly string[];
 export const DEVICE_CODE_LABEL: string;
 export const ACCOUNT_NAME_PROMPT_PREFIX: string;
 export const CLAUDE_BROWSER_METHOD: string;
+/** Work 47ca2c5d: the Claude sign-in methods the page names itself, by the engine's label; `key` leads to accounts.method.<key>. */
+export const CLAUDE_METHODS: Readonly<Record<string, { readonly key: string; readonly recommended: boolean }>>;
 export const LOGIN_POLL_MS: number;
 
 export type ProviderState = "ok" | "needs_attention" | "none";
@@ -38,6 +40,8 @@ export interface ProviderEntry {
 export interface LoginEntry {
 	readonly provider: string;
 	readonly phase: string;
+	/** The account a sign-in again is for; none on a sign-in that adds one. */
+	readonly slotId?: string;
 	readonly url?: string;
 	readonly progress?: string;
 	readonly prompt?: {
@@ -51,6 +55,10 @@ export interface LoginEntry {
 	};
 	/** Bug 620: the Claude method the starter picked ("browser" or "copy_code"). */
 	readonly method?: string;
+	/** Work 47ca2c5d: the starter pressed what opens the address; the page then waits. */
+	readonly opened?: boolean;
+	/** Work 47ca2c5d: a page has shown how the login ended; no page shows it again. */
+	readonly seen?: boolean;
 	readonly error?: string;
 	readonly message?: string;
 }
@@ -89,25 +97,43 @@ export interface AccountRow {
 	readonly canUp: boolean;
 	readonly canDown: boolean;
 }
+export interface LoginPanelOption {
+	/** The engine's label, which is also the answer. */
+	readonly label: string;
+	/** Dictionary keys of the page's own name of the method and of why to take it; null for an option the page does not name. */
+	readonly name: string | null;
+	readonly reason: string | null;
+	readonly recommended: boolean;
+	readonly terminalOnly: boolean;
+}
+/** Work 47ca2c5d: the state a sign-in shows. */
+export type LoginStage = "starting" | "choose" | "ask" | "other" | "open" | "waiting" | "done" | "failed";
 export interface LoginPanelPrompt {
 	readonly dialogId: string;
 	readonly title: string;
 	readonly message: string | null;
 	readonly placeholder: string | null;
 	readonly kind: "select" | "input" | "other";
-	readonly options: readonly { readonly label: string; readonly terminalOnly: boolean }[];
+	/** The recommended method first; the others in the engine's order. */
+	readonly options: readonly LoginPanelOption[];
+	/** True when the page names every option of a method question and so asks it in its own words. */
+	readonly known: boolean;
 	/** The dictionary key of the helper line; null for every provider but Claude and ChatGPT. */
 	readonly helper: string | null;
 	/** False only for the name of another Claude account: every other typed answer goes into a password field. */
 	readonly masked: boolean;
-	/** Bug 620: the code prompt of a Claude Browser login, drawn folded as a spare way. */
+	/** Bug 620: the typed prompt of a sign-in that ends in the browser, drawn in the fold as a spare way. */
 	readonly spare: boolean;
 }
 export interface LoginPanel {
 	readonly provider: string;
 	readonly phase: string;
 	readonly running: boolean;
+	readonly stage: LoginStage;
 	readonly link: string | null;
+	readonly opened: boolean;
+	/** Dictionary keys of the numbered steps of the state; empty where it has none. */
+	readonly steps: readonly string[];
 	readonly progress: string | null;
 	readonly prompt: LoginPanelPrompt | null;
 	readonly line: string;
@@ -141,7 +167,10 @@ export interface AccountsElement<Self> {
 	placeholder: string;
 	spellcheck: boolean;
 	onclick: ((event: never) => unknown) | null;
+	/** Only a `details` has it: the list of the other providers opens for a sign-in that stands in it. */
+	open?: boolean;
 	readonly isConnected: boolean;
+	readonly classList: { toggle(name: string, force?: boolean): boolean };
 	setAttribute(name: string, value: string): void;
 	getAttribute(name: string): string | null;
 	append(...nodes: (Self | string)[]): void;
