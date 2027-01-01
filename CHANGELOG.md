@@ -4,6 +4,8 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- Release evidence: the publish records of 4.2.1-beta and of its engine `0.0.7-beta` (work 45c181a2): the packs, the publish metadata, the checks before the publish (a fresh install 9/0, the setup page 11/0, the update from 4.2.0-beta 10/0) and the update of the operator's Mac. Why: they show which packages were published, and that they install and update. Docs only; no behavior change.
+
 ## 4.2.1-beta - 2027-01-01
 
 Regular release, Android versionCode 71, new engine `0.0.7-beta` (before: `0.0.6-beta`, still based on OMO 5.1.188). The last number goes up, because this version brings fixes only. The one new button, **Close the port**, belongs to the fix of 825. Fixed in the engine: 1002 (computer use gets its program again, and the comment checker is checked before it starts), 1003 (finding files in folders on Windows) and 1004 to 1007 (four things that didn't work on a computer without programs for developers). Fixed in the gateway: 1001 (main shows as answering until its answer is there when you update while it uses a tool) and 825 (an old phone port in the Windows firewall is shown and can be closed). Development only: 990 and 1015. The release notes are in `docs/releases/4.2.1-beta.md` and `docs/releases/4.2.1-beta.ko.md`.
