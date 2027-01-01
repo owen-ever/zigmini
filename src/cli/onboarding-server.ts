@@ -4,6 +4,7 @@ import { join, resolve } from "node:path";
 import { acceptConsent, CONSENT_WORD, type ConsentContext } from "../consent/consent.ts";
 import type { EnginePhase } from "../engine/install.ts";
 import { removeLeftovers } from "../engine/install-folder.ts";
+import { localRequest } from "../local-request.ts";
 import { macOnly } from "../owner-guard.ts";
 import { fromOtherSite, ownFramesOnly } from "../page-origin.ts";
 import { isLanguage, type Language, localize } from "./messages.ts";
@@ -147,7 +148,7 @@ export function runningPage(dir: string, home: string, alive: (pid: number) => b
 /** Asks a running page for a new one-time address, or to stop. Null when it does not answer or has ended. */
 export async function askPage(page: RunningPage, action: "reopen" | "stop"): Promise<string | null> {
 	try {
-		const response = await fetch(`http://127.0.0.1:${page.port}/${action}`, { method: "POST", headers: { [SETUP_KEY_HEADER]: page.key }, signal: AbortSignal.timeout(ASK_MS) });
+		const response = await localRequest(`http://127.0.0.1:${page.port}/${action}`, { method: "POST", headers: { [SETUP_KEY_HEADER]: page.key }, signal: AbortSignal.timeout(ASK_MS) });
 		const { url } = await response.json() as { readonly url?: unknown };
 		return response.ok && typeof url === "string" ? url : null;
 	} catch {
