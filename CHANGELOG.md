@@ -20,6 +20,7 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
   - This only concerns a gateway that ends or is restarted during the move, which takes up to two minutes while main uses a tool. The restart that belongs to the update comes earlier.
   - There's nothing to set or to migrate. The new version brings both the program that asks and the gateway that answers, so this already helps with the update to it.
 - Patch notes: recorded bug 1018 (work 690a2695, docs only). On a Mac, `zigmini doctor --fix` restarts the bridge when it runs while the gateway is still connecting to the engine, and that ends running work. Why: it reads "still connecting" as "broken". We found it in the code while looking for other places like bug 1017, and nobody has reported it. Nothing is fixed yet, and there's no behavior change.
+- Patch notes: three open items are written down in `docs/patch-notes-next.md` (work 75ccb18d). Bug 1024: a work that waits for an answer keeps starting turns, and uses tokens, after main sends it an instruction. Bug 1025: the cleanup list of the temporary folder can offer a Git worktree with unmerged or uncommitted work. Item 1040: six code mutants survived the full mutation run; five are gaps in the tests and one is a line that isn't needed. Why: so that the causes and the places in the code are known when somebody fixes them. Docs only; no behavior change.
 
 ## 4.2.1-beta - 2027-01-01
 
