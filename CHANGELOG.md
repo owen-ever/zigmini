@@ -5,6 +5,7 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 ## Unreleased
 
 - Release evidence: the publish records of 4.2.1-beta and of its engine `0.0.7-beta` (work 45c181a2): the packs, the publish metadata, the checks before the publish (a fresh install 9/0, the setup page 11/0, the update from 4.2.0-beta 10/0) and the update of the operator's Mac. Why: they show which packages were published, and that they install and update. Docs only; no behavior change.
+- Patch notes: three open items are written down in `docs/patch-notes-next.md` (work 75ccb18d). Bug 1024: a work that waits for an answer keeps starting turns, and uses tokens, after main sends it an instruction. Bug 1025: the cleanup list of the temporary folder can offer a Git worktree with unmerged or uncommitted work. Item 1040: six code mutants survived the full mutation run; five are gaps in the tests and one is a line that isn't needed. Why: so that the causes and the places in the code are known when somebody fixes them. Docs only; no behavior change.
 
 ## 4.2.1-beta - 2027-01-01
 
