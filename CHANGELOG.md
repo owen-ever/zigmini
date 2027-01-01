@@ -4,6 +4,10 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- **On Windows, zigmini finds the command of the Aside browser, also when you install Aside after zigmini** (improvement 1075, work 3bc10779, operator decision). Before, an agent that wanted to use Aside got "command not found", even after a restart. Why: zigmini keeps the search path (PATH) of the day it was set up, and Aside's folder wasn't on it yet. The Aside tool of registered agents looked only where a Mac keeps the command.
+  - The engine's PATH on Windows now ends with the folder that Aside's installer uses, and the tool looks there, too. The command is found as soon as it's installed. Another `aside` earlier on your PATH still wins. On a Mac nothing changes.
+  - The update is enough; there's nothing to set up again. The manual and the tour don't recommend Aside on Windows yet. That follows once jobs in the browser itself are checked on a real Windows computer.
+- Patch notes: recorded 1085 and 1086, found on the way and not changed: a Mac keeps its PATH in the same way, and the Aside tool gives an unclear reason when Aside isn't installed. Docs only.
 - **With a zigmini on Windows, the app no longer shows "Voice on the Mac"** (bug 1072, work 68c6308b, operator decision). The gateway screen and the language screen said that the voice of the Mac was off and told you to install it in the web settings on the Mac, but the Windows version has no voice. Why: a gateway answers "voice can't be installed here" both on Windows and on a Mac whose own scripts set up the voice, and the app always took it for the Mac.
   - The whole group is gone there, with its title and its hint. Nothing stands in its place. On a Mac nothing changes. Should a later version bring voice to Windows, the row comes back by itself.
   - On the first connection the row also doesn't flash up any more before the app knows which computer it talks to. The app needs the update; the gateway doesn't change.

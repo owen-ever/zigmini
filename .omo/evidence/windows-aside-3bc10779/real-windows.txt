@@ -1,0 +1,53 @@
+# Windows 10 22H2, an account without administrator rights, a test zigmini with its own home, ports, names and Bun folder.
+# config.env of the test home holds the PATH that setup saves when Aside isn't there yet: <T>\bun\bin;C:\Program Files\Git\cmd;C:\Windows\System32;C:\Windows\System32\WindowsPowerShell\v1.0
+# The Aside CLI 2.26.1231.858 is installed, and the PATH of the account holds its folder. The model is a fake one that asks for the shell tool.
+
+===== before: package 9.44.0-beta (the code of 8c2be601b, the same as 6b8e39644 in host/omo-bridge, src/engine and src/supervisor)
+### 01:43:16 [t] say CHECK_ASIDE
+isolation home=<T>\home port=30200 prefix=com.zigmini-test-3bc1-500 bun=<T>\bun
+01:43:17 main before: thread null, omo "ready"
+turn "completed" after 23595 ms, answer: ASIDE_RESULT WHERE
+/usr/bin/bash: line 1: type: aside: not found  
+VERSION
+/usr/bin/bash: line 1: aside: command not found
+EXIT_127
+REPL
+/usr/bin/bash: line 1: aside: command not found
+END My neighbour repairs old clocks in a small workshop near the station.
+
+===== before, after a restart
+### 01:44:07 [t] say CHECK_ASIDE after a restart
+isolation home=<T>\home port=30200 prefix=com.zigmini-test-3bc1-500 bun=<T>\bun
+01:44:09 main before: thread <T>\home\sessions\zgw-main.jsonl, omo "ready"
+turn "completed" after 6802 ms, answer: ASIDE_RESULT WHERE
+/usr/bin/bash: line 1: type: aside: not found
+VERSION
+/usr/bin/bash: line 1: aside: command not found
+EXIT_127
+REPL
+/usr/bin/bash: line 1: aside: command not found
+END
+
+===== after: updated with `zigmini update` to 9.45.0-beta (this branch), the same config.env
+### 01:48:41 [t] say CHECK_ASIDE after the update
+isolation home=<T>\home port=30200 prefix=com.zigmini-test-3bc1-500 bun=<T>\bun
+01:48:43 main before: thread <T>\home\sessions\zgw-main.jsonl, omo "ready"
+turn "completed" after 2650 ms, answer: ASIDE_RESULT WHERE
+aside is /c/Users/<account>/zgw-aside-3bc10779-t/profile/AppData/Local/Aside/CLI/current/aside
+VERSION
+2.26.1231.858
+EXIT_0
+REPL  
+Error: Aside isn't running on this machine, and the CLI couldn't open it (spawn <T>\pr
+ofile\AppData\Local\Aside\Application\Aside.exe ENOENT). Aside may not be installed.
+  - Ask the user to install Aside from https://aside.com/download, or
+  - control another machine / Aside Cloud instead: run 'aside login' once, then 'aside exec --host <host>' (see 'aside h
+ost list').
+END
+
+===== after: the shell tool of a work that main started (from the log of the fake model)
+01:49:33 request 4: 4 messages, words CHECK_ASIDE, last tool: "WHERE\naside is /c/Users/<account>/zgw-aside-3bc10779-t/profile/AppData/Local/Aside/CLI/current/aside\nVERSION\n2.26.1231.858\nEXIT_0\nREPL  \nError: Aside isn't running on this machine, and the CLI couldn't open it (spawn <REAL>\\zgw-aside-3bc10779-t\\pr\nofile\\App
+
+===== the Aside tool of registered agents, its code called on that computer
+before: FAIL the tool finds the CLI (0 ms) "~\\.local\\bin\\aside"
+after:  OK   the tool finds the CLI (0 ms) "~\\AppData\\Local\\Aside\\CLI\\current\\aside.exe"

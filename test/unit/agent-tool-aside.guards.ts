@@ -15,6 +15,8 @@ import { AsideBrowserSim, type SimBody, type SimHooks, type SimTab } from "../fi
 export interface Modules { readonly targets: typeof Targets; readonly aside: typeof Adapter }
 
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
+	{ file: "host/omo-bridge/agent-aside.ts", anchor: "export function asideBin(" },
+	{ file: "host/omo-bridge/agent-aside.ts", anchor: "export function asideSearchPath(" },
 	{ file: "src/agent/aside-targets.ts", anchor: "export function parseAsideRequest(" },
 	{ file: "src/agent/aside-targets.ts", anchor: "export function isProtectedUrl(" },
 	{ file: "src/agent/aside-targets.ts", anchor: "export function classifyRef(" },
@@ -638,6 +640,22 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual(await s.adapter.invoke(s.ctx, { operation: "read", targetHandle: String(a.targetHandle) }), { ok: false, refused: "target_changed", targetHandle: a.targetHandle });
 		old.crash();
 		await old.exited;
+	} },
+	{ name: "the CLI path follows the official installer of each platform", run: async (m) => {
+		// Variable names ignore case on Windows, and an empty value counts as unset.
+		strictEqual(m.aside.asideBin("C:\\h", { LocalAppData: "D:\\data" }, "win32"), "D:\\data\\Aside\\CLI\\current\\aside.exe");
+		for (const env of [{}, { LOCALAPPDATA: "" }]) {
+			strictEqual(m.aside.asideBin("C:\\h", env, "win32"), "C:\\h\\AppData\\Local\\Aside\\CLI\\current\\aside.exe");
+		}
+		strictEqual(m.aside.asideBin("/h", { LOCALAPPDATA: "/data" }, "darwin"), "/h/.local/bin/aside");
+	} },
+	{ name: "improvement 1075: on Windows the engine's PATH ends with the folder of the CLI, whatever setup saved, and a Mac's stays as it is", run: async (m) => {
+		const saved = "C:\\Bun;C:\\Windows\\System32";
+		strictEqual(m.aside.asideSearchPath(saved, "C:\\h", { LOCALAPPDATA: "D:\\data" }, "win32"), `${saved};D:\\data\\Aside\\CLI\\current`);
+		strictEqual(m.aside.asideSearchPath(saved, "C:\\h", {}, "win32"), `${saved};C:\\h\\AppData\\Local\\Aside\\CLI\\current`);
+		// Without a PATH the engine inherits one (engineSearchPath); a PATH of this folder alone would take the system's away.
+		strictEqual(m.aside.asideSearchPath(undefined, "C:\\h", {}, "win32"), undefined);
+		strictEqual(m.aside.asideSearchPath("/usr/bin", "/h", { LOCALAPPDATA: "/data" }, "darwin"), "/usr/bin");
 	} },
 	...T20_GUARDS(),
 ];
