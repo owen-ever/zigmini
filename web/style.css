@@ -932,9 +932,8 @@ select option { background: var(--pop); color: var(--ink); }
 .inbox-dismiss.mode-cancel { box-shadow: inset 0 0 0 1px var(--danger-line); }
 .inbox-dismiss-text { margin: 0; font-size: 12px; line-height: 18px; }
 .inbox-dismiss > .text-btn { display: inline-flex; }
-/* The phone pane: enrollment and the download of the app stand side by side, a QR code at the left of its words. */
-.settings[data-pane="phone"]:not(.onboarding) .settings-body { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-content: start; }
-.settings[data-pane="phone"]:not(.onboarding) :is(#access-settings, #device-settings) { grid-column: 1 / -1; }
+/* The phone pane: one area under the other, a QR code at the left of its words. The download of the app shows the windows of the
+   installation under its QR code (install-steps.css); they need the whole width, so no area stands beside another (work 47ca2c5d). */
 .set-card:has(> .enroll-qr:not([hidden])) { display: grid; grid-template-columns: 148px minmax(0, 1fr); align-content: start; align-items: start; gap: 8px 16px; }
 .set-card:has(> .enroll-qr:not([hidden])) > :not(.enroll-qr) { grid-column: 2; }
 .enroll-qr { grid-row: 1 / span 6; width: 148px; border-radius: var(--r-card); overflow: hidden; background: #ffffff; box-shadow: inset 0 0 0 1px var(--line); }
@@ -942,6 +941,8 @@ select option { background: var(--pop); color: var(--ink); }
 .enroll-left { font-size: 12px; font-weight: 700; letter-spacing: 0; font-variant-numeric: tabular-nums; color: var(--accent-ink); }
 .enroll-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .apk-version { margin: 0; font-size: 13px; font-weight: 600; }
+.set-card:has(> .enroll-qr:not([hidden])) > .apk-steps { grid-column: 1 / -1; }
+.apk-steps { padding-top: 16px; border-top: 1px solid var(--line); }
 .enroll-requests { display: flex; flex-direction: column; gap: 12px; }
 .enroll-requests:empty { display: none; }
 .enroll-request { display: flex; flex-direction: column; gap: 10px; padding: 14px 16px; border-radius: var(--r-card); background: var(--warn-wash); box-shadow: inset 0 0 0 1px var(--warn-line); color: var(--warn-ink); }
@@ -1701,8 +1702,6 @@ details:not([open])::details-content { block-size: 0; overflow-y: clip; pointer-
 .settings.onboarding > .setup-intro { margin: 8px 0 0; padding-bottom: 24px; border-bottom: 1px solid var(--line); font-size: 14px; line-height: 21px; }
 .settings.onboarding > .settings-main { display: block; padding: 0; overflow-y: auto; }
 .settings.onboarding .settings-body { gap: 18px; padding: 24px 0; overflow: visible; }
-.settings.onboarding .settings-body:has(> #enroll.setup-current) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-content: start; }
-.settings.onboarding #access-settings { grid-column: 1 / -1; }
 .settings.onboarding > .setup-foot { display: flex; align-items: center; gap: 10px; margin-bottom: 48px; padding-top: 24px; border-top: 1px solid var(--line); }
 .setup-foot > button { min-height: 44px; padding: 0 16px; border-radius: var(--r-card); font-size: 14px; line-height: 20px; }
 .setup-foot > .update-run { margin-left: auto; }
@@ -1719,7 +1718,6 @@ details:not([open])::details-content { block-size: 0; overflow-y: clip; pointer-
 	.settings.onboarding > :not(.setup-steps) { grid-column: 1; justify-self: stretch; width: auto; margin-inline: 18px; }
 	.settings.onboarding > .settings-head { margin-top: 24px; }
 	.settings.onboarding .page-title { font-size: 22px; line-height: 29px; }
-	.settings.onboarding .settings-body:has(> #enroll.setup-current) { grid-template-columns: minmax(0, 1fr); }
 	.settings.onboarding > .setup-foot { margin-bottom: 18px; }
 	.setup-foot > button { flex: 1; }
 }
@@ -1837,7 +1835,6 @@ details:not([open])::details-content { block-size: 0; overflow-y: clip; pointer-
 	.set-row > .access-input { width: 100%; }
 	.segments { width: 100%; border-radius: 22px; }
 	.segment { flex: 1; justify-content: center; border-radius: 19px; padding: 0 8px; }
-	.settings[data-pane="phone"]:not(.onboarding) .settings-body { grid-template-columns: minmax(0, 1fr); }
 	.set-card:has(> .enroll-qr:not([hidden])) { grid-template-columns: minmax(0, 1fr); }
 	.set-card:has(> .enroll-qr:not([hidden])) > :not(.enroll-qr) { grid-column: 1; }
 	.enroll-qr { grid-row: auto; width: min(100%, 256px); margin: 0 auto; }

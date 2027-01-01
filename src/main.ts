@@ -60,7 +60,7 @@ import {
 	SYSTEM_NETWORK,
 } from "./enroll.ts";
 import { CHAT_TOPIC, showsThinking, THINKING_TOPIC, topicOf } from "./client-topics.ts";
-import { APK_DIR, APK_PATH, APP_DOWNLOAD_LINK_PATH, APP_VERSION_PATH, ApkSource, appVersion, createDownloadLink, DownloadLinks, githubRepository, GithubRelease, serveApk } from "./app-download.ts";
+import { APK_DIR, APK_PAGE_PATH, APK_PATH, APP_DOWNLOAD_LINK_PATH, APP_VERSION_PATH, ApkSource, appVersion, createDownloadLink, DownloadLinks, githubRepository, GithubRelease, serveApk, serveApkPage } from "./app-download.ts";
 import { choseHomeWifi, encryptedUrl, enrollsEncrypted, PhoneListeners, type PhonePort, phonePorts, portNumbers, type SavedAccess } from "./phone-ports.ts";
 import { loadConfig } from "./config.ts";
 import { memoUpdatedData, parseMemoPatch } from "./memo-images.ts";
@@ -1242,9 +1242,10 @@ async function handle(req: Request, srv: Server<Conn>, trusted: boolean, encrypt
 			return Response.json(reminders.notify(body.title.trim(), typeof body.note === "string" ? body.note : "", Date.now()));
 		}
 	} else {
-		// The app port serves only the Android app: no web UI and no browsers. Only these four paths need no device credential;
-		// the APK download (a link token instead) is the one a browser may fetch.
+		// The app port serves only the Android app: no web UI and no browsers. Only these five paths need no device credential;
+		// the APK download and the page that leads a phone to it (a link token instead) are the ones a browser may fetch.
 		if (url.pathname === APK_PATH) return serveApk(req, url, { source: apkSource, links: downloadLinks });
+		if (url.pathname === APK_PAGE_PATH) return serveApkPage(req, url, { source: apkSource, links: downloadLinks });
 		if (url.pathname === ENROLL_PING_PATH && req.method === "GET") return Response.json({ ok: true });
 		if (url.pathname === ENROLL_EXCHANGE_PATH) {
 			return exchangeEnrollToken(req, srv.requestIP(req)?.address ?? "unknown", { store, limiter: exchangeLimiter, now: Date.now, gatewayId: GATEWAY_ID, encrypted,

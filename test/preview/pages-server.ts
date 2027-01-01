@@ -9,8 +9,12 @@
 //   &mine=1 (my own messages have Markdown in them, in the chat and in the conversation of a work)
 //   &windows=1 (the gateway runs on a Windows PC, which has no file attachments)
 //   &decisions=0 &draft=<text> &answering=1 &update=1 &accounts=none   The choices are read from the page's address, so two tabs can differ.
+//   &link=release (the download QR code of Home Wi-Fi only: the app comes from GitHub)
+// /app/install?t=preview is the page a phone opens from the download QR code, made by the gateway's own code in the language the browser
+//   asks for; ?t=over is a link whose 10 minutes are over, any other token an unknown link.
 import { join, normalize } from "node:path";
 import type { ServerWebSocket } from "bun";
+import { APK_PAGE_PATH, serveApkPage } from "../../src/app-download.ts";
 import { settingsAnswer } from "./settings-data.ts";
 
 const webDir = normalize(join(import.meta.dir, "..", "..", "web"));
@@ -279,6 +283,12 @@ const server = Bun.serve<Socket>({
 		const choices = url.pathname === "/" || url.pathname === "/setup" ? url.searchParams : choicesOf(req);
 		const lang: Lang = choices.get("lang") === "en" ? "en" : "ko";
 		if (url.pathname === "/" || url.pathname === "/setup") return page();
+		if (url.pathname === APK_PAGE_PATH) {
+			return serveApkPage(req, url, {
+				links: { check: (token) => token === "preview" ? "ok" : token === "over" ? "expired" : token ? "unknown" : "missing" },
+				source: { info: () => ({ versionCode: 1, versionName: "3.3.1-beta", sha256: "0".repeat(64), file: "", size: 0 }) },
+			});
+		}
 		// A socket request carries no Referer, so the page's script puts the choices on its address.
 		if (url.pathname === "/ws") return srv.upgrade(req, { data: { choices: url.searchParams } }) ? undefined : new Response("upgrade failed", { status: 500 });
 		if (url.pathname.startsWith("/api/")) {

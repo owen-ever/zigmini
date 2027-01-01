@@ -3,18 +3,22 @@ import { existsSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { hashSecret } from "./devices.ts";
 import { message } from "./cli/messages.ts";
-import { serverLanguage } from "./server-text.ts";
+import { type Language, serverLanguage } from "./server-text.ts";
+import type { RefusalReason } from "../web/install-steps.js";
 
 /**
  * The gateway serves the Android app it ships (plan Todo 20, improvement 88). The package carries
  * `assets/android/zigmini.apk` and `zigmini.apk.json` (`versionCode`, `versionName`, `sha256`); without both, or when the
  * file does not match its sha256, the feature is off. A download needs a link token: valid 10 minutes, usable many times
  * inside that time, kept only as a hash in memory (a restart ends every link).
+ * Work 47ca2c5d: a phone that scans the download QR code first gets a page under the same token, with one button for the app and
+ * the windows the phone shows during the installation. People who are not developers stopped at those windows.
  */
 export const APK_DIR = join(import.meta.dir, "../assets/android");
 export const APK_FILE = "zigmini.apk";
 export const APK_MANIFEST = "zigmini.apk.json";
 export const APK_PATH = "/app/zigmini.apk";
+export const APK_PAGE_PATH = "/app/install";
 export const APP_DOWNLOAD_LINK_PATH = "/api/app/download-link";
 export const APP_VERSION_PATH = "/api/app/version";
 export const APK_LINK_TTL_MS = 10 * 60 * 1000;
@@ -164,7 +168,8 @@ export function versionBody(info: ApkInfo | { readonly off: ApkOff }): Record<st
 
 /**
  * `POST /api/app/download-link`. On this gateway's own address: a new link token as `path`, which the app of an own domain or Tailscale joins to
- * the address it uses, and as `url` when the address is known. With the encrypted port: the GitHub release as `url`, and no `path`.
+ * the address it uses, and as `url` when the address is known. `page` is the page of that token, which the QR code of the web shows to a
+ * phone's camera; `url` stays the app itself for `zigmini pair --apk`. With the encrypted port: the GitHub release as `url`, and no `path`.
  */
 export async function createDownloadLink(req: Request, deps: LinkDeps): Promise<Response> {
 	if (req.method !== "POST") return Response.json({ error: "method_not_allowed" }, { status: 405 });
@@ -178,8 +183,9 @@ export async function createDownloadLink(req: Request, deps: LinkDeps): Promise<
 	if (found === null && base === null && deps.requireUrl) return Response.json({ error: "access_url_unknown" }, { status: 503 });
 	const { token, expiresAt } = deps.links.mint();
 	const path = `${APK_PATH}?t=${token}`;
+	const own = { path, url: base === null ? null : `${base}${path}`, page: base === null ? null : `${base}${APK_PAGE_PATH}?t=${token}` };
 	return Response.json({
-		...(found === null ? { path, url: base === null ? null : `${base}${path}` } : { url: found.url }), expiresAt: new Date(expiresAt).toISOString(),
+		...(found === null ? own : { url: found.url }), expiresAt: new Date(expiresAt).toISOString(),
 		versionCode: info.versionCode, versionName: info.versionName, sha256: info.sha256,
 	});
 }
@@ -190,18 +196,36 @@ export function appVersion(req: Request, source: Pick<ApkSource, "info">): Respo
 	return Response.json(versionBody(source.info()));
 }
 
-/**
- * `GET /app/zigmini.apk?t=<token>` on the app port, the one path that needs no device credential and is open to a
- * browser (the phone's browser or download manager fetches it). No token or an unknown one: 403; an expired one: 410.
- */
-export function serveApk(req: Request, url: URL, deps: { readonly source: Pick<ApkSource, "info">; readonly links: Pick<DownloadLinks, "check"> }): Response {
-	if (req.method !== "GET" && req.method !== "HEAD") return Response.json({ error: "method_not_allowed" }, { status: 405 });
+export interface ServeDeps {
+	readonly source: Pick<ApkSource, "info">;
+	readonly links: Pick<DownloadLinks, "check">;
+}
+
+type Refused = { readonly status: 405; readonly error: "method_not_allowed" } | { readonly status: 403; readonly error: "token_required" | "invalid_token" }
+	| { readonly status: 410; readonly error: "token_expired" } | { readonly status: 404; readonly error: "apk_unavailable"; readonly reason: ApkOff };
+
+/** What the app and its page ask of a request alike: GET or HEAD, a link token that is known and not over, and an app to give. */
+function admit(req: Request, url: URL, deps: ServeDeps): ApkInfo | Refused {
+	if (req.method !== "GET" && req.method !== "HEAD") return { status: 405, error: "method_not_allowed" };
 	const check = deps.links.check(url.searchParams.get("t"));
-	if (check === "missing") return Response.json({ error: "token_required" }, { status: 403 });
-	if (check === "unknown") return Response.json({ error: "invalid_token" }, { status: 403 });
-	if (check === "expired") return Response.json({ error: "token_expired" }, { status: 410 });
+	if (check === "missing") return { status: 403, error: "token_required" };
+	if (check === "unknown") return { status: 403, error: "invalid_token" };
+	if (check === "expired") return { status: 410, error: "token_expired" };
 	const info = deps.source.info();
-	if ("off" in info) return Response.json({ error: "apk_unavailable", reason: info.off }, { status: 404 });
+	return "off" in info ? { status: 404, error: "apk_unavailable", reason: info.off } : info;
+}
+
+function refusal({ status, ...body }: Refused): Response {
+	return Response.json(body, { status });
+}
+
+/**
+ * `GET /app/zigmini.apk?t=<token>` on the app port. It and its page (`serveApkPage`) are the paths that need no device credential and
+ * are open to a browser (the phone's browser or download manager fetches it). No token or an unknown one: 403; an expired one: 410.
+ */
+export function serveApk(req: Request, url: URL, deps: ServeDeps): Response {
+	const info = admit(req, url, deps);
+	if ("error" in info) return refusal(info);
 	return new Response(req.method === "HEAD" ? null : Bun.file(info.file), {
 		headers: {
 			"content-type": APK_MIME,
@@ -210,4 +234,84 @@ export function serveApk(req: Request, url: URL, deps: { readonly source: Pick<A
 			"cache-control": "no-store",
 		},
 	});
+}
+
+/** The language of the phone's page: the first of the phone's own languages that zigmini writes, else the gateway's. */
+export function pageLanguage(accept: string | null, fallback: Language): Language {
+	for (const range of (accept ?? "").split(",")) {
+		const tag = range.split(/[-;]/)[0]!.trim().toLowerCase();
+		if (tag === "ko" || tag === "en") return tag;
+	}
+	return fallback;
+}
+
+/**
+ * The names of the web's sheets (`sheets`: theme.css, icons.css and font.css) that `css` uses, with their values: the light one, and the
+ * dark one for a phone in its dark scheme. The page has no other sheet, and a phone's browser that does not know light-dark() would show
+ * no colours.
+ */
+export function pageTokens(sheets: string, css: string): string {
+	// A name keeps its first value: the page's own, before the ones a button or the low-spec switch gives it.
+	const given = new Map<string, string>();
+	for (const [, name, value] of sheets.matchAll(/^\t(--[\w-]+): (.+);$/gm)) if (!given.has(name!)) given.set(name!, value!);
+	const names = new Map<string, string>();
+	/** What a text asks for, and what those values ask for in turn: the font of the page names the default font. */
+	const take = (text: string): void => {
+		for (const [, name] of text.matchAll(/var\((--[\w-]+)/g)) {
+			const value = given.get(name!);
+			if (value === undefined || names.has(name!)) continue;
+			names.set(name!, value);
+			take(value);
+		}
+	};
+	take(css);
+	const side = (value: string, dark: boolean) => value.replace(/light-dark\(((?:[^()]|\([^()]*\))*)\)/g, (_all, both: string) => both.split(/,(?![^(]*\))/)[dark ? 1 : 0]!.trim());
+	const block = (dark: boolean) => [...names].filter(([, value]) => !dark || value.includes("light-dark(")).map(([name, value]) => `${name}:${side(value, dark)}`).join(";");
+	return `:root{color-scheme:light dark;${block(false)}}@media (prefers-color-scheme:dark){:root{${block(true)}}}`;
+}
+
+const WEB_DIR = join(import.meta.dir, "../web");
+let sheet: { readonly css: string; readonly icon: string } | null = null;
+
+/** What the page carries inside itself, read once: the sheet of the steps with the values of its names, and the app's icon. */
+function pageSheet(): { readonly css: string; readonly icon: string } {
+	if (sheet !== null) return sheet;
+	const read = (name: string) => readFileSync(join(WEB_DIR, name), "utf8");
+	const steps = read("install-steps.css");
+	sheet = { css: pageTokens(["theme.css", "icons.css", "font.css"].map(read).join("\n"), steps) + steps, icon: `data:image/svg+xml;base64,${Buffer.from(read("zigmini-tab.svg")).toString("base64")}` };
+	return sheet;
+}
+
+/** No script runs, nothing comes from another address, and no other site learns the page's address, which carries the link token. */
+const PAGE_HEADERS = {
+	"content-type": "text/html; charset=utf-8",
+	"cache-control": "no-store",
+	"referrer-policy": "no-referrer",
+	"content-security-policy": "default-src 'none'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'",
+	"x-content-type-options": "nosniff",
+} as const;
+const PAGE_REASONS: Readonly<Record<Exclude<Refused["error"], "method_not_allowed">, RefusalReason>> = {
+	token_required: "invalid", invalid_token: "invalid", token_expired: "expired", apk_unavailable: "unavailable",
+};
+
+/**
+ * `GET /app/install?t=<token>` on the app port: the page the download QR code opens in a phone's browser, under the token and the rules of
+ * the app itself (`admit`). It is one document with its sheet and its icon inside, it sets no cookie, and its one button leads to the app
+ * under the same token. A link that gives no app answers with the same status as the app would, and with a page that says what to do.
+ * The page's module is loaded with the first page, not with this file: the commands load this file too, also from a generation snapshot,
+ * which has no web/ (src/runtime/generations.ts).
+ */
+export async function serveApkPage(req: Request, url: URL, deps: ServeDeps): Promise<Response> {
+	const admitted = admit(req, url, deps);
+	if ("error" in admitted && admitted.error === "method_not_allowed") return refusal(admitted);
+	const { installPage, refusalPage, toHtml, wordsIn } = await import("../web/install-steps.js");
+	const lang = pageLanguage(req.headers.get("accept-language"), serverLanguage());
+	const words = wordsIn(lang);
+	const { css, icon } = pageSheet();
+	// The app stands beside its page in the address, so the button works behind any address that leads to this gateway.
+	const href = `${APK_PATH.slice(APK_PATH.lastIndexOf("/") + 1)}?t=${encodeURIComponent(url.searchParams.get("t") ?? "")}`;
+	const main = "error" in admitted ? refusalPage(words, { icon, reason: PAGE_REASONS[admitted.error] }) : installPage(words, { icon, version: admitted.versionName, href });
+	const html = `<!doctype html><html lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">`
+		+ `<title>${toHtml(words.say("installPage.title"))}</title><style>${css}</style></head><body class="install-sheet">${toHtml(main)}</body></html>`;
+	return new Response(req.method === "HEAD" ? null : html, { status: "error" in admitted ? admitted.status : 200, headers: PAGE_HEADERS });
 }

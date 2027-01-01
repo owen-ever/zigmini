@@ -75,6 +75,7 @@ import { mountAccounts } from "./accounts.js";
 import { mountSetup } from "./onboarding.js";
 import { mountScheduledRuns } from "./schedules.js";
 import { createAppDownload } from "./app-download.js";
+import { mountInstallSteps } from "./install-steps.js";
 import { setupNotificationSettings } from "./notifications.js";
 import {
 	AUDIT_LINES, auditView, AUTO_CLEAN_PATH, autoCleanDays, autoCleanErrorLine, autoCleanRequest, autoCleanView, cleanRequest, cleanResultLine, formatBytes, gcLoader, gcView,
@@ -6385,6 +6386,8 @@ const scheduledRuns = mountScheduledRuns({
 
 // 앱 내려받기 (plan Todo 20): the APK download QR. Like the enrollment QR, the link token lives only inside the drawing.
 const apkEls = { qr: $("apk-qr"), left: $("apk-left"), version: $("apk-version"), message: $("apk-message"), renew: $("apk-renew") };
+// The windows the phone shows during the installation stand under the QR code (web/install-steps.js).
+const apkSteps = mountInstallSteps($("apk-steps"), document);
 
 function renderAppDownload(view, svg) {
 	apkEls.qr.replaceChildren();
@@ -6396,6 +6399,7 @@ function renderAppDownload(view, svg) {
 	apkEls.message.textContent = view.message;
 	apkEls.message.classList.toggle("error", view.error);
 	apkEls.renew.hidden = !view.renew;
+	apkSteps.show(view.steps);
 }
 
 const appDownload = createAppDownload({
