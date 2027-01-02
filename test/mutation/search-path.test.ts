@@ -9,7 +9,10 @@ import { MUTATION_REGIONS } from "../unit/search-path.guards.ts";
 // The preload removes the launchd prefix. The mutant children inherit this one, so no mutant can name the installed services.
 process.env.ZIGMINI_LAUNCHD_PREFIX = "test.zigmini.mutation";
 const SPEC: GuardSpec = { module: join(import.meta.dir, "../unit/search-path.guards.ts"), guards: ["GUARDS", "MAC_GUARDS"], copy: ["src", "host", "package.json"], timeoutMs: 120_000 };
-const EQUIVALENT: Record<string, string> = {};
+const EQUIVALENT: Record<string, string> = {
+	"src/runtime/search-path.ts#boolean-flip#0#{ cwd: home, env, stdin: \"ignore\", stdout: \"ignore\", stderr: \"ignore\", detached: !isWindows(), windowsHide: true, timeout: limitMs, killSignal: \"SIGKILL\" });":
+		"windowsHide only keeps a console window from showing on Windows, where the PATH comes from the registry and no shell starts; a Mac ignores the option (test/unit/windows-hide.test.ts requires it at every site)",
+};
 
 test("search path guards kill a fresh seeded sample of mutants of the folders that are new on the user's PATH", async () => {
 	const seed = process.env.ZGW_MUTATION_SEED ? Number(process.env.ZGW_MUTATION_SEED) : Math.floor(Math.random() * 2 ** 31);

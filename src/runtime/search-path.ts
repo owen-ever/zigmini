@@ -71,7 +71,7 @@ export async function shellPath(env: Env, home: string, limitMs: number = SHELL_
 	try {
 		const file = join(folder, "path");
 		const child = Bun.spawn([shell, "-ilc", `/usr/bin/printenv PATH > '${file}'`],
-			{ cwd: home, env, stdin: "ignore", stdout: "ignore", stderr: "ignore", detached: true, timeout: limitMs, killSignal: "SIGKILL" });
+			{ cwd: home, env, stdin: "ignore", stdout: "ignore", stderr: "ignore", detached: !isWindows(), windowsHide: true, timeout: limitMs, killSignal: "SIGKILL" });
 		await child.exited;
 		try {
 			// What the settings left running in the background ends as with a closed terminal window.
