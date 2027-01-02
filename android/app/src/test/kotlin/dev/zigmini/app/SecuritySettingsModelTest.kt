@@ -17,7 +17,10 @@ import dev.zigmini.core.GatewayEntry
 import dev.zigmini.core.GatewayException
 import dev.zigmini.core.GatewayList
 import dev.zigmini.core.GatewaySocket
+import dev.zigmini.core.I18n
+import dev.zigmini.core.UiLanguage
 import dev.zigmini.core.parseEnvelope
+import dev.zigmini.core.strings.SettingsStrings
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import okhttp3.MediaType.Companion.toMediaType
@@ -90,14 +93,14 @@ class SecuritySettingsModelTest {
         assertEquals(FormalSettings(true, true, null, emptyList()), model.ui.value.securitySettings.formal)
     }
 
-    @Test fun aRefusedChangeKeepsTheValueAndSaysOnlyTheMacCanChangeIt() {
+    @Test fun aRefusedChangeKeepsTheValueAndSaysOnlyTheComputerCanChangeIt() {
         val model = model(read = { true }, write = { _, _ -> throw GatewayException(403, "forbidden") })
         model.onSocketState(GatewaySocket.State.OPEN); drain()
         model.setSecuritySetting(SettingId.ENGINE, false); drain()
         val settings = model.ui.value.securitySettings
         assertEquals(true, settings.engineCheck)
         assertTrue(settings.saving.isEmpty())
-        assertEquals("The gateway lets only the web settings on the Mac change this setting.", settings.error)
+        assertEquals(I18n.t(SettingsStrings, "settings.error.forbidden", UiLanguage.EN), settings.error)
     }
 
     @Test fun changesGoToTheirPathAndAToolChangeNamesItsTool() {

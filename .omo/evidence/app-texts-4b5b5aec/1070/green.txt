@@ -1,0 +1,93 @@
+Left out of this log: Gradle tasks that did nothing, and the lines of waiting for a heavy slot.
+
+ZGW_MUTATION_SEED=1206160203
+$ bun host/heavy-slot.ts run android --limit "40" -- ./android/build.sh app-test "dev.zigmini.app.*Notif*"
+다른 Android 빌드(PID 46680)가 끝나기를 기다립니다. 잠금: /tmp/zigmini-android-gradle.lock
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/8.14.5/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build 
+Warning: SDK processing. This version only understands SDK XML versions up to 3 but an SDK XML file of version 4 was encountered. This can happen if you use versions of Android Studio and the command-line tools that were released at different times.
+> Task :app:compileDebugUnitTestKotlin
+w: file:///work/app/src/test/kotlin/dev/zigmini/app/HostRevokeMutationTest.kt:13:34 Only safe (?.) or non-null asserted (!!.) calls are allowed on a nullable receiver of type 'Any?'.
+w: file:///work/app/src/test/kotlin/dev/zigmini/app/OldestPhoneTest.kt:51:22 Only safe (?.) or non-null asserted (!!.) calls are allowed on a nullable receiver of type 'ProtectionDomain?'.
+
+BUILD SUCCESSFUL in 1m 47s
+25 actionable tasks: 1 executed, 24 up-to-date
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/8.14.5/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build 
+Warning: SDK processing. This version only understands SDK XML versions up to 3 but an SDK XML file of version 4 was encountered. This can happen if you use versions of Android Studio and the command-line tools that were released at different times.
+> Task :app:testDebugUnitTest
+
+BUILD SUCCESSFUL in 59s
+33 actionable tasks: 1 executed, 32 up-to-date
+APP_TEST_EXIT=0
+<testsuite name="dev.zigmini.app.ConnectionNotificationOrderTest" tests="4" skipped="0" failures="0" errors="0" time="5.933"
+<testsuite name="dev.zigmini.app.FontsModelTest" tests="0" skipped="0" failures="0" errors="0" time="0.0"
+<testsuite name="dev.zigmini.app.InboxNotificationTest" tests="7" skipped="0" failures="0" errors="0" time="12.611"
+<testsuite name="dev.zigmini.app.MoreScreenTest" tests="1" skipped="0" failures="0" errors="0" time="0.26"
+<testsuite name="dev.zigmini.app.NotificationLanguageGuardTest" tests="3" skipped="0" failures="0" errors="0" time="0.01"
+<testsuite name="dev.zigmini.app.NotificationLanguageTest" tests="8" skipped="0" failures="0" errors="0" time="1.055"
+<testsuite name="dev.zigmini.app.NotificationSettingsGuardTest" tests="9" skipped="0" failures="0" errors="0" time="0.034"
+<testsuite name="dev.zigmini.app.NotificationSettingsModelTest" tests="6" skipped="0" failures="0" errors="0" time="0.614"
+<testsuite name="dev.zigmini.app.NotificationSettingsNarrowScreenTest" tests="10" skipped="0" failures="0" errors="0" time="2.768"
+<testsuite name="dev.zigmini.app.NotificationSettingsScreenTest" tests="10" skipped="0" failures="0" errors="0" time="1.812"
+<testsuite name="dev.zigmini.app.NotifyConnectionsTest" tests="6" skipped="0" failures="0" errors="0" time="0.485"
+<testsuite name="dev.zigmini.app.NotifyRoutingGuardTest" tests="8" skipped="0" failures="0" errors="0" time="0.228"
+<testsuite name="dev.zigmini.app.OutboxModelTest" tests="0" skipped="0" failures="0" errors="0" time="0.0"
+<testsuite name="dev.zigmini.app.PinnedGatewayTest" tests="1" skipped="0" failures="0" errors="0" time="6.476"
+<testsuite name="dev.zigmini.app.ReminderNotifierTest" tests="19" skipped="0" failures="0" errors="0" time="1.355"
+<testsuite name="dev.zigmini.app.VoiceInstallStatusTest" tests="0" skipped="0" failures="0" errors="0" time="0.0"
+$ bun host/heavy-slot.ts run mutation --limit "40" -- ./android/build.sh mutation "1206160203" dev.zigmini.app.ConnectionNotificationOrderMutationTest
+다른 Android 빌드(PID 49776)가 끝나기를 기다립니다. 잠금: /tmp/zigmini-android-gradle.lock
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/8.14.5/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build 
+Warning: SDK processing. This version only understands SDK XML versions up to 3 but an SDK XML file of version 4 was encountered. This can happen if you use versions of Android Studio and the command-line tools that were released at different times.
+
+BUILD SUCCESSFUL in 15s
+25 actionable tasks: 25 up-to-date
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/8.14.5/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build 
+Warning: SDK processing. This version only understands SDK XML versions up to 3 but an SDK XML file of version 4 was encountered. This can happen if you use versions of Android Studio and the command-line tools that were released at different times.
+
+> Task :app:testDebugUnitTest
+
+ConnectionNotificationOrderMutationTest > seededMutantsOfTheWrittenTextsAreKilled FAILED
+    java.lang.AssertionError at ConnectionNotificationOrderTest.kt:267
+
+1 test completed, 1 failed
+
+> Task :app:testDebugUnitTest FAILED
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':app:testDebugUnitTest'.
+> There were failing tests. See the report at: file:///work/app/build/reports/tests/testDebugUnitTest/index.html
+
+* Try:
+> Run with --scan to get full insights.
+
+BUILD FAILED in 24s
+33 actionable tasks: 1 executed, 32 up-to-date
+error: script "heavy" exited with code 1
+MUTATION_EXIT=1
+CHAIN_DONE
+
+From the test report of the mutation run above (Gradle prints no test output):
+connectionTextsMutants seed=1206160203 (replay: ZGW_MUTATION_SEED=1206160203)
+connectionTexts excluded writeTexts@ICONST_0#0:0to1: dead store to the inline marker $i$a$-runCatching-ConnectionService$writeTexts$1, never read
+connectionTexts excluded writeTexts@ICONST_0#0:0to-1: dead store to the inline marker $i$a$-runCatching-ConnectionService$writeTexts$1, never read
+connectionTexts excluded writeTexts@ICONST_0#1:0to1: dead store to the inline marker $i$a$-onFailure-ConnectionService$writeTexts$2, never read
+connectionTexts excluded writeTexts@ICONST_0#1:0to-1: dead store to the inline marker $i$a$-onFailure-ConnectionService$writeTexts$2, never read
+connectionTexts writeTexts@ICONST_1#0:1to2 killed:AssertionError: the notification says what the connections say now expected:<[2 of 2 gateways connected, Home · connected, Office · connected]> but was:<[0 of 0 gateways connected]>
+connectionTexts writeTexts@IFNONNULL#1:negate killed:AssertionError: the notification says what the connections say now expected:<[2 of 2 gateways connected, Home · connected, Office · connected]> but was:<[0 of 0 gateways connected]>
+connectionTexts writeTexts@IFNONNULL#2:negate killed:AssertionError: the notification says what the connections say now expected:<[2 of 2 gateways connected, Home · connected, Office · connected]> but was:<[0 of 0 gateways connected]>
+connectionTexts writeTexts@IFNULL#0:negate killed:AssertionError: nothing went wrong on the way expected:<[]> but was:<[could not update the connection notification, could not update the connection notification]>
+connectionTexts writeTexts@IFNE#0:negate killed:AssertionError: the notification says what the connections say now expected:<[2 of 2 gateways connected, Home · connected, Office · connected]> but was:<[0 of 0 gateways connected]>
+connectionTexts writeTexts@IFNONNULL#0:negate killed:UninitializedPropertyAccessException: lateinit property links has not been initialized
+connectionTexts writeTexts@BIPUSH#0:6to7 SURVIVED
+connectionTexts onStartCommand@PUTFIELD shown:delete killed:AssertionError: the state from before the start again expected:<[0 of 2 gateways connected, Home · connecting, Office · connecting]> but was:<[1 of 2 gateways connected, Home · connecting, Office · connected]>
+connectionTexts writeTexts@BIPUSH#0:6to5 killed:NullPointerException: Parameter specified as non-null is null: method dev.zigmini.app.GatewayStore.<init>, parameter key
+connectionTexts writeTexts@PUTFIELD shown:delete killed:AssertionError: the same texts are not written twice expected same:<Notification(channel=connection_v3 shortcut=null contentView=null vibrate=null sound=null defaults=0 flags=ONGOING_EVENT|ONLY_ALERT_ONCE color=0x00000000 vis=PRIVATE)> was not:<Notification(channel=connection_v3 shortcut=null contentView=null vibrate=null sound=null defaults=0 flags=ONGOING_EVENT|ONLY_ALERT_ONCE color=0x00000000 vis=PRIVATE)>
+connectionTexts writeTexts@ICONST_1#0:1to0 killed:AssertionError: the notification says what the connections say now expected:<[2 of 2 gateways connected, Home · connected, Office · connected]> but was:<[0 of 0 gateways connected]>
+connectionTexts writeTexts@IFEQ#0:negate killed:AssertionError: the notification says what the connections say now expected:<[2 of 2 gateways connected, Home · connected, Office · connected]> but was:<[0 of 0 gateways connected]>
+connectionTexts seed=1206160203 candidates=12 survivors=1

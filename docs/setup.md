@@ -61,7 +61,7 @@ Registered agents (the role conversations you create on the web) are the excepti
 
    Now the installation runs by itself and then starts the program. This takes a few minutes, and you don't have to press anything. It goes on even if you close the window or the tab.
 
-4. The page **Set up zigmini** opens:
+4. The page **zigmini setup** opens:
    1. **Model accounts**: sign in to Claude or ChatGPT. Other companies and API keys are under **Other providers**.
    2. The phone: press **Skip for now** if you want to do it later. The steps are under [Phone registration](#phone-registration).
    3. **Done**: press **Start chatting**.

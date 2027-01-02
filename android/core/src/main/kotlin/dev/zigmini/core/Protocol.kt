@@ -291,7 +291,7 @@ fun pairingStatusOf(httpStatus: Int, body: String): PairingStatus {
 
 /**
  * `GET /api/settings/voice`: the gateway's voice setting from a 2xx `{"enabled":boolean}`. Any other answer (an older
- * gateway's 404, an error, a malformed body) is null: the setting is unknown and the app keeps voice on.
+ * gateway's 404, an error, a malformed body) is null: it says nothing, and the app keeps what it knew.
  */
 fun voiceEnabledOf(httpStatus: Int, body: String): Boolean? {
     if (httpStatus !in 200..299) return null

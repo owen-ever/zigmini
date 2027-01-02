@@ -290,7 +290,8 @@ around a 16dp icon, memo text field filling the chat area, chat image max width 
   button), 알림 (확인함 알림만, 모든 답장 알림; under them 저장 중 / 불러오는 중, or the failure in `dangerInk` with 다시 시도), 음성 (one read-only
   row: 맥의 음성 over its state, a `chip` 보기만 where a switch would be, and where it is changed under it) and 화면 테마
   (`ThemeChoiceControl`: 밝게, 어둡게, 기기 설정 따르기). 폰트 (the Font choice below) stands directly under the theme. The voice
-  answers switch stands in the More list only. Tags: `language-page`, `setting-language`, `language-<wire>`,
+  answers switch stands in the More list only. A gateway on Windows has no voice: there the group 음성 is left out of this screen
+  and of the gateway screen, with its title and its hint (bug 1072). Tags: `language-page`, `setting-language`, `language-<wire>`,
   `setting-language-summary`, `setting-language-info`, `notification-settings`, `notification-<wire>`, `notification-retry`,
   `language-voice`, `language-voice-state`, `language-voice-hint`, `theme-settings`, `theme-<wire>`.
 - **Font choice** (`FontChoice`, `ui/FontSettings.kt`, work 2818469f): the last group of the language screen. One choice row
@@ -503,12 +504,14 @@ around a 16dp icon, memo text field filling the chat area, chat image max width 
   material. The microphone is the Stop material while it records and switched off while the recording is recognised; the
   three say their names to TalkBack. In a narrow width the memo button loses its word; every tool is a 44dp press. Tags:
   `input`, `memo-open`, `attach-open`, `ptt`, `ptt-cancel`, `interrupt`, `send`, `send-images`,
-  `composer-status`, `host-unsupported`. For the left hand the row of the tools is its mirror image (section 7, The two hands).
+  `composer-status`. For the left hand the row of the tools is its mirror image (section 7, The two hands).
 - **Clip menu** (`ClipMenu`): a panel that floats above the clip (`pop`, 1dp `neutral`, 14dp corners, 280dp wide). It begins at
   the left edge of the clip, or for the left hand ends at its right edge, and stays inside the window. Rows of
-  at least 44dp with an icon, a name and a short note: "Attach photos" (the photo picker; "Up to 4"), "Attach a Mac file"
-  (opens the list that typing @ opens; switched off on a gateway without Mac files), "Refer to a message" (says "Swipe a
-  message to the left."; a press only closes the menu), "Pick a skill or command" (puts the lone "/" in an empty draft, which
+  at least 44dp with an icon, a name and a short note: "Attach photos" (the photo picker; "Up to 4"), "Attach a file of the
+  computer"
+  (opens the list that typing @ opens; dimmed while no file can be attached, and a press then says why in a toast: Windows, a
+  gateway that takes no files, or a connection that is still being made; nothing about it stands in the composer itself),
+  "Refer to a message" (says "Swipe a message to the left."; a press only closes the menu), "Pick a skill or command" (puts the lone "/" in an empty draft, which
   opens the slash menu; switched off while the draft has words or references). A press outside or Back closes it. Tags:
   `attach-menu`, `attach`, `attach-file`, `attach-ref`, `attach-bookmark`, `attach-command`.
 - **Memo panel**: fills the chat area, `pop` with a 1dp `neutral` edge and 14dp corners. Head: the title over "Saved

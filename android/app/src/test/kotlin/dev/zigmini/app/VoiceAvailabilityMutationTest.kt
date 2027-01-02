@@ -12,7 +12,7 @@ import kotlin.random.Random
 /**
  * Improvement 71 mutation run, like [PairingStatusMutationTest]: each run picks [MUTANTS] bytecode mutants of
  * `voiceEnabledOf` and the app's voice-availability functions at random (ZGW_MUTATION_SEED replays, ZGW_MUTANTS=all runs
- * every mutant) and runs the three guards of [VoiceAvailabilityGuardTest] on each. A surviving mutant fails the run; log:
+ * every mutant) and runs the four guards of [VoiceAvailabilityGuardTest] on each. A surviving mutant fails the run; log:
  * build/mutation/voice-availability.txt.
  */
 class VoiceAvailabilityMutationTest {
@@ -27,6 +27,7 @@ class VoiceAvailabilityMutationTest {
             guardVoiceSettingRead(rule)
             guardVoiceUpdate(rule)
             guardSpeechAndStaleReads(rule)
+            guardLastVoiceAnswer(rule)
         }
         guards(voiceRuleOf(VoiceParseMutator.original, VoiceAppMutator.original))
         val log = StringBuilder("seed=$seed mutants=${all.size} excluded=${excluded.size} chosen=${chosen.size}\n")

@@ -1,4 +1,4 @@
-import { chmodSync, existsSync, mkdirSync, readFileSync, statfsSync, statSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, readFileSync, statfsSync, writeFileSync } from "node:fs";
 import { randomBytes } from "node:crypto";
 import { homedir, tmpdir } from "node:os";
 import { isatty } from "node:tty";
@@ -16,7 +16,8 @@ import { type DoneStep, type Onboarding, type OnboardingSpec, type SetupPhase, s
 import { type InstallKind, installKind } from "../runtime/install-kind.ts";
 import { readEngineLink } from "../runtime/engine-link.ts";
 import { pidAlive } from "../runtime/pid-alive.ts";
-import { isWindows, platformPath, platformSupported, unsupportedFeature } from "../runtime/platform.ts";
+import { isWindows, platformSupported, unsupportedFeature } from "../runtime/platform.ts";
+import { isFolder, servicePath } from "../runtime/search-path.ts";
 import { agentDir as defaultAgentDir, providerCount } from "../model-accounts.ts";
 import type { Env, RuntimePaths } from "../runtime/paths.ts";
 import { writeVoiceSetting } from "../voice-setting.ts";
@@ -166,21 +167,6 @@ function checkRoom(deps: SetupDeps): void {
 	if (deps.engineReady(deps.paths.home)) return;
 	const free = deps.freeBytes(deps.paths.home);
 	if (free < NEEDED_BYTES) throw new Error(`setup_disk_low: ${(free / 1e9).toFixed(1)} GB free, ${NEEDED_BYTES / 1e9} GB needed`);
-}
-
-/** launchd does not see the shell PATH: Bun's folder first, then the shell's folders minus package and personal OMO folders (host/launchd/install.sh). */
-export function servicePath(bunDir: string, shellPath: string, userHome: string, isDir: (path: string) => boolean, platform: string = process.platform): string {
-	const path = platformPath(platform);
-	// Windows folder names ignore case and take either slash, so `C:\Tools` and `c:/tools` are one folder there.
-	const key = (dir: string) => isWindows(platform) ? path.normalize(dir).toLowerCase() : dir;
-	const omo = key(path.join(userHome, ".omo"));
-	const folders: string[] = [bunDir];
-	for (const dir of shellPath.split(path.delimiter)) {
-		if (dir === "" || key(dir).includes(`${path.sep}node_modules${path.sep}`) || key(dir) === omo || key(dir).startsWith(`${omo}${path.sep}`)) continue;
-		if (folders.some((folder) => key(folder) === key(dir)) || !isDir(dir)) continue;
-		folders.push(dir);
-	}
-	return folders.join(path.delimiter);
 }
 
 /** The command that opens `url` in the default browser: macOS `open`, the Windows URL handler (no `start`, which needs a shell). */
@@ -681,13 +667,7 @@ export function systemSetupDeps(zigminiVersion: string, env: Env = process.env):
 			if (!isWindows()) await fetch(`http://127.0.0.1:${ctx.paths.ports.web}${ACCESS_PATH}`, { signal: AbortSignal.timeout(PING_TIMEOUT_MS) }).catch(() => null);
 			return await pingAccess((target, init) => fetch(target, init), url, undefined, resolveLanguage(ctx.paths.home, ctx.env));
 		},
-		isDir: (path) => {
-			try {
-				return statSync(path).isDirectory();
-			} catch {
-				return false;
-			}
-		},
+		isDir: isFolder,
 		randomToken: () => randomBytes(32).toString("hex"),
 		installKind: installKind(),
 		notice: () => loadNotice(),

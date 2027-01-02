@@ -292,7 +292,7 @@ data class UiState(
     val connection: GatewaySocket.State = GatewaySocket.State.CLOSED,
     val chat: ChatState = ChatState(),
     val ttsEnabled: Boolean = false,
-    /** The gateway's voice setting (`/api/settings/voice`, `voice.updated`); false hides the voice controls. Unknown is true. */
+    /** The gateway's voice setting, by its last answer (`/api/settings/voice`, `voice.updated`); false hides the voice controls. True before the first answer. */
     val voiceAvailable: Boolean = true,
     val notificationMode: NotificationMode? = null,
     /** The language of the screens: the gateway's, by its last answer, and the phone's before the first one. */
@@ -443,8 +443,17 @@ data class UiState(
 ) {
     val references: List<MessageReference> get() = draftReferences.takeIf { referenceConv == chat.conv }.orEmpty()
     val hostDraft: HostDraft? get() = hostDrafts[chat.conv]
-    /** A Windows PC has no file attachments yet: the row that attaches one is dimmed and says so when it is pressed. */
-    val filesRefused: Boolean get() = onWindows && !hostSupported
+    /**
+     * Why the row that attaches a file of the computer is dimmed, as the key of the sentence in ChatPageStrings that a press on it says; null
+     * when it opens the files. A Windows PC has no file attachments yet. Any other gateway says it in the `state.snapshot` of each connection
+     * ([Outbox.waiting]): until then nobody knows, and that is no refusal (bug 1067).
+     */
+    val filesRefusal: String? get() = when {
+        hostSupported -> null
+        onWindows -> "chatPage.clip.file.windows"
+        connection != GatewaySocket.State.OPEN || outbox.waiting -> "chatPage.clip.file.waiting"
+        else -> "chatPage.clip.file.unsupported"
+    }
     /** The bookmark for the conversation that shows: only the main one has it. */
     val chatBookmark: Bookmark? get() = bookmark.takeIf { chat.conv == MAIN_CONV }
     /** Current gateways include opaque security rows in their generic counters; render each held identity only once. */
@@ -744,6 +753,7 @@ class AppModel internal constructor(
             serverUrl = defaultServer(entry?.baseUrl),
             ttsEnabled = settings?.getBoolean(KEY_TTS, false) ?: false,
             uiLanguage = languageWith(entry?.gatewayId),
+            voiceAvailable = settings?.getBoolean(GatewayStore.KEY_VOICE, true) ?: true,
             onWindows = settings?.getBoolean(GatewayStore.KEY_WINDOWS, false) ?: false,
             gateways = list.entries,
             activeGateway = list.active,
@@ -1279,11 +1289,11 @@ class AppModel internal constructor(
                 if (_ui.value.memoOpen || memos.state.draft != null) memos.load()
                 loadProfile()
                 loadVoiceSetting()
-                loadUiLanguage()
+                val computer = loadUiLanguage()
                 loadFonts()
                 loadSecuritySettings()
                 loadNotificationSettings()
-                loadVoiceInstall()
+                loadVoiceInstall(computer)
                 loadUpdateStatus()
                 loadUpdateState()
                 loadAppVersion()
@@ -1395,7 +1405,7 @@ class AppModel internal constructor(
             }
             "voice.updated" -> voiceUpdateOf(e.data)?.let { enabled ->
                 voiceEvents++
-                applyVoiceAvailable(voiceAvailableOf(enabled))
+                applyVoiceAvailable(enabled)
             }
             "security-check.updated" -> settingEnabledOf(e.data)?.let { enabled -> applySettingEvent(SettingId.ENGINE) { it.withEnabled(SettingId.ENGINE, enabled) } }
             "repo-security-check.updated" -> settingEnabledOf(e.data)?.let { enabled -> applySettingEvent(SettingId.OUTPUT) { it.withEnabled(SettingId.OUTPUT, enabled) } }
@@ -2055,18 +2065,10 @@ class AppModel internal constructor(
         state.copy(hostDrafts = state.hostDrafts + (conv to change(draft)))
     }
 
-    private fun hostNotice(): String = if (_ui.value.uiLanguage == UiLanguage.KO)
-        "이 게이트웨이는 Mac 문서 첨부를 지원하지 않습니다. 폰 이미지는 계속 첨부할 수 있습니다."
-        else "This gateway does not support Mac documents. Phone images are still available."
-
     fun openHostFiles(query: String = "") {
         val state = _ui.value
-        // A typed @ comes here too. On Windows it is only text: the row of the clip's menu says why no file can be attached.
-        if (state.filesRefused) return
-        if (!state.hostSupported || state.connection != GatewaySocket.State.OPEN) {
-            _ui.update { it.copy(notice = hostNotice()) }
-            return
-        }
+        // A typed @ comes here too. While no file can be attached it is only text: the row of the clip's menu says why.
+        if (state.filesRefusal != null) return
         val conv = state.chat.conv
         if (state.hostDraft == null) _ui.update { it.copy(hostDrafts = it.hostDrafts + (conv to HostDraft(conv))) }
         if (_ui.value.hostDraft?.submission != null) return
@@ -3365,6 +3367,7 @@ class AppModel internal constructor(
     }
 
     private fun loadVoiceSetting() = scope.launch {
+        val s = session
         val before = voiceEvents
         val enabled = try {
             if (testHooks != null) testHooks.voiceSetting() else remote { voiceEnabled() }
@@ -3374,7 +3377,9 @@ class AppModel internal constructor(
             Log.w("AppModel", "could not read the voice setting", e)
             null
         }
-        if (appliesVoiceRead(before, voiceEvents)) applyVoiceAvailable(voiceAvailableOf(enabled))
+        // The answer is that of the gateway that was asked, not of one chosen meanwhile.
+        if (s !== session) return@launch
+        if (appliesVoiceRead(before, voiceEvents)) applyVoiceAvailable(voiceAvailableOf(enabled, _ui.value.voiceAvailable))
     }
 
     /** Counts `version.available` frames so a slower `GET /api/update/status` never overwrites a newer notice. */
@@ -3497,9 +3502,11 @@ class AppModel internal constructor(
 
     /**
      * Off stops a reply being played and discards a recording without sending it; the user's voice-reply choice
-     * ([UiState.ttsEnabled], [KEY_TTS]) is kept, so turning voice on again restores it.
+     * ([UiState.ttsEnabled], [KEY_TTS]) is kept, so turning voice on again restores it. The setting is stored with its
+     * gateway, so the next start and the next switch begin with it (bug 1074).
      */
     private fun applyVoiceAvailable(available: Boolean) {
+        session.entry?.let { gateways.settings(it.gatewayId).edit().putBoolean(GatewayStore.KEY_VOICE, available).apply() }
         if (!available) {
             player.stop()
             pendingReportSpeech.clear()
@@ -3515,7 +3522,8 @@ class AppModel internal constructor(
     private var installEvents = 0
     private var lastInstallProgress: VoiceInstallProgress? = null
 
-    private fun loadVoiceInstall() = scope.launch {
+    /** [computer]: the read that tells whether the gateway runs on Windows, where the same answer means no voice. It ends first, so no row shows and goes. */
+    private fun loadVoiceInstall(computer: Job) = scope.launch {
         val before = installEvents
         val status = try {
             if (testHooks != null) testHooks.voiceInstall() else remote { voiceInstall() }
@@ -3525,6 +3533,7 @@ class AppModel internal constructor(
             Log.w("AppModel", "could not read the voice install status", e)
             null
         }
+        computer.join()
         val newer = lastInstallProgress.takeIf { !appliesVoiceRead(before, installEvents) }
         _ui.update { it.copy(voiceInstall = status?.let { s -> if (newer != null) withVoiceProgress(s, newer) else s }) }
     }

@@ -257,13 +257,6 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			strictEqual(readFileSync(join(box.home, LANGUAGE_FILE), "utf8").trim(), "ko");
 		});
 	} },
-	{ name: "the launchd PATH puts Bun first and drops empty, package, personal OMO, missing and repeated folders", run: ({ setup }) => {
-		const dirs = new Set(["/b", "/opt/homebrew/bin", "/usr/bin", "/u/.omox", "/u/.omo", "/u/.omo/bin", "/p/node_modules/q/.bin"]);
-		const isDir = (path: string) => dirs.has(path);
-		strictEqual(setup.servicePath("/b", "/usr/bin::/u/.omo/bin:/opt/homebrew/bin:/p/node_modules/q/.bin:/u/.omo:/missing:/usr/bin:/b:/u/.omox", "/u", isDir),
-			"/b:/usr/bin:/opt/homebrew/bin:/u/.omox");
-		strictEqual(setup.servicePath("/b", "", "/u", isDir), "/b");
-	} },
 	{ name: "config.env merging sets only the given keys and keeps every other line", run: ({ setup }) => {
 		strictEqual(setup.mergeConfigEnv("", {}), "");
 		strictEqual(setup.mergeConfigEnv("", { A: "1" }), "A=1\n");
@@ -670,7 +663,6 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		"platform check: Windows x64 passes, Windows ARM has its own sentence, Intel Mac and Linux keep today's",
 		"improvement 1027: a computer without a working Git gets one from setup, on Windows as on a Mac, and only the engine step of an update goes on without it",
 		"improvement 1028: too little room on the disk is told before the first download; an engine that is there needs no more",
-		"service PATH on Windows splits on ';' and compares folders without case; the Mac keeps ':' and exact names",
 		"a Windows terminal says what the engine install is doing; a Mac's output stays as it was"),
 	...borrowed(windowsPhone, ({ setup }: Modules) => ({ setup }),
 		"setup asks for a new --access choice once the services run, does not wait for the answer, and asks nothing while the firewall is off",
@@ -709,7 +701,6 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/cli/setup.ts", anchor: "export function parseSetupArgs(" },
 	{ file: "src/cli/setup.ts", anchor: "export function bunAtLeast(" },
 	{ file: "src/cli/setup.ts", anchor: "export function platformProblem(" },
-	{ file: "src/cli/setup.ts", anchor: "export function servicePath(" },
 	{ file: "src/cli/setup.ts", anchor: "export function mergeConfigEnv(" },
 	{ file: "src/cli/setup.ts", anchor: "export function loginCommand(" },
 	{ file: "src/cli/setup.ts", anchor: "export function loginHint(" },

@@ -1,0 +1,36 @@
+== 2027-01-02 00:48-00:59 KST, run-app.sh: the code after the change, then the code before it (efb903198)
+APP after: gradle exit 0, 6 pictures
+APP suite "dev.zigmini.app.AppModelTest" tests="41" skipped="0" failures="0" errors="0"
+APP suite "dev.zigmini.app.EveryScreenCopyTest" tests="9" skipped="0" failures="0" errors="0"
+APP suite "dev.zigmini.app.FirstLanguageGuardTest" tests="3" skipped="0" failures="0" errors="0"
+APP suite "dev.zigmini.app.FirstLanguageTest" tests="7" skipped="0" failures="0" errors="0"
+APP suite "dev.zigmini.app.GatewayIsolationTest" tests="9" skipped="0" failures="0" errors="0"
+APP suite "dev.zigmini.app.MoreScreenTest" tests="11" skipped="0" failures="0" errors="0"
+APP suite "dev.zigmini.app.ScreensTest" tests="62" skipped="0" failures="0" errors="0"
+APP suite "dev.zigmini.app.SecuritySettingsCaptureTest" tests="6" skipped="0" failures="0" errors="0"
+APP suite "dev.zigmini.app.SecuritySettingsGuardTest" tests="8" skipped="0" failures="0" errors="0"
+APP suite "dev.zigmini.app.SecuritySettingsModelTest" tests="8" skipped="0" failures="0" errors="0"
+APP suite "dev.zigmini.app.SecuritySettingsNarrowCaptureTest" tests="6" skipped="0" failures="0" errors="0"
+APP suite "dev.zigmini.app.SecuritySettingsScreenTest" tests="10" skipped="0" failures="0" errors="0"
+APP suite "dev.zigmini.app.VoiceAvailabilityGuardTest" tests="3" skipped="0" failures="0" errors="0"
+APP suite "dev.zigmini.app.VoiceInstallEquivalenceTest" tests="1" skipped="0" failures="0" errors="0"
+APP suite "dev.zigmini.app.VoiceInstallGuardTest" tests="7" skipped="0" failures="0" errors="0"
+APP suite "dev.zigmini.app.VoiceInstallStatusTest" tests="11" skipped="0" failures="0" errors="0"
+APP suite "dev.zigmini.app.VoiceRowCaptureTest" tests="1" skipped="0" failures="0" errors="0"
+APP suite "dev.zigmini.app.WindowsFilesScreenTest" tests="4" skipped="0" failures="0" errors="0"
+APP suite "dev.zigmini.app.WindowsGatewayStartTest" tests="3" skipped="0" failures="0" errors="0"
+APP suite "dev.zigmini.core.AppDictionariesTest" tests="4" skipped="0" failures="0" errors="0"
+APP suite "dev.zigmini.core.I18nTest" tests="7" skipped="0" failures="0" errors="0"
+APP suite "dev.zigmini.core.StringsCoverageTest" tests="2" skipped="0" failures="0" errors="0"
+APP suite "dev.zigmini.core.VoiceInstallApiTest" tests="2" skipped="0" failures="0" errors="0"
+APP before: gradle exit 1, 6 pictures
+APP suite "dev.zigmini.app.VoiceInstallStatusTest" tests="11" skipped="0" failures="2" errors="0"
+APP suite "dev.zigmini.app.VoiceRowCaptureTest" tests="1" skipped="0" failures="0" errors="0"
+APP VoiceInstallStatusTest > aWindowsGatewayShowsNoVoiceOnEitherScreenAndLeavesNoGap FAILED
+APP VoiceInstallStatusTest > theStatusWaitsForTheAnswerThatTellsTheComputer FAILED
+APP > Task :app:testDebugUnitTest FAILED
+APP_DONE
+
+== why the two tests failed on the code before the change
+java.lang.AssertionError: Failed: assertDoesNotExist. Reason: Did not expect any node but found '1' node that satisfies: (TestTag = 'voice-status') Node found: Node #66 at (l=18.0, t=650.0, 
+java.lang.AssertionError: expected null, but was:<VoiceInstallStatus(installable=false, installed=false, estimateBytes=0, progress=null)>" type="java.lang.AssertionError">java.lang.Assertion

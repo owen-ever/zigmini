@@ -25,6 +25,7 @@ import { probeRevision } from "../security/revision-probe.ts";
 import { scanCacheFile } from "../security/scan-cache.ts";
 import { runMergeCheck } from "./merge-check.ts";
 import { heavyCommand } from "./heavy.ts";
+import { gitWorks, useOwnGit } from "../engine/own-git.ts";
 import { isWindows, type PlatformFeature, unsupportedFeature } from "../runtime/platform.ts";
 import type { Text } from "../server-text.ts";
 
@@ -224,6 +225,9 @@ async function runSystem(argv: string[]): Promise<void> {
 	const command = COMMANDS.get(argv[0] ?? "");
 	const hint = command?.early ? null : setupHint(argv[0], ctx.paths.home, kind);
 	if (hint !== null) deps.err(`${hint}\n\n`);
+	// Bugs 1077 and 1078: a terminal of a computer without Git does not know the one that setup brought, and on such a Mac it finds only
+	// /usr/bin/git, which just opens Apple's offer. A Git that works stays in use.
+	if (process.platform === "darwin" ? !gitWorks(process.env) : Bun.which("git") === null) useOwnGit(ctx.paths.home);
 	const code = await command?.run({ argv, deps, ctx, kind, notice: () => loadNotice() }) ?? null;
 	if (code !== null) process.exit(code);
 	const result = runCli(argv, packageVersion());

@@ -1,0 +1,120 @@
+# 진짜 윈도우 10(22H2), 관리자가 아닌 계정, 원격 접속. 시험용 지그미니의 홈, 포트(30400), 이름, Bun 폴더는 모두 따로입니다.
+# <T>: 시험용 폴더. <REAL>: 계정의 홈 폴더. 모델은 셸 도구를 부르기만 하는 가짜입니다.
+# 고치기 전: 커밋 a45ede06f의 꾸러미(시험용 번호 9.46.0-beta)
+
+### 05:15:55 up
+isolation home=<T>\home port=30400 prefix=com.zigmini-test-3680-700 bun=<T>\bun
+
+EXIT 0
+05:15:56 health omo=ready services bridge=19468 gateway=20320
+WIN_EXIT 0
+[exit 0]
+
+### 05:15:56 state
+isolation home=<T>\home port=30400 prefix=com.zigmini-test-3680-700 bun=<T>\bun
+05:15:57 installed package 9.46.0-beta | gateway says version 9.46.0-beta, omo ready | supervisor.json version 9.46.0-beta
+supervisor: 11944 started 05:15:38 | zigmini 9.46.0-beta | <T>\bun\install\global\node_modules\zigmini\src\supervisor\main.ts
+service bridge: 19468 started 05:15:39 | zigmini 9.46.0-beta | <T>\home\generations\9.46.0-beta-b29a45760a7f\host\omo-bridge\bridge.ts
+service gateway: 20320 started 05:15:39 | zigmini 9.46.0-beta | <T>\bun\install\global\node_modules\zigmini\src\main.ts
+launcher (omoPid): 22680 started 05:15:39 | engine 0.0.8-beta | <T>\home\omo\0.0.8-beta\node_modules\omo-ai\bin\omo.js
+engine: 18368 started 05:15:39 | engine 0.0.8-beta | <T>\home\omo\0.0.8-beta\node_modules\@code-yeongyu\senpi\dist\bundle\cli.js
+bridge says omo=running omoPid=22680 enginePid=18368
+omo folder: 0.0.8-beta, current, LICENSE-ACCEPTED.json | current 0.0.8-beta
+WIN_EXIT 0
+[exit 0]
+
+### 05:16:13 say CHECK_ASIDE
+isolation home=<T>\home port=30400 prefix=com.zigmini-test-3680-700 bun=<T>\bun
+05:15:57 main before: thread null, omo "ready"
+turn "completed" after 17203 ms, answer: ASIDE_RESULT == mofcomp
+/usr/bin/bash: line 1: type: mofcomp: not found        
+== winget
+/usr/bin/bash: line 1: type: winget: not found
+== git
+git is /mingw64/bin/git
+git is /cmd/git
+== bun
+bun is <REAL>/zgw-late-368049e6-t/bun/bin/bun
+== zigmini
+zigmini is <REAL>/zgw-late-368049e6-t/bun/bin/zigmini
+zigmini is <REAL>/zgw-late-368049e6-t/home/generations/9.46.0-beta-b29a45760a7f/bin/zigmini
+== aside
+/usr/bin/bash: line 1: type: aside: not found
+MOFCOMP
+/usr/bin/bash: line 1: mofcomp: command not found
+
+PATH
+/mingw64/bin
+/usr/bin
+<REAL>/zgw-late-368049e6-t/profile/bin
+<REAL>/zgw-late-368049e6-t/profile/.omo/agent/bin
+<REAL>/zgw-late-368049e6-t/home/omo/0.0.8-beta/node_modules/.bin
+<REAL>/zgw-late-368049e6-t/home/omo/0.0.8-beta/node_modules/.bin
+<REAL>/zgw-late-368049e6-t/home/omo/0.0.8-beta/node_modules/omo-ai/node_modules/.bin
+<REAL>/zgw-late-368049e6-t/home/bin
+<REAL>/zgw-late-368049e6-t/bun/bin
+/cmd
+/c/Windows/System32
+/c/Windows/System32/WindowsPowerShell/v1.0
+<REAL>/zgw-late-368049e6-t/profile/AppData/Local/Aside/CLI/current
+<REAL>/zgw-late-368049e6-t/home/generations/9.46.0-beta-b29a45760a7f/bin
+END My neighbour repairs old clocks in a small workshop near the station.
+WIN_EXIT 0
+[exit 0]
+
+### 05:16:19 stop
+isolation home=<T>\home port=30400 prefix=com.zigmini-test-3680-700 bun=<T>\bun
+껐습니다: bridge
+껐습니다: gateway
+EXIT 0
+WIN_EXIT 0
+[exit 0]
+
+### 05:16:23 up
+isolation home=<T>\home port=30400 prefix=com.zigmini-test-3680-700 bun=<T>\bun
+
+EXIT 0
+05:16:24 health omo=ready services bridge=21448 gateway=12824
+WIN_EXIT 0
+[exit 0]
+
+### 05:16:29 say "CHECK_ASIDE after a restart"
+isolation home=<T>\home port=30400 prefix=com.zigmini-test-3680-700 bun=<T>\bun
+05:16:25 main before: thread <T>\home\sessions\zgw-main.jsonl, omo "ready"
+turn "completed" after 5140 ms, answer: ASIDE_RESULT == mofcomp
+/usr/bin/bash: line 1: type: mofcomp: not found
+== winget
+/usr/bin/bash: line 1: type: winget: not found
+== git
+git is /mingw64/bin/git
+git is /cmd/git
+== bun
+bun is <REAL>/zgw-late-368049e6-t/bun/bin/bun
+== zigmini
+zigmini is <REAL>/zgw-late-368049e6-t/bun/bin/zigmini
+zigmini is <REAL>/zgw-late-368049e6-t/home/generations/9.46.0-beta-b29a45760a7f/bin/zigmini
+== aside
+/usr/bin/bash: line 1: type: aside: not found
+MOFCOMP
+/usr/bin/bash: line 1: mofcomp: command not found
+
+PATH
+/mingw64/bin
+/usr/bin
+<REAL>/zgw-late-368049e6-t/profile/bin
+<REAL>/zgw-late-368049e6-t/profile/.omo/agent/bin
+<REAL>/zgw-late-368049e6-t/home/omo/0.0.8-beta/node_modules/.bin
+<REAL>/zgw-late-368049e6-t/home/omo/0.0.8-beta/node_modules/.bin
+<REAL>/zgw-late-368049e6-t/home/omo/0.0.8-beta/node_modules/omo-ai/node_modules/.bin
+<REAL>/zgw-late-368049e6-t/home/bin
+<REAL>/zgw-late-368049e6-t/bun/bin
+/cmd
+/c/Windows/System32
+/c/Windows/System32/WindowsPowerShell/v1.0
+<REAL>/zgw-late-368049e6-t/profile/AppData/Local/Aside/CLI/current
+<REAL>/zgw-late-368049e6-t/home/generations/9.46.0-beta-b29a45760a7f/bin
+END
+Seven students presented their bridge designs and the lightest one won.
+WIN_EXIT 0
+[exit 0]
+

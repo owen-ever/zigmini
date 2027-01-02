@@ -135,7 +135,7 @@ fun PairingScreen(state: UiState, actions: AppActions) {
 
 /**
  * The gateway screen of the More page: the enrolled gateways and a new enrollment, then the versions with the update of
- * the gateway in use, and its voice.
+ * the gateway in use, and its voice where it can have one.
  */
 @Composable
 internal fun GatewayPage(state: UiState, actions: AppActions) {
@@ -143,7 +143,7 @@ internal fun GatewayPage(state: UiState, actions: AppActions) {
         PairingMessage(state.pairingMessage)
         GatewayEnrollment(state, actions)
         GatewayVersions(state, actions)
-        voiceStatusViewOf(state.voiceInstall, state.voiceAvailable)?.let { VoiceStatusGroup(it, "voice-status", install = true) }
+        voiceStatusViewOf(state.voiceInstall, state.voiceAvailable, state.onWindows)?.let { VoiceStatusGroup(it, "voice-status", install = true) }
     }
 }
 

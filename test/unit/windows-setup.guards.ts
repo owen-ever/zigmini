@@ -123,17 +123,6 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			});
 		}
 	} },
-	{ name: "service PATH on Windows splits on ';' and compares folders without case; the Mac keeps ':' and exact names", run: ({ setup }) => {
-		const winDirs = new Set(["C:\\Bun", "C:\\Windows\\System32", "C:\\Tools", "c:\\tools"]);
-		const isWinDir = (path: string) => winDirs.has(path);
-		strictEqual(setup.servicePath("C:\\Bun", "C:\\Windows\\System32;;C:\\Users\\u\\.OMO\\bin;C:\\p\\Node_Modules\\x\\.bin;C:\\p/node_modules/y;C:\\USERS\\U\\.omo;C:\\Tools;c:\\tools;C:\\Users\\u\\.omox;c:\\bun", "C:\\Users\\u",
-			(path) => isWinDir(path) || path === "C:\\Users\\u\\.omox", "win32"), "C:\\Bun;C:\\Windows\\System32;C:\\Tools;C:\\Users\\u\\.omox");
-		strictEqual(setup.servicePath("C:\\Bun", "", "C:\\Users\\u", isWinDir, "win32"), "C:\\Bun");
-		// Each left-out folder exists, so only its own rule keeps it out.
-		strictEqual(setup.servicePath("C:\\Bun", ";C:\\p\\node_modules\\.bin;C:\\Users\\u\\.omo;C:\\Users\\u\\.omo\\bin;C:\\Tools", "C:\\Users\\u", () => true, "win32"), "C:\\Bun;C:\\Tools");
-		const macDirs = new Set(["/usr/bin", "/U/.OMO/bin", "/Usr/bin", "/x;y"]);
-		strictEqual(setup.servicePath("/b", "/usr/bin:/U/.OMO/bin:/Usr/bin:/u/.omo/bin:/x;y", "/u", (path) => macDirs.has(path), "darwin"), "/b:/usr/bin:/U/.OMO/bin:/Usr/bin:/x;y");
-	} },
 	{ name: "the browser opens with rundll32 on Windows and open elsewhere", run: ({ setup }) => {
 		deepStrictEqual(setup.openCommand(URL, "darwin"), ["open", URL]);
 		deepStrictEqual(setup.openCommand(URL, "linux"), ["open", URL]);
@@ -191,7 +180,6 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/consent/consent.ts", anchor: "export function gateMessage(" },
 	{ file: "src/cli/setup.ts", anchor: "export function platformProblem(" },
 	{ file: "src/cli/setup.ts", anchor: "function checkRoom(" },
-	{ file: "src/cli/setup.ts", anchor: "export function servicePath(" },
 	{ file: "src/cli/setup.ts", anchor: "export function pinnedEngineReady(" },
 	{ file: "src/cli/setup.ts", anchor: "export function openCommand(" },
 	{ file: "src/cli/setup.ts", anchor: "async function showPage(" },

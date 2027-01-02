@@ -2,7 +2,11 @@ package dev.zigmini.app
 
 import android.app.Application
 import androidx.activity.ComponentActivity
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertRangeInfoEquals
 import androidx.compose.ui.test.assertTextEquals
@@ -20,7 +24,9 @@ import dev.zigmini.core.ChatState
 import dev.zigmini.core.DecisionsPage
 import dev.zigmini.core.Envelope
 import dev.zigmini.core.GatewayException
+import dev.zigmini.core.GatewayLanguage
 import dev.zigmini.core.GatewaySocket
+import dev.zigmini.core.UiLanguage
 import dev.zigmini.core.VoiceInstallProgress
 import dev.zigmini.core.VoiceInstallStatus
 import kotlinx.coroutines.CompletableDeferred
@@ -29,6 +35,7 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -38,6 +45,7 @@ import org.robolectric.annotation.Config
 
 private const val GIB = 1024L * 1024 * 1024
 private val NOT_INSTALLED = VoiceInstallStatus(true, false, 8 * GIB, null)
+private val NOT_INSTALLABLE = VoiceInstallStatus(false, false, 0, null)
 
 private fun progressFrame(state: String, index: Int, message: String, error: String? = null): Envelope =
     Envelope("voice.install.progress", "*", "2026-10-15T00:00:00.000Z", buildJsonObject {
@@ -57,13 +65,14 @@ class VoiceInstallStatusTest {
 
     private fun drainMain() = org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
 
-    private fun model(install: suspend () -> VoiceInstallStatus?, voice: suspend () -> Boolean? = { true }) =
+    private fun model(install: suspend () -> VoiceInstallStatus?, voice: suspend () -> Boolean? = { true }, language: suspend () -> GatewayLanguage? = { null }) =
         AppModel(app, AppModelTestHooks(
             initialState = UiState(screen = Screen.Chat, chat = ChatState(omo = "ready")),
             decisions = { _, _ -> DecisionsPage() },
             answerDecision = { _, _ -> null },
             voiceInstall = install,
             voiceSetting = voice,
+            uiLanguage = language,
         ))
 
     @Test
@@ -115,6 +124,28 @@ class VoiceInstallStatusTest {
         gate.complete(NOT_INSTALLED)
         drainMain()
         assertEquals(VoiceInstallProgress("running", 4, 5, "음성 모델 내려받기", null), model.ui.value.voiceInstall?.progress)
+    }
+
+    /** Bug 1072: installable false is a Mac's own voice or a Windows PC without one, so the answer that tells the computer comes first. */
+    @Test
+    fun theStatusWaitsForTheAnswerThatTellsTheComputer() {
+        val language = CompletableDeferred<GatewayLanguage?>()
+        val model = model({ NOT_INSTALLABLE }, language = { language.await() })
+        model.onSocketState(GatewaySocket.State.OPEN)
+        drainMain()
+        assertNull(model.ui.value.voiceInstall)
+        language.complete(GatewayLanguage(UiLanguage.EN, windows = true))
+        drainMain()
+        assertEquals(NOT_INSTALLABLE to true, model.ui.value.run { voiceInstall to onWindows })
+
+        val failed = CompletableDeferred<GatewayLanguage?>()
+        val mac = model({ NOT_INSTALLED }, language = { failed.await() })
+        mac.onSocketState(GatewaySocket.State.OPEN)
+        drainMain()
+        mac.handleEnvelope(progressFrame("running", 2, "음성 서버 파일 복사"))
+        failed.completeExceptionally(GatewayException(500, "boom"))
+        drainMain()
+        assertEquals("a failed answer holds nothing back, and a frame of the wait is kept", 2, mac.ui.value.voiceInstall?.progress?.index)
     }
 
     /** The voice status is on the gateway screen of the More page (work 52664c6d). */
@@ -170,9 +201,32 @@ class VoiceInstallStatusTest {
 
     @Test
     fun aHostManagedGatewayShowsOnlyOnOrOff() {
-        show(VoiceInstallStatus(false, false, 0, null), voiceOn = false)
+        show(NOT_INSTALLABLE, voiceOn = false)
         rule.onNodeWithTag("voice-status-state").assertTextEquals("Off · voice set up on the Mac")
         assertReadOnly()
+    }
+
+    @Test
+    fun aWindowsGatewayShowsNoVoiceOnEitherScreenAndLeavesNoGap() {
+        val mac = UiState(
+            screen = Screen.Chat, connection = GatewaySocket.State.OPEN, chat = ChatState(omo = "ready"),
+            page = AppPage.More, morePage = MorePage.Gateway, voiceInstall = NOT_INSTALLABLE, voiceAvailable = false,
+        )
+        var state by mutableStateOf(mac)
+        rule.setContent { ZigTheme { ZigApp(state, AppActions()) } }
+        for ((page, tags) in mapOf(MorePage.Gateway to ("gateway-page" to "voice-status"), MorePage.Language to ("language-page" to "language-voice"))) {
+            val (column, voice) = tags
+            fun length() = rule.onNodeWithTag(column).fetchSemanticsNode().config[SemanticsProperties.VerticalScrollAxisRange].maxValue()
+            state = mac.copy(morePage = page)
+            rule.onNodeWithTag(voice).assertExists()
+            val withVoice = length()
+            state = state.copy(onWindows = true)
+            for (tag in listOf(voice, "$voice-state", "$voice-hint")) rule.onNodeWithTag(tag).assertDoesNotExist()
+            val windows = length()
+            state = state.copy(voiceInstall = null)
+            assertEquals("$column without any voice", length(), windows)
+            assertTrue("$column: $withVoice with the voice, $windows without", withVoice > windows)
+        }
     }
 
     @Test
