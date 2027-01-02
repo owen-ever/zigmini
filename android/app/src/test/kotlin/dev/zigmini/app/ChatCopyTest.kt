@@ -8,13 +8,12 @@ import androidx.compose.foundation.text.selection.LocalTextClassifierCoroutineCo
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.getBoundsInRoot
-import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeDown
 import dev.zigmini.app.ui.AppActions
@@ -120,7 +119,8 @@ class ChatCopyTest {
     @Test
     fun scrollingAndTappingMessagesStillWorkAndCopyNothing() {
         show(*Array(40) { "line $it" })
-        rule.onNodeWithTag("messages").performScrollToNode(hasText("line 30"))
+        // At the top of the list, so that the swipe down leaves it on the screen, however high the list is (bug 1107).
+        rule.onNodeWithTag("messages").performScrollToIndex(30)
         val before = rule.onNodeWithText("line 30").getBoundsInRoot().top
         rule.onNodeWithTag("messages").performTouchInput { swipeDown(startY = centerY, endY = centerY + 200f, durationMillis = 800) }
         rule.waitForIdle()

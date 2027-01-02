@@ -1,0 +1,72 @@
+mine: words / 1: nothing
+mine: words / 2: copies [beta]
+mine: words / 3: copies [beta, alpha beta gamma]
+mine: words / long: copies [beta]
+mine: link / 1: opens [https://example.com/trip]
+mine: link / 2: opens [https://example.com/trip]; copies [example.com]
+mine: link / 3: opens [https://example.com/trip]; copies [example.com, look at https://example.com/trip today]
+mine: link / long: copies [example.com]
+mine: photo / 1: not on the screen
+mine: photo / 2: not on the screen
+mine: photo / 3: not on the screen
+mine: photo / long: not on the screen
+mine: save of the photo / 1: not on the screen
+mine: save of the photo / 2: not on the screen
+mine: save of the photo / 3: not on the screen
+mine: save of the photo / long: not on the screen
+mine: table / 1: nothing
+mine: table / 2: copies [kitchen]
+mine: table / 3: copies [kitchen, kitchen photos]
+mine: table / long: copies [kitchen]
+mine: code / 1: nothing
+mine: code / 2: copies [garden]
+mine: code / 3: copies [garden, echo garden photos]
+mine: code / long: copies [garden]
+answer: words / 1: nothing
+answer: words / 2: copies [beta]
+answer: words / 3: copies [beta, alpha beta gamma]
+answer: words / long: copies [beta]
+answer: link / 1: opens [https://example.com/trip]
+answer: link / 2: opens [https://example.com/trip]; copies [trip]
+answer: link / 3: opens [https://example.com/trip]; copies [trip, look at the trip today]
+answer: link / long: copies [trip]
+answer: picture / 1: opens [https://example.com/harbour.png]
+answer: picture / 2: opens [https://example.com/harbour.png, https://example.com/harbour.png]
+answer: picture / 3: opens [https://example.com/harbour.png, https://example.com/harbour.png, https://example.com/harbour.png]
+answer: picture / long: opens [https://example.com/harbour.png]
+answer: table / 1: nothing
+answer: table / 2: copies [kitchen]
+answer: table / 3: copies [kitchen, kitchen photos]
+answer: table / long: copies [kitchen]
+answer: link in a table / 1: opens [https://example.com/trip]
+answer: link in a table / 2: opens [https://example.com/trip]; copies [example.com]
+answer: link in a table / 3: opens [https://example.com/trip]; copies [example.com, https://example.com/trip]
+answer: link in a table / long: copies [example.com]
+answer: code / 1: nothing
+answer: code / 2: copies [garden]
+answer: code / 3: copies [garden, echo garden photos]
+answer: code / long: copies [garden]
+answer: copy of the code / 1: copies [echo garden photos]
+answer: copy of the code / 2: copies [echo garden photos, echo garden photos]
+answer: copy of the code / 3: copies [echo garden photos, echo garden photos, echo garden photos]
+answer: copy of the code / long: copies [echo garden photos]
+answer: diagram node / 1: lights <Selected: harbour. Goes to: station.>
+answer: diagram node / 2: copies [harbour]; lights <Selected: harbour. Goes to: station.>
+answer: diagram node / 3: copies [harbour, harbour]; lights <Selected: harbour. Goes to: station.>
+answer: diagram node / long: copies [harbour]
+answer: source of the diagram / 1: unfolds
+answer: source of the diagram / 2: nothing
+answer: source of the diagram / 3: unfolds
+answer: source of the diagram / long: unfolds
+answer: name / 1: nothing
+answer: name / 2: copies [Zig]
+answer: name / 3: copies [Zig, Zig]
+answer: name / long: copies [Zig]
+notice: words / 1: nothing
+notice: words / 2: copies [beta]
+notice: words / 3: copies [beta, alpha beta gamma]
+notice: words / long: copies [beta]
+notice: link / 1: opens [https://example.com/trip]
+notice: link / 2: opens [https://example.com/trip]; copies [example.com]
+notice: link / 3: opens [https://example.com/trip]; copies [example.com, look at https://example.com/trip today]
+notice: link / long: copies [example.com]
