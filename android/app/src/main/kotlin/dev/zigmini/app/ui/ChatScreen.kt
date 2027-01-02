@@ -1270,7 +1270,11 @@ internal fun SystemRow(words: String, error: Boolean) {
     }
 }
 
-/** Observe only after children: tables, selection and vertical scrolling own consumed gestures, but for a pull that moves no table ([messageSwipeKeeps]). */
+/**
+ * It looks at a finger after what is inside the message and before the list. What a table or a selection in there took is no swipe, but for
+ * a pull that moves no table ([messageSwipeKeeps]). Once the swipe has started it takes the finger until that lifts (bug 1120): a thumb
+ * swipes in an arc, which the list would take for a scroll on the way, and a list that still moves takes any finger that stops it.
+ */
 private fun Modifier.messageSwipe(swipes: MessageSwipes, inside: SideScroll, move: (Float, Boolean) -> Unit): Modifier =
     pointerInput(swipes, inside) {
         val left = swipes.references
@@ -1286,14 +1290,16 @@ private fun Modifier.messageSwipe(swipes: MessageSwipes, inside: SideScroll, mov
             // Bug 64: the sum of the finger's own moves. A list auto-scroll moves the row under the finger; that is not a drag.
             var distance = Offset.Zero
             try { while (!released) {
-                val event = awaitPointerEvent(PointerEventPass.Final)
+                val event = awaitPointerEvent()
                 val change = event.changes.firstOrNull { it.id == down.id } ?: break
                 distance += change.positionChangeIgnoreConsumed()
                 val elapsed = change.uptimeMillis - down.uptimeMillis
                 val longPress = viewConfiguration.longPressTimeoutMillis
-                started = referenceSwipeStarted(started, elapsed, longPress, distance.x, viewConfiguration.touchSlop)
-                if (referenceSwipeCancels(change.isConsumed && !messageSwipeKeeps(distance.x, atStart, right), event.changes.size, started, elapsed, longPress, distance.y,
-                        viewConfiguration.touchSlop)) cancelled = true
+                val taken = change.isConsumed && !messageSwipeKeeps(distance.x, atStart, right)
+                val offered = if (distance.x < 0f) left else right
+                if (offered) started = referenceSwipeStarted(started, elapsed, longPress, distance.x, distance.y, viewConfiguration.touchSlop)
+                if (referenceSwipeCancels(taken, event.changes.size, started, elapsed, longPress, distance.y, viewConfiguration.touchSlop)) cancelled = true
+                if (started && !cancelled) change.consume()
                 released = !change.pressed
                 if (!released) move(messageSwipeOffset(distance.x, cancelled, density, left, right), true)
                 if (released && !cancelled) when (messageSwipeEnd(distance.x, density, left, right)) {

@@ -818,9 +818,11 @@ around a 16dp icon, memo text field filling the chat area, chat image max width 
 
 - A stored user message (including image-only messages) or a nonempty completed bot reply can be referenced.
   Bot identity comes only from `message.final`, never a delta or `turn.completed`.
-- Swipe a message from RIGHT to LEFT by at least 48dp, before the long-press timeout. The observer never consumes
-  pointer input. Child-consumed gestures, long presses and vertical drags cancel reference recognition, so selection,
-  auto-copy, table horizontal scroll and the chat's vertical scroll retain ownership. The one exception is the bookmark's (see there).
+- Swipe a message from RIGHT to LEFT by at least 40.8dp. The first 8dp (the touch slop) say what the finger does, and then it does that
+  until it lifts (bug 1120). More sideways than up or down, before the long-press timeout: a swipe. It takes the finger, so the list
+  stands still and an arc up or down doesn't end it; a second finger does. Otherwise it's the chat's vertical scroll, as if there were no swipe.
+  What a child took (selection, auto-copy, a table's sideways scroll) and a long press are no swipe. The one exception is the
+  bookmark's (see there). A swipe also starts on a list that still moves: the finger stops it, and the message follows.
 - There is no visible reference button (improvement 33). TalkBack has the action `참조` on the line with the name of the
   message, and the clip's menu says how to swipe. Gesture and action do the same; both work offline and are off during an upload.
   The same gesture to the right is the bookmark (see Bookmark), and each side works without the other.
