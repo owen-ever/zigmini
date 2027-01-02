@@ -390,8 +390,7 @@ describe("native main reply notifications", () => {
 		t.omo.entries.push(assistant("old", "old"));
 		t.persist();
 		// When: activation snapshots the full acknowledged native source before enabling.
-		await t.hub.notificationBaseline();
-		t.replies.setMode("all-replies");
+		await t.replies.activate(() => t.hub.notificationBaseline());
 		t.omo.entries.push(assistant("new", "new"));
 		await t.hub.onEvent({ type: "entry_appended", sessionId: "rpc-1" });
 		// Then: only the new occurrence is eligible.

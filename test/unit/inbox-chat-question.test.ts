@@ -2,14 +2,17 @@ import { expect, test } from "bun:test";
 import { citedSeqs, decisionContext, MAX_CONTEXT_TEXT } from "../../src/decision-context.ts";
 import { DecisionService } from "../../src/decisions.ts";
 import { Store } from "../../src/store.ts";
-import { contextOf, guardCitedContext, guardCitedSeqs, guardMainFallback, guardStableContext, mainOwner, setup, type Modules } from "./inbox-chat-question.guards.ts";
+import {
+	contextOf, GUARDS, guardCitedContext, guardCitedSeqs, guardMainFallback, guardStableContext, mainOwner, setup, type Modules,
+} from "./inbox-chat-question.guards.ts";
 
 const shipped: Modules = { Store, DecisionService, citedSeqs };
 
 test("mutation guard: a cited chat message is quoted, a foreign or missing one is not", () => guardCitedContext(shipped));
-test("mutation guard: a main question without a citation quotes the last reply and the user message", () => guardMainFallback(shipped));
+test("mutation guard: a main question without a citation quotes the user message of its turn", () => guardMainFallback(shipped));
 test("mutation guard: re-observing an open question keeps its first context", () => guardStableContext(shipped));
 test("mutation guard: reference tokens parse once, in order, at most four", () => guardCitedSeqs(shipped));
+for (const guard of GUARDS.slice(4)) test(`mutation guard (bug 987): ${guard.name}`, () => guard.run(shipped));
 
 test("a cited non-chat event or empty message gives no context; a long message is cut", () => {
 	const h = setup(shipped);
@@ -17,8 +20,8 @@ test("a cited non-chat event or empty message gives no context; a long message i
 		const notice = h.store.appendEvent("main", "turn.completed", { text: "not chat" }).seq;
 		const empty = h.say("main", "message.final", "   ");
 		const long = h.say("main", "message.final", "가".repeat(MAX_CONTEXT_TEXT + 10));
-		expect(decisionContext(h.store, "main", { title: `[참조 #${notice}] [참조 #${empty}]` }, null)).toEqual([]);
-		const [quoted] = decisionContext(h.store, "main", { title: `[참조 #${long}]` }, null);
+		expect(decisionContext(h.store, "main", { title: `[참조 #${notice}] [참조 #${empty}]` }, false)).toEqual([]);
+		const [quoted] = decisionContext(h.store, "main", { title: `[참조 #${long}]` }, false);
 		expect(quoted?.text).toHaveLength(MAX_CONTEXT_TEXT + 1);
 		expect(quoted?.text.endsWith("…")).toBe(true);
 	} finally {

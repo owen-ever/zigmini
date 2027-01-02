@@ -1606,7 +1606,7 @@ class AppModel internal constructor(
                 loaded = (loaded + missed).sortedBy { it.seq ?: 0 }
                 newest = maxOf(newest, missed.maxOfOrNull { it.seq ?: 0 } ?: 0)
                 _ui.update {
-                    val chat = missed.fold(it.chat) { current, ev -> current.apply(ev, fromHistory = true) }
+                    val chat = missed.fold(it.chat) { current, ev -> current.apply(ev, fromHistory = true) }.writing(page.live, it.chat)
                     it.copy(chat = chat, inbox = it.inbox.bindDisplayedCards(chat.actionRequests()))
                 }
             }
@@ -1614,7 +1614,7 @@ class AppModel internal constructor(
                 loaded = page.events
                 newest = page.events.maxOfOrNull { it.seq ?: 0 } ?: 0
                 _ui.update {
-                    val chat = it.security.syncChat(it.chat.withHistory(page.events))
+                    val chat = it.security.syncChat(it.chat.withHistory(page.events)).writing(page.live, it.chat)
                     it.copy(
                         chat = chat,
                         inbox = it.inbox.bindDisplayedCards(chat.actionRequests()),

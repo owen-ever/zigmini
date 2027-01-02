@@ -161,11 +161,17 @@ fun envelopeOf(root: JsonObject): Envelope? {
 fun Envelope.historyEvents(): List<Envelope> =
     (obj["events"] as? kotlinx.serialization.json.JsonArray)?.mapNotNull { (it as? JsonObject)?.let(::envelopeOf) }.orEmpty()
 
+/** The answer that is being written while the gateway makes a `history` reply: all it has sent of its [text], and the time [at] of the reply. */
+data class LiveAnswer(val itemId: String, val text: String, val at: String)
+
 /** A `history` reply: the newest page, an older page (`before`) or the events missed since a reconnect (`after`). */
-data class HistoryPage(val conv: String, val mode: String, val events: List<Envelope>, val hasMore: Boolean?, val reset: Boolean)
+data class HistoryPage(val conv: String, val mode: String, val events: List<Envelope>, val hasMore: Boolean?, val reset: Boolean, val live: LiveAnswer? = null)
 
 fun Envelope.historyPage(): HistoryPage =
-    HistoryPage(str("conv") ?: conv, str("mode") ?: "latest", historyEvents(), obj.bool("hasMore"), obj.bool("reset") ?: false)
+    HistoryPage(
+        str("conv") ?: conv, str("mode") ?: "latest", historyEvents(), obj.bool("hasMore"), obj.bool("reset") ?: false,
+        obj.obj("live").let { live -> live.str("itemId")?.let { LiveAnswer(it, live.str("text").orEmpty(), ts) } },
+    )
 
 /** A schedule reminder the gateway pushes to paired app devices; it re-sends unacknowledged ones on every `hello`. */
 data class Reminder(

@@ -1,0 +1,35 @@
+Red run on the unfixed code (2027-01-02 06:05 to 06:10 KST), exit code 1.
+The new names (HistoryPage.live, ChatState.writing) were stubs with today's behavior, so that the tests compile: live was always null and writing() returned the chat as it was.
+
+dev.zigmini.core.ChatStateTest: tests=16 skipped=0 failed=2 at=2027-01-01T21:10:22.007Z
+  FAILED theAnswerOfAPageGrowsAtTheEndUntilItsFinal()
+    org.opentest4j.AssertionFailedError: expected: <Bot(key=m1, ts=t, text=앞부분 뒷부분, streaming=true, sourceSeq=null, precomment=false, stats=null)> but was: <Bot(key=m1, ts=2026-09-26T06:00:00.000Z, text= 뒷부분, streaming=true, sourceSeq=null, precomment=false, stats=null)>
+  FAILED aHistoryPageCarriesTheAnswerThatIsBeingWritten()
+    org.opentest4j.AssertionFailedError: expected: <LiveAnswer(itemId=m1, text=앞부분, at=t9)> but was: <null>
+dev.zigmini.app.AgentConversationGuardTest: tests=4 skipped=0 failed=0 at=2027-01-01T21:10:27.396Z
+dev.zigmini.app.AppModelTest: tests=41 skipped=0 failed=0 at=2027-01-01T21:10:28.339Z
+dev.zigmini.app.ChatOrderGuardTest: tests=3 skipped=0 failed=0 at=2027-01-01T21:10:36.698Z
+dev.zigmini.app.GatewayIsolationTest: tests=10 skipped=0 failed=1 at=2027-01-01T21:10:36.750Z
+  FAILED anAnswerThatIsBeingWrittenIsWholeAfterASwitchAndBack
+    java.lang.AssertionError: expected:<[(A 하나 둘, true)]> but was:<[( 둘, true)]>
+dev.zigmini.app.LiveAnswerGuardTest: tests=4 skipped=0 failed=3 at=2027-01-01T21:10:37.589Z
+  FAILED aNewScreenGetsTheWholeAnswerSoFar
+    java.lang.AssertionError: expected:<[u1, m0, m1]> but was:<[u1, m0]>
+  FAILED aPageIsReadWithAndWithoutAnAnswer
+    java.lang.AssertionError: expected:<HistoryPage(conv=c2, mode=after, events=[], hasMore=true, reset=true, live=LiveAnswer(itemId=m1, text=a b, at=t5))> but was:<HistoryPage(conv=c2, mode=after, events=[], hasMore=true, reset=true, live=null)>
+  FAILED aRowWithAPartOfItIsReplacedAndKeepsItsTime
+    java.lang.AssertionError: expected:<Bot(key=m1, ts=t3, text=a b, streaming=true, sourceSeq=null, precomment=false, stats=null)> but was:<Bot(key=m1, ts=t3, text=a, streaming=true, sourceSeq=null, precomment=false, stats=null)>
+dev.zigmini.app.LiveAnswerScreenTest: tests=1 skipped=0 failed=1 at=2027-01-01T21:10:37.646Z
+  FAILED aScreenOpenedInTheMiddleOfAnAnswerDrawsItsBeginning
+    org.junit.ComparisonFailure: expected:<[**여행 준비를 세 가지로 나누어 정리했습니다.**  첫째, 숙소는 역에서 걸어서 5분 거리인 곳으로 골랐습니다. 아침 식사가 나오고 짐도 맡길 수 있습니다.  둘째, 이동은 기차로 잡았습니다. 오전 9시에 출발하면 점심 전에 도착합니다. 돌아오는 표는 저녁 7시입니다.  ]셋째, 비가 오는 날에는 박물관과 시...> but was:<[]셋째, 비가 오는 날에는 박물관과 시...>
+dev.zigmini.app.LiveAnswerTest: tests=5 skipped=0 failed=4 at=2027-01-01T21:10:41.759Z
+  FAILED aPieceThatCameBeforeThePageIsNotShownTwice
+    java.lang.AssertionError: expected:<Bot(key=m1, ts=t1, text=하나 둘 셋, streaming=true, sourceSeq=null, precomment=false, stats=null)> but was:<Bot(key=m1, ts=t1, text= 셋, streaming=true, sourceSeq=null, precomment=false, stats=null)>
+  FAILED theConversationOfAnAgentShowsItsOwnAnswerOnly
+    java.lang.AssertionError: expected:<[Bot(key=m1, ts=t5, text=에이전트의 답 끝, streaming=true, sourceSeq=null, precomment=false, stats=null)]> but was:<[Bot(key=m1, ts=t1, text= 끝, streaming=true, sourceSeq=null, precomment=false, stats=null)]>
+  FAILED aNewScreenShowsTheBeginningAndThenTheWholeAnswer
+    java.lang.AssertionError: expected:<Bot(key=m1, ts=t5, text=앞부분 뒷부분, streaming=true, sourceSeq=null, precomment=false, stats=null)> but was:<Bot(key=m1, ts=t1, text= 뒷부분, streaming=true, sourceSeq=null, precomment=false, stats=null)>
+  FAILED aRowThatMissedPiecesIsMadeWholeAndKeepsItsTime
+    java.lang.AssertionError: expected:<Bot(key=m1, ts=t1, text=하나 둘 셋, streaming=true, sourceSeq=null, precomment=false, stats=null)> but was:<Bot(key=m1, ts=t1, text=하나 셋, streaming=true, sourceSeq=null, precomment=false, stats=null)>
+dev.zigmini.app.StreamingLagTest: tests=5 skipped=0 failed=0 at=2027-01-01T21:10:42.055Z
+TOTAL tests=89 skipped=0 failed=11

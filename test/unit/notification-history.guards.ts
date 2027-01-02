@@ -20,7 +20,6 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/notification-history.ts", anchor: 'error.code === "ENOENT"', lines: 1 },
 	{ file: "src/notification-history.ts", anchor: "if (bytesRead === 0)", lines: 1 },
 	{ file: "src/notification-history.ts", anchor: 'if (entry.type !== "session")', lines: 1 },
-	{ file: "src/notification-history.ts", anchor: "visit(baseline ?", lines: 1 },
 	{ file: "src/notification-history.ts", anchor: "if (!header || tail.length !== 0)", lines: 1 },
 	{ file: "src/hub.ts", anchor: "this.options.replies?.observe({ sessionPath, conv: conv.id, title: current.title }", lines: 1 },
 	{ file: "src/work.ts", anchor: 'if (revision !== undefined) this.options.replies?.observe({ sessionPath: work.sessionPath', lines: 1 },
@@ -38,6 +37,7 @@ async function withRig(m: Modules, run: (t: ReturnType<typeof rig>) => Promise<v
 	try { await run(t); } finally {
 		t.router.stop();
 		await t.hub.onOmoStatus("disconnected");
+		t.replies.stopCleaning();
 		t.store.close();
 		rmSync(t.dir, { recursive: true, force: true });
 	}
@@ -87,21 +87,15 @@ function rig(m: Modules) {
 }
 
 export const GUARDS: readonly Guard<Modules>[] = [
-	{ name: "persisted baseline strips bodies but retains occurrence identity", run: (m) => withRig(m, async (t) => {
+	{ name: "persisted baseline marks the old answer and leaves a new one with the same text", run: (m) => withRig(m, async (t) => {
 		// Given: an old native message and a disabled collector.
 		t.save([assistant("old")]);
 		const source = { sessionPath: t.path, conv: "main", title: "Main" };
-		const entries: NativeReplyEntry[] = [];
-		// When: activation scans IDs, then enabled history overlaps that scan.
-		await m.history.notificationHistory(t.path, (entry) => {
-			entries.push(entry);
-			t.replies.observe(source, [entry], t.replies.revision());
-		}, true);
-		t.replies.setMode("all-replies");
+		// When: activation scans the history, then enabled history overlaps that scan.
+		await t.replies.activate(() => m.history.notificationHistory(t.path, (entry) => t.replies.observe(source, [entry], t.replies.revision())));
 		await m.history.notificationHistory(t.path, (entry) => t.replies.observe(source, [entry], t.replies.revision()));
 		t.replies.observe(source, [assistant("new")], t.replies.revision());
-		// Then: no body crossed the baseline; a distinct same-text occurrence still alerts.
-		deepStrictEqual(entries, [{ id: "old", type: "message" }]);
+		// Then: a distinct same-text occurrence still alerts.
 		deepStrictEqual(t.sent.map((reply) => reply.text), ["same"]);
 	}) },
 	{ name: "snapshot ends at captured bytes across chunks and concurrent append", run: (m) => withRig(m, async (t) => {
@@ -172,8 +166,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		// Given: a dormant main with historical text.
 		t.save([assistant("old")]);
 		// When: the shared mode is activated and a later enabled recovery reads the source.
-		await t.hub.notificationBaseline();
-		t.replies.setMode("all-replies");
+		await t.replies.activate(() => t.hub.notificationBaseline());
 		await t.hub.onOmoStatus("ready");
 		// Then: no native session is opened and old text never backfills.
 		deepStrictEqual(t.calls, []);
@@ -199,8 +192,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		const { work } = t.work();
 		t.save([assistant("old")], work.sessionPath);
 		// When: activation snapshots the completed source and enabled recovery overlaps it.
-		await t.router.notificationBaseline();
-		t.replies.setMode("all-replies");
+		await t.replies.activate(() => t.router.notificationBaseline());
 		await t.router.onStatus("ready");
 		// Then: completed history is not skipped or opened and cannot backfill.
 		deepStrictEqual(t.calls, ["list_sessions"]);

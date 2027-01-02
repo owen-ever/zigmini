@@ -1,0 +1,98 @@
+{
+  "target": "bug 880 (web/app.js applyHistoryPage)",
+  "seed": 1302498249,
+  "count": 400,
+  "candidates": 7,
+  "excluded": {},
+  "ms": 964,
+  "results": [
+    {
+      "id": "web/app.js#statement-drop#0#arrangeRows();",
+      "file": "web/app.js",
+      "line": 1975,
+      "operator": "statement-drop",
+      "before": "\t\t\tarrangeRows();",
+      "after": "",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 65,
+      "peakBytes": 47579136
+    },
+    {
+      "id": "web/app.js#statement-drop#0#item.text.dataset.raw = \"\";",
+      "file": "web/app.js",
+      "line": 1972,
+      "operator": "statement-drop",
+      "before": "\t\t\titem.text.dataset.raw = \"\";",
+      "after": "",
+      "killedBy": "L02 pieces that come before the page are not there twice, and the answer stands below the thinking that the page brings: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 59,
+      "peakBytes": 44957696
+    },
+    {
+      "id": "web/app.js#equality-flip#0#if (e.data.conv === state.current) applyHistoryPage(e.data, e.ts);",
+      "file": "web/app.js",
+      "line": 2093,
+      "operator": "equality-flip",
+      "before": "\t\t\t\tif (e.data.conv === state.current) applyHistoryPage(e.data, e.ts);",
+      "after": "\t\t\t\tif (e.data.conv !== state.current) applyHistoryPage(e.data, e.ts);",
+      "killedBy": "L01 a new screen has the answer from its beginning under its day, stands at its end, and goes on with the next piece until the whole answer takes its place: undefined is not an object (evaluating 'rows().at(-1).querySelector')",
+      "verdict": "killed",
+      "ms": 52,
+      "peakBytes": 37814272
+    },
+    {
+      "id": "web/app.js#statement-drop#0#renderEvent({ type: \"message.delta\", ts, data: { itemId, delta: text } });",
+      "file": "web/app.js",
+      "line": 1977,
+      "operator": "statement-drop",
+      "before": "\t\trenderEvent({ type: \"message.delta\", ts, data: { itemId, delta: text } });",
+      "after": "",
+      "killedBy": "L01 a new screen has the answer from its beginning under its day, stands at its end, and goes on with the next piece until the whole answer takes its place: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 56,
+      "peakBytes": 41533440
+    },
+    {
+      "id": "web/app.js#statement-drop#0#if (e.data.conv === state.current) applyHistoryPage(e.data, e.ts);",
+      "file": "web/app.js",
+      "line": 2093,
+      "operator": "statement-drop",
+      "before": "\t\t\t\tif (e.data.conv === state.current) applyHistoryPage(e.data, e.ts);",
+      "after": "",
+      "killedBy": "L01 a new screen has the answer from its beginning under its day, stands at its end, and goes on with the next piece until the whole answer takes its place: undefined is not an object (evaluating 'rows().at(-1).querySelector')",
+      "verdict": "killed",
+      "ms": 52,
+      "peakBytes": 37322752
+    },
+    {
+      "id": "web/app.js#statement-drop#0#placeRow(els.messages, item.body.parentElement, null);",
+      "file": "web/app.js",
+      "line": 1974,
+      "operator": "statement-drop",
+      "before": "\t\t\tplaceRow(els.messages, item.body.parentElement, null);",
+      "after": "",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 64,
+      "peakBytes": 47923200
+    },
+    {
+      "id": "web/app.js#statement-drop#0#item.text.classList.add(\"streaming\");",
+      "file": "web/app.js",
+      "line": 1973,
+      "operator": "statement-drop",
+      "before": "\t\t\titem.text.classList.add(\"streaming\");",
+      "after": "",
+      "killedBy": "L02 pieces that come before the page are not there twice, and the answer stands below the thinking that the page brings: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 58,
+      "peakBytes": 45105152
+    }
+  ],
+  "survivors": [
+    "web/app.js#statement-drop#0#arrangeRows();",
+    "web/app.js#statement-drop#0#placeRow(els.messages, item.body.parentElement, null);"
+  ]
+}

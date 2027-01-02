@@ -3838,10 +3838,34 @@ export class Store {
 		this.db.query("DELETE FROM settings WHERE key = ?").run(key);
 	}
 
-	/** A source occurrence is recorded even while disabled, making the eligibility boundary durable. */
+	/** `notification` null marks an answer as seen, so that no later read takes it for a new one. */
 	recordReplyNotification(sessionPath: string, entryId: string, notification: ReplyNotification | null): void {
 		this.db.query("INSERT OR IGNORE INTO reply_notifications (session_path, entry_id, id, data) VALUES (?, ?, ?, ?)")
 			.run(sessionPath, entryId, notification?.id ?? crypto.randomUUID(), notification ? JSON.stringify(notification) : null);
+	}
+
+	/**
+	 * Bug 713: deletes the empty ones of the next `limit` rows; false when no row is left to look at. The setting names the last row that
+	 * stayed: every row up to it is a real notification, and a new row always gets a higher number. So a restart goes on there, and a
+	 * finished cleanup costs one lookup. It is an id, as the copy a backup makes (VACUUM INTO) can number the rows anew. Rows are counted,
+	 * not numbers, so a batch costs the same beside gaps and real rows.
+	 */
+	deleteReplyMarks(limit: number): boolean {
+		const more = this.db.transaction(() => {
+			const from = this.db.query<{ last: number }, [string | null]>("SELECT rowid AS last FROM reply_notifications WHERE id = ?")
+				.get(this.getSetting("notifications.cleaned"))?.last ?? 0;
+			const end = this.db.query<{ last: number | null }, [number, number]>(
+				"SELECT MAX(rowid) AS last FROM (SELECT rowid FROM reply_notifications WHERE rowid > ? ORDER BY rowid LIMIT ?)").get(from, limit)!.last;
+			if (end === null) return false;
+			this.db.query("DELETE FROM reply_notifications WHERE data IS NULL AND rowid IN (SELECT rowid FROM reply_notifications WHERE rowid > ? ORDER BY rowid LIMIT ?)")
+				.run(from, limit);
+			const kept = this.db.query<{ id: string }, [number]>("SELECT id FROM reply_notifications WHERE rowid <= ? ORDER BY rowid DESC LIMIT 1").get(end);
+			if (kept) this.setSetting("notifications.cleaned", kept.id);
+			return true;
+		}).immediate();
+		// Left alone, SQLite copies the changed pages of several batches into the file at once, which held the gateway for up to 0.2 s.
+		if (more) this.db.exec("PRAGMA wal_checkpoint(PASSIVE)");
+		return more;
 	}
 
 	pendingReplyNotifications(deviceId: string): ReplyNotification[] {
@@ -4930,11 +4954,12 @@ export class Store {
 			const event = this.appendEvent(ownerConv, "message.final", { text, work_update_ids: updates.map((update) => update.id) });
 			// Publishing is a distinct complete chat reply, not a replay of the worker's native message.
 			// Admit it in this transaction so a restart between commit and fan-out cannot lose it.
-			this.recordReplyNotification("gateway:work-publication", String(event.seq),
-				this.getSetting("notifications.mode") === "all-replies" && text.trim() ? {
+			if (this.getSetting("notifications.mode") === "all-replies" && text.trim()) {
+				this.recordReplyNotification("gateway:work-publication", String(event.seq), {
 					id: crypto.randomUUID(), conv: ownerConv,
 					title: this.getConversation(ownerConv)?.title ?? "Reply", text,
-				} : null);
+				});
+			}
 			for (const update of updates) this.db.query("UPDATE work_updates SET reported_event_seq = ? WHERE id = ?").run(event.seq, update.id);
 			return [event];
 		}).immediate();

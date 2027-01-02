@@ -518,7 +518,7 @@ export class DecisionService {
 		const sourceEventSeq = decision && record(decision.payload) && typeof decision.payload.sourceEventSeq === "number"
 			? decision.payload.sourceEventSeq : this.store.lastSeq(owner.conv, "message.user");
 		const sourceReferences = decision && record(decision.payload) ? decision.payload.sourceReferences
-			: decisionContext(this.store, owner.conv, observation.payload, workId === null ? sourceEventSeq : null);
+			: decisionContext(this.store, owner.conv, observation.payload, workId === null);
 		const payload: Record<string, unknown> = {
 			...observation.payload, ...(workId === null ? { sourceEventSeq } : {}),
 			...(Array.isArray(sourceReferences) && sourceReferences.length ? { sourceReferences } : {}),
@@ -577,7 +577,7 @@ export class DecisionService {
 		const shown = (payload: unknown) => record(payload) ? [payload.title, payload.detail, payload.options] : [];
 		if (open.some(({ decision, held }) => held.key === guard.key && held.engine === guard.engine && isDeepStrictEqual(shown(decision.payload), shown(card.payload)))) return true;
 		const sourceEventSeq = this.store.lastSeq(owner.conv, "message.user");
-		const sourceReferences = decisionContext(this.store, owner.conv, card.payload, sourceEventSeq);
+		const sourceReferences = decisionContext(this.store, owner.conv, card.payload, true);
 		const { id } = this.store.createDecision({
 			...source, ownerConv: owner.conv, legacyActionId: card.actionId, method: "select",
 			payload: { ...card.payload, sourceEventSeq, ...(sourceReferences.length > 0 ? { sourceReferences } : {}) },

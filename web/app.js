@@ -1939,7 +1939,10 @@ function applyHistory(events) {
 	scrollToBottom(true);
 }
 
-function applyHistoryPage(page) {
+/** `ts`: when the gateway sent the page. */
+function applyHistoryPage(page, ts) {
+	// Bug 880: the part of the answer being written that is on screen. The end of an earlier turn in this page lets go of every live row.
+	const part = page.live && state.liveItems.get(page.live.itemId);
 	if (page.mode === "before") {
 		prependOlder(page);
 	} else if (page.mode === "after") {
@@ -1962,6 +1965,18 @@ function applyHistoryPage(page) {
 		// Bug 717: a waiting text goes out before this page is asked for, so its live frame may already be on screen.
 		applyHistory(unseenEvents(page.events, hist.seen));
 		fillViewport();
+	}
+	if (page.live) {
+		// All that was sent of that answer. It takes the place of the part, and the next delta goes on behind it.
+		const { itemId, text } = page.live;
+		if (part) {
+			state.liveItems.set(itemId, part);
+			part.text.dataset.raw = "";
+			part.text.classList.add("streaming");
+			placeRow(els.messages, part.body.parentElement, null);
+			arrangeRows();
+		}
+		renderEvent({ type: "message.delta", ts, data: { itemId, delta: text } });
 	}
 	if (page.mode !== "before" && collab.cards.size > 0) void loadCollaborationListing(state.current);
 	if (page.mode !== "before" && !lastSent.rec && hist.hasMore && hist.oldest !== null) seekLastSent(state.current, hist.oldest);
@@ -2077,7 +2092,7 @@ function onServerEvent(e, generation, statusGeneration) {
 					resolveReportSpeech(request, e.data);
 					return;
 				}
-				if (e.data.conv === state.current) applyHistoryPage(e.data);
+				if (e.data.conv === state.current) applyHistoryPage(e.data, e.ts);
 			}
 			return;
 		case "omo.status":

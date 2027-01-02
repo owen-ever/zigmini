@@ -1,0 +1,63 @@
+$ bun host/heavy-slot.ts run test --clean-env -- bun test test/unit/agent-collaboration-questions.test.ts test/unit/blocked-main-question.test.ts test/unit/decision-recheck-answer.test.ts test/unit/decisions-web.test.ts test/unit/decisions.test.ts test/unit/git-guard-held.test.ts test/unit/git-guard-recheck.test.ts test/unit/heavy-input-notice.test.ts test/unit/hub.test.ts test/unit/inbox-chat-question-web.test.ts test/unit/inbox-chat-question.test.ts test/unit/ledger.test.ts test/unit/main-question-release.test.ts test/unit/merge-notice-decision.test.ts test/unit/question-deadlock.test.ts test/unit/reobserved-question-review.test.ts test/unit/replacement-question-ids.test.ts test/unit/scheduled-runs-proposal.test.ts test/unit/security-check.test.ts test/unit/work-broken-card.test.ts test/unit/work-question-release.test.ts test/unit/work.test.ts
+bun test v1.4.2 (744846f84)
+test/unit/inbox-chat-question-web.test.ts:
+error: invalid_decision
+test/unit/inbox-chat-question.test.ts:
+AssertionError: Expected values to be strictly deep-equal:
+      at guardMainFallback (~/Developer/zigmini-gateway-wt/rb-987-11429b50/test/unit/inbox-chat-question.guards.ts:101:3)
+(fail) mutation guard: a main question without a citation quotes the user message of its turn [16.41ms]
+AssertionError: Expected values to be strictly equal:
+      at noQuote (~/Developer/zigmini-gateway-wt/rb-987-11429b50/test/unit/inbox-chat-question.guards.ts:143:3)
+      at guardWorkReportTurn (~/Developer/zigmini-gateway-wt/rb-987-11429b50/test/unit/inbox-chat-question.guards.ts:150:2)
+(fail) mutation guard (bug 987): work report turn [15.46ms]
+AssertionError: Expected values to be strictly equal:
+      at noQuote (~/Developer/zigmini-gateway-wt/rb-987-11429b50/test/unit/inbox-chat-question.guards.ts:143:3)
+      at guardPostedReportTurn (~/Developer/zigmini-gateway-wt/rb-987-11429b50/test/unit/inbox-chat-question.guards.ts:154:2)
+(fail) mutation guard (bug 987): posted report turn [16.01ms]
+AssertionError: Expected values to be strictly equal:
+      at noQuote (~/Developer/zigmini-gateway-wt/rb-987-11429b50/test/unit/inbox-chat-question.guards.ts:143:3)
+      at guardReportAfterCardAnswer (~/Developer/zigmini-gateway-wt/rb-987-11429b50/test/unit/inbox-chat-question.guards.ts:158:2)
+(fail) mutation guard (bug 987): report after card answer [15.75ms]
+AssertionError: Expected values to be strictly equal:
+      at noQuote (~/Developer/zigmini-gateway-wt/rb-987-11429b50/test/unit/inbox-chat-question.guards.ts:143:3)
+      at guardCardAnswerTurn (~/Developer/zigmini-gateway-wt/rb-987-11429b50/test/unit/inbox-chat-question.guards.ts:162:2)
+(fail) mutation guard (bug 987): card answer turn [15.58ms]
+(pass) mutation guard (bug 987): absent citation [16.20ms]
+AssertionError: Expected values to be strictly equal:
+      at noQuote (~/Developer/zigmini-gateway-wt/rb-987-11429b50/test/unit/inbox-chat-question.guards.ts:143:3)
+      at guardZeroCitation (~/Developer/zigmini-gateway-wt/rb-987-11429b50/test/unit/inbox-chat-question.guards.ts:170:2)
+(fail) mutation guard (bug 987): zero citation [16.15ms]
+AssertionError: Expected values to be strictly equal:
+      at noQuote (~/Developer/zigmini-gateway-wt/rb-987-11429b50/test/unit/inbox-chat-question.guards.ts:143:3)
+      at guardCollaborationTurn (~/Developer/zigmini-gateway-wt/rb-987-11429b50/test/unit/inbox-chat-question.guards.ts:174:2)
+(fail) mutation guard (bug 987): collaboration turn [14.90ms]
+AssertionError: Expected values to be strictly equal:
+      at noQuote (~/Developer/zigmini-gateway-wt/rb-987-11429b50/test/unit/inbox-chat-question.guards.ts:143:3)
+      at guardUnknownTurn (~/Developer/zigmini-gateway-wt/rb-987-11429b50/test/unit/inbox-chat-question.guards.ts:185:2)
+(fail) mutation guard (bug 987): unknown turn [15.11ms]
+AssertionError: Expected values to be strictly deep-equal:
+      at guardUserSteer (~/Developer/zigmini-gateway-wt/rb-987-11429b50/test/unit/inbox-chat-question.guards.ts:195:3)
+(fail) mutation guard (bug 987): user steer [16.03ms]
+AssertionError: Expected values to be strictly deep-equal:
+      at guardAgentConversation (~/Developer/zigmini-gateway-wt/rb-987-11429b50/test/unit/inbox-chat-question.guards.ts:207:3)
+(fail) mutation guard (bug 987): agent conversation [15.99ms]
+AssertionError: Expected values to be strictly equal:
+      at guardGitCardContext (~/Developer/zigmini-gateway-wt/rb-987-11429b50/test/unit/inbox-chat-question.guards.ts:221:3)
+(fail) mutation guard (bug 987): git card [16.03ms]
+(fail) mutation guard: a main question without a citation quotes the user message of its turn [16.41ms]
+(fail) mutation guard (bug 987): work report turn [15.46ms]
+(fail) mutation guard (bug 987): posted report turn [16.01ms]
+(fail) mutation guard (bug 987): report after card answer [15.75ms]
+(fail) mutation guard (bug 987): card answer turn [15.58ms]
+(fail) mutation guard (bug 987): zero citation [16.15ms]
+(fail) mutation guard (bug 987): collaboration turn [14.90ms]
+(fail) mutation guard (bug 987): unknown turn [15.11ms]
+(fail) mutation guard (bug 987): user steer [16.03ms]
+(fail) mutation guard (bug 987): agent conversation [15.99ms]
+(fail) mutation guard (bug 987): git card [16.03ms]
+ 586 pass
+ 11 fail
+ 2617 expect() calls
+Ran 597 tests across 22 files. [44.91s]
+error: script "heavy" exited with code 1
+EXIT 1
