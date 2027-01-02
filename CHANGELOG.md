@@ -4,6 +4,16 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+## 4.3.1-beta - 2027-01-03
+
+Regular release, Android versionCode 73, engine `0.0.8-beta` as before (based on OMO 5.1.188). Only the last number goes up, because this version fixes bugs and makes small improvements to what is there. Fixed in the gateway and on the web page: 713, 880, 987, 1077, 1078, 1085 and 1105. Fixed in the app: 880, 1067, 1070, 1072, 1074, 1105 and 1120. Improved: 1071, 1073, 1075 (the command of Aside on Windows; its advice in the manual is still open), 1076 and 1115 (what comes out of a tool is laid out). The release notes are in `docs/releases/4.3.1-beta.md` and its Korean version.
+
+**Operator changes:** none. The update downloads no engine. The new app is needed for everything fixed in the app, for the bookmark on a notice in the app, for the laid-out tool output in the app and for the beginning of an answer that is being written; the old app keeps working. After the update the gateway deletes the empty notification rows that have piled up, which takes about 20 minutes for a million rows. If you come from 4.1.0-beta or older, the operator changes of 4.2.0-beta apply.
+
+**Known issues:** the swipe in the app (1120) was checked with movements recorded on a real phone, but not yet with the new app on a real phone. Two swipes in a row on one spot can lose the second (1108). On a screen opened late, the thoughts of main start in the middle (1095) and the stop button can be missing (1096). With all reply notifications on, the answer of a hidden turn can notify you once (1097). A tool line in the main chat loses the words about what the tool was for when it ends (1121), a refused notice shows as done there (1122), and an opened tool line in the chat with a work closes when the page reconnects (1123). The known issues of 4.3.0-beta stay, but for 1038, 1067 and 1071.
+
+**Not in this release:** 1008 to 1012, 1023, 1037, 1040, 1041, 1043, 1066, 1068, 1069, 1086, 1095 to 1097, 1108 and 1121 to 1124.
+
 - **Agents find programs that you install after zigmini** (bug 1085, work 368049e6, operator decision). Before, an agent got "command not found" for a program in a folder that wasn't on your PATH on the day you set up zigmini, also after a restart. Why: setup saves the PATH of that day, every start used only that value, and the shell of the agents doesn't read your settings.
   - Each time zigmini starts, it now looks at your PATH and adds the folders that are new to the end of the saved one. On a Mac it asks your shell, as a new terminal window does; on Windows it reads the PATH of the computer and of your account. This works for every program, and also for the scripts of schedules.
   - The new folders come last, so a program that was found before is still the same one. `config.env` doesn't change, and a PATH that you wrote there yourself stays in front as it is.
