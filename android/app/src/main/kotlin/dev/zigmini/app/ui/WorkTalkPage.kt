@@ -31,6 +31,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -48,6 +49,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
@@ -59,6 +61,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextIndent
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -81,6 +84,7 @@ import dev.zigmini.core.WorkToolStatus
 import dev.zigmini.core.asActionRequest
 import dev.zigmini.core.strings.WorkChatStrings
 import dev.zigmini.core.strings.WorkStatusUiStrings
+import dev.zigmini.core.tidyOutput
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -445,13 +449,31 @@ private fun ToolStep(step: WorkChatRow.Tool) {
                 )
             }
         }
-        if (output != null) Unfolding(open) {
-            CopyOnSelect {
-                Text(
-                    output, color = Zig.text, fontFamily = FontFamily.Monospace, fontSize = 12.sp, lineHeight = 18.sp,
-                    modifier = Modifier.fillMaxWidth().padding(start = 14.dp, end = 14.dp, bottom = 10.dp).testTag("work-talk-output"),
-                )
-            }
+        if (output != null) Unfolding(open) { CopyOnSelect { StepOutput(step.output.orEmpty()) } }
+    }
+}
+
+/** One step further in, for the JSON and for a tab at the start of a line. */
+private val OUTPUT_STEP = 16.dp
+
+/** Android draws a tab up to the next 20 pixels of the screen, which is less than a letter. */
+private const val TAB_PX = 20
+
+/** What came out of a step, with its lines and indents in order ([tidyOutput]). Each line is a text of its own, and a long one goes on a step further in than it starts. */
+@Composable
+private fun StepOutput(output: String) {
+    val lines = remember(output) { tidyOutput(output.trim('\r', '\n').trimEnd(), "\t").split('\n') }
+    Column(Modifier.fillMaxWidth().padding(start = 14.dp, end = 14.dp, bottom = 10.dp).testTag("work-talk-output").semantics(mergeDescendants = true) {}) {
+        for (line in lines) {
+            val tabs = line.takeWhile { it == '\t' }.length
+            val letters = line.drop(tabs).takeWhile { it == ' ' }.length
+            val drawn = with(LocalDensity.current) { (tabs * TAB_PX).toDp() }
+            // A letter of this font is 0.6 of its size wide.
+            val later = (with(LocalDensity.current) { (drawn + OUTPUT_STEP).toSp().value } + letters * 0.6f * 12).sp
+            Text(
+                line, color = Zig.text, fontFamily = FontFamily.Monospace, fontSize = 12.sp, lineHeight = 18.sp, style = LocalTextStyle.current.copy(textIndent = TextIndent(restLine = later)),
+                modifier = Modifier.padding(start = (OUTPUT_STEP * tabs - drawn).coerceAtLeast(0.dp)),
+            )
         }
     }
 }

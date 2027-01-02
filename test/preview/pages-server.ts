@@ -9,6 +9,8 @@
 //   &days=1 (a chat over three days with an older page, the conversation of a work over two with its to-do list, and a text that is sent keeps waiting)
 //   &days=latest (the same without the older page)
 //   &mine=1 (my own messages have Markdown in them, in the chat and in the conversation of a work)
+//   &tools=1 (the lines of tools are on, with what came out of them: a Git log, JSON, JSON between words, code; also in the conversation of a
+//   work with &days=1)
 //   &windows=1 (the gateway runs on a Windows PC, which has no file attachments)
 //   &decisions=0 &draft=<text> &answering=1 &update=1 &accounts=none   The choices are read from the page's address, so two tabs can differ.
 //   &link=release (the download QR code of Home Wi-Fi only: the app comes from GitHub)
@@ -168,6 +170,38 @@ function history(lang: Lang, first: string | null = null) {
 	];
 }
 
+/** What came out of some tools, as the gateway stores it: at most 2000 characters. */
+function outputs(lang: Lang) {
+	const words = say(lang, "**The photos are sorted.** There are 214 of them in 9 folders, one for each day of the trip. I named every folder after its day and the place where most of its photos were taken.\n\nThree photos have no date. They are in the folder \"no-date\", and nothing was deleted.\n\n## What is next\nThe last day goes to the backup disk as soon as it is connected.\n\n- **Largest folder:** the one of the second day, with 61 photos. It takes about four minutes to copy, and the disk has room for all of them.\n- **Names:** I kept the name that the camera gave to each photo, so an album that you made before still finds them. If you would rather have the day in the name, say so and I add it in front.",
+		"**여행 사진을 날짜별로 정리했습니다.** 모두 214장이고 폴더는 9개입니다. 폴더 이름은 날짜와 그날 사진을 가장 많이 찍은 곳으로 지었습니다. 이름을 바꾸고 싶은 폴더가 있으면 말씀해 주세요. 사진 안의 정보는 그대로입니다.\n\n날짜가 없는 사진이 3장 있습니다. \"날짜 없음\" 폴더에 넣었고, 지운 사진은 없습니다.\n\n## 다음에 할 일\n마지막 날의 사진은 백업 디스크를 연결하시면 바로 복사합니다.\n\n- **가장 큰 폴더:** 둘째 날 폴더이고 61장입니다. 복사하는 데 4분쯤 걸릴 것으로 봅니다(추정). 디스크의 남은 자리는 넉넉합니다. 복사가 끝나면 장수를 세어 원본과 견주고, 다르면 바로 알려 드리겠습니다. 그 뒤에는 첫날부터 차례로 나머지 폴더도 복사합니다.\n- **사진 이름:** 카메라가 지은 이름을 그대로 두었습니다. 그래서 전에 만드신 앨범도 사진을 그대로 찾습니다. 이름 앞에 날짜를 붙이는 편이 좋으시면 말씀해 주세요. 사진을 고르는 데 쓴 기준과 폴더마다의 장수는 정리한 표에 따로 적었습니다. 표는 같은 폴더의 맨 위에 있고, 사진을 더 넣으시면 다시 세어 고쳐 적겠습니다. 이름이 같은 사진이 두 장 있으면 뒤의 것에 번호를 붙입니다. 이번에는 그런 사진이 없었습니다.\n- **동영상:** 사진과 섞이지 않게 따로 모았습니다. 모두 12개이고, 찍은 날짜는 사진과 같은 방법으로 확인했습니다. 가장 긴 것은 다섯째 날의 것이고 8분입니다.");
+	return {
+		log: `===== 0\nc6437d0ca 2027-01-01 09:59:21 +0900 chore(photos): name the folders of the trip (9 folders, 214 photos as before; one folder for each day, photos without a date go into a folder of their own and nothing is deleted)\nd0112ea22 2026-12-31 23:32:38 +0900 test: three checks that only the full run shows follow the new names of the folders and the copied files (trip)\na49f21d60 2026-12-31 22:13:26 +0900 Merge branch 'photos/day-9' into photos/all (the last day of the trip, with the photos of both phones and of the camera, in the order of the day)\n19ac731e1 2026-12-31 21:21:54 +0900 fix(photos): the bu`,
+		published: JSON.stringify({ events: [{ seq: 2314, conv: "main", type: "message.final", data: { text: words } }] }),
+		mixed: `== day-1\n${JSON.stringify({ v: 1, kind: "photos", command: "sort --by day", startedAt: "2027-01-01T20:15:24.252Z", limit: { minutes: 30, deadline: "2027-01-01T21:48:36.971Z" } })}\n== day-2\n${JSON.stringify({ v: 1, kind: "check", command: "count --all", tags: [say(lang, "Monday", "월요일"), say(lang, "morning", "오전")], held: true })}\n`,
+		code: 'export function inFolder({ day, place }) {\n\treturn (day === "none" || place === "") && !kept.has(day);\n}\n\nconst row = part(found ? "button" : "div", "photo-row");\nif (place) {\n\trow.append(part("span", "photo-place", place));\n}\n',
+	};
+}
+
+/** Tools in the chat with main, each between words so that all of them show without the event panel. */
+function toolsHistory(lang: Lang) {
+	let seq = 0;
+	const event = (type: string, minutes: number, data: object) => ({ v: 1, id: `t${seq}`, seq: ++seq, ts: iso(minutes), conv: "main", type, data });
+	const tool = (minutes: number, kind: string, output: string) => event("progress.update", minutes, { itemId: `s${seq}`, kind, summary: "", status: "completed", output });
+	const note = (minutes: number, en: string, ko: string) => event("message.precomment", minutes, { text: say(lang, en, ko) });
+	const { log, published, mixed, code } = outputs(lang);
+	return [
+		event("message.user", 12, { text: say(lang, "Sort the travel photos by day.", "여행 사진을 날짜별로 정리해 줘요.") }),
+		tool(12, "eval", log),
+		note(11, "I'll sort the photos into a folder for each day.", "사진을 날짜별 폴더에 나누어 넣겠습니다."),
+		tool(9, "zgw_work_publish", published),
+		note(8, "Now I look at the two folders that are left.", "남은 폴더 두 개를 봅니다."),
+		tool(7, "eval", mixed),
+		note(6, "This is the part that decides where a photo goes.", "사진을 어느 폴더에 넣을지 정하는 부분입니다."),
+		tool(5, "eval", code),
+		event("message.final", 4, { itemId: "a1", text: say(lang, "All done.", "모두 끝났습니다.") }),
+	];
+}
+
 /** The time of day so many days ago, on the clock of this Mac. */
 const day = (daysAgo: number, hour: number, minute: number) => { const at = new Date(); at.setDate(at.getDate() - daysAgo); at.setHours(hour, minute, 0, 0); return at.toISOString(); };
 
@@ -208,7 +242,7 @@ function mineTexts(lang: Lang) {
 }
 
 /** The conversation of a work over two days, as the gateway answers when the page opens it. */
-function workChatPage(lang: Lang, workId: string, mine: boolean) {
+function workChatPage(lang: Lang, workId: string, mine: boolean, tools: boolean) {
 	const detail = workStatus(lang, "normal").slots.find((slot) => slot?.id === workId);
 	const answer = (id: string, at: string, en: string, ko: string, ends: boolean) => ({ id, at, type: "answer", itemId: id, text: say(lang, en, ko), ends });
 	return {
@@ -221,6 +255,7 @@ function workChatPage(lang: Lang, workId: string, mine: boolean) {
 			answer("e2", day(0, 0, 2), "The other four are done as well.", "나머지 4개도 끝냈습니다.", true),
 			{ id: "c2", at: day(0, 0, 58), type: "user", seq: 2, text: say(lang, "Which folder is the largest?", "어느 폴더가 가장 커요?"), delivery: "sent" },
 			answer("e3", day(0, 0, 59), "The one of the second day, with 61 photos.", "둘째 날 폴더입니다. 61장이 있습니다.", true),
+			...(tools ? Object.values(outputs(lang)).map((output, i) => ({ id: `f${i}`, at: iso(4), type: "tool", itemId: `f${i}`, name: "eval", summary: say(lang, "Looks at the photos", "사진을 살펴봅니다"), status: "completed", output })) : []),
 			...(mine ? mineTexts(lang).map((text, i) => ({ id: `m${i}`, at: iso(3 - i), type: "user", seq: 3 + i, text, delivery: "sent" })) : []),
 		],
 	};
@@ -271,6 +306,7 @@ async function page(): Promise<Response> {
 	const look = `const kept = new Map(); Object.defineProperty(window, "localStorage", { value: { getItem: (k) => kept.get(k) ?? null, setItem: (k, v) => void kept.set(k, String(v)), removeItem: (k) => void kept.delete(k) } });
 		window.__errors = []; for (const type of ["error", "unhandledrejection"]) addEventListener(type, (ev) => window.__errors.push(String(ev.reason?.stack ?? ev.error?.stack ?? ev.message)));
 		localStorage.setItem("zgw.tour.done", "1"); localStorage.setItem("zgw.clap.enabled", "0"); const c = new URLSearchParams(location.search);
+		if (c.has("tools")) for (const chat of ["main", "work"]) localStorage.setItem("zgw.steps." + chat, "on");
 		if (c.has("theme")) localStorage.setItem("zgw.theme", c.get("theme")); localStorage.setItem("zgw.lite", c.get("lite") === "1" ? "1" : c.get("high") === "1" ? "high" : "0");
 		const Plain = WebSocket; window.WebSocket = class extends Plain { constructor(address) { super(address + location.search); } };`;
 	const html = (await Bun.file(join(webDir, "index.html")).text()).replace(/<script src="\/vendor\/(ort|vad)[^"]*"><\/script>\n/g, "").replace("<title>", `<script>${look}</script>\n<title>`);
@@ -324,14 +360,14 @@ const server = Bun.serve<Socket>({
 					capabilities: { sendModes: 1, ...(choices.has("windows") ? {} : { hostFileAttachments: 1 }) }, ...(choices.has("days") ? { workChat: true, workTodo: true, capabilities: { sendModes: 1, textReceipts: 1 } } : {}), workStatus: workStatus(lang, choices.get("work") ?? "normal"), activity: { main: { main: choices.get("answering") === "1", works: 0, state: choices.get("answering") === "1" ? "busy" : "idle", rev: 1 } },
 				}, "*"));
 			} else if (message.type === "work.chat.open") {
-				socket.send(frame("work.chat.page", workChatPage(lang, message.data!.workId!, choices.has("mine")), `work:${message.data!.workId}`));
+				socket.send(frame("work.chat.page", workChatPage(lang, message.data!.workId!, choices.has("mine"), choices.has("tools")), `work:${message.data!.workId}`));
 			} else if (message.type === "work.todo.open") {
 				socket.send(frame("work.todo", workTodoList(lang, message.data!.workId!), `work:${message.data!.workId}`));
 			} else if (message.type === "history.get" && choices.has("days")) {
 				const older = message.before !== undefined;
 				socket.send(frame("history", { conv: "main", mode: older ? "before" : "latest", events: [...daysHistory(lang, older), ...(choices.has("mine") && !older ? mineEvents(lang) : [])], hasMore: !older && choices.get("days") === "1", reset: !older }));
 			} else if (message.type === "history.get") {
-				socket.send(frame("history", { conv: "main", events: history(lang, choices.get("first")), hasMore: false, reset: true }));
+				socket.send(frame("history", { conv: "main", events: choices.has("tools") ? toolsHistory(lang) : history(lang, choices.get("first")), hasMore: false, reset: true }));
 				if (choices.get("answering") === "1") socket.send(frame("turn.started", {}));
 			}
 		},
