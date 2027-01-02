@@ -1,0 +1,36 @@
+seed=58501208360 excluded=20 candidates=56 chosen=15
+excluded refuseFailure@ICONST_1#0:1to2: non-zero 1 and 2 take the same IFNE branch
+excluded refuseFailure@ICONST_4#0:4to5: GatewayException has one defaulted parameter, detail, and its default is null: the call passes null in that place too, so the mask bit changes nothing
+excluded refuseFailure@ICONST_4#0:4to3: GatewayException has one defaulted parameter, detail, and its default is null: the call passes null in that place too, so the mask bit changes nothing
+excluded enrollAnswerOf@ICONST_0#0:0to1: dead store to the inline marker $i$a$-runCatching-EnrollApprovalKt$enrollAnswerOf$answer$1, never read
+excluded enrollAnswerOf@ICONST_0#0:0to-1: dead store to the inline marker $i$a$-runCatching-EnrollApprovalKt$enrollAnswerOf$answer$1, never read
+excluded enrollAnswerOf@ICONST_0#1:0to1: dead store to the inline marker $i$a$-takeIf-EnrollApprovalKt$enrollAnswerOf$answer$1$1, never read
+excluded enrollAnswerOf@ICONST_0#1:0to-1: dead store to the inline marker $i$a$-takeIf-EnrollApprovalKt$enrollAnswerOf$answer$1$1, never read
+excluded enrollAnswerOf@ICONST_1#0:1to2: non-zero 1 and 2 take the same IFEQ branch
+excluded enrollAnswerOf@ICONST_1#1:1to2: non-zero 1 and 2 take the same IFEQ branch
+excluded enrollAnswerOf@ICONST_0#4:0to1: dead store to the inline marker $i$a$-takeIf-EnrollApprovalKt$enrollAnswerOf$answer$1$2, never read
+excluded enrollAnswerOf@ICONST_0#4:0to-1: dead store to the inline marker $i$a$-takeIf-EnrollApprovalKt$enrollAnswerOf$answer$1$2, never read
+excluded enrollAnswerOf@ICONST_1#2:1to2: a boolean that stays non-zero; it is only tested against zero (the IFEQ after a NOP)
+excluded enrollAnswerOf@ICONST_0#6:0to1: dead store to the inline marker $i$a$-takeIf-EnrollApprovalKt$enrollAnswerOf$1, never read
+excluded enrollAnswerOf@ICONST_0#6:0to-1: dead store to the inline marker $i$a$-takeIf-EnrollApprovalKt$enrollAnswerOf$1, never read
+excluded enrollAnswerOf@ICONST_4#0:4to5: GatewayException has one defaulted parameter, detail, and its default is null: the call passes null in that place too, so the mask bit changes nothing
+excluded enrollAnswerOf@ICONST_4#0:4to3: GatewayException has one defaulted parameter, detail, and its default is null: the call passes null in that place too, so the mask bit changes nothing
+excluded enrollProgressOf@ICONST_0#0:0to1: dead store to the inline marker $i$a$-let-EnrollApprovalKt$enrollProgressOf$1, never read
+excluded enrollProgressOf@ICONST_0#0:0to-1: dead store to the inline marker $i$a$-let-EnrollApprovalKt$enrollProgressOf$1, never read
+excluded enrollProgressOf@ICONST_4#0:4to5: GatewayException has one defaulted parameter, detail, and its default is null: the call passes null in that place too, so the mask bit changes nothing
+excluded enrollProgressOf@ICONST_4#0:4to3: GatewayException has one defaulted parameter, detail, and its default is null: the call passes null in that place too, so the mask bit changes nothing
+enrollProgressOf@IFNE#2:negate killed: GatewayException: gateway 200: malformed_enrollment
+enrollAnswerOf@IFEQ#2:negate killed: GatewayException: gateway 202: malformed_enrollment
+refuseFailure@IFEQ#0:negate killed: AssertionError: expected:<(410, token_used)> but was:<(410, http_410)>
+refuseFailure@ICONST_0#1:0to-1 killed: AssertionError: expected dev.zigmini.core.GatewayException to be thrown, but nothing was thrown
+enrollProgressOf@IFNE#1:negate killed: GatewayException: gateway 200: malformed_enrollment
+refuseFailure@ICONST_0#0:0to-1 killed: AssertionError: expected:<(410, token_used)> but was:<(410, malformed_enrollment)>
+refuseFailure@IF_ICMPGE#0:boundary killed: AssertionError: expected dev.zigmini.core.GatewayException to be thrown, but nothing was thrown
+refuseFailure@IF_ICMPGE#0:negate killed: GatewayException: gateway 202: http_202
+enrollAnswerOf@ICONST_1#1:1to0 killed: GatewayException: gateway 202: malformed_enrollment
+refuseFailure@IFNULL#0:negate killed: AssertionError: expected:<(410, token_used)> but was:<(410, http_410)>
+enrollAnswerOf@ICONST_1#0:1to0 killed: GatewayException: gateway 202: malformed_enrollment
+enrollProgressOf@IFNULL#3:negate killed: GatewayException: gateway 200: malformed_enrollment
+enrollAnswerOf@IFNONNULL#0:negate killed: GatewayException: gateway 202: malformed_enrollment
+enrollProgressOf@IFNULL#5:negate killed: GatewayException: gateway 200: malformed_enrollment
+enrollAnswerOf@IFEQ#4:negate killed: GatewayException: gateway 202: malformed_enrollment

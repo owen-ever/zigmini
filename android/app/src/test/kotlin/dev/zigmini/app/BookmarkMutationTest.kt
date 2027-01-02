@@ -20,6 +20,7 @@ class BookmarkMutationTest {
         guardMarkEnd(rule)
         guardMarkOffset(rule)
         guardMarkActions(rule)
+        guardMarkOnTable(rule)
     }
 
     @Test
@@ -27,6 +28,7 @@ class BookmarkMutationTest {
         guardSnapshot(rule)
         guardEvent(rule)
         guardRow(rule)
+        guardOffer(rule)
     }
 
     private fun <R> run(name: String, mutator: CodeMutator, ruleOf: (ByteArray) -> R, guards: (R) -> Unit) {

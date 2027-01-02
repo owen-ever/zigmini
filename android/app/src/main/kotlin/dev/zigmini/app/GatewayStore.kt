@@ -82,6 +82,7 @@ class GatewayStore(
         val old = settings(from)
         val moved = settings(to).edit()
         if (old.contains(KEY_TTS)) moved.putBoolean(KEY_TTS, old.getBoolean(KEY_TTS, false))
+        if (old.contains(KEY_VOICE)) moved.putBoolean(KEY_VOICE, old.getBoolean(KEY_VOICE, true))
         old.getString(KEY_UI_LANGUAGE, null)?.let { moved.putString(KEY_UI_LANGUAGE, it) }
         old.getString(KEY_OUTBOX, null)?.let { moved.putString(KEY_OUTBOX, it) }
         old.getString(KEY_MEMO, null)?.let { moved.putString(KEY_MEMO, it) }
@@ -116,6 +117,7 @@ class GatewayStore(
         internal const val KEY_TTS = "tts"
         internal const val KEY_UI_LANGUAGE = "ui_language"
         internal const val KEY_WINDOWS = "windows"
+        internal const val KEY_VOICE = "voice"
         internal const val KEY_OUTBOX = "outbox"
         internal const val KEY_MEMO = "memo"
         internal const val KEY_FONTS = "fonts"

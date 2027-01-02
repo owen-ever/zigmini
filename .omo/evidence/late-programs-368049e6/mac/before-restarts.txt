@@ -1,0 +1,10 @@
+first restart: ready after 2.4 s, the command ended after 3.1 s
+measured 1: ready after 2.4 s, the command ended after 3.1 s
+measured 2: ready after 2.4 s, the command ended after 3.2 s
+measured 3: ready after 2.4 s, the command ended after 3.1 s
+measured 4: ready after 2.4 s, the command ended after 3.1 s
+measured 5: ready after 2.4 s, the command ended after 3.1 s
+.zshrc that hangs: ready after 2.4 s, the command ended after 3.1 s
+.zshrc that asks: ready after 2.4 s, the command ended after 3.1 s
+.zshrc that fails: ready after 2.4 s, the command ended after 3.1 s
+.zshrc that prints a lot: ready after 2.5 s, the command ended after 3.1 s

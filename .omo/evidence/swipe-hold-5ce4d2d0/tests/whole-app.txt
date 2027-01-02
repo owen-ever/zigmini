@@ -1,0 +1,5 @@
+./android/build.sh test on the fix with the made-up paths, 2027-01-02 13:53 to 14:02 KST, exit 1 because of the one test of bug 1107.
+app:  222 files, 1755 tests, 1 failure, 0 errors, 10 skipped
+core: 40 files, 308 tests, 0 failures, 0 errors, 1 skipped
+FAILED ChatCopyTest.scrollingAndTappingMessagesStillWorkAndCopyNothing (bug 1107: "line 30" is not on the screen)
+The debug APK was not built: Gradle stops at the failed test.

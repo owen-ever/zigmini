@@ -1,0 +1,162 @@
+package dev.zigmini.app
+
+import android.content.ClipboardManager
+import androidx.activity.ComponentActivity
+import androidx.compose.foundation.text.selection.LocalTextClassifierCoroutineContext
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.longClick
+import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.text.TextLayoutResult
+import dev.zigmini.app.ui.AppActions
+import dev.zigmini.app.ui.ImageLoader
+import dev.zigmini.app.ui.LocalImageLoader
+import dev.zigmini.app.ui.ZigApp
+import dev.zigmini.app.ui.ZigTheme
+import dev.zigmini.core.Bookmark
+import dev.zigmini.core.ChatItem
+import dev.zigmini.core.ChatState
+import dev.zigmini.core.GatewaySocket
+import dev.zigmini.core.UiLanguage
+import kotlinx.coroutines.Dispatchers
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import java.io.File
+
+/** What a finger does on each part of a message: one tap, two, three and a long press. */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [35], qualifiers = "w390dp-h844dp-xxhdpi", shadows = [ChatCopyTest.NoMagnifierPopup::class])
+class ChatPressesTest {
+    @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
+
+    private class Place(val name: String, val item: (key: String) -> ChatItem, val part: String? = null, val tag: String? = null)
+
+    private val at = "2026-12-31T08:00:00.000Z"
+    private fun mine(text: String, images: List<String> = emptyList()) = { key: String -> ChatItem.User(key, at, text, voice = false, images = images, sourceSeq = 1) }
+    private fun zig(text: String) = { key: String -> ChatItem.Bot(key, at, text, streaming = false, sourceSeq = 1) }
+    private fun note(text: String) = { key: String -> ChatItem.Bot(key, at, text, streaming = false, sourceSeq = 1, precomment = true) }
+
+    private val link = "https://example.com/trip"
+    private val table = "| Folder | Site |\n|---|---|\n| kitchen photos | $link |"
+    private val code = "```sh\necho garden photos\n```"
+    private val diagram = "```zigmini-diagram\n{\"version\":2,\"nodes\":[{\"id\":\"a\",\"label\":\"harbour\"},{\"id\":\"b\",\"label\":\"station\"}],\"edges\":[{\"from\":\"a\",\"to\":\"b\"}]}\n```"
+
+    private val places = listOf(
+        Place("mine: words", mine("alpha beta gamma\n\nsecond part here"), "beta"),
+        Place("mine: link", mine("look at $link today"), link),
+        Place("mine: photo", mine("", listOf("one.png")), tag = "chat-image"),
+        Place("mine: save of the photo", mine("", listOf("one.png")), tag = "chat-image-save"),
+        Place("mine: table", mine("sort them\n\n$table"), "kitchen"),
+        Place("mine: code", mine("run it\n\n$code"), "garden"),
+        Place("answer: words", zig("alpha beta gamma\n\nsecond part here"), "beta"),
+        Place("answer: link", zig("look at [the trip]($link) today"), "the trip"),
+        Place("answer: picture", zig("here it is\n\n![harbour](https://example.com/harbour.png)"), tag = "chat-image"),
+        Place("answer: table", zig("sorted\n\n$table"), "kitchen"),
+        Place("answer: link in a table", zig("sorted\n\n$table"), link),
+        Place("answer: code", zig("like this\n\n$code"), "garden"),
+        Place("answer: copy of the code", zig("like this\n\n$code"), tag = "md-copy-code"),
+        Place("answer: diagram node", zig("drawn\n\n$diagram"), "harbour"),
+        Place("answer: source of the diagram", zig("drawn\n\n$diagram"), tag = "md-diagram-source-toggle"),
+        Place("answer: name", zig("alpha beta gamma"), "Zig"),
+        Place("notice: words", note("alpha beta gamma"), "beta"),
+        Place("notice: link", note("look at $link today"), link),
+    )
+
+    private var items by mutableStateOf(emptyList<ChatItem>())
+    private var bookmark by mutableStateOf(Bookmark(null, notices = true))
+    private val asked = mutableListOf<Long?>()
+    private val copied = mutableListOf<String>()
+    private val saved = mutableListOf<String>()
+    private val referred = mutableListOf<Long>()
+    private val loader = object : ImageLoader {
+        override suspend fun load(url: String): ImageBitmap = ImageBitmap(400, 300)
+        override suspend fun save(url: String): Boolean = saved.add(url)
+    }
+
+    private fun open() {
+        val clipboard = rule.activity.getSystemService(ClipboardManager::class.java)
+        clipboard.addPrimaryClipChangedListener { copied += clipboard.primaryClip?.getItemAt(0)?.text.toString() }
+        rule.setContent {
+            CompositionLocalProvider(LocalTextClassifierCoroutineContext provides Dispatchers.Unconfined, LocalImageLoader provides loader) {
+                ZigTheme {
+                    ZigApp(
+                        UiState(screen = Screen.Chat, connection = GatewaySocket.State.OPEN, uiLanguage = UiLanguage.EN, bookmark = bookmark, chat = ChatState(items = items, omo = "ready")),
+                        AppActions(addReference = { referred += it }, setBookmark = { asked += it; bookmark = bookmark.copy(seq = it) }), keyboardOpen = false,
+                    )
+                }
+            }
+        }
+    }
+
+    private fun spot(place: Place): Offset? {
+        if (place.tag != null) return rule.onAllNodesWithTag(place.tag, useUnmergedTree = true).fetchSemanticsNodes().firstOrNull()?.boundsInRoot?.center
+        val part = place.part!!
+        val node = rule.onAllNodesWithText(part, substring = true, useUnmergedTree = true).fetchSemanticsNodes().firstOrNull() ?: return null
+        val layouts = mutableListOf<TextLayoutResult>()
+        node.config[SemanticsActions.GetTextLayoutResult].action!!(layouts)
+        val layout = layouts.single()
+        return node.boundsInRoot.topLeft + layout.getBoundingBox(layout.layoutInput.text.text.indexOf(part) + part.length / 2).center
+    }
+
+    private fun opened() = generateSequence { shadowOf(rule.activity).nextStartedActivity }.map { it.dataString.orEmpty() }.toList()
+
+    private fun says(tag: String) = rule.onAllNodesWithTag(tag, useUnmergedTree = true).fetchSemanticsNodes()
+        .firstOrNull()?.config?.getOrNull(SemanticsProperties.ContentDescription)?.joinToString().orEmpty()
+
+    private fun happens(place: Place, n: Int, gesture: String): String {
+        items = listOf(place.item("k$n"))
+        bookmark = Bookmark(null, notices = true)
+        rule.waitForIdle()
+        rule.mainClock.advanceTimeBy(2_000)
+        rule.waitForIdle()
+        val spot = spot(place) ?: return "not on the screen"
+        opened()
+        listOf(asked, copied, saved, referred).forEach { it.clear() }
+        rule.onRoot().performTouchInput {
+            if (gesture == "long") longClick(spot)
+            else repeat(gesture.toInt()) {
+                down(spot)
+                advanceEventTime(40)
+                up()
+                advanceEventTime(100)
+            }
+        }
+        rule.waitForIdle()
+        rule.mainClock.advanceTimeBy(2_000)
+        rule.waitForIdle()
+        val source = rule.onAllNodesWithTag("md-diagram-source").fetchSemanticsNodes().isNotEmpty()
+        return listOfNotNull(
+            opened().takeIf { it.isNotEmpty() }?.let { "opens $it" },
+            copied.takeIf { it.isNotEmpty() }?.let { "copies ${it.map { text -> text.replace("\n", "\\n") }}" },
+            saved.takeIf { it.isNotEmpty() }?.let { "saves ${it.size}" },
+            says("md-diagram-status").takeIf { it.isNotEmpty() }?.let { "lights <$it>" },
+            "unfolds".takeIf { source },
+            referred.takeIf { it.isNotEmpty() }?.let { "refers $it" },
+            asked.takeIf { it.isNotEmpty() }?.let { "marks $it" },
+        ).joinToString("; ").ifEmpty { "nothing" }
+    }
+
+    @Test fun eachPress() {
+        open()
+        var n = 0
+        val found = places.flatMap { place -> listOf("1", "2", "3", "long").map { "${place.name} / $it: ${happens(place, ++n, it)}" } }
+        File("build/facts").apply { mkdirs() }.resolve("presses.txt").writeText(found.joinToString("\n", postfix = "\n"))
+    }
+}

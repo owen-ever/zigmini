@@ -1,0 +1,25 @@
+seed=38016704725 mutants=32 excluded=12 chosen=12
+excluded apply@ICONST_0#0:0to1: running and seq placeholders are ignored by copy$default: masks 2039 and 1663 both set bits 2 and 5
+excluded apply@ICONST_0#0:0to-1: running and seq placeholders are ignored by copy$default: masks 2039 and 1663 both set bits 2 and 5
+excluded apply@ICONST_0#1:0to1: running and seq placeholders are ignored by copy$default: masks 2039 and 1663 both set bits 2 and 5
+excluded apply@ICONST_0#1:0to-1: running and seq placeholders are ignored by copy$default: masks 2039 and 1663 both set bits 2 and 5
+excluded apply@ICONST_0#2:0to1: running and seq placeholders are ignored by copy$default: masks 2039 and 1663 both set bits 2 and 5
+excluded apply@ICONST_0#2:0to-1: running and seq placeholders are ignored by copy$default: masks 2039 and 1663 both set bits 2 and 5
+excluded apply@ICONST_0#3:0to1: running and seq placeholders are ignored by copy$default: masks 2039 and 1663 both set bits 2 and 5
+excluded apply@ICONST_0#3:0to-1: running and seq placeholders are ignored by copy$default: masks 2039 and 1663 both set bits 2 and 5
+excluded apply@ICONST_0#4:0to1: running and seq placeholders are ignored by copy$default: masks 2039 and 1663 both set bits 2 and 5
+excluded apply@ICONST_0#4:0to-1: running and seq placeholders are ignored by copy$default: masks 2039 and 1663 both set bits 2 and 5
+excluded apply@ICONST_0#5:0to1: running and seq placeholders are ignored by copy$default: masks 2039 and 1663 both set bits 2 and 5
+excluded apply@ICONST_0#5:0to-1: running and seq placeholders are ignored by copy$default: masks 2039 and 1663 both set bits 2 and 5
+apply@ARETURN#0:returnNull killed: NullPointerException: null
+apply@SIPUSH#1:4087to4086 killed: NullPointerException: Parameter specified as non-null is null: method dev.zigmini.core.ChatState.copy, parameter conv
+apply@IFNONNULL#1:negate killed: AssertionError: expected:<([], busy)> but was:<([], disconnected)>
+apply@ARETURN#5:returnNull killed: NullPointerException: null
+apply@IFEQ#0:negate killed: AssertionError: expected:<[u1]> but was:<[]>
+apply@IFNULL#0:negate killed: NullPointerException: Cannot invoke "java.lang.Long.longValue()" because the return value of "dev.zigmini.core.Envelope.getSeq()" is null
+apply@SIPUSH#0:4087to4088 killed: NullPointerException: Parameter specified as non-null is null: method dev.zigmini.core.ChatState.copy, parameter conv
+apply@SIPUSH#1:4087to4088 killed: NullPointerException: Parameter specified as non-null is null: method dev.zigmini.core.ChatState.copy, parameter conv
+apply@IFNONNULL#0:negate killed: AssertionError: expected:<([], ready)> but was:<([], disconnected)>
+apply@ARETURN#4:returnNull killed: NullPointerException: null
+apply@SIPUSH#2:3711to3710 killed: NullPointerException: Parameter specified as non-null is null: method dev.zigmini.core.ChatState.copy, parameter conv
+apply@IFEQ#2:negate killed: AssertionError: expected:<[u1]> but was:<[]>

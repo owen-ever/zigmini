@@ -4,6 +4,7 @@ import { homedir, tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { removeOwnedTemp } from "../fixtures/owned-temp.ts";
 import { contractEngineRoot, verifyPinnedEngine } from "../fixtures/contract-engine.ts";
+import { awaitExits } from "../../host/omo-bridge/agent-execution.ts";
 import { Store } from "../../src/store.ts";
 import { engineCommands, pushSessionPolicy, type EnginePolicy } from "../../src/agent/tool-delivery.ts";
 
@@ -158,7 +159,11 @@ test("a registered agent's stored grants for js_kernel_guard and thread_bind run
 	} finally {
 		if (child && child.exitCode === null && child.signalCode === null) { child.kill("SIGTERM"); await child.exited; }
 		store?.close();
-		const left = Bun.spawnSync(["ps", "-axo", "pid=,command="]).stdout.toString().split("\n").filter((line) => line.includes(temp));
+		const owned = () => Bun.spawnSync(["ps", "-axo", "pid=,command="]).stdout.toString().split("\n").filter((line) => line.includes(temp));
+		// The engine closes the input of its desktop engine and ends without waiting for it, so the exit of what is listed now is awaited by the
+		// kernel's exit event (bounded). A process that stays is in the second list.
+		awaitExits(owned().map((line) => Number(line.trim().split(/\s+/)[0])), 10);
+		const left = owned();
 		removeOwnedTemp(realpathSync(temp));
 		console.log("AGENT_TOOL_POLICY_GATE_CLEANUP", JSON.stringify({ processesLeft: left.length, action: "remove" }));
 		expect(left).toEqual([]);

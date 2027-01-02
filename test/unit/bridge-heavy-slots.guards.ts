@@ -17,14 +17,14 @@ const PRELOAD = join(import.meta.dir, "../fixtures/win-platform-preload.ts");
 /** Bounds one bridge; the verdict is the line its engine prints, never a fixed wait. */
 const CHILD_LIMIT_MS = 30_000;
 
-/** Starts the bridge with a fake engine and returns the heavy slot folder that engine got. The engine tells it on the bridge's own output. */
-async function engineSlotsFolder(m: Modules, dir: string, windows: boolean): Promise<string> {
+/** Starts the bridge with a fake engine and returns a variable of that engine. The engine tells it on the bridge's own output. */
+export async function engineVariable(m: Modules, dir: string, name: string, given: Readonly<Record<string, string>> = {}, windows = false): Promise<string> {
 	const engine = join(dir, "fake-omo");
-	writeFileSync(engine, "#!/bin/sh\nprintf 'ENGINE %s [%s]\\n' \"$$\" \"$ZGW_HEAVY_SLOTS_DIR\"\nexec /bin/sleep 120\n");
+	writeFileSync(engine, "#!/bin/sh\nprintf 'ENGINE %s [%s]\\n' \"$$\" \"$" + name + "\"\nexec /bin/sleep 120\n");
 	chmodSync(engine, 0o700);
 	const home = join(dir, "zigmini");
 	const bridge = Bun.spawn([process.execPath, ...windows ? ["--preload", PRELOAD] : [], join(m.root, "host/omo-bridge/bridge.ts")], { cwd: m.root, stdin: "ignore", stdout: "pipe", stderr: "ignore",
-		env: { HOME: dir, PATH: dir, ZIGMINI_HOME: home, ZGW_HOME: home, ZGW_OMO_BIN: engine, ZGW_OMO_SOCKET: join(dir, "omo.sock"), ZGW_OMO_AGENT_DIR: join(dir, "agent"), ZGW_OMO_PORT: "0", TMPDIR: dir } });
+		env: { HOME: dir, PATH: dir, ZIGMINI_HOME: home, ZGW_HOME: home, ZGW_OMO_BIN: engine, ZGW_OMO_SOCKET: join(dir, "omo.sock"), ZGW_OMO_AGENT_DIR: join(dir, "agent"), ZGW_OMO_PORT: "0", TMPDIR: dir, ...given } });
 	const timer = setTimeout(() => bridge.kill("SIGKILL"), CHILD_LIMIT_MS);
 	const decoder = new TextDecoder();
 	let out = "";
@@ -53,7 +53,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			for (const windows of [true, false]) {
 				const dir = mkdtempSync(join(tmpdir(), "zgw-bridge-slots-"));
 				try {
-					strictEqual(await engineSlotsFolder(m, dir, windows), join(dir, "zigmini", "heavy-slots"), `windows=${windows}`);
+					strictEqual(await engineVariable(m, dir, "ZGW_HEAVY_SLOTS_DIR", {}, windows), join(dir, "zigmini", "heavy-slots"), `windows=${windows}`);
 				} finally {
 					rmSync(dir, { recursive: true, force: true });
 				}

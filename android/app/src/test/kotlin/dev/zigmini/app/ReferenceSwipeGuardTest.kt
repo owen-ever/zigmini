@@ -19,7 +19,7 @@ internal class SwipeRule(
     val adds: (dx: Float, density: Float) -> Boolean,
     val cancels: (consumed: Boolean, pointers: Int, started: Boolean, elapsedMs: Long, longPressMs: Long, dy: Float, touchSlop: Float) -> Boolean,
     val offset: (dx: Float, cancelled: Boolean, density: Float) -> Float,
-    val starts: (started: Boolean, elapsedMs: Long, longPressMs: Long, dx: Float, touchSlop: Float) -> Boolean,
+    val starts: (started: Boolean, elapsedMs: Long, longPressMs: Long, dx: Float, dy: Float, touchSlop: Float) -> Boolean,
     val actions: (seq: Long, enabled: Boolean, add: (Long) -> Unit) -> List<CustomAccessibilityAction>,
 )
 
@@ -44,8 +44,8 @@ internal fun guardSwipeDistance(rule: SwipeRule) {
 }
 
 /**
- * Mutation guard 2: consumed events, a second finger, the long-press time before the swipe started and vertical movement past
- * the slop cancel; a started swipe outlasts the long-press time (bug 64).
+ * Mutation guard 2: consumed events and a second finger cancel. Before the swipe started, so do the long-press time and vertical movement
+ * past the slop; a started swipe outlasts both (bugs 64 and 1120).
  */
 internal fun guardSwipeCancel(rule: SwipeRule) {
     val slop = 24f
@@ -59,21 +59,35 @@ internal fun guardSwipeCancel(rule: SwipeRule) {
     assertTrue("a second finger cancels a started swipe", rule.cancels(false, 2, true, 0L, longPress, 0f, slop))
     assertTrue("reaching the long-press time before the swipe started cancels", rule.cancels(false, 1, false, longPress, longPress, 0f, slop))
     assertTrue("passing the long-press time before the swipe started cancels", rule.cancels(false, 1, false, longPress + 1, longPress, 0f, slop))
-    assertTrue("downward movement past the slop cancels a started swipe", rule.cancels(false, 1, true, 0L, longPress, slop + 0.5f, slop))
-    assertTrue("upward movement past the slop cancels", rule.cancels(false, 1, false, 0L, longPress, -(slop + 0.5f), slop))
+    for (way in listOf(1f, -1f)) {
+        assertTrue("vertical movement past the slop cancels before the start, way=$way", rule.cancels(false, 1, false, 0L, longPress, way * (slop + 0.5f), slop))
+        assertFalse("a started swipe holds however far it goes up or down, way=$way", rule.cancels(false, 1, true, 0L, longPress, way * 20 * slop, slop))
+    }
 }
 
 /** Mutation guard 4 (bug 64): a sideways move past the slop before the long-press time starts the swipe, and it stays started. */
 internal fun guardSwipeStart(rule: SwipeRule) {
     val slop = 24f
     val longPress = 400L
-    assertTrue("left past the slop just before the long-press time starts", rule.starts(false, longPress - 1, longPress, -(slop + 0.5f), slop))
-    assertTrue("right past the slop starts", rule.starts(false, 0L, longPress, slop + 0.5f, slop))
-    assertFalse("exactly the slop does not start", rule.starts(false, 0L, longPress, -slop, slop))
-    assertFalse("inside the slop does not start", rule.starts(false, 0L, longPress, -1f, slop))
-    assertFalse("past the slop at the long-press time does not start", rule.starts(false, longPress, longPress, -(slop + 0.5f), slop))
-    assertFalse("past the slop after the long-press time does not start", rule.starts(false, longPress + 1, longPress, -(slop + 0.5f), slop))
-    assertTrue("a started swipe stays started, also back inside the slop", rule.starts(true, longPress + 100, longPress, 0f, slop))
+    assertTrue("left past the slop just before the long-press time starts", rule.starts(false, longPress - 1, longPress, -(slop + 0.5f), 0f, slop))
+    assertTrue("right past the slop starts", rule.starts(false, 0L, longPress, slop + 0.5f, 0f, slop))
+    assertFalse("exactly the slop does not start", rule.starts(false, 0L, longPress, -slop, 0f, slop))
+    assertFalse("inside the slop does not start", rule.starts(false, 0L, longPress, -1f, 0f, slop))
+    assertFalse("past the slop at the long-press time does not start", rule.starts(false, longPress, longPress, -(slop + 0.5f), 0f, slop))
+    assertFalse("past the slop after the long-press time does not start", rule.starts(false, longPress + 1, longPress, -(slop + 0.5f), 0f, slop))
+    assertTrue("a started swipe stays started, also back inside the slop", rule.starts(true, longPress + 100, longPress, 0f, 0f, slop))
+}
+
+/** Mutation guard 6 (bug 1120): the swipe starts only while the finger has gone more sideways than up or down, whichever ways those are. */
+internal fun guardSwipeDirection(rule: SwipeRule) {
+    val slop = 24f
+    for (x in listOf(1f, -1f)) for (y in listOf(1f, -1f)) {
+        val at = "x=$x y=$y"
+        assertTrue("$at: more sideways starts, also past the slop in height", rule.starts(false, 0L, 400L, x * 60f, y * 59f, slop))
+        assertFalse("$at: the same each way is a scroll", rule.starts(false, 0L, 400L, x * 60f, y * 60f, slop))
+        assertFalse("$at: more up or down is a scroll", rule.starts(false, 0L, 400L, x * 60f, y * 61f, slop))
+        assertTrue("$at: a started swipe may end higher or lower than wide", rule.starts(true, 0L, 400L, x * 10f, y * 90f, slop))
+    }
 }
 
 /** Mutation guard 3 (patch 34): the row follows a left drag 1:1, stops at 64dp, and rests for right drags or cancelled gestures. */
@@ -124,7 +138,7 @@ internal object ReferenceSwipeMutator : CodeMutator(
             { dx, density -> call(adds, dx, density) },
             { consumed, pointers, started, elapsed, longPress, dy, slop -> call(cancels, consumed, pointers, started, elapsed, longPress, dy, slop) },
             { dx, cancelled, density -> offset.invoke(null, dx, cancelled, density).unwrapFloat() },
-            { started, elapsed, longPress, dx, slop -> call(starts, started, elapsed, longPress, dx, slop) },
+            { started, elapsed, longPress, dx, dy, slop -> call(starts, started, elapsed, longPress, dx, dy, slop) },
             { seq, enabled, add -> (invoke(actions, seq, enabled, add, UiLanguage.KO) as List<*>).map { it as CustomAccessibilityAction } },
         )
     }
@@ -143,9 +157,11 @@ internal object ReferenceSwipeMutator : CodeMutator(
 class ReferenceSwipeGuardTest {
     @Test fun releaseDistanceIs40Point8DpAtEveryDensity() = guardSwipeDistance(shippedSwipe)
 
-    @Test fun cancelRulesHoldAndAStartedSwipeOutlastsTheLongPressTime() = guardSwipeCancel(shippedSwipe)
+    @Test fun cancelRulesHoldAndAStartedSwipeOutlastsTheLongPressTimeAndAnArc() = guardSwipeCancel(shippedSwipe)
 
     @Test fun swipeStartsOnASidewaysMovePastTheSlopBeforeTheLongPressTime() = guardSwipeStart(shippedSwipe)
+
+    @Test fun swipeStartsOnlyOnAMoveMoreSidewaysThanUpOrDown() = guardSwipeDirection(shippedSwipe)
 
     @Test fun rowOffsetFollowsLeftDragUpTo64Dp() = guardSwipeOffset(shippedSwipe)
 

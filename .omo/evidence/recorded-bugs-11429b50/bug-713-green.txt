@@ -1,0 +1,39 @@
+# bug 713, green: the final source of this change (batch of 50 rows), same 9 files as the red run
+$ bun run heavy test --clean-env -- bash <tests, then measurement>
+  bun test test/unit/notification-rows.test.ts test/unit/notification-server.test.ts test/unit/notification-history.test.ts test/unit/hub.test.ts test/unit/work.test.ts test/unit/event-key-lookups.test.ts test/unit/event-type-index.test.ts test/unit/cache-warm.test.ts test/unit/agent-session.test.ts
+
+test/unit/notification-rows.test.ts:
+(pass) the default mode writes no row for any entry or published report [17.08ms]
+(pass) all-replies marks finished answers only, and the silent ones stay silent [16.50ms]
+(pass) answers from before and during an activation stay silent and the first one after it comes once [15.39ms]
+(pass) a failed activation leaves the default mode, which writes nothing and drops the marks [15.71ms]
+(pass) the cleanup deletes the empty rows alone, a part at a time [49.15ms]
+(pass) the cleanup deletes nothing while every reply notifies, and goes on when the default mode is back [13.32ms]
+(pass) an activation that begins between two batches keeps its marks [18.26ms]
+(pass) the cleanup goes on after a restart, and a finished one writes nothing at the next start [65.55ms]
+(pass) rows that reuse the numbers of a table the cleanup emptied are deleted, too [42.23ms]
+(pass) a stopped cleanup leaves the closed store alone, and a failed batch ends it without an error for the gateway [13.81ms]
+
+
+[the other passing tests are left out]
+
+ 454 pass
+ 0 fail
+ 1327 expect() calls
+Ran 454 tests across 9 files. [19.27s]
+TEST_EXIT=0
+MEASURE_EXIT=0
+
+# measurement, one line per step (times in ms)
+{"step":"built","ms":25232,"rows":1014901,"real":30,"cancelled":30,"pages":97116,"freelist":0,"plans":[["SEARCH n USING INDEX reply_notifications_real (cancelled=?)","CORRELATED SCALAR SUBQUERY 1","SEARCH a USING COVERING INDEX sqlite_autoindex_reply_notification_acks_1 (id=? AND device_id=?)","USE TEMP B-TREE FOR ORDER BY"]]}
+{"step":"file","mb":397.8}
+{"step":"sample","size":50,"batches":300,"median":15.86,"p99":67.15,"longest":77.53,"top":[63.51,66.15,67.15,67.43,77.53],"over50":9,"workMs":5571,"checkpointOnly":{"batches":300,"median":7.28,"p99":14.91,"longest":18.1,"top":[13.97,14.2,14.91,17.39,18.1],"over50":0,"workMs":2365}}
+{"step":"sample","size":100,"batches":300,"median":20.89,"p99":74.51,"longest":113.02,"top":[69.07,69.08,74.51,78.27,113.02],"over50":9,"workMs":7060,"checkpointOnly":{"batches":300,"median":9.49,"p99":24.18,"longest":90.24,"top":[15.53,18.23,24.18,29.99,90.24],"over50":1,"workMs":3036}}
+{"step":"uptime","text":"7:02  up 50 days, 14:39, 1 user, load averages: 5.12 5.26 5.28"}
+{"step":"A: shipped pause of 50 ms","size":"product","wallMs":130417,"batch":{"batches":2000,"median":10.57,"p99":25.66,"longest":47.63,"top":[30.54,30.63,32.82,37.68,47.63],"over50":0,"workMs":22717},"deletePart":{"batches":2000,"median":2.62,"p99":12.88,"longest":32,"top":[17.27,18.3,19.36,21.86,32],"over50":0,"workMs":6512},"checkpointPart":{"batches":2000,"median":7.7,"p99":16.23,"longest":31.47,"top":[19.76,20.44,22.03,24.52,31.47],"over50":0,"workMs":16205},"control":{"batches":2000,"median":1.65,"p99":9.93,"longest":21.31,"top":[14.75,14.88,15.6,16.53,21.31],"over50":0,"workMs":3831},"cpu":{"batches":2000,"median":4.7,"p99":13.06,"longest":16.49,"top":[14.66,15.08,15.6,15.72,16.49],"over50":0,"workMs":11978},"slow":0,"slowWithControlOver50Near":0,"slowWithControlOver20Near":0,"slowWithDeleteOver50Near":0,"slowest":[]}
+{"step":"uptime","text":"7:04  up 50 days, 14:41, 1 user, load averages: 2.73 4.38 4.93"}
+{"step":"B: the rest without a pause","size":"product","wallMs":123885,"batch":{"batches":18300,"median":5.18,"p99":11.51,"longest":139.69,"top":[45.03,45.34,54.93,55.98,139.69],"over50":3,"workMs":103011},"deletePart":{"batches":18300,"median":0.91,"p99":5.5,"longest":48.77,"top":[34.04,36.78,37.83,48.49,48.77],"over50":0,"workMs":21734},"checkpointPart":{"batches":18300,"median":4.25,"p99":6.56,"longest":138.56,"top":[11.73,12.41,15.4,23.23,138.56],"over50":1,"workMs":81276},"control":{"batches":18300,"median":0.87,"p99":5.43,"longest":55.55,"top":[18.11,19.64,23.11,43.48,55.55],"over50":1,"workMs":20445},"cpu":{"batches":18300,"median":2.47,"p99":3.77,"longest":8.12,"top":[5.99,6.46,6.6,6.99,8.12],"over50":0,"workMs":45906},"slow":3,"slowWithControlOver50Near":0,"slowWithControlOver20Near":0,"slowWithDeleteOver50Near":0,"slowest":[{"i":8267,"wall":139.7,"del":1.1,"copy":138.6,"cpu":2.3,"reads":0,"control":4.4},{"i":16836,"wall":56,"del":48.8,"copy":7.2,"cpu":4.9,"reads":0,"control":1.6},{"i":6329,"wall":54.9,"del":48.5,"copy":6.4,"cpu":4,"reads":0,"control":1.6}]}
+{"step":"uptime","text":"7:06  up 50 days, 14:43, 1 user, load averages: 4.12 4.28 4.81"}
+{"step":"totals","batches":20300,"workMs":125728,"expectedWithPauseMs":1140728,"before":{"rows":1014901,"real":30,"cancelled":30,"pages":97116,"freelist":0},"after":{"rows":30,"real":30,"cancelled":30,"pages":97116,"freelist":96835}}
+{"step":"start with nothing to delete","ms":0.081,"more":false}
+{"step":"98 percent real rows and a gap of 900 million numbers","size":50,"batches":2001,"median":0.6,"p99":4.33,"longest":16.91,"top":[6.11,8.67,9.21,9.28,16.91],"over50":0,"workMs":1454,"before":{"rows":100000,"real":98000,"cancelled":0,"pages":16014,"freelist":0},"after":{"rows":98000,"real":98000,"cancelled":0,"pages":16014,"freelist":0}}

@@ -1,0 +1,6 @@
+seed=69912428698 excluded=1 candidates=4 chosen=4
+excluded channelNameKey@ICONST_2#0:2to3: the default-argument mask of substringBefore: bit 2 (the text for a missing delimiter) stays set, and bit 1 is the delimiter, which has no default to fill in
+channelNameKey@ICONST_2#0:2to1 killed: NullPointerException: Parameter specified as non-null is null: method kotlin.text.StringsKt__StringsKt.substringBefore, parameter missingDelimiterValue
+channelNameKey@BIPUSH#0:46to47 killed: AssertionError: connection_v3.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa expected:<channel.connection> but was:<null>
+channelNameKey@ARETURN#0:returnNull killed: AssertionError: connection_v3 expected:<channel.connection> but was:<null>
+channelNameKey@BIPUSH#0:46to45 killed: AssertionError: connection_v3.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa expected:<channel.connection> but was:<null>

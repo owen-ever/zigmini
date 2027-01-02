@@ -17,7 +17,7 @@ export function createBookmark({ list, jump, open, save, seek }) {
 	function draw(row) {
 		const button = row.querySelector(".msg-mark-btn");
 		if (!button) return;
-		const on = marked !== null && row.dataset.refSeq === String(marked);
+		const on = marked !== null && row.dataset.markSeq === String(marked);
 		row.classList.toggle("bookmarked", on);
 		button.setAttribute("aria-pressed", String(on));
 		button.dataset.i18nAttr = `title:${on ? "bookmark.remove" : "bookmark.add"};aria-label:bookmark.label`;
@@ -33,14 +33,15 @@ export function createBookmark({ list, jump, open, save, seek }) {
 		const button = event.target.closest(".msg-mark-btn");
 		if (!button) return;
 		const row = button.closest(".msg");
-		save(row.classList.contains("bookmarked") ? null : Number(row.dataset.refSeq));
+		save(row.classList.contains("bookmarked") ? null : Number(row.dataset.markSeq));
 	});
 	jump.addEventListener("click", () => seek(marked));
 
 	return {
-		/** Gives a row that can be referred to (web/reference.js) its bookmark button, behind 참조. */
-		offer(row) {
+		/** Gives the row of the stored message `seq` its bookmark button, behind 참조 where the message can be referred to (web/reference.js). */
+		offer(row, seq) {
 			if (!open() || row.querySelector(".msg-mark-btn")) return;
+			row.dataset.markSeq = String(seq);
 			const doc = row.ownerDocument;
 			const button = doc.createElement("button");
 			button.type = "button";

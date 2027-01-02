@@ -12,7 +12,8 @@ data class VoiceInstallProgress(val state: String, val index: Int, val total: In
 
 /**
  * `GET /api/settings/voice/install` as the app reads it (plan Todo 45). [installable] false: a checkout or Docker run,
- * whose voice the Mac's host scripts set up, so there is nothing to install.
+ * whose voice the Mac's host scripts set up, so there is nothing to install. A Windows PC answers the same and has no such
+ * scripts: there it means that the gateway has no voice ([voiceStatusViewOf]).
  */
 data class VoiceInstallStatus(val installable: Boolean, val installed: Boolean, val estimateBytes: Long, val progress: VoiceInstallProgress?)
 
@@ -59,10 +60,13 @@ fun installPercent(index: Int, total: Int): Int = if (total <= 0) 0 else ((index
 /** Bytes as whole GiB, rounded half up (the web shows the same estimate as 약 8GB). */
 fun gibibytes(bytes: Long): Long = (bytes + GIB / 2) / GIB
 
-/** The row for [status] with the gateway's voice setting [voiceOn]; null (no row) while the status is unknown. */
-fun voiceStatusViewOf(status: VoiceInstallStatus?, voiceOn: Boolean): VoiceStatusView? {
+/**
+ * The row for [status] with the gateway's voice setting [voiceOn]; null (no row) while the status is unknown, and for a gateway
+ * [onWindows] that cannot install voice (bug 1072). One that can gets its row like a Mac.
+ */
+fun voiceStatusViewOf(status: VoiceInstallStatus?, voiceOn: Boolean, onWindows: Boolean): VoiceStatusView? {
     if (status == null) return null
-    if (!status.installable) return VoiceStatusView.HostManaged(voiceOn)
+    if (!status.installable) return if (onWindows) null else VoiceStatusView.HostManaged(voiceOn)
     if (status.installed) return VoiceStatusView.Installed(voiceOn)
     val progress = status.progress
     if (progress != null && progress.state == "running") return VoiceStatusView.Installing(installPercent(progress.index, progress.total), progress.message)

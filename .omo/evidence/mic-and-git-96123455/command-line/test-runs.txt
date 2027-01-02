@@ -1,0 +1,61 @@
+== 2027-01-02 01:37 KST, the changed code: bun run typecheck, then 39 test files that read the command line, the setup, the scan, merge-check, the heavy slots or the guides
+$ bun host/heavy-slot.ts run test --clean-env --limit "25" -- sh -c "bun run typecheck && bun test ./test/unit/own-git.test.ts ./test/unit/cli-ports.test.ts ./test/unit/cli-launchd.test.ts ./test/unit/cli-heavy.test.ts ./test/unit/cli-setup.test.ts ./test/unit/cli-doctor.test.ts ./test/unit/cli-pair.test.ts ./test/unit/cli-migrate.test.ts ./test/unit/cli-access.test.ts ./test/unit/merge-check.test.ts ./test/unit/windows-unsupported.test.ts ./test/unit/windows-services.test.ts ./test/unit/windows-heavy.test.ts ./test/unit/windows-start.test.ts ./test/unit/package-shape.test.ts ./test/unit/setup-hint.test.ts ./test/unit/setup-window.test.ts ./test/unit/setup-wizard.test.ts ./test/unit/onboarding-server.test.ts ./test/unit/update-package-swap.test.ts ./test/unit/update-helper.test.ts ./test/unit/updater-rerun.test.ts ./test/unit/rotate-main.test.ts ./test/unit/consent.test.ts ./test/unit/isolated-home.test.ts ./test/unit/diagram-format.test.ts ./test/unit/doc-links.test.ts ./test/unit/doc-tests.test.ts ./test/unit/fresh-install-check.test.ts ./test/unit/introduction.test.ts ./test/unit/manual.test.ts ./test/unit/no-real-trash.test.ts ./test/unit/mutation-select.test.ts ./test/unit/security-scan-cli.test.ts ./test/unit/security-scan-cli-allow.test.ts ./test/unit/security-scan-cli-baseline.test.ts ./test/unit/security-scan-cli-probe.test.ts ./test/unit/security-scan-cli-report.test.ts ./test/unit/security-scan-cli-sync.test.ts"
+$ tsc --noEmit
+test/unit/own-git.test.ts:
+(pass) guard (unmutated): a command in a terminal without Git uses the own one, and where the terminal finds another Git that one stays in use [953.87ms]
+test/unit/cli-ports.test.ts:
+test/unit/cli-launchd.test.ts:
+test/unit/cli-heavy.test.ts:
+test/unit/cli-setup.test.ts:
+test/unit/cli-doctor.test.ts:
+test/unit/cli-pair.test.ts:
+test/unit/cli-migrate.test.ts:
+test/unit/cli-access.test.ts:
+test/unit/merge-check.test.ts:
+test/unit/windows-unsupported.test.ts:
+test/unit/windows-services.test.ts:
+test/unit/windows-heavy.test.ts:
+test/unit/windows-start.test.ts:
+test/unit/package-shape.test.ts:
+test/unit/setup-hint.test.ts:
+test/unit/setup-window.test.ts:
+test/unit/setup-wizard.test.ts:
+test/unit/onboarding-server.test.ts:
+test/unit/update-package-swap.test.ts:
+test/unit/update-helper.test.ts:
+test/unit/updater-rerun.test.ts:
+test/unit/rotate-main.test.ts:
+test/unit/consent.test.ts:
+test/unit/isolated-home.test.ts:
+test/unit/diagram-format.test.ts:
+test/unit/doc-links.test.ts:
+test/unit/doc-tests.test.ts:
+test/unit/fresh-install-check.test.ts:
+test/unit/introduction.test.ts:
+test/unit/manual.test.ts:
+test/unit/no-real-trash.test.ts:
+test/unit/mutation-select.test.ts:
+test/unit/security-scan-cli.test.ts:
+test/unit/security-scan-cli-allow.test.ts:
+test/unit/security-scan-cli-baseline.test.ts:
+test/unit/security-scan-cli-probe.test.ts:
+test/unit/security-scan-cli-report.test.ts:
+test/unit/security-scan-cli-sync.test.ts:
+ 919 pass
+ 7 skip
+ 0 fail
+Ran 926 tests across 39 files. [56.06s]
+The 7 skipped tests run on Windows only.
+
+== 2027-01-02 01:38 KST, the code before the change (6b8e39644) with the new test
+(pass) guard (unmutated): a computer without Git gets one below the install home, once, and nothing else stays there [2.91ms]
+(pass) guard (unmutated): the Git of a Mac is told where its parts are, also after its folder has moved, and passes its arguments on [125.97ms]
+(pass) guard (unmutated): a Git that works stays in use: on Windows one with Bash, on a Mac one that is more than Apple's offer [0.56ms]
+(pass) guard (unmutated): the own Git stands in front on PATH for what the bridge and the gateway start; without one PATH stays as it is [2.77ms]
+AssertionError: merge-check with own: merge-check: Executable not found in $PATH: "git"
+(fail) guard (unmutated): a command in a terminal without Git uses the own one, and where the terminal finds another Git that one stays in use [73.92ms]
+(pass) guard (unmutated): a pack that does not unpack or run, a stop and an unknown system leave no Git and no folder behind [3.45ms]
+(pass) guard (unmutated): a pinned download counts only with exactly its bytes, and its error names the host and the cause [2.92ms]
+ 6 pass
+ 1 fail
+Ran 7 tests across 1 file. [227.00ms]

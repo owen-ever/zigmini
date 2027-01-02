@@ -1,7 +1,6 @@
 package dev.zigmini.app.ui
 
 import androidx.compose.foundation.border
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -129,7 +128,7 @@ private fun AnswerParagraph(
 @Composable
 fun MarkdownTable(table: MarkdownBlock.Table, typed: Boolean = false) {
     val viewport = Modifier.testTag("md-table").then(if (typed) Modifier else Modifier.fillMaxWidth())
-    Box(viewport.padding(vertical = 6.dp).horizontalScroll(rememberScrollState())) {
+    Box(viewport.padding(vertical = 6.dp).scrollsSideways(rememberScrollState())) {
         TableGrid(table, typed)
     }
 }

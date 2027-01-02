@@ -1,0 +1,71 @@
+### installed later, no restart, main
+/bin/bash: line 0: type: late-tool: not found
+/bin/bash: late-tool: command not found
+early-tool is <T>/user/bin-early/early-tool
+EARLY_FIRST
+/bin/bash: line 0: type: aside: not found
+/bin/bash: aside: command not found
+
+### aside installed, no restart, main
+/bin/bash: line 0: type: late-tool: not found
+/bin/bash: late-tool: command not found
+early-tool is <T>/user/bin-early/early-tool
+EARLY_FIRST
+/bin/bash: line 0: type: aside: not found
+/bin/bash: aside: command not found
+
+### after a restart, main
+/bin/bash: line 0: type: late-tool: not found
+/bin/bash: late-tool: command not found
+early-tool is <T>/user/bin-early/early-tool
+EARLY_FIRST
+/bin/bash: line 0: type: aside: not found
+/bin/bash: aside: command not found
+
+### after a restart, work
+/bin/bash: line 0: type: late-tool: not found
+/bin/bash: late-tool: command not found
+early-tool is <T>/user/bin-early/early-tool
+EARLY_FIRST
+/bin/bash: line 0: type: aside: not found
+/bin/bash: aside: command not found
+
+### after a restart, script of a schedule
+<T>/tmp/zgw-sched-vddNOt/script: line 1: type: late-tool: not found
+<T>/tmp/zgw-sched-vddNOt/script: line 1: late-tool: command not found
+early-tool is <T>/user/bin-early/early-tool
+EARLY_FIRST
+<T>/tmp/zgw-sched-vddNOt/script: line 1: type: aside: not found
+<T>/tmp/zgw-sched-vddNOt/script: line 1: aside: command not found
+### .zshrc that hangs, main
+/bin/bash: line 0: type: late-tool: not found
+/bin/bash: late-tool: command not found
+early-tool is <T>/user/bin-early/early-tool
+EARLY_FIRST
+/bin/bash: line 0: type: aside: not found
+/bin/bash: aside: command not found
+
+### .zshrc that asks, main
+/bin/bash: line 0: type: late-tool: not found
+/bin/bash: late-tool: command not found
+early-tool is <T>/user/bin-early/early-tool
+EARLY_FIRST
+/bin/bash: line 0: type: aside: not found
+/bin/bash: aside: command not found
+
+### .zshrc that fails, main
+/bin/bash: line 0: type: late-tool: not found
+/bin/bash: late-tool: command not found
+early-tool is <T>/user/bin-early/early-tool
+EARLY_FIRST
+/bin/bash: line 0: type: aside: not found
+/bin/bash: aside: command not found
+
+### .zshrc that prints a lot, main
+/bin/bash: line 0: type: late-tool: not found
+/bin/bash: late-tool: command not found
+early-tool is <T>/user/bin-early/early-tool
+EARLY_FIRST
+/bin/bash: line 0: type: aside: not found
+/bin/bash: aside: command not found
+

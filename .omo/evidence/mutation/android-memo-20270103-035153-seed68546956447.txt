@@ -1,0 +1,78 @@
+seed=68546956447 mutants=221
+MemoState: excluded=17 candidates=65 chosen=16
+excluded MemoState  written@ICONST_4#0:4to5: the mask that says which arguments were left out: bit 0 is for the text of a draft, which has no default
+excluded MemoState  saved@ICONST_0#0:0to1: dead store to the inline marker $i$a$-takeIf-MemoStateKt$saved$1, never read
+excluded MemoState  saved@ICONST_0#0:0to-1: dead store to the inline marker $i$a$-takeIf-MemoStateKt$saved$1, never read
+excluded MemoState  saved@ICONST_1#0:1to2: the answer of the condition, kept in a local that is only asked whether it is zero
+excluded MemoState  saved@ICONST_0#2:0to1: dead store to the inline marker $i$a$-let-MemoStateKt$saved$2, never read
+excluded MemoState  saved@ICONST_0#2:0to-1: dead store to the inline marker $i$a$-let-MemoStateKt$saved$2, never read
+excluded MemoState  saved@ICONST_4#0:4to5: the mask that says which arguments were left out: bit 0 is for the text of a draft, which has no default
+excluded MemoState  over@ICONST_1#1:1to2: non-zero 1 and 2 take the same IFNE branch
+excluded MemoState  over@ICONST_0#2:0to1: the mask that says which arguments were left out: `contains` takes its own ignoreCase and never reads this one
+excluded MemoState  over@ICONST_0#2:0to-1: the mask that says which arguments were left out: `contains` takes its own ignoreCase and never reads this one
+excluded MemoState  over@ICONST_2#0:2to3: the mask that says which arguments were left out: `contains` then reads the ignoreCase passed along, which is false like its own, or gets a bit without a default
+excluded MemoState  over@ICONST_2#0:2to1: the mask that says which arguments were left out: `contains` then reads the ignoreCase passed along, which is false like its own, or gets a bit without a default
+excluded MemoState  over@ICONST_1#2:1to2: non-zero 1 and 2 take the same IFEQ branch
+excluded MemoState  restoredMemoDraft@ICONST_0#0:0to1: dead store to the inline marker $i$a$-let-MemoStateKt$restoredMemoDraft$1, never read
+excluded MemoState  restoredMemoDraft@ICONST_0#0:0to-1: dead store to the inline marker $i$a$-let-MemoStateKt$restoredMemoDraft$1, never read
+excluded MemoState  restoredMemoDraft@ICONST_0#1:0to1: dead store to the inline marker $i$a$-runCatching-MemoStateKt$restoredMemoDraft$1$1, never read
+excluded MemoState  restoredMemoDraft@ICONST_0#1:0to-1: dead store to the inline marker $i$a$-runCatching-MemoStateKt$restoredMemoDraft$1$1, never read
+MemoState over@IFEQ#0:negate killed: AssertionError: MemoDraft(text=tea pot, base=milk, sent=tea) over tea expected:<MemoState(known=Memo(text=tea, width=null, height=null, images=[], updatedAt=2026-12-31T05:00:05.000Z, clientId=null), draft=MemoDraft(text=tea pot, base=tea, sent=tea pot), readOn=3)> but was:<MemoState(known=Memo(text=tea, width=null, height=null, images=[], updatedAt=2026-12-31T05:00:05.000Z, clientId=null), draft=MemoDraft(text=tea
+MemoState over@IFNE#0:negate killed: AssertionError: MemoDraft(text=bread, base=milk
+MemoState taken@IFNULL#0:negate killed: AssertionError: a notice expected:<MemoState(known=Memo(text=bread, width=null, height=null, images=[], updatedAt=2026-12-31T05:00:02.000Z, clientId=null), draft=MemoDraft(text=tea, base=bread, sent=null), readOn=3)> but was:<MemoState(known=Memo(text=milk, width=null, height=null, images=[], updatedAt=2026-12-31T05:00:01.000Z, clientId=null), draft=MemoDraft(text=tea, base=bread, sent=null), readOn=3)>
+MemoState taken@BIPUSH#0:6to7 killed: AssertionError: the gateway's clock was set back expected:<MemoState(known=Memo(text=milk, width=null, height=null, images=[], updatedAt=2026-12-31T05:00:01.000Z, clientId=null), draft=MemoDraft(text=tea, base=bread, sent=null), readOn=3)> but was:<MemoState(known=Memo(text=bread, width=null, height=null, images=[], updatedAt=2026-12-31T05:00:02.000Z, clientId=null), draft=MemoDraft(text=tea, base=bread, sent=null), readOn=3)>
+MemoState saved@IFEQ#0:negate killed: AssertionError: expected:<MemoState(known=Memo(text=milk, width=null, height=null, images=[], updatedAt=2026-12-31T05:00:01.000Z, clientId=null), draft=null, readOn=3)> but was:<MemoState(known=Memo(text=milk, width=null, height=null, images=[], updatedAt=2026-12-31T05:00:01.000Z, clientId=null), draft=MemoDraft(text=bread, base=bread, sent=null), readOn=3)>
+MemoState saved@ICONST_0#1:0to1 killed: AssertionError: expected:<MemoState(known=Memo(text=milk, width=null, height=null, images=[], updatedAt=2026-12-31T05:00:01.000Z, clientId=null), draft=null, readOn=3)> but was:<MemoState(known=Memo(text=milk, width=null, height=null, images=[], updatedAt=2026-12-31T05:00:01.000Z, clientId=null), draft=MemoDraft(text=bread, base=bread, sent=null), readOn=3)>
+MemoState saved@ICONST_5#0:5to6 killed: AssertionError: expected:<MemoState(known=Memo(text=milk, width=null, height=null, images=[], updatedAt=2026-12-31T05:00:01.000Z, clientId=null), draft=null, readOn=3)> but was:<MemoState(known=null, draft=MemoDraft(text=bread, base=milk, sent=bread), readOn=3)>
+MemoState over@BIPUSH#0:10to9 killed: AssertionError: MemoDraft(text=milk
+MemoState over@BIPUSH#0:10to11 killed: AssertionError: MemoDraft(text=milk
+MemoState over@IFEQ#2:negate killed: AssertionError: MemoDraft(text=milk
+MemoState written@BIPUSH#0:6to7 killed: AssertionError: expected:<MemoState(known=Memo(text=eggs, width=null, height=null, images=[], updatedAt=2026-12-31T05:00:02.000Z, clientId=null), draft=MemoDraft(text=milk
+MemoState taken@ARETURN#0:returnNull killed: AssertionError: a notice expected:<MemoState(known=Memo(text=bread, width=null, height=null, images=[], updatedAt=2026-12-31T05:00:02.000Z, clientId=null), draft=MemoDraft(text=tea, base=bread, sent=null), readOn=3)> but was:<null>
+MemoState taken@IFNE#0:negate killed: AssertionError: a notice expected:<MemoState(known=Memo(text=bread, width=null, height=null, images=[], updatedAt=2026-12-31T05:00:02.000Z, clientId=null), draft=MemoDraft(text=tea, base=bread, sent=null), readOn=3)> but was:<MemoState(known=Memo(text=milk, width=null, height=null, images=[], updatedAt=2026-12-31T05:00:01.000Z, clientId=null), draft=MemoDraft(text=tea, base=bread, sent=null), readOn=3)>
+MemoState over@ICONST_0#0:0to-1 killed: ArrayIndexOutOfBoundsException: Index -1 out of bounds for length 1
+MemoState encoded@ARETURN#0:returnNull killed: AssertionError: expected:<MemoDraft(text=milk
+MemoState saved@ARETURN#0:returnNull killed: AssertionError: expected:<MemoState(known=Memo(text=milk, width=null, height=null, images=[], updatedAt=2026-12-31T05:00:01.000Z, clientId=null), draft=null, readOn=3)> but was:<null>
+MemoSync: excluded=16 candidates=99 chosen=16
+excluded MemoSync dev.zigmini.app.MemoSync start@ICONST_5#0:5to4: the mask that says which arguments were left out: the state then reads the memo passed along, which is null like its own
+excluded MemoSync dev.zigmini.app.MemoSync write@ICONST_1#0:1to2: the mask that says which arguments were left out: `cancel` then reads the cause passed along, which is null like its own
+excluded MemoSync dev.zigmini.app.MemoSync write@ICONST_1#0:1to0: the mask that says which arguments were left out: `cancel` then reads the cause passed along, which is null like its own
+excluded MemoSync dev.zigmini.app.MemoSync ask@LDC#0:-2147483648to-2147483647: asks whether the function goes on: its own continuation then has the top bit and a place to go on, so each of these masks finds it
+excluded MemoSync dev.zigmini.app.MemoSync ask@LDC#0:-2147483648to2147483647: asks whether the function goes on: its own continuation then has the top bit and a place to go on, so each of these masks finds it
+excluded MemoSync dev.zigmini.app.MemoSync ask@ISUB#0:toIADD: the top bit of 32 is the same added or subtracted
+excluded MemoSync dev.zigmini.app.MemoSync catchUp@ARETURN#1:returnNull: returns Unit, and its callers only ask whether it was suspended
+excluded MemoSync dev.zigmini.app.MemoSync catchUp@ARETURN#2:returnNull: returns Unit, and its callers only ask whether it was suspended
+excluded MemoSync dev.zigmini.app.MemoSync save@ICONST_1#1:1to2: non-zero 1 and 2 take the same IFEQ branch
+excluded MemoSync dev.zigmini.app.MemoSync savePhotos@LDC#0:-2147483648to-2147483647: asks whether the function goes on: its own continuation then has the top bit and a place to go on, so each of these masks finds it
+excluded MemoSync dev.zigmini.app.MemoSync savePhotos@LDC#0:-2147483648to2147483647: asks whether the function goes on: its own continuation then has the top bit and a place to go on, so each of these masks finds it
+excluded MemoSync dev.zigmini.app.MemoSync savePhotos@ISUB#0:toIADD: the top bit of 32 is the same added or subtracted
+excluded MemoSync dev.zigmini.app.MemoSync savePhotos@ICONST_1#1:1to2: becomes a Boolean, which only asks whether it is zero
+excluded MemoSync dev.zigmini.app.MemoSync$load$1 invokeSuspend@ARETURN#1:returnNull: the body ends with Unit, and nobody reads what it returns
+excluded MemoSync dev.zigmini.app.MemoSync$save$1 invokeSuspend@ARETURN#2:returnNull: the body ends with Unit, and nobody reads what it returns
+excluded MemoSync dev.zigmini.app.MemoSync$write$1 invokeSuspend@ARETURN#1:returnNull: the body ends with Unit, and nobody reads what it returns
+dev.zigmini.app.MemoSync save@ICONST_0#0:0to-1 killed: AssertionError: expected:<[offline]> but was:<[]>
+dev.zigmini.app.MemoSync$load$1 invokeSuspend@ARETURN#0:returnNull killed: AssertionError: a load ends with its answer expected:<2> but was:<3>
+dev.zigmini.app.MemoSync$save$1 invokeSuspend@IFNULL#1:negate killed: AssertionError: expected:<[(milk
+dev.zigmini.app.MemoSync$savePhotos$2 invokeSuspend@ICONST_1#0:1to2 killed: AssertionError: expected:<true> but was:<null>
+dev.zigmini.app.MemoSync savePhotos@ICONST_1#0:1to0 killed: AssertionError: expected:<(null, [one.jpg])> but was:<(tea, null)>
+dev.zigmini.app.MemoSync$save$1$answer$1 invokeSuspend@ARETURN#0:returnNull killed: AssertionError: expected:<[one false]> but was:<[one false, two false]>
+dev.zigmini.app.MemoSync savePhotos@ARETURN#3:returnNull killed: AssertionError: expected:<true> but was:<null>
+dev.zigmini.app.MemoSync isTyping@ICONST_0#1:0to1 killed: AssertionError: expected:<[offline]> but was:<[]>
+dev.zigmini.app.MemoSync$load$1$1 invokeSuspend@ICONST_1#0:1to2 killed: AssertionError: null
+dev.zigmini.app.MemoSync ask@ICONST_3#1:3to4 killed: AssertionError: expected:<MemoState(known=Memo(text=milk, width=null, height=null, images=[], updatedAt=2026-12-31T05:00:01.000Z, clientId=null), draft=null, readOn=1)> but was:<MemoState(known=null, draft=null, readOn=null)>
+dev.zigmini.app.MemoSync savePhotos@ARETURN#2:returnNull killed: AssertionError: expected:<true> but was:<null>
+dev.zigmini.app.MemoSync ask@LDC#1:-2147483648to-2147483647 killed: AssertionError: expected:<2> but was:<1>
+dev.zigmini.app.MemoSync isTyping@ICONST_1#0:1to0 killed: AssertionError: expected:<1> but was:<2>
+dev.zigmini.app.MemoSync$savePhotos$2 invokeSuspend@ICONST_1#0:1to0 killed: AssertionError: expected:<3> but was:<4>
+dev.zigmini.app.MemoSync savePhotos@IFNONNULL#0:negate killed: AssertionError: expected:<true> but was:<false>
+dev.zigmini.app.MemoSync$save$1 invokeSuspend@ICONST_2#0:2to1 killed: ComparisonFailure: words written during a save stand on the saved ones expected:<ab
+cursor: excluded=5 candidates=19 chosen=4
+excluded cursor  withText@ICONST_1#0:1to2: non-zero 1 and 2 take the same IFEQ branch
+excluded cursor  withText@ICONST_0#1:0to1: the mask that says which arguments were left out: `endsWith` takes its own ignoreCase and never reads this one
+excluded cursor  withText@ICONST_0#1:0to-1: the mask that says which arguments were left out: `endsWith` takes its own ignoreCase and never reads this one
+excluded cursor  withText@ICONST_2#0:2to3: the mask that says which arguments were left out: `endsWith` then reads the ignoreCase passed along, which is false like its own, or gets a bit without a default
+excluded cursor  withText@ICONST_2#0:2to1: the mask that says which arguments were left out: `endsWith` then reads the ignoreCase passed along, which is false like its own, or gets a bit without a default
+cursor withText@ARETURN#0:returnNull killed: NullPointerException: Cannot invoke "androidx.compose.ui.text.input.TextFieldValue.getText()" because "it" is null
+cursor withText@ICONST_0#3:0to1 killed: AssertionError: expected:<TextRange(0, 3)> but was:<TextRange(1, 3)>
+cursor withText@ICONST_4#0:4to3 killed: ComparisonFailure: expected:<[eggs
+cursor withText@ICONST_0#0:0to1 killed: AssertionError: an empty field has no words to stay at expected:<TextRange(0, 0)> but was:<TextRange(4, 4)>

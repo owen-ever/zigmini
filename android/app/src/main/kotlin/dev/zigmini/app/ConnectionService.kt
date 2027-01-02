@@ -11,7 +11,9 @@ import android.graphics.BitmapFactory
 import android.net.ConnectivityManager
 import android.net.Network
 import android.os.Build
+import android.os.Handler
 import android.os.IBinder
+import android.os.Looper
 import android.util.Log
 import androidx.core.content.ContextCompat
 import dev.zigmini.core.Envelope
@@ -34,6 +36,10 @@ class ConnectionService : Service() {
     private lateinit var connectivity: ConnectivityManager
     private lateinit var links: NotifyConnections
     private val background = Executors.newSingleThreadExecutor { r -> Thread(r, "zgw-notify-profile").apply { isDaemon = true } }
+    private val main = Handler(Looper.getMainLooper())
+    private val textsWriter = Runnable(::writeTexts)
+
+    /** The texts that [writeTexts] wrote last; null after a start, which writes its own. Only the main thread uses it. */
     private var shown: ConnectionTexts? = null
 
     private val networkCallback = object : ConnectivityManager.NetworkCallback() {
@@ -64,6 +70,7 @@ class ConnectionService : Service() {
         } else {
             startForeground(ReminderNotifier.CONNECTION_ID, notification)
         }
+        shown = null
         val targets = store.notifyTargets()
         links.sync(targets)
         if (targets.isEmpty() || !links.keepsRunning()) {
@@ -95,16 +102,22 @@ class ConnectionService : Service() {
         return GatewayProfile(gatewayLabel(name, target.entry.name, target.entry.baseUrl), icon)
     }
 
+    /**
+     * Bug 1070: the sockets report on threads of their own. The texts are built and written in one go on the main thread, so an older
+     * text never lands on a newer one. A lock around both could wait for the one of [NotifyConnections], and that one for it.
+     */
     private fun changed() {
+        main.post(textsWriter)
+    }
+
+    private fun writeTexts() {
         if (!links.keepsRunning()) {
             stopSelf()
             return
         }
         val next = texts(GatewayStore(this))
-        synchronized(this) {
-            if (next == shown) return
-            shown = next
-        }
+        if (next == shown) return
+        shown = next
         runCatching {
             notifier.nameChannels()
             getSystemService(NotificationManager::class.java)
@@ -115,6 +128,7 @@ class ConnectionService : Service() {
     override fun onDestroy() {
         connectivity.unregisterNetworkCallback(networkCallback)
         links.stopAll()
+        main.removeCallbacks(textsWriter)
         background.shutdownNow()
         super.onDestroy()
     }

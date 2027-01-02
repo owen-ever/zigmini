@@ -27,7 +27,7 @@ data class MessageReference(val seq: Long, val role: String, val text: String, v
 
 fun ChatItem.reference(): MessageReference? = when (this) {
     is ChatItem.User -> sourceSeq?.takeIf { text.isNotBlank() || images.isNotEmpty() || documents.isNotEmpty() }?.let { MessageReference(it, "user", text, images, documents) }
-    is ChatItem.Bot -> sourceSeq?.takeIf { !streaming && text.isNotBlank() }?.let { MessageReference(it, "assistant", text) }
+    is ChatItem.Bot -> sourceSeq?.takeIf { !streaming && !precomment && text.isNotBlank() }?.let { MessageReference(it, "assistant", text) }
     else -> null
 }
 
@@ -149,6 +149,17 @@ data class ChatState(
         )
     }
 
+    /**
+     * Bug 880: [live] is all the gateway has sent of the answer that is being written, so it takes the place of the pieces this screen
+     * has and never follows them. [before] is the chat as it was before the page: a row seen there keeps the time it began with.
+     */
+    fun writing(live: LiveAnswer?, before: ChatState): ChatState {
+        if (live == null) return this
+        val seen = before.items.firstOrNull { it.key == live.itemId } as? ChatItem.Bot
+        val row = ChatItem.Bot(live.itemId, seen?.ts ?: live.at, live.text, streaming = true)
+        return copy(items = items.filterNot { it.key == live.itemId } + row)
+    }
+
     fun apply(e: Envelope, fromHistory: Boolean = false): ChatState {
         if (e.type == "omo.status") return copy(omo = e.str("status") ?: omo)
         if (e.type == "state.snapshot") return copy(omo = e.str("omo") ?: omo)
@@ -201,7 +212,7 @@ data class ChatState(
                 if (index >= 0) replace(index) { (it as ChatItem.Bot).copy(stats = stats.stats) }
                 else copy(pendingStats = pendingStats + (stats.itemId to stats))
             }
-            "message.precomment" -> add(ChatItem.Bot(key("p"), e.ts, d.str("text").orEmpty(), streaming = false, precomment = true), e.seq)
+            "message.precomment" -> add(ChatItem.Bot(key("p"), e.ts, d.str("text").orEmpty(), streaming = false, sourceSeq = e.seq, precomment = true), e.seq)
             "action.request" -> {
                 val request = runCatching { GatewayJson.decodeFromJsonElement(ActionRequest.serializer(), d) }.getOrNull() ?: return this
                 if (items.any { it is ChatItem.Action && it.key == request.actionId }) this

@@ -1,0 +1,150 @@
+{
+  "target": "every mutant of the changed lines (asideBin, asideSearchPath, the Aside step and offered() of the tour)",
+  "results": [
+    {
+      "id": "host/omo-bridge/agent-aside.ts#negation-removal#0#if (!isWindows(platform)) return path.join(home, \".local/bin/aside\");",
+      "file": "host/omo-bridge/agent-aside.ts",
+      "line": 37,
+      "operator": "negation-removal",
+      "before": "\tif (!isWindows(platform)) return path.join(home, \".local/bin/aside\");",
+      "after": "\tif (isWindows(platform)) return path.join(home, \".local/bin/aside\");",
+      "killedBy": "the CLI path follows the official installer of each platform: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 88,
+      "peakBytes": 50348032
+    },
+    {
+      "id": "host/omo-bridge/agent-aside.ts#statement-deletion#0#if (!isWindows(platform)) return path.join(home, \".local/bin/aside\");",
+      "file": "host/omo-bridge/agent-aside.ts",
+      "line": 37,
+      "operator": "statement-deletion",
+      "before": "\tif (!isWindows(platform)) return path.join(home, \".local/bin/aside\");",
+      "after": "",
+      "killedBy": "the CLI path follows the official installer of each platform: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 86,
+      "peakBytes": 49168384
+    },
+    {
+      "id": "host/omo-bridge/agent-aside.ts#statement-deletion#0#return path.join(envValue(env, \"LOCALAPPDATA\") ?? path.join(home, \"AppData\", \"Local\"), \"Aside\", \"CLI\", \"current\", \"aside.exe\");",
+      "file": "host/omo-bridge/agent-aside.ts",
+      "line": 39,
+      "operator": "statement-deletion",
+      "before": "\treturn path.join(envValue(env, \"LOCALAPPDATA\") ?? path.join(home, \"AppData\", \"Local\"), \"Aside\", \"CLI\", \"current\", \"aside.exe\");",
+      "after": "",
+      "killedBy": "the CLI path follows the official installer of each platform: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 87,
+      "peakBytes": 50495488
+    },
+    {
+      "id": "host/omo-bridge/agent-aside.ts#equality-flip#0#if (!isWindows(platform) || path === undefined) return path;",
+      "file": "host/omo-bridge/agent-aside.ts",
+      "line": 49,
+      "operator": "equality-flip",
+      "before": "\tif (!isWindows(platform) || path === undefined) return path;",
+      "after": "\tif (!isWindows(platform) || path !== undefined) return path;",
+      "killedBy": "improvement 1075: on Windows the engine's PATH ends with the folder of the CLI, whatever setup saved, and a Mac's stays as it is: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 88,
+      "peakBytes": 50282496
+    },
+    {
+      "id": "host/omo-bridge/agent-aside.ts#logical-flip#0#if (!isWindows(platform) || path === undefined) return path;",
+      "file": "host/omo-bridge/agent-aside.ts",
+      "line": 49,
+      "operator": "logical-flip",
+      "before": "\tif (!isWindows(platform) || path === undefined) return path;",
+      "after": "\tif (!isWindows(platform) && path === undefined) return path;",
+      "killedBy": "improvement 1075: on Windows the engine's PATH ends with the folder of the CLI, whatever setup saved, and a Mac's stays as it is: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 88,
+      "peakBytes": 50298880
+    },
+    {
+      "id": "host/omo-bridge/agent-aside.ts#negation-removal#0#if (!isWindows(platform) || path === undefined) return path;",
+      "file": "host/omo-bridge/agent-aside.ts",
+      "line": 49,
+      "operator": "negation-removal",
+      "before": "\tif (!isWindows(platform) || path === undefined) return path;",
+      "after": "\tif (isWindows(platform) || path === undefined) return path;",
+      "killedBy": "improvement 1075: on Windows the engine's PATH ends with the folder of the CLI, whatever setup saved, and a Mac's stays as it is: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 88,
+      "peakBytes": 50298880
+    },
+    {
+      "id": "host/omo-bridge/agent-aside.ts#statement-deletion#0#if (!isWindows(platform) || path === undefined) return path;",
+      "file": "host/omo-bridge/agent-aside.ts",
+      "line": 49,
+      "operator": "statement-deletion",
+      "before": "\tif (!isWindows(platform) || path === undefined) return path;",
+      "after": "",
+      "killedBy": "improvement 1075: on Windows the engine's PATH ends with the folder of the CLI, whatever setup saved, and a Mac's stays as it is: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 86,
+      "peakBytes": 50429952
+    },
+    {
+      "id": "host/omo-bridge/agent-aside.ts#statement-deletion#0#return `${path}${rules.delimiter}${rules.dirname(asideBin(home, env, platform))}`;",
+      "file": "host/omo-bridge/agent-aside.ts",
+      "line": 51,
+      "operator": "statement-deletion",
+      "before": "\treturn `${path}${rules.delimiter}${rules.dirname(asideBin(home, env, platform))}`;",
+      "after": "",
+      "killedBy": "improvement 1075: on Windows the engine's PATH ends with the folder of the CLI, whatever setup saved, and a Mac's stays as it is: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 87,
+      "peakBytes": 50298880
+    },
+    {
+      "id": "web/tour.js#number-shift#0#Object.freeze({ id: \"aside\", screen: \"chat\", target: \"#composer\", advance: \"next\", text: Object.freeze([\"tour.step.aside\", \"tour.step.aside.why\", \"tour.step.aside.optional\"]), site: Object.freeze({ href: \"https://aside.com/download\", text: \"tour.link.aside\" }), link: Object.freeze({ en: \"55-aside-browser-recommended\", ko: \"55-aside-브라우저-추천\" }) }),",
+      "file": "web/tour.js",
+      "line": 55,
+      "operator": "number-shift",
+      "before": "\tObject.freeze({ id: \"aside\", screen: \"chat\", target: \"#composer\", advance: \"next\", text: Object.freeze([\"tour.step.aside\", \"tour.step.aside.why\", \"tour.step.aside.optional\"]), site: Object.freeze({ href: \"https://aside.com/download\", text: \"tour.link.aside\" }), link: Object.freeze({ en: \"55-aside-browser-recommended\", ko: \"55-aside-브라우저-추천\" }) }),",
+      "after": "\tObject.freeze({ id: \"aside\", screen: \"chat\", target: \"#composer\", advance: \"next\", text: Object.freeze([\"tour.step.aside\", \"tour.step.aside.why\", \"tour.step.aside.optional\"]), site: Object.freeze({ href: \"https://aside.com/download\", text: \"tour.link.aside\" }), link: Object.freeze({ en: \"56-aside-browser-recommended\", ko: \"55-aside-브라우저-추천\" }) }),",
+      "killedBy": "the steps keep their order, each with its real element, the way it ends and whether it also shows 다음; a step with more to say links to the manual, and the steps about agents need a page without the lock's mark: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 40,
+      "peakBytes": 36241408
+    },
+    {
+      "id": "web/tour.js#number-shift#1#Object.freeze({ id: \"aside\", screen: \"chat\", target: \"#composer\", advance: \"next\", text: Object.freeze([\"tour.step.aside\", \"tour.step.aside.why\", \"tour.step.aside.optional\"]), site: Object.freeze({ href: \"https://aside.com/download\", text: \"tour.link.aside\" }), link: Object.freeze({ en: \"55-aside-browser-recommended\", ko: \"55-aside-브라우저-추천\" }) }),",
+      "file": "web/tour.js",
+      "line": 55,
+      "operator": "number-shift",
+      "before": "\tObject.freeze({ id: \"aside\", screen: \"chat\", target: \"#composer\", advance: \"next\", text: Object.freeze([\"tour.step.aside\", \"tour.step.aside.why\", \"tour.step.aside.optional\"]), site: Object.freeze({ href: \"https://aside.com/download\", text: \"tour.link.aside\" }), link: Object.freeze({ en: \"55-aside-browser-recommended\", ko: \"55-aside-브라우저-추천\" }) }),",
+      "after": "\tObject.freeze({ id: \"aside\", screen: \"chat\", target: \"#composer\", advance: \"next\", text: Object.freeze([\"tour.step.aside\", \"tour.step.aside.why\", \"tour.step.aside.optional\"]), site: Object.freeze({ href: \"https://aside.com/download\", text: \"tour.link.aside\" }), link: Object.freeze({ en: \"55-aside-browser-recommended\", ko: \"56-aside-브라우저-추천\" }) }),",
+      "killedBy": "the steps keep their order, each with its real element, the way it ends and whether it also shows 다음; a step with more to say links to the manual, and the steps about agents need a page without the lock's mark: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 40,
+      "peakBytes": 36503552
+    },
+    {
+      "id": "web/tour.js#logical-flip#0#const offered = () => TOUR_STEPS.filter((each) => !each.needs || doc.querySelector(each.needs));",
+      "file": "web/tour.js",
+      "line": 249,
+      "operator": "logical-flip",
+      "before": "\tconst offered = () => TOUR_STEPS.filter((each) => !each.needs || doc.querySelector(each.needs));",
+      "after": "\tconst offered = () => TOUR_STEPS.filter((each) => !each.needs && doc.querySelector(each.needs));",
+      "killedBy": "the composer step: the textarea has the focus, the cycle is the textarea, 다음 and 건너뛰기, Enter sends nothing and stays, typing goes on: undefined is not an object (evaluating 'selector.split')",
+      "verdict": "killed",
+      "ms": 39,
+      "peakBytes": 37715968
+    },
+    {
+      "id": "web/tour.js#negation-removal#0#const offered = () => TOUR_STEPS.filter((each) => !each.needs || doc.querySelector(each.needs));",
+      "file": "web/tour.js",
+      "line": 249,
+      "operator": "negation-removal",
+      "before": "\tconst offered = () => TOUR_STEPS.filter((each) => !each.needs || doc.querySelector(each.needs));",
+      "after": "\tconst offered = () => TOUR_STEPS.filter((each) => each.needs || doc.querySelector(each.needs));",
+      "killedBy": "the composer step: the textarea has the focus, the cycle is the textarea, 다음 and 건너뛰기, Enter sends nothing and stays, typing goes on: undefined is not an object (evaluating 'selector.split')",
+      "verdict": "killed",
+      "ms": 39,
+      "peakBytes": 37961728
+    }
+  ],
+  "survivors": []
+}

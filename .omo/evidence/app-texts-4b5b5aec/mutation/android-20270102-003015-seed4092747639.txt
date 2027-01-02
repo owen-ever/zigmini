@@ -1,0 +1,22 @@
+connectionTexts excluded writeTexts@BIPUSH#0:6to7: the default-argument mask of GatewayStore(context): its constructor reads bits 2 and 4, never bit 1, for the context has no default
+connectionTexts excluded writeTexts@ICONST_0#0:0to1: dead store to the inline marker $i$a$-runCatching-ConnectionService$writeTexts$1, never read
+connectionTexts excluded writeTexts@ICONST_0#0:0to-1: dead store to the inline marker $i$a$-runCatching-ConnectionService$writeTexts$1, never read
+connectionTexts excluded writeTexts@ICONST_0#1:0to1: dead store to the inline marker $i$a$-onFailure-ConnectionService$writeTexts$2, never read
+connectionTexts excluded writeTexts@ICONST_0#1:0to-1: dead store to the inline marker $i$a$-onFailure-ConnectionService$writeTexts$2, never read
+connectionTexts onStartCommand@PUTFIELD shown:delete killed:AssertionError: the state from before the start again expected:<[0 of 2 gateways connected, Home · connecting, Office · connecting]> but was:<[1 of 2 gateways connected, Home · connecting, Office · connected]>
+connectionTexts writeTexts@IFNONNULL#1:negate killed:AssertionError: the notification says what the connections say now expected:<[2 of 2 gateways connected, Home · connected, Office · connected]> but was:<[0 of 0 gateways connected]>
+connectionTexts writeTexts@IFNONNULL#2:negate killed:AssertionError: the notification says what the connections say now expected:<[2 of 2 gateways connected, Home · connected, Office · connected]> but was:<[0 of 0 gateways connected]>
+connectionTexts writeTexts@ICONST_1#0:1to2 killed:AssertionError: the notification says what the connections say now expected:<[2 of 2 gateways connected, Home · connected, Office · connected]> but was:<[0 of 0 gateways connected]>
+connectionTexts writeTexts@IFNONNULL#0:negate killed:UninitializedPropertyAccessException: lateinit property links has not been initialized
+connectionTexts writeTexts@IFNULL#0:negate killed:AssertionError: nothing went wrong on the way expected:<[]> but was:<[could not update the connection notification, could not update the connection notification]>
+connectionTexts writeTexts@IFEQ#0:negate killed:AssertionError: the notification says what the connections say now expected:<[2 of 2 gateways connected, Home · connected, Office · connected]> but was:<[0 of 0 gateways connected]>
+connectionTexts writeTexts@PUTFIELD shown:delete killed:AssertionError: the same texts are not written twice expected same:<Notification(channel=connection_v3 shortcut=null contentView=null vibrate=null sound=null defaults=0 flags=ONGOING_EVENT|ONLY_ALERT_ONCE color=0x00000000 vis=PRIVATE)> was not:<Notification(channel=connection_v3 shortcut=null contentView=null vibrate=null sound=null defaults=0 flags=ONGOING_EVENT|ONLY_ALERT_ONCE color=0x00000000 vis=PRIVATE)>
+connectionTexts writeTexts@IFNE#0:negate killed:AssertionError: the notification says what the connections say now expected:<[2 of 2 gateways connected, Home · connected, Office · connected]> but was:<[0 of 0 gateways connected]>
+connectionTexts writeTexts@BIPUSH#0:6to5 killed:NullPointerException: Parameter specified as non-null is null: method dev.zigmini.app.GatewayStore.<init>, parameter key
+connectionTexts writeTexts@ICONST_1#0:1to0 killed:AssertionError: the notification says what the connections say now expected:<[2 of 2 gateways connected, Home · connected, Office · connected]> but was:<[0 of 0 gateways connected]>
+connectionTexts seed=4092747639 candidates=11 survivors=0
+filesRefusal getFilesRefusal@IFEQ#2:negate killed:ComparisonFailure
+filesRefusal getFilesRefusal@IFEQ#1:negate killed:ComparisonFailure
+filesRefusal getFilesRefusal@IFEQ#0:negate killed:AssertionError
+filesRefusal getFilesRefusal@ARETURN#0:returnNull killed:AssertionError
+filesRefusal seed=4092747639 candidates=4 survivors=0

@@ -1,0 +1,12 @@
+Green run on the fixed code (2027-01-02 06:57 to 07:03 KST), exit code 0. Same command and filters as the red run.
+
+dev.zigmini.core.ChatStateTest: tests=16 skipped=0 failed=0 at=2027-01-01T22:02:12.126Z
+dev.zigmini.app.AgentConversationGuardTest: tests=4 skipped=0 failed=0 at=2027-01-01T22:02:29.099Z
+dev.zigmini.app.AppModelTest: tests=41 skipped=0 failed=0 at=2027-01-01T22:02:29.216Z
+dev.zigmini.app.ChatOrderGuardTest: tests=3 skipped=0 failed=0 at=2027-01-01T22:02:30.888Z
+dev.zigmini.app.GatewayIsolationTest: tests=10 skipped=0 failed=0 at=2027-01-01T22:02:17.430Z
+dev.zigmini.app.LiveAnswerGuardTest: tests=4 skipped=0 failed=0 at=2027-01-01T22:02:24.847Z
+dev.zigmini.app.LiveAnswerScreenTest: tests=1 skipped=0 failed=0 at=2027-01-01T22:02:24.936Z
+dev.zigmini.app.LiveAnswerTest: tests=5 skipped=0 failed=0 at=2027-01-01T22:02:28.828Z
+dev.zigmini.app.StreamingLagTest: tests=5 skipped=0 failed=0 at=2027-01-01T22:02:30.906Z
+TOTAL tests=89 skipped=0 failed=0

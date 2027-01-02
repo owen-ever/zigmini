@@ -1,0 +1,22 @@
+mine-short: all
+notice-with-head: swipe, TalkBack, mark
+notice-later: swipe, TalkBack, mark
+answer-later: all
+mine-long: all
+answer-with-head: all
+mine-voice: all
+report-of-a-work: all
+mine-photo: all
+mine-document: all
+mine-with-reference: all
+mine-ultra: all
+mine-swarm: all
+mine-on-wide-table: swipe
+mine-on-code: swipe
+answer-on-wide-table: swipe
+answer-on-small-table: swipe
+answer-on-code: all
+answer-on-diagram: swipe
+mine-that-waited: all
+notice-just-now: swipe, TalkBack, mark
+answer-just-now: all

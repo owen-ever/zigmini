@@ -65,7 +65,7 @@ import { APK_DIR, APK_PAGE_PATH, APK_PATH, APP_DOWNLOAD_LINK_PATH, APP_VERSION_P
 import { choseHomeWifi, encryptedUrl, enrollsEncrypted, PhoneListeners, type PhonePort, phonePorts, portNumbers, type SavedAccess } from "./phone-ports.ts";
 import { loadConfig } from "./config.ts";
 import { memoUpdatedData, parseMemoPatch } from "./memo-images.ts";
-import { BOOKMARK_PATH, BOOKMARK_UPDATED, readBookmark, saveBookmark } from "./bookmark.ts";
+import { BOOKMARK_PATH, BOOKMARK_UPDATED, bookmarkSnapshot, saveBookmark } from "./bookmark.ts";
 import { fixAgentName, readProfile, saveProfile } from "./profile.ts";
 import { FONTS_EVENT, FONTS_PATH, FontStore, handleFonts } from "./fonts.ts";
 import { handleProfileIcon, PROFILE_ICON_PATH, ProfileIcon, profileUpdated } from "./profile-icon.ts";
@@ -118,6 +118,7 @@ import { installKind } from "./runtime/install-kind.ts";
 import { type RuntimeSlot, runtimeHome, runtimePaths, runtimeSlot, slotSuffix } from "./runtime/paths.ts";
 import { lookAtFirewall, systemFirewallDeps, watchPhonePorts } from "./cli/windows-firewall.ts";
 import { insideFolder, isWindows, unsupportedFeature } from "./runtime/platform.ts";
+import { addNewFolders } from "./runtime/search-path.ts";
 import { answersLeft, shutdownAnswer } from "./runtime/shutdown-request.ts";
 import { accountsBusy, AccountsService } from "./accounts/service.ts";
 import { AccountsApi } from "./accounts/api.ts";
@@ -162,6 +163,8 @@ if (consentRefusal !== null) {
 const config = loadConfig();
 const runtime = runtimePaths();
 useOwnGit(runtime.home);
+// For the scripts of schedules, which get this PATH (src/schedule/script-runner.ts). The start does not wait for the user's shell.
+void addNewFolders();
 const schemaRun = runtimePaths().run;
 const gcHome = runtimePaths();
 const gcRoots: GcRoots = { kind: installKind(), home: gcHome.home, backups: join(config.dataDir, "backups"), omo: gcHome.omo,
@@ -911,7 +914,7 @@ async function handleClient(ws: ServerWebSocket<Conn>, raw: string): Promise<voi
 				for (const r of reminders.pending(Date.now())) ws.send(envelope("reminder", r));
 				return;
 			}
-			ws.send(envelope("state.snapshot", { ...snapshot, bookmark: readBookmark(store), workStatus: workStatus.refresh(), ...(workChat ? { workChat: true } : {}), ...(workTodo ? { workTodo: true } : {}), ...snapshotCapabilities(msg.data, documentSelector !== null) }));
+			ws.send(envelope("state.snapshot", { ...snapshot, ...bookmarkSnapshot(store), workStatus: workStatus.refresh(), ...(workChat ? { workChat: true } : {}), ...(workTodo ? { workTodo: true } : {}), ...snapshotCapabilities(msg.data, documentSelector !== null) }));
 			if (ws.data.trusted) {
 				ws.send(envelope("device.list", deviceList()));
 			}
@@ -1803,6 +1806,7 @@ function finishShutdown(code: number): void {
 	omo.stop();
 	trustedServer.stop();
 	phones.stop();
+	replyNotifications.stopCleaning();
 	store.close();
 	process.exit(code);
 }
@@ -1825,5 +1829,6 @@ if (!leaving) {
 	if (phones.held.length > 0) console.log(`phone ports: ${phones.held.map(phonePortNumber).join(", ")} stays closed until an administrator allows it in the Windows firewall`);
 	if (isWindows()) void watchPhonePorts(() => phones.held.length > 0, openAllowedPorts, firewall);
 	housekeepingScan("start");
+	replyNotifications.clean();
 	void removeLeftovers(runtime.omo).catch((error) => console.error("engine install leftovers:", error));
 }

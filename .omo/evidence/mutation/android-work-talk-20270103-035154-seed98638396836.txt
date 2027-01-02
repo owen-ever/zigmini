@@ -1,0 +1,51 @@
+seed=98638396836 mutants=336 excluded=20 candidates=316 chosen=30
+excluded WorkChatState.closed@SIPUSH#0:1663to1662: bit 1 leaves workId to its default, null; without it the constructor takes the null that the call passes in its place
+excluded WorkChatState.finished@IFEQ#0:negate: any() skips its loop for an empty collection, and the loop gives the same answer for one
+excluded WorkChatState.sent@SIPUSH#0:192to193: bit 1 would leave the id of a WorkMessage to its default; it has none, and the constructor reads only the bits 64 and 128
+excluded WorkChatKt.workChatRowOf@ARETURN#0:returnNull: this return already returns null
+excluded WorkChatKt.workChatRowOf@ARETURN#1:returnNull: this return already returns null
+excluded WorkChatKt.workChatRowOf@ARETURN#2:returnNull: this return already returns null
+excluded WorkChatKt.workChatRowOf@ARETURN#3:returnNull: this return already returns null
+excluded WorkChatKt.workChatRowOf@ARETURN#4:returnNull: this return already returns null
+excluded WorkChatKt.workChatRowOf@ARETURN#5:returnNull: this return already returns null
+excluded WorkChatKt.workChatRowOf@ARETURN#6:returnNull: this return already returns null
+excluded WorkChatKt.workChatRowOf@ARETURN#7:returnNull: this return already returns null
+excluded WorkChatKt.workChatRowOf@ARETURN#8:returnNull: this return already returns null
+excluded WorkChatKt.workChatWorkOf@ARETURN#0:returnNull: this return already returns null
+excluded WorkChatKt.workChatWorkOf@ARETURN#1:returnNull: this return already returns null
+excluded WorkChatKt.workChatWorkOf@ARETURN#2:returnNull: this return already returns null
+excluded WorkChatKt.workChatPageOf@ARETURN#0:returnNull: this return already returns null
+excluded WorkChatKt.workChatPageOf@ARETURN#1:returnNull: this return already returns null
+excluded WorkChatKt.workChatLiveOf@ARETURN#0:returnNull: this return already returns null
+excluded WorkChatKt.workChatLiveOf@ARETURN#1:returnNull: this return already returns null
+excluded WorkChatKt.workChatLiveOf@ARETURN#2:returnNull: this return already returns null
+WorkChatKt.workChatRowOf@IFEQ#3:negate killed: AssertionError: expected:<User(id=r, at=2026-01-01T00:00:01.000Z, text=go, images=[a.png], delivery=Refused, messageId=m)> but was:<User
+WorkTalkPageKt.talkItems@IFEQ#2:negate killed: AssertionError: expected:<[i, old, reads, question:q, item]> but was:<[i, old, asks, question:q, item]>
+WorkChatState.drafted@SIPUSH#0:1919to1920 killed: NullPointerException: Parameter specified as non-null is null: method dev.zigmini.core.WorkChatState.copy, parameter rows
+WorkChatState.writing@42:keeps began killed: ComparisonFailure: expected:<2026-01-01T00:00:[2]0.000Z> but was:<2026-01-01T00:00:[4]0.000Z>
+WorkChatState.stopAnswered@50:keeps stopping killed: AssertionError: expected:<WorkStop(id=s1, what=Answer, taken=true)> but was:<WorkStop(id=s1, what=Answer, taken=false)>
+WorkChatState.toldOf@IFNONNULL#0:negate killed: NullPointerException: Cannot invoke "dev.zigmini.core.WorkStopKind.ordinal()"
+WorkChatState.toldOf@ARETURN#0:returnNull killed: NullPointerException: null
+WorkChatState.getCanWrite@IFNULL#0:negate killed: NullPointerException: Cannot invoke "dev.zigmini.core.WorkChatWork.getCanWrite()" because "this.work" is null
+WorkChatState.finished@IFEQ#4:negate killed: AssertionError: expected:<TalkState(state=WorkChatState(workId=a, work=WorkChatWork(id=a, title=T, state=Running, stateNote=null, ended=
+WorkChatState.with@IFLT#0:negate killed: IndexOutOfBoundsException: Index -1 out of bounds for length 0
+WorkChatState.getWaiting@ARETURN#0:returnNull killed: NullPointerException: null cannot be cast to non-null type kotlin.collections.List<dev.zigmini.core.WorkMessage<kotlin.String>>
+WorkChatState.olderAnswered@196:keeps asked killed: AssertionError: expected:<[c1, null]> but was:<[c1, c3]>
+WorkChatState.paged@ARETURN#0:returnNull killed: NullPointerException: null
+WorkChatState.answered$lambda$0@24:keeps delivery killed: AssertionError: expected:<[(Network, Sending), (null, Waiting)]> but was:<[(Network, Sending), (null, Sending)]>
+WorkChatState.accepted@IFNULL#1:negate killed: AssertionError: expected:<[u1, step, entry-x]> but was:<[u1, step]>
+WorkChatState.opened@44:keeps asked killed: AssertionError: nothing is asked any more expected:<null> but was:<c3>
+WorkChatState.getCanReopen@IFEQ#1:negate killed: AssertionError: expected:<[canWrite, canReopen]> but was:<[canWrite]>
+WorkChatState.getWaiting@IFEQ#0:negate killed: AssertionError: expected:<[WorkMessage(id=m1, workId=a, at=2026-01-01T00:00:59.000Z, text=go on, photos=[], reopen=false, delivery=Sendi
+WorkChatKt.workChatRowOf@IFNE#5:negate killed: AssertionError: expected:<Tool(id=r, at=2026-01-01T00:00:01.000Z, name=bash, summary=ls, status=Failed, output=a
+WorkChatState.paged@SIPUSH#1:1163to1162 killed: AssertionError: the next page is the whole truth expected:<[u1]> but was:<[u1, step, entry-x]>
+WorkChatState.sent@ARETURN#1:returnNull killed: NullPointerException: null
+WorkChatState.changed@ARETURN#0:returnNull killed: NullPointerException: null
+WorkChatKt.text@IFNULL#0:negate killed: AssertionError: expected:<User(id=r, at=2026-01-01T00:00:01.000Z, text=go, images=[a.png], delivery=Refused, messageId=m)> but was:<null
+WorkChatState.paged@210:keeps rows killed: AssertionError: expected:<[u1, step, entry-x]> but was:<[step, entry-x]>
+WorkChatState.paged@210:keeps messages killed: AssertionError: expected:<[m1]> but was:<[m1, m2]>
+WorkChatState.stopAnswered@SIPUSH#1:1983to1982 killed: AssertionError: expected:<TalkState(state=WorkChatState(workId=a, work=WorkChatWork(id=a, title=T, state=Running, stateNote=null, ended=
+WorkChatState.olderAnswered@SIPUSH#1:1995to1994 killed: AssertionError: expected:<null> but was:<c1>
+WorkChatKt.workChatRowOf@IFNONNULL#2:negate killed: AssertionError: expected:<User(id=r, at=2026-01-01T00:00:01.000Z, text=go, images=[a.png], delivery=Refused, messageId=m)> but was:<null
+WorkChatState.olderAnswered@ARETURN#1:returnNull killed: NullPointerException: null
+WorkTalkPageKt.talkItems@IFEQ#3:negate killed: AssertionError: expected:<[i, old, reads, question:q, item]> but was:<[asks, question:q]>

@@ -71,7 +71,7 @@ class HostDocumentModelTest {
         assertFalse(model.ui.value.hostSupported)
         model.openHostFiles()
         assertFalse(model.ui.value.hostDraft!!.open)
-        assertNotNull(model.ui.value.notice)
+        assertNull("a typed @ is only text there", model.ui.value.notice)
     }
 
     @Test

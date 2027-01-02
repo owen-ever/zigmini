@@ -1,0 +1,64 @@
+### installed later, no restart, main
+/bin/bash: line 0: type: late-tool: not found
+/bin/bash: late-tool: command not found
+early-tool is <T>/user/bin-early/early-tool
+EARLY_FIRST
+/bin/bash: line 0: type: aside: not found
+/bin/bash: aside: command not found
+
+### aside installed, no restart, main
+/bin/bash: line 0: type: late-tool: not found
+/bin/bash: late-tool: command not found
+early-tool is <T>/user/bin-early/early-tool
+EARLY_FIRST
+aside is <T>/user/.local/bin/aside
+ASIDE_FOUND
+### after a restart, main
+late-tool is <T>/user/bin-late/late-tool
+LATE_FOUND
+early-tool is <T>/user/bin-early/early-tool
+EARLY_FIRST
+aside is <T>/user/.local/bin/aside
+ASIDE_FOUND
+### after a restart, work
+late-tool is <T>/user/bin-late/late-tool
+LATE_FOUND
+early-tool is <T>/user/bin-early/early-tool
+EARLY_FIRST
+aside is <T>/user/.local/bin/aside
+ASIDE_FOUND
+### after a restart, script of a schedule
+late-tool is <T>/user/bin-late/late-tool
+LATE_FOUND
+early-tool is <T>/user/bin-early/early-tool
+EARLY_FIRST
+aside is <T>/user/.local/bin/aside
+ASIDE_FOUND
+### .zshrc that hangs, main
+/bin/bash: line 0: type: late-tool: not found
+/bin/bash: late-tool: command not found
+early-tool is <T>/user/bin-early/early-tool
+EARLY_FIRST
+aside is <T>/user/.local/bin/aside
+ASIDE_FOUND
+### .zshrc that asks, main
+late-tool is <T>/user/bin-late/late-tool
+LATE_FOUND
+early-tool is <T>/user/bin-early/early-tool
+EARLY_FIRST
+aside is <T>/user/.local/bin/aside
+ASIDE_FOUND
+### .zshrc that fails, main
+/bin/bash: line 0: type: late-tool: not found
+/bin/bash: late-tool: command not found
+early-tool is <T>/user/bin-early/early-tool
+EARLY_FIRST
+aside is <T>/user/.local/bin/aside
+ASIDE_FOUND
+### .zshrc that prints a lot, main
+late-tool is <T>/user/bin-late/late-tool
+LATE_FOUND
+early-tool is <T>/user/bin-early/early-tool
+EARLY_FIRST
+aside is <T>/user/.local/bin/aside
+ASIDE_FOUND

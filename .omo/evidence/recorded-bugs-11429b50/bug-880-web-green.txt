@@ -1,0 +1,66 @@
+# The fixed code, exit code 0. Trimmed: the files, the new tests, the totals, and what the pages said when the pictures were taken.
+test/unit/chat-steps-web.test.ts
+test/unit/heavy-slots-web.test.ts
+test/unit/report-retry.test.ts
+test/unit/workchat-web.test.ts
+test/unit/moved-turn.test.ts
+test/unit/chat-order-web.test.ts
+test/unit/history.test.ts
+test/unit/agent-collaboration-web.test.ts
+test/unit/new-session-recovery.test.ts
+test/unit/live-answer-web.test.ts
+test/unit/typed-web.test.ts
+test/unit/cache-warm.test.ts
+test/unit/devlog.test.ts
+test/unit/live-answer.test.ts
+test/unit/main-thinking.test.ts
+test/unit/voice-mic-web.test.ts
+test/unit/text-receipts-gateway.test.ts
+test/unit/bookmark.test.ts
+test/unit/agent-lock-web.test.ts
+test/unit/outbox-web.test.ts
+test/unit/engine-turn-stats.test.ts
+test/unit/message-reference-web.test.ts
+test/unit/agent-web.test.ts
+test/unit/agent-model-web.test.ts
+test/unit/head-avatar-web.test.ts
+test/unit/pending-main-users.test.ts
+test/unit/cut-answer.test.ts
+test/unit/turn-stats-web.test.ts
+test/unit/day-lines-web.test.ts
+test/unit/force-session-web.test.ts
+test/unit/client-topics.test.ts
+test/unit/work-chat.test.ts
+test/unit/hub.test.ts
+test/contract/app-stream-topics.contract.test.ts
+test/contract/live-answer.contract.test.ts
+
+(pass) bug 880, web: L01 a new screen has the answer from its beginning under its day, stands at its end, and goes on with the next piece until the whole answer takes its place [3.70ms]
+(pass) bug 880, web: L02 pieces that come before the page are not there twice, and the answer stands below the thinking that the page brings [2.37ms]
+(pass) bug 880, web: L03 a screen that comes back with an old part of the answer gets what it missed, behind the rows that it missed [1.79ms]
+(pass) bug 880, web: L04 a screen that missed too much starts its list again, with the answer in it once [2.24ms]
+(pass) bug 880, web: L05 the answer is there again after a look at another conversation, which shows none of it [2.30ms]
+(pass) bug 880, web: L06 a gateway that does not send the field is served as before [1.85ms]
+(pass) bug 880: the newest page and the missed events bring all that was sent of the answer, an older page and another conversation do not [21.80ms]
+(pass) bug 880: the page after too many missed events brings it too [113.17ms]
+(pass) bug 880: an answer that ended is only in the stored events, and the next one begins empty [29.98ms]
+(pass) bug 880: a hidden keep-alive turn is on no page [18.96ms]
+(pass) bug 880: the text outlives a lost connection to the engine, whose run goes on [276.34ms]
+(pass) a screen that connects or comes back in the middle of an answer, main's or an agent's, has all of it [281.98ms]
+
+ 857 pass
+ 0 fail
+ 2478 expect() calls
+Ran 857 tests across 35 files. [18.10s]
+UNFIXED exit=1
+TESTS exit=0
+SOURCE after fixed
+R {"desktop":{"width":1280,"height":800,"rows":2,"last":"주말 산책 코스를 세 곳으로 정리했습니다. 모두 지하철역에서 걸어갈 수 있습니다.  **1. 숲길 코스**  나무 그늘이 많아서 한낮에도 시원합니다. 천천히 걸으면 사십 분쯤 걸립니다.  **2. 강변 코스**  길이 평평해서 자전거도 함께 다닙니다. 해가 질 때 풍경이 가장 좋습니다.  **3. 언덕 코스**  계단이 조금 있지만 꼭대기에서 ","streaming":true,"fromEnd":0}}
+PICTURE after-desktop
+R {"phone":{"width":390,"height":844,"rows":2,"last":"주말 산책 코스를 세 곳으로 정리했습니다. 모두 지하철역에서 걸어갈 수 있습니다.  **1. 숲길 코스**  나무 그늘이 많아서 한낮에도 시원합니다. 천천히 걸으면 사십 분쯤 걸립니다.  **2. 강변 코스**  길이 평평해서 자전거도 함께 다닙니다. 해가 질 때 풍경이 가장 좋습니다.  **3. 언덕 코스**  계단이 조금 있지만 꼭대기에서 도시가 한눈에 보입니다. 물을 꼭 챙기세요.  ","streaming":true,"fromEnd":0}}
+PICTURE after-phone
+R {"continued":{"width":1280,"height":800,"rows":2,"last":"주말 산책 코스를 세 곳으로 정리했습니다. 모두 지하철역에서 걸어갈 수 있습니다.  **1. 숲길 코스**  나무 그늘이 많아서 한낮에도 시원합니다. 천천히 걸으면 사십 분쯤 걸립니다.  **2. 강변 코스**  길이 평평해서 자전거도 함께 다닙니다. 해가 질 때 풍경이 가장 좋습니다.  **3. 언덕 코스**  계단이 조금 있지만 꼭대기에서 도시가 한눈에 보입니다. 물을 꼭 챙기세요.  원하시는 코스를 알려 주시면 출발 시간도 정해 드리겠습니다.","streaming":false,"fromEnd":0}}
+PICTURE after-continued-desktop
+R {"left":0}
+CLEAN
+PICTURES exit=0

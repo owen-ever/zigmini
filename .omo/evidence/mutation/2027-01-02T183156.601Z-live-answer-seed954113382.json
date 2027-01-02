@@ -1,0 +1,71 @@
+{
+  "target": "bug 880 (src/hub.ts history)",
+  "seed": 954113382,
+  "count": 20,
+  "candidates": 5,
+  "excluded": {},
+  "ms": 1599,
+  "results": [
+    {
+      "id": "src/hub.ts#statement-deletion#0#if (missed.length <= HISTORY_MAX_RESUME) return { mode: \"after\", events: missed.map(toEnvelope), hasMore: null, ...live };",
+      "file": "src/hub.ts",
+      "line": 1801,
+      "operator": "statement-deletion",
+      "before": "\t\t\tif (missed.length <= HISTORY_MAX_RESUME) return { mode: \"after\", events: missed.map(toEnvelope), hasMore: null, ...live };",
+      "after": "",
+      "killedBy": "the newest page and the missed events bring all that was sent of the answer, an older page and another conversation do not: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 184,
+      "peakBytes": 69582848
+    },
+    {
+      "id": "src/hub.ts#logical-flip#0#const live = writing?.itemId && writing.itemText ? { live: { itemId: writing.itemId, text: writing.itemText } } : {};",
+      "file": "src/hub.ts",
+      "line": 1798,
+      "operator": "logical-flip",
+      "before": "\t\tconst live = writing?.itemId && writing.itemText ? { live: { itemId: writing.itemId, text: writing.itemText } } : {};",
+      "after": "\t\tconst live = writing?.itemId || writing.itemText ? { live: { itemId: writing.itemId, text: writing.itemText } } : {};",
+      "killedBy": "the newest page and the missed events bring all that was sent of the answer, an older page and another conversation do not: thinking is no text of the answer",
+      "verdict": "killed",
+      "ms": 202,
+      "peakBytes": 69304320
+    },
+    {
+      "id": "src/hub.ts#statement-deletion#0#return { mode: \"latest\", events, hasMore, ...(query.after !== undefined ? { reset: true } : {}), ...live };",
+      "file": "src/hub.ts",
+      "line": 1807,
+      "operator": "statement-deletion",
+      "before": "\t\treturn { mode: \"latest\", events, hasMore, ...(query.after !== undefined ? { reset: true } : {}), ...live };",
+      "after": "",
+      "killedBy": "the newest page and the missed events bring all that was sent of the answer, an older page and another conversation do not: undefined is not an Object. (evaluating '\"live\" in t.hub.history(\"main\")')",
+      "verdict": "killed",
+      "ms": 189,
+      "peakBytes": 70565888
+    },
+    {
+      "id": "src/hub.ts#boolean-flip#0#return { mode: \"latest\", events, hasMore, ...(query.after !== undefined ? { reset: true } : {}), ...live };",
+      "file": "src/hub.ts",
+      "line": 1807,
+      "operator": "boolean-flip",
+      "before": "\t\treturn { mode: \"latest\", events, hasMore, ...(query.after !== undefined ? { reset: true } : {}), ...live };",
+      "after": "\t\treturn { mode: \"latest\", events, hasMore, ...(query.after !== undefined ? { reset: false } : {}), ...live };",
+      "killedBy": "the page after too many missed events brings it too: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 235,
+      "peakBytes": 72302592
+    },
+    {
+      "id": "src/hub.ts#equality-flip#0#return { mode: \"latest\", events, hasMore, ...(query.after !== undefined ? { reset: true } : {}), ...live };",
+      "file": "src/hub.ts",
+      "line": 1807,
+      "operator": "equality-flip",
+      "before": "\t\treturn { mode: \"latest\", events, hasMore, ...(query.after !== undefined ? { reset: true } : {}), ...live };",
+      "after": "\t\treturn { mode: \"latest\", events, hasMore, ...(query.after === undefined ? { reset: true } : {}), ...live };",
+      "killedBy": "the newest page and the missed events bring all that was sent of the answer, an older page and another conversation do not: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 182,
+      "peakBytes": 69140480
+    }
+  ],
+  "survivors": []
+}

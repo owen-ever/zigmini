@@ -103,6 +103,33 @@ class BookmarkCaptureTest {
         }
     }
 
+    private val notices = listOf(
+        ChatItem.User("n1", "2027-01-02T08:20:00.000Z", "이번 여행 사진을 정리해 줘", voice = false, sourceSeq = 1),
+        ChatItem.Bot("n2", "2027-01-02T08:20:00.000Z", "사진 폴더를 먼저 살펴보겠습니다.", streaming = false, sourceSeq = 2, precomment = true),
+        ChatItem.Bot("n3", "2027-01-02T08:20:00.000Z", "겹친 사진이 있는지 이어서 확인하겠습니다. 사진이 많아서 몇 분쯤 걸립니다.", streaming = false, sourceSeq = 3, precomment = true),
+        ChatItem.Bot("n4", "2027-01-02T08:20:00.000Z", "사진 209장을 **날짜별로** 나눴습니다.", streaming = false, sourceSeq = 4),
+    )
+
+    /** The bookmark on main's notices before an answer (bug 1105): with the head of the reply and under it, in both languages. */
+    @Test fun theNoticesOfAPhone() {
+        var language by mutableStateOf(UiLanguage.KO)
+        rule.setContent {
+            val state = UiState(
+                screen = Screen.Chat, connection = GatewaySocket.State.OPEN, uiLanguage = language, bookmark = bookmark,
+                chat = ChatState(items = notices, omo = "ready", lang = language),
+            )
+            ZigTheme(theme) { ZigApp(state, AppActions(), keyboardOpen = false) }
+        }
+        for (choice in listOf(ThemeChoice.Light, ThemeChoice.Dark)) for (lang in listOf(UiLanguage.KO, UiLanguage.EN)) for (seq in listOf(null, 2L, 3L)) {
+            theme = choice
+            language = lang
+            bookmark = Bookmark(seq, notices = true)
+            rule.waitForIdle()
+            if (seq != null) rule.onNodeWithTag("bookmark-$seq").assertIsDisplayed()
+            screen("bookmark-notices-${seq ?: "none"}-${choice.name.lowercase()}-${lang.name.lowercase()}")
+        }
+    }
+
     private val long = List(12) { n ->
         ChatItem.Bot("w$n", "2026-12-31T08:21:00.000Z", "${n + 1}번째 답입니다." + " 이 글은 화면의 끝까지 이어져서 단추 뒤로 지나갑니다.".repeat(6), streaming = false, sourceSeq = n + 1L)
     }

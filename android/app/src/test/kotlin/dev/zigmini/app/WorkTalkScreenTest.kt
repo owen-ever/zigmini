@@ -5,6 +5,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -24,6 +26,8 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeDown
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.unit.dp
 import dev.zigmini.app.ui.AppActions
 import dev.zigmini.app.ui.Hand
 import dev.zigmini.app.ui.TalkActions
@@ -196,6 +200,22 @@ class WorkTalkScreenTest {
         assertEquals("the step and the answer are one reply under one name", 1, rule.onAllNodesWithText("zigmini (6e0f1a2b)").fetchSemanticsNodes().size)
         rule.onNodeWithTag("work-talk-stop-answer").performClick()
         rule.runOnIdle { assertEquals(listOf(WorkStopKind.Answer), stopped) }
+    }
+
+    /** Improvement 1115: JSON is laid out, one step further in is equally wide on every screen, and a long line goes on a step further in than it starts. */
+    @Test
+    fun whatCameOutOfAStepHasItsLinesAndIndentsInOrder() {
+        val long = "word ".repeat(30).trim()
+        show(page("""{"id":"t","at":"${at(8)}","type":"tool","itemId":"t","name":"bash","summary":"ls","status":"completed","output":"{\"tags\":[\"a\",\"b\"],\"more\":{\"n\":1.0}}\n$long\n"}"""))
+        rule.onNodeWithTag("work-talk-step").performClick()
+        val lines = rule.onNodeWithTag("work-talk-output").fetchSemanticsNode().config[SemanticsProperties.Text].map { it.text }
+        assertEquals(listOf("{", "\t\"tags\": [\"a\", \"b\"],", "\t\"more\": {", "\t\t\"n\": 1.0", "\t}", "}", long), lines)
+        fun layoutOf(line: String) = mutableListOf<TextLayoutResult>().also { rule.onNodeWithText(line, useUnmergedTree = true).fetchSemanticsNode().config[SemanticsActions.GetTextLayoutResult].action!!(it) }.single()
+        fun start(line: String) = rule.onNodeWithText(line, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot.left + layoutOf(line).getHorizontalPosition(line.takeWhile { it == '\t' }.length, true)
+        val step = with(rule.density) { 16.dp.toPx() }
+        assertEquals(step, start(lines[1]) - start("{"), 1f)
+        assertEquals(2 * step, start(lines[3]) - start("{"), 1f)
+        assertEquals(step, layoutOf(long).let { it.getBoundingBox(it.getLineStart(1)).left }, 1f)
     }
 
     /** Improvement 936: a step of a later minute has no head for it; the answer behind it has one, right above its words. */

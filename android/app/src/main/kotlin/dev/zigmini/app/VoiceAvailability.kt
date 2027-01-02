@@ -5,8 +5,8 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
 
-/** Improvement 71: voice is available unless the gateway says its voice setting is off; an unknown setting (null) keeps it on. */
-internal fun voiceAvailableOf(enabled: Boolean?): Boolean = enabled != false
+/** The gateway's answer decides. One that says nothing (null) keeps the [last] one, so a failed read never brings the voice controls back (bug 1074). */
+internal fun voiceAvailableOf(enabled: Boolean?, last: Boolean): Boolean = enabled ?: last
 
 /** The setting a `voice.updated` frame carries in `data.enabled`, or null when the frame has no boolean there. */
 internal fun voiceUpdateOf(data: JsonElement): Boolean? {

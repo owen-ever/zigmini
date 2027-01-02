@@ -1,0 +1,13 @@
+seed=62494460195 mutants=24 excluded=0 chosen=12
+cardWaits@ICONST_0#0:0to1 killed: AssertionError: an answered or ended decision expected:<false> but was:<true>
+deadlineLineOf@IFEQ#1:negate killed: AssertionError: expected:<Time> but was:<Passed>
+deadlineLineOf@IFEQ#2:negate killed: AssertionError: expected:<None> but was:<Hidden>
+cardOpen@ICONST_1#0:1to0 killed: AssertionError: expected:<true> but was:<false>
+cardOpen@ICONST_1#1:1to0 killed: AssertionError: expected:<true> but was:<false>
+cardOpen@ICONST_1#0:1to2 killed: AssertionError: expected:<true> but was:<false>
+deadlineLineOf@ARETURN#1:returnNull killed: AssertionError: expected:<Time> but was:<null>
+deadlineLineOf@IFEQ#0:negate killed: AssertionError: expected:<Time> but was:<None>
+deadlineLineOf@ARETURN#0:returnNull killed: AssertionError: expected:<Passed> but was:<null>
+cardOpen@IFEQ#0:negate killed: AssertionError: expected:<true> but was:<false>
+cardWaits@ICONST_0#0:0to-1 killed: AssertionError: an answered or ended decision expected:<false> but was:<true>
+cardOpen@ICONST_0#0:0to-1 killed: AssertionError: expected:<false> but was:<true>

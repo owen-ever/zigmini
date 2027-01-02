@@ -156,6 +156,13 @@ too, in the same place as a wide page.
 Inside a piece the line has no hole: above a step it is as long as the room it crosses (`--row-under` and `--step-gap`), in both chats.
 Verification: test/unit/rows-web.test.ts and day-lines-web.test.ts (guards doubling as mutation watchers).
 
+What came out of a tool (`.progress-output`, `web/tidy.js`, improvement 1115): the text of the tool in the box, font and ink of its line, with its lines and
+indents in order. JSON is laid out as prettier does it; all else stays to the letter. One step further in is 16px (`--step`), for the JSON and for a
+tab in code. Each line has a box of its own, and what doesn't fit goes on one step further in than the line starts. No colours for the syntax, no fold
+and no limit to the height: the operator chose the order of the text alone.
+Verification: test/unit/tidy-web.test.ts (guards doubling as mutation watchers), with the table that the app reads too; `?tools=1` of
+test/preview/pages-server.ts.
+
 Day line (`.day-line`, `drawDays` in `web/rows.js`, improvement 901): above the first row of each day, in the main chat and in a work's
 conversation. The date stands in the middle, 12px/600 in `--ink-soft`, with a 1px `--line-strong` line at both sides and 14px above and
 10px below: "오늘 · 12월 30일", "어제 · 12월 29일", else the date with its weekday, and with its year when that is not this year. The day is
@@ -815,11 +822,17 @@ back to the default, delete.
 ## 18. The bookmark (improvement 996, work f264ccd4)
 Brief. The user marks the message where he stopped reading and comes back to it after others have pushed it away. One bookmark, in
 main's chat alone. Left out on purpose: more than one, a name, a list, a note.
-Every message that can be referred to (9) has a bookmark button behind its 참조 button: the same outline, with the `bookmark` icon at
-13px. It shows when that one shows, on hover and focus, and always at 640px and below, where it has the same 44px press. On the
+Everything the user and main say there has a bookmark button: a message of the user, a finished answer, and a notice before longer work
+(bug 1105). The last one can't be referred to (9) and has this button alone, at the right end of its heading. On the others it stands
+behind the 참조 button. It has the same outline, with the `bookmark` icon at 13px. An answer that is still written has none yet, and
+neither have cards, steps and the lines of the gateway. The row of a message that can be marked carries `data-mark-seq`, apart from the
+`data-ref-seq` of one that can be referred to: that one also decides where the line of a reply breaks (web/rows.js).
+The button shows on hover and focus, and always where nothing can hover and at 640px and below, where it has a 44px press. On the
 marked message it always shows, filled and in `--accent-ink`, and says `aria-pressed`. The heading of a later row of a reply lies over
-its words while the pointer is on it. On the marked one the button stands alone when the pointer is gone, in the room that the lines of an
-answer leave at the right (32px, 48px on a phone).
+its words while the pointer is on it. Without a pointer the button stands alone there, in the room that the lines of an answer leave at the
+right (32px, 48px on a phone): on the marked row, and on every later row where the button always shows. Its press ends 8px over it
+there, under the button of the row above. A finger that pressed the button leaves the rest of the heading away, too; a touch of the
+words brings it, with the 참조 button.
 A press on another message moves the bookmark there without a question, and a press on the marked one removes it. No word of the chat
 moves with that, also not at its end: whoever marks a message reads it.
 The way back is a third `nav-btn` over ▲ (`#nav-mark`), only while there is a bookmark and main's chat shows. ▲ and ▼ keep their
@@ -831,10 +844,11 @@ with the next message or the user's hand. The button brings the start of the mes
 at once and not as a smooth move, because the way can be thousands of messages long. The message takes the focus. An older one is
 fetched in pages of 500 (`locate`, web/app.js, the same way as to the original card of a question). Then the list stands still
 (`jumpTo`, web/follow.js), also where the message is one of the last, until the user scrolls to the end himself.
-The gateway keeps the bookmark (src/bookmark.ts), so the app shows the same one. The page draws what the gateway says and nothing
+The gateway keeps the bookmark (src/bookmark.ts), so the app shows the same one. It tells a marked notice apart (`notice`, in the snapshot
+`bookmarkNotice`), because an app from before bug 1105 can't find one. The page draws what the gateway says and nothing
 before that. No new tokens. Texts: `bookmark.*` (web/i18n/bookmark.js).
 Verification: test/unit/bookmark.test.ts and F32 to F34 of follow-web.test.ts (guards doubling as mutation watchers in test/mutation),
-test/contract/bookmark.contract.test.ts.
+test/contract/bookmark.contract.test.ts, and for the later rows chat-overflow-web.guards.ts.
 
 ## 19. Sign-in of a model account (improvement 1032, work 47ca2c5d)
 Brief. A person who never signed in to another company through a program has to see at each moment what to press, that there is nothing to

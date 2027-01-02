@@ -290,7 +290,8 @@ around a 16dp icon, memo text field filling the chat area, chat image max width 
   button), 알림 (확인함 알림만, 모든 답장 알림; under them 저장 중 / 불러오는 중, or the failure in `dangerInk` with 다시 시도), 음성 (one read-only
   row: 맥의 음성 over its state, a `chip` 보기만 where a switch would be, and where it is changed under it) and 화면 테마
   (`ThemeChoiceControl`: 밝게, 어둡게, 기기 설정 따르기). 폰트 (the Font choice below) stands directly under the theme. The voice
-  answers switch stands in the More list only. Tags: `language-page`, `setting-language`, `language-<wire>`,
+  answers switch stands in the More list only. A gateway on Windows has no voice: there the group 음성 is left out of this screen
+  and of the gateway screen, with its title and its hint (bug 1072). Tags: `language-page`, `setting-language`, `language-<wire>`,
   `setting-language-summary`, `setting-language-info`, `notification-settings`, `notification-<wire>`, `notification-retry`,
   `language-voice`, `language-voice-state`, `language-voice-hint`, `theme-settings`, `theme-<wire>`.
 - **Font choice** (`FontChoice`, `ui/FontSettings.kt`, work 2818469f): the last group of the language screen. One choice row
@@ -503,12 +504,14 @@ around a 16dp icon, memo text field filling the chat area, chat image max width 
   material. The microphone is the Stop material while it records and switched off while the recording is recognised; the
   three say their names to TalkBack. In a narrow width the memo button loses its word; every tool is a 44dp press. Tags:
   `input`, `memo-open`, `attach-open`, `ptt`, `ptt-cancel`, `interrupt`, `send`, `send-images`,
-  `composer-status`, `host-unsupported`. For the left hand the row of the tools is its mirror image (section 7, The two hands).
+  `composer-status`. For the left hand the row of the tools is its mirror image (section 7, The two hands).
 - **Clip menu** (`ClipMenu`): a panel that floats above the clip (`pop`, 1dp `neutral`, 14dp corners, 280dp wide). It begins at
   the left edge of the clip, or for the left hand ends at its right edge, and stays inside the window. Rows of
-  at least 44dp with an icon, a name and a short note: "Attach photos" (the photo picker; "Up to 4"), "Attach a Mac file"
-  (opens the list that typing @ opens; switched off on a gateway without Mac files), "Refer to a message" (says "Swipe a
-  message to the left."; a press only closes the menu), "Pick a skill or command" (puts the lone "/" in an empty draft, which
+  at least 44dp with an icon, a name and a short note: "Attach photos" (the photo picker; "Up to 4"), "Attach a file of the
+  computer"
+  (opens the list that typing @ opens; dimmed while no file can be attached, and a press then says why in a toast: Windows, a
+  gateway that takes no files, or a connection that is still being made; nothing about it stands in the composer itself),
+  "Refer to a message" (says "Swipe a message to the left."; a press only closes the menu), "Pick a skill or command" (puts the lone "/" in an empty draft, which
   opens the slash menu; switched off while the draft has words or references). A press outside or Back closes it. Tags:
   `attach-menu`, `attach`, `attach-file`, `attach-ref`, `attach-bookmark`, `attach-command`.
 - **Memo panel**: fills the chat area, `pop` with a 1dp `neutral` edge and 14dp corners. Head: the title over "Saved
@@ -775,7 +778,9 @@ around a 16dp icon, memo text field filling the chat area, chat image max width 
   instructions carry main's name and the tag "main의 지시"; the user's own texts say how far they got ("직접 쓴 글 · 전달됨").
   One reply holds the work's words and steps until the answer that ends its turn (`joinsReply`). A step is a box of two lines
   (`deep`, the shape of the chat's steps): its icon, what it is and how it went, at its end what came out in `okInk` or
-  `dangerInk`, and under them its summary; a press shows all of the output. What the work says between two steps stands in such
+  `dangerInk`, and under them its summary; a press shows all of the output. That has its lines and indents in order (`StepOutput` with
+  core `TidyOutput.kt`, improvement 1115, the web's `web/tidy.js`): JSON is laid out, all else stays to the letter, one step further in is
+  16dp, for a tab too, and a long line goes on a step further in than it starts. What the work says between two steps stands in such
   a box too, 13sp / 19sp with its lists and tables. A question stands where it was asked, in the place of its own step, and
   the line at the left breaks behind it, as behind a message of the chat.
   Foot, above the field: while the work answers, a line with "지금 답만 멈추기"; for an ended work, a line on what a text does
@@ -815,9 +820,11 @@ around a 16dp icon, memo text field filling the chat area, chat image max width 
 
 - A stored user message (including image-only messages) or a nonempty completed bot reply can be referenced.
   Bot identity comes only from `message.final`, never a delta or `turn.completed`.
-- Swipe a message from RIGHT to LEFT by at least 48dp, before the long-press timeout. The observer never consumes
-  pointer input. Child-consumed gestures, long presses and vertical drags cancel reference recognition, so selection,
-  auto-copy, table horizontal scroll and the chat's vertical scroll retain ownership.
+- Swipe a message from RIGHT to LEFT by at least 40.8dp. The first 8dp (the touch slop) say what the finger does, and then it does that
+  until it lifts (bug 1120). More sideways than up or down, before the long-press timeout: a swipe. It takes the finger, so the list
+  stands still and an arc up or down doesn't end it; a second finger does. Otherwise it's the chat's vertical scroll, as if there were no swipe.
+  What a child took (selection, auto-copy, a table's sideways scroll) and a long press are no swipe. The one exception is the
+  bookmark's (see there). A swipe also starts on a list that still moves: the finger stops it, and the message follows.
 - There is no visible reference button (improvement 33). TalkBack has the action `참조` on the line with the name of the
   message, and the clip's menu says how to swipe. Gesture and action do the same; both work offline and are off during an upload.
   The same gesture to the right is the bookmark (see Bookmark), and each side works without the other.
@@ -843,15 +850,20 @@ around a 16dp icon, memo text field filling the chat area, chat image max width 
 
 ### Bookmark
 
-- The main chat has one bookmark, which the gateway keeps for the web page and every app. A message that can be referred to can have it,
-  and nothing else can. What shows comes only from `state.snapshot` and `bookmark.updated`; a request that fails says so in the notice
+- The main chat has one bookmark, which the gateway keeps for the web page and every app. Everything the user and main say there can
+  have it: what can be referred to, and main's notice before longer work (bug 1105), which takes no reference (`bookmarkSeq`). Nothing
+  else can. A gateway from before 1105 refuses a notice and sends no `bookmarkNotice`, and then none is offered on one
+  (`offeredOn`). What shows comes only from `state.snapshot` and `bookmark.updated`; a request that fails says so in the notice
   line. A gateway that sends no `bookmark` offers none of this, and neither does the conversation of a work.
 - Swipe a message from LEFT to RIGHT: the mirror of the swipe for a reference, with its distance, its 64dp of travel and its rules
   (`messageSwipeEnd`, `messageSwipeOffset`). It marks the message and takes the mark from the one before; on the marked message it
-  removes it. It works during an upload too. TalkBack has the action `북마크`, and `북마크 지우기` on the marked message, beside `참조`.
+  removes it. What scrolls sideways in a message (a table, a diagram, the code in my bubble: `scrollsSideways`) leaves it that pull while it
+  stands at its start, where the pull would show nothing more (`messageSwipeKeeps`, bug 1105). Once moved, it takes the pull to come back,
+  and to the left it always does. It works during an upload too. TalkBack has the action `북마크`, and `북마크 지우기` on the marked message, beside `참조`.
   The clip's menu has a row of its own that says how to swipe, under the one for a reference.
 - The mark (`BookmarkMark`) is a filled 14dp bookmark in `accentInk` in a 44dp press that removes it: beside the time under my message,
-  at the right end of the head of a reply, and at the right end of the gap above a later row without a head. It never lies on words, and
+  at the right end of the head of a reply, and at the right end of the gap above a later row without a head. Of a notice in such a row
+  it hangs over the top edge of its own box, 9dp of it inside, so that it isn't taken for that of the box above. It never lies on words, and
   no word moves when a message is marked: the press lies over the room around it and goes before what it covers (`zIndex`).
 - The button to it stands above ▲, with the look of the scroll buttons and the same filled 14dp bookmark in `accentInk`, only while
   there is a bookmark. Its ground is that of ▲ and ▼, so the words behind it show through, and the colour keeps the picture from looking

@@ -1,5 +1,5 @@
 import { deepStrictEqual, ok, rejects, strictEqual } from "node:assert/strict";
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import type * as ArtifactModule from "../../src/engine/artifact-install.ts";
@@ -9,7 +9,8 @@ import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
 // Improvement 1027: the Git that setup brings to a computer without one (src/engine/own-git.ts) and its pinned download. The guards take
 // the modules as parameters so test/mutation/own-git.test.ts runs them against mutated copies of src/. Nothing comes from the internet.
 
-export interface Modules { readonly git: typeof GitModule; readonly artifact: typeof ArtifactModule }
+/** [src] is the folder of the modules: the real command line runs from it in a child. */
+export interface Modules { readonly git: typeof GitModule; readonly artifact: typeof ArtifactModule; readonly src: string }
 type Platform = "win32" | "darwin";
 
 /** What the Git in the fake pack prints: where it was told its parts are, and its arguments. */
@@ -107,6 +108,53 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			});
 		}
 	} },
+	{ name: "a command in a terminal without Git uses the own one, and where the terminal finds a Git that works that one stays in use", run: async (m) => {
+		const root = mkdtempSync(join(tmpdir(), "zgw-own-git-"));
+		try {
+			const [home, other, repo, used] = [join(root, "home"), join(root, "other"), join(root, "repo"), join(root, "used")];
+			const mac = process.platform === "darwin";
+			// Bug 1078: on a Mac the git on PATH may be Apple's /usr/bin/git, which the sandbox below does not start. A copy of the real one does.
+			let git = Bun.which("git")!;
+			if (mac) {
+				const real = join(Bun.spawnSync([git, "--exec-path"]).stdout.toString().trim(), "git");
+				git = join(root, "real/git");
+				mkdirSync(dirname(git));
+				copyFileSync(real, git);
+			}
+			for (const [folder, name] of [[join(home, "tools/git/cmd"), "own"], [other, "other"]] as const) {
+				mkdirSync(folder, { recursive: true });
+				writeFileSync(join(folder, "git"), `#!/bin/sh\necho ${name} >> "${used}"\nexec "${git}" "$@"\n`, { mode: 0o755 });
+			}
+			writeFileSync(join(root, "list"), "nothing-of-this-is-there\n");
+			writeFileSync(join(root, "elsewhere.ts"), 'Object.defineProperty(process, "platform", { value: "linux" });\n');
+			for (const args of [["init", "-q", "-b", "dev", repo], ["-C", repo, "-c", "user.name=test", "-c", "user.email=test@example.com", "commit", "-q", "--allow-empty", "-m", "one"]]) {
+				strictEqual(Bun.spawnSync([git, ...args]).exitCode, 0);
+			}
+			// A Mac without Apple's developer tools: xcode-select finds none, and /usr/bin/git can not open Apple's window.
+			const noTools = ["/usr/bin/sandbox-exec", "-p", '(version 1)(allow default)(deny process-exec (literal "/usr/bin/git"))'
+				+ '(deny file-read* (subpath "/Library/Developer/CommandLineTools") (subpath "/Applications/Xcode.app") (literal "/private/var/db/xcode_select_link"))'];
+			const cases: { path: string; used: string; wrap?: string[]; preload?: string[] }[] = [{ path: join(root, "empty"), used: "own" }, { path: other, used: "other" }];
+			if (mac) {
+				// Every other system, Windows too, only looks whether PATH has a Git. Linux shows that here, because its paths are those of a Mac.
+				const preload = ["--preload", join(root, "elsewhere.ts")];
+				cases.push({ path: "/usr/bin:/bin", used: "own", wrap: noTools }, { path: "/usr/bin:/bin", used: "" },
+					{ path: join(root, "empty"), used: "own", preload }, { path: other, used: "other", preload });
+			} else console.log("NOT RUN: the cases of bug 1078 (a Mac with and without the developer tools) need a Mac");
+			for (const { path, used: expected, wrap = [], preload = [] } of cases) {
+				for (const command of [["merge-check", "--repo", repo, "--tested", "HEAD", "--target", "dev"], ["scan", repo, "--scope", "tracked"]]) {
+					const child = Bun.spawn([...wrap, process.execPath, ...preload, join(m.src, "cli/main.ts"), ...command], { stdin: "ignore", stdout: "pipe", stderr: "pipe",
+						env: { HOME: root, TMPDIR: tmpdir(), PATH: path, LANG: "en_US.UTF-8", ZIGMINI_HOME: home, ZIGMINI_LAUNCHD_PREFIX: "test.zigmini.own-git", ZGW_PORT: "9", ZIGMINI_PRIVATE_STRINGS: join(root, "list") } });
+					const [out, err, code] = await Promise.all([new Response(child.stdout).text(), new Response(child.stderr).text(), child.exited]);
+					const what = `${command[0]} on PATH ${path}${wrap.length > 0 ? " without developer tools" : ""}${preload.length > 0 ? " on another system" : ""}`;
+					strictEqual(code, 0, `${what}: ${out}${err}`);
+					strictEqual(existsSync(used) ? [...new Set(readFileSync(used, "utf8").trim().split("\n"))].join() : "", expected, what);
+					rmSync(used, { force: true });
+				}
+			}
+		} finally {
+			rmSync(root, { recursive: true, force: true });
+		}
+	} },
 	{ name: "a pack that does not unpack or run, a stop and an unknown system leave no Git and no folder behind", run: async (m) => {
 		for (const [changes, error] of [
 			[{ run: async () => "" }, /git_does_not_run/],
@@ -161,10 +209,12 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/engine/own-git.ts", anchor: "export function gitWorks(" },
 	{ file: "src/engine/own-git.ts", anchor: "export async function ensureGit(" },
 	{ file: "src/engine/artifact-install.ts", anchor: "export async function fetchPinned(" },
+	{ file: "src/cli/main.ts", anchor: 'if (process.platform === "darwin" ? !gitWorks(', lines: 1 },
 ];
 
 /** Imports the modules the guards test from a mutant tree's src/ (runMutant runs it in the child process). */
 export const load = async (src: string): Promise<Modules> => ({
 	git: await import(join(src, "engine/own-git.ts")),
 	artifact: await import(join(src, "engine/artifact-install.ts")),
+	src,
 });

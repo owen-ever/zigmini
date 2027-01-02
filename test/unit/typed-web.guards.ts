@@ -171,7 +171,7 @@ function page(m: Modules) {
 		copyableMarkdown: m.blocks.copyableMarkdown, addCopyButtons: m.blocks.addCopyButtons, typedMarkdown: m.typed.typedMarkdown, copyBlock: nothing,
 		messageRow: bodyOf, botRow: bodyOf, nickname: "Me", OUTBOX_TAGS: {}, outboxAction: () => make("button"), decisionCommand: () => false, knownMode: none,
 		sentReferences: () => [], visibleOwnerText: (data: { text: string }) => data.text, validDocument: () => true, referenceSource: none, setLastSent: nothing,
-		nextLastSent: none, lastSent: {}, rememberSent: nothing, markRead: nothing, state: { liveItems: new Map() }, arrangeRows: nothing, scrollToBottom: nothing, turnStats: { accept: nothing },
+		nextLastSent: none, lastSent: {}, rememberSent: nothing, markRead: nothing, state: { liveItems: new Map() }, arrangeRows: nothing, scrollToBottom: nothing, turnStats: { accept: nothing }, bookmark: { offer: nothing },
 		sink: null, renderSeq: null, renderAt: null,
 	};
 	type Draw = Record<"text" | "ownText", (body: FakeNode, text: string) => FakeNode>;

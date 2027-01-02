@@ -48,6 +48,7 @@ import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.derivedStateOf
@@ -136,6 +137,7 @@ import dev.zigmini.core.filterCommands
 import dev.zigmini.core.newSessionDialog
 import dev.zigmini.core.newSessionLabel
 import dev.zigmini.core.offeredModes
+import dev.zigmini.core.offeredOn
 import dev.zigmini.core.Bookmark
 import dev.zigmini.core.reference
 import dev.zigmini.core.rowInFocus
@@ -654,6 +656,9 @@ private val HEAD_GAP = 5.dp
 private val MARK_SIZE = 14.dp
 private val MARK_PRESS = 44.dp
 
+/** How far the mark of a later notice reaches into its box, beside its words: there the box has 14dp of its own. */
+private val NOTICE_MARK_DROP = 9.dp
+
 /**
  * The thin line at the left of a reply, and how far its words stand from the edge of the row, the line included: 32dp from
  * the edge of the page, where the cards of the chat begin too (ChatCardPlace in ui/Cards.kt).
@@ -917,7 +922,8 @@ private fun MessageList(
             val follows = place?.follows == true
             val apart = place?.apart == true
             val head = place?.head
-            val marked = bookmark?.let { mark -> item.reference()?.let { it.seq == mark.seq } }
+            val markable = bookmark?.offeredOn(item)
+            val marked = markable?.let { it == bookmark?.seq }
             // The press of the mark reaches over the messages beside this one, and takes a finger there before they do.
             Column(Modifier.zIndex(if (marked == true) 1f else 0f)) {
                 place?.day?.let { day -> DayLine(remember(day, today, lang) { dayLabel(day, today, lang) }) }
@@ -930,7 +936,7 @@ private fun MessageList(
                         }
                         if ((item.images.isEmpty() && item.documents.isEmpty()) || item.text.isNotBlank()) Bubble(item.text, serverUrl)
                     }
-                    is ChatItem.Bot -> if (item.precomment) ReplyRow(profile, head, null, follows, apart, messageKey = item.key) {
+                    is ChatItem.Bot -> if (item.precomment) ReplyRow(profile, head, null, follows, apart, messageKey = item.key, noticeSeq = markable, marked = marked, onBookmark = actions.setBookmark) {
                         StepRow(ZigIcons.Info, sx("screens.tag.note"), rememberTyped(item.text), "precomment-${item.key}")
                     } else ReplyRow(profile, head, null, follows, apart, messageKey = item.key, reference = item.reference(), referencesEnabled = referencesEnabled, onReference = actions.addReference, marked = marked, onBookmark = actions.setBookmark) {
                         CopyOnSelect {
@@ -1088,15 +1094,15 @@ private fun BookmarkMark(swipes: MessageSwipes, modifier: Modifier = Modifier) {
 
 /**
  * The frame of a message across the chat. With [swipes] it follows a drag to a side that does something and springs back when the finger
- * lifts or the gesture is cancelled (patch 34).
+ * lifts or the gesture is cancelled (patch 34). [inside]: what scrolls sideways in the message, which its body finds as [LocalSideScroll].
  */
 @Composable
-private fun swipeFrame(messageKey: String, swipes: MessageSwipes?): Modifier {
+private fun swipeFrame(messageKey: String, swipes: MessageSwipes?, inside: SideScroll): Modifier {
     var dragX by remember { mutableFloatStateOf(0f) }
     var dragging by remember { mutableStateOf(false) }
     val shownX by animateFloatAsState(dragX, if (dragging) snap() else tween(180), label = "message-swipe")
     val swipe = if (swipes == null) Modifier else Modifier.testTag("reference-message-$messageKey")
-        .messageSwipe(swipes) { x, active -> dragX = x; dragging = active }
+        .messageSwipe(swipes, inside) { x, active -> dragX = x; dragging = active }
     // The gesture reads positions before this offset, so moving the row does not change the measured drag.
     return swipe.fillMaxWidth().offset { IntOffset(shownX.roundToInt(), 0) }
 }
@@ -1154,12 +1160,13 @@ internal fun MineRow(
     fun beside(side: Hand) = if (scrolls && hand == side) BUBBLE_NAV_ROOM else 0.dp
     val swipes = reference?.let { MessageSwipes(it.seq, referencesEnabled, onReference, marked, onBookmark) }
     val lang = LocalUiLanguage.current
+    val inside = remember { SideScroll() }
     Column(
-        swipeFrame(messageKey, swipes).padding(start = edge(Hand.Left), end = edge(Hand.Right), top = ROW_GAP),
+        swipeFrame(messageKey, swipes, inside).padding(start = edge(Hand.Left), end = edge(Hand.Right), top = ROW_GAP),
         horizontalAlignment = Alignment.End,
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        body()
+        CompositionLocalProvider(LocalSideScroll provides inside) { body() }
         val meta = if (reference == null) Modifier else Modifier.testTag("reference-action-${reference.seq}")
         Row(
             Modifier.padding(start = beside(Hand.Left), end = beside(Hand.Right)).then(meta).semantics(mergeDescendants = true) {
@@ -1188,18 +1195,20 @@ internal fun MineRow(
  * no head: TalkBack still finds the agent's name and the reference action in the gap above it. The line runs on through the gap above a
  * row that [follows], and beside its head. Behind a message that is one of its own ([apart]) the gap is wider and has no line.
  * [marked] and [onBookmark] as in [MessageSwipes]: the mark stands at the end of the head, or of that gap in a row without one.
+ * [noticeSeq]: the stored seq of a notice, which has no [reference] and takes only the bookmark.
  */
 @Composable
 internal fun ReplyRow(
     profile: ProfileLook, time: String?, tag: String?, follows: Boolean, apart: Boolean = false, messageKey: String = "",
     reference: MessageReference? = null, referencesEnabled: Boolean = true, onReference: (Long) -> Unit = {},
-    marked: Boolean? = null, onBookmark: (Long?) -> Unit = {}, body: @Composable () -> Unit,
+    noticeSeq: Long? = null, marked: Boolean? = null, onBookmark: (Long?) -> Unit = {}, body: @Composable () -> Unit,
 ) {
     val name = profile.agentName
-    val swipes = reference?.let { MessageSwipes(it.seq, referencesEnabled, onReference, marked, onBookmark) }
+    val swipes = (reference?.seq ?: noticeSeq)?.let { MessageSwipes(it, reference != null && referencesEnabled, onReference, marked, onBookmark) }
     val lang = LocalUiLanguage.current
+    val inside = remember { SideScroll() }
     Column(
-        swipeFrame(messageKey, swipes)
+        swipeFrame(messageKey, swipes, inside)
             .padding(start = PAGE_EDGE, end = PAGE_EDGE, top = if (follows) 0.dp else ROW_GAP)
             .threadLine(Zig.neutral, from = if (apart) APART_GAP else 0.dp)
             .padding(start = THREAD_INDENT, top = if (follows) 0.dp else 2.dp, bottom = 2.dp),
@@ -1211,7 +1220,8 @@ internal fun ReplyRow(
             }
             // The press of the mark reaches over the words under it, and takes a finger there before they do. So it does in the head.
             Box(Modifier.zIndex(if (marked == true) 1f else 0f).then(named).fillMaxWidth().height(if (apart) APART_GAP else FOLLOW_GAP), contentAlignment = Alignment.CenterEnd) {
-                if (swipes != null && marked == true && time == null) BookmarkMark(swipes)
+                // The box of a notice stands close under another one: over its own edge the mark can't be taken for that one's.
+                if (swipes != null && marked == true && time == null) BookmarkMark(swipes, if (reference != null) Modifier else Modifier.align(Alignment.BottomEnd).offset(y = NOTICE_MARK_DROP))
             }
         }
         if (time != null) {
@@ -1230,7 +1240,7 @@ internal fun ReplyRow(
                 if (swipes != null && marked == true) BookmarkMark(swipes, Modifier.align(Alignment.CenterEnd))
             }
         }
-        body()
+        CompositionLocalProvider(LocalSideScroll provides inside) { body() }
     }
 }
 
@@ -1260,14 +1270,19 @@ internal fun SystemRow(words: String, error: Boolean) {
     }
 }
 
-/** Observe only after children: tables, selection and vertical scrolling own consumed gestures. */
-private fun Modifier.messageSwipe(swipes: MessageSwipes, move: (Float, Boolean) -> Unit): Modifier =
-    pointerInput(swipes) {
+/**
+ * It looks at a finger after what is inside the message and before the list. What a table or a selection in there took is no swipe, but for
+ * a pull that moves no table ([messageSwipeKeeps]). Once the swipe has started it takes the finger until that lifts (bug 1120): a thumb
+ * swipes in an arc, which the list would take for a scroll on the way, and a list that still moves takes any finger that stops it.
+ */
+private fun Modifier.messageSwipe(swipes: MessageSwipes, inside: SideScroll, move: (Float, Boolean) -> Unit): Modifier =
+    pointerInput(swipes, inside) {
         val left = swipes.references
         val right = swipes.marked != null
         if (!left && !right) return@pointerInput
         awaitEachGesture {
             val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Final)
+            val atStart = inside.atStart()
             // A photo's tap handler consumes down. Only later consumption (scroll/selection) owns the drag.
             var cancelled = false
             var started = false
@@ -1275,14 +1290,16 @@ private fun Modifier.messageSwipe(swipes: MessageSwipes, move: (Float, Boolean) 
             // Bug 64: the sum of the finger's own moves. A list auto-scroll moves the row under the finger; that is not a drag.
             var distance = Offset.Zero
             try { while (!released) {
-                val event = awaitPointerEvent(PointerEventPass.Final)
+                val event = awaitPointerEvent()
                 val change = event.changes.firstOrNull { it.id == down.id } ?: break
                 distance += change.positionChangeIgnoreConsumed()
                 val elapsed = change.uptimeMillis - down.uptimeMillis
                 val longPress = viewConfiguration.longPressTimeoutMillis
-                started = referenceSwipeStarted(started, elapsed, longPress, distance.x, viewConfiguration.touchSlop)
-                if (referenceSwipeCancels(change.isConsumed, event.changes.size, started, elapsed, longPress, distance.y,
-                        viewConfiguration.touchSlop)) cancelled = true
+                val taken = change.isConsumed && !messageSwipeKeeps(distance.x, atStart, right)
+                val offered = if (distance.x < 0f) left else right
+                if (offered) started = referenceSwipeStarted(started, elapsed, longPress, distance.x, distance.y, viewConfiguration.touchSlop)
+                if (referenceSwipeCancels(taken, event.changes.size, started, elapsed, longPress, distance.y, viewConfiguration.touchSlop)) cancelled = true
+                if (started && !cancelled) change.consume()
                 released = !change.pressed
                 if (!released) move(messageSwipeOffset(distance.x, cancelled, density, left, right), true)
                 if (released && !cancelled) when (messageSwipeEnd(distance.x, density, left, right)) {

@@ -209,6 +209,25 @@ class GatewayIsolationTest {
         assertEquals(mapOf("A 답" to TurnStats(9.0, null, null)), model.answerStats())
     }
 
+    // Bug 880: each switch starts an empty chat, so the page of the gateway must bring the beginning of its answer.
+    @Test
+    fun anAnswerThatIsBeingWrittenIsWholeAfterASwitchAndBack() {
+        val model = model()
+        fun answers() = model.ui.value.chat.items.filterIsInstance<ChatItem.Bot>().map { it.text to it.streaming }
+        model.enrollScanned(payload(a))
+        drainMain()
+        model.feedLive(livePage("latest", "A 하나"), liveDelta(" 둘"))
+        assertEquals(listOf("A 하나 둘" to true), answers())
+        model.enrollScanned(payload(b))
+        drainMain()
+        model.feedLive(livePage("latest", "B 하나"))
+        assertEquals(listOf("B 하나" to true), answers())
+        model.selectGateway(a.id)
+        drainMain()
+        model.feedLive(livePage("latest", "A 하나 둘 셋"), liveDelta(" 넷"))
+        assertEquals(listOf("A 하나 둘 셋 넷" to true), answers())
+    }
+
     @Test
     fun twoEnrolledGatewaysEachGetOnlyTheirOwnCredential() {
         val model = model()

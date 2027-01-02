@@ -28,7 +28,7 @@ const LANGS = ["en", "ko"] as const;
 const rig = (script: Record<string, Answer[]>, titles?: Readonly<Record<string, string>>) => pageRig(web, script, titles);
 
 afterEach(unmountRigs);
-afterEach(() => i18n.setLanguage("en", null));
+afterEach(() => { i18n.setWindows(false); i18n.setLanguage("en", null); });
 
 /** True when `text` is `template` with every {placeholder} filled. */
 function filled(text: string, template: string): boolean {
@@ -205,6 +205,20 @@ test("every refusal of the gateway has its own sentence with the limits filled i
 		// Before the first list was read there are no limits to fill in.
 		expect(web.errorText(500, { error: "boom" }, null)).toBe(t("schedules.error.other", { code: "boom" }));
 		expect(web.errorText(400, { error: "content_too_long" }, LIMITS)).toBe(t("schedules.error.content_too_long", { textMax: LIMITS.textChars, scriptKib: LIMITS.scriptBytes / 1024 }));
+	}
+});
+
+test("on a Windows PC, which takes no scripts, the refusal of a secret does not send the user to a script", () => {
+	const refusal = { error: "secret_in_script", findings: [{ kind: "token", count: 2 }] };
+	for (const lang of LANGS) {
+		i18n.setLanguage(lang, null);
+		const script = new RegExp(lang === "ko" ? "스크립트" : "script", "i");
+		i18n.setWindows(false);
+		expect(web.errorText(400, refusal, LIMITS), lang).toMatch(script);
+		i18n.setWindows(true);
+		const text = web.errorText(400, refusal, LIMITS);
+		expect(text, lang).not.toMatch(script);
+		expect(text.endsWith(t("schedules.error.findings", { found: t("schedules.finding", { kind: "token", count: 2 }) })), lang).toBe(true);
 	}
 });
 

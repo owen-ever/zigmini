@@ -15,7 +15,9 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import dev.zigmini.core.GatewayEntry
 import dev.zigmini.core.GatewayList
 import dev.zigmini.core.GatewaySocket
+import dev.zigmini.core.I18n
 import dev.zigmini.core.UiLanguage
+import dev.zigmini.core.strings.AppStrings
 import java.net.InetAddress
 import java.time.Duration
 import java.util.concurrent.CopyOnWriteArrayList
@@ -143,7 +145,7 @@ class FirstLanguageTest {
         val model = open()
         rule.onNodeWithTag("scan").performScrollTo().performClick()
         settle()
-        assertEquals("맥의 기기 등록 QR을 비추세요", shadowOf(controller.get()).nextStartedActivity.getStringExtra("PROMPT_MESSAGE"))
+        assertEquals(I18n.t(AppStrings, "app.scanPrompt", UiLanguage.KO), shadowOf(controller.get()).nextStartedActivity.getStringExtra("PROMPT_MESSAGE"))
 
         model.addGateway("nowhere", "T".repeat(43))
         assertEquals("서버 주소가 올바르지 않습니다.", model.ui.value.notice)

@@ -1,0 +1,11 @@
+seed=87765824248 mutants=27 excluded=0 chosen=10
+statusGatewaysShown@ICONST_1#0:1to2 killed: AssertionError: two gateways
+statusGatewayWord@ICONST_0#0:0to1 killed: NullPointerException: Parameter specified as non-null is null: method kotlin.collections.MapsKt__MapsJVMKt.mapOf, parameter pair
+statusGatewaysShown@ICONST_0#0:0to-1 killed: AssertionError: no gateway
+statusGatewayLine says gateway.activeOpen for gateway.switch killed: ComparisonFailure: expected:<[눌러서 전환]> but was:<[사용 중 · 연결됨]>
+statusSwitchTarget@ARETURN#0:returnNull killed: AssertionError: another gateway expected:<b> but was:<null>
+statusGatewaysShown@ICONST_0#1:0to1 killed: AssertionError: no gateway
+statusGatewayLine@IFNE#0:negate killed: ComparisonFailure: expected:<[사용 중 · 연결됨]> but was:<[눌러서 전환]>
+statusGatewayWord says gateway.connecting for gateway.open killed: ComparisonFailure: expected:<연결[됨]> but was:<연결[하는 중…]>
+statusGatewayWord@ARETURN#0:returnNull killed: NullPointerException: null cannot be cast to non-null type kotlin.String
+statusGatewayLine@ICONST_0#0:0to1 killed: NullPointerException: Parameter specified as non-null is null: method kotlin.collections.MapsKt__MapsJVMKt.mapOf, parameter pair
