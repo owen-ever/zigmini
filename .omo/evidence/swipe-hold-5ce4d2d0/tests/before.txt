@@ -1,13 +1,15 @@
-098197479 (before the fix) with SwipeHoldScreenTest as it is on the branch, made-up paths, 2027-01-02 13:52 KST.
-SwipeHoldScreenTest: 7 tests, 4 failures, 0 errors
+098197479 (before the fix) with SwipeHoldScreenTest and the recorded paths, as they are committed, 2027-01-02 18:05 KST.
+SwipeHoldScreenTest: 8 tests, 5 failures, 0 errors
   FAILED theSameSwipesToTheRightSetTheBookmark
-         java.lang.AssertionError: expected:<[]> but was:<[made up: arc down, made up: arc up]>
+         java.lang.AssertionError: expected:<[]> but was:<[reference 11, reference 16, reference 22, reference 31, reference 33, reference 39, reference 40]>
   OK     aScrollMovesTheListAsIfThereWereNoSwipe
+  FAILED theSwipesHoldBetweenTheScrollsAsTheyCame
+         java.lang.AssertionError: expected:<{}> but was:<{reference 11=0 and 0, reference 16=0 and 0, reference 21=0 and 0, reference 22=0 and 0, reference 31=0 and 0, reference 33=0 and 0, reference 39=0 and 0, reference 40=0 and 0}>
   OK     twoPressesAndADragStillSelectWords
   FAILED aSwipeThatStopsAMovingListIsStillASwipe
          java.lang.AssertionError: way=1.0 expected:<(1, 0)> but was:<(0, 0)>
-  FAILED everyRecordedSwipeAddsTheReferenceAndMovesNoList
-         java.lang.AssertionError: expected:<[]> but was:<[made up: arc down, made up: arc up]>
+  FAILED everySwipeAddsTheReferenceAndMovesNoList
+         java.lang.AssertionError: expected:<[]> but was:<[reference 11, reference 16, reference 22, reference 31, reference 33, reference 39, reference 40]>
   OK     aSecondFingerEndsTheSwipeAndScrolls
   FAILED aSideThatDoesNothingLeavesTheFingerToTheList
          java.lang.AssertionError: sideways and then down, way=-1.0: the other side holds the list still expected:<1> but was:<17>
