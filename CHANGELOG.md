@@ -6,6 +6,7 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 - Release guide: the start file for Windows goes into the GitHub release `setup` only once npm gives out the package file, not as soon as npm names the new version (work 10cc5f92, `docs/operator.md` and its Korean version). Why: npm names a version a few minutes before it gives out the file. With 4.3.0-beta that was about 3 minutes, and an installation with the start file could fail in that time. Docs only; no behavior change.
 - Release evidence: the publish records of 4.3.0-beta and of its engine `0.0.8-beta` (work 10cc5f92): the packs, the publish metadata, the checks before the publish (a fresh install 9/0, the setup page 11/0, the update from 4.2.1-beta 10/0) and the update of the operator's Mac. Why: they show which packages were published, and that they install and update. Docs only; no behavior change.
+- Patch notes: the plans for narrow web pages are gone (work 91063ca7, docs only): bugs 288 and 945, and the parts about narrow pages in 145, 356, 372, 380, 539 and 564. Why: the operator decided on 2027-01-02 that we only look after the normal web page and the app. No behavior change; the narrow page stays as it is.
 
 ## 4.3.0-beta - 2027-01-01
 
