@@ -20,18 +20,20 @@ internal fun referenceSwipeAdds(dx: Float, density: Float): Boolean = dx <= -40.
 
 /**
  * Bug 64: the swipe has started once the finger moved [dx] past the touch slop sideways before the long-press time. A started
- * swipe may last longer than the long-press time, so a slow swipe is not released in the middle.
+ * swipe may last longer than the long-press time, so a slow swipe is not released in the middle. Bug 1120: it must have moved more
+ * sideways than up or down ([dy]), for from then on the finger is the swipe's until it lifts.
  */
-internal fun referenceSwipeStarted(started: Boolean, elapsedMs: Long, longPressMs: Long, dx: Float, touchSlop: Float): Boolean =
-    started || (elapsedMs < longPressMs && abs(dx) > touchSlop)
+internal fun referenceSwipeStarted(started: Boolean, elapsedMs: Long, longPressMs: Long, dx: Float, dy: Float, touchSlop: Float): Boolean =
+    started || (elapsedMs < longPressMs && abs(dx) > touchSlop && abs(dx) > abs(dy))
 
 /**
- * One pointer update cancels the swipe when a child (list scroll, selection, table) consumed it, another finger joined, the
- * long-press time passed before the swipe [started] (bug 64), or the finger moved vertically past the touch slop.
+ * One pointer update cancels the swipe when something else (list scroll, selection, table) [consumed] it or another finger joined. Before
+ * the swipe [started], so does the long-press time (bug 64) or a move up or down past the touch slop. A thumb swipes in an arc, so after
+ * the start the height no longer counts (bug 1120).
  */
 internal fun referenceSwipeCancels(
     consumed: Boolean, pointers: Int, started: Boolean, elapsedMs: Long, longPressMs: Long, dy: Float, touchSlop: Float,
-): Boolean = consumed || pointers != 1 || (!started && elapsedMs >= longPressMs) || abs(dy) > touchSlop
+): Boolean = consumed || pointers != 1 || (!started && (elapsedMs >= longPressMs || abs(dy) > touchSlop))
 
 /** Patch 34: the row moves at most 64dp left, past the 40.8dp add distance, so the drag shows it reached the reference point. */
 internal const val REFERENCE_SWIPE_MAX_TRAVEL_DP = 64f

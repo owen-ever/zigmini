@@ -196,11 +196,11 @@ class MessageReferenceScreenTest {
     /** Patch 34: left of the message text in dp, unclipped so a row moved past the screen edge still measures its offset. */
     private fun textLeftDp(): Float = rule.onNodeWithText("source message").getUnclippedBoundsInRoot().left.value
 
-    /** Puts a finger down on message u1 and moves it left by [leftDp] and down by [downSlops] touch slops, without lifting. */
-    private fun holdDrag(leftDp: Float, downSlops: Float = 0f, key: String = "u1") {
+    /** Puts a finger down on message u1 and moves it left by [leftDp] and down by [downDp], without lifting. */
+    private fun holdDrag(leftDp: Float, downDp: Float = 0f, key: String = "u1") {
         rule.onNodeWithTag("reference-message-$key").performTouchInput {
             val start = Offset(width * 0.9f, height * 0.5f)
-            val end = start + Offset(-leftDp.dp.toPx(), downSlops * viewConfiguration.touchSlop)
+            val end = start + Offset(-leftDp.dp.toPx(), downDp.dp.toPx())
             down(start)
             for (step in 1..10) moveTo(start + (end - start) * (step / 10f))
         }
@@ -237,10 +237,10 @@ class MessageReferenceScreenTest {
     }
 
     @Test
-    fun verticalMovementPastSlopReturnsMessageAndDoesNotAdd() {
+    fun movementMoreDownThanLeftReturnsMessageAndDoesNotAdd() {
         val model = showSource()
         val rest = textLeftDp()
-        holdDrag(50f, downSlops = 2f)
+        holdDrag(50f, downDp = 55f)
         assertEquals(rest, textLeftDp(), 0.5f)
         rule.onNodeWithTag("reference-message-u1").performTouchInput { up() }
         rule.waitForIdle()
@@ -330,17 +330,14 @@ class MessageReferenceScreenTest {
         rule.runOnIdle { assertEquals(listOf(12L), model.ui.value.references.map { it.seq }) }
     }
 
-    /**
-     * Drags one finger left by [leftDp] and down by [downDp] plus [downSlops] touch slops over message [key] in 10 moves (160ms,
-     * inside the long-press time). The slop comes from the test device's view configuration.
-     */
-    private fun dragOverMessage(leftDp: Float, downDp: Float = 0f, downSlops: Float = 0f, key: String = "u1", items: List<ChatItem> = listOf(
+    /** Drags one finger left by [leftDp] and down by [downDp] over message [key] in 10 moves (160ms, inside the long-press time). */
+    private fun dragOverMessage(leftDp: Float, downDp: Float = 0f, key: String = "u1", items: List<ChatItem> = listOf(
         ChatItem.User("u1", "", "source message", false, sourceSeq = 1))): AppModel {
         val model = model(state(items = items))
         showModel(model)
         rule.onNodeWithTag("reference-message-$key").performTouchInput {
             val start = Offset(width * 0.9f, height * 0.5f)
-            val end = start + Offset(-leftDp.dp.toPx(), downDp.dp.toPx() + downSlops * viewConfiguration.touchSlop)
+            val end = start + Offset(-leftDp.dp.toPx(), downDp.dp.toPx())
             down(start)
             for (step in 1..10) moveTo(start + (end - start) * (step / 10f))
             up()
@@ -362,9 +359,9 @@ class MessageReferenceScreenTest {
     }
 
     @Test
-    fun diagonalSwipePastTheTouchSlopDoesNotAdd() {
-        val model = dragOverMessage(leftDp = 80f, downSlops = 1.5f)
-        rule.runOnIdle { assertTrue(model.ui.value.references.isEmpty()) }
+    fun aSwipeThatAlsoGoesDownAddsWhileItGoesMoreToTheLeft() {
+        val model = dragOverMessage(leftDp = 80f, downDp = 60f)
+        rule.runOnIdle { assertEquals(listOf(1L), model.ui.value.references.map { it.seq }) }
     }
 
     @Test
