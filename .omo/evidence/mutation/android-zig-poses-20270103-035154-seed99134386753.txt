@@ -1,0 +1,22 @@
+seed=99134386753 mutants=298 excluded=1 chosen=20
+excluded zigPose@LDC#32:1.9to-1.9: the remainder of a division has the sign of the dividend, so q % -1.9 equals q % 1.9
+zigPose@LDC#70:0.02to-0.02 killed: AssertionError: Lost at null s: sl expected:<0.02> but was:<-0.02>
+zigPose@LDC#74:0.37to0.185 killed: AssertionError: Lost at null s: bk expected:<0.37> but was:<0.185>
+zigPose@LDC#71:1.02to2.04 killed: AssertionError: Lost at null s: bx expected:<1.02> but was:<2.04>
+zigPose@LDC#17:0.34to0.68 killed: AssertionError: Work at null s: bk expected:<0.34> but was:<0.68>
+zigPose@LDC#68:6385211to6385210 killed: AssertionError: Hurt at null s: wt expected:<0.53> but was:<0.0>
+zigPose@LDC#36:-1.3to-0.65 killed: AssertionError: Call at null s: top expected:<-1.3> but was:<-0.65>
+zigPose@LDC#49:0.16to0.0 killed: AssertionError: Done at null s: by expected:<-1.22> but was:<-1.06>
+zigPose@LDC#55:0.95to0.0 killed: AssertionError: Done at 0.06 s: br expected:<3.78947> but was:<360.0>
+zigPose@LDC#16:0.05to0.0 killed: AssertionError: Work at null s: lean expected:<0.023> but was:<0.0>
+zigPose@LDC#27:-1.0to0.0 killed: AssertionError: Hand at 1.6 s: rot expected:<-0.8667> but was:<0.0>
+zigPose@LDC#47:0.52to-0.52 killed: AssertionError: Done at 0.2 s: dy expected:<-0.29822> but was:<-0.0>
+zigPose@LDC#59:-0.42to-0.21 killed: AssertionError: Hurt at null s: top expected:<-0.42> but was:<-0.21>
+zigPose@LDC#47:0.52to1.04 killed: AssertionError: Done at 0.2 s: dy expected:<-0.29822> but was:<-0.17147928>
+zigPose@LDC#28:-1.3to0.0 killed: AssertionError: Hand at null s: by expected:<-1.3> but was:<0.0>
+zigPose@LDC#32:1.9to0.95 killed: AssertionError: Call at 1.15 s: dy expected:<0.0> but was:<-0.09977324>
+zigPose@LDC#38:-0.68to-1.36 killed: AssertionError: Call at null s: eye expected:<-0.68> but was:<-1.36>
+zigPose@LDC#34:0.66to-0.66 killed: AssertionError: Call at null s: wt expected:<0.66> but was:<-0.66>
+zigPose@LDC#53:360.0to0.0 killed: AssertionError: Done at 0.06 s: br expected:<3.78947> but was:<0.0>
+zigPose@LDC#79:-0.035to0.0 killed: AssertionError: Lost at null s: md expected:<-0.035> but was:<0.0>
+zigPose@LDC#76:0.07to0.035 killed: AssertionError: Lost at null s: gx expected:<0.07> but was:<0.035>

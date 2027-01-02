@@ -1,0 +1,7 @@
+seed=47798513688 excluded=1 candidates=5 chosen=5
+excluded cameraHelpOf@ARETURN#1:returnNull: this return already returns null
+cameraHelpOf@IFEQ#1:negate killed: AssertionError: expected:<Ask> but was:<Settings>
+cameraHelpOf@IFEQ#0:negate killed: AssertionError: asks again: false expected null, but was:<Settings>
+cameraHelpOf@IFNE#0:negate killed: AssertionError: allowed: false, asks again: false expected:<NoCamera> but was:<Settings>
+cameraHelpOf@ARETURN#2:returnNull killed: AssertionError: expected:<Ask> but was:<null>
+cameraHelpOf@ARETURN#0:returnNull killed: AssertionError: allowed: false, asks again: false expected:<NoCamera> but was:<null>

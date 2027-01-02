@@ -1,0 +1,26 @@
+seed=63198862362 mutants=43 excluded=13 chosen=12
+excluded inboxFocusIndex@ICONST_0#0:0to1: dead store to the inline marker $i$f$map, never read
+excluded inboxFocusIndex@ICONST_0#0:0to-1: dead store to the inline marker $i$f$map, never read
+excluded inboxFocusIndex@BIPUSH#0:10to11: the initial capacity hint of a mapped list; its elements are the same
+excluded inboxFocusIndex@BIPUSH#0:10to9: the initial capacity hint of a mapped list; its elements are the same
+excluded inboxFocusIndex@ICONST_0#1:0to1: dead store to the inline marker $i$f$mapTo, never read
+excluded inboxFocusIndex@ICONST_0#1:0to-1: dead store to the inline marker $i$f$mapTo, never read
+excluded inboxFocusIndex@ICONST_0#2:0to1: dead store to the inline marker $i$a$-map-InboxRulesKt$inboxFocusIndex$1, never read
+excluded inboxFocusIndex@ICONST_0#2:0to-1: dead store to the inline marker $i$a$-map-InboxRulesKt$inboxFocusIndex$1, never read
+excluded inboxFocusIndex@ICONST_0#3:0to1: dead store to the inline marker $i$f$indexOfFirst, never read
+excluded inboxFocusIndex@ICONST_0#3:0to-1: dead store to the inline marker $i$f$indexOfFirst, never read
+excluded inboxFocusIndex@ICONST_0#5:0to1: dead store to the inline marker $i$a$-indexOfFirst-InboxRulesKt$inboxFocusIndex$2, never read
+excluded inboxFocusIndex@ICONST_0#5:0to-1: dead store to the inline marker $i$a$-indexOfFirst-InboxRulesKt$inboxFocusIndex$2, never read
+excluded inboxFocusIndex@ICONST_1#0:1to2: non-zero 1 and 2 take the same IFEQ branch
+inboxFocusIndex@ICONST_0#6:0to-1 killed: AssertionError: expected:<1> but was:<0>
+inboxNoticeOf@IFEQ#4:negate killed: AssertionError: expected:<None> but was:<Offline>
+inboxFocusIndex@IFEQ#0:negate killed: AssertionError: expected:<0> but was:<-1>
+inboxFocusIndex@ICONST_0#4:0to1 killed: AssertionError: expected:<0> but was:<1>
+inboxNoticeOf@IFNE#2:negate killed: AssertionError: a fresh start expected:<Connecting> but was:<Offline>
+inboxFocusIndex@ICONST_0#6:0to1 killed: AssertionError: expected:<1> but was:<0>
+inboxFocusDone@IFNE#0:negate killed: AssertionError: expected:<true> but was:<false>
+inboxNoticeOf@IFNE#0:negate killed: AssertionError: expected:<Loading> but was:<None>
+inboxFocusIndex@IFEQ#1:negate killed: AssertionError: expected:<0> but was:<-1>
+inboxFocusDone@ICONST_0#0:0to1 killed: AssertionError: an old list while offline expected:<false> but was:<true>
+inboxFocusDone@IFNE#2:negate killed: AssertionError: answered elsewhere: the current list lacks it expected:<true> but was:<false>
+inboxNoticeOf@IFEQ#0:negate killed: AssertionError: expected:<Error> but was:<None>

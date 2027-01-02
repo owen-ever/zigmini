@@ -1,0 +1,5 @@
+seed=59943605152 group=transport-decisions mutants=7 excluded=0 chosen=4
+gatewayTransportFailure@IFEQ#1:negate killed: ConnectException, online=false expected:<Offline> but was:<OtherComputer>
+gatewayTransportFailure@IFEQ#2:negate killed: UnknownHostException, online=true expected:<Address> but was:<Disconnected>
+gatewayTransportFailure@IFEQ#6:negate killed: SSLException, online=true expected:<Secure> but was:<Disconnected>
+gatewayTransportFailure@IFEQ#7:negate killed: ProtocolException, online=true expected:<Handshake> but was:<Disconnected>

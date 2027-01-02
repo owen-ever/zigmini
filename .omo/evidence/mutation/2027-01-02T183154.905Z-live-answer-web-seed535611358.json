@@ -1,0 +1,107 @@
+{
+  "target": "bug 880 (web/app.js applyHistoryPage)",
+  "seed": 535611358,
+  "count": 12,
+  "candidates": 8,
+  "excluded": {},
+  "ms": 910,
+  "results": [
+    {
+      "id": "web/app.js#statement-drop#0#part.text.dataset.raw = \"\";",
+      "file": "web/app.js",
+      "line": 1976,
+      "operator": "statement-drop",
+      "before": "\t\t\tpart.text.dataset.raw = \"\";",
+      "after": "",
+      "killedBy": "L02 pieces that come before the page are not there twice, and the answer stands below the thinking that the page brings: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 50,
+      "peakBytes": 44974080
+    },
+    {
+      "id": "web/app.js#equality-flip#0#if (e.data.conv === state.current) applyHistoryPage(e.data, e.ts);",
+      "file": "web/app.js",
+      "line": 2097,
+      "operator": "equality-flip",
+      "before": "\t\t\t\tif (e.data.conv === state.current) applyHistoryPage(e.data, e.ts);",
+      "after": "\t\t\t\tif (e.data.conv !== state.current) applyHistoryPage(e.data, e.ts);",
+      "killedBy": "L01 a new screen has the answer from its beginning under its day, stands at its end, and goes on with the next piece until the whole answer takes its place: undefined is not an object (evaluating 'rows().at(-1).querySelector')",
+      "verdict": "killed",
+      "ms": 43,
+      "peakBytes": 37732352
+    },
+    {
+      "id": "web/app.js#statement-drop#0#if (e.data.conv === state.current) applyHistoryPage(e.data, e.ts);",
+      "file": "web/app.js",
+      "line": 2097,
+      "operator": "statement-drop",
+      "before": "\t\t\t\tif (e.data.conv === state.current) applyHistoryPage(e.data, e.ts);",
+      "after": "",
+      "killedBy": "L01 a new screen has the answer from its beginning under its day, stands at its end, and goes on with the next piece until the whole answer takes its place: undefined is not an object (evaluating 'rows().at(-1).querySelector')",
+      "verdict": "killed",
+      "ms": 44,
+      "peakBytes": 37699584
+    },
+    {
+      "id": "web/app.js#statement-drop#0#placeRow(els.messages, part.body.parentElement, null);",
+      "file": "web/app.js",
+      "line": 1978,
+      "operator": "statement-drop",
+      "before": "\t\t\tplaceRow(els.messages, part.body.parentElement, null);",
+      "after": "",
+      "killedBy": "L04 a screen that missed too much starts its list again, with the answer in it once: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 52,
+      "peakBytes": 46563328
+    },
+    {
+      "id": "web/app.js#statement-drop#0#arrangeRows();",
+      "file": "web/app.js",
+      "line": 1979,
+      "operator": "statement-drop",
+      "before": "\t\t\tarrangeRows();",
+      "after": "",
+      "killedBy": "L07 a piece that comes before the page is not there twice when an earlier turn ends in the page: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 57,
+      "peakBytes": 49758208
+    },
+    {
+      "id": "web/app.js#statement-drop#0#part.text.classList.add(\"streaming\");",
+      "file": "web/app.js",
+      "line": 1977,
+      "operator": "statement-drop",
+      "before": "\t\t\tpart.text.classList.add(\"streaming\");",
+      "after": "",
+      "killedBy": "L02 pieces that come before the page are not there twice, and the answer stands below the thinking that the page brings: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 49,
+      "peakBytes": 45006848
+    },
+    {
+      "id": "web/app.js#statement-drop#0#renderEvent({ type: \"message.delta\", ts, data: { itemId, delta: text } });",
+      "file": "web/app.js",
+      "line": 1981,
+      "operator": "statement-drop",
+      "before": "\t\trenderEvent({ type: \"message.delta\", ts, data: { itemId, delta: text } });",
+      "after": "",
+      "killedBy": "L01 a new screen has the answer from its beginning under its day, stands at its end, and goes on with the next piece until the whole answer takes its place: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 47,
+      "peakBytes": 41451520
+    },
+    {
+      "id": "web/app.js#statement-drop#0#state.liveItems.set(itemId, part);",
+      "file": "web/app.js",
+      "line": 1975,
+      "operator": "statement-drop",
+      "before": "\t\t\tstate.liveItems.set(itemId, part);",
+      "after": "",
+      "killedBy": "L04 a screen that missed too much starts its list again, with the answer in it once: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 65,
+      "peakBytes": 46710784
+    }
+  ],
+  "survivors": []
+}

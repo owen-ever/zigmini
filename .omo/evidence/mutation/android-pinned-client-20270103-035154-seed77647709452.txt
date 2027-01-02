@@ -1,0 +1,25 @@
+seed=77647709452
+excluded isPinMismatch@ICONST_0#0:0to1: dead store to the inline marker $i$f$any, never read
+excluded isPinMismatch@ICONST_0#0:0to-1: dead store to the inline marker $i$f$any, never read
+excluded isPinMismatch@ICONST_0#1:0to1: dead store to the inline marker $i$a$-any-PinnedClientKt$isPinMismatch$2, never read
+excluded isPinMismatch@ICONST_0#1:0to-1: dead store to the inline marker $i$a$-any-PinnedClientKt$isPinMismatch$2, never read
+isPinMismatch@IFEQ#1:negate killed: AssertionError: null
+matchesPin@IFNULL#0:negate killed: AssertionError: null
+isPinMismatch@ICONST_1#0:1to0 killed: AssertionError: null
+isPinMismatch$lambda$0@ARETURN#0:returnNull killed: AssertionError: null
+isPinMismatch@IFEQ#0:negate killed: AssertionError: null
+isPinMismatch@ICONST_1#0:1to2 killed: AssertionError: null
+isPinMismatch@ICONST_0#2:0to1 killed: AssertionError: null
+isPinMismatch@ICONST_0#2:0to-1 killed: AssertionError: null
+PinnedTrustManager.checkServerTrusted@6:skipped killed: AssertionError: expected dev.zigmini.core.PinMismatchException to be thrown, but nothing was thrown
+PinnedTrustManager.checkServerTrusted@8:skipped killed: AssertionError: expected dev.zigmini.core.PinMismatchException to be thrown, but nothing was thrown
+getAcceptedIssuers@ARETURN#0:returnNull killed: NullPointerException: Cannot read the array length because the return value of "javax.net.ssl.X509TrustManager.getAcceptedIssuers()" is null
+checkServerTrusted@IFNE#0:negate killed: PinMismatchException: the computer has another fingerprint
+checkServerTrusted@IFNULL#0:negate killed: PinMismatchException: the computer has another fingerprint
+checkServerTrusted@ARETURN#0:returnNull killed: AssertionError: expected:<[Certificate:
+getAcceptedIssuers@ICONST_0#0:0to-1 killed: NegativeArraySizeException: -1
+checkServerTrusted@IFNE#0:negate killed: PinMismatchException: the computer has another fingerprint
+getAcceptedIssuers@ICONST_0#0:0to1 killed: AssertionError: expected:<0> but was:<1>
+PinnedHostVerifier.verify@32:skipped killed: AssertionError: null
+verify@ICONST_0#0:0to-1 killed: AssertionError: null
+verify@ICONST_0#0:0to1 killed: AssertionError: null

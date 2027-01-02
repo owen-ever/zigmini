@@ -1,0 +1,27 @@
+seed=47967456605 mutants=131 excluded=6 chosen=20
+excluded repliesOn@ICONST_1#0:1to2: the true of an && goes at once into Boolean.valueOf, which only asks whether it is zero, so 1 and 2 give the same Boolean
+excluded rowPlaces@ICONST_1#0:1to2: boolean starts stays true (only tested against zero)
+excluded rowPlaces@ICONST_1#1:1to2: boolean follows stays true (only tested against zero)
+excluded rowPlaces@ICONST_1#2:1to2: boolean heads stays true (only tested against zero)
+excluded fadeSteps@ICONST_0#1:0to1: dead store to the inline marker $i$a$-List-ChatScreenKt$fadeSteps$1, never read
+excluded fadeSteps@ICONST_0#1:0to-1: dead store to the inline marker $i$a$-List-ChatScreenKt$fadeSteps$1, never read
+rowPlaces@ICONST_1#0:1to0 killed: AssertionError: the first timed row starts its day expected:<[20000]> but was:<[null]>
+standsAtEnd@ISUB#0:toIADD killed: AssertionError: the last row ends on the screen, at its edge, or a little under it expected:<[true, true, true, true]> but was:<[false, false, false, false]>
+rowPlaces@IFEQ#5:negate killed: AssertionError: behind each answer and the card expected:<[false, false, true, true, false, true, true]> but was:<[false, true, false, false, true, false, false]>
+dayNear@ARETURN#1:returnNull killed: NullPointerException: null cannot be cast to non-null type dev.zigmini.app.ui.DayNear
+waitingDays@ARETURN#0:returnNull killed: NullPointerException: null cannot be cast to non-null type kotlin.collections.List<kotlin.Int>
+fadeSteps@IF_ICMPGE#0:boundary killed: AssertionError: one step expected:<[1.0, 0.0]> but was:<[1.0, 0.0, 5.0]>
+fadeCover@FCONST_1#0:1.0to0.5 killed: AssertionError: at 0.0 expected:<1.0> but was:<0.5>
+standsAtEnd@ICONST_1#1:1to0 killed: AssertionError: the last row ends on the screen, at its edge, or a little under it expected:<[true, true, true, true]> but was:<[false, false, false, false]>
+dayNear@ARETURN#2:returnNull killed: NullPointerException: null cannot be cast to non-null type dev.zigmini.app.ui.DayNear
+standsAtEnd@ICONST_0#0:0to-1 killed: AssertionError: a row before the last one is no end, whatever is under it expected:<[false, false]> but was:<[true, true]>
+waitingDays@IF_ICMPGE#0:negate killed: AssertionError: an older text brings no day back expected:<[20000, 20000, 20002, 20002]> but was:<[19997, 19999, 20002, 20002]>
+fadeCover@FCONST_1#0:1.0to0.0 killed: AssertionError: at 0.0 expected:<1.0> but was:<0.0>
+rowPlaces@ICONST_0#1:0to-1 killed: AssertionError: a day starts once expected:<[20000, null, null]> but was:<[20000, 20000, 20000]>
+fadeSteps@ICONST_1#0:1to2 killed: AssertionError: one step expected:<[1.0, 0.0]> but was:<[1.0, 0.0, 5.0]>
+followsAfterHand@IFGE#0:boundary killed: AssertionError: down, but not to the end, follows=true expected:<[true, true]> but was:<[true, false]>
+rowPlaces@IFNE#3:negate killed: ComparisonFailure: the same minute: a20 a20 n20 c20 expected:<0@20[]> but was:<0@20[ 1@20 2@20 3@20]>
+standsAtEnd@ICONST_0#1:0to1 killed: AssertionError: the last row goes on under the screen expected:<[false, false]> but was:<[true, true]>
+fadeSteps@ICONST_1#0:1to0 killed: AssertionError: one step expected:<[1.0, 0.0]> but was:<[1.0]>
+waitingDays@INVOKESTATIC#2:tomin killed: AssertionError: an older text brings no day back expected:<[20000, 20000, 20002, 20002]> but was:<[19997, 19999, 20002, 20002]>
+rowPlaces@IFNONNULL#0:negate killed: NullPointerException: Cannot invoke "java.lang.Integer.intValue()" because "last" is null

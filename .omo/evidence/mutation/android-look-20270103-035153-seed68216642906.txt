@@ -1,0 +1,21 @@
+seed=68216642906 mutants=33 excluded=0 chosen=20
+buttonStates@IFEQ#2:negate killed: AssertionError: expected:<Color(0.22745098, 0.23921569, 0.2784314, 1.0, sRGB IEC61966-2.1)> but was:<Color(0.85882354, 0.87058824, 0.88235295, 1.0, sRGB IEC61966-2.1)>
+darkThemeOf@ICONST_1#0:1to0 killed: AssertionError: Dark on a light device
+buttonLook@ARETURN#1:returnNull killed: NullPointerException: null cannot be cast to non-null type dev.zigmini.app.ui.ButtonLook
+plainFill-XeAY9LY@IFEQ#3:negate killed: AssertionError: Swarm pressed on a light page expected:<Color(0.38431373, 0.06666667, 0.105882354, 1.0, sRGB IEC61966-2.1)> but was:<Color(0.47058824, 0.09411765, 0.14117648, 1.0, sRGB IEC61966-2.1)>
+buttonLook@ARETURN#2:returnNull killed: NullPointerException: null cannot be cast to non-null type dev.zigmini.app.ui.ButtonLook
+buttonStates@IFEQ#0:negate killed: AssertionError: expected:<(Color(0.22745098, 0.23921569, 0.2784314, 1.0, sRGB IEC61966-2.1), Color(1.0, 1.0, 1.0, 1.0, sRGB IEC61966-2.1), Color(0.76862746, 0.78039217, 0.8156863, 1.0, sRGB IEC61966-2.1))> but was:<(Color(0.22745098, 0.23921569, 0.2784314, 1.0, sRGB IEC61966-2.1), Color(0.16470589, 0.17254902, 0.20784314, 0.047058824, sRGB IEC61966-2.1), Color(0.12156863, 0.12941177, 0.15686275, 0.18039216, sRGB IEC61966-2.1))>
+plainLine-WaAFU9c@IFEQ#1:negate killed: AssertionError: Ultra on a light page expected:<Color(0.18431373, 0.09411765, 0.5647059, 1.0, sRGB IEC61966-2.1)> but was:<Color(0.49411765, 0.39215687, 0.9098039, 1.0, sRGB IEC61966-2.1)>
+buttonStates@IFEQ#1:negate killed: AssertionError: expected:<(Color(0.22745098, 0.23921569, 0.2784314, 1.0, sRGB IEC61966-2.1), Color(1.0, 1.0, 1.0, 1.0, sRGB IEC61966-2.1), Color(0.76862746, 0.78039217, 0.8156863, 1.0, sRGB IEC61966-2.1))> but was:<(Color(0.85882354, 0.87058824, 0.88235295, 1.0, sRGB IEC61966-2.1), Color(0.24705882, 0.25490198, 0.28627452, 1.0, sRGB IEC61966-2.1), Color(0.37254903, 0.38431373, 0.42352942, 1.0, sRGB IEC61966-2.1))>
+plainFill-XeAY9LY@IFEQ#0:negate killed: AssertionError: Ultra at rest, dark=false expected:<Color(0.2627451, 0.14901961, 0.70980394, 1.0, sRGB IEC61966-2.1)> but was:<Color(0.16862746, 0.08235294, 0.5019608, 1.0, sRGB IEC61966-2.1)>
+nightModeOf@ICONST_0#0:0to-1 killed: AssertionError: expected:<0> but was:<-1>
+plainFill-XeAY9LY@IFEQ#1:negate killed: AssertionError: Swarm at rest, dark=false expected:<Color(0.56078434, 0.12156863, 0.1764706, 1.0, sRGB IEC61966-2.1)> but was:<Color(0.16862746, 0.08235294, 0.5019608, 1.0, sRGB IEC61966-2.1)>
+plainFill-XeAY9LY@IFEQ#2:negate killed: AssertionError: Ultra pressed on a light page expected:<Color(0.16862746, 0.08235294, 0.5019608, 1.0, sRGB IEC61966-2.1)> but was:<Color(0.21568628, 0.11372549, 0.60784316, 1.0, sRGB IEC61966-2.1)>
+themeChoiceOf@IFEQ#0:negate killed: AssertionError: expected:<Light> but was:<System>
+darkThemeOf@ICONST_0#0:0to-1 killed: AssertionError: Light on a light device
+darkThemeOf@ICONST_1#0:1to2 killed: AssertionError: Dark on a light device
+plainFill-XeAY9LY@IFNE#1:negate killed: AssertionError: Swarm at rest, dark=false expected:<Color(0.56078434, 0.12156863, 0.1764706, 1.0, sRGB IEC61966-2.1)> but was:<Color(0.38431373, 0.06666667, 0.105882354, 1.0, sRGB IEC61966-2.1)>
+nightModeOf@ICONST_1#0:1to0 killed: AssertionError: expected:<1> but was:<0>
+nightModeOf@ICONST_1#0:1to2 killed: AssertionError: expected:<1> but was:<2>
+buttonStates@ARETURN#0:returnNull killed: NullPointerException: Cannot invoke "dev.zigmini.app.ui.ButtonStates.getRest()" because "states" is null
+plainLine-WaAFU9c@IFEQ#0:negate killed: AssertionError: Ultra on a light page expected:<Color(0.18431373, 0.09411765, 0.5647059, 1.0, sRGB IEC61966-2.1)> but was:<Color(0.41960785, 0.078431375, 0.1254902, 1.0, sRGB IEC61966-2.1)>

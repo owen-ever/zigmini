@@ -1,0 +1,52 @@
+seed=82418758662 mutants=263 excluded=11 chosen=40
+excluded arcFits@FCMPL#0:toFCMPG: FCMPL and FCMPG differ only when an operand is NaN; a place on the screen is a finite number
+excluded menu.isPicked@ICONST_0#0:0to1: dead store to the inline marker $i$a$-let-RadialSkills$isPicked$1, never read
+excluded menu.isPicked@ICONST_0#0:0to-1: dead store to the inline marker $i$a$-let-RadialSkills$isPicked$1, never read
+excluded menu.tell@ICONST_0#0:0to1: dead store to the inline marker $i$f$filter, never read
+excluded menu.tell@ICONST_0#0:0to-1: dead store to the inline marker $i$f$filter, never read
+excluded menu.tell@ICONST_0#1:0to1: dead store to the inline marker $i$f$filterTo, never read
+excluded menu.tell@ICONST_0#1:0to-1: dead store to the inline marker $i$f$filterTo, never read
+excluded menu.tell@ICONST_0#2:0to1: dead store to the inline marker $i$a$-filter-RadialSkills$tell$1, never read
+excluded menu.tell@ICONST_0#2:0to-1: dead store to the inline marker $i$a$-filter-RadialSkills$tell$1, never read
+excluded menu.press@ICONST_1#0:1to2: 2 is stored as true
+excluded menu.press@ICONST_1#1:1to2: 2 is stored as true
+skillScale@LDC#4:1.6to3.2 killed: AssertionError: picked, at its largest expected:<1.14> but was:<1.0>
+plainShows@FSUB#0:toFADD killed: AssertionError: Plain at (1.0, 0.5) expected:<0.125> but was:<1.875>
+skillScale@FCONST_1#0:1.0to2.0 killed: AssertionError: half way expected:<0.75> but was:<1.5>
+skillScale@LDC#2:0.14to-0.14 killed: AssertionError: picked, at its largest expected:<1.14> but was:<0.86>
+menu.tell@IFEQ#0:negate killed: AssertionError: the first press opens
+skillReach@FMUL#0:toFDIV killed: AssertionError: half way expected:<1.0175> but was:<0.44>
+skillReach@FCONST_1#1:1.0to0.5 killed: AssertionError: out of the send button expected:<0.3> but was:<-0.049999982>
+skillAside@LDC#1:76.0to-76.0 killed: AssertionError: the row expected:<[124.0, 200.0]> but was:<[124.0, 48.0]>
+skillShows@LDC#2:0.55to-0.55 killed: AssertionError: picked, a third gone expected:<1.0> but was:<0.8181818>
+skillAbove@LDC#1:102.0to204.0 killed: AssertionError: the first one, above expected:<121.29> but was:<-50.43538>
+arcFits@FADD#0:toFSUB killed: AssertionError: a little too low
+menu.press@IFEQ#0:negate killed: AssertionError: the first press opens
+skillWay@ISUB#0:toIADD killed: AssertionError: the first one half way expected:<0.575> but was:<0.725>
+skillAside@FMUL#2:toFDIV killed: AssertionError: the first one, aside expected:<25.781> but was:<596.40704>
+skillWay@FCONST_1#0:1.0to0.5 killed: AssertionError: button 0 at the end expected:<1.0> but was:<0.65>
+sine@LDC#1:180.0to90.0 killed: AssertionError: the first one, aside expected:<25.781> but was:<50.435345>
+skillWay@FCONST_1#0:1.0to2.0 killed: AssertionError: the first one half way expected:<0.575> but was:<1.0>
+skillReach@FADD#0:toFSUB killed: AssertionError: out of the send button expected:<0.3> but was:<3.3799999>
+skillShows@LDC#1:0.45to0.225 killed: AssertionError: picked, a third gone expected:<1.0> but was:<0.77272725>
+skillAbove@FADD#0:toFSUB killed: AssertionError: the next one, above expected:<82.972> but was:<113.27964>
+skillReach@LDC#2:2.2to4.4 killed: AssertionError: out of the send button expected:<0.3> but was:<-1.24>
+restShows@LDC#0:2.2to0.0 killed: AssertionError: not picked, a quarter gone expected:<0.45> but was:<1.0>
+skillShows@LDC#1:0.45to0.9 killed: AssertionError: picked, further expected:<0.5> but was:<1.0>
+skillAside@LDC#3:12.0to24.0 killed: AssertionError: the first one, aside expected:<25.781> but was:<50.435345>
+sine@LDC#0:3.1415927to1.5707964 killed: AssertionError: the first one, aside expected:<25.781> but was:<12.96153>
+menu.isPicked@ICONST_1#0:1to2 killed: AssertionError: expected:<[Ultra]> but was:<[]>
+skillWay@LDC#0:0.15to-0.15 killed: AssertionError: button 0 at the end expected:<1.0> but was:<0.85>
+skillReach@FCONST_1#1:1.0to-1.0 killed: AssertionError: out of the send button expected:<0.3> but was:<-1.0999999>
+sine@FDIV#0:toFMUL killed: AssertionError: the first one, aside expected:<25.781> but was:<0.024834385>
+skillScale@LDC#4:1.6to-1.6 killed: AssertionError: picked, at its largest expected:<1.14> but was:<1.0>
+plainShows@FCONST_1#0:1.0to2.0 killed: AssertionError: Plain at (0.5, 0.0) expected:<0.875> but was:<1.75>
+restShows@FSUB#0:toFADD killed: AssertionError: not picked, a quarter gone expected:<0.45> but was:<1.55>
+skillShows@FCONST_1#0:1.0to0.5 killed: AssertionError: picked, a third gone expected:<1.0> but was:<0.5>
+share@FCONST_0#0:0.0to1.0 killed: AssertionError: button 0 at the start expected:<0.0> but was:<1.0>
+plainShows@FCONST_1#0:1.0to0.0 killed: AssertionError: Plain at (0.5, 0.0) expected:<0.875> but was:<0.0>
+arcFits@ICONST_1#0:1to0 killed: AssertionError: room to spare
+restShows@FCONST_1#0:1.0to2.0 killed: AssertionError: on its way expected:<0.45> but was:<0.9>
+skillReach@LDC#2:2.2to0.0 killed: AssertionError: out of the send button expected:<0.3> but was:<1.8399999>
+skillAbove@FMUL#1:toFDIV killed: AssertionError: the first one, above expected:<121.29> but was:<126.77024>
+skillAside@LDC#4:36.0to72.0 killed: AssertionError: the next one, aside expected:<92.15> but was:<123.32072>

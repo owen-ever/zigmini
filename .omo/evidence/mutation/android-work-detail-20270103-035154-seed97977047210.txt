@@ -1,0 +1,51 @@
+seed=97977047210 mutants=91 excluded=30 candidates=61 skip=0 chosen=20
+excluded text@ICONST_0#0:0to1: dead store to the inline marker $i$a$-takeIf-WorkDetailKt$text$1, never read
+excluded text@ICONST_0#0:0to-1: dead store to the inline marker $i$a$-takeIf-WorkDetailKt$text$1, never read
+excluded time@ICONST_0#0:0to1: dead store to the inline marker $i$a$-takeIf-WorkDetailKt$time$1, never read
+excluded time@ICONST_0#0:0to-1: dead store to the inline marker $i$a$-takeIf-WorkDetailKt$time$1, never read
+excluded time@ICONST_0#1:0to1: dead store to the inline marker $i$a$-runCatching-WorkDetailKt$time$1$1, never read
+excluded time@ICONST_0#1:0to-1: dead store to the inline marker $i$a$-runCatching-WorkDetailKt$time$1$1, never read
+excluded workReportOf@ARETURN#0:returnNull: this return already returns null
+excluded workReportOf@ARETURN#1:returnNull: this return already returns null
+excluded workReportOf@ARETURN#2:returnNull: this return already returns null
+excluded workDetailOf@ARETURN#0:returnNull: this return already returns null
+excluded workDetailOf@ARETURN#1:returnNull: this return already returns null
+excluded workDetailOf@ICONST_0#0:0to1: dead store to the inline marker $i$f$mapNotNull, never read
+excluded workDetailOf@ICONST_0#0:0to-1: dead store to the inline marker $i$f$mapNotNull, never read
+excluded workDetailOf@ICONST_0#1:0to1: dead store to the inline marker $i$f$mapNotNullTo, never read
+excluded workDetailOf@ICONST_0#1:0to-1: dead store to the inline marker $i$f$mapNotNullTo, never read
+excluded workDetailOf@ICONST_0#2:0to1: dead store to the inline marker $i$f$forEach, never read
+excluded workDetailOf@ICONST_0#2:0to-1: dead store to the inline marker $i$f$forEach, never read
+excluded workDetailOf@ICONST_0#3:0to1: dead store to the inline marker $i$a$-forEach-CollectionsKt___CollectionsKt$mapNotNullTo$1$iv$iv, never read
+excluded workDetailOf@ICONST_0#3:0to-1: dead store to the inline marker $i$a$-forEach-CollectionsKt___CollectionsKt$mapNotNullTo$1$iv$iv, never read
+excluded workDetailOf@ICONST_0#4:0to1: dead store to the inline marker $i$a$-mapNotNull-WorkDetailKt$workDetailOf$reports$1, never read
+excluded workDetailOf@ICONST_0#4:0to-1: dead store to the inline marker $i$a$-mapNotNull-WorkDetailKt$workDetailOf$reports$1, never read
+excluded workDetailOf@ICONST_0#5:0to1: dead store to the inline marker $i$a$-let-CollectionsKt___CollectionsKt$mapNotNullTo$1$1$iv$iv, never read
+excluded workDetailOf@ICONST_0#5:0to-1: dead store to the inline marker $i$a$-let-CollectionsKt___CollectionsKt$mapNotNullTo$1$1$iv$iv, never read
+excluded workDetailOf@ICONST_0#6:0to1: dead store to the inline marker $i$f$sortedByDescending, never read
+excluded workDetailOf@ICONST_0#6:0to-1: dead store to the inline marker $i$f$sortedByDescending, never read
+excluded workDetailOf@ICONST_0#7:0to1: dead store to the inline marker $i$a$-takeIf-WorkDetailKt$workDetailOf$1, never read
+excluded workDetailOf@ICONST_0#7:0to-1: dead store to the inline marker $i$a$-takeIf-WorkDetailKt$workDetailOf$1, never read
+excluded workDetailOf@ICONST_1#0:1to2: a true that is only tested against zero
+excluded askedWork@ARETURN#1:returnNull: this return already returns null
+excluded workQuestion@ARETURN#1:returnNull: this return already returns null
+workDetailOf@IFEQ#0:negate killed: ClassCastException: class kotlinx.serialization.json.JsonNull cannot be cast to class kotlinx.serialization.json.JsonObject (kotlinx.serialization.json.JsonNull and kotlinx.serialization.json.JsonObject are in unnamed module of loader 'app')
+workDetailMissing@ICONST_0#0:0to1 killed: AssertionError: java.io.IOException: down
+workDetailOf@ARETURN#2:returnNull killed: AssertionError: expected:<WorkDetail(createdAt=2026-12-29T01:00:00.000Z, lastActivityAt=null, reason=null, activity=[])> but was:<null>
+text@IFNULL#0:negate killed: NullPointerException: Cannot invoke "kotlinx.serialization.json.JsonPrimitive.isString()" because "it" is null
+workDetailOf@ICONST_0#8:0to1 killed: AssertionError: expected:<WorkDetail(createdAt=2026-12-29T01:00:00.000Z, lastActivityAt=null, reason=null, activity=[])> but was:<WorkDetail(createdAt=2026-12-29T01:00:00.000Z, lastActivityAt=null, reason=, activity=[])>
+workDetailOf@IFEQ#3:negate killed: AssertionError: expected:<WorkDetail(createdAt=2026-12-29T01:00:00.000Z, lastActivityAt=null, reason=null, activity=[])> but was:<WorkDetail(createdAt=2026-12-29T01:00:00.000Z, lastActivityAt=null, reason=, activity=[])>
+workDetailOf@IFNULL#1:negate killed: AssertionError: expected:<WorkDetail(createdAt=2026-12-29T01:00:00.000Z, lastActivityAt=2026-12-29T02:00:00.000Z, reason=the whole reason, activity=[WorkReport(at=2026-12-29T01:20:00.000Z, kind=null, summary=first), WorkReport(at=2026-12-29T01:10:00.000Z, kind=progress, summary=second), WorkReport(at=2026-12-29T01:05:00.000Z, kind=new_kind, summary=third)])> but was:<WorkDetail(createdAt=2026-12-29T01:00:00.000Z, lastActivityAt=2026-12-29T02:00:00.000Z, reason=null, activity=[WorkReport(at=2026-12-29T01:20:00.000Z, kind=null, summary=first), WorkReport(at=2026-12-29T01:10:00.000Z, kind=progress, summary=second), WorkReport(at=2026-12-29T01:05:00.000Z, kind=new_kind, summary=third)])>
+workQuestion@ARETURN#0:returnNull killed: AssertionError: expected:<DecisionInfo(id=own, revision=1, ownerConv=main, scope=, workId=w1, sourceRequestId=, legacyActionId=null, method=unknown, permission=false, required=true, payload=null, bindingState=unknown, deadlineAt=null, status=pending, submissionId=null, submissionMode=null, answer=null, answerRoute=null, supersededBy=null, reason=null, createdAt=, updatedAt=, work=null, allowedActions=[], security=null)> but was:<null>
+workReportOf@IFNONNULL#0:negate killed: NullPointerException: Cannot invoke "kotlinx.serialization.json.JsonObject.get(Object)" because "$this$text" is null
+workReportToneOf@ARETURN#1:returnNull killed: NullPointerException: null cannot be cast to non-null type dev.zigmini.core.WorkTone
+workDetailOf@ICONST_0#8:0to-1 killed: AssertionError: expected:<WorkDetail(createdAt=2026-12-29T01:00:00.000Z, lastActivityAt=null, reason=null, activity=[])> but was:<WorkDetail(createdAt=2026-12-29T01:00:00.000Z, lastActivityAt=null, reason=, activity=[])>
+askedWork@IFNULL#0:negate killed: AssertionError: expected:<[w1, w2, w3, null, null, null]> but was:<[null, null, w9, null, null, null]>
+otherProblems@IFEQ#0:negate killed: AssertionError: expected:<[WorkStatusItem(kind=Work, id=silent, conv=main, title=title silent, state=Unresponsive, updatedAt=2026-12-29T02:03:00.000Z, reported=0, waitingFor=null, note=null, model=null, currentModel=null, childModels=[], heavy=null, stopped=false), WorkStatusItem(kind=Work, id=failed, conv=main, title=title failed, state=Failed, updatedAt=2026-12-29T02:01:00.000Z, reported=0, waitingFor=null, note=null, model=null, currentModel=null, childModels=[], heavy=null, stopped=false), WorkStatusItem(kind=Work, id=broken, conv=main, title=title broken, state=Broken, updatedAt=2026-12-29T02:02:00.000Z, reported=0, waitingFor=null, note=null, model=null, currentModel=null, childModels=[], heavy=null, stopped=false)]> but was:<[]>
+workTroubleCounts@ARETURN#0:returnNull killed: NullPointerException: null cannot be cast to non-null type kotlin.collections.List<kotlin.Pair<dev.zigmini.core.WorkItemState, kotlin.Int>>
+workTroubleCounts@IFLE#0:negate killed: AssertionError: expected:<[]> but was:<[(Failed, 0), (Broken, 0), (Unresponsive, 0)]>
+workDetailOf@IFNONNULL#1:negate killed: NullPointerException: Parameter specified as non-null is null: method dev.zigmini.core.WorkDetail.<init>, parameter createdAt
+workReportToneOf@IFNONNULL#0:negate killed: AssertionError: failed expected:<Danger> but was:<Plain>
+otherProblems@ARETURN#0:returnNull killed: NullPointerException: null cannot be cast to non-null type kotlin.collections.List<dev.zigmini.core.WorkStatusItem>
+otherProblems@IFNULL#0:negate killed: NullPointerException: Cannot invoke "dev.zigmini.core.WorkStatusItem.getId()" because "work" is null
+workTroubleCounts@ICONST_0#0:0to-1 killed: AssertionError: expected:<[(Broken, 1)]> but was:<[]>

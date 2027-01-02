@@ -1,0 +1,59 @@
+T-START 1798916001961
+T-KILL 1798916002179
+UP 50954 ppid 50829 1798916002468
+UP 50959 ppid 50954 1798916002631
+DOWN 50954 1798916002921 lived 453
+DOWN 50959 1798916002921 lived 290
+T-EXITED 1798916002974
+T-START 1798916010544
+T-KILL 1798916010746
+UP 51215 ppid 51089 1798916010964
+UP 51224 ppid 51215 1798916011165
+DOWN 51215 1798916011442 lived 478
+DOWN 51224 1798916011442 lived 277
+T-EXITED 1798916011492
+T-START 1798916019082
+T-KILL 1798916019291
+UP 51480 ppid 51356 1798916019524
+UP 51485 ppid 51480 1798916019686
+DOWN 51485 1798916019968 lived 282
+DOWN 51480 1798916020009 lived 485
+T-EXITED 1798916020042
+T-START 1798916027654
+T-KILL 1798916027861
+UP 51759 ppid 51619 1798916028102
+UP 51764 ppid 51759 1798916028264
+DOWN 51764 1798916028542 lived 278
+DOWN 51759 1798916028581 lived 479
+T-EXITED 1798916028606
+T-START 1798916036178
+T-KILL 1798916036383
+UP 52027 ppid 51895 1798916036617
+UP 52033 ppid 52027 1798916036819
+DOWN 52027 1798916037060 lived 443
+DOWN 52033 1798916037060 lived 241
+T-EXITED 1798916037110
+
+### 1 old test, slow exit (2.5 s)
+HELD 53373
+LET GO 53373
+AGENT_TOOL_POLICY_GATE_CLEANUP {"processesLeft":1,"action":"remove"}
+163 | 		console.log("AGENT_TOOL_POLICY_GATE_CLEANUP", JSON.stringify({ processesLeft: left.length, action: "remove" }));
++   "53373 <temp>/home/.omo/engines/senpi-desktop-engine/darwin-arm64/senpi-desktop-engine --stdio",
+(fail) a registered agent's stored grants for js_kernel_guard and thread_bind run nothing on the real engine; thread_close and thread_archive are pushed; a granted read still runs [10208.86ms]
+Ran 1 test across 1 file. [10.24s]
+### 2 fixed test, slow exit (2.5 s)
+HELD 53896
+LET GO 53896
+AGENT_TOOL_POLICY_GATE_CLEANUP {"processesLeft":0,"action":"remove"}
+(pass) a registered agent's stored grants for js_kernel_guard and thread_bind run nothing on the real engine; thread_close and thread_archive are pushed; a granted read still runs [10576.61ms]
+Ran 1 test across 1 file. [10.60s]
+### 3 fixed test, a process that stays (20 s)
+HELD 54470
+AGENT_TOOL_POLICY_GATE_CLEANUP {"processesLeft":1,"action":"remove"}
+168 | 		console.log("AGENT_TOOL_POLICY_GATE_CLEANUP", JSON.stringify({ processesLeft: left.length, action: "remove" }));
++   "54470 <temp>/home/.omo/engines/senpi-desktop-engine/darwin-arm64/senpi-desktop-engine --stdio",
+(fail) a registered agent's stored grants for js_kernel_guard and thread_bind run nothing on the real engine; thread_close and thread_archive are pushed; a granted read still runs [19948.45ms]
+Ran 1 test across 1 file. [19.97s]
+LET GO 54470
+### done

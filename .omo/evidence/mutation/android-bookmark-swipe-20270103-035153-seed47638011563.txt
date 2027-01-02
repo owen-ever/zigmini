@@ -1,0 +1,13 @@
+seed=47638011563 mutants=31 excluded=0 chosen=12
+messageSwipeEnd@IFEQ#3:negate killed: AssertionError: density=1.0: to the right marks, references on=true expected:<Bookmark> but was:<None>
+messageSwipeEnd@IFEQ#2:negate killed: AssertionError: density=1.0: to the right marks, references on=true expected:<Bookmark> but was:<None>
+messageSwipeEnd@ARETURN#0:returnNull killed: AssertionError: density=1.0: to the right marks, references on=true expected:<Bookmark> but was:<null>
+messageSwipeKeeps@FCONST_0#0:0.0to1.0 killed: AssertionError: dx=0.5 at its start=true bookmark offered=true expected:<true> but was:<false>
+messageSwipeMarks@IFEQ#0:negate killed: ComparisonFailure: expected:<북마크[]> but was:<북마크[ 지우기]>
+messageSwipeKeeps@ICONST_1#0:1to0 killed: AssertionError: dx=0.5 at its start=true bookmark offered=true expected:<true> but was:<false>
+messageSwipeKeeps@IFLE#0:boundary killed: AssertionError: dx=0.0 at its start=true bookmark offered=true expected:<false> but was:<true>
+messageSwipeKeeps@FCMPL#0:toFCMPG killed: AssertionError: dx=NaN at its start=true bookmark offered=true expected:<false> but was:<true>
+messageSwipeMarks$lambda$1@ICONST_1#0:1to2 killed: AssertionError: handled
+messageSwipeMarks@ICONST_0#1:0to-1 killed: NegativeArraySizeException: -1
+messageSwipeEnd@IFEQ#0:negate killed: AssertionError: density=1.0: to the left refers, bookmark offered=true expected:<Reference> but was:<None>
+messageSwipeOffset@IFEQ#1:negate killed: AssertionError: density=1.0 way=1.0 other side=true: follows expected:<10.0> but was:<0.0>

@@ -1,0 +1,19 @@
+seed=83008536454 mutants=57 excluded=6 chosen=12
+excluded referenceSwipeAdds@FCMPG#0:toFCMPL: FCMPL and FCMPG differ only when an operand is NaN; pointer positions and slops are finite
+excluded referenceSwipeStarted@FCMPL#0:toFCMPG: FCMPL and FCMPG differ only when an operand is NaN; pointer positions and slops are finite
+excluded referenceSwipeStarted@FCMPL#1:toFCMPG: FCMPL and FCMPG differ only when an operand is NaN; pointer positions and slops are finite
+excluded referenceSwipeCancels@FCMPL#0:toFCMPG: FCMPL and FCMPG differ only when an operand is NaN; pointer positions and slops are finite
+excluded referenceSwipeOffset@FCMPL#0:toFCMPG: FCMPL and FCMPG differ only when an operand is NaN; pointer positions and slops are finite
+excluded referenceSwipeOffset@IFLT#0:boundary: dx >= 0 and dx > 0 differ only at dx = 0, where the follow branch maxOf(0, -max) also gives 0 (bug 64 run, seed 2674525915231204)
+referenceSwipeActions$lambda$0@ICONST_1#0:1to0 killed: AssertionError: the action reports it handled the request
+referenceSwipeOffset@LDC#0:-64.0to0.0 killed: AssertionError: density=1.0: follows a short left drag expected:<-10.0> but was:<0.0>
+referenceSwipeStarted@IFLE#1:negate killed: AssertionError: left past the slop just before the long-press time starts
+referenceSwipeOffset@FCONST_0#0:0.0to1.0 killed: AssertionError: density=1.0: a sub-pixel right drag rests expected:<0.0> but was:<0.5>
+referenceSwipeStarted@IFGE#0:negate killed: AssertionError: left past the slop just before the long-press time starts
+referenceSwipeStarted@ICONST_1#0:1to0 killed: AssertionError: left past the slop just before the long-press time starts
+referenceSwipeStarted@ICONST_0#0:0to-1 killed: AssertionError: exactly the slop does not start
+referenceSwipeCancels@ICONST_1#0:1to2 killed: AssertionError: a clean horizontal move continues
+referenceSwipeCancels@IFNE#0:negate killed: AssertionError: a clean horizontal move continues
+referenceSwipeActions@ARETURN#0:returnNull killed: NullPointerException: null cannot be cast to non-null type kotlin.collections.List<*>
+referenceSwipeAdds@IFGT#0:negate killed: AssertionError: density=1.0: exactly 40.8dp adds
+referenceSwipeCancels@ICONST_1#1:1to2 killed: AssertionError: an event a child consumed cancels

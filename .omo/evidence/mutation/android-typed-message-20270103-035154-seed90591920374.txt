@@ -1,0 +1,27 @@
+seed=90591920374 mutants=45 excluded=14 chosen=12
+excluded typedCodeAt@ARETURN#0:returnNull: this return already returns null
+excluded typedQuoteAt@ARETURN#0:returnNull: this return already returns null
+excluded typedQuoteAt@ICONST_0#0:0to1: the ignoreCase of startsWith, which the call leaves out: its mask 2 is that bit, so false replaces this value
+excluded typedQuoteAt@ICONST_0#0:0to-1: the ignoreCase of startsWith, which the call leaves out: its mask 2 is that bit, so false replaces this value
+excluded typedQuoteAt@ICONST_2#0:2to3: the mask of startsWith: 3 adds the bit of the prefix, which has no default and is never read; 1 takes the 0 beside it, which is false like the default
+excluded typedQuoteAt@ICONST_2#0:2to1: the mask of startsWith: 3 adds the bit of the prefix, which has no default and is never read; 1 takes the 0 beside it, which is false like the default
+excluded typedTableAt@ICONST_1#0:1to2: the typed of tableAt: a boolean that is only tested against zero stays true
+excluded typedTableAt@ARETURN#0:returnNull: this return already returns null
+excluded typedTableAt@ICONST_0#0:0to1: the typed of tableCells, which the call leaves out: its mask 2 is that bit, so false replaces this value
+excluded typedTableAt@ICONST_0#0:0to-1: the typed of tableCells, which the call leaves out: its mask 2 is that bit, so false replaces this value
+excluded typedTableAt@ICONST_2#0:2to3: the mask of tableCells: 3 adds the bit of the line, which has no default and is never read; 1 takes the 0 beside it, which is false like the default
+excluded typedTableAt@ICONST_2#0:2to1: the mask of tableCells: 3 adds the bit of the line, which has no default and is never read; 1 takes the 0 beside it, which is false like the default
+excluded typedAsIs@ICONST_0#0:0to1: the limit of joinToString, which the call leaves out: its mask 62 has the bit of the limit (8), so -1 replaces this value
+excluded typedAsIs@ICONST_0#0:0to-1: the limit of joinToString, which the call leaves out: its mask 62 has the bit of the limit (8), so -1 replaces this value
+typedAsIs@ICONST_1#0:1to0 killed: ComparisonFailure: marks in a code block that does not end expected:<가
+typedBlockAt@IFNONNULL#0:negate killed: ComparisonFailure: a code block expected:<[const a = 1 < 2;
+typedBlockAt@ARETURN#0:returnNull killed: ComparisonFailure: a code block expected:<[const a = 1 < 2;
+typedAsIs@ARETURN#0:returnNull killed: ComparisonFailure: marks in a code block that does not end expected:<가
+typedTableAt@IF_ICMPGE#0:boundary killed: IndexOutOfBoundsException: Index 3 out of bounds for length 3
+typedCodeAt@IFEQ#0:negate killed: ComparisonFailure: a code block expected:<[const a = 1 < 2;
+typedTableAt@IFNONNULL#1:negate killed: ComparisonFailure: a table with more cells than its head expected:<[| a | b |
+typedCodeAt@IFNONNULL#0:negate killed: NullPointerException: Cannot invoke "kotlin.Pair.component1()" because "<local2>" is null
+typedAsIs@BIPUSH#0:62to61 killed: NullPointerException: Parameter specified as non-null is null: method kotlin.collections.CollectionsKt___CollectionsKt.joinToString, parameter prefix
+typedTableAt@IFNONNULL#0:negate killed: NullPointerException: Cannot invoke "kotlin.Pair.component1()" because "<local2>" is null
+typedTableAt@IF_ICMPGE#0:negate killed: ComparisonFailure: a table with more cells than its head expected:<[| a | b |
+typedTableAt@IF_ICMPLE#0:negate killed: ComparisonFailure: a table expected:<[항목 | 값
