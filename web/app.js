@@ -51,6 +51,7 @@ import { createWorkPage } from "./workpage.js";
 import { applyLook, readLook, readSteps, STEPS_KEYS, writeSpec, writeSteps, writeTheme } from "./look.js";
 import { arrive, keep, slideMark } from "./motion.js";
 import { decisionCommand, lastSentLabel, lastSentTooltip, nextLastSent } from "./lastsent.js";
+import { drawOutput } from "./tidy.js";
 import { installTooltips, placeTip } from "./tooltip.js";
 import { placeRow, unseenEvents } from "./chatorder.js";
 import { createOutbox } from "./outbox.js";
@@ -1046,7 +1047,7 @@ function renderProgress(e) {
 	const status = PROGRESS_STATES.includes(d.status) ? t(`progress.state.${d.status}`) : d.status;
 	el.dataset.state = d.status;
 	el.replaceChildren(icon, make("b", "", `${label} · ${status}`), make("span", "", d.summary ?? ""));
-	if (d.output) el.append(make("div", "progress-output", String(d.output).slice(0, 800)));
+	if (d.output) el.append(drawOutput(make("div", "progress-output"), String(d.output).slice(0, 800)));
 }
 
 const PROGRESS_KINDS = ["bash", "eval", "write", "edit", "read", "ask_user_question", "zgw_work_report"];

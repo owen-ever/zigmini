@@ -778,7 +778,9 @@ around a 16dp icon, memo text field filling the chat area, chat image max width 
   instructions carry main's name and the tag "main의 지시"; the user's own texts say how far they got ("직접 쓴 글 · 전달됨").
   One reply holds the work's words and steps until the answer that ends its turn (`joinsReply`). A step is a box of two lines
   (`deep`, the shape of the chat's steps): its icon, what it is and how it went, at its end what came out in `okInk` or
-  `dangerInk`, and under them its summary; a press shows all of the output. What the work says between two steps stands in such
+  `dangerInk`, and under them its summary; a press shows all of the output. That has its lines and indents in order (`StepOutput` with
+  core `TidyOutput.kt`, improvement 1115, the web's `web/tidy.js`): JSON is laid out, all else stays to the letter, one step further in is
+  16dp, for a tab too, and a long line goes on a step further in than it starts. What the work says between two steps stands in such
   a box too, 13sp / 19sp with its lists and tables. A question stands where it was asked, in the place of its own step, and
   the line at the left breaks behind it, as behind a message of the chat.
   Foot, above the field: while the work answers, a line with "지금 답만 멈추기"; for an ended work, a line on what a text does

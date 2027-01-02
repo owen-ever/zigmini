@@ -245,7 +245,9 @@ button:disabled { cursor: default; }
 .progress[data-state="failed"] > .i { color: var(--danger); }
 .progress > b { font-weight: 700; color: var(--ink); }
 .progress > span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
-.progress-output { flex-basis: 100%; white-space: pre-wrap; overflow-wrap: anywhere; }
+.progress-output { --step: 16px; flex-basis: 100%; white-space: pre-wrap; overflow-wrap: anywhere; tab-size: var(--step); }
+/* A line of the output (web/tidy.js). What doesn't fit goes on one step further in than the line starts, which is `--lead`. */
+.progress-output > div { --in: calc(var(--lead, 0px) + var(--step)); padding-left: var(--in); text-indent: calc(-1 * var(--in)); }
 .app.dev-hidden .thinking, .app.dev-hidden .msg.thinking-only { display: none; }
 /* Without the event panel only the newest step of an answer shows. */
 .app.dev-hidden .progress:has(+ .progress) { display: none; }

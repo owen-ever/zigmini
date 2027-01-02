@@ -156,6 +156,13 @@ too, in the same place as a wide page.
 Inside a piece the line has no hole: above a step it is as long as the room it crosses (`--row-under` and `--step-gap`), in both chats.
 Verification: test/unit/rows-web.test.ts and day-lines-web.test.ts (guards doubling as mutation watchers).
 
+What came out of a tool (`.progress-output`, `web/tidy.js`, improvement 1115): the text of the tool in the box, font and ink of its line, with its lines and
+indents in order. JSON is laid out as prettier does it; all else stays to the letter. One step further in is 16px (`--step`), for the JSON and for a
+tab in code. Each line has a box of its own, and what doesn't fit goes on one step further in than the line starts. No colours for the syntax, no fold
+and no limit to the height: the operator chose the order of the text alone.
+Verification: test/unit/tidy-web.test.ts (guards doubling as mutation watchers), with the table that the app reads too; `?tools=1` of
+test/preview/pages-server.ts.
+
 Day line (`.day-line`, `drawDays` in `web/rows.js`, improvement 901): above the first row of each day, in the main chat and in a work's
 conversation. The date stands in the middle, 12px/600 in `--ink-soft`, with a 1px `--line-strong` line at both sides and 14px above and
 10px below: "오늘 · 12월 30일", "어제 · 12월 29일", else the date with its weekday, and with its year when that is not this year. The day is

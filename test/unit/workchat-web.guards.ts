@@ -5,6 +5,7 @@ import type * as Chatorder from "../../web/chatorder.js";
 import type * as Decisions from "../../web/decisions.js";
 import type * as Profile from "../../web/profile.js";
 import type * as Rows from "../../web/rows.js";
+import type * as Tidy from "../../web/tidy.js";
 import type * as View from "../../web/workchat.js";
 import type { WorkChatHost, WorkChatView } from "../../web/workchat.js";
 import type { WorkChatDelivery, WorkChatRow, WorkChatWork } from "../../web/workchat-state.js";
@@ -35,6 +36,7 @@ export interface Modules {
 	/** The text files of web/ by their path from it. */
 	readonly web: ReadonlyMap<string, string>;
 	readonly rows: typeof Rows;
+	readonly tidy: typeof Tidy;
 	readonly todo: typeof WorkTodo;
 	readonly todoStrings: Readonly<Record<"en" | "ko", Readonly<Record<string, string>>>>;
 }
@@ -59,6 +61,7 @@ export const load = async (_src: string, root: string): Promise<Modules> => ({
 	workstatus: await import(join(root, "web/workstatus.js")),
 	web: new Map(textFiles(join(root, "web"))),
 	rows: await import(join(root, "web/rows.js")),
+	tidy: await import(join(root, "web/tidy.js")),
 	todo: await import(join(root, "web/worktodo.js")),
 	todoStrings: (await import(join(root, "web/i18n/worktodo.js")) as { readonly default: Modules["todoStrings"] }).default,
 });
@@ -373,6 +376,7 @@ function connected(m: Modules, { phone = false, clock = null as { now: number } 
 		syncCard: (decision: { id: string }) => void calls.push(`syncCard ${decision.id}`),
 		renderInboxList: () => void calls.push("renderInboxList"),
 		dismissWorkSlot: (id: string) => void calls.push(`slot ${id}`),
+		drawOutput: m.tidy.drawOutput,
 		showHeldCard: (card: { id: string }) => void calls.push(`held ${card.id}`),
 		documents: { refuseFiles: (_: El, files: readonly File[]) => { calls.push(`refuse ${files.map((file) => file.name).join()}`); return true; } },
 		uploadImage: async (file: File) => {
