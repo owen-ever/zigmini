@@ -65,7 +65,7 @@ import { APK_DIR, APK_PAGE_PATH, APK_PATH, APP_DOWNLOAD_LINK_PATH, APP_VERSION_P
 import { choseHomeWifi, encryptedUrl, enrollsEncrypted, PhoneListeners, type PhonePort, phonePorts, portNumbers, type SavedAccess } from "./phone-ports.ts";
 import { loadConfig } from "./config.ts";
 import { memoUpdatedData, parseMemoPatch } from "./memo-images.ts";
-import { BOOKMARK_PATH, BOOKMARK_UPDATED, readBookmark, saveBookmark } from "./bookmark.ts";
+import { BOOKMARK_PATH, BOOKMARK_UPDATED, bookmarkSnapshot, saveBookmark } from "./bookmark.ts";
 import { fixAgentName, readProfile, saveProfile } from "./profile.ts";
 import { FONTS_EVENT, FONTS_PATH, FontStore, handleFonts } from "./fonts.ts";
 import { handleProfileIcon, PROFILE_ICON_PATH, ProfileIcon, profileUpdated } from "./profile-icon.ts";
@@ -914,7 +914,7 @@ async function handleClient(ws: ServerWebSocket<Conn>, raw: string): Promise<voi
 				for (const r of reminders.pending(Date.now())) ws.send(envelope("reminder", r));
 				return;
 			}
-			ws.send(envelope("state.snapshot", { ...snapshot, bookmark: readBookmark(store), workStatus: workStatus.refresh(), ...(workChat ? { workChat: true } : {}), ...(workTodo ? { workTodo: true } : {}), ...snapshotCapabilities(msg.data, documentSelector !== null) }));
+			ws.send(envelope("state.snapshot", { ...snapshot, ...bookmarkSnapshot(store), workStatus: workStatus.refresh(), ...(workChat ? { workChat: true } : {}), ...(workTodo ? { workTodo: true } : {}), ...snapshotCapabilities(msg.data, documentSelector !== null) }));
 			if (ws.data.trusted) {
 				ws.send(envelope("device.list", deviceList()));
 			}

@@ -224,7 +224,7 @@ button:disabled { cursor: default; }
 .msg.mine .msg-text { max-width: min(100%, 560px); padding: 11px 17px; border: 1px solid var(--bubble-line); border-radius: var(--r-bubble); background: var(--bubble); font-weight: 500; line-height: 1.4; }
 .msg.mine .msg-read::before { content: "·"; margin-right: 8px; }
 .msg.mine .msg-ref-btn { order: -1; margin-left: 0; }
-.msg-ref-btn ~ .msg-state { margin-left: 0; }
+:is(.msg-ref-btn, .msg-mark-btn) ~ .msg-state { margin-left: 0; }
 .picking-ref .msg-ref-btn { opacity: 1; color: var(--accent-ink); }
 /* The date between the messages of two days (web/rows.js), with a thin line at both sides. A selection over it copies the messages alone. */
 .day-line { display: flex; align-items: center; gap: 12px; padding: 14px 0 10px; font-size: 12px; font-weight: 600; line-height: 17px; text-align: center; color: var(--ink-soft); user-select: none; -webkit-user-select: none; }
@@ -656,14 +656,27 @@ blockquote > .block-copy { float: right; margin: 4px 0 4px 8px; }
 .msg-mark-btn:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .bookmarked .msg-mark-btn { --i: var(--i-bookmark-filled); color: var(--accent-ink); }
 .msg.mine .msg-mark-btn { order: -1; }
+.msg.precomment .msg-mark-btn { margin-left: auto; }
 .msg.follow.bookmarked .msg-head { opacity: 1; }
-.msg.follow.bookmarked:not(:hover, :has(:focus-visible)) .msg-head { background: none; }
-.msg.follow.bookmarked:not(:hover, :has(:focus-visible)) .msg-head > :not(.msg-mark-btn) { visibility: hidden; }
-@media (hover: none) { .msg-mark-btn { opacity: 1; } }
+.app:not(.picking-ref) .msg.follow.bookmarked:not(:hover, :has(:focus-visible)) .msg-head { background: none; }
+.app:not(.picking-ref) .msg.follow.bookmarked:not(:hover, :has(:focus-visible)) .msg-head > :not(.msg-mark-btn) { visibility: hidden; }
+/* Where the button of every other message shows without a pointer, a later row shows its own in the same way (bug 1105). */
+@media (hover: none), (max-width: 640px) {
+	.msg-mark-btn, .msg.follow .msg-head { opacity: 1; }
+	.app:not(.picking-ref) .msg.follow:not(:hover, :has(:focus-visible)) .msg-head { background: none; }
+	.app:not(.picking-ref) .msg.follow:not(:hover, :has(:focus-visible)) .msg-head > :not(.msg-mark-btn) { visibility: hidden; }
+}
+/* A finger that pressed the button goes on pointing at the row until it touches something else. The rest of the heading stays away then. */
+@media (hover: none) {
+	.app:not(.picking-ref) .msg.follow:has(.msg-mark-btn:hover) .msg-head { background: none; }
+	.app:not(.picking-ref) .msg.follow:has(.msg-mark-btn:hover) .msg-head > :not(.msg-mark-btn) { visibility: hidden; }
+}
 @media (max-width: 640px) {
-	.msg-mark-btn { opacity: 1; min-width: 44px; min-height: 44px; }
+	.msg-mark-btn { min-width: 44px; min-height: 44px; }
 	.msg:not(.mine) .msg-mark-btn { position: relative; min-height: 22px; }
 	.msg:not(.mine) .msg-mark-btn::after { content: ""; position: absolute; inset: -12px -1px; }
+	/* Two notices of one line stand 30px apart: the press of the lower one ends under the button of the upper one. */
+	.msg.follow .msg-mark-btn::after { top: -8px; }
 }
 .msg-refs { display: flex; flex-direction: column; gap: 4px; margin: 4px 0; max-width: 640px; }
 .msg-ref { display: flex; align-items: baseline; gap: 6px; min-width: 0; font-size: 12px; color: var(--ink-soft); border: 1px dashed var(--line-strong); border-radius: 8px; padding: 4px 8px; }

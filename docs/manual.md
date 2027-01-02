@@ -84,7 +84,7 @@ Notice lines can also show up under the header.
 
 The ▲ button beside the message list jumps to your previous message. The ▼ button jumps to your next one. Double-click ▼ to jump to the bottom. An answer that is still coming doesn't move the list away from where you jumped or scrolled to. At the bottom, the list follows new text again.
 
-You can bookmark the place where you were reading. In the chat with your default agent, point at a message and a bookmark button shows beside **Reference**. Press it, and that message keeps a filled bookmark. A bookmark button also appears above ▲. It takes you back to the start of the marked message. If that message is older than what the list has loaded, the list loads back to it. After that, new messages don't move the list away from there. There's only one bookmark. Bookmark another message and it moves there; press the button of the marked message again to remove it. The gateway keeps the bookmark, so the web and the app show the same one.
+You can bookmark the place where you were reading. In the chat with your default agent, you can bookmark your own messages and the agent's, and also the short **Notice** it posts before longer work. Point at a message and a bookmark button shows. On a narrow screen such as a phone, or one you use with your fingers, it always shows. Press it, and that message keeps a filled bookmark. A bookmark button also appears above ▲. It takes you back to the start of the marked message. If that message is older than what the list has loaded, the list loads back to it. After that, new messages don't move the list away from there. There's only one bookmark. Bookmark another message and it moves there; press the button of the marked message again to remove it. The gateway keeps the bookmark, so the web and the app show the same one.
 
 A thin line with the date in the middle stands above the first message of each day: "Today · December 30", "Yesterday · December 29", then "Monday, December 28", with the year when it isn't this year. The day is the one of your device's time zone. When you load older messages of the same day, the line moves up to the first of them. ▲ and ▼ stop at that line, and it isn't copied with a selection. A work's conversation has the same line.
 
@@ -1172,7 +1172,7 @@ Slot states include **In progress**, **Waiting for input**, **Waiting**, **Waiti
 - The names of buttons, API key and sign-in code fields, and text you select with **Select all** aren't auto copied.
 - Code blocks and quotes in an answer have a **Copy** button under them. It copies only that block.
 - Swipe a message left to attach it as a reference. Up to 4 references.
-- Swipe a message right to bookmark it. There's one bookmark, the same as on the web. Swipe another message and it moves there. To remove it, swipe the marked message right again or tap its bookmark icon.
+- Swipe a message right to bookmark it. That works on your messages and on the agent's, and also on its short **Note** before longer work. If you've moved a table sideways, the swipe moves the table back first: swipe again once it's at its start, or swipe elsewhere on the message. There's one bookmark, the same as on the web. Swipe another message and it moves there. To remove it, swipe the marked message right again or tap its bookmark icon.
 - The memo's **Copy** button copies the memo text.
 
 ### 4.8 Voice

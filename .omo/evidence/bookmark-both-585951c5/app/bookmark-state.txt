@@ -1,0 +1,48 @@
+seed=3344224974400 mutants=47 excluded=9 chosen=38
+excluded bookmarkIn@ICONST_0#0:0to1: dead store to the inline marker $i$a$-let-BookmarkKt$bookmarkIn$1, never read
+excluded bookmarkIn@ICONST_0#0:0to-1: dead store to the inline marker $i$a$-let-BookmarkKt$bookmarkIn$1, never read
+excluded seqIn@ICONST_0#0:0to1: dead store to the inline marker $i$a$-let-BookmarkKt$seqIn$1, never read
+excluded seqIn@ICONST_0#0:0to-1: dead store to the inline marker $i$a$-let-BookmarkKt$seqIn$1, never read
+excluded rowInFocus@ICONST_0#0:0to1: dead store to the inline marker $i$f$indexOfFirst, never read
+excluded rowInFocus@ICONST_0#0:0to-1: dead store to the inline marker $i$f$indexOfFirst, never read
+excluded rowInFocus@ICONST_0#2:0to1: dead store to the inline marker $i$a$-indexOfFirst-BookmarkKt$rowInFocus$1, never read
+excluded rowInFocus@ICONST_0#2:0to-1: dead store to the inline marker $i$a$-indexOfFirst-BookmarkKt$rowInFocus$1, never read
+excluded rowInFocus@ICONST_1#0:1to2: non-zero 1 and 2 take the same IFEQ branch
+snapshotBookmark@ARETURN#0:returnNull killed: AssertionError: state.snapshot: a seq expected:<Bookmark(seq=5, notices=false)> but was:<null>
+bookmarkOf@ARETURN#0:returnNull killed: AssertionError: bookmark.updated: a seq expected:<Bookmark(seq=5, notices=false)> but was:<null>
+bookmarkIn@IFNULL#0:negate killed: AssertionError: state.snapshot: a seq expected:<Bookmark(seq=5, notices=false)> but was:<null>
+bookmarkIn@IFNONNULL#0:negate killed: AssertionError: state.snapshot: a seq expected:<Bookmark(seq=5, notices=false)> but was:<Bookmark(seq=null, notices=false)>
+bookmarkIn@IFNULL#1:negate killed: NullPointerException: Cannot invoke "dev.zigmini.core.SeqSaid.getSeq()" because "noted" is null
+bookmarkIn@IFNULL#2:negate killed: AssertionError: state.snapshot: a seq expected:<Bookmark(seq=5, notices=false)> but was:<Bookmark(seq=5, notices=true)>
+bookmarkIn@ICONST_1#0:1to2 killed: AssertionError: state.snapshot: a message, from a gateway that takes notices expected:<Bookmark(seq=5, notices=true)> but was:<Bookmark(seq=5, notices=false)>
+bookmarkIn@ICONST_1#0:1to0 killed: AssertionError: state.snapshot: a message, from a gateway that takes notices expected:<Bookmark(seq=5, notices=true)> but was:<Bookmark(seq=5, notices=false)>
+bookmarkIn@ICONST_0#1:0to1 killed: AssertionError: state.snapshot: a seq expected:<Bookmark(seq=5, notices=false)> but was:<Bookmark(seq=5, notices=true)>
+bookmarkIn@ICONST_0#1:0to-1 killed: AssertionError: state.snapshot: a seq expected:<Bookmark(seq=5, notices=false)> but was:<Bookmark(seq=5, notices=true)>
+bookmarkIn@ARETURN#0:returnNull killed: AssertionError: state.snapshot: a seq expected:<Bookmark(seq=5, notices=false)> but was:<null>
+seqIn@IFEQ#0:negate killed: AssertionError: state.snapshot: a seq expected:<Bookmark(seq=5, notices=false)> but was:<null>
+seqIn@IFNULL#0:negate killed: AssertionError: state.snapshot: a seq expected:<Bookmark(seq=5, notices=false)> but was:<null>
+seqIn@IFEQ#1:negate killed: AssertionError: state.snapshot: a seq expected:<Bookmark(seq=5, notices=false)> but was:<Bookmark(seq=null, notices=true)>
+seqIn@IFEQ#2:negate killed: NullPointerException: Cannot invoke "kotlinx.serialization.json.JsonPrimitive.isString()" because "value" is null
+seqIn@IFEQ#3:negate killed: AssertionError: state.snapshot: a seq expected:<Bookmark(seq=5, notices=false)> but was:<null>
+seqIn@IFNULL#1:negate killed: AssertionError: state.snapshot: a seq expected:<Bookmark(seq=5, notices=false)> but was:<null>
+seqIn@ARETURN#0:returnNull killed: AssertionError: state.snapshot: a seq expected:<Bookmark(seq=5, notices=false)> but was:<null>
+bookmarkSeq@IFEQ#0:negate killed: ClassCastException: class dev.zigmini.core.ChatItem$System cannot be cast to class dev.zigmini.core.ChatItem$Bot (dev.zigmini.core.ChatItem$System and dev.zigmini.core.ChatItem$Bot are in unnamed module of loader 'app')
+bookmarkSeq@IFEQ#1:negate killed: AssertionError: a notice before the work expected:<4> but was:<-1>
+bookmarkSeq@IFNULL#0:negate killed: NullPointerException: Cannot invoke "dev.zigmini.core.MessageReference.getSeq()" because the return value of "dev.zigmini.core.ChatKt.reference(dev.zigmini.core.ChatItem)" is null
+bookmarkSeq@ARETURN#0:returnNull killed: AssertionError: a notice before the work expected:<4> but was:<-1>
+offeredOn@IFEQ#0:negate killed: ClassCastException: class dev.zigmini.core.ChatItem$User cannot be cast to class dev.zigmini.core.ChatItem$Bot (dev.zigmini.core.ChatItem$User and dev.zigmini.core.ChatItem$Bot are in unnamed module of loader 'app')
+offeredOn@IFEQ#1:negate killed: AssertionError: marked=null notices=false: a notice expected:<null> but was:<3>
+offeredOn@IFNE#0:negate killed: AssertionError: marked=null notices=true: a notice expected:<3> but was:<null>
+offeredOn@ARETURN#0:returnNull killed: AssertionError: marked=null notices=true: a notice expected:<3> but was:<null>
+rowInFocus@ICONST_0#1:0to1 killed: AssertionError: a notice before the work expected:<4> but was:<5>
+rowInFocus@ICONST_0#1:0to-1 killed: AssertionError: a notice before the work expected:<4> but was:<3>
+rowInFocus@IFEQ#0:negate killed: AssertionError: a notice before the work expected:<4> but was:<-1>
+rowInFocus@IFNULL#0:negate killed: AssertionError: a notice before the work expected:<4> but was:<-1>
+rowInFocus@IFNONNULL#0:negate killed: NullPointerException: Cannot invoke "java.lang.Long.longValue()" because the return value of "dev.zigmini.core.BookmarkKt.bookmarkSeq(dev.zigmini.core.ChatItem)" is null
+rowInFocus@IFNE#0:negate killed: AssertionError: a notice before the work expected:<4> but was:<1>
+rowInFocus@ICONST_1#0:1to0 killed: AssertionError: a notice before the work expected:<4> but was:<-1>
+rowInFocus@ICONST_0#3:0to1 killed: AssertionError: a notice before the work expected:<4> but was:<0>
+rowInFocus@ICONST_0#3:0to-1 killed: AssertionError: a notice before the work expected:<4> but was:<0>
+rowInFocus@IFEQ#1:negate killed: AssertionError: a notice before the work expected:<4> but was:<0>
+rowInFocus@ICONST_M1#0:-1to0 killed: AssertionError: not loaded expected:<-1> but was:<0>
+rowInFocus@ICONST_M1#0:-1to-2 killed: AssertionError: not loaded expected:<-1> but was:<-2>

@@ -7,6 +7,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
@@ -69,7 +70,7 @@ class BookmarkScreenTest {
     private fun open() {
         val actions = AppActions(
             addReference = { referred += it },
-            setBookmark = { asked += it; state = state.copy(bookmark = Bookmark(it)) },
+            setBookmark = { asked += it; state = state.copy(bookmark = state.bookmark!!.copy(seq = it)) },
             openBookmark = { state = state.copy(focusBookmark = state.bookmark?.seq) },
             focusHandled = { state = state.copy(focusAction = null, focusBookmark = null) },
         )
@@ -97,7 +98,7 @@ class BookmarkScreenTest {
 
     private fun words(text: String) = rule.onNodeWithText(text, substring = true).getUnclippedBoundsInRoot()
 
-    private fun talkBack(seq: Long) = rule.onNodeWithTag("reference-action-$seq").fetchSemanticsNode().config.getOrNull(SemanticsActions.CustomActions).orEmpty()
+    private fun talkBack(seq: Long) = rule.onAllNodesWithTag("reference-action-$seq").fetchSemanticsNodes().flatMap { it.config.getOrNull(SemanticsActions.CustomActions).orEmpty() }
 
     @Test fun aSwipeToTheRightMarksAndTheSameAgainRemovesTheMark() {
         open()
@@ -217,6 +218,94 @@ class BookmarkScreenTest {
             rule.waitForIdle()
             rule.onNodeWithTag("bookmark-$seq").assertIsDisplayed()
             assertEquals("marked $seq", before, texts.map(::words))
+        }
+    }
+
+    /** A table that is wider than the screen keeps the pulls that move it. At its start one to the right moves nothing, so that one marks the message. */
+    @Test fun aWideTableKeepsThePullsThatMoveIt() {
+        val columns = List(8) { "a wide column $it" }
+        val table = listOf(columns, columns.map { "---" }, columns).joinToString("\n") { it.joinToString(" | ", "| ", " |") }
+        state = chat(listOf(talk.first(), ChatItem.Bot("b2", at, "$table\n\nwords under it", streaming = false, sourceSeq = 2)))
+        open()
+        val range = rule.onNodeWithTag("md-table", useUnmergedTree = true).fetchSemanticsNode().config[SemanticsProperties.HorizontalScrollAxisRange]
+        fun pull(dp: Float) {
+            rule.onNodeWithTag("md-table", useUnmergedTree = true).performTouchInput {
+                val start = Offset(width * 0.5f, height * 0.5f)
+                down(start)
+                for (step in 1..10) moveTo(start + Offset(dp.dp.toPx() * step / 10, 0f))
+                // At rest before it lifts, so that the table doesn't roll on.
+                advanceEventTime(300)
+                moveBy(Offset.Zero)
+                up()
+            }
+            rule.waitForIdle()
+        }
+        assertEquals(0f, range.value(), 0f)
+        pull(-120f)
+        val moved = range.value()
+        assertTrue("the table moved to the left: $moved of ${range.maxValue()}", moved > 0f)
+        pull(60f)
+        assertTrue("and back to the right: ${range.value()}", range.value() < moved)
+        assertEquals("neither pull was for the message", emptyList<Long?>() to emptyList<Long>(), asked to referred)
+        pull(200f)
+        assertEquals("back at its start", 0f, range.value(), 0f)
+        assertEquals("a pull that began on its way there is still the table's", emptyList<Long?>(), asked)
+        pull(60f)
+        assertEquals(listOf<Long?>(2), asked)
+        pull(-60f)
+        assertEquals("to the left it is the table's from its start on", emptyList<Long>(), referred)
+    }
+
+    /** Main's two notices before an answer: the first has the head of the reply, the second has none. */
+    private val notices = listOf(
+        talk.first(), ChatItem.Bot("p4", at, "a note before the work", streaming = false, sourceSeq = 4, precomment = true),
+        ChatItem.Bot("p5", at, "a second note", streaming = false, sourceSeq = 5, precomment = true), talk.last(),
+    )
+
+    @Test fun aNoticeTakesTheBookmarkAndNoReference() {
+        state = chat(notices, Bookmark(null, notices = true))
+        open()
+        for ((key, seq) in listOf("p4" to 4L, "p5" to 5L)) {
+            asked.clear()
+            swipe(key, 60f)
+            assertEquals(listOf<Long?>(seq), asked)
+            assertTakesAFinger("bookmark-$seq")
+            swipe(key, -60f)
+            assertEquals("a notice can't be referred to", emptyList<Long>(), referred)
+            assertEquals(listOf("Remove the bookmark"), talkBack(seq).map { it.label })
+            rule.onNodeWithTag("bookmark-$seq").performClick()
+            rule.waitForIdle()
+            assertEquals(listOf(seq, null), asked)
+            assertEquals(listOf("Bookmark"), talkBack(seq).map { it.label })
+        }
+    }
+
+    @Test fun aGatewayThatTakesNoNoticeOffersNoneOnIt() {
+        state = chat(notices, Bookmark(null))
+        open()
+        for ((key, seq) in listOf("p4" to 4L, "p5" to 5L)) {
+            rule.onNodeWithTag("reference-message-$key").assertDoesNotExist()
+            assertEquals(emptyList<String>(), talkBack(seq).map { it.label })
+        }
+        swipe("u1", 60f)
+        assertEquals("the messages have it as before", listOf<Long?>(1), asked)
+    }
+
+    @Test fun aMarkOnANoticeMovesNothingAndLiesOnNoWords() {
+        state = chat(notices, Bookmark(null, notices = true))
+        open()
+        val texts = listOf("my question", "a note before the work", "a second note", "second answer")
+        val before = texts.map(::words)
+        for (seq in 4L..5L) {
+            state = state.copy(bookmark = Bookmark(seq, notices = true))
+            rule.waitForIdle()
+            assertEquals("marked $seq", before, texts.map(::words))
+            val (x, y) = place("bookmark-$seq").let { (it.left + it.right) / 2 to (it.top + it.bottom) / 2 }
+            if (seq == 5L) assertTrue("the mark at $y is nearer to its own words than to the ones above", before[2].top - y < y - before[1].bottom)
+            for ((text, at) in texts.zip(before)) {
+                val beside = x + 6.5.dp <= at.left || x - 6.5.dp >= at.right
+                assertTrue("the mark at $x, $y and \"$text\" at $at", beside || y + 6.5.dp <= at.top || y - 6.5.dp >= at.bottom)
+            }
         }
     }
 

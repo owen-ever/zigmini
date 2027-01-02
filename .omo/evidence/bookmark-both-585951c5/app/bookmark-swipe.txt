@@ -1,0 +1,32 @@
+seed=3343829543816 mutants=31 excluded=0 chosen=31
+messageSwipeEnd@IFEQ#0:negate killed: AssertionError: density=1.0: to the left refers, bookmark offered=true expected:<Reference> but was:<None>
+messageSwipeEnd@IFEQ#1:negate killed: AssertionError: density=1.0: to the right marks, references on=true expected:<Bookmark> but was:<Reference>
+messageSwipeEnd@IFEQ#2:negate killed: AssertionError: density=1.0: to the right marks, references on=true expected:<Bookmark> but was:<None>
+messageSwipeEnd@IFEQ#3:negate killed: AssertionError: density=1.0: to the right marks, references on=true expected:<Bookmark> but was:<None>
+messageSwipeEnd@ARETURN#0:returnNull killed: AssertionError: density=1.0: to the right marks, references on=true expected:<Bookmark> but was:<null>
+messageSwipeOffset@IFEQ#0:negate killed: AssertionError: density=1.0 way=-1.0 other side=true: follows expected:<-10.0> but was:<0.0>
+messageSwipeOffset@FCONST_0#0:0.0to1.0 killed: AssertionError: density=1.0 way=1.0 other side=false: follows expected:<10.0> but was:<11.0>
+messageSwipeOffset@IFEQ#1:negate killed: AssertionError: density=1.0 way=1.0 other side=true: follows expected:<10.0> but was:<0.0>
+messageSwipeOffset@FCONST_0#1:0.0to1.0 killed: AssertionError: density=1.0 way=1.0 other side=true: rests where this side does nothing expected:<0.0> but was:<-1.0>
+messageSwipeOffset@FSUB#0:toFADD killed: AssertionError: density=1.0 way=1.0 other side=true: follows expected:<10.0> but was:<-10.0>
+messageSwipeKeeps@IFEQ#0:negate killed: AssertionError: dx=0.5 at its start=true bookmark offered=true expected:<true> but was:<false>
+messageSwipeKeeps@IFEQ#1:negate killed: AssertionError: dx=0.5 at its start=true bookmark offered=true expected:<true> but was:<false>
+messageSwipeKeeps@FCONST_0#0:0.0to1.0 killed: AssertionError: dx=0.5 at its start=true bookmark offered=true expected:<true> but was:<false>
+messageSwipeKeeps@FCMPL#0:toFCMPG killed: AssertionError: dx=NaN at its start=true bookmark offered=true expected:<false> but was:<true>
+messageSwipeKeeps@IFLE#0:negate killed: AssertionError: dx=-60.0 at its start=true bookmark offered=true expected:<false> but was:<true>
+messageSwipeKeeps@IFLE#0:boundary killed: AssertionError: dx=0.0 at its start=true bookmark offered=true expected:<false> but was:<true>
+messageSwipeKeeps@ICONST_1#0:1to2 killed: AssertionError: dx=0.5 at its start=true bookmark offered=true expected:<true> but was:<false>
+messageSwipeKeeps@ICONST_1#0:1to0 killed: AssertionError: dx=0.5 at its start=true bookmark offered=true expected:<true> but was:<false>
+messageSwipeKeeps@ICONST_0#0:0to1 killed: AssertionError: dx=-60.0 at its start=true bookmark offered=true expected:<false> but was:<true>
+messageSwipeKeeps@ICONST_0#0:0to-1 killed: AssertionError: dx=-60.0 at its start=true bookmark offered=true expected:<false> but was:<true>
+messageSwipeMarks@IFNONNULL#0:negate killed: NoSuchElementException: List is empty.
+messageSwipeMarks@IFEQ#0:negate killed: ComparisonFailure: expected:<북마크[]> but was:<북마크[ 지우기]>
+messageSwipeMarks@ICONST_0#0:0to1 killed: NullPointerException: Parameter specified as non-null is null: method kotlin.collections.MapsKt__MapsJVMKt.mapOf, parameter pair
+messageSwipeMarks@ICONST_0#0:0to-1 killed: NegativeArraySizeException: -1
+messageSwipeMarks@ICONST_0#1:0to1 killed: NullPointerException: Parameter specified as non-null is null: method kotlin.collections.MapsKt__MapsJVMKt.mapOf, parameter pair
+messageSwipeMarks@ICONST_0#1:0to-1 killed: NegativeArraySizeException: -1
+messageSwipeMarks@ARETURN#0:returnNull killed: NullPointerException: null cannot be cast to non-null type kotlin.collections.List<*>
+messageSwipeMarks$lambda$0@ICONST_1#0:1to2 killed: AssertionError: handled
+messageSwipeMarks$lambda$0@ICONST_1#0:1to0 killed: AssertionError: handled
+messageSwipeMarks$lambda$1@ICONST_1#0:1to2 killed: AssertionError: handled
+messageSwipeMarks$lambda$1@ICONST_1#0:1to0 killed: AssertionError: handled
