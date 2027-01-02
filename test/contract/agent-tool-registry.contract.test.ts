@@ -3,6 +3,7 @@ import { mkdirSync, mkdtempSync, readFileSync, realpathSync, watch, writeFileSyn
 import { homedir, tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { removeOwnedTemp } from "../fixtures/owned-temp.ts";
+import { awaitExits } from "../../host/omo-bridge/agent-execution.ts";
 import * as catalog from "../../src/agent/tool-catalog.ts";
 import { verifyPinnedEngine } from "../fixtures/contract-engine.ts";
 import REGISTRY from "../unit/agent-isolation-t01.registry.json";
@@ -176,7 +177,11 @@ test("every tool the real engine E2 registers maps to exactly one catalog route 
 				.reduce<Record<string, number>>((count, entry) => ({ ...count, [entry.split(":").at(-1)!]: (count[entry.split(":").at(-1)!] ?? 0) + 1 }), {}))) }));
 	} finally {
 		if (child && child.exitCode === null && child.signalCode === null) { child.kill("SIGKILL"); await child.exited; }
-		const left = Bun.spawnSync(["ps", "-axo", "pid=,command="]).stdout.toString().split("\n").filter((line) => line.includes(temp));
+		const owned = () => Bun.spawnSync(["ps", "-axo", "pid=,command="]).stdout.toString().split("\n").filter((line) => line.includes(temp));
+		// What the engine started may end a moment after it, so its exit is awaited by the kernel's exit event (bounded). A process that stays is
+		// in the second list.
+		awaitExits(owned().map((line) => Number(line.trim().split(/\s+/)[0])), 10);
+		const left = owned();
 		removeOwnedTemp(temp);
 		console.log("AGENT_TOOL_REGISTRY_CLEANUP", JSON.stringify({ processesLeft: left.length, action: "remove" }));
 		expect(left).toEqual([]);
