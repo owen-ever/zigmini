@@ -4,6 +4,9 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- Release evidence: the publish records of 4.3.1-beta (work 22b6769f): the pack, the publish metadata, the checks before the publish (a fresh install 9/0, the setup page 11/0, the update from 4.3.0-beta 10/0) and the update of the operator's Mac. Why: they show which package was published, and that it installs and updates. Docs only; no behavior change.
+- Patch notes: recorded 1125, seen in the log of the operator's Mac (work 22b6769f): giving a model to the sessions without one stops at a session that is already closed. Docs only.
+
 ## 4.3.1-beta - 2027-01-03
 
 Regular release, Android versionCode 73, engine `0.0.8-beta` as before (based on OMO 5.1.188). Only the last number goes up, because this version fixes bugs and makes small improvements to what is there. Fixed in the gateway and on the web page: 713, 880, 987, 1077, 1078, 1085 and 1105. Fixed in the app: 880, 1067, 1070, 1072, 1074, 1105 and 1120. Improved: 1071, 1073, 1075 (the command of Aside on Windows; its advice in the manual is still open), 1076 and 1115 (what comes out of a tool is laid out). The release notes are in `docs/releases/4.3.1-beta.md` and its Korean version.

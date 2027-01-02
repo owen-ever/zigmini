@@ -1,0 +1,26 @@
+The update of the operator's Mac from 4.3.0-beta to the published 4.3.1-beta (January 3, 2027, KST, work 22b6769f).
+The package on npm is the checked one: sha256 8d08d1601738df2216bf7da829a541ac440b75dd47ba4ae26a2ab234363eb99c.
+
+How long npm took:
+04:07:58 the checks before the publish had passed, and the package was sent. 04:14:58 npm named the version, and it was latest. 04:18:16 npm gave out the
+         file. So the file came 3 minutes 18 seconds after the name, as with 4.3.0-beta (about 3 minutes).
+
+Checks before the publish, each in an isolated home, all without a failure: a fresh install (9 steps), the setup page (11) and the update from 4.3.0-beta
+(10). The name check ran on the dev commit ffd0b0164 against v3.3.1-beta to v4.3.0-beta: no mismatch, exit code 0. The start file for Windows in the
+GitHub release `setup` is the one of the tag (sha256 fbc5ac18...), so it wasn't uploaded again.
+
+The update: 04:18:28 `zigmini update 4.3.1-beta`, without --force; no inbox card stopped it. 04:18:58 it ends with exit code 0: ok=true, rolledBack=false.
+The engine stays 0.0.8-beta. The installed build is ca83262d3, the commit of the tag. The sessions moved from slot a to slot b, and the engine of 4.3.0-beta
+has ended.
+
+Checked after it: /api/health says omo=ready. Two works ran during the update, 3bc10779 and this one. Both are in the same session as before: this one went on by
+itself, and 3bc10779 used a tool and finished its answer 20 seconds after the restart. Nobody looked at the page in a browser for this record.
+
+/api/health says accounts.ready=false two minutes after the restart. That means "not read yet", not a problem: the gateway keeps what it read last, and nobody had
+opened the accounts since the restart (src/model-accounts.ts:34). The models answer.
+
+Seen in the log: "accounts model handoff failed: get_state: unknown_session". It's in the log 9,734 times, most of them from versions before this one. It is
+1125 in the patch notes.
+
+Not done, as it wasn't asked for: the app on the phone. The signed app (versionCode 73) is zigmini.apk of the GitHub pre-release v4.3.1-beta,
+sha256 ac637a0333bcbf50fd845b9490a551c9b9d660238ceef455a0b6231076ad40db.
