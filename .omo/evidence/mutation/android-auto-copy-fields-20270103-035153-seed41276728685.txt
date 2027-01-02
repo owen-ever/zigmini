@@ -1,0 +1,11 @@
+seed=41276728685 mutants=10 excluded=1 chosen=9
+excluded shows@ARETURN#0:returnNull: the first return is the one for a selection that was copied already, and it returns null itself
+shows@IFNULL#0:negate killed: AssertionError: expected:<alpha> but was:<null>
+selectsAll@ICONST_1#0:1to0 killed: AssertionError: expected:<null> but was:<alpha beta alpha>
+shows@IFEQ#0:negate killed: AssertionError: expected:<alpha> but was:<null>
+shows@IFEQ#1:negate killed: AssertionError: expected:<alpha> but was:<null>
+closes@ICONST_0#0:0to-1 killed: AssertionError: the window has the focus: true expected:<alpha> but was:<null>
+selectsAll@ICONST_1#0:1to2 killed: AssertionError: expected:<null> but was:<alpha beta alpha>
+closes@ICONST_0#0:0to1 killed: AssertionError: the window has the focus: true expected:<alpha> but was:<null>
+shows@ARETURN#1:returnNull killed: AssertionError: expected:<alpha> but was:<null>
+closes@IFEQ#0:negate killed: AssertionError: expected:<null> but was:<alpha>

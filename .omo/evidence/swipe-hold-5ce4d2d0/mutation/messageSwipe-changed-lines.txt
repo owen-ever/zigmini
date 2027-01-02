@@ -1,0 +1,39 @@
+Mutants of the changed lines of messageSwipe (ChatScreen.kt), 2027-01-02 18:04 to 18:16 KST, with the recorded paths in the tests. Each run
+starts the tests with one mutant, named in ZGW_MUTANT; "none" is the code as it is. Tests: SwipeHoldScreenTest and BookmarkScreenTest.
+No mutant survived. An earlier run with made-up paths (seed 357846484358504) killed the same ten.
+
+seed=400812069988315 mutants=10
+none PASSED
+consume-negated failed: aScrollMovesTheListAsIfThereWereNoSwipe aSideThatDoesNothingLeavesTheFingerToTheList everySwipeAddsTheReferenceAndMovesNoList twoPressesAndADragStillSelectWords 
+taken-never failed: aWideTableKeepsThePullsThatMoveIt theRowFollowsTheFingerToTheRightUpTo64DpAndComesBack twoPressesAndADragStillSelectWords 
+no-consume failed: aSideThatDoesNothingLeavesTheFingerToTheList everySwipeAddsTheReferenceAndMovesNoList 
+consume-after-cancel failed: aSecondFingerEndsTheSwipeAndScrolls 
+offered-always failed: aSideThatDoesNothingLeavesTheFingerToTheList 
+pass-main-to-final failed: aSideThatDoesNothingLeavesTheFingerToTheList aSwipeThatStopsAMovingListIsStillASwipe everySwipeAddsTheReferenceAndMovesNoList theSameSwipesToTheRightSetTheBookmark theSwipesHoldBetweenTheScrollsAsTheyCame 
+offered-swapped failed: aSideThatDoesNothingLeavesTheFingerToTheList 
+consume-before-start failed: aScrollMovesTheListAsIfThereWereNoSwipe aSideThatDoesNothingLeavesTheFingerToTheList aWideTableKeepsThePullsThatMoveIt twoPressesAndADragStillSelectWords 
+table-never-keeps failed: aWideTableKeepsThePullsThatMoveIt 
+height-is-zero failed: aScrollMovesTheListAsIfThereWereNoSwipe 
+EXIT 0
+
+How the mutants stand in the code (diff to the branch):
+
+1277a1278,1279
+> private val MUTANT = System.getenv("ZGW_MUTANT").orEmpty()
+> 
+1293c1295
+<                 val event = awaitPointerEvent()
+---
+>                 val event = if (MUTANT == "pass-main-to-final") awaitPointerEvent(PointerEventPass.Final) else awaitPointerEvent()
+1298,1300c1300,1302
+<                 val taken = change.isConsumed && !messageSwipeKeeps(distance.x, atStart, right)
+<                 val offered = if (distance.x < 0f) left else right
+<                 if (offered) started = referenceSwipeStarted(started, elapsed, longPress, distance.x, distance.y, viewConfiguration.touchSlop)
+---
+>                 val taken = when (MUTANT) { "table-never-keeps" -> change.isConsumed; "taken-never" -> false; else -> change.isConsumed && !messageSwipeKeeps(distance.x, atStart, right) }
+>                 val offered = if (MUTANT == "offered-always") true else if ((distance.x < 0f) != (MUTANT == "offered-swapped")) left else right
+>                 if (offered) started = referenceSwipeStarted(started, elapsed, longPress, distance.x, if (MUTANT == "height-is-zero") 0f else distance.y, viewConfiguration.touchSlop)
+1302c1304
+<                 if (started && !cancelled) change.consume()
+---
+>                 if (when (MUTANT) { "no-consume" -> false; "consume-before-start" -> !cancelled; "consume-after-cancel" -> started; "consume-negated" -> !started && !cancelled; else -> started && !cancelled }) change.consume()

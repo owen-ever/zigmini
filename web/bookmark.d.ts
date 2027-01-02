@@ -1,5 +1,5 @@
 export interface Bookmark {
-	readonly offer: (row: HTMLElement) => void;
+	readonly offer: (row: HTMLElement, seq: number) => void;
 	readonly receive: (seq: number | null) => void;
 	readonly show: () => void;
 }

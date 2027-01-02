@@ -161,11 +161,17 @@ fun envelopeOf(root: JsonObject): Envelope? {
 fun Envelope.historyEvents(): List<Envelope> =
     (obj["events"] as? kotlinx.serialization.json.JsonArray)?.mapNotNull { (it as? JsonObject)?.let(::envelopeOf) }.orEmpty()
 
+/** The answer that is being written while the gateway makes a `history` reply: all it has sent of its [text], and the time [at] of the reply. */
+data class LiveAnswer(val itemId: String, val text: String, val at: String)
+
 /** A `history` reply: the newest page, an older page (`before`) or the events missed since a reconnect (`after`). */
-data class HistoryPage(val conv: String, val mode: String, val events: List<Envelope>, val hasMore: Boolean?, val reset: Boolean)
+data class HistoryPage(val conv: String, val mode: String, val events: List<Envelope>, val hasMore: Boolean?, val reset: Boolean, val live: LiveAnswer? = null)
 
 fun Envelope.historyPage(): HistoryPage =
-    HistoryPage(str("conv") ?: conv, str("mode") ?: "latest", historyEvents(), obj.bool("hasMore"), obj.bool("reset") ?: false)
+    HistoryPage(
+        str("conv") ?: conv, str("mode") ?: "latest", historyEvents(), obj.bool("hasMore"), obj.bool("reset") ?: false,
+        obj.obj("live").let { live -> live.str("itemId")?.let { LiveAnswer(it, live.str("text").orEmpty(), ts) } },
+    )
 
 /** A schedule reminder the gateway pushes to paired app devices; it re-sends unacknowledged ones on every `hello`. */
 data class Reminder(
@@ -291,7 +297,7 @@ fun pairingStatusOf(httpStatus: Int, body: String): PairingStatus {
 
 /**
  * `GET /api/settings/voice`: the gateway's voice setting from a 2xx `{"enabled":boolean}`. Any other answer (an older
- * gateway's 404, an error, a malformed body) is null: the setting is unknown and the app keeps voice on.
+ * gateway's 404, an error, a malformed body) is null: it says nothing, and the app keeps what it knew.
  */
 fun voiceEnabledOf(httpStatus: Int, body: String): Boolean? {
     if (httpStatus !in 200..299) return null

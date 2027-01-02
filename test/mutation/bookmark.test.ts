@@ -9,7 +9,7 @@ import { MUTATION_REGIONS } from "../unit/bookmark.guards.ts";
 
 const SPEC: GuardSpec = {
 	module: join(import.meta.dir, "../unit/bookmark.guards.ts"),
-	copy: ["src", "web/bookmark.js", "web/i18n.js", "web/i18n/bookmark.js", "web/app.js"],
+	copy: ["src", "web/bookmark.js", "web/i18n.js", "web/i18n/bookmark.js", "web/reference.js", "web/i18n/reference.js", "web/app.js"],
 };
 
 /** Mutants that cannot change behavior, with the reason. A surviving mutant not listed here fails the run. */

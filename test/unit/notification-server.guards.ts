@@ -81,16 +81,19 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(t.sent.length, 1);
 		strictEqual(t.notifications.settings().mode, "inbox-only");
 	}) },
-	{ name: "default disabled and historical entries never backfill", run: (m) => withRig(m, (t) => {
-		// Given: a new gateway in the default mode.
-		strictEqual(t.notifications.settings().mode, "inbox-only");
-		t.observe([entry("old")]);
-		// When: notification mode is enabled and history is read again.
-		t.notifications.setMode("all-replies");
-		t.observe([entry("old"), entry("new")]);
-		// Then: the old occurrence stays ineligible.
-		deepStrictEqual(t.sent.map((s) => s.notification.text), ["same"]);
-	}) },
+	{ name: "default disabled and historical entries never backfill", run: async (m) => {
+		const t = rig(m);
+		try {
+			// Given: a new gateway in the default mode.
+			strictEqual(t.notifications.settings().mode, "inbox-only");
+			t.observe([entry("old")]);
+			// When: notification mode is enabled, which reads the history, and history is read again.
+			await t.notifications.activate(async () => t.observe([entry("old")]));
+			t.observe([entry("old"), entry("new")]);
+			// Then: the old occurrence stays ineligible.
+			deepStrictEqual(t.sent.map((s) => s.notification.text), ["same"]);
+		} finally { t.close(); }
+	} },
 	{ name: "equal text remains distinct while replay keeps opaque identity", run: (m) => withRig(m, (t) => {
 		// Given: enabled delivery.
 		t.notifications.setMode("all-replies");

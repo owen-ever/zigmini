@@ -1,0 +1,18 @@
+seed=69428012031 mutants=26 excluded=1 chosen=16
+excluded enrollReady@ICONST_0#2:0to-1: ill-typed (mutator rule): a boolean argument of StringsKt.startsWith cannot be -1
+gatewayUpdateOffer@IFLE#0:negate killed: AssertionError: the update expected:<Update> but was:<Held>
+gatewayUpdateOffer@ARETURN#0:returnNull killed: NullPointerException: null cannot be cast to non-null type dev.zigmini.app.ui.GatewayUpdateOffer
+gatewayUpdateOffer@IFLE#0:boundary killed: AssertionError: the update expected:<Update> but was:<Held>
+enrollReady@IFEQ#1:negate killed: AssertionError: an address and a token
+gatewayUpdateOffer@IFNE#1:negate killed: AssertionError: an install the gateway cannot update expected:<None> but was:<Update>
+providerDot@ARETURN#0:returnNull killed: NullPointerException: null cannot be cast to non-null type dev.zigmini.app.ui.ProviderDot
+providerDot@ARETURN#2:returnNull killed: NullPointerException: null cannot be cast to non-null type dev.zigmini.app.ui.ProviderDot
+gatewayUpdateOffer@IFNE#0:negate killed: AssertionError: no newer version expected:<None> but was:<Update>
+providerDot@ARETURN#1:returnNull killed: NullPointerException: null cannot be cast to non-null type dev.zigmini.app.ui.ProviderDot
+providerDot@IFEQ#1:negate killed: AssertionError: expected:<ChatGpt> but was:<Other>
+gatewayUpdateOffer@ARETURN#2:returnNull killed: NullPointerException: null cannot be cast to non-null type dev.zigmini.app.ui.GatewayUpdateOffer
+enrollReady@ICONST_1#0:1to0 killed: AssertionError: an address and a token
+enrollReady@ICONST_0#0:0to-1 killed: AssertionError: busy with an address
+enrollReady@IFNE#0:negate killed: AssertionError: an address and a token
+enrollReady@ICONST_0#0:0to1 killed: AssertionError: busy with an address
+gatewayUpdateOffer@ARETURN#4:returnNull killed: NullPointerException: null cannot be cast to non-null type dev.zigmini.app.ui.GatewayUpdateOffer

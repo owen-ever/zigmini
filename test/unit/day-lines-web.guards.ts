@@ -45,6 +45,8 @@ export class El extends FakeEl {
 		return siblings.slice(0, siblings.indexOf(this)).reduce((sum, child) => sum + child.height, 0);
 	}
 	get childNodes(): El[] { return this.children as El[]; }
+	/** The page only ever empties its list with it. */
+	set innerHTML(_: "") { this.replaceChildren(); }
 	appendChild(node: El): void { this.append(node); }
 	prepend(...nodes: El[]): void { for (const node of nodes.reverse()) this.insertBefore(node, this.children[0] ?? null); }
 	/** The selectors that start at this element and go from child to child. */
@@ -74,8 +76,8 @@ const inert: unknown = new Proxy(function () {}, { get: (_, key) => key === Symb
 type Event = { type: string; conv: string; ts: string; seq?: number; data: Record<string, unknown> };
 type Waiting = { id: string; data: { text: string }; at: number; state: "sending" | "failed" };
 
-/** The main chat at a time of the device's clock, which only the case moves. */
-export function chat(m: Modules, now: Date) {
+/** The main chat at a time of the device's clock, which only the case moves. `more`: further functions of the page that the case runs, and what they use. */
+export function chat(m: Modules, now: Date, more: { readonly functions: readonly string[]; readonly context: Record<string, unknown> } = { functions: [], context: {} }) {
 	const doc = new Doc(), clock = { now: now.getTime() }, waiting: Waiting[] = [];
 	class Clock extends Date {
 		constructor(...given: [] | [string | number | Date]) { super(given.length === 0 ? clock.now : given[0]); }
@@ -87,7 +89,7 @@ export function chat(m: Modules, now: Date) {
 	const scroll = { pinned: false, place(top: number) { messages.scrollTop = top; }, shift() {}, toEnd() { messages.scrollTop = messages.scrollHeight; } };
 	const noTimer = (): never => { throw new Error("the chat asked for a timer"); };
 	const context: Record<string, unknown> = {
-		...m.rows, ...m.chatorder, Date: Clock, document: doc, $: () => inert, els: { messages, app: frame }, setTimeout: noTimer, setInterval: noTimer,
+		...m.rows, ...m.chatorder, Date: Clock, document: doc, $: () => inert, els: { messages, app: frame, title: {}, thread: {} }, setTimeout: noTimer, setInterval: noTimer,
 		state: { liveItems: new Map(), current: "main" }, hist: { newest: 0, oldest: 100, seen: new Set(), hasMore: false, loading: true },
 		resolvedSeen: new Map(), progressEls: new Map(), cardRequests: new Map(), inbox: {},
 		outbox: { entries: () => waiting }, outboxView: { box: messages.children[0], rows: new Map() }, OUTBOX_TAGS: {},
@@ -96,6 +98,7 @@ export function chat(m: Modules, now: Date) {
 		visibleOwnerText: (data: { text: string }) => data.text,
 		referenceSource: (e: Event) => ({ seq: e.seq }), markReferenceable: (row: El, source: { seq: number }) => { row.dataset.refSeq = String(source.seq); },
 		renderMessage: (el: El, text: string) => { el.textContent = text; el.dataset.raw = text; },
+		...more.context,
 	};
 	const scope = new Proxy(context, {
 		has: (own, key) => typeof key === "string" && (key in own || !(key in globalThis)),
@@ -103,8 +106,8 @@ export function chat(m: Modules, now: Date) {
 	});
 	const app = new Function("scope", `with (scope) { {
 		let sink = null, sinkSkip = null, renderSeq = null, renderAt = null, liveOut = false;
-		${FUNCTIONS.map((name) => appFunction(m.app, name)).join("\n")}
-		return { renderEvent, prependOlder, renderOutbox, systemLine, arrangeRows, myRows, toggleDevPanel };
+		${[...FUNCTIONS, ...more.functions].map((name) => appFunction(m.app, name)).join("\n")}
+		return { renderEvent, prependOlder, renderOutbox, systemLine, arrangeRows, myRows, toggleDevPanel, ${more.functions.join(", ")} };
 	} }`)(scope) as { renderEvent(e: Event, fromHistory?: boolean): void; prependOlder(page: { hasMore: boolean; events: Event[] }): void; renderOutbox(): void; systemLine(text: string): void; arrangeRows(): void; myRows(): El[]; toggleDevPanel(): void };
 	const shown = (el: El): string => el.classList.contains("day-line") ? `[${el.textContent}]` : el.classList.contains("msg") ? el.querySelectorAll(".msg-text, .approval").map((part) => part.textContent).join("") : el.textContent;
 	return {

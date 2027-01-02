@@ -1,0 +1,127 @@
+{
+  "seed": 997808599,
+  "suite": "lanes",
+  "results": [
+    {
+      "id": "src/hub.ts#negation-removal#2#if (conv.agentId && !this.maintenanceId && !this.rt(conv.id).sessionId && !this.rt(conv.id).opening) await this.readModelRegistry();",
+      "file": "src/hub.ts",
+      "line": 6299,
+      "operator": "negation-removal",
+      "before": "\t\tif (conv.agentId && !this.maintenanceId && !this.rt(conv.id).sessionId && !this.rt(conv.id).opening) await this.readModelRegistry();",
+      "after": "\t\tif (conv.agentId && !this.maintenanceId && !this.rt(conv.id).sessionId && this.rt(conv.id).opening) await this.readModelRegistry();",
+      "killedBy": "T09 D1-1: with no session open, the registry kept from the last read judges a stored agent by its api before anything opens: Missing expected rejection.",
+      "verdict": "killed",
+      "ms": 427,
+      "peakBytes": 95125504
+    },
+    {
+      "id": "web/agent-model-lanes.js#equality-flip#1#return provider === \"cursor-cli-oauth\" || provider === \"cursor\" || api === \"cursor-cli-oauth\" || api === \"cursor-agent\"",
+      "file": "web/agent-model-lanes.js",
+      "line": 7,
+      "operator": "equality-flip",
+      "before": "\treturn provider === \"cursor-cli-oauth\" || provider === \"cursor\" || api === \"cursor-cli-oauth\" || api === \"cursor-agent\"",
+      "after": "\treturn provider === \"cursor-cli-oauth\" || provider !== \"cursor\" || api === \"cursor-cli-oauth\" || api === \"cursor-agent\"",
+      "killedBy": "T09 lane policy and display agree for provider and API identities: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 206,
+      "peakBytes": 68730880
+    },
+    {
+      "id": "src/hub.ts#logical-flip#1#if (conv.agentId && !this.maintenanceId && !this.rt(conv.id).sessionId && !this.rt(conv.id).opening) await this.readModelRegistry();",
+      "file": "src/hub.ts",
+      "line": 6299,
+      "operator": "logical-flip",
+      "before": "\t\tif (conv.agentId && !this.maintenanceId && !this.rt(conv.id).sessionId && !this.rt(conv.id).opening) await this.readModelRegistry();",
+      "after": "\t\tif (conv.agentId && !this.maintenanceId || !this.rt(conv.id).sessionId && !this.rt(conv.id).opening) await this.readModelRegistry();",
+      "killedBy": "T09 D1-1: the registry is read once per agent open, never on later commands of an open agent, for work or main, or for a save without a model: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 508,
+      "peakBytes": 97714176
+    },
+    {
+      "id": "src/agent/model-lanes.ts#statement-deletion#0#return agentModelLaneError(listed === undefined ? model : { provider: model.provider, api: listed.api });",
+      "file": "src/agent/model-lanes.ts",
+      "line": 31,
+      "operator": "statement-deletion",
+      "before": "\treturn agentModelLaneError(listed === undefined ? model : { provider: model.provider, api: listed.api });",
+      "after": "",
+      "killedBy": "T09 D1-1: the agent lane decision takes the pair's connection kind from the engine registry, then the shared classification: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 269,
+      "peakBytes": 81281024
+    },
+    {
+      "id": "web/agent-model-lanes.js#equality-flip#2#return provider === \"cursor-cli-oauth\" || provider === \"cursor\" || api === \"cursor-cli-oauth\" || api === \"cursor-agent\"",
+      "file": "web/agent-model-lanes.js",
+      "line": 7,
+      "operator": "equality-flip",
+      "before": "\treturn provider === \"cursor-cli-oauth\" || provider === \"cursor\" || api === \"cursor-cli-oauth\" || api === \"cursor-agent\"",
+      "after": "\treturn provider === \"cursor-cli-oauth\" || provider === \"cursor\" || api !== \"cursor-cli-oauth\" || api === \"cursor-agent\"",
+      "killedBy": "T09 lane policy and display agree for provider and API identities: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 218,
+      "peakBytes": 69746688
+    },
+    {
+      "id": "web/agent-model-lanes.js#logical-flip#2#return provider === \"cursor-cli-oauth\" || provider === \"cursor\" || api === \"cursor-cli-oauth\" || api === \"cursor-agent\"",
+      "file": "web/agent-model-lanes.js",
+      "line": 7,
+      "operator": "logical-flip",
+      "before": "\treturn provider === \"cursor-cli-oauth\" || provider === \"cursor\" || api === \"cursor-cli-oauth\" || api === \"cursor-agent\"",
+      "after": "\treturn provider === \"cursor-cli-oauth\" || provider === \"cursor\" || api === \"cursor-cli-oauth\" && api === \"cursor-agent\"",
+      "killedBy": "T09 lane policy and display agree for provider and API identities: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 210,
+      "peakBytes": 70238208
+    },
+    {
+      "id": "web/agent-model-lanes.js#equality-flip#0#return provider === \"cursor-cli-oauth\" || provider === \"cursor\" || api === \"cursor-cli-oauth\" || api === \"cursor-agent\"",
+      "file": "web/agent-model-lanes.js",
+      "line": 7,
+      "operator": "equality-flip",
+      "before": "\treturn provider === \"cursor-cli-oauth\" || provider === \"cursor\" || api === \"cursor-cli-oauth\" || api === \"cursor-agent\"",
+      "after": "\treturn provider !== \"cursor-cli-oauth\" || provider === \"cursor\" || api === \"cursor-cli-oauth\" || api === \"cursor-agent\"",
+      "killedBy": "T09 lane policy and display agree for provider and API identities: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 216,
+      "peakBytes": 70090752
+    },
+    {
+      "id": "src/hub.ts#logical-flip#1#if (conv !== \"main\" && refusedForAgents && this.store.getConversation(conv)?.agentId) continue;",
+      "file": "src/hub.ts",
+      "line": 1937,
+      "operator": "logical-flip",
+      "before": "\t\t\t\tif (conv !== \"main\" && refusedForAgents && this.store.getConversation(conv)?.agentId) continue;",
+      "after": "\t\t\t\tif (conv !== \"main\" && refusedForAgents || this.store.getConversation(conv)?.agentId) continue;",
+      "killedBy": "T09 D1-1: with the global model on a Cursor API user provider, a following agent is refused before it opens (en/ko), and agent switches refuse it: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 333,
+      "peakBytes": 93995008
+    },
+    {
+      "id": "src/agent/model-lanes.ts#equality-flip#1#const listed = registry.find((entry) => entry.provider === model.provider && entry.id === id) ?? registry.find((entry) => entry.provider === model.provider);",
+      "file": "src/agent/model-lanes.ts",
+      "line": 30,
+      "operator": "equality-flip",
+      "before": "\tconst listed = registry.find((entry) => entry.provider === model.provider && entry.id === id) ?? registry.find((entry) => entry.provider === model.provider);",
+      "after": "\tconst listed = registry.find((entry) => entry.provider === model.provider && entry.id !== id) ?? registry.find((entry) => entry.provider === model.provider);",
+      "killedBy": "T09 D1-1: the agent lane decision takes the pair's connection kind from the engine registry, then the shared classification: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 255,
+      "peakBytes": 82690048
+    },
+    {
+      "id": "src/hub.ts#equality-flip#0#if (this.modelRegistry === undefined) this.modelRegistry = keptModelRegistry(this.store.getSetting(MODEL_REGISTRY_SETTING));",
+      "file": "src/hub.ts",
+      "line": 2069,
+      "operator": "equality-flip",
+      "before": "\t\tif (this.modelRegistry === undefined) this.modelRegistry = keptModelRegistry(this.store.getSetting(MODEL_REGISTRY_SETTING));",
+      "after": "\t\tif (this.modelRegistry !== undefined) this.modelRegistry = keptModelRegistry(this.store.getSetting(MODEL_REGISTRY_SETTING));",
+      "killedBy": "T09 D-1: the Cursor API lane (provider cursor, api cursor-agent) is refused for agent saves, stored agents and the editor; main keeps it: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 288,
+      "peakBytes": 82362368
+    }
+  ],
+  "survivors": []
+}

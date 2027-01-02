@@ -51,6 +51,7 @@ import { createWorkPage } from "./workpage.js";
 import { applyLook, readLook, readSteps, STEPS_KEYS, writeSpec, writeSteps, writeTheme } from "./look.js";
 import { arrive, keep, slideMark } from "./motion.js";
 import { decisionCommand, lastSentLabel, lastSentTooltip, nextLastSent } from "./lastsent.js";
+import { drawOutput } from "./tidy.js";
 import { installTooltips, placeTip } from "./tooltip.js";
 import { placeRow, unseenEvents } from "./chatorder.js";
 import { createOutbox } from "./outbox.js";
@@ -1046,7 +1047,7 @@ function renderProgress(e) {
 	const status = PROGRESS_STATES.includes(d.status) ? t(`progress.state.${d.status}`) : d.status;
 	el.dataset.state = d.status;
 	el.replaceChildren(icon, make("b", "", `${label} · ${status}`), make("span", "", d.summary ?? ""));
-	if (d.output) el.append(make("div", "progress-output", String(d.output).slice(0, 800)));
+	if (d.output) el.append(drawOutput(make("div", "progress-output"), String(d.output).slice(0, 800)));
 }
 
 const PROGRESS_KINDS = ["bash", "eval", "write", "edit", "read", "ask_user_question", "zgw_work_report"];
@@ -1660,7 +1661,7 @@ function renderEvent(e, fromHistory = false) {
 			} : null);
 			if (source) {
 				markReferenceable(body.parentElement, source);
-				bookmark.offer(body.parentElement);
+				bookmark.offer(body.parentElement, e.seq);
 			}
 			setLastSent(nextLastSent(lastSent.rec, e));
 			rememberSent(e);
@@ -1673,6 +1674,7 @@ function renderEvent(e, fromHistory = false) {
 			const body = botRow({ ts: e.ts, tag: "chat.tag.notice" });
 			body.parentElement.classList.add("precomment");
 			textBlock(body, e.data.text ?? "");
+			bookmark.offer(body.parentElement, e.seq);
 			break;
 		}
 		case "message.delta": {
@@ -1709,7 +1711,7 @@ function renderEvent(e, fromHistory = false) {
 			const source = referenceSource(e);
 			if (source) {
 				markReferenceable(body.parentElement, source);
-				bookmark.offer(body.parentElement);
+				bookmark.offer(body.parentElement, e.seq);
 			}
 			body.parentElement.dataset.answered = "";
 			if (!sink) arrangeRows();
@@ -1939,7 +1941,10 @@ function applyHistory(events) {
 	scrollToBottom(true);
 }
 
-function applyHistoryPage(page) {
+/** `ts`: when the gateway sent the page. */
+function applyHistoryPage(page, ts) {
+	// Bug 880: the part of the answer being written that is on screen. The end of an earlier turn in this page lets go of every live row.
+	const part = page.live && state.liveItems.get(page.live.itemId);
 	if (page.mode === "before") {
 		prependOlder(page);
 	} else if (page.mode === "after") {
@@ -1962,6 +1967,18 @@ function applyHistoryPage(page) {
 		// Bug 717: a waiting text goes out before this page is asked for, so its live frame may already be on screen.
 		applyHistory(unseenEvents(page.events, hist.seen));
 		fillViewport();
+	}
+	if (page.live) {
+		// All that was sent of that answer. It takes the place of the part, and the next delta goes on behind it.
+		const { itemId, text } = page.live;
+		if (part) {
+			state.liveItems.set(itemId, part);
+			part.text.dataset.raw = "";
+			part.text.classList.add("streaming");
+			placeRow(els.messages, part.body.parentElement, null);
+			arrangeRows();
+		}
+		renderEvent({ type: "message.delta", ts, data: { itemId, delta: text } });
 	}
 	if (page.mode !== "before" && collab.cards.size > 0) void loadCollaborationListing(state.current);
 	if (page.mode !== "before" && !lastSent.rec && hist.hasMore && hist.oldest !== null) seekLastSent(state.current, hist.oldest);
@@ -2049,11 +2066,11 @@ function onServerEvent(e, generation, statusGeneration) {
 			setOmo(e.data.omo);
 			void syncInbox({ reset: true });
 			void loadAgents();
-			bookmark.receive(e.data.bookmark ?? null);
+			bookmark.receive(e.data.bookmark ?? e.data.bookmarkNotice ?? null);
 			selectConversation(state.current, true);
 			return;
 		case "bookmark.updated":
-			bookmark.receive(e.data.seq);
+			bookmark.receive(e.data.seq ?? e.data.notice ?? null);
 			return;
 		case "attachment.updated":
 			documents.event(e);
@@ -2077,7 +2094,7 @@ function onServerEvent(e, generation, statusGeneration) {
 					resolveReportSpeech(request, e.data);
 					return;
 				}
-				if (e.data.conv === state.current) applyHistoryPage(e.data);
+				if (e.data.conv === state.current) applyHistoryPage(e.data, e.ts);
 			}
 			return;
 		case "omo.status":
@@ -5899,7 +5916,7 @@ function showCard(card) {
 function seekBookmarked(seq) {
 	sought = {
 		conv: "main", page: HISTORY_SEEK_PAGE, missing: "bookmark.missing",
-		find: () => els.messages.querySelector(`.msg[data-ref-seq="${seq}"]`), show: (row) => scroll.jumpTo(rowTop(row)),
+		find: () => els.messages.querySelector(`.msg[data-mark-seq="${seq}"]`), show: (row) => scroll.jumpTo(rowTop(row)),
 	};
 	locate();
 }

@@ -1,0 +1,371 @@
+{
+  "target": "bug 54 chat overflow rules (web/style.css)",
+  "seed": 931080801,
+  "count": 5000,
+  "candidates": 40,
+  "excluded": {},
+  "ms": 417,
+  "results": [
+    {
+      "file": "web/style.css",
+      "line": 487,
+      "before": ".msg-text table { border-collapse: collapse; display: block; overflow-x: auto; }",
+      "id": "web/style.css:487:swap:overflow-x",
+      "operator": "swap-value",
+      "after": ".msg-text table { border-collapse: collapse; display: block; overflow-x: visible; }",
+      "killedBy": "table-scrolls-inside-itself: Expected values to be strictly equal:"
+    },
+    {
+      "file": "web/style.css",
+      "line": 192,
+      "before": ".msg:not(.mine) .msg-text { margin-right: 32px; }",
+      "id": "web/style.css:192:delete:margin-right",
+      "operator": "delete-declaration",
+      "after": ".msg:not(.mine) .msg-text {  }",
+      "killedBy": "nothing-to-read-lies-under-navigation-controls: a wide page: the lines end 28px before the edge, the buttons take 54px"
+    },
+    {
+      "file": "web/style.css",
+      "line": 186,
+      "before": ".messages-wrap { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; margin-top: 8px; }",
+      "id": "web/style.css:186:delete:min-height",
+      "operator": "delete-declaration",
+      "after": ".messages-wrap { position: relative; flex: 1;  display: flex; flex-direction: column; margin-top: 8px; }",
+      "killedBy": "message-viewport-retains-bounded-vertical-scroll: Expected values to be strictly equal:"
+    },
+    {
+      "file": "web/style.css",
+      "line": 430,
+      "before": ".msg-text pre { background: var(--bar); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; overflow-x: auto; }",
+      "id": "web/style.css:430:delete:overflow-x",
+      "operator": "delete-declaration",
+      "after": ".msg-text pre { background: var(--bar); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px;  }",
+      "killedBy": "code-block-scrolls-inside-itself: Expected values to be strictly equal:"
+    },
+    {
+      "file": "web/style.css",
+      "line": 487,
+      "before": ".msg-text table { border-collapse: collapse; display: block; overflow-x: auto; }",
+      "id": "web/style.css:487:swap:display",
+      "operator": "swap-value",
+      "after": ".msg-text table { border-collapse: collapse; display: table; overflow-x: auto; }",
+      "killedBy": "table-scrolls-inside-itself: Expected values to be strictly equal:"
+    },
+    {
+      "file": "web/style.css",
+      "line": 1790,
+      "before": "\t.messages { padding-inline: 18px; padding-bottom: 118px; }",
+      "id": "web/style.css:1790:swap:padding-bottom",
+      "operator": "swap-value",
+      "after": "\t.messages { padding-inline: 18px; padding-bottom: 18px; }",
+      "killedBy": "nothing-to-read-lies-under-navigation-controls: a phone: 18px below the last row, the buttons take 106px"
+    },
+    {
+      "file": "web/style.css",
+      "line": 192,
+      "before": ".msg:not(.mine) .msg-text { margin-right: 32px; }",
+      "id": "web/style.css:192:swap:margin-right",
+      "operator": "swap-value",
+      "after": ".msg:not(.mine) .msg-text { margin-right: 0; }",
+      "killedBy": "nothing-to-read-lies-under-navigation-controls: a wide page: the lines end 28px before the edge, the buttons take 54px"
+    },
+    {
+      "file": "web/style.css",
+      "line": 430,
+      "before": ".msg-text pre { background: var(--bar); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; overflow-x: auto; }",
+      "id": "web/style.css:430:swap:overflow-x",
+      "operator": "swap-value",
+      "after": ".msg-text pre { background: var(--bar); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; overflow-x: visible; }",
+      "killedBy": "code-block-scrolls-inside-itself: Expected values to be strictly equal:"
+    },
+    {
+      "file": "web/style.css",
+      "line": 487,
+      "before": ".msg-text table { border-collapse: collapse; display: block; overflow-x: auto; }",
+      "id": "web/style.css:487:delete:display",
+      "operator": "delete-declaration",
+      "after": ".msg-text table { border-collapse: collapse;  overflow-x: auto; }",
+      "killedBy": "table-scrolls-inside-itself: Expected values to be strictly equal:"
+    },
+    {
+      "file": "web/style.css",
+      "line": 428,
+      "before": ".msg-text img { max-width: 100%; height: auto; }",
+      "id": "web/style.css:428:swap:max-width",
+      "operator": "swap-value",
+      "after": ".msg-text img { max-width: none; height: auto; }",
+      "killedBy": "markdown-image-shrinks-to-bubble: Expected values to be strictly equal:"
+    },
+    {
+      "file": "web/style.css",
+      "line": 191,
+      "before": ".messages { position: relative; flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 6px 28px 98px; }",
+      "id": "web/style.css:191:swap:padding",
+      "operator": "swap-value",
+      "after": ".messages { position: relative; flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 6px 28px; }",
+      "killedBy": "nothing-to-read-lies-under-navigation-controls: a wide page: 0 below the last row, the buttons take 86px"
+    },
+    {
+      "file": "web/style.css",
+      "line": 1792,
+      "before": "\t.msg:not(.mine) .msg-text { margin-right: 48px; }",
+      "id": "web/style.css:1792:delete:margin-right",
+      "operator": "delete-declaration",
+      "after": "\t.msg:not(.mine) .msg-text {  }",
+      "killedBy": "nothing-to-read-lies-under-navigation-controls: a phone: the lines end 50px before the edge, the buttons take 60px"
+    },
+    {
+      "file": "web/style.css",
+      "line": 665,
+      "before": "\t.msg-mark-btn, .msg.follow .msg-head { opacity: 1; }",
+      "id": "web/style.css:665:delete:opacity",
+      "operator": "delete-declaration",
+      "after": "\t.msg-mark-btn, .msg.follow .msg-head {  }",
+      "killedBy": "the-bookmark-button-of-every-message-shows-without-a-pointer: .msg-mark-btn"
+    },
+    {
+      "file": "web/style.css",
+      "line": 653,
+      "before": ".msg-mark-btn { --i: var(--i-bookmark); --i-size: 13px; flex: none; display: inline-grid; place-items: center; min-height: 19px; padding: 0 6px; border: 1px solid var(--line-strong); border-radius: 8px; background: none; color: var(--ink-soft); opacity: 0; }",
+      "id": "web/style.css:653:delete:opacity",
+      "operator": "delete-declaration",
+      "after": ".msg-mark-btn { --i: var(--i-bookmark); --i-size: 13px; flex: none; display: inline-grid; place-items: center; min-height: 19px; padding: 0 6px; border: 1px solid var(--line-strong); border-radius: 8px; background: none; color: var(--ink-soft);  }",
+      "killedBy": "the-bookmark-button-of-every-message-shows-without-a-pointer: .msg-mark-btn"
+    },
+    {
+      "file": "web/style.css",
+      "line": 4,
+      "before": "body { font-family: var(--font-ui); font-size: 14px; line-height: 1.45; word-break: keep-all; overflow-wrap: anywhere; overflow: hidden; }",
+      "id": "web/style.css:4:swap:overflow-wrap",
+      "operator": "swap-value",
+      "after": "body { font-family: var(--font-ui); font-size: 14px; line-height: 1.45; word-break: keep-all; overflow-wrap: normal; overflow: hidden; }",
+      "killedBy": "long-words-wrap: Expected values to be strictly equal:"
+    },
+    {
+      "file": "web/style.css",
+      "line": 191,
+      "before": ".messages { position: relative; flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 6px 28px 98px; }",
+      "id": "web/style.css:191:swap:overflow-y",
+      "operator": "swap-value",
+      "after": ".messages { position: relative; flex: 1; min-height: 0; overflow-y: visible; overscroll-behavior: contain; padding: 6px 28px 98px; }",
+      "killedBy": "message-viewport-retains-bounded-vertical-scroll: Expected values to be strictly equal:"
+    },
+    {
+      "file": "web/style.css",
+      "line": 191,
+      "before": ".messages { position: relative; flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 6px 28px 98px; }",
+      "id": "web/style.css:191:delete:overflow-y",
+      "operator": "delete-declaration",
+      "after": ".messages { position: relative; flex: 1; min-height: 0;  overscroll-behavior: contain; padding: 6px 28px 98px; }",
+      "killedBy": "message-viewport-retains-bounded-vertical-scroll: Expected values to be strictly equal:"
+    },
+    {
+      "file": "web/style.css",
+      "line": 665,
+      "before": "\t.msg-mark-btn, .msg.follow .msg-head { opacity: 1; }",
+      "id": "web/style.css:665:swap:opacity",
+      "operator": "swap-value",
+      "after": "\t.msg-mark-btn, .msg.follow .msg-head { opacity: 0; }",
+      "killedBy": "the-bookmark-button-of-every-message-shows-without-a-pointer: .msg-mark-btn"
+    },
+    {
+      "file": "web/style.css",
+      "line": 1790,
+      "before": "\t.messages { padding-inline: 18px; padding-bottom: 118px; }",
+      "id": "web/style.css:1790:delete:padding-bottom",
+      "operator": "delete-declaration",
+      "after": "\t.messages { padding-inline: 18px;  }",
+      "killedBy": "nothing-to-read-lies-under-navigation-controls: a phone:  below the last row, the buttons take 106px"
+    },
+    {
+      "file": "web/style.css",
+      "line": 212,
+      "before": ".msg.follow .msg-head { position: absolute; top: -2px; right: 0; z-index: 1; padding-left: 10px; background: var(--page); border-radius: 6px; opacity: 0; }",
+      "id": "web/style.css:212:delete:opacity",
+      "operator": "delete-declaration",
+      "after": ".msg.follow .msg-head { position: absolute; top: -2px; right: 0; z-index: 1; padding-left: 10px; background: var(--page); border-radius: 6px;  }",
+      "killedBy": "the-bookmark-button-of-every-message-shows-without-a-pointer: .msg.follow .msg-head"
+    },
+    {
+      "file": "web/style.css",
+      "line": 653,
+      "before": ".msg-mark-btn { --i: var(--i-bookmark); --i-size: 13px; flex: none; display: inline-grid; place-items: center; min-height: 19px; padding: 0 6px; border: 1px solid var(--line-strong); border-radius: 8px; background: none; color: var(--ink-soft); opacity: 0; }",
+      "id": "web/style.css:653:swap:opacity",
+      "operator": "swap-value",
+      "after": ".msg-mark-btn { --i: var(--i-bookmark); --i-size: 13px; flex: none; display: inline-grid; place-items: center; min-height: 19px; padding: 0 6px; border: 1px solid var(--line-strong); border-radius: 8px; background: none; color: var(--ink-soft); opacity: auto; }",
+      "killedBy": "the-bookmark-button-of-every-message-shows-without-a-pointer: .msg-mark-btn"
+    },
+    {
+      "file": "web/style.css",
+      "line": 19,
+      "before": ".chat, .page { grid-area: 1 / 2; min-width: 0; min-height: 0; }",
+      "id": "web/style.css:19:swap:min-width",
+      "operator": "swap-value",
+      "after": ".chat, .page { grid-area: 1 / 2; min-width: auto; min-height: 0; }",
+      "killedBy": "chat-columns-can-shrink: Expected values to be strictly equal:"
+    },
+    {
+      "file": "web/style.css",
+      "line": 191,
+      "before": ".messages { position: relative; flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 6px 28px 98px; }",
+      "id": "web/style.css:191:delete:min-height",
+      "operator": "delete-declaration",
+      "after": ".messages { position: relative; flex: 1;  overflow-y: auto; overscroll-behavior: contain; padding: 6px 28px 98px; }",
+      "killedBy": "message-viewport-retains-bounded-vertical-scroll: Expected values to be strictly equal:"
+    },
+    {
+      "file": "web/style.css",
+      "line": 264,
+      "before": ".chat:has(.nav-mark:not([hidden])) .messages { padding-bottom: 138px; }",
+      "id": "web/style.css:264:swap:padding-bottom",
+      "operator": "swap-value",
+      "after": ".chat:has(.nav-mark:not([hidden])) .messages { padding-bottom: 38px; }",
+      "killedBy": "nothing-to-read-lies-under-navigation-controls: a wide page: 38px below the last row, the three buttons take 126px"
+    },
+    {
+      "file": "web/style.css",
+      "line": 428,
+      "before": ".msg-text img { max-width: 100%; height: auto; }",
+      "id": "web/style.css:428:delete:max-width",
+      "operator": "delete-declaration",
+      "after": ".msg-text img {  height: auto; }",
+      "killedBy": "markdown-image-shrinks-to-bubble: Expected values to be strictly equal:"
+    },
+    {
+      "file": "web/style.css",
+      "line": 428,
+      "before": ".msg-text img { max-width: 100%; height: auto; }",
+      "id": "web/style.css:428:swap:height",
+      "operator": "swap-value",
+      "after": ".msg-text img { max-width: 100%; height: visible; }",
+      "killedBy": "markdown-image-shrinks-to-bubble: Expected values to be strictly equal:"
+    },
+    {
+      "file": "web/style.css",
+      "line": 191,
+      "before": ".messages { position: relative; flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 6px 28px 98px; }",
+      "id": "web/style.css:191:delete:padding",
+      "operator": "delete-declaration",
+      "after": ".messages { position: relative; flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain;  }",
+      "killedBy": "nothing-to-read-lies-under-navigation-controls: a wide page: the lines end NaNpx before the edge, the buttons take 54px"
+    },
+    {
+      "file": "web/style.css",
+      "line": 1792,
+      "before": "\t.msg:not(.mine) .msg-text { margin-right: 48px; }",
+      "id": "web/style.css:1792:swap:margin-right",
+      "operator": "swap-value",
+      "after": "\t.msg:not(.mine) .msg-text { margin-right: 0; }",
+      "killedBy": "nothing-to-read-lies-under-navigation-controls: a phone: the lines end 18px before the edge, the buttons take 60px"
+    },
+    {
+      "file": "web/style.css",
+      "line": 428,
+      "before": ".msg-text img { max-width: 100%; height: auto; }",
+      "id": "web/style.css:428:delete:height",
+      "operator": "delete-declaration",
+      "after": ".msg-text img { max-width: 100%;  }",
+      "killedBy": "markdown-image-shrinks-to-bubble: Expected values to be strictly equal:"
+    },
+    {
+      "file": "web/style.css",
+      "line": 196,
+      "before": ".msg-body { position: relative; min-width: 0; }",
+      "id": "web/style.css:196:delete:min-width",
+      "operator": "delete-declaration",
+      "after": ".msg-body { position: relative;  }",
+      "killedBy": "chat-columns-can-shrink: Expected values to be strictly equal:"
+    },
+    {
+      "file": "web/style.css",
+      "line": 212,
+      "before": ".msg.follow .msg-head { position: absolute; top: -2px; right: 0; z-index: 1; padding-left: 10px; background: var(--page); border-radius: 6px; opacity: 0; }",
+      "id": "web/style.css:212:swap:opacity",
+      "operator": "swap-value",
+      "after": ".msg.follow .msg-head { position: absolute; top: -2px; right: 0; z-index: 1; padding-left: 10px; background: var(--page); border-radius: 6px; opacity: auto; }",
+      "killedBy": "the-bookmark-button-of-every-message-shows-without-a-pointer: .msg.follow .msg-head"
+    },
+    {
+      "file": "web/style.css",
+      "line": 1791,
+      "before": "\t.chat:has(.nav-mark:not([hidden])) .messages { padding-bottom: 168px; }",
+      "id": "web/style.css:1791:swap:padding-bottom",
+      "operator": "swap-value",
+      "after": "\t.chat:has(.nav-mark:not([hidden])) .messages { padding-bottom: 68px; }",
+      "killedBy": "nothing-to-read-lies-under-navigation-controls: a phone: 68px below the last row, the three buttons take 156px"
+    },
+    {
+      "file": "web/style.css",
+      "line": 4,
+      "before": "body { font-family: var(--font-ui); font-size: 14px; line-height: 1.45; word-break: keep-all; overflow-wrap: anywhere; overflow: hidden; }",
+      "id": "web/style.css:4:delete:overflow-wrap",
+      "operator": "delete-declaration",
+      "after": "body { font-family: var(--font-ui); font-size: 14px; line-height: 1.45; word-break: keep-all;  overflow: hidden; }",
+      "killedBy": "long-words-wrap: Expected values to be strictly equal:"
+    },
+    {
+      "file": "web/style.css",
+      "line": 1791,
+      "before": "\t.chat:has(.nav-mark:not([hidden])) .messages { padding-bottom: 168px; }",
+      "id": "web/style.css:1791:delete:padding-bottom",
+      "operator": "delete-declaration",
+      "after": "\t.chat:has(.nav-mark:not([hidden])) .messages {  }",
+      "killedBy": "nothing-to-read-lies-under-navigation-controls: a phone: 138px below the last row, the three buttons take 156px"
+    },
+    {
+      "file": "web/style.css",
+      "line": 19,
+      "before": ".chat, .page { grid-area: 1 / 2; min-width: 0; min-height: 0; }",
+      "id": "web/style.css:19:delete:min-width",
+      "operator": "delete-declaration",
+      "after": ".chat, .page { grid-area: 1 / 2;  min-height: 0; }",
+      "killedBy": "chat-columns-can-shrink: Expected values to be strictly equal:"
+    },
+    {
+      "file": "web/style.css",
+      "line": 186,
+      "before": ".messages-wrap { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; margin-top: 8px; }",
+      "id": "web/style.css:186:swap:min-height",
+      "operator": "swap-value",
+      "after": ".messages-wrap { position: relative; flex: 1; min-height: auto; display: flex; flex-direction: column; margin-top: 8px; }",
+      "killedBy": "message-viewport-retains-bounded-vertical-scroll: Expected values to be strictly equal:"
+    },
+    {
+      "file": "web/style.css",
+      "line": 487,
+      "before": ".msg-text table { border-collapse: collapse; display: block; overflow-x: auto; }",
+      "id": "web/style.css:487:delete:overflow-x",
+      "operator": "delete-declaration",
+      "after": ".msg-text table { border-collapse: collapse; display: block;  }",
+      "killedBy": "table-scrolls-inside-itself: Expected values to be strictly equal:"
+    },
+    {
+      "file": "web/style.css",
+      "line": 264,
+      "before": ".chat:has(.nav-mark:not([hidden])) .messages { padding-bottom: 138px; }",
+      "id": "web/style.css:264:delete:padding-bottom",
+      "operator": "delete-declaration",
+      "after": ".chat:has(.nav-mark:not([hidden])) .messages {  }",
+      "killedBy": "nothing-to-read-lies-under-navigation-controls: a wide page:  below the last row, the three buttons take 126px"
+    },
+    {
+      "file": "web/style.css",
+      "line": 196,
+      "before": ".msg-body { position: relative; min-width: 0; }",
+      "id": "web/style.css:196:swap:min-width",
+      "operator": "swap-value",
+      "after": ".msg-body { position: relative; min-width: auto; }",
+      "killedBy": "chat-columns-can-shrink: Expected values to be strictly equal:"
+    },
+    {
+      "file": "web/style.css",
+      "line": 191,
+      "before": ".messages { position: relative; flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 6px 28px 98px; }",
+      "id": "web/style.css:191:swap:min-height",
+      "operator": "swap-value",
+      "after": ".messages { position: relative; flex: 1; min-height: auto; overflow-y: auto; overscroll-behavior: contain; padding: 6px 28px 98px; }",
+      "killedBy": "message-viewport-retains-bounded-vertical-scroll: Expected values to be strictly equal:"
+    }
+  ],
+  "survivors": []
+}

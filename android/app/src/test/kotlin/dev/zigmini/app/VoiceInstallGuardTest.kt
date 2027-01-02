@@ -25,7 +25,8 @@ internal class VoiceInstallRule(
     val withProgress: (VoiceInstallStatus, VoiceInstallProgress) -> VoiceInstallStatus,
     val percent: (Int, Int) -> Int,
     val gib: (Long) -> Long,
-    val view: (VoiceInstallStatus?, Boolean) -> VoiceStatusView?,
+    /** The status, the voice setting, and whether the gateway runs on Windows. */
+    val view: (VoiceInstallStatus?, Boolean, Boolean) -> VoiceStatusView?,
 )
 
 internal val shippedVoiceInstall = VoiceInstallRule(
@@ -114,20 +115,33 @@ internal fun guardPercentAndSize(rule: VoiceInstallRule) {
 
 /** Mutation guard 5: the row is not installed (size, last failure), installing (percent, stage), installed on/off or host on/off. */
 internal fun guardView(rule: VoiceInstallRule) {
-    assertNull(rule.view(null, true))
+    fun view(status: VoiceInstallStatus?, voiceOn: Boolean) = rule.view(status, voiceOn, false)
+    assertNull(view(null, true))
     val host = VoiceInstallStatus(false, false, 0, null)
-    assertEquals(VoiceStatusView.HostManaged(true), rule.view(host, true))
-    assertEquals(VoiceStatusView.HostManaged(false), rule.view(host, false))
+    assertEquals(VoiceStatusView.HostManaged(true), view(host, true))
+    assertEquals(VoiceStatusView.HostManaged(false), view(host, false))
     val idle = VoiceInstallStatus(true, false, 8 * GIB, null)
-    assertEquals(VoiceStatusView.NotInstalled(8, null), rule.view(idle, false))
-    assertEquals(VoiceStatusView.NotInstalled(8, null), rule.view(idle.copy(progress = VoiceInstallProgress("idle", 0, 5, "", null)), true))
-    assertEquals(VoiceStatusView.Installing(40, "Python 의존성 설치"), rule.view(idle.copy(progress = running(3)), false))
-    assertEquals(VoiceStatusView.NotInstalled(8, "models_failed"), rule.view(idle.copy(progress = VoiceInstallProgress("failed", 4, 5, "모델", "models_failed")), false))
-    assertEquals(VoiceStatusView.NotInstalled(8, "모델"), rule.view(idle.copy(progress = VoiceInstallProgress("failed", 4, 5, "모델", null)), false))
+    assertEquals(VoiceStatusView.NotInstalled(8, null), view(idle, false))
+    assertEquals(VoiceStatusView.NotInstalled(8, null), view(idle.copy(progress = VoiceInstallProgress("idle", 0, 5, "", null)), true))
+    assertEquals(VoiceStatusView.Installing(40, "Python 의존성 설치"), view(idle.copy(progress = running(3)), false))
+    assertEquals(VoiceStatusView.NotInstalled(8, "models_failed"), view(idle.copy(progress = VoiceInstallProgress("failed", 4, 5, "모델", "models_failed")), false))
+    assertEquals(VoiceStatusView.NotInstalled(8, "모델"), view(idle.copy(progress = VoiceInstallProgress("failed", 4, 5, "모델", null)), false))
     val installed = idle.copy(installed = true)
-    assertEquals(VoiceStatusView.Installed(true), rule.view(installed, true))
-    assertEquals(VoiceStatusView.Installed(false), rule.view(installed, false))
-    assertEquals("installed wins over a stale running frame", VoiceStatusView.Installed(true), rule.view(installed.copy(progress = running(5)), true))
+    assertEquals(VoiceStatusView.Installed(true), view(installed, true))
+    assertEquals(VoiceStatusView.Installed(false), view(installed, false))
+    assertEquals("installed wins over a stale running frame", VoiceStatusView.Installed(true), view(installed.copy(progress = running(5)), true))
+}
+
+/** Mutation guard 6 (bug 1072): a Windows gateway that cannot install voice has no row, whatever its voice setting says; one that can has the row of a Mac. */
+internal fun guardWindowsView(rule: VoiceInstallRule) {
+    for (voiceOn in listOf(true, false)) {
+        assertNull("nothing read yet, voice $voiceOn", rule.view(null, voiceOn, true))
+        assertNull("no voice there, voice $voiceOn", rule.view(VoiceInstallStatus(false, false, 0, null), voiceOn, true))
+    }
+    val idle = VoiceInstallStatus(true, false, 8 * GIB, null)
+    assertEquals(VoiceStatusView.NotInstalled(8, null), rule.view(idle, false, true))
+    assertEquals(VoiceStatusView.Installing(40, "Python 의존성 설치"), rule.view(idle.copy(progress = running(3)), false, true))
+    assertEquals(VoiceStatusView.Installed(true), rule.view(idle.copy(installed = true), true, true))
 }
 
 internal fun voiceInstallGuards(rule: VoiceInstallRule) {
@@ -136,6 +150,7 @@ internal fun voiceInstallGuards(rule: VoiceInstallRule) {
     guardWithProgress(rule)
     guardPercentAndSize(rule)
     guardView(rule)
+    guardWindowsView(rule)
 }
 
 private const val VOICE_INSTALL_TARGET = "dev.zigmini.core.VoiceInstallKt"
@@ -183,7 +198,7 @@ internal fun voiceInstallRuleOf(bytes: ByteArray): VoiceInstallRule {
         { status, progress -> callStatic(m("withVoiceProgress"), status, progress) as VoiceInstallStatus },
         { index, total -> callStatic(m("installPercent"), index, total) as Int },
         { callStatic(m("gibibytes"), it) as Long },
-        { status, on -> callStatic(m("voiceStatusViewOf"), status, on) as VoiceStatusView? },
+        { status, on, windows -> callStatic(m("voiceStatusViewOf"), status, on, windows) as VoiceStatusView? },
     )
 }
 
@@ -197,6 +212,8 @@ class VoiceInstallGuardTest {
     @Test fun thePercentCountsFinishedStepsAndTheSizeRoundsToWholeGib() = guardPercentAndSize(shippedVoiceInstall)
 
     @Test fun theRowShowsNotInstalledInstallingInstalledOrHostManaged() = guardView(shippedVoiceInstall)
+
+    @Test fun aWindowsGatewayHasARowOnlyOnceItCanInstallVoice() = guardWindowsView(shippedVoiceInstall)
 
     @Test fun theUnmutatedClassLoadedApartPassesEveryGuard() = voiceInstallGuards(voiceInstallRuleOf(VoiceInstallMutator.original))
 }

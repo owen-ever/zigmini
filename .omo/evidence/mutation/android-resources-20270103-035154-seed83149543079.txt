@@ -1,0 +1,55 @@
+seed=83149543079 mutants=168 excluded=34 candidates=134 chosen=20
+excluded bytes@ICONST_0#0:0to1: dead store to the inline marker $i$a$-takeIf-ResourcesKt$bytes$1, never read
+excluded bytes@ICONST_0#0:0to-1: dead store to the inline marker $i$a$-takeIf-ResourcesKt$bytes$1, never read
+excluded bytes@ICONST_1#0:1to2: non-zero 1 and 2 take the same IFEQ branch
+excluded bytes@ICONST_0#2:0to1: dead store to the inline marker $i$a$-takeIf-ResourcesKt$bytes$2, never read
+excluded bytes@ICONST_0#2:0to-1: dead store to the inline marker $i$a$-takeIf-ResourcesKt$bytes$2, never read
+excluded bytes@ICONST_1#1:1to2: non-zero 1 and 2 take the same IFEQ branch
+excluded amountOf@ARETURN#0:returnNull: this return already returns null
+excluded amountOf@ICONST_0#0:0to1: dead store to the inline marker $i$a$-takeIf-ResourcesKt$amountOf$total$1, never read
+excluded amountOf@ICONST_0#0:0to-1: dead store to the inline marker $i$a$-takeIf-ResourcesKt$amountOf$total$1, never read
+excluded amountOf@ICONST_1#0:1to2: non-zero 1 and 2 take the same IFEQ branch
+excluded amountOf@ARETURN#1:returnNull: this return already returns null
+excluded resourcesOf@ARETURN#0:returnNull: this return already returns null
+excluded resourcesOf@ICONST_0#0:0to1: dead store to the inline marker $i$a$-takeIf-ResourcesKt$resourcesOf$cpu$1, never read
+excluded resourcesOf@ICONST_0#0:0to-1: dead store to the inline marker $i$a$-takeIf-ResourcesKt$resourcesOf$cpu$1, never read
+excluded resourcesOf@ICONST_1#0:1to2: non-zero 1 and 2 take the same IFEQ branch
+excluded resourcesOf@ICONST_0#2:0to1: dead store to the inline marker $i$a$-takeIf-ResourcesKt$resourcesOf$cpu$2, never read
+excluded resourcesOf@ICONST_0#2:0to-1: dead store to the inline marker $i$a$-takeIf-ResourcesKt$resourcesOf$cpu$2, never read
+excluded resourcesOf@ICONST_1#1:1to2: a true that is only tested against zero
+excluded short@IFGE#0:boundary: exactly 1,000 tenths leave no tenth over, so the test after it takes the same branch
+excluded shortTotal@IFLT#0:boundary: 9.95 is said as 10 both ways: ten times it is 99.5, which rounds to 100 tenths
+excluded inUnits@ICONST_1#0:1to2: boolean terabytes stays true (only tested against zero)
+excluded resourceLines@ICONST_0#1:0to1: dead store to the inline marker $i$a$-let-ResourcesKt$resourceLines$1, never read
+excluded resourceLines@ICONST_0#1:0to-1: dead store to the inline marker $i$a$-let-ResourcesKt$resourceLines$1, never read
+excluded resourceLines@ICONST_0#2:0to1: dead store to the inline marker $i$a$-let-ResourcesKt$resourceLines$2, never read
+excluded resourceLines@ICONST_0#2:0to-1: dead store to the inline marker $i$a$-let-ResourcesKt$resourceLines$2, never read
+excluded resourceLines@ICONST_0#3:0to1: dead store to the inline marker $i$a$-let-ResourcesKt$resourceLines$2$1, never read
+excluded resourceLines@ICONST_0#3:0to-1: dead store to the inline marker $i$a$-let-ResourcesKt$resourceLines$2$1, never read
+excluded resourcesSaid@ICONST_0#0:0to1: joinToString default mask 62 overrides this limit argument with -1
+excluded resourcesSaid@ICONST_0#0:0to-1: joinToString default mask 62 overrides this limit argument with -1
+excluded resourcesSaid@BIPUSH#0:62to63: the default joinToString separator is the same comma-space that is passed
+excluded resourceLines$unknown@ICONST_0#1:0to1: dead store to the inline marker $i$a$-let-ResourcesKt$resourceLines$unknown$1, never read
+excluded resourceLines$unknown@ICONST_0#1:0to-1: dead store to the inline marker $i$a$-let-ResourcesKt$resourceLines$unknown$1, never read
+excluded resourceLines$share@ICONST_0#0:0to1: dead store to the inline marker $i$a$-let-ResourcesKt$resourceLines$share$1, never read
+excluded resourceLines$share@ICONST_0#0:0to-1: dead store to the inline marker $i$a$-let-ResourcesKt$resourceLines$share$1, never read
+resourcesSaid@ICONST_0#1:0to-1 killed: NegativeArraySizeException: -1
+short@BIPUSH#2:10to9 killed: AssertionError: expected:<[(CPU, 32%), (RAM, 15.6/24GB), (디스크, 620/995GB), (엔진, 1.2/24GB)]> but was:<[(CPU, 32%), (RAM, 17.6/24GB), (디스크, 620/995GB), (엔진, 1.2/24GB)]>
+resourceLines$amount@ICONST_0#1:0to-1 killed: ArrayIndexOutOfBoundsException: Index -1 out of bounds for length 2
+resourceLines@ICONST_0#0:0to1 killed: NullPointerException: Cannot invoke "dev.zigmini.core.ResourceMeter.getName()" because "it" is null
+resourcesOf@ARETURN#1:returnNull killed: AssertionError: expected:<Resources(cpu=null, memory=null, disk=null, engine=null)> but was:<null>
+resourceLines@ICONST_3#0:3to4 killed: ArrayIndexOutOfBoundsException: Index 4 out of bounds for length 4
+resourceNote@ICONST_0#1:0to1 killed: NullPointerException: Parameter specified as non-null is null: method kotlin.collections.MapsKt__MapsJVMKt.mapOf, parameter pair
+resourcesOf@IFNONNULL#0:negate killed: NullPointerException: Cannot invoke "kotlinx.serialization.json.JsonObject.get(Object)" because "$this$part" is null
+inUnits@ICONST_0#0:0to1 killed: AssertionError: expected:<[(CPU, 32%), (RAM, 15.6/24GB), (디스크, 620/995GB), (엔진, 1.2/24GB)]> but was:<[(CPU, 32%), (RAM, 0/0TB), (디스크, 0.6/1TB), (엔진, 0/0TB)]>
+bytes@ARETURN#0:returnNull killed: AssertionError: expected:<Resources(cpu=0.25, memory=Amount(used=3, total=4), disk=Amount(used=0, total=1), engine=0)> but was:<Resources(cpu=0.25, memory=null, disk=null, engine=null)>
+amountOf@IFNULL#1:negate killed: AssertionError: expected:<Resources(cpu=0.25, memory=Amount(used=3, total=4), disk=Amount(used=0, total=1), engine=0)> but was:<Resources(cpu=0.25, memory=null, disk=null, engine=0)>
+resourceLines@ICONST_4#0:4to3 killed: ArrayIndexOutOfBoundsException: Index 3 out of bounds for length 3
+amountOf@IFLE#0:negate killed: AssertionError: expected:<Resources(cpu=0.25, memory=Amount(used=3, total=4), disk=Amount(used=0, total=1), engine=0)> but was:<Resources(cpu=0.25, memory=null, disk=null, engine=0)>
+bytes@ICONST_0#1:0to1 killed: AssertionError: expected:<Resources(cpu=1.0, memory=null, disk=null, engine=null)> but was:<Resources(cpu=1.0, memory=Amount(used=5, total=9), disk=null, engine=null)>
+resourcesOf@IFNULL#2:negate killed: AssertionError: expected:<Resources(cpu=0.25, memory=Amount(used=3, total=4), disk=Amount(used=0, total=1), engine=0)> but was:<Resources(cpu=null, memory=Amount(used=3, total=4), disk=Amount(used=0, total=1), engine=0)>
+resourcesSaid$lambda$0@ARETURN#0:returnNull killed: ComparisonFailure: expected:<[CPU 32% 사용, RAM 24GB 가운데 15.6GB 사용, 디스크 995GB 가운데 620GB 사용, 엔진이 RAM 24GB 가운데 1.2GB 사용]> but was:<[null, null, null, null]>
+resourcesOf@IFNULL#0:negate killed: NullPointerException: Cannot invoke "kotlinx.serialization.json.JsonObject.get(Object)" because the return value of "dev.zigmini.core.ResourcesKt.part(kotlinx.serialization.json.JsonObject, String)" is null
+resourceNote@IFNE#0:negate killed: NoWhenBranchMatchedException: null
+resourceLines$amount@ARETURN#0:returnNull killed: NullPointerException: Cannot invoke "dev.zigmini.core.ResourceMeter.getValue()" because "it" is null
+resourcesOf@IFEQ#0:negate killed: ClassCastException: class kotlinx.serialization.json.JsonArray cannot be cast to class kotlinx.serialization.json.JsonObject (kotlinx.serialization.json.JsonArray and kotlinx.serialization.json.JsonObject are in unnamed module of loader 'app')

@@ -9,7 +9,6 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -240,7 +239,7 @@ fun MarkdownDiagram(block: MarkdownBlock.Diagram) = key(block.source) {
                         Key.DirectionDown -> { scope.launch { vertical.scrollTo(vertical.value + 220) }; true }
                         else -> false
                     }
-                }.focusable().verticalScroll(vertical).horizontalScroll(horizontal)
+                }.focusable().verticalScroll(vertical).scrollsSideways(horizontal)
                 .pointerInput(Unit) {
                     val inset = 12.dp.toPx()
                     val reach = 12.dp.toPx()

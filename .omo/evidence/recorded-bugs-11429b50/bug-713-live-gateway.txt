@@ -1,0 +1,7 @@
+ISOLATION {"home":"<temp>/zgw-rb713-live-G3Sha0","port":59502,"prefix":"com.zgwtest.rb713","bun":"<temp>/zgw-rb713-live-G3Sha0/bun"}
+OK   before the start {"empty":3000,"real":1,"whole":"ok"}
+OK   a normal stop in the middle leaves a part {"empty":1950,"real":1,"whole":"ok","exit":143,"errors":[]}
+OK   the stop logs no error of the cleanup []
+OK   a kill in the middle leaves a whole database and a smaller part {"empty":1150,"real":1,"whole":"ok"}
+OK   the next start finishes it {"empty":0,"real":1,"whole":"ok","errors":[]}
+CLEAN

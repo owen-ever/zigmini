@@ -54,7 +54,7 @@ The setup page shows the full notice. The engine is installed and the agent star
 
    Now the installation runs by itself and then starts the program. This takes a few minutes, and you don't have to press anything. It goes on even if you close the window or the tab.
 
-5. The page **Set up zigmini** opens:
+5. The page **zigmini setup** opens:
    1. **Model accounts**: sign in to Claude or ChatGPT. Other companies and API keys are under **Other providers**.
    2. The phone: press **Skip for now** if you want to do it later. The steps are under [Phone](#phone).
    3. **Done**: press **Start chatting**.

@@ -540,7 +540,7 @@ export class WorkRouter {
 			await notificationHistory(work.sessionPath, (entry) => {
 				if (!current()) throw new Error("reply_baseline_discarded");
 				if (revision !== undefined) this.options.replies?.observe({ sessionPath: work.sessionPath, conv: work.ownerConv, workId: work.id, title: work.title }, [entry], revision);
-			}, true);
+			});
 			if (!current()) throw new Error("reply_baseline_discarded");
 		}
 	}

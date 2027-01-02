@@ -1,0 +1,103 @@
+seed=58670442360 mutants=313 excluded=82 candidates=231 skip=0 chosen=20
+excluded enrollFields@ICONST_0#0:0to1: a placeholder argument of a $default call (startsWith, split, indexOf, endsWith, contains): its mask bit is set, so the default replaces it
+excluded enrollFields@ICONST_0#0:0to-1: a placeholder argument of a $default call (startsWith, split, indexOf, endsWith, contains): its mask bit is set, so the default replaces it
+excluded enrollFields@ICONST_2#0:2to3: a default-argument mask: the changed bit is either a parameter without a default (never read) or a default whose placeholder equals the default
+excluded enrollFields@ICONST_2#0:2to1: a default-argument mask: the changed bit is either a parameter without a default (never read) or a default whose placeholder equals the default
+excluded enrollFields@ARETURN#0:returnNull: this return already returns null
+excluded enrollFields@ICONST_0#2:0to1: a placeholder argument of a $default call (startsWith, split, indexOf, endsWith, contains): its mask bit is set, so the default replaces it
+excluded enrollFields@ICONST_0#2:0to-1: a placeholder argument of a $default call (startsWith, split, indexOf, endsWith, contains): its mask bit is set, so the default replaces it
+excluded enrollFields@ICONST_0#3:0to1: a placeholder argument of a $default call (startsWith, split, indexOf, endsWith, contains): its mask bit is set, so the default replaces it
+excluded enrollFields@ICONST_0#3:0to-1: a placeholder argument of a $default call (startsWith, split, indexOf, endsWith, contains): its mask bit is set, so the default replaces it
+excluded enrollFields@BIPUSH#2:6to7: a default-argument mask: the changed bit is either a parameter without a default (never read) or a default whose placeholder equals the default
+excluded enrollFields@BIPUSH#2:6to5: a default-argument mask: the changed bit is either a parameter without a default (never read) or a default whose placeholder equals the default
+excluded enrollFields@ICONST_0#4:0to1: a placeholder argument of a $default call (startsWith, split, indexOf, endsWith, contains): its mask bit is set, so the default replaces it
+excluded enrollFields@ICONST_0#4:0to-1: a placeholder argument of a $default call (startsWith, split, indexOf, endsWith, contains): its mask bit is set, so the default replaces it
+excluded enrollFields@ICONST_0#5:0to1: a placeholder argument of a $default call (startsWith, split, indexOf, endsWith, contains): its mask bit is set, so the default replaces it
+excluded enrollFields@ICONST_0#5:0to-1: a placeholder argument of a $default call (startsWith, split, indexOf, endsWith, contains): its mask bit is set, so the default replaces it
+excluded enrollFields@BIPUSH#4:6to7: a default-argument mask: the changed bit is either a parameter without a default (never read) or a default whose placeholder equals the default
+excluded enrollFields@BIPUSH#4:6to5: a default-argument mask: the changed bit is either a parameter without a default (never read) or a default whose placeholder equals the default
+excluded enrollFields@ARETURN#1:returnNull: this return already returns null
+excluded enrollFields@ARETURN#2:returnNull: this return already returns null
+excluded enrollFields@ARETURN#3:returnNull: this return already returns null
+excluded parseEnrollPayload@ARETURN#0:returnNull: this return already returns null
+excluded readEnrollPayload@ARETURN#0:returnNull: this return already returns null
+excluded readEnrollPayload@ARETURN#1:returnNull: this return already returns null
+excluded readEnrollPayload@ARETURN#2:returnNull: this return already returns null
+excluded readEnrollPayload@ARETURN#3:returnNull: this return already returns null
+excluded readEnrollPayload@ARETURN#4:returnNull: this return already returns null
+excluded readEnrollPayload@ARETURN#5:returnNull: this return already returns null
+excluded readEnrollPayload@ARETURN#6:returnNull: this return already returns null
+excluded readEnrollPayload@ARETURN#7:returnNull: this return already returns null
+excluded readEnrollPayload@ICONST_1#2:1to2: non-zero 1 and 2 take the same IFNE branch
+excluded readEnrollPayload@ICONST_0#2:0to1: unreachable: isAllowedGatewayUrl refused every address that does not parse just before
+excluded readEnrollPayload@ICONST_0#2:0to-1: unreachable: isAllowedGatewayUrl refused every address that does not parse just before
+excluded readEnrollPayload@ARETURN#8:returnNull: this return already returns null
+excluded readEnrollPayload@ICONST_0#3:0to1: dead store to the inline marker $i$a$-takeIf-EnrollmentKt$readEnrollPayload$1, never read
+excluded readEnrollPayload@ICONST_0#3:0to-1: dead store to the inline marker $i$a$-takeIf-EnrollmentKt$readEnrollPayload$1, never read
+excluded readEnrollPayload@ICONST_1#3:1to2: a boolean that stays non-zero; it is only tested against zero (the IFEQ after a NOP)
+excluded isAllowedGatewayUrl@ICONST_0#1:0to1: a placeholder argument of a $default call (startsWith, split, indexOf, endsWith, contains): its mask bit is set, so the default replaces it
+excluded isAllowedGatewayUrl@ICONST_0#1:0to-1: a placeholder argument of a $default call (startsWith, split, indexOf, endsWith, contains): its mask bit is set, so the default replaces it
+excluded isAllowedGatewayUrl@ICONST_2#0:2to3: a default-argument mask: the changed bit is either a parameter without a default (never read) or a default whose placeholder equals the default
+excluded isAllowedGatewayUrl@ICONST_2#0:2to1: a default-argument mask: the changed bit is either a parameter without a default (never read) or a default whose placeholder equals the default
+excluded isAllowedGatewayUrl@ICONST_0#2:0to1: a placeholder argument of a $default call (startsWith, split, indexOf, endsWith, contains): its mask bit is set, so the default replaces it
+excluded isAllowedGatewayUrl@ICONST_0#2:0to-1: a placeholder argument of a $default call (startsWith, split, indexOf, endsWith, contains): its mask bit is set, so the default replaces it
+excluded isAllowedGatewayUrl@ICONST_2#1:2to3: a default-argument mask: the changed bit is either a parameter without a default (never read) or a default whose placeholder equals the default
+excluded isAllowedGatewayUrl@ICONST_2#1:2to1: a default-argument mask: the changed bit is either a parameter without a default (never read) or a default whose placeholder equals the default
+excluded isAllowedGatewayUrl@ICONST_1#3:1to2: non-zero 1 and 2 take the same IFNE branch
+excluded isTailscaleHost@ICONST_0#0:0to1: a placeholder argument of a $default call (startsWith, split, indexOf, endsWith, contains): its mask bit is set, so the default replaces it
+excluded isTailscaleHost@ICONST_0#0:0to-1: a placeholder argument of a $default call (startsWith, split, indexOf, endsWith, contains): its mask bit is set, so the default replaces it
+excluded isTailscaleHost@ICONST_2#0:2to3: a default-argument mask: the changed bit is either a parameter without a default (never read) or a default whose placeholder equals the default
+excluded isTailscaleHost@ICONST_2#0:2to1: a default-argument mask: the changed bit is either a parameter without a default (never read) or a default whose placeholder equals the default
+excluded isTailscaleHost@ICONST_0#1:0to1: a placeholder argument of a $default call (startsWith, split, indexOf, endsWith, contains): its mask bit is set, so the default replaces it
+excluded isTailscaleHost@ICONST_0#1:0to-1: a placeholder argument of a $default call (startsWith, split, indexOf, endsWith, contains): its mask bit is set, so the default replaces it
+excluded isTailscaleHost@ICONST_2#1:2to3: a default-argument mask: the changed bit is either a parameter without a default (never read) or a default whose placeholder equals the default
+excluded isTailscaleHost@ICONST_2#1:2to1: a default-argument mask: the changed bit is either a parameter without a default (never read) or a default whose placeholder equals the default
+excluded isTailscaleHost@ICONST_1#2:1to2: non-zero 1 and 2 take the same IFEQ branch
+excluded ipv4Octets@ICONST_1#0:1to2: the host split also splits at U+0000, which an OkHttp host never contains
+excluded ipv4Octets@ICONST_0#1:0to1: a placeholder argument of a $default call (startsWith, split, indexOf, endsWith, contains): its mask bit is set, so the default replaces it
+excluded ipv4Octets@ICONST_0#1:0to-1: a placeholder argument of a $default call (startsWith, split, indexOf, endsWith, contains): its mask bit is set, so the default replaces it
+excluded ipv4Octets@ICONST_0#2:0to1: a placeholder argument of a $default call (startsWith, split, indexOf, endsWith, contains): its mask bit is set, so the default replaces it
+excluded ipv4Octets@ICONST_0#2:0to-1: a placeholder argument of a $default call (startsWith, split, indexOf, endsWith, contains): its mask bit is set, so the default replaces it
+excluded ipv4Octets@BIPUSH#1:6to7: a default-argument mask: the changed bit is either a parameter without a default (never read) or a default whose placeholder equals the default
+excluded ipv4Octets@BIPUSH#1:6to5: a default-argument mask: the changed bit is either a parameter without a default (never read) or a default whose placeholder equals the default
+excluded ipv4Octets@ICONST_0#3:0to1: dead store to the inline marker $i$f$map, never read
+excluded ipv4Octets@ICONST_0#3:0to-1: dead store to the inline marker $i$f$map, never read
+excluded ipv4Octets@BIPUSH#2:10to11: the initial capacity hint of the octet list
+excluded ipv4Octets@BIPUSH#2:10to9: the initial capacity hint of the octet list
+excluded ipv4Octets@ICONST_0#4:0to1: dead store to the inline marker $i$f$mapTo, never read
+excluded ipv4Octets@ICONST_0#4:0to-1: dead store to the inline marker $i$f$mapTo, never read
+excluded ipv4Octets@ICONST_0#5:0to1: dead store to the inline marker $i$a$-map-EnrollmentKt$ipv4Octets$octets$1, never read
+excluded ipv4Octets@ICONST_0#5:0to-1: dead store to the inline marker $i$a$-map-EnrollmentKt$ipv4Octets$octets$1, never read
+excluded ipv4Octets@ARETURN#0:returnNull: this return already returns null
+excluded isPrivateIPv6@ICONST_2#0:2to3: a default-argument mask: the changed bit is either a parameter without a default (never read) or a default whose placeholder equals the default
+excluded isPrivateIPv6@ICONST_0#1:0to1: unreachable: OkHttp writes IPv6 groups in hex, so a 4-character group always parses
+excluded isPrivateIPv6@ICONST_0#1:0to-1: unreachable: OkHttp writes IPv6 groups in hex, so a 4-character group always parses
+excluded provisionalGatewayId@ICONST_0#1:0to1: the joinToString limit placeholder, never read (its mask bit selects the default)
+excluded provisionalGatewayId@ICONST_0#1:0to-1: the joinToString limit placeholder, never read (its mask bit selects the default)
+excluded legacyGatewayEntry@ICONST_0#1:0to1: dead store to the inline marker $i$a$-takeIf-EnrollmentKt$legacyGatewayEntry$url$1, never read
+excluded legacyGatewayEntry@ICONST_0#1:0to-1: dead store to the inline marker $i$a$-takeIf-EnrollmentKt$legacyGatewayEntry$url$1, never read
+excluded legacyGatewayEntry@ICONST_1#1:1to2: a boolean that stays non-zero; it is only tested against zero (the IFEQ after a NOP)
+excluded legacyGatewayEntry@ARETURN#0:returnNull: this return already returns null
+excluded legacyGatewayEntry@ARETURN#1:returnNull: this return already returns null
+excluded legacyGatewayEntry@BIPUSH#1:112to113: a default-argument mask: the changed bit is either a parameter without a default (never read) or a default whose placeholder equals the default
+excluded provisionalGatewayId$lambda$0@ICONST_1#0:1to2: String.format ignores the extra (null) argument
+ipv4Octets@BIPUSH#0:46to45 killed: AssertionError: expected:<EnrollPayload(baseUrl=http://100.101.102.103:8701, token=Abc_-0123456789abcdefghijklmnopqrstuvwxyzAB, gatewayId=0123456789abcdef0123456789abcdef, agentName=지그 미니, pin=null)> but was:<null>
+readEnrollPayload@IFLE#0:boundary killed: AssertionError: a blank name is no name expected null, but was:<>
+isAllowedGatewayUrl@IFNE#1:negate killed: AssertionError: must allow http://172.16.0.1
+isAllowedGatewayUrl@ICONST_0#0:0to-1 killed: AssertionError: must refuse nonsense
+readEnrollPayload@IFNE#0:negate killed: AssertionError: expected:<EnrollPayload(baseUrl=https://192.168.0.7:8702, token=Abc_-0123456789abcdefghijklmnopqrstuvwxyzAB, gatewayId=0123456789abcdef0123456789abcdef, agentName=Zig, pin=Pin_-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx)> but was:<null>
+isTailscaleHost@ICONST_1#3:1to0 killed: AssertionError: expected:<EnrollPayload(baseUrl=http://100.101.102.103:8701, token=Abc_-0123456789abcdefghijklmnopqrstuvwxyzAB, gatewayId=0123456789abcdef0123456789abcdef, agentName=지그 미니, pin=null)> but was:<null>
+ipv4Octets@BIPUSH#0:46to47 killed: AssertionError: expected:<EnrollPayload(baseUrl=http://100.101.102.103:8701, token=Abc_-0123456789abcdefghijklmnopqrstuvwxyzAB, gatewayId=0123456789abcdef0123456789abcdef, agentName=지그 미니, pin=null)> but was:<null>
+provisionalGatewayId@ICONST_0#0:0to1 killed: ArrayIndexOutOfBoundsException: Index 1 out of bounds for length 1
+isHomeWifiUrl@IFNE#0:negate killed: AssertionError: expected:<x> but was:<null>
+isPrivateIPv6@IF_ICMPEQ#0:negate killed: AssertionError: must allow http://[fc00::1]
+isTailscaleHost@ICONST_0#5:0to1 killed: AssertionError: must refuse http://100.63.0.1
+isAllowedGatewayUrl@SIPUSH#2:168to169 killed: AssertionError: must allow http://192.168.0.1
+isAllowedGatewayUrl@ICONST_1#1:1to2 killed: AssertionError: expected:<EnrollPayload(baseUrl=http://100.101.102.103:8701, token=Abc_-0123456789abcdefghijklmnopqrstuvwxyzAB, gatewayId=0123456789abcdef0123456789abcdef, agentName=지그 미니, pin=null)> but was:<null>
+enrollFields@ARETURN#4:returnNull killed: AssertionError: expected:<EnrollPayload(baseUrl=http://100.101.102.103:8701, token=Abc_-0123456789abcdefghijklmnopqrstuvwxyzAB, gatewayId=0123456789abcdef0123456789abcdef, agentName=지그 미니, pin=null)> but was:<null>
+isPrivateIPv6@BIPUSH#2:9to10 killed: AssertionError: must allow http://[fc00::1]
+readEnrollPayload@ICONST_1#1:1to2 killed: AssertionError: expected:<EnrollPayload(baseUrl=https://192.168.0.7:8702, token=Abc_-0123456789abcdefghijklmnopqrstuvwxyzAB, gatewayId=0123456789abcdef0123456789abcdef, agentName=Zig, pin=Pin_-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx)> but was:<null>
+isTailscaleHost@BIPUSH#1:64to63 killed: AssertionError: must refuse http://100.63.0.1
+isHomeWifiEnrollPayload@ICONST_0#0:0to-1 killed: AssertionError: refused for another reason: http://8.8.8.8
+isAllowedGatewayUrl@IF_ICMPNE#0:negate killed: AssertionError: must allow http://172.16.0.1
+isAllowedGatewayUrl@ICONST_0#3:0to1 killed: AssertionError: must refuse http://a.example

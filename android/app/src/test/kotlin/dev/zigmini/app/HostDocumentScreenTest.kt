@@ -6,7 +6,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.input.key.Key
-import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -54,13 +53,12 @@ class HostDocumentScreenTest {
     )
 
     @Test
-    fun oldGatewayShowsTheNoticeAndKeepsPhonePicker() {
+    fun oldGatewayDimsTheFileRowAndKeepsPhonePicker() {
         var images = 0
         rule.setContent { ZigTheme { ZigApp(state(false), AppActions(pickImages = { images++ })) } }
         // The composer itself has no Mac files button: files are attached by typing "@" or from the clip's menu (work 52664c6d),
         // whose Mac file row waits on a gateway without them while its photo row still opens the phone's picker.
         rule.onNodeWithTag("host-attach").assertDoesNotExist()
-        rule.onNodeWithTag("host-unsupported").assertIsDisplayed()
         rule.onNodeWithTag("attach-open").performClick()
         rule.onNodeWithTag("attach-file").assertIsNotEnabled()
         rule.onNodeWithTag("attach").assertIsEnabled().performClick()

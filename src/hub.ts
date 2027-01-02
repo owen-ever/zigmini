@@ -86,6 +86,8 @@ export interface HistoryPage {
 	events: Envelope[];
 	hasMore: boolean | null;
 	reset?: true;
+	/** Bug 880: the answer being written, as far as its deltas went out. A client puts it in place of what it has of this item. */
+	live?: { itemId: string; text: string };
 }
 
 const HISTORY_PAGE = 100;
@@ -1460,7 +1462,7 @@ export class Hub {
 			await notificationHistory(conv.threadId, (entry) => {
 				if (!current()) throw new Error("reply_baseline_discarded");
 				if (revision !== undefined) this.options.replies?.observe({ sessionPath, conv: conv.id, title: conv.title }, [entry], revision);
-			}, true);
+			});
 			if (!current()) throw new Error("reply_baseline_discarded");
 		}
 	}
@@ -1791,15 +1793,18 @@ export class Hub {
 			const data = decision?.ownerConv === e.conv ? { ...action, decisionId: decision.id } : e.data;
 			return { v: PROTOCOL_VERSION, id: `h${e.seq}`, ts: e.ts, conv: e.conv, type: e.type, data, seq: e.seq };
 		};
+		// Bug 880: an answer is stored when it is whole, and its deltas reach only the screens that are connected then.
+		const writing = this.runtime.get(conv);
+		const live = writing?.itemId && writing.itemText ? { live: { itemId: writing.itemId, text: writing.itemText } } : {};
 		if (query.after !== undefined) {
 			const missed = this.store.eventsAfter(conv, query.after, HISTORY_MAX_RESUME + 1);
-			if (missed.length <= HISTORY_MAX_RESUME) return { mode: "after", events: missed.map(toEnvelope), hasMore: null };
+			if (missed.length <= HISTORY_MAX_RESUME) return { mode: "after", events: missed.map(toEnvelope), hasMore: null, ...live };
 		}
 		const rows = query.before !== undefined ? this.store.eventsBefore(conv, query.before, limit + 1) : this.store.recentEvents(conv, limit + 1);
 		const hasMore = rows.length > limit;
 		const events = (hasMore ? rows.slice(1) : rows).map(toEnvelope);
 		if (query.before !== undefined) return { mode: "before", events, hasMore };
-		return { mode: "latest", events, hasMore, ...(query.after !== undefined ? { reset: true } : {}) };
+		return { mode: "latest", events, hasMore, ...(query.after !== undefined ? { reset: true } : {}), ...live };
 	}
 
 	/** Whether the last model answer named a held switch; the next settled main turn re-reads it. */

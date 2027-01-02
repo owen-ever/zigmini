@@ -1,0 +1,10 @@
+The fix with SwipeHoldScreenTest and the recorded paths, as they are committed, 2027-01-02 18:02 KST.
+SwipeHoldScreenTest: 8 tests, 0 failures, 0 errors
+  OK     theSameSwipesToTheRightSetTheBookmark
+  OK     aScrollMovesTheListAsIfThereWereNoSwipe
+  OK     theSwipesHoldBetweenTheScrollsAsTheyCame
+  OK     twoPressesAndADragStillSelectWords
+  OK     aSwipeThatStopsAMovingListIsStillASwipe
+  OK     everySwipeAddsTheReferenceAndMovesNoList
+  OK     aSecondFingerEndsTheSwipeAndScrolls
+  OK     aSideThatDoesNothingLeavesTheFingerToTheList

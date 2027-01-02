@@ -56,10 +56,6 @@ val AppStrings: Map<String, Pair<String, String>> = mapOf(
         "The computer cannot be reached right now. The app keeps waiting for its answer." to
             "지금은 컴퓨터에 연결할 수 없습니다. 앱이 답을 계속 기다립니다."
         ),
-    "app.unenrolled" to (
-        "This device is no longer enrolled. Make a new enrollment QR code on the Mac and enroll again." to
-            "이 기기의 등록이 해제됐습니다. 맥에서 새 등록 QR을 만들어 다시 등록하세요."
-        ),
     "app.reportSpeechFailed" to (
         "Could not load the work report for speech. Check again when the app is connected." to
             "작업 보고 음성을 불러오지 못했습니다. 연결 후 다시 확인해 주세요."
@@ -152,5 +148,5 @@ val AppStrings: Map<String, Pair<String, String>> = mapOf(
     "app.copy" to ("Copy" to "복사"),
     "app.copyCode" to ("Copy code" to "코드 복사"),
     "app.copyQuote" to ("Copy quote" to "인용 복사"),
-    "app.scanPrompt" to ("Point the camera at the device registration QR code on your Mac" to "맥의 기기 등록 QR을 비추세요"),
+    "app.scanPrompt" to ("Point the camera at the device registration QR code on your computer" to "컴퓨터의 기기 등록 QR을 비추세요"),
 )

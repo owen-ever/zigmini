@@ -1,0 +1,178 @@
+seed=96793811127 mutants=494 excluded=157 candidates=337 skip=0 chosen=20
+excluded text@ICONST_0#0:0to1: dead store to the inline marker $i$a$-takeIf-UsageKt$text$1, never read
+excluded text@ICONST_0#0:0to-1: dead store to the inline marker $i$a$-takeIf-UsageKt$text$1, never read
+excluded literal@ICONST_0#0:0to1: dead store to the inline marker $i$a$-takeIf-UsageKt$literal$1, never read
+excluded literal@ICONST_0#0:0to-1: dead store to the inline marker $i$a$-takeIf-UsageKt$literal$1, never read
+excluded literal@ICONST_1#0:1to2: non-zero 1 and 2 take the same IFEQ branch
+excluded time@ICONST_0#0:0to1: dead store to the inline marker $i$a$-takeIf-UsageKt$time$1, never read
+excluded time@ICONST_0#0:0to-1: dead store to the inline marker $i$a$-takeIf-UsageKt$time$1, never read
+excluded time@ICONST_0#1:0to1: dead store to the inline marker $i$a$-runCatching-UsageKt$time$1$1, never read
+excluded time@ICONST_0#1:0to-1: dead store to the inline marker $i$a$-runCatching-UsageKt$time$1$1, never read
+excluded usageWindowOf@ARETURN#0:returnNull: this return already returns null
+excluded usageWindowOf@ARETURN#1:returnNull: this return already returns null
+excluded usageWindowOf@ICONST_0#0:0to1: dead store to the inline marker $i$a$-takeIf-UsageKt$usageWindowOf$used$1, never read
+excluded usageWindowOf@ICONST_0#0:0to-1: dead store to the inline marker $i$a$-takeIf-UsageKt$usageWindowOf$used$1, never read
+excluded usageWindowOf@ICONST_1#0:1to2: a true that is only tested against zero
+excluded usageWindowOf@ARETURN#2:returnNull: this return already returns null
+excluded usageWindowOf@ICONST_0#2:0to1: dead store to the inline marker $i$a$-takeIf-UsageKt$usageWindowOf$model$1, never read
+excluded usageWindowOf@ICONST_0#2:0to-1: dead store to the inline marker $i$a$-takeIf-UsageKt$usageWindowOf$model$1, never read
+excluded usageWindowOf@ICONST_1#1:1to2: a true that is only tested against zero
+excluded usageWindowOf@ICONST_0#4:0to1: dead store to the inline marker $i$a$-takeIf-UsageKt$usageWindowOf$seconds$1, never read
+excluded usageWindowOf@ICONST_0#4:0to-1: dead store to the inline marker $i$a$-takeIf-UsageKt$usageWindowOf$seconds$1, never read
+excluded usageWindowOf@ICONST_1#2:1to2: non-zero 1 and 2 take the same IFEQ branch
+excluded usageAccountOf@ARETURN#0:returnNull: this return already returns null
+excluded usageAccountOf@ICONST_0#0:0to1: dead store to the inline marker $i$a$-let-UsageKt$usageAccountOf$provider$1, never read
+excluded usageAccountOf@ICONST_0#0:0to-1: dead store to the inline marker $i$a$-let-UsageKt$usageAccountOf$provider$1, never read
+excluded usageAccountOf@ICONST_0#1:0to1: dead store to the inline marker $i$f$firstOrNull, never read
+excluded usageAccountOf@ICONST_0#1:0to-1: dead store to the inline marker $i$f$firstOrNull, never read
+excluded usageAccountOf@ICONST_0#2:0to1: dead store to the inline marker $i$a$-firstOrNull-UsageKt$usageAccountOf$provider$1$1, never read
+excluded usageAccountOf@ICONST_0#2:0to-1: dead store to the inline marker $i$a$-firstOrNull-UsageKt$usageAccountOf$provider$1$1, never read
+excluded usageAccountOf@ARETURN#1:returnNull: this return already returns null
+excluded usageAccountOf@ICONST_0#3:0to1: dead store to the inline marker $i$a$-takeIf-UsageKt$usageAccountOf$number$1, never read
+excluded usageAccountOf@ICONST_0#3:0to-1: dead store to the inline marker $i$a$-takeIf-UsageKt$usageAccountOf$number$1, never read
+excluded usageAccountOf@ICONST_1#1:1to2: non-zero 1 and 2 take the same IFEQ branch
+excluded usageAccountOf@ARETURN#2:returnNull: this return already returns null
+excluded usageAccountOf@ARETURN#3:returnNull: this return already returns null
+excluded usageAccountOf@ICONST_0#5:0to1: dead store to the inline marker $i$a$-let-UsageKt$usageAccountOf$state$1, never read
+excluded usageAccountOf@ICONST_0#5:0to-1: dead store to the inline marker $i$a$-let-UsageKt$usageAccountOf$state$1, never read
+excluded usageAccountOf@ICONST_0#6:0to1: dead store to the inline marker $i$f$firstOrNull, never read
+excluded usageAccountOf@ICONST_0#6:0to-1: dead store to the inline marker $i$f$firstOrNull, never read
+excluded usageAccountOf@ICONST_0#7:0to1: dead store to the inline marker $i$a$-firstOrNull-UsageKt$usageAccountOf$state$1$1, never read
+excluded usageAccountOf@ICONST_0#7:0to-1: dead store to the inline marker $i$a$-firstOrNull-UsageKt$usageAccountOf$state$1$1, never read
+excluded usageAccountOf@ARETURN#4:returnNull: this return already returns null
+excluded usageAccountOf@ICONST_0#8:0to1: dead store to the inline marker $i$f$mapNotNull, never read
+excluded usageAccountOf@ICONST_0#8:0to-1: dead store to the inline marker $i$f$mapNotNull, never read
+excluded usageAccountOf@ICONST_0#9:0to1: dead store to the inline marker $i$f$mapNotNullTo, never read
+excluded usageAccountOf@ICONST_0#9:0to-1: dead store to the inline marker $i$f$mapNotNullTo, never read
+excluded usageAccountOf@ICONST_0#10:0to1: dead store to the inline marker $i$f$forEach, never read
+excluded usageAccountOf@ICONST_0#10:0to-1: dead store to the inline marker $i$f$forEach, never read
+excluded usageAccountOf@ICONST_0#11:0to1: dead store to the inline marker $i$a$-forEach-CollectionsKt___CollectionsKt$mapNotNullTo$1$iv$iv, never read
+excluded usageAccountOf@ICONST_0#11:0to-1: dead store to the inline marker $i$a$-forEach-CollectionsKt___CollectionsKt$mapNotNullTo$1$iv$iv, never read
+excluded usageAccountOf@ICONST_0#12:0to1: dead store to the inline marker $i$a$-mapNotNull-UsageKt$usageAccountOf$windows$1, never read
+excluded usageAccountOf@ICONST_0#12:0to-1: dead store to the inline marker $i$a$-mapNotNull-UsageKt$usageAccountOf$windows$1, never read
+excluded usageAccountOf@ICONST_0#13:0to1: dead store to the inline marker $i$a$-let-CollectionsKt___CollectionsKt$mapNotNullTo$1$1$iv$iv, never read
+excluded usageAccountOf@ICONST_0#13:0to-1: dead store to the inline marker $i$a$-let-CollectionsKt___CollectionsKt$mapNotNullTo$1$1$iv$iv, never read
+excluded usageAccountOf@ICONST_1#2:1to2: Boolean.valueOf only tests its argument against zero
+excluded usageAccountOf@ICONST_1#3:1to2: Boolean.valueOf only tests its argument against zero
+excluded usageOf@ARETURN#0:returnNull: this return already returns null
+excluded usageOf@ARETURN#1:returnNull: this return already returns null
+excluded usageOf@ICONST_0#0:0to1: dead store to the inline marker $i$f$mapNotNull, never read
+excluded usageOf@ICONST_0#0:0to-1: dead store to the inline marker $i$f$mapNotNull, never read
+excluded usageOf@ICONST_0#1:0to1: dead store to the inline marker $i$f$mapNotNullTo, never read
+excluded usageOf@ICONST_0#1:0to-1: dead store to the inline marker $i$f$mapNotNullTo, never read
+excluded usageOf@ICONST_0#2:0to1: dead store to the inline marker $i$f$forEach, never read
+excluded usageOf@ICONST_0#2:0to-1: dead store to the inline marker $i$f$forEach, never read
+excluded usageOf@ICONST_0#3:0to1: dead store to the inline marker $i$a$-forEach-CollectionsKt___CollectionsKt$mapNotNullTo$1$iv$iv, never read
+excluded usageOf@ICONST_0#3:0to-1: dead store to the inline marker $i$a$-forEach-CollectionsKt___CollectionsKt$mapNotNullTo$1$iv$iv, never read
+excluded usageOf@ICONST_0#4:0to1: dead store to the inline marker $i$a$-mapNotNull-UsageKt$usageOf$1, never read
+excluded usageOf@ICONST_0#4:0to-1: dead store to the inline marker $i$a$-mapNotNull-UsageKt$usageOf$1, never read
+excluded usageOf@ICONST_0#5:0to1: dead store to the inline marker $i$a$-let-CollectionsKt___CollectionsKt$mapNotNullTo$1$1$iv$iv, never read
+excluded usageOf@ICONST_0#5:0to-1: dead store to the inline marker $i$a$-let-CollectionsKt___CollectionsKt$mapNotNullTo$1$1$iv$iv, never read
+excluded usageRenewalOf@ARETURN#0:returnNull: this return already returns null
+excluded usageRenewalOf@ARETURN#1:returnNull: this return already returns null
+excluded usageNextLook@ARETURN#0:returnNull: this return already returns null
+excluded usageNoticeOf@ARETURN#3:returnNull: this return already returns null
+excluded usageNoticeOf@ARETURN#6:returnNull: this return already returns null
+excluded limitOf@ICONST_0#0:0to1: dead store to the inline marker $i$f$firstOrNull, never read
+excluded limitOf@ICONST_0#0:0to-1: dead store to the inline marker $i$f$firstOrNull, never read
+excluded limitOf@ICONST_0#1:0to1: dead store to the inline marker $i$a$-firstOrNull-UsageKt$limitOf$1, never read
+excluded limitOf@ICONST_0#1:0to-1: dead store to the inline marker $i$a$-firstOrNull-UsageKt$limitOf$1, never read
+excluded limitOf@ICONST_1#0:1to2: non-zero 1 and 2 take the same IFEQ branch
+excluded usageLimits@ICONST_0#0:0to1: dead store to the inline marker $i$f$flatMap, never read
+excluded usageLimits@ICONST_0#0:0to-1: dead store to the inline marker $i$f$flatMap, never read
+excluded usageLimits@ICONST_0#1:0to1: dead store to the inline marker $i$f$flatMapTo, never read
+excluded usageLimits@ICONST_0#1:0to-1: dead store to the inline marker $i$f$flatMapTo, never read
+excluded usageLimits@ICONST_0#2:0to1: dead store to the inline marker $i$a$-flatMap-UsageKt$usageLimits$1, never read
+excluded usageLimits@ICONST_0#2:0to-1: dead store to the inline marker $i$a$-flatMap-UsageKt$usageLimits$1, never read
+excluded usageLimits@ICONST_0#3:0to1: dead store to the inline marker $i$f$flatMap, never read
+excluded usageLimits@ICONST_0#3:0to-1: dead store to the inline marker $i$f$flatMap, never read
+excluded usageLimits@ICONST_0#4:0to1: dead store to the inline marker $i$f$flatMapTo, never read
+excluded usageLimits@ICONST_0#4:0to-1: dead store to the inline marker $i$f$flatMapTo, never read
+excluded usageLimits@ICONST_0#5:0to1: dead store to the inline marker $i$a$-flatMap-UsageKt$usageLimits$1$models$1, never read
+excluded usageLimits@ICONST_0#5:0to-1: dead store to the inline marker $i$a$-flatMap-UsageKt$usageLimits$1$models$1, never read
+excluded usageLimits@ICONST_0#6:0to1: dead store to the inline marker $i$f$mapNotNull, never read
+excluded usageLimits@ICONST_0#6:0to-1: dead store to the inline marker $i$f$mapNotNull, never read
+excluded usageLimits@ICONST_0#7:0to1: dead store to the inline marker $i$f$mapNotNullTo, never read
+excluded usageLimits@ICONST_0#7:0to-1: dead store to the inline marker $i$f$mapNotNullTo, never read
+excluded usageLimits@ICONST_0#8:0to1: dead store to the inline marker $i$f$forEach, never read
+excluded usageLimits@ICONST_0#8:0to-1: dead store to the inline marker $i$f$forEach, never read
+excluded usageLimits@ICONST_0#9:0to1: dead store to the inline marker $i$a$-forEach-CollectionsKt___CollectionsKt$mapNotNullTo$1$iv$iv, never read
+excluded usageLimits@ICONST_0#9:0to-1: dead store to the inline marker $i$a$-forEach-CollectionsKt___CollectionsKt$mapNotNullTo$1$iv$iv, never read
+excluded usageLimits@ICONST_0#10:0to1: dead store to the inline marker $i$a$-mapNotNull-UsageKt$usageLimits$1$models$2, never read
+excluded usageLimits@ICONST_0#10:0to-1: dead store to the inline marker $i$a$-mapNotNull-UsageKt$usageLimits$1$models$2, never read
+excluded usageLimits@ICONST_0#11:0to1: dead store to the inline marker $i$a$-let-CollectionsKt___CollectionsKt$mapNotNullTo$1$1$iv$iv, never read
+excluded usageLimits@ICONST_0#11:0to-1: dead store to the inline marker $i$a$-let-CollectionsKt___CollectionsKt$mapNotNullTo$1$1$iv$iv, never read
+excluded usageLimits@ICONST_0#14:0to1: dead store to the inline marker $i$f$map, never read
+excluded usageLimits@ICONST_0#14:0to-1: dead store to the inline marker $i$f$map, never read
+excluded usageLimits@BIPUSH#0:10to11: the capacity of a new list, and only when the source is no Collection
+excluded usageLimits@BIPUSH#0:10to9: the capacity of a new list, and only when the source is no Collection
+excluded usageLimits@ICONST_0#15:0to1: dead store to the inline marker $i$f$mapTo, never read
+excluded usageLimits@ICONST_0#15:0to-1: dead store to the inline marker $i$f$mapTo, never read
+excluded usageLimits@ICONST_0#16:0to1: dead store to the inline marker $i$a$-map-UsageKt$usageLimits$1$rows$1, never read
+excluded usageLimits@ICONST_0#16:0to-1: dead store to the inline marker $i$a$-map-UsageKt$usageLimits$1$rows$1, never read
+excluded usageLimits@ICONST_0#18:0to1: dead store to the inline marker $i$f$filter, never read
+excluded usageLimits@ICONST_0#18:0to-1: dead store to the inline marker $i$f$filter, never read
+excluded usageLimits@ICONST_0#19:0to1: dead store to the inline marker $i$f$filterTo, never read
+excluded usageLimits@ICONST_0#19:0to-1: dead store to the inline marker $i$f$filterTo, never read
+excluded usageLimits@ICONST_0#20:0to1: dead store to the inline marker $i$a$-filter-UsageKt$usageLimits$1$1, never read
+excluded usageLimits@ICONST_0#20:0to-1: dead store to the inline marker $i$a$-filter-UsageKt$usageLimits$1$1, never read
+excluded usageLimits@ICONST_0#21:0to1: dead store to the inline marker $i$f$any, never read
+excluded usageLimits@ICONST_0#21:0to-1: dead store to the inline marker $i$f$any, never read
+excluded usageLimits@IFEQ#6:negate: any() skips its loop for an empty collection, and the loop gives the same answer for one
+excluded usageLimits@ICONST_0#22:0to1: any() of an empty row: a provider without accounts has no row at all
+excluded usageLimits@ICONST_0#22:0to-1: any() of an empty row: a provider without accounts has no row at all
+excluded usageLimits@ICONST_0#23:0to1: dead store to the inline marker $i$a$-any-UsageKt$usageLimits$1$1$1, never read
+excluded usageLimits@ICONST_0#23:0to-1: dead store to the inline marker $i$a$-any-UsageKt$usageLimits$1$1$1, never read
+excluded usageLimits@ICONST_1#2:1to2: non-zero 1 and 2 take the same IFEQ branch
+excluded usageLimits@ICONST_1#3:1to2: non-zero 1 and 2 take the same IFEQ branch
+excluded usageLimits@ICONST_1#4:1to2: non-zero 1 and 2 take the same IFEQ branch
+excluded usageAccounts@ICONST_0#0:0to1: dead store to the inline marker $i$f$filter, never read
+excluded usageAccounts@ICONST_0#0:0to-1: dead store to the inline marker $i$f$filter, never read
+excluded usageAccounts@ICONST_0#1:0to1: dead store to the inline marker $i$f$filterTo, never read
+excluded usageAccounts@ICONST_0#1:0to-1: dead store to the inline marker $i$f$filterTo, never read
+excluded usageAccounts@ICONST_0#2:0to1: dead store to the inline marker $i$a$-filter-UsageKt$usageAccounts$1, never read
+excluded usageAccounts@ICONST_0#2:0to-1: dead store to the inline marker $i$a$-filter-UsageKt$usageAccounts$1, never read
+excluded usageAccounts@ICONST_1#0:1to2: non-zero 1 and 2 take the same IFEQ branch
+excluded usageProviderOf@ARETURN#2:returnNull: this return already returns null
+excluded usageSummaryOf@ARETURN#0:returnNull: this return already returns null
+excluded usageSummaryOf@ARETURN#1:returnNull: this return already returns null
+excluded usageSummaryOf@ICONST_0#2:0to1: the first value of `used`: without an account that counts there is no summary, and with one either that account's week or the average sets it
+excluded usageSummaryOf@ICONST_0#2:0to-1: the first value of `used`: without an account that counts there is no summary, and with one either that account's week or the average sets it
+excluded usageSummaryOf@ARETURN#2:returnNull: this return already returns null
+excluded usageUntilReset@ICONST_0#0:0to1: dead store to the inline marker $i$a$-let-UsageKt$usageUntilReset$1, never read
+excluded usageUntilReset@ICONST_0#0:0to-1: dead store to the inline marker $i$a$-let-UsageKt$usageUntilReset$1, never read
+excluded usageElapsed@ARETURN#0:returnNull: this return already returns null
+excluded usageElapsed@ARETURN#1:returnNull: this return already returns null
+excluded usageBarOf@ICONST_1#0:1to2: boolean used stays true (only tested against zero)
+excluded usageBarOf@ICONST_0#1:0to1: dead store to the inline marker $i$a$-let-UsageKt$usageBarOf$pace$1, never read
+excluded usageBarOf@ICONST_0#1:0to-1: dead store to the inline marker $i$a$-let-UsageKt$usageBarOf$pace$1, never read
+excluded usageTimeText@ICONST_0#0:0to1: joinToString default mask 30 overrides this limit argument with -1
+excluded usageTimeText@ICONST_0#0:0to-1: joinToString default mask 30 overrides this limit argument with -1
+excluded usageLimits$lambda$0$row@ICONST_0#0:0to1: dead store to the inline marker $i$f$map, never read
+excluded usageLimits$lambda$0$row@ICONST_0#0:0to-1: dead store to the inline marker $i$f$map, never read
+excluded usageLimits$lambda$0$row@BIPUSH#0:10to11: the capacity of a new list, and only when the source is no Collection
+excluded usageLimits$lambda$0$row@BIPUSH#0:10to9: the capacity of a new list, and only when the source is no Collection
+excluded usageLimits$lambda$0$row@ICONST_0#1:0to1: dead store to the inline marker $i$f$mapTo, never read
+excluded usageLimits$lambda$0$row@ICONST_0#1:0to-1: dead store to the inline marker $i$f$mapTo, never read
+excluded usageLimits$lambda$0$row@ICONST_0#2:0to1: dead store to the inline marker $i$a$-map-UsageKt$usageLimits$1$row$1, never read
+excluded usageLimits$lambda$0$row@ICONST_0#2:0to-1: dead store to the inline marker $i$a$-map-UsageKt$usageLimits$1$row$1, never read
+drawsBefore@IFLE#0:negate killed: AssertionError: the account used last expected:<UsageSummary(percent=20, basis=Recent, provider=Claude, number=2, accounts=3)> but was:<UsageSummary(percent=10, basis=Recent, provider=Claude, number=1, accounts=3)>
+drawsBefore@IFNONNULL#0:negate killed: AssertionError: a pinned account without a week does not count expected:<UsageSummary(percent=20, basis=Recent, provider=Claude, number=2, accounts=1)> but was:<UsageSummary(percent=20, basis=Average, provider=Claude, number=null, accounts=1)>
+usageDue@IFNONNULL#0:negate killed: NullPointerException: Cannot invoke "java.lang.Long.longValue()" because "askedAtMs" is null
+usageNextLook@IFNONNULL#1:negate killed: NullPointerException: text
+usageDue@ICONST_1#2:1to2 killed: AssertionError: 60000 ms after the last time, the reset at 60000 expected:<true> but was:<false>
+usageTimeParts@BIPUSH#2:24to23 killed: ComparisonFailure: expected:<4d [19]h> but was:<4d [0]h>
+usageSummaryOf@IFNONNULL#2:negate killed: NullPointerException: Cannot invoke "dev.zigmini.core.UsageWindow.getUsedPercent()" because "week" is null
+usageWindowOf@ICONST_1#2:1to0 killed: AssertionError: expected:<[UsageWindow(label=7d, model=null, seconds=604800, usedPercent=100, resetsAt=2026-12-30T21:00:00Z), UsageWindow(label=7d, model=null, seconds=604800, usedPercent=100, resetsAt=2026-12-30T21:00:00Z), UsageWindow(label=7d, model=null, seconds=604800, usedPercent=0, resetsAt=2026-12-30T21:00:00Z), UsageWindow(label=7d, model=null, seconds=604800, usedPercent=0, resetsAt=2026-12-30T21:00:00Z), UsageWindow(label=7d, model=null, seconds=604800, usedPercent=42, resetsAt=2026-12-30T21:00:00Z), UsageWindow(label=7d, model=null, seconds=604800, usedPercent=58, resetsAt=2026-12-30T21:00:00Z), UsageWindow(label=7d, model=null, seconds=604800, usedPercent=58, resetsAt=2026-12-30T21:00:00Z), UsageWindow(label=7d, model=fable, seconds=604800, usedPercent=58, resetsAt=2026-12-30T21:00:00Z), UsageWindow(label=7d, model=null, seconds=null, usedPercent=58, resetsAt=2026-12-30T21:00:00Z), UsageWindow(label=7d, model=null, seconds=null, usedPercent=58, resetsAt=2026-12-30T21:00:00Z), UsageWindow(label=7d, model=null, seconds=null, usedPercent=58, resetsAt=2026-12-30T21:00:00Z), UsageWindow(label=7d, model=null, seconds=1, usedPercent=58, resetsAt=2026-12-30T21:00:00Z), UsageWindow(label=7d, model=null, seconds=604800, usedPercent=58, resetsAt=null), UsageWindow(label=7d, model=null, seconds=604800, usedPercent=58, resetsAt=null)]> but was:<[UsageWindow(label=7d, model=null, seconds=null, usedPercent=100, resetsAt=2026-12-30T21:00:00Z), UsageWindow(label=7d, model=null, seconds=null, usedPercent=100, resetsAt=2026-12-30T21:00:00Z), UsageWindow(label=7d, model=null, seconds=null, usedPercent=0, resetsAt=2026-12-30T21:00:00Z), UsageWindow(label=7d, model=null, seconds=null, usedPercent=0, resetsAt=2026-12-30T21:00:00Z), UsageWindow(label=7d, model=null, seconds=null, usedPercent=42, resetsAt=2026-12-30T21:00:00Z), UsageWindow(label=7d, model=null, seconds=null, usedPercent=58, resetsAt=2026-12-30T21:00:00Z), UsageWindow(label=7d, model=null, seconds=null, usedPercent=58, resetsAt=2026-12-30T21:00:00Z), UsageWindow(label=7d, model=fable, seconds=null, usedPercent=58, resetsAt=2026-12-30T21:00:00Z), UsageWindow(label=7d, model=null, seconds=null, usedPercent=58, resetsAt=2026-12-30T21:00:00Z), UsageWindow(label=7d, model=null, seconds=null, usedPercent=58, resetsAt=2026-12-30T21:00:00Z), UsageWindow(label=7d, model=null, seconds=null, usedPercent=58, resetsAt=2026-12-30T21:00:00Z), UsageWindow(label=7d, model=null, seconds=null, usedPercent=58, resetsAt=2026-12-30T21:00:00Z), UsageWindow(label=7d, model=null, seconds=null, usedPercent=58, resetsAt=null), UsageWindow(label=7d, model=null, seconds=null, usedPercent=58, resetsAt=null)]>
+usageOf@ARETURN#2:returnNull killed: AssertionError: expected:<Usage(accounts=[], readAt=null)> but was:<null>
+usageTimeParts@IFLT#0:boundary killed: ComparisonFailure: expected:<[1d 0h]> but was:<[24h 0m]>
+usageAccountOf@IFNONNULL#3:negate killed: NullPointerException: Parameter specified as non-null is null: method dev.zigmini.core.UsageAccount.<init>, parameter state
+usageLimits@ICONST_1#1:1to2 killed: ArrayIndexOutOfBoundsException: Index 2 out of bounds for length 2
+usageDue@ICONST_0#1:0to1 killed: AssertionError: 59999 ms after the last time, the reset at 60000 expected:<false> but was:<true>
+usageDue@IFLT#1:negate killed: AssertionError: 59999 ms after the last time, the reset at 60000 expected:<false> but was:<true>
+usageSummaryOf@BIPUSH#0:100to99 killed: AssertionError: what is left expected:<UsageSummary(percent=70, basis=Pinned, provider=Claude, number=1, accounts=1)> but was:<UsageSummary(percent=69, basis=Pinned, provider=Claude, number=1, accounts=1)>
+usageAccountOf@ICONST_1#0:1to2 killed: NoSuchElementException: List is empty.
+usageNoticeOf@ARETURN#2:returnNull killed: AssertionError: expected:<Held> but was:<null>
+limitOf@ICONST_1#0:1to0 killed: AssertionError: expected:<[(Claude, 5h, [(1, null), (2, 5h), (3, null)]), (Claude, null, [(1, 7d), (2, null), (3, null)]), (Claude, opus, [(1, 7d opus), (2, null), (3, null)]), (Claude, fable, [(1, 7d fable), (2, 7d fable), (3, null)]), (ChatGpt, null, [(1, 7d)])]> but was:<[(Claude, null, [(1, null), (2, null), (3, null)]), (ChatGpt, null, [(1, null)])]>
+usageSummaryOf@ICONST_0#0:0to1 killed: AssertionError: no account expected null, but was:<UsageSummary(percent=0, basis=Average, provider=Claude, number=null, accounts=1)>
+usageSuggested@BIPUSH#0:100to101 killed: AssertionError: left of 62.0 expected:<38> but was:<39>

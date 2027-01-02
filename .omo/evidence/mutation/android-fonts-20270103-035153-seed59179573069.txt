@@ -1,0 +1,69 @@
+seed=59179573069 mutants=87 excluded=28 candidates=59 chosen=40
+excluded gatewayFontsOf@ARETURN#0:returnNull: existing literal null return remains null
+excluded gatewayFontsOf@ICONST_0#0:0to1: dead store to the inline marker $i$a$-runCatching-FontsKt$gatewayFontsOf$state$1, never read
+excluded gatewayFontsOf@ICONST_0#0:0to-1: dead store to the inline marker $i$a$-runCatching-FontsKt$gatewayFontsOf$state$1, never read
+excluded gatewayFontsOf@ARETURN#1:returnNull: existing literal null return remains null
+excluded gatewayFontsOf@ARETURN#2:returnNull: existing literal null return remains null
+excluded gatewayFontsOf@ARETURN#3:returnNull: existing literal null return remains null
+excluded gatewayFontsOf@ICONST_0#1:0to1: dead store to the inline marker $i$f$all, never read
+excluded gatewayFontsOf@ICONST_0#1:0to-1: dead store to the inline marker $i$f$all, never read
+excluded gatewayFontsOf@IFEQ#1:negate: skips the empty-list shortcut inside all(); its loop also gives true for an empty list
+excluded gatewayFontsOf@ICONST_1#0:1to2: non-zero 1 and 2 take the same IFEQ branch
+excluded gatewayFontsOf@ICONST_0#2:0to1: dead store to the inline marker $i$a$-all-FontsKt$gatewayFontsOf$1, never read
+excluded gatewayFontsOf@ICONST_0#2:0to-1: dead store to the inline marker $i$a$-all-FontsKt$gatewayFontsOf$1, never read
+excluded gatewayFontsOf@ICONST_1#1:1to2: non-zero 1 and 2 take the same IFEQ branch
+excluded gatewayFontsOf@ARETURN#4:returnNull: existing literal null return remains null
+excluded isUsableFont@ICONST_1#0:1to2: non-zero 1 and 2 take the same IFEQ branch
+excluded fontWeights@ICONST_0#0:0to1: dead store to the inline marker $i$f$map, never read
+excluded fontWeights@ICONST_0#0:0to-1: dead store to the inline marker $i$f$map, never read
+excluded fontWeights@BIPUSH#1:10to11: only the first capacity of the list that map() fills; the list grows as needed
+excluded fontWeights@BIPUSH#1:10to9: only the first capacity of the list that map() fills; the list grows as needed
+excluded fontWeights@ICONST_0#1:0to1: dead store to the inline marker $i$f$mapTo, never read
+excluded fontWeights@ICONST_0#1:0to-1: dead store to the inline marker $i$f$mapTo, never read
+excluded fontWeights@ICONST_0#2:0to1: dead store to the inline marker $i$a$-map-FontsKt$fontWeights$1, never read
+excluded fontWeights@ICONST_0#2:0to-1: dead store to the inline marker $i$a$-map-FontsKt$fontWeights$1, never read
+excluded fontPath@ARETURN#0:returnNull: existing literal null return remains null
+excluded getCurrent@ICONST_0#0:0to1: dead store to the inline marker $i$f$firstOrNull, never read
+excluded getCurrent@ICONST_0#0:0to-1: dead store to the inline marker $i$f$firstOrNull, never read
+excluded getCurrent@ICONST_0#1:0to1: dead store to the inline marker $i$a$-firstOrNull-GatewayFonts$current$1, never read
+excluded getCurrent@ICONST_0#1:0to-1: dead store to the inline marker $i$a$-firstOrNull-GatewayFonts$current$1, never read
+isWeightRange@ICONST_0#0:0to1 killed: AssertionError
+gatewayFontsOf@IFNULL#0:negate killed: NullPointerException
+gatewayFontsOf@IFEQ#0:negate killed: AssertionError
+isWeightRange@ICONST_1#1:1to2 killed: AssertionError
+isWeightRange@IF_ICMPGT#0:boundary killed: AssertionError
+isWeightRange@ICONST_1#0:1to2 killed: IndexOutOfBoundsException
+fontWeights@ICONST_1#1:1to0 killed: AssertionError
+isWeightRange@IF_ICMPNE#0:negate killed: AssertionError
+fontWeights@ICONST_0#3:0to-1 killed: ArrayIndexOutOfBoundsException
+fontWeights@ARETURN#0:returnNull killed: NullPointerException
+isWeightRange@ICONST_0#1:0to1 killed: AssertionError
+fontWeights@BIPUSH#0:9to8 killed: AssertionError
+isUsableFont@ICONST_1#1:1to2 killed: AssertionError
+gatewayFontsOf@IFEQ#4:negate killed: AssertionError
+isUsableFont@IFEQ#1:negate killed: AssertionError
+gatewayFontsOf@IFEQ#3:negate killed: AssertionError
+isWeightRange@ICONST_1#1:1to0 killed: AssertionError
+gatewayFontsOf@IFNONNULL#0:negate killed: AssertionError
+isUsableFont@ICONST_0#0:0to-1 killed: AssertionError
+isUsableFont@ICONST_0#0:0to1 killed: AssertionError
+isUsableFont@IFNE#0:negate killed: AssertionError
+isWeightRange@ICONST_2#0:2to3 killed: AssertionError
+getCurrent@IFEQ#0:negate killed: AssertionError
+fontWeights@IFEQ#0:negate killed: AssertionError
+fontWeights@ICONST_1#1:1to2 killed: ArrayIndexOutOfBoundsException
+fontWeights@BIPUSH#0:9to10 killed: AssertionError
+gatewayFontsOf@IFGE#0:boundary killed: AssertionError
+gatewayFontsOf@ICONST_1#0:1to0 killed: AssertionError
+isUsableFont@IFEQ#3:negate killed: AssertionError
+getCurrent@IFEQ#1:negate killed: AssertionError
+gatewayFontsOf@IFNONNULL#1:negate killed: AssertionError
+gatewayFontsOf@ICONST_0#3:0to-1 killed: AssertionError
+isWeightRange@ICONST_2#0:2to1 killed: AssertionError
+fontWeights@ICONST_0#3:0to1 killed: AssertionError
+isUsableFont@IFEQ#2:negate killed: AssertionError
+fontPath@IFEQ#1:negate killed: AssertionError
+fontWeights@BIPUSH#2:100to99 killed: AssertionError
+isUsableFont@IFEQ#0:negate killed: AssertionError
+gatewayFontsOf@ICONST_1#1:1to0 killed: AssertionError
+gatewayFontsOf@IFNE#0:negate killed: AssertionError

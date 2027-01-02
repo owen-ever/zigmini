@@ -1,0 +1,60 @@
+== RED (first fix)
+bun test v1.4.2 (744846f84)
+
+test/unit/live-answer-web.test.ts:
+105 | 	{ name: "L07 a piece that comes before the page is not there twice when an earlier turn ends in the page", run(m) {
+106 | 		const s = screen(m), before = DEC(28, 23, 59);
+107 | 		s.delta("second ");
+108 | 		s.history({ events: [event("message.user", 5, { text: "question" }, before), event("message.final", 6, { itemId: "m0", text: "earlier" }, before),
+109 | 			event("turn.completed", 7, {}, before), event("message.user", 8, { text: "again" }, before)], ...live("first second ") });
+110 | 		deepStrictEqual([s.read(), s.last(), s.atEnd()], [[YESTERDAY, "question", "earlier", "again", TODAY, "first second "], ["first second ", "first second ", true], true]);
+        ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
+  [
+    [
+      '[chat.yesterday · December 28]',
+      'question',
+      'earlier',
++     '[chat.today · December 29]',
++     'second ',
+      'again',
+-     '[chat.today · December 29]',
+      'first second '
+    ],
+    [
+      'first second ',
+      'first second ',
+
+      at innerFail (node:assert:50:32)
+      at deepStrictEqual (node:assert:154:14)
+      at run (~/Developer/zigmini-gateway-wt/rb-880-11429b50/test/unit/live-answer-web.guards.ts:110:3)
+(fail) bug 880, web: L07 a piece that comes before the page is not there twice when an earlier turn ends in the page [7.19ms]
+
+ 6 pass
+ 1 fail
+Ran 7 tests across 1 file. [53.00ms]
+RED exit=1
+== GREEN (second fix)
+bun test v1.4.2 (744846f84)
+
+test/unit/chat-steps-web.test.ts:
+
+test/unit/workchat-web.test.ts:
+
+test/unit/chat-order-web.test.ts:
+
+test/unit/agent-collaboration-web.test.ts:
+
+test/unit/live-answer-web.test.ts:
+
+test/unit/outbox-web.test.ts:
+
+test/unit/day-lines-web.test.ts:
+
+ 131 pass
+ 0 fail
+ 342 expect() calls
+Ran 131 tests across 7 files. [268.00ms]
+GREEN exit=0

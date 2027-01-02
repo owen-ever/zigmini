@@ -1,0 +1,157 @@
+{
+  "target": "src/bookmark.ts, web/bookmark.js, web/app.js",
+  "seed": 1140486936,
+  "count": 12,
+  "candidates": 54,
+  "excluded": {
+    "web/app.js#boolean-flip#0#card.addEventListener(\"blur\", () => card.classList.remove(\"located\"), { once: true });": "A listener that stays takes the outline away on a later blur too. Only showCard sets it, with a listener of its own for that blur, so the outline is gone after every blur either way."
+  },
+  "ms": 3235,
+  "results": [
+    {
+      "id": "web/app.js#number-shift#0#found.tabIndex = -1;",
+      "file": "web/app.js",
+      "line": 5931,
+      "operator": "number-shift",
+      "before": "\t\tfound.tabIndex = -1;",
+      "after": "\t\tfound.tabIndex = -2;",
+      "killedBy": "W06 a bookmark on the page comes to the top at once, takes the focus without a scroll, and nothing is asked for: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 152,
+      "peakBytes": 66109440
+    },
+    {
+      "id": "web/app.js#negation-removal#0#if (!hist.hasMore || hist.loading || hist.oldest === null) return;",
+      "file": "web/app.js",
+      "line": 1996,
+      "operator": "negation-removal",
+      "before": "\tif (!hist.hasMore || hist.loading || hist.oldest === null) return;",
+      "after": "\tif (hist.hasMore || hist.loading || hist.oldest === null) return;",
+      "killedBy": "W07 an older bookmark is fetched in the largest pages, one at a time, until it is there: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 160,
+      "peakBytes": 66027520
+    },
+    {
+      "id": "web/app.js#equality-flip#0#if (state.current !== decision.ownerConv) {",
+      "file": "web/app.js",
+      "line": 5901,
+      "operator": "equality-flip",
+      "before": "\tif (state.current !== decision.ownerConv) {",
+      "after": "\tif (state.current === decision.ownerConv) {",
+      "killedBy": "W09 the original card of a decision still comes to the middle, in the usual pages, and is outlined until the focus leaves it: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 160,
+      "peakBytes": 66732032
+    },
+    {
+      "id": "web/app.js#equality-flip#0#if (!hist.hasMore || hist.loading || hist.oldest === null) return;",
+      "file": "web/app.js",
+      "line": 1996,
+      "operator": "equality-flip",
+      "before": "\tif (!hist.hasMore || hist.loading || hist.oldest === null) return;",
+      "after": "\tif (!hist.hasMore || hist.loading || hist.oldest !== null) return;",
+      "killedBy": "W07 an older bookmark is fetched in the largest pages, one at a time, until it is there: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 154,
+      "peakBytes": 65617920
+    },
+    {
+      "id": "web/app.js#equality-flip#0#if (hist.hasMore && hist.oldest !== null) {",
+      "file": "web/app.js",
+      "line": 5937,
+      "operator": "equality-flip",
+      "before": "\tif (hist.hasMore && hist.oldest !== null) {",
+      "after": "\tif (hist.hasMore && hist.oldest === null) {",
+      "killedBy": "W07 an older bookmark is fetched in the largest pages, one at a time, until it is there: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 157,
+      "peakBytes": 66224128
+    },
+    {
+      "id": "web/bookmark.js#equality-flip#0#const on = marked !== null && row.dataset.markSeq === String(marked);",
+      "file": "web/bookmark.js",
+      "line": 20,
+      "operator": "equality-flip",
+      "before": "\t\tconst on = marked !== null && row.dataset.markSeq === String(marked);",
+      "after": "\t\tconst on = marked === null && row.dataset.markSeq === String(marked);",
+      "killedBy": "W02 a press asks the gateway, and only its word marks the message; a press on the marked one takes the bookmark away: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 153,
+      "peakBytes": 64798720
+    },
+    {
+      "id": "src/bookmark.ts#equality-flip#2#if (event?.conv !== \"main\" || (event.type !== \"message.user\" && event.type !== \"message.final\" && event.type !== \"message.precomment\")) return { error: \"unknown_message\", status: 404 };",
+      "file": "src/bookmark.ts",
+      "line": 51,
+      "operator": "equality-flip",
+      "before": "\tif (event?.conv !== \"main\" || (event.type !== \"message.user\" && event.type !== \"message.final\" && event.type !== \"message.precomment\")) return { error: \"unknown_message\", status: 404 };",
+      "after": "\tif (event?.conv !== \"main\" || (event.type !== \"message.user\" && event.type === \"message.final\" && event.type !== \"message.precomment\")) return { error: \"unknown_message\", status: 404 };",
+      "killedBy": "G01 the gateway keeps one bookmark, the last one, over a restart, and null takes it away: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 122,
+      "peakBytes": 60588032
+    },
+    {
+      "id": "web/app.js#logical-flip#0#if (!hist.hasMore || hist.loading || hist.oldest === null) return;",
+      "file": "web/app.js",
+      "line": 1996,
+      "operator": "logical-flip",
+      "before": "\tif (!hist.hasMore || hist.loading || hist.oldest === null) return;",
+      "after": "\tif (!hist.hasMore && hist.loading || hist.oldest === null) return;",
+      "killedBy": "W11 a list near its top asks for the usual page, one at a time, and for none before the first is drawn or after the last: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 159,
+      "peakBytes": 66174976
+    },
+    {
+      "id": "src/bookmark.ts#logical-flip#0#if (event?.conv !== \"main\" || (event.type !== \"message.user\" && event.type !== \"message.final\" && event.type !== \"message.precomment\")) return { error: \"unknown_message\", status: 404 };",
+      "file": "src/bookmark.ts",
+      "line": 51,
+      "operator": "logical-flip",
+      "before": "\tif (event?.conv !== \"main\" || (event.type !== \"message.user\" && event.type !== \"message.final\" && event.type !== \"message.precomment\")) return { error: \"unknown_message\", status: 404 };",
+      "after": "\tif (event?.conv !== \"main\" && (event.type !== \"message.user\" && event.type !== \"message.final\" && event.type !== \"message.precomment\")) return { error: \"unknown_message\", status: 404 };",
+      "killedBy": "G03 a notice before longer work is taken too, and told apart, so that an app from before it finds no bookmark it can't show: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 140,
+      "peakBytes": 60915712
+    },
+    {
+      "id": "web/bookmark.js#negation-removal#0#jump.hidden = marked === null || !open();",
+      "file": "web/bookmark.js",
+      "line": 29,
+      "operator": "negation-removal",
+      "before": "\t\tjump.hidden = marked === null || !open();",
+      "after": "\t\tjump.hidden = marked === null || open();",
+      "killedBy": "W04 the button to the bookmark shows over main's chat while there is one, and goes to it: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 153,
+      "peakBytes": 64929792
+    },
+    {
+      "id": "web/bookmark.js#logical-flip#0#jump.hidden = marked === null || !open();",
+      "file": "web/bookmark.js",
+      "line": 29,
+      "operator": "logical-flip",
+      "before": "\t\tjump.hidden = marked === null || !open();",
+      "after": "\t\tjump.hidden = marked === null && !open();",
+      "killedBy": "W04 the button to the bookmark shows over main's chat while there is one, and goes to it: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 153,
+      "peakBytes": 65486848
+    },
+    {
+      "id": "src/bookmark.ts#equality-flip#0#const seq = typeof body === \"object\" && body !== null && \"seq\" in body ? body.seq : undefined;",
+      "file": "src/bookmark.ts",
+      "line": 43,
+      "operator": "equality-flip",
+      "before": "\tconst seq = typeof body === \"object\" && body !== null && \"seq\" in body ? body.seq : undefined;",
+      "after": "\tconst seq = typeof body !== \"object\" && body !== null && \"seq\" in body ? body.seq : undefined;",
+      "killedBy": "G01 the gateway keeps one bookmark, the last one, over a restart, and null takes it away: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 123,
+      "peakBytes": 60506112
+    }
+  ],
+  "survivors": []
+}

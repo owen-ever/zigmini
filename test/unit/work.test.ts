@@ -382,8 +382,7 @@ test("work activation seeds historical entries and stale or internal session fra
 	if (!sid) throw new Error("missing_work_binding");
 	t.omo.entries.set(sid, [{ id: "old", type: "message", message: { role: "assistant", content: "old", stopReason: "stop" } }]);
 	t.persist(sid);
-	await t.router.notificationBaseline();
-	t.replies.setMode("all-replies");
+	await t.replies.activate(() => t.router.notificationBaseline());
 	// When: foreign frames and old-history recovery arrive.
 	expect(t.router.onEvent({ type: "entry_appended", sessionId: "internal-summary" })).toBe(false);
 	await t.router.reconcile(work.id);

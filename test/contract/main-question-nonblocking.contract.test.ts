@@ -114,6 +114,8 @@ test("a required main question ends main's turn at once; the next chat runs a tu
 		const open = m.question();
 		expect(open).toMatchObject({ status: "pending", bindingState: "closed", reason: "main_released", deadlineAt: null,
 			allowedActions: ["resume", "recheck"] });
+		// Bug 987: the engine has read the words that started the turn before it asks, so the card quotes them and nothing else.
+		expect(open.payload).toHaveProperty("sourceReferences", [{ seq: expect.any(Number), role: "user", text: "please ask me something" }]);
 
 		await m.send("an unrelated chat line");
 		expect(m.modelSaw("an unrelated chat line")).toBe(true);

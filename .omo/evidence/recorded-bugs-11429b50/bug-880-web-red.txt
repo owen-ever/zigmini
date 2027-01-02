@@ -1,0 +1,283 @@
+# The final tests on the unfixed code (a copy of base 7f45a1c98), exit code 1: 9 fail, 3 pass.
+# The first red run in the worktree, before the fix, had the same 9 failures for the same reason (exit code 1).
+bun test v1.4.2 (744846f84)
+
+test/unit/live-answer-web.test.ts:
+44 | 
+45 | export const GUARDS: readonly Guard<Modules>[] = [
+46 | 	{ name: "L01 a new screen has the answer from its beginning under its day, stands at its end, and goes on with the next piece until the whole answer takes its place", run(m) {
+47 | 		const s = screen(m);
+48 | 		s.history({ events: [event("message.user", 10, { text: "question" }, DEC(28, 23, 59)), started], ...live("first ") });
+49 | 		deepStrictEqual([s.read(), s.last(), s.atEnd()], [[YESTERDAY, "question", TODAY, "first "], ["first ", "first ", true], true]);
+       ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
+  [
+    [
+      '[chat.yesterday · December 28]',
+      'question',
+-     '[chat.today · December 29]',
+-     'first '
+    ],
+    [
++     'question',
++     'question',
++     false
+-     'first ',
+-     'first ',
+-     true
+    ],
+    true
+  ]
+
+      at innerFail (node:assert:50:32)
+      at deepStrictEqual (node:assert:154:14)
+      at run (<temp>/unfixed/test/unit/live-answer-web.guards.ts:49:3)
+(fail) bug 880, web: L01 a new screen has the answer from its beginning under its day, stands at its end, and goes on with the next piece until the whole answer takes its place [10.69ms]
+55 | 	{ name: "L02 pieces that come before the page are not there twice, and the answer stands below the thinking that the page brings", run(m) {
+56 | 		const s = screen(m);
+57 | 		s.delta("second ");
+58 | 		s.history({ events: [event("message.user", 8, { text: "question" }, DEC(28, 23, 58)), event("thinking.final", 9, { itemId: "m0", text: "hm" }, DEC(28, 23, 59))], ...live("first second ") });
+59 | 		// The row of the thinking has no text of its own.
+60 | 		deepStrictEqual([s.read(), s.last(), s.atEnd()], [[YESTERDAY, "question", "", TODAY, "first second "], ["first second ", "first second ", true], true]);
+       ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
+  [
+    [
+      '[chat.yesterday · December 28]',
+      'question',
+      '',
+      '[chat.today · December 29]',
++     'second '
+-     'first second '
+    ],
+    [
++     'second ',
++     'second ',
++     false
+-     'first second ',
+-     'first second ',
+-     true
+    ],
+    true
+  ]
+
+      at innerFail (node:assert:50:32)
+      at deepStrictEqual (node:assert:154:14)
+      at run (<temp>/unfixed/test/unit/live-answer-web.guards.ts:60:3)
+(fail) bug 880, web: L02 pieces that come before the page are not there twice, and the answer stands below the thinking that the page brings [3.29ms]
+68 | 		s.page.selectConversation("main", true);
+69 | 		deepStrictEqual(s.sent.at(-1), { type: "history.get", conv: "main", after: 11 });
+70 | 		s.delta("third ");
+71 | 		s.history({ mode: "after", hasMore: null, events: [event("message.user", 12, { text: "and this" })], ...live("first second third ") });
+72 | 		s.delta("fourth");
+73 | 		deepStrictEqual([s.read(), s.last(), s.atEnd()], [[TODAY, "question", "and this", "first second third fourth"], ["first second third fourth", "first second third fourth", true], true]);
+       ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
+  [
+    [
+      '[chat.today · December 29]',
+      'question',
+      'and this',
++     'first third fourth'
+-     'first second third fourth'
+    ],
+    [
++     'first third fourth',
++     'first third fourth',
+-     'first second third fourth',
+-     'first second third fourth',
+      true
+    ],
+    true
+  ]
+
+      at innerFail (node:assert:50:32)
+      at deepStrictEqual (node:assert:154:14)
+      at run (<temp>/unfixed/test/unit/live-answer-web.guards.ts:73:3)
+(fail) bug 880, web: L03 a screen that comes back with an old part of the answer gets what it missed, behind the rows that it missed [2.15ms]
+76 | 		const s = screen(m);
+77 | 		s.history({ events: [asked, started] });
+78 | 		s.delta("first ");
+79 | 		s.page.selectConversation("main", true);
+80 | 		s.history({ reset: true, hasMore: true, events: [event("message.user", 2000, { text: "later" })], ...live("first second ") });
+81 | 		deepStrictEqual([s.read(), s.last(), s.atEnd()], [[TODAY, "later", "first second "], ["first second ", "first second ", true], true]);
+       ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
+  [
+    [
+      '[chat.today · December 29]',
+      'later',
+-     'first second '
+    ],
+    [
++     'later',
++     'later',
++     false
+-     'first second ',
+-     'first second ',
+-     true
+    ],
+    true
+  ]
+
+      at innerFail (node:assert:50:32)
+      at deepStrictEqual (node:assert:154:14)
+      at run (<temp>/unfixed/test/unit/live-answer-web.guards.ts:81:3)
+(fail) bug 880, web: L04 a screen that missed too much starts its list again, with the answer in it once [1.83ms]
+89 | 		s.history({ events: [] }, "coach");
+90 | 		deepStrictEqual(s.read(), []);
+91 | 		s.page.selectConversation("main");
+92 | 		s.history({ events: [asked, started], ...live("first second ") });
+93 | 		s.delta("third");
+94 | 		deepStrictEqual([s.read(), s.last()], [[TODAY, "question", "first second third"], ["first second third", "first second third", true]]);
+       ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
+  [
+    [
+      '[chat.today · December 29]',
+      'question',
++     'third'
+-     'first second third'
+    ],
+    [
++     'third',
++     'third',
+-     'first second third',
+-     'first second third',
+      true
+    ]
+  ]
+
+      at innerFail (node:assert:50:32)
+      at deepStrictEqual (node:assert:154:14)
+      at run (<temp>/unfixed/test/unit/live-answer-web.guards.ts:94:3)
+(fail) bug 880, web: L05 the answer is there again after a look at another conversation, which shows none of it [1.80ms]
+(pass) bug 880, web: L06 a gateway that does not send the field is served as before [1.96ms]
+
+test/unit/live-answer.test.ts:
+32 | 		strictEqual("live" in t.hub.history("main"), false);
+33 | 		start(t, { role: "assistant", content: [] });
+34 | 		await write(t, "thinking_delta", "hm");
+35 | 		strictEqual("live" in t.hub.history("main"), false, "thinking is no text of the answer");
+36 | 		await write(t, "text_delta", "first ");
+37 | 		deepStrictEqual(t.hub.history("main").live, sent(t));
+       ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
++ undefined
+- {
+-   itemId: 'mmydik5yl8',
+-   text: 'first '
+- }
+
+ generatedMessage: true,
+     actual: undefined,
+   expected: {
+  itemId: "mmydik5yl8",
+  text: "first ",
+},
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at <temp>/unfixed/test/unit/live-answer.guards.ts:37:3
+      at <temp>/unfixed/test/fixtures/cut-answer.ts:312:9
+(fail) bug 880: the newest page and the missed events bring all that was sent of the answer, an older page and another conversation do not [32.11ms]
+47 | 		await t.ask("question");
+48 | 		t.engine.write("first ");
+49 | 		await t.until("the first piece", () => deltas(t).length > 0);
+50 | 		for (let i = 0; i <= 1000; i++) t.store.appendEvent("main", "notice", { message: "n" });
+51 | 		const page = t.hub.history("main", { after: 0 });
+52 | 		deepStrictEqual([page.mode, page.reset, page.live], ["latest", true, sent(t)]);
+       ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
+  [
+    'latest',
+    true,
++   undefined
+-   {
+-     itemId: 'mmydik5z48',
+-     text: 'first '
+-   }
+  ]
+
+ generatedMessage: true,
+     actual: [ "latest", true, undefined ],
+   expected: [ "latest", true, [Object ...] ],
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at <temp>/unfixed/test/unit/live-answer.guards.ts:52:3
+      at <temp>/unfixed/test/fixtures/cut-answer.ts:312:9
+(fail) bug 880: the page after too many missed events brings it too [72.39ms]
+(pass) bug 880: an answer that ended is only in the stored events, and the next one begins empty [17.77ms]
+(pass) bug 880: a hidden keep-alive turn is on no page [18.71ms]
+74 | 	guard("the text outlives a lost connection to the engine, whose run goes on", async (t) => {
+75 | 		await t.ask("question");
+76 | 		t.engine.write("first ");
+77 | 		await t.until("the first piece", () => deltas(t).length > 0);
+78 | 		t.away();
+79 | 		deepStrictEqual(t.hub.history("main").live, sent(t));
+       ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
++ undefined
+- {
+-   itemId: 'mmydik6258',
+-   text: 'first '
+- }
+
+ generatedMessage: true,
+     actual: undefined,
+   expected: {
+  itemId: "mmydik6258",
+  text: "first ",
+},
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at <temp>/unfixed/test/unit/live-answer.guards.ts:79:3
+      at <temp>/unfixed/test/fixtures/cut-answer.ts:312:9
+(fail) bug 880: the text outlives a lost connection to the engine, whose run goes on [18.34ms]
+
+test/contract/live-answer.contract.test.ts:
+71 | 		await write("main", "three ");
+72 | 		await history(second, "main", { limit: 100 });
+73 | 		await write("main", "four ");
+74 | 		await second.wait("piece four", isDelta("four "));
+75 | 		expect(Object.values(shown(first.events, "main"))).toEqual(["one two three four "]);
+76 | 		expect(shown(second.events, "main")).toEqual(shown(first.events, "main"));
+                                            ^
+error: expect(received).toEqual(expected)
+
+  {
+-   "mmydik7sr9": "one two three four ",
++   "mmydik7sr9": "two three four ",
+  }
+
+- Expected  - 1
++ Received  + 1
+
+      at <anonymous> (<temp>/unfixed/test/contract/live-answer.contract.test.ts:76:40)
+(fail) a screen that connects or comes back in the middle of an answer, main's or an agent's, has all of it [2256.45ms]
+
+ 3 pass
+ 9 fail
+ 2 expect() calls
+Ran 12 tests across 3 files. [2.84s]

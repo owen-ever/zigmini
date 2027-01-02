@@ -1,13 +1,15 @@
 import { existsSync } from "node:fs";
 import { homedir } from "node:os";
-import { join } from "node:path";
 import {
 	type AsidePermission, type AsideRefusal, type AsideRequest, type AsideTarget, AsideTargetRegistry, checkObservation,
 	classifyRef, credentialPath, isProtectedUrl, originOf, parseAsideRequest, permissionFor, snapshotRevision,
 } from "../../src/agent/aside-targets.ts";
+import { isWindows, platformPath } from "../../src/runtime/platform.ts";
+import { asideFolder } from "../../src/runtime/search-path.ts";
 
-// 294 C7: host adapter for the zgw_aside tool. It runs the official `aside repl` with argv (no shell) and the
-// absolute ~/.local/bin/aside path, because the launchd PATH does not contain that folder. Each script is a fixed
+// 294 C7: host adapter for the zgw_aside tool. It runs the official `aside repl` with argv (no shell) and an
+// absolute path (asideBin): ~/.local/bin/aside, or %LOCALAPPDATA%\Aside\CLI\current\aside.exe on Windows, because the
+// bridge's PATH (launchd's, or the one it started with) may not contain the CLI's folder. Each script is a fixed
 // template plus one JSON literal of values; the model never supplies code, selectors, account or host options.
 // The CLI closes the tabs a REPL process opened when that process exits, and closeTab() from another process is a
 // silent no-op, so the adapter keeps one persistent stdin-driven `aside repl --account <id>` session (294 item 15 D5).
@@ -29,8 +31,9 @@ export interface AsideRun {
 }
 export type AsideRunner = (bin: string, argv: readonly string[]) => Promise<AsideRun>;
 
-export function asideBin(home: string = homedir()): string {
-	return join(home, ".local/bin/aside");
+export function asideBin(home: string = homedir(), env: Readonly<Record<string, string | undefined>> = process.env,
+	platform: string = process.platform): string {
+	return platformPath(platform).join(asideFolder(home, env, platform), isWindows(platform) ? "aside.exe" : "aside");
 }
 
 /** One-shot runner (one process per script). It cannot own tabs; the adapter uses it only when injected as `run`. */

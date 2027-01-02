@@ -1,0 +1,15 @@
+seed=69224320948 mutants=30 excluded=0 chosen=14
+moreShown@9:without pageShown killed: AssertionError: null from the detail of a work expected:<UiState(serverUrl=, screen=Loading, gatewayFailure=null, pairingMessage=null, c
+moreShown@108:keeps morePage killed: AssertionError: Gateway from the detail of a work expected:<UiState(serverUrl=, screen=Loading, gatewayFailure=null, pairingMessage=null
+pageShown@129:negate killed: AssertionError: Gateway closes for Chat expected:<UiState(serverUrl=, screen=Loading, gatewayFailure=null, pairingMessage=null, cameraHe
+moreShown@7:without leftMoreScreen killed: AssertionError: null from Gateway expected:<UiState(serverUrl=, screen=Loading, gatewayFailure=null, pairingMessage=null, cameraHelp=nul
+leftMoreScreen@22:without closed killed: AssertionError: Gateway closes for Chat expected:<UiState(serverUrl=, screen=Loading, gatewayFailure=null, pairingMessage=null, cameraHe
+leftMoreScreen@ARETURN#0:returnNull killed: NullPointerException: Cannot read field "serverUrl" because "<parameter1>" is null
+closed@47:keeps test killed: AssertionError: Gateway closes for Chat expected:<UiState(serverUrl=, screen=Loading, gatewayFailure=null, pairingMessage=null, cameraHe
+closed@ARETURN#0:returnNull killed: NullPointerException: Parameter specified as non-null is null: method dev.zigmini.app.UiState.copy, parameter accounts
+closed@47:keeps login killed: AssertionError: a sign-in at 'done' expected:<AccountsState(open=false, supported=false, listing=null, ready=null, engineUnsupported=fal
+leftMoreScreen@IFEQ#0:negate killed: AssertionError: Gateway closes for Chat expected:<UiState(serverUrl=, screen=Loading, gatewayFailure=null, pairingMessage=null, cameraHe
+leftMoreScreen@151:keeps fontSample killed: AssertionError: Gateway closes for Chat expected:<UiState(serverUrl=, screen=Loading, gatewayFailure=null, pairingMessage=null, cameraHe
+pageShown@119:keeps talk killed: AssertionError: the detail closes for Chat expected:<UiState(serverUrl=, screen=Loading, gatewayFailure=null, pairingMessage=null, camer
+pageShown@118:keeps workDetail killed: AssertionError: the detail closes for Chat expected:<UiState(serverUrl=, screen=Loading, gatewayFailure=null, pairingMessage=null, camer
+pageShown@11:negate killed: AssertionError: the detail closes for Chat expected:<UiState(serverUrl=, screen=Loading, gatewayFailure=null, pairingMessage=null, camer

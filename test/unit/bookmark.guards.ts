@@ -6,6 +6,7 @@ import type * as Gateway from "../../src/bookmark.ts";
 import type * as StoreModule from "../../src/store.ts";
 import type * as Web from "../../web/bookmark.js";
 import type * as I18n from "../../web/i18n.js";
+import type * as Reference from "../../web/reference.js";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
 import { FakeDocument, type FakeEl, FakeEvent } from "../fixtures/tour-dom.ts";
 import { appFunctions } from "./settings-i18n-web.guards.ts";
@@ -18,6 +19,7 @@ export interface Modules {
 	readonly store: typeof StoreModule;
 	readonly web: typeof Web;
 	readonly i18n: typeof I18n;
+	readonly reference: typeof Reference;
 	/** The text of web/app.js. */
 	readonly app: string;
 }
@@ -27,6 +29,7 @@ export const load = async (_src: string, root: string): Promise<Modules> => ({
 	store: await import(join(root, "src/store.ts")),
 	web: await import(join(root, "web/bookmark.js")),
 	i18n: await import(join(root, "web/i18n.js")),
+	reference: await import(join(root, "web/reference.js")),
 	app: readFileSync(join(root, "web/app.js"), "utf8"),
 });
 
@@ -56,26 +59,26 @@ function chat(m: Modules) {
 		list: list as unknown as HTMLElement, jump: jump as unknown as HTMLElement, open: () => page.conv === "main",
 		save: (seq) => { page.saved.push(seq); }, seek: (seq) => { page.sought.push(seq); },
 	});
-	const row = (seq: number): FakeEl => {
+	const row = (seq: number, notice: boolean): FakeEl => {
 		const made = doc.createElement("div"), head = doc.createElement("div"), reference = doc.createElement("button");
 		made.className = "msg";
-		made.dataset.refSeq = String(seq);
 		head.className = "msg-head";
 		reference.className = "msg-ref-btn";
-		head.append(reference);
+		if (!notice) head.append(reference);
 		made.append(head);
-		bookmark.offer(made as unknown as HTMLElement);
+		bookmark.offer(made as unknown as HTMLElement, seq);
 		return made;
 	};
 	const button = (of: FakeEl): FakeEl | null => of.querySelector(".msg-mark-btn");
 	return {
 		list, jump, page, bookmark, button,
-		add(seq: number): FakeEl {
-			const made = row(seq);
+		/** `notice`: one before longer work, which can't be referred to. */
+		add(seq: number, notice = false): FakeEl {
+			const made = row(seq, notice);
 			list.append(made);
 			return made;
 		},
-		marked: () => list.querySelectorAll(".bookmarked").map((el) => Number(el.dataset.refSeq)),
+		marked: () => list.querySelectorAll(".bookmarked").map((el) => Number(el.dataset.markSeq)),
 		look: (of: FakeEl) => [button(of)!.getAttribute("aria-pressed"), (button(of) as unknown as { title: string }).title, button(of)!.dataset.i18nAttr],
 	};
 }
@@ -109,7 +112,7 @@ function history(m: Modules, oldest: number | null, hasMore: boolean) {
 		row(seq: number): FakeEl {
 			const el = doc.createElement("div");
 			el.className = "msg";
-			el.dataset.refSeq = String(seq);
+			el.dataset.markSeq = String(seq);
 			return put(el);
 		},
 		card(id: string): FakeEl {
@@ -127,34 +130,84 @@ function history(m: Modules, oldest: number | null, hasMore: boolean) {
 
 const older = (before: number, limit: number) => ({ conv: "main", before, limit });
 
+/** What renderEvent of web/app.js gives each of these stored events of main: a bookmark button, one to refer to it, its words. */
+function drawn(m: Modules, events: readonly { readonly type: string; readonly data: Record<string, unknown> }[]) {
+	const rows: { bookmark?: number; reference?: number; classes: string[]; words: string[] }[] = [];
+	const made = new Map<unknown, (typeof rows)[number]>();
+	const messageRow = () => {
+		const row = { classes: [] as string[], words: [] as string[] };
+		const parentElement = { dataset: {}, classList: { add: (name: string) => { row.classes.push(name); } } };
+		rows.push(row);
+		made.set(parentElement, row);
+		return { parentElement, appendChild() {} };
+	};
+	const words = (body: { parentElement: unknown }, text: string) => { made.get(body.parentElement)!.words.push(text); };
+	const nothing = () => {};
+	const { renderEvent } = appFunctions<{ renderEvent(event: unknown, fromHistory: boolean): void }>(m.app, ["renderEvent"], {
+		renderSeq: null, renderAt: null, sink: {}, nickname: "", state: { liveItems: new Map() }, lastSent: { rec: null }, documentSources: new Map(), resolvedSeen: new Map(),
+		messageRow, botRow: messageRow, textBlock: words, ownText: words, visibleOwnerText: (data: { text: string }) => data.text,
+		decisionCommand: () => false, knownMode: () => null, sentReferences: () => [], validDocument: () => true, referenceSource: m.reference.referenceSource,
+		imageStrip: nothing, sentDocumentBlock: nothing, setLastSent: nothing, nextLastSent: nothing, rememberSent: nothing, markRead: nothing, renderProgress: nothing, renderApproval: nothing, systemLine: nothing,
+		agentWarningText: () => null, isCollaborationFallback: () => false, t: (key: string) => key, turnStats: { accept: nothing },
+		markReferenceable: (row: unknown, source: { seq: number }) => { made.get(row)!.reference = source.seq; },
+		bookmark: { offer: (row: unknown, seq: number) => { made.get(row)!.bookmark = seq; } },
+	});
+	events.forEach((event, i) => renderEvent({ seq: i + 1, conv: "main", ts: "2027-01-02T00:00:00.000Z", ...event }, true));
+	return rows;
+}
+
+/** What onServerEvent of web/app.js tells the page's bookmark of these frames of the gateway. */
+function told(m: Modules, frames: readonly { readonly type: string; readonly data: Record<string, unknown> }[]): unknown[] {
+	const said: unknown[] = [], nothing = () => {};
+	const { onServerEvent } = appFunctions<{ onServerEvent(event: unknown): void }>(m.app, ["onServerEvent"], {
+		devLog: nothing, applyWaits: [], reconcileAgents: () => false, agentState: { list: [] }, loadAgents: nothing, hist: { conv: "main", seen: new Set() }, state: { current: "main" }, documents: { snapshot: nothing },
+		recountPending: nothing, applyActivitySnapshot: nothing, activity: {}, tellLogoTurn: nothing, applyWorkStatusSnapshot: nothing, workStatus: {}, renderWorkStatusAll: nothing, setOmo: nothing, syncInbox: nothing,
+		selectConversation: nothing, bookmark: { receive: (seq: unknown) => { said.push(seq); } },
+	});
+	for (const frame of frames) onServerEvent({ conv: "*", ...frame });
+	return said;
+}
+
 export const GUARDS: readonly Guard<Modules>[] = [
 	{ name: "G01 the gateway keeps one bookmark, the last one, over a restart, and null takes it away", run: (m) => withStore(m, (store, reopen) => {
 		const { readBookmark, saveBookmark } = m.gateway;
-		strictEqual(readBookmark(store), null);
+		deepStrictEqual(readBookmark(store), { seq: null, notice: null });
 		const mine = store.appendEvent("main", "message.user", { text: "question" }).seq, answer = store.appendEvent("main", "message.final", { text: "answer" }).seq;
-		deepStrictEqual([saveBookmark(store, { seq: mine }), readBookmark(store)], [{ seq: mine }, mine]);
-		deepStrictEqual([saveBookmark(store, { seq: answer }), readBookmark(store)], [{ seq: answer }, answer]);
+		for (const seq of [mine, answer]) deepStrictEqual([saveBookmark(store, { seq }), readBookmark(store)], [{ seq, notice: null }, { seq, notice: null }]);
 		const again = reopen();
-		strictEqual(readBookmark(again), answer);
-		deepStrictEqual([saveBookmark(again, { seq: null }), readBookmark(again)], [{ seq: null }, null]);
+		deepStrictEqual(readBookmark(again), { seq: answer, notice: null });
+		deepStrictEqual([saveBookmark(again, { seq: null }), readBookmark(again)], [{ seq: null, notice: null }, { seq: null, notice: null }]);
+	}) },
+	{ name: "G03 a notice before longer work is taken too, and told apart, so that an app from before it finds no bookmark it can't show", run: (m) => withStore(m, (store, reopen) => {
+		const { bookmarkSnapshot, readBookmark, saveBookmark } = m.gateway;
+		deepStrictEqual(bookmarkSnapshot(store), { bookmark: null, bookmarkNotice: null });
+		const mine = store.appendEvent("main", "message.user", { text: "question" }).seq, notice = store.appendEvent("main", "message.precomment", { text: "I look first" }).seq;
+		saveBookmark(store, { seq: mine });
+		deepStrictEqual(bookmarkSnapshot(store), { bookmark: mine, bookmarkNotice: null });
+		deepStrictEqual(saveBookmark(store, { seq: notice }), { seq: null, notice });
+		const again = reopen();
+		deepStrictEqual([readBookmark(again), bookmarkSnapshot(again)], [{ seq: null, notice }, { bookmark: null, bookmarkNotice: notice }]);
+		const elsewhere = again.appendEvent("agent", "message.precomment", { text: "I look first" }).seq;
+		deepStrictEqual(saveBookmark(again, { seq: elsewhere }), { error: "unknown_message", status: 404 });
+		deepStrictEqual(readBookmark(again), { seq: null, notice });
 	}) },
 	{ name: "G02 what is no message of main's chat is refused, and the bookmark stays", run: (m) => withStore(m, (store) => {
 		const { readBookmark, saveBookmark } = m.gateway;
 		const mine = store.appendEvent("main", "message.user", { text: "question" }).seq;
 		saveBookmark(store, { seq: mine });
-		const step = store.appendEvent("main", "progress.update", { text: "step" }).seq, elsewhere = store.appendEvent("agent", "message.final", { text: "answer" }).seq;
-		for (const seq of [step, elsewhere, elsewhere + 1]) deepStrictEqual(saveBookmark(store, { seq }), { error: "unknown_message", status: 404 });
+		const step = store.appendEvent("main", "progress.update", { text: "step" }).seq, card = store.appendEvent("main", "action.request", { actionId: "ask" }).seq, elsewhere = store.appendEvent("agent", "message.final", { text: "answer" }).seq;
+		for (const seq of [step, card, elsewhere, elsewhere + 1]) deepStrictEqual(saveBookmark(store, { seq }), { error: "unknown_message", status: 404 });
 		for (const body of [null, undefined, "7", 7, {}, { seq: String(mine) }, { seq: mine + 0.5 }, { seq: Number.NaN }]) {
 			deepStrictEqual(saveBookmark(store, body), { error: "invalid_bookmark", status: 400 });
 		}
-		strictEqual(readBookmark(store), mine);
+		deepStrictEqual(readBookmark(store), { seq: mine, notice: null });
 	}) },
 	{ name: "W01 a message of main's chat gets one button behind the reference one, not pressed; another conversation has none", run(m) {
 		const { add, bookmark, button, list, look, page } = chat(m);
-		const row = add(7);
-		bookmark.offer(row as unknown as HTMLElement);
-		deepStrictEqual(row.querySelector(".msg-head")!.children.map((el) => el.className), ["msg-ref-btn", "msg-mark-btn"]);
-		deepStrictEqual(look(row), FREE);
+		const row = add(7), notice = add(6, true);
+		bookmark.offer(row as unknown as HTMLElement, 7);
+		deepStrictEqual([row, notice].map((el) => el.querySelector(".msg-head")!.children.map((child) => child.className)), [["msg-ref-btn", "msg-mark-btn"], ["msg-mark-btn"]]);
+		deepStrictEqual([look(row), look(notice)], [FREE, FREE]);
 		deepStrictEqual([button(row)!.type, button(row)!.getAttribute("aria-label"), button(row)!.children[0]!.getAttribute("aria-hidden")], ["button", "Bookmark", "true"]);
 		page.conv = "agent";
 		strictEqual(button(add(8)), null);
@@ -255,6 +308,24 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		lost.drawn(900, true);
 		deepStrictEqual(lost.scroll.jumps, [0]);
 	} },
+	{ name: "W12 whatever the user or main said has the button, and a notice has no other; a step, a card and a line of the gateway have none", run(m) {
+		const rows = drawn(m, [
+			{ type: "message.user", data: { text: "question" } }, { type: "message.user", data: { text: "", images: ["one.png"] } },
+			{ type: "message.user", data: { text: "", attachments: [{ name: "plan.pdf" }] } }, { type: "message.precomment", data: { text: "I look first" } },
+			{ type: "message.final", data: { itemId: "a", text: "answer" } }, { type: "progress.update", data: {} }, { type: "action.request", data: { actionId: "q" } }, { type: "notice", data: { message: "line" } },
+		]);
+		deepStrictEqual(rows.map((row) => [row.bookmark, row.reference]), [[1, 1], [2, 2], [3, 3], [4, undefined], [5, 5]]);
+		deepStrictEqual([rows[3]!.classes, rows[3]!.words], [["precomment"], ["I look first"]]);
+		deepStrictEqual(drawn(m, [{ type: "message.precomment", data: {} }])[0]!.words, [""]);
+	} },
+	{ name: "W13 the page hears of a marked message and of a marked notice, in the snapshot and live, and of none from a gateway that says nothing", run(m) {
+		deepStrictEqual(told(m, [
+			{ type: "state.snapshot", data: { bookmark: 7, bookmarkNotice: null } }, { type: "state.snapshot", data: { bookmark: null, bookmarkNotice: 8 } },
+			{ type: "state.snapshot", data: { bookmark: null, bookmarkNotice: null } }, { type: "state.snapshot", data: {} },
+			{ type: "bookmark.updated", data: { seq: 7, notice: null } }, { type: "bookmark.updated", data: { seq: null, notice: 8 } },
+			{ type: "bookmark.updated", data: { seq: null, notice: null } }, { type: "bookmark.updated", data: { seq: null } },
+		]), [7, 8, null, null, 7, 8, null, null]);
+	} },
 	{ name: "W11 a list near its top asks for the usual page, one at a time, and for none before the first is drawn or after the last", run(m) {
 		const { app, hist, page } = history(m, 900, true);
 		app.loadOlder();
@@ -290,8 +361,13 @@ export const GUARDS: readonly Guard<Modules>[] = [
 
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/bookmark.ts", anchor: "export function readBookmark(" },
+	{ file: "src/bookmark.ts", anchor: "export function bookmarkSnapshot(" },
+	{ file: "src/bookmark.ts", anchor: "function bookmarkOn(" },
 	{ file: "src/bookmark.ts", anchor: "export function saveBookmark(" },
 	{ file: "web/bookmark.js", anchor: "export function createBookmark(" },
+	{ file: "web/app.js", anchor: 'case "message.precomment": {', lines: 8 },
+	{ file: "web/app.js", anchor: "bookmark.receive(e.data.bookmark ??", lines: 1 },
+	{ file: "web/app.js", anchor: "bookmark.receive(e.data.seq ??", lines: 1 },
 	{ file: "web/app.js", anchor: "const HISTORY_SEEK_PAGE = ", lines: 1 },
 	{ file: "web/app.js", anchor: "function loadOlder(limit" },
 	{ file: "web/app.js", anchor: "function showOriginal(decision) {" },

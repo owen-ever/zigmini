@@ -7,10 +7,11 @@ import { engineOmo } from "../engine/build-id.ts";
 import { installEngine } from "../engine/install.ts";
 import { readEngineLink, setEngineLink } from "../runtime/engine-link.ts";
 import { type Env, LEGACY_HOME, type RuntimePaths, runtimePaths } from "../runtime/paths.ts";
+import { isFolder, servicePath } from "../runtime/search-path.ts";
 import { readVoiceSetting } from "../voice-setting.ts";
 import { voiceLayout } from "../voice/install.ts";
 import { HEALTH_REQUEST_MS } from "./launchd.ts";
-import { ACCESS_CHOICES, type AccessChoice, mergeConfigEnv, servicePath } from "./setup.ts";
+import { ACCESS_CHOICES, type AccessChoice, mergeConfigEnv } from "./setup.ts";
 
 /**
  * `zigmini migrate` and `zigmini migrate-run` (plan Todo 30): move this Mac's Docker install (~/LEGACY_HOME) to a
@@ -558,13 +559,7 @@ export function systemMigrateDeps(env: Env = process.env): MigrateDeps {
 		uid: process.getuid?.() ?? 501,
 		pinnedEngine: (JSON.parse(readFileSync(join(packageRoot, "src/engine/compat.json"), "utf8")) as { omo: string }).omo,
 		bunPath: process.execPath,
-		isDir: (path) => {
-			try {
-				return statSync(path).isDirectory();
-			} catch {
-				return false;
-			}
-		},
+		isDir: isFolder,
 		notice: () => loadNotice(),
 		dockerRunning: (checkout) => {
 			const out = run(["docker", "compose", "-f", join(checkout, "compose.yaml"), "ps", "-q", "gateway"], checkout);

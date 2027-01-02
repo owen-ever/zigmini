@@ -490,9 +490,6 @@ internal fun Composer(
                 enabled = sendReady(state), onClick = onSend,
             )
         }
-        if (!state.hostSupported && !state.filesRefused) Text(hostLabel("Mac documents are not supported by this gateway. Phone images are available.",
-            "이 게이트웨이는 Mac 문서 첨부를 지원하지 않습니다. 폰 이미지는 첨부할 수 있습니다."),
-            color = Zig.muted, fontSize = 12.sp, lineHeight = 17.sp, modifier = Modifier.padding(top = 8.dp).testTag("host-unsupported"))
     }
 }
 
@@ -636,7 +633,7 @@ private fun ClipMenu(open: Boolean, state: UiState, actions: AppActions, draft: 
                 close()
                 actions.pickImages()
             }
-            val refusal = if (state.filesRefused) tr(ChatPageStrings, "chatPage.clip.file.windows") else null
+            val refusal = state.filesRefusal?.let { tr(ChatPageStrings, it) }
             val context = LocalContext.current
             ClipRow(ZigIcons.File, tr(ChatPageStrings, "chatPage.clip.file"), "@", "attach-file", enabled = state.hostSupported, refusal = refusal) {
                 close()

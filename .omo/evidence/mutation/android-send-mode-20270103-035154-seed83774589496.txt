@@ -1,0 +1,26 @@
+seed=83774589496 mutants=65 excluded=1 chosen=24
+excluded takesMode@ICONST_1#0:1to2: non-zero 1 and 2 take the same IFEQ branch
+sendModesSupported@ICONST_0#0:0to-1 killed: AssertionError: null
+offeredModes@IFEQ#3:negate killed: AssertionError: expected:<[Ultra, Swarm]> but was:<[]>
+sendModeOf@ARETURN#0:returnNull killed: AssertionError: expected:<Ultra> but was:<null>
+takesMode@BIPUSH#0:47to48 killed: AssertionError: 0
+offeredModes@IFEQ#4:negate killed: AssertionError: expected:<[Ultra, Swarm]> but was:<[]>
+takesMode@ICONST_0#2:0to1 killed: AssertionError: 
+offeredModes@IFNONNULL#0:negate killed: AssertionError: expected:<[Ultra, Swarm]> but was:<[]>
+sendModesSupported@ICONST_1#0:1to0 killed: AssertionError: null
+sendModesSupported@IFEQ#1:negate killed: AssertionError: null
+offeredModes@IFEQ#1:negate killed: AssertionError: expected:<[Ultra, Swarm]> but was:<[]>
+sendModesSupported@ICONST_0#1:0to1 killed: AssertionError: wrong answer []
+sendModesSupported@ICONST_0#1:0to-1 killed: AssertionError: wrong answer []
+takesMode@BIPUSH#0:47to46 killed: AssertionError: .x
+offeredModes@ARETURN#1:returnNull killed: NullPointerException: null cannot be cast to non-null type kotlin.collections.List<dev.zigmini.core.SendMode>
+sessionChangesAfter@ARETURN#2:returnNull killed: NullPointerException: null cannot be cast to non-null type kotlin.collections.Set<kotlin.String>
+sendModesSupported@IFNONNULL#0:negate killed: AssertionError: null
+sendModesSupported@ICONST_0#0:0to1 killed: AssertionError: null
+sendModesSupported@ICONST_1#0:1to2 killed: AssertionError: null
+sessionChangesAfter@ARETURN#1:returnNull killed: NullPointerException: null cannot be cast to non-null type kotlin.collections.Set<kotlin.String>
+takesMode@ICONST_0#1:0to1 killed: StringIndexOutOfBoundsException: String index out of range: 1
+takesMode@IFEQ#0:negate killed: AssertionError: a
+takesMode@ICONST_0#1:0to-1 killed: StringIndexOutOfBoundsException: String index out of range: -1
+offeredModes@IFEQ#2:negate killed: AssertionError: expected:<[Ultra, Swarm]> but was:<[]>
+offeredModes@IFEQ#0:negate killed: AssertionError: expected:<[Ultra, Swarm]> but was:<[]>

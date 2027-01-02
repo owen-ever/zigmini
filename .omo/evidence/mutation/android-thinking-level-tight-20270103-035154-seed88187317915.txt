@@ -1,0 +1,15 @@
+seed=88187317915 mutants=13 excluded=1 chosen=12
+excluded headerIsTight@FCMPG#0:toFCMPL: FCMPL and FCMPG differ only for NaN, and a measured width and a font scale are numbers
+headerIsTight@ICONST_0#0:0to1 killed: above it expected:<false> but was:<true>
+headerIsTight@ICONST_0#0:0to-1 killed: above it expected:<false> but was:<true>
+headerIsTight@IFEQ#0:negate killed: a phone expected:<true> but was:<false>
+headerIsTight@IFGT#0:boundary killed: the boundary of the web expected:<true> but was:<false>
+headerIsTight@ICONST_1#0:1to0 killed: a phone expected:<true> but was:<false>
+headerIsTight@FMUL#0:toFDIV killed: larger text needs more room expected:<true> but was:<false>
+headerIsTight@LDC#0:480.0to960.0 killed: above it expected:<false> but was:<true>
+headerIsTight@LDC#0:480.0to0.0 killed: a phone expected:<true> but was:<false>
+headerIsTight@LDC#0:480.0to-480.0 killed: a phone expected:<true> but was:<false>
+headerIsTight@IFGT#0:negate killed: a phone expected:<true> but was:<false>
+headerIsTight@ICONST_1#0:1to2 killed: a phone expected:<true> but was:<false>
+headerIsTight@LDC#0:480.0to240.0 killed: a phone expected:<true> but was:<false>
+survivors=0

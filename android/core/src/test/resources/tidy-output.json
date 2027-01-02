@@ -1,0 +1,226 @@
+{
+	"about": "What came out of a tool and how a chat shows it, on the web (test/unit/tidy-web.guards.ts) and in the app (TidyOutputGuardTest). One step further in is a tab here. cases: what changes; same: what stays as it is, to the letter.",
+	"cases": [
+		{
+			"name": "an object, a list and empty ones",
+			"output": "{\"v\":1,\"limit\":{\"minutes\":30,\"over\":false},\"tags\":[\"월요일\",\"오전\"],\"none\":null,\"list\":[],\"also\":{}}",
+			"tidy": "{\n\t\"v\": 1,\n\t\"limit\": {\n\t\t\"minutes\": 30,\n\t\t\"over\": false\n\t},\n\t\"tags\": [\"월요일\", \"오전\"],\n\t\"none\": null,\n\t\"list\": [],\n\t\"also\": {}\n}"
+		},
+		{
+			"name": "numbers and keys stay as they were written",
+			"output": "{\"n\":1.0,\"big\":12345678901234567890,\"n\":-2e+10}",
+			"tidy": "{\n\t\"n\": 1.0,\n\t\"big\": 12345678901234567890,\n\t\"n\": -2e+10\n}"
+		},
+		{
+			"name": "a list with more than words and numbers is opened",
+			"output": "[{\"a\":1},{\"b\":[1,[2]]}]",
+			"tidy": "[\n\t{\n\t\t\"a\": 1\n\t},\n\t{\n\t\t\"b\": [\n\t\t\t1,\n\t\t\t[2]\n\t\t]\n\t}\n]"
+		},
+		{
+			"name": "the lines of a text go on inside its key",
+			"output": "{\"data\":{\"text\":\"one\\n\\n- \\\"two\\\"\\n\\tthree\\r\\nfour\\n\"}}",
+			"tidy": "{\n\t\"data\": {\n\t\t\"text\": \"one\n\n\t\t\t- \"two\"\n\t\t\t\tthree\n\t\t\tfour\n\t\t\t\"\n\t}\n}"
+		},
+		{
+			"name": "a backslash that is meant stays",
+			"output": "{\"path\":\"C:\\\\new\\\\table\",\"sign\":\"\\u00e9\\/\"}",
+			"tidy": "{\n\t\"path\": \"C:\\\\new\\\\table\",\n\t\"sign\": \"\\u00e9\\/\"\n}"
+		},
+		{
+			"name": "a key with two lines",
+			"output": "{\"a\\nb\":1}",
+			"tidy": "{\n\t\"a\n\t\tb\": 1\n}"
+		},
+		{
+			"name": "a list with a text of two lines is opened",
+			"output": "{\"lines\":[\"one\",\"two\\nthree\"]}",
+			"tidy": "{\n\t\"lines\": [\n\t\t\"one\",\n\t\t\"two\n\t\t\tthree\"\n\t]\n}"
+		},
+		{
+			"name": "a list of 80 signs stays in its row",
+			"output": "{\"list\":[\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"]}",
+			"tidy": "{\n\t\"list\": [\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"]\n}"
+		},
+		{
+			"name": "a list of 81 signs is opened",
+			"output": "{\"list\":[\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"]}",
+			"tidy": "{\n\t\"list\": [\n\t\t\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"\n\t]\n}"
+		},
+		{
+			"name": "the comma behind a list counts",
+			"output": "{\"list\":[\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"],\"b\":1}",
+			"tidy": "{\n\t\"list\": [\n\t\t\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"\n\t],\n\t\"b\": 1\n}"
+		},
+		{
+			"name": "a deeper list has less room",
+			"output": "{\"a\":{\"list\":[\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"]}}",
+			"tidy": "{\n\t\"a\": {\n\t\t\"list\": [\n\t\t\t\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"\n\t\t]\n\t}\n}"
+		},
+		{
+			"name": "words around the values stay",
+			"output": "== day-1\n{\"v\":1,\"limit\":{\"minutes\":30}}\n== day-2\n{\"held\":true}\ndone\n",
+			"tidy": "== day-1\n{\n\t\"v\": 1,\n\t\"limit\": {\n\t\t\"minutes\": 30\n\t}\n}\n== day-2\n{\n\t\"held\": true\n}\ndone\n"
+		},
+		{
+			"name": "a value in each line",
+			"output": "{\"a\":1}\n{\"a\":2}",
+			"tidy": "{\n\t\"a\": 1\n}\n{\n\t\"a\": 2\n}"
+		},
+		{
+			"name": "a name or a place in front of it",
+			"output": "RESULT {\"a\":1}\ndata: {\"b\":2}\nphotos.json:3:{\"c\":3}",
+			"tidy": "RESULT {\n\t\"a\": 1\n}\ndata: {\n\t\"b\": 2\n}\nphotos.json:3:{\n\t\"c\": 3\n}"
+		},
+		{
+			"name": "something right behind it",
+			"output": "{\"a\":1}== next\n{\"b\":2}{\"c\":3}, {\"d\":4}",
+			"tidy": "{\n\t\"a\": 1\n}== next\n{\n\t\"b\": 2\n}{\n\t\"c\": 3\n}, {\n\t\"d\": 4\n}"
+		},
+		{
+			"name": "a line that is indented",
+			"output": "log\n  {\"a\":{\"b\":1}}\n",
+			"tidy": "log\n  {\n  \t\"a\": {\n  \t\t\"b\": 1\n  \t}\n  }\n"
+		},
+		{
+			"name": "one that is laid out in another way",
+			"output": "{\n  \"a\": 1,\n  \"b\": [\n    \"x\"\n  ]\n}\nend",
+			"tidy": "{\n\t\"a\": 1,\n\t\"b\": [\"x\"]\n}\nend"
+		},
+		{
+			"name": "one with spaces in its line",
+			"output": "{\"a\": 1, \"b\": {\"c\": 2}} \r\n[1,2]",
+			"tidy": "{\n\t\"a\": 1,\n\t\"b\": {\n\t\t\"c\": 2\n\t}\n} \r\n[1, 2]"
+		},
+		{
+			"name": "cut in a text",
+			"output": "{\"a\":1,\"b\":{\"c\":\"one\\ntwo",
+			"tidy": "{\n\t\"a\": 1,\n\t\"b\": {\n\t\t\"c\": \"one\n\t\t\ttwo"
+		},
+		{
+			"name": "cut behind a backslash",
+			"output": "{\"a\":\"x\\",
+			"tidy": "{\n\t\"a\": \"x\\"
+		},
+		{
+			"name": "cut behind a comma",
+			"output": "{\"a\":1,",
+			"tidy": "{\n\t\"a\": 1,"
+		},
+		{
+			"name": "cut in a key",
+			"output": "{\"a\":1,\"bc",
+			"tidy": "{\n\t\"a\": 1,\n\t\"bc"
+		},
+		{
+			"name": "cut behind a key",
+			"output": "{\"a\":1,\"bc\"",
+			"tidy": "{\n\t\"a\": 1,\n\t\"bc\""
+		},
+		{
+			"name": "cut behind a colon",
+			"output": "{\"a\":1,\"bc\":",
+			"tidy": "{\n\t\"a\": 1,\n\t\"bc\":"
+		},
+		{
+			"name": "cut in a number",
+			"output": "{\"a\":1,\"b\":-",
+			"tidy": "{\n\t\"a\": 1,\n\t\"b\": -"
+		},
+		{
+			"name": "cut in a word",
+			"output": "{\"a\":1,\"b\":tru",
+			"tidy": "{\n\t\"a\": 1,\n\t\"b\": tru"
+		},
+		{
+			"name": "cut behind a bracket",
+			"output": "{\"a\":[{",
+			"tidy": "{\n\t\"a\": [\n\t\t{"
+		},
+		{
+			"name": "cut in a list",
+			"output": "{\"a\":[\"x\",\"y",
+			"tidy": "{\n\t\"a\": [\"x\", \"y"
+		},
+		{
+			"name": "cut in a list without a key",
+			"output": "[\"a\",\"b\",\"c",
+			"tidy": "[\"a\", \"b\", \"c"
+		},
+		{
+			"name": "cut in one that is laid out",
+			"output": "{\n  \"a\": 1,\n  \"b\": \"lo",
+			"tidy": "{\n\t\"a\": 1,\n\t\"b\": \"lo"
+		},
+		{
+			"name": "lines that were cut each",
+			"output": "{\"a\":1,\"b\":\"lon\n{\"a\":2,\"b\":[\"x\nend",
+			"tidy": "{\n\t\"a\": 1,\n\t\"b\": \"lon\n{\n\t\"a\": 2,\n\t\"b\": [\"x\nend"
+		},
+		{
+			"name": "one with spaces in an indented line of its own",
+			"output": "answer:\n  {\"a\": 1, \"b\": 2}\n",
+			"tidy": "answer:\n  {\n  \t\"a\": 1,\n  \t\"b\": 2\n  }\n"
+		},
+		{
+			"name": "cut in an indented line with spaces",
+			"output": "answer:\n  {\"a\": 1, \"b\": \"lo",
+			"tidy": "answer:\n  {\n  \t\"a\": 1,\n  \t\"b\": \"lo"
+		},
+		{
+			"name": "a line that was cut in a key",
+			"output": "{\"a\":1,\"bc\nend",
+			"tidy": "{\n\t\"a\": 1,\n\t\"bc\nend"
+		}
+	],
+	"same": [
+		"",
+		"plain words\n\n  and a\ttab\n",
+		"[INFO] started",
+		"[1] 12345",
+		"[1,2] and more",
+		"[12:30:01] started",
+		"[2027-01-01] started",
+		"[0.5] started",
+		"[x] done",
+		"[ ] to do",
+		"[[ -f x ]]",
+		"{}",
+		"[]",
+		"{ }",
+		"{",
+		"[",
+		"{\"",
+		"function f({ a, b }) {\n\treturn [a,b];\n}",
+		"return {\"a\": 1}",
+		"return {\"a\": 1",
+		"const a = [\"a\",\"b\"];",
+		"const a = {\"a\": 1, \"b\":",
+		"  {\"a\": 1, \"b\": 2},\n  {\"a\": 3}",
+		"[\"a\",\"b\"],",
+		"f([\"a\",\"b\"])",
+		"f({\"a\":1})",
+		"{ \"use strict\"; }",
+		"{\"a\": [\n  call(),\n]}",
+		"{'a': 1}",
+		"{\"a\":undefined}",
+		"{\"a\":1,}",
+		"[1,]",
+		"[,1]",
+		"{\"a\" 1}",
+		"{\"a\":1 \"b\":2}",
+		"{\"a\":01}",
+		"{a:1}",
+		"{1:1}",
+		"{\"a\":1]",
+		"\"one\\ntwo\"",
+		"1.0",
+		"\t\"a\": {\"b\": 1},",
+		"RESULT [1,2]",
+		"<b>{\"a\"}</b>",
+		"{\"a\":1 }",
+		"[\n  {\"a\": 1, \"b\": 2}\n  x",
+		"sort(\n  {\"a\": 1, \"b\":",
+		"{\"a\"=1}",
+		"\t[\"one\", \"tw"
+	]
+}

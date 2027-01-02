@@ -175,7 +175,7 @@ The package needs Bun `1.4.0` or later (`engines.bun` in `package.json` is `>=1.
     - If macOS asks whether to allow incoming network connections for bun, click "Allow". The phone needs it to connect to the app port 8701, and to the encrypted port 8702 in versions with the encrypted connection.
     - If the terminal says that this Mac uses the old runtime layout and names `zigmini migrate`, stop the trial. Don't run `zigmini migrate`. Write the whole output in the comment of section 8.
     - If the page says ``The gateway did not start. Check the terminal and `zigmini status`.``, run `zigmini status`, note its output and go to section 7.
-12. When the gateway is ready, the browser opens http://127.0.0.1:8700/setup (**Set up zigmini**, step 1 of 3: "Model accounts"). The terminal prints `Setup complete.` and `Web: http://127.0.0.1:8700`.
+12. When the gateway is ready, the browser opens http://127.0.0.1:8700/setup (**zigmini setup**, step 1 of 3: "Model accounts"). The terminal prints `Setup complete.` and `Web: http://127.0.0.1:8700`.
 13. In "Model accounts", press **Sign in** on Claude or ChatGPT (whichever account you have) and follow the provider's page. When the section asks for a code or an address, paste it and press **Submit**. When it shows **Signed in**, press **Next**.
     - If you can't sign in now, press **Skip for now** and note it in the comment of section 8.
 14. On the phone step, pick home Wi-Fi in "External access" and save it. If the app port was off, the gateway restarts itself; wait until **Create** buttons appear under "Download the app" and "Device enrollment". You make the QR codes in section 6, so don't press them now. Press **Next**.

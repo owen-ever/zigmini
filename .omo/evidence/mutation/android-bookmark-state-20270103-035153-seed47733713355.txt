@@ -1,0 +1,22 @@
+seed=47733713355 mutants=47 excluded=9 chosen=12
+excluded bookmarkIn@ICONST_0#0:0to1: dead store to the inline marker $i$a$-let-BookmarkKt$bookmarkIn$1, never read
+excluded bookmarkIn@ICONST_0#0:0to-1: dead store to the inline marker $i$a$-let-BookmarkKt$bookmarkIn$1, never read
+excluded seqIn@ICONST_0#0:0to1: dead store to the inline marker $i$a$-let-BookmarkKt$seqIn$1, never read
+excluded seqIn@ICONST_0#0:0to-1: dead store to the inline marker $i$a$-let-BookmarkKt$seqIn$1, never read
+excluded rowInFocus@ICONST_0#0:0to1: dead store to the inline marker $i$f$indexOfFirst, never read
+excluded rowInFocus@ICONST_0#0:0to-1: dead store to the inline marker $i$f$indexOfFirst, never read
+excluded rowInFocus@ICONST_0#2:0to1: dead store to the inline marker $i$a$-indexOfFirst-BookmarkKt$rowInFocus$1, never read
+excluded rowInFocus@ICONST_0#2:0to-1: dead store to the inline marker $i$a$-indexOfFirst-BookmarkKt$rowInFocus$1, never read
+excluded rowInFocus@ICONST_1#0:1to2: non-zero 1 and 2 take the same IFEQ branch
+offeredOn@IFEQ#1:negate killed: AssertionError: marked=null notices=false: a notice expected:<null> but was:<3>
+bookmarkSeq@IFNULL#0:negate killed: NullPointerException: Cannot invoke "dev.zigmini.core.MessageReference.getSeq()" because the return value of "dev.zigmini.core.ChatKt.reference(dev.zigmini.core.ChatItem)" is null
+rowInFocus@IFEQ#1:negate killed: AssertionError: a notice before the work expected:<4> but was:<0>
+snapshotBookmark@ARETURN#0:returnNull killed: AssertionError: state.snapshot: a seq expected:<Bookmark(seq=5, notices=false)> but was:<null>
+bookmarkIn@IFNULL#0:negate killed: AssertionError: state.snapshot: a seq expected:<Bookmark(seq=5, notices=false)> but was:<null>
+bookmarkSeq@IFEQ#1:negate killed: AssertionError: a notice before the work expected:<4> but was:<-1>
+seqIn@IFEQ#3:negate killed: AssertionError: state.snapshot: a seq expected:<Bookmark(seq=5, notices=false)> but was:<null>
+seqIn@IFNULL#0:negate killed: AssertionError: state.snapshot: a seq expected:<Bookmark(seq=5, notices=false)> but was:<null>
+rowInFocus@ICONST_0#3:0to-1 killed: AssertionError: a notice before the work expected:<4> but was:<0>
+rowInFocus@ICONST_M1#0:-1to0 killed: AssertionError: not loaded expected:<-1> but was:<0>
+bookmarkIn@IFNONNULL#0:negate killed: AssertionError: state.snapshot: a seq expected:<Bookmark(seq=5, notices=false)> but was:<Bookmark(seq=null, notices=false)>
+rowInFocus@ICONST_0#1:0to1 killed: AssertionError: a notice before the work expected:<4> but was:<5>
